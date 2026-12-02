@@ -8,11 +8,22 @@ related: [REQ-765, REQ-766]
 domain: backend
 suggested_spec: refactor
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, _dev/primes/prime-action-files.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go, skills/do-work/tools/do-work-cli/internal/resultmodel/result_model_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go, skills/do-work/actions/work-selection-reference.md, skills/do-work/actions/work-finalization-reference.md, skills/do-work/actions/fan-out-reference.md, skills/do-work/actions/work-reference.md]
 impact: impact-rule-change
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-02T14:15:53Z
+  basis:
+    - Route B
+    - 9-file write set
+    - 2 subsystems involved
+    - 6 acceptance criteria
 claimed_at: 2026-12-02T14:11:46Z
+route: B
 ---
 
 # Simplify the Fan-Out Run Code
@@ -86,9 +97,11 @@ The four changes in Detailed Requirements are decided by the user. The shape of 
 
 ## Open Questions
 
-- [ ] Is the `unfinished-claims` refusal still needed? Today a fresh `advance --fan-out` call with no REQ or UR token is refused while this checkout holds unfinished claims.
+- [~] Is the `unfinished-claims` refusal still needed? Today a fresh `advance --fan-out` call with no REQ or UR token is refused while this checkout holds unfinished claims. → **D-01**: Builder chose: the Recommended option. The refusal stays and reports `wait` with its finding `QUEUE-UNFINISHED-CLAIMS-FIRST`. Reasoning: the ceiling stops new claims only when every slot is full. With a free slot, a fresh selection in the middle of a run freezes the whole current queue and claims work captured later. That was one of the two causes of the incident behind 0.334.0, and the original brief asked for the guard inside the command, not only in instruction text. Value: an agent that ignores the instruction text still cannot widen a run. Risk: one special case stays in the code (about 20 lines and one test); a user who wants the whole queue while claims are open must pass `--continuous` or name targets. Reversible: deleting the function later is a small change.
   Recommended: keep the refusal and report it as `wait` with its finding. The ceiling stops new claims only when the slots are full. With a free slot, a fresh selection in the middle of a run takes the whole current queue as members and claims work that was captured later. That was the second cause of the incident behind 0.334.0, and the refusal is the only guard for it inside the command. The retrospective leaned toward deleting it; this point was not weighed there.
   Also: remove it and rely on the ceiling plus the instruction text, which is simpler and leaves that case to the agent; or replace the refusal with an info finding that names the unfinished claims and still claims.
+
+<!-- D-XX counter: last used D-01. Next decision: D-02. -->
 
 ## Red-Green Proof
 
@@ -113,3 +126,70 @@ The four changes in Detailed Requirements are decided by the user. The shape of 
 See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 
 *Source: do-work capture-request: simplify the fan-out run code: continuation carries member ids only and state is read from the folders, two stop values (wait, done) instead of six, delete the two tests that pin no failure, replace exit-summary row 11 with a pointer to the handoff action, and decide whether the unfinished-claims refusal is still needed*
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The place of the change is known: queue-mode `advance` in one Go file, its result type, three test files, and the sentences in four instruction files that read the stop reason. The direction is set by the request. What the builder needs before coding is the existing behaviour to keep: who reads the member list, how a held member is recognised, and what an old continuation looks like. No architecture decision is open.
+
+**Planning:** Not required
+
+## Plan
+
+**Planning not required** - Route B: exploration-guided implementation.
+
+*Skipped by work action*
+
+## Exploration
+
+**Required lessons.** Both matching satellites are over the budget and `slugged: partial`, so none is a required read (see the dropped-candidates section). I read the two newest bullets of `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` in the earlier run of this session; they describe the code this REQ simplifies.
+
+**Who reads the member list.** Only `handleQueueAdvance` and its helpers in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go`, the result type in `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go`, and tests. No other Go package, no shell script and no instruction file reads `frozen_members`, a member's path, its provenance or the `consumed` flag. The instruction files read `queue_advance.claimed`, `outside_scope`, `capacity`, `stop_reason` and `continuation_argv`.
+
+**What the four values per member are used for today.**
+- The id is the identity.
+- The path is used to find the queue file again. The snapshot can find it by id (`queuePathForID`). No test pins path identity.
+- The provenance is passed to the claim. The pass runs the selection again with the same target tokens, and a member is claimed only when that selection selects it, so the selection record carries the same provenance. It does not need to travel in the continuation.
+- The `consumed` flag is set by a claim, by an archive-collision or dependency-cycle hold, and by `reopenReturnedMembers` when a member has no queue record. The folders say the same: a claimed member is in `do-work/working/`, a held member is in the queue with status `blocked-archive-collision` or `blocked-dependency-cycle`, a finished one is in the archive.
+
+**The simpler rule.** A member is open when it has a record in `do-work/queue/` whose status is not one of the two hold statuses. Everything the flag decided follows from that: which members the hold loop and the claim loop look at, whether a member is left to claim, and whether the continuation stays. `reopenReturnedMembers` and `returnedToQueue` are then dead. `hasQueueRecord` turns into the one lookup. A queue file that lost its id line is still indexed by its filename id, so it stays open and is reported, as today.
+
+**Stop values.** The switch has five arms and the refusal sets a sixth value. Three mean wait (`capacity-paused`, `members-in-flight`, `unfinished-claims`) and three mean the run has ended (`scope-complete`, `nothing-selected`, `no-claimable-member`). The findings `QUEUE-CAPACITY-PAUSED`, `QUEUE-MEMBERS-IN-FLIGHT` and `QUEUE-UNFINISHED-CLAIMS-FIRST` already carry the ids and the next step, and a member left behind is reported by its exclusion finding. So two values lose no information.
+
+**Readers of the stop reason in instruction text.** `skills/do-work/actions/work-selection-reference.md` line 98 defines all six. `skills/do-work/actions/work-finalization-reference.md` line 23 (Step 10) names five. `skills/do-work/actions/fan-out-reference.md` lines 122 and 165 name two. `skills/do-work/actions/work-reference.md` names one in the headline rule (line 416) and three in row 11 (line 433). The human text output of the command prints the value as it is.
+
+**Old continuations.** A continuation of 0.334.0 to 0.334.2 holds `--frozen-member <id> <path> <provenance> <true|false>` per member. The parser keeps reading that shape and takes the id from it. New continuations write `--run-member <id>`.
+
+**Patterns to follow.** The tests drive the built command through `runScopeJSON` and `runScopeContinuation` in `run_scope_capacity_test.go` and through `runAdvanceQueueJSON` in `queue_commands_test.go`. `TestLegacyFanOutContinuationKeepsCeiling` is the model for a test that replays a hand-written old continuation.
+
+**Concerns.**
+- The serial loop empties its continuation on the pass that claims its last member. That rule stays as it is.
+- A pass that claims nothing while open members remain keeps its continuation, as today, so a later replay can pick them up. Only the name of the stop value changes there.
+- The claim loop stops at the ceiling before it reports why a later member is not claimable (review finding R3 of REQ-765). This REQ does not change the loop order, so R3 stays.
+- An explicit parent that a gate deferral sent back is held on a replay by `holdDeferredParents`. That function reads the queue, not the flag, and stays.
+
+*Generated by the orchestrator from a direct read of the code (no Explore agent: the same session wrote and reviewed this code in 0.334.0 to 0.334.2)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model_test.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modify)
+- `skills/do-work/actions/work-selection-reference.md` (modify)
+- `skills/do-work/actions/work-finalization-reference.md` (modify)
+- `skills/do-work/actions/fan-out-reference.md` (modify)
+- `skills/do-work/actions/work-reference.md` (modify)
+
+**Files I will NOT touch:** the selection, dependency and request-state packages (their rules are reused, not changed), the handoff action (row 11 points to it as it is), and anything under do-work/. The release metadata (VERSION, both changelogs, version.md) and the lesson satellite with its index row belong to finalization.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] The continuation names members by id only, and each pass reads a member's state from the folders.
+- [ ] The stop reason is `wait` or `done`, and every shipped instruction file that reads it uses the two values.
+- [ ] The two named tests are deleted.
+- [ ] Row 11 of the Composed Exit Summary is a pointer to the handoff action, and the sentences that referred to it are corrected.
+- [ ] The decision about the refusal is recorded with its reason (D-01).
+- [ ] The kept behaviour in Constraints still holds with its tests, a continuation in the 0.334.2 shape still replays, and the change removes more code and text than it adds.
