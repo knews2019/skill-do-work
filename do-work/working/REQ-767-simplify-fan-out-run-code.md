@@ -193,3 +193,11 @@ See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 - [ ] Row 11 of the Composed Exit Summary is a pointer to the handoff action, and the sentences that referred to it are corrected.
 - [ ] The decision about the refusal is recorded with its reason (D-01).
 - [ ] The kept behaviour in Constraints still holds with its tests, a continuation in the 0.334.2 shape still replays, and the change removes more code and text than it adds.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at ec8f4fdd; only this REQ's working file, `baseline.json` and the run directory are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-02-141517/REQ-767-focused-test.sh`, the run-scope and queue-advance tests plus the result-model package); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 in 146s at ec8f4fdd, first run, from a detached checkout
+**Dependencies:** ✓ None added
+
+*Checked by work action*
