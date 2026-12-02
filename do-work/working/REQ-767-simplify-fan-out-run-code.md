@@ -26,6 +26,7 @@ claimed_at: 2026-12-02T14:11:46Z
 route: B
 dispatch_at: 2026-12-02T14:16:10Z
 builder_handback_at: 2026-12-02T14:29:55Z
+integration_at: 2026-12-02T14:30:30Z
 ---
 
 # Simplify the Fan-Out Run Code
@@ -103,7 +104,7 @@ The four changes in Detailed Requirements are decided by the user. The shape of 
   Recommended: keep the refusal and report it as `wait` with its finding. The ceiling stops new claims only when the slots are full. With a free slot, a fresh selection in the middle of a run takes the whole current queue as members and claims work that was captured later. That was the second cause of the incident behind 0.334.0, and the refusal is the only guard for it inside the command. The retrospective leaned toward deleting it; this point was not weighed there.
   Also: remove it and rely on the ceiling plus the instruction text, which is simpler and leaves that case to the agent; or replace the refusal with an info finding that names the unfinished claims and still claims.
 
-<!-- D-XX counter: last used D-01. Next decision: D-02. -->
+<!-- D-XX counter: last used D-08. Next decision: D-09. -->
 
 ## Red-Green Proof
 
@@ -119,9 +120,9 @@ The four changes in Detailed Requirements are decided by the user. The shape of 
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** tests first for the new contract, then the ids-only member list and the two stop values, then the four instruction files.
+- [x] **[APPLY]:** nine files, as scoped; RED commit bf7b3917, GREEN commit 121222eb.
+- [x] **[UNIFY]:** the merge range shows the nine scoped files; gofmt, go vet and git diff --check are clean; no debug output; the temporary probe test was removed before each commit.
 
 ## Full Context
 
@@ -189,12 +190,12 @@ See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 **Files I will NOT touch:** the selection, dependency and request-state packages (their rules are reused, not changed), the handoff action (row 11 points to it as it is), and anything under do-work/. The release metadata (VERSION, both changelogs, version.md) and the lesson satellite with its index row belong to finalization.
 
 **Acceptance criteria (restated from REQ):**
-- [ ] The continuation names members by id only, and each pass reads a member's state from the folders.
-- [ ] The stop reason is `wait` or `done`, and every shipped instruction file that reads it uses the two values.
-- [ ] The two named tests are deleted.
-- [ ] Row 11 of the Composed Exit Summary is a pointer to the handoff action, and the sentences that referred to it are corrected.
-- [ ] The decision about the refusal is recorded with its reason (D-01).
-- [ ] The kept behaviour in Constraints still holds with its tests, a continuation in the 0.334.2 shape still replays, and the change removes more code and text than it adds.
+- [x] The continuation names members by id only, and each pass reads a member's state from the folders.
+- [x] The stop reason is `wait` or `done`, and every shipped instruction file that reads it uses the two values.
+- [x] The two named tests are deleted.
+- [x] Row 11 of the Composed Exit Summary is a pointer to the handoff action, and the sentences that referred to it are corrected.
+- [x] The decision about the refusal is recorded with its reason (D-01).
+- [x] The kept behaviour in Constraints still holds with its tests, a continuation in the 0.334.2 shape still replays, and the change removes more code and text than it adds.
 
 ## Pre-Flight
 
@@ -203,3 +204,60 @@ See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 **Dependencies:** ✓ None added
 
 *Checked by work action*
+
+## Decisions
+
+- D-01: see Open Questions. The refusal of a fresh untargeted `--fan-out` selection over unfinished claims stays, and it reports `wait`.
+- D-02 DECIDE & STATE: provenance is not carried in the continuation. The continuation keeps its target tokens, so the replayed selection gives each member the same provenance, and a member is claimed only when it is selected. A test now checks the provenance of a claim made on a replay.
+- D-03 DECIDE & STATE: a member is open when it has a record in `do-work/queue/` whose status is not an archive-collision or dependency-cycle hold. That status replaces the consumed flag. One visible consequence: a member that is already held when a run starts is skipped by `advance` (outcome success, `done`), where 0.334.2 tried to hold it again and refused with `REQUEST-SNAPSHOT-STALE`. The hold is still in `excluded` and in exit-summary rows 4 and 5.
+- D-04 DECIDE & STATE: the new continuation token is `--run-member <id>`. The old token `--frozen-member` takes four values, so one name for both shapes would need a guess about what follows it. The old shape still parses and only its id is read. The JSON field keeps its name `frozen_members`.
+- D-05 DECIDE & STATE: the three finding codes stay (`QUEUE-CAPACITY-PAUSED`, `QUEUE-MEMBERS-IN-FLIGHT`, `QUEUE-UNFINISHED-CLAIMS-FIRST`). With two stop values they are what tells a capacity pause from a wait for builds.
+- D-06 DECIDE & STATE: exit-summary row 11 is removed from the table and replaced by one sentence under it. A pointer is not a section with a heading, fields and a remedy.
+- D-07 DECIDE & STATE: the wait rule is written once, in Step 1 of the work-selection reference. The other three instruction files name `wait` or `done` and point there.
+- D-08 DECIDE & STATE: the change to `result_model_test.go` is in the GREEN commit. The type change forces it, and in the RED commit it would stop the package from compiling.
+
+## Discovered Tasks
+
+- The JSON field `frozen_members` and the continuation token `--run-member` use two words for one thing. Renaming the field changes the result contract for every reader. impact-negligible → report only
+- The three open findings from the review of REQ-765 (the four fan-out run scope fixes) are unchanged by this request: a parent that is gate-deferred before a run starts is claimed on the first pass, a waiting pass can exit 1, and a pass at a full ceiling can end with a blocked member and no finding for it. impact-negligible → report only
+
+## Implementation Summary
+
+**What was done:** A run's continuation now names its members by id only (`--run-member <id>`), and `queue_advance.frozen_members` is a list of ids. Each pass reads where a member is from the queue folders: a member is open when it has a queue record that no hold has set aside, and a hold or a claim closes it. The path, provenance and consumed flag are no longer carried, and the code that kept them true is deleted. A continuation saved up to 0.334.2 still replays. `queue_advance.stop_reason` has two values: `wait` (claims this checkout holds come first) and `done` (no claim here can change the answer). The refusal of a fresh untargeted `--fan-out` selection over unfinished claims stays and reports `wait`. The four instruction files use the two values, the wait rule is written in one of them, and exit-summary row 11 is replaced by a pointer to the handoff action. Two tests that pinned no failure are deleted and one test for an older continuation is added. The diff adds 266 lines and removes 415.
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modified)
+- `skills/do-work/actions/work-selection-reference.md` (modified)
+- `skills/do-work/actions/work-finalization-reference.md` (modified)
+- `skills/do-work/actions/fan-out-reference.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+
+**Merge range:** `12c05bd6..c2fab5a4` (builder commits `bf7b3917` RED and `121222eb` GREEN)
+
+*Written by the orchestrator from the builder hand-back (`do-work/runs/work-2026-12-02-141517/REQ-767-handback.md`)*
+
+## Qualification
+
+**Range:** `12c05bd6..c2fab5a4` (one merge of the REQ branch, builder commits `bf7b3917` and `121222eb`)
+**Mechanical gates:** qualify ✓ satisfied, scope-drift ✓ satisfied. The diff touches the nine files in Scope and no other.
+
+**Requirement trace (orchestrator, read against the diff):**
+- Member ids only: `continuationArgv` writes `--run-member <id>` per member, and `handleQueueAdvance` builds the open-member map from `openQueueRecord` on each pass. `reopenReturnedMembers` and the consumed flag are gone.
+- Two stop values: `QueueStopWait` and `QueueStopDone` are the only constants in `result_model.go`. The capacity pause, the wait for builds and the refusal set `wait`; every other pass that claims nothing sets `done`.
+- Instruction files follow: a grep over `skills/do-work` finds none of the six old names outside the changelog and the dated lesson bullets.
+- Two tests deleted: neither name is left in `run_scope_capacity_test.go`.
+- Row 11 is a pointer: the table ends at row 10, and one sentence under it names `actions/restart-with-parallel-handoff.md`. The lead paragraph and the closing sentence no longer cite row 11.
+- The refusal: kept, D-01, and `TestFreshFanOutSelectionRefusesOverUnfinishedClaims` checks it with `wait`.
+- Kept behaviour: each item in Constraints that had a test still has it, and the tests pass (ceiling across replays, fixed scope and `outside_scope`, `--continuous`, foreign claims, no end during builds, the member behind a failed repair, the damaged member file, the empty continuation of a finished run, the serial loop).
+- Older continuation: `TestSavedContinuationFromOlderReleaseStillReplays` replays the four-value shape at a full ceiling and after a slot frees.
+- Removes more than it adds: 266 lines added, 415 removed, and each non-test file is smaller in bytes.
+
+**Live flow:** the tests drive the built CLI binary through `advance` and its continuation, the same call the work loop and a coordinator make.
+
+**Judgment on the qualification warnings:** none reported.
+
+*Qualified by work action*
