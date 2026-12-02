@@ -57,9 +57,11 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	if selectionResult.Outcome == resultmodel.OutcomeFailure {
 		return selectionResult
 	}
+	graph := dependencygraph.BuildGraph(snapshot)
 	if !options.continuation {
 		options.frozenMembers = freezeQueueMembers(snapshot, selectionResult, options.selection)
 	} else {
+		holdDeferredParents(snapshot, graph, &selectionResult)
 		options.frozenMembers = reopenReturnedMembers(snapshot, options.frozenMembers)
 		if options.continuous {
 			options.frozenMembers = admitQueueMembers(options.frozenMembers, freezeQueueMembers(snapshot, selectionResult, options.selection))
@@ -215,6 +217,11 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			WriterLabel: queueWriterLabel(executionContextRoot), Commit: true, Now: time.Now().UTC(),
 		})
 		appendQueuePhase(&result, queueResult, member.RequestID, "claim", claimResult)
+		if queueTarget == nil {
+			// The record is gone or no longer carries its id: nothing was
+			// attempted, so this is one unavailable member, as above.
+			continue
+		}
 		if claimResult.Outcome != resultmodel.OutcomeSuccess {
 			break
 		}
@@ -227,10 +234,11 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	sort.Strings(ownedUnfinished)
 	queueResult.Capacity = queueCapacity(options.activeCeiling, ownedUnfinished)
 	hasUnconsumed := hasUnconsumedQueueMember(queueResult.FrozenMembers)
-	// The members of this run that are claimed here and not finished. A run is
-	// complete only when this is empty; the checkout's other claims fill the
-	// ceiling but are not this run's work.
-	membersInFlight := membersStillClaimed(queueResult.FrozenMembers, ownedUnfinished)
+	// The claims this run waits for: its members that are claimed here and not
+	// finished, and any claim here that an unclaimed member depends on. A run
+	// has not ended while this is not empty; the checkout's other claims fill
+	// the ceiling but are not this run's business.
+	membersInFlight := claimsRunWaitsFor(queueResult.FrozenMembers, ownedUnfinished, graph)
 	if len(queueResult.Claimed) == 0 {
 		switch {
 		case claimBound == 0 && !holdRefused && claimableMemberRemains(queueResult.FrozenMembers, selectedByID):
@@ -249,8 +257,8 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			result.Findings = append(result.Findings, resultmodel.CommandFinding{
 				Code: "QUEUE-MEMBERS-IN-FLIGHT", Severity: resultmodel.SeverityInfo,
 				AffectedIDs: append([]string(nil), membersInFlight...),
-				Evidence:    []string{"claimed by this run and still in do-work/working/: the run is not complete until they finish"},
-				Fixability:  resultmodel.FixabilityManual, AutomationStopReason: "wait for these members to finish, or continue one, then replay the continuation; nothing was claimed and nothing was changed",
+				Evidence:    []string{"unfinished claims this run waits for: its own members in do-work/working/, or a claim one of its members depends on"},
+				Fixability:  resultmodel.FixabilityManual, AutomationStopReason: "wait for these claims to finish, or continue one, then replay the continuation; nothing was claimed and nothing was changed",
 				NextArgv:         []string{"do-work-cli", "--format", "json", CommandAdvance, membersInFlight[0]},
 				VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecover},
 			})
@@ -278,9 +286,9 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	// The continuation is the run's handle on its unfinished work, so it stays
 	// while a member is unclaimed or in flight: a member a gate deferral returns
 	// to the queue, or a request a continuous run admits, arrives through it.
-	// It is empty exactly when the run has ended. The serial loop ends its
-	// ledger on the pass that claims its last member, and its next boundary
-	// selects afresh.
+	// It is empty once no member is left to claim and none is in flight. The
+	// serial loop ends its ledger on the pass that claims its last member, and
+	// its next boundary selects afresh.
 	serialLastClaim := options.activeCeiling == 0 && !options.continuous && len(queueResult.Claimed) > 0
 	if !hasUnconsumed && (len(membersInFlight) == 0 || serialLastClaim) {
 		queueResult.ContinuationArgv = []string{}
@@ -335,20 +343,35 @@ func sameQueueWriter(left, right string) bool {
 	return leftError == nil && rightError == nil && leftResolved == rightResolved
 }
 
-// membersStillClaimed returns the frozen members among this checkout's
-// unfinished claims, in ledger order.
-func membersStillClaimed(members []resultmodel.QueueAdvanceMember, ownedUnfinished []string) []string {
+// claimsRunWaitsFor returns this checkout's unfinished claims that a run
+// waits for: its frozen members among them, and any of them that an unclaimed
+// member depends on. A claim outside both groups is not this run's business.
+func claimsRunWaitsFor(members []resultmodel.QueueAdvanceMember, ownedUnfinished []string, graph *dependencygraph.DependencyGraph) []string {
 	unfinished := map[string]bool{}
 	for _, requestID := range ownedUnfinished {
 		unfinished[requestID] = true
 	}
-	stillClaimed := []string{}
+	waitedFor := map[string]bool{}
 	for _, member := range members {
 		if unfinished[member.RequestID] {
-			stillClaimed = append(stillClaimed, member.RequestID)
+			waitedFor[member.RequestID] = true
+		}
+		node := graph.NodesByID[member.RequestID]
+		if member.Consumed || node == nil {
+			continue
+		}
+		for _, dependencyID := range node.UnmetDependencies {
+			if unfinished[dependencyID] {
+				waitedFor[dependencyID] = true
+			}
 		}
 	}
-	return stillClaimed
+	waited := make([]string, 0, len(waitedFor))
+	for requestID := range waitedFor {
+		waited = append(waited, requestID)
+	}
+	sort.Strings(waited)
+	return waited
 }
 
 func queueCapacity(ceiling int, ownedUnfinished []string) *resultmodel.QueueAdvanceCapacity {
@@ -391,20 +414,43 @@ func refuseFreshSelectionOverUnfinishedClaims(repositoryRoot string, options que
 	return result, true
 }
 
+// holdDeferredParents moves a gate-deferred request with an unmet dependency
+// from the selected list to the excluded list of a replayed selection. An
+// explicitly named REQ bypasses depends_on at selection; a gate deferral adds
+// the repair dependency after that choice was made, so without this the parent
+// would be claimed again ahead of its repair, or behind a repair that failed.
+// Held here, it waits and is reported like any member behind a dependency.
+func holdDeferredParents(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, selection *resultmodel.CommandResult) {
+	selected := []resultmodel.SelectionRecord{}
+	for _, record := range selection.Selected {
+		requestFile := queueRequestAtPath(snapshot, record.RequestID, record.RequestPath)
+		node := graph.NodesByID[record.RequestID]
+		if requestFile == nil || requestFile.TypedRecord.GateDeferredValue != "true" || node == nil || len(node.UnmetDependencies) == 0 {
+			selected = append(selected, record)
+			continue
+		}
+		selection.Excluded = append(selection.Excluded, resultmodel.SelectionExclusion{
+			RequestID: record.RequestID, RequestPath: record.RequestPath, Title: record.Title, Provenance: record.Provenance,
+			SelectionPriority: record.SelectionPriority, RequestPriority: record.RequestPriority,
+			OriginalStatus: record.OriginalStatus, ProbeStatus: record.ProbeStatus, ProbeAttempted: record.ProbeAttempted, ProbeExitCode: record.ProbeExitCode,
+			Code: "DEPENDENCIES-UNMET", Reason: "gate-deferred parent waits on " + strings.Join(node.UnmetDependencies, ", "),
+			NextArgv:         []string{"do-work", "run", node.UnmetDependencies[0]},
+			VerificationArgv: []string{"do-work-cli", "--format", "json", "next", record.RequestID},
+		})
+	}
+	selection.Selected = selected
+}
+
 // reopenReturnedMembers reconciles a replayed ledger with the queue as it is
-// now. A consumed member that is back in the queue and claimable again (a gate
-// deferral or a takeover reset returned it) is unconsumed: it is still work
-// this run was authorized to do. It stays consumed while its dependencies are
-// unmet by the rule selection uses, because an explicitly named REQ bypasses
-// depends_on at selection: without this a gate-deferred parent would be
-// claimed again ahead of its repair, or behind a repair that failed. A member
-// held by an archive collision or a dependency cycle keeps a hold status and
-// stays consumed, and so does any id that also exists outside the queue. An
-// unconsumed member with no record left in the queue is consumed, so replaying
-// an older continuation cannot keep a finished scope open; one whose queue
-// file is still there stays, even unparseable, and selection reports why.
+// now. A consumed member that is back in the queue (a gate deferral or a
+// takeover reset returned it) is unconsumed: it is still work this run was
+// authorized to do, and whether it is claimable now is selection's answer. A
+// member held by an archive collision or a dependency cycle keeps a hold
+// status and stays consumed, and so does any id that also exists outside the
+// queue. An unconsumed member with no record left in the queue is consumed,
+// so replaying an older continuation cannot keep a finished scope open; one
+// whose queue file is still there stays, even unparseable, and is reported.
 func reopenReturnedMembers(snapshot *repositorymodel.RepositorySnapshot, members []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
-	graph := dependencygraph.BuildGraph(snapshot)
 	reopened := append([]resultmodel.QueueAdvanceMember(nil), members...)
 	for memberIndex := range reopened {
 		member := &reopened[memberIndex]
@@ -413,8 +459,7 @@ func reopenReturnedMembers(snapshot *repositorymodel.RepositorySnapshot, members
 			member.Consumed = !hasQueueRecord(records)
 			continue
 		}
-		node := graph.NodesByID[member.RequestID]
-		if !returnedToQueue(records) || node == nil || !node.DependenciesSatisfied {
+		if !returnedToQueue(records) {
 			continue
 		}
 		member.Consumed = false
