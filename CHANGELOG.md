@@ -10,6 +10,18 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.334.0 — Fan-Out Runs Keep Their Size and Their Scope (2026-12-02)
+
+`do-work run --fan-out N` holds at most N unfinished claims, and it builds only the requests that were ready when it started.
+
+- **N is a ceiling, not a count per call.** A claimed request keeps its slot until it is archived, and claims left by an earlier session count. Asking for more work before a claim finishes claims nothing and reports `stop_reason: capacity-paused` with the claims to finish. Before this release each call could claim N more: one consumer run ended with thirteen claimed requests under `--fan-out 5`.
+- **The run's members are fixed at its first selection.** A request captured while the run is working stays queued and is listed in `outside_scope`. A member that goes back to the queue, and the repair request a gate deferral creates for it, still belong to the run.
+- **`--continuous` is the explicit way to let later work join.** The serial `do-work run` is unchanged: it picks the next request after each one finishes.
+- **A new `--fan-out` run does not start on top of unfinished claims.** `advance` refuses it and names the claims. Finish them with `advance REQ-NNN`, resume the saved continuation, name the requests or user requests to run, or pass `--continuous`.
+- **Handoffs resume the same run.** The restart prompt carries the run's saved continuation in place of a bare `do-work run --fan-out N`, which would have started a new run over the whole queue.
+
+After updating, a project that holds more claims than its ceiling loses nothing: continue each claim with `advance REQ-NNN`, and new claims start again once the count is below the ceiling.
+
 ## 0.333.1 — Cleanup Finds Stale Linked Worktrees (2026-11-26)
 
 `do-work cleanup` checks linked worktrees of any name and leftover T3 branches. It recognizes squash-merged work by comparing the files a merge would produce with those already on main. The dry run lists eligible removals and explains which candidates need attention.
