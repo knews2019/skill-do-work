@@ -1,7 +1,7 @@
 ---
 id: REQ-768
 title: '[impact-rule-change] Queue-mode advance: no stop reason on a refused pass, a finding for a blocked member at a full ceiling, a provenance replay test'
-status: pending
+status: claimed
 created_at: 2026-12-02T16:20:32Z
 user_request: UR-198
 related: [REQ-767, REQ-765]
@@ -12,6 +12,7 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+claimed_at: 2026-12-02T16:22:58Z
 ---
 
 # Queue-Mode Advance: Three Fixes From the 0.335.0 Code Review
