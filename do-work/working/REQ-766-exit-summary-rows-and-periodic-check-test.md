@@ -24,6 +24,8 @@ estimate:
     - 3 acceptance criteria
 claimed_at: 2026-12-02T13:16:28Z
 route: A
+dispatch_at: 2026-12-02T13:17:31Z
+builder_handback_at: 2026-12-02T13:19:32Z
 ---
 
 # Exit summary rows for outside-scope and capacity pause, and a periodic-check test
