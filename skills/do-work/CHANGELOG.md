@@ -10,6 +10,17 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.1 — A Refused Advance Pass Gives No Stop Reason, and a Full Ceiling Still Names a Blocked Member (2026-12-02)
+
+Three fixes in queue-mode `advance`, from the code review of 0.335.0.
+
+- **A refused pass no longer says `done`.** When a hold, an unblock or a claim is refused, or the repository cannot be read again, the pass has an empty `queue_advance.stop_reason`. Its refusal finding is the answer. Before, the pass said `done` while its member was still ready, and `done` sends a session to its exit. `wait` and `done` keep their meaning for every other pass.
+- **The instruction files say what an empty stop reason means.** Step 1 of the work-selection reference: a pass with no claim and no stop reason was refused, its finding is handled as a stuck run, and the continuation is replayed after that. The work and finalization references now say that only a `done` pass ends the run.
+- **A blocked member is named at a full ceiling.** A pass with no free slot still reports the blocker finding of each member that selection excluded, and it claims nothing. Before, such a pass could end `done` with a blocked member in its continuation and no finding for it.
+- **More passes at a full ceiling exit 1.** A pass at a full ceiling that also has a blocked or waiting member now carries that member's finding, so its exit status is 1. It was 0 before. Read `stop_reason` and the findings from the JSON result, not the exit status.
+- **A refused pass beside a running build carries only its refusal.** It no longer reports `wait` or `QUEUE-MEMBERS-IN-FLIGHT`.
+- **Tests.** New checks cover a refused claim, a refused unblock and a refused hold, a blocked member at a full ceiling, and an explicitly named request with an unmet dependency that is claimed on a replay.
+
 ## 0.335.0 — A Run's Continuation Carries Member Ids Only, and a Pass That Claims Nothing Says Wait or Done (2026-12-02)
 
 The fan-out run code of 0.334.0 to 0.334.2 is simpler. It does the same job with less carried state and fewer names. The change removes more lines than it adds.
