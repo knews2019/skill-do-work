@@ -60,7 +60,7 @@ The exit-summary rows are instruction text; the periodic check itself is instruc
   Recommended: a Go test in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/` that replays the continuation in each state the check can meet, because that is the only part a program can run.
   Also: add a contract check in `_dev/tests/` that `fan-out-reference.md` still says the check replays the continuation and never runs a fresh selection; or both.
 
-<!-- D-XX counter: last used D-05. Next decision: D-06. -->
+<!-- D-XX counter: last used D-09. Next decision: D-10. -->
 
 ## Red-Green Proof
 
@@ -113,8 +113,12 @@ See `do-work/user-requests/UR-196/input.md` for complete verbatim input.
 - D-01: see Open Questions. The periodic-check test is one Go test that replays the continuation, with no contract check on the prose.
 - D-02 DECIDE & STATE: one row (row 11) covers the three stop reasons that name unfinished claims: `capacity-paused`, `members-in-flight` and `unfinished-claims`. The reader's action is the same for all three: continue a claim, then replay the continuation. The trigger cell says where each reason keeps its ids.
 - D-03 DECIDE & STATE: row 11 renders only when the session stops before the run has ended. A pass with one of these stop reasons is a wait in the loop, so in a normal run the row never appears.
-- D-04 DECIDE & STATE: `scope-complete` gets a headline of its own, `This run's requests are finished.`. The existing headlines all describe an empty or blocked queue, and a finished fixed-scope run can leave ready work in the queue (row 10).
+- D-04 DECIDE & STATE: a finished run gets a headline of its own, `This run's requests are finished.`. The existing headlines all describe an empty or blocked queue, and a finished fixed-scope run can leave ready work in the queue (row 10). The first version keyed it on `scope-complete`; D-06 replaced that key.
 - D-05 DECIDE & STATE: the test lives in `run_scope_capacity_test.go` beside the tests whose helpers it uses. It repeats single states that other tests cover, on purpose: its subject is the sequence a periodic check walks.
+- D-06 DECIDE & STATE (after the review): the finished headline is keyed on where the run's members are, not on a stop reason or a run type. A run that returned a continuation leads with it when none of its members is left in `do-work/queue/` or `do-work/working/`. The review showed that a stop-reason key is false for a targeted run without `--fan-out` (it ends with no stop reason) and that a last-pass key is true before the last build is done. The section now routes every stop reason by three conditions: the finished rule, the wait rule of row 11, and "every other exit" with a neutral fallback headline, `This run has nothing more it can claim.`.
+- D-07 DECIDE & STATE (after the review): a claim that recovery set aside belongs to row 9 alone. Row 11 does not render for it, so one request never gets two remedies.
+- D-08 DECIDE & STATE (after the review): one phrase in `skills/do-work/actions/work-selection-reference.md` changed too, outside the two files of the plan. The `--continuous` bullet said "work that becomes ready after the run's first selection"; the code admits work that enters the queue after it. Row 10 states the same fact, so both were corrected together.
+- D-09 DECIDE & STATE: no follow-up REQ for D-01. The choice is where a test lives, it changes nothing a user sees, and it is reversible. It is reported in the run's hand-back.
 
 ## Discovered Tasks
 
@@ -122,25 +126,26 @@ See `do-work/user-requests/UR-196/input.md` for complete verbatim input.
 
 ## Implementation Summary
 
-**What was done:** The Composed Exit Summary (Step 1 of the work reference) now reads the stop reason of a run that has a continuation. Row 10 lists the ready requests that were not members of the run (`queue_advance.outside_scope`). Row 11 is for a session that stops while the run still waits on unfinished claims: it covers `capacity-paused`, `members-in-flight` and `unfinished-claims`, lists the claims, and gives the saved continuation as the way back in. A finished fixed-scope run gets its own headline. The sentence that said only a committed claim continues the loop is corrected. One new test walks a coordinator's periodic replay through its states and asserts that the replay never claims outside the run and never reports the end while a build is running.
+**What was done:** The Composed Exit Summary (Step 1 of the work reference) now reads the stop reason of a run that has a continuation. Row 10 lists the ready requests that were not members of the run (`queue_advance.outside_scope`). Row 11 is for a session that stops while the run still waits on unfinished claims: it covers `capacity-paused`, `members-in-flight` and `unfinished-claims`, lists the claims, and gives the saved continuation as the way back in. A run whose members are all finished gets its own headline, and an exit that no queue-state headline describes gets a neutral one. The sentence that said only a committed claim continues the loop is corrected. The `--continuous` bullet in the selection reference says which later work joins a run: work that enters the queue, not work that becomes ready. One new test walks a coordinator's periodic replay through its states and asserts that the replay never claims outside the run and never reports the end while a build is running.
 
 **Files changed:**
 - `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/work-selection-reference.md` (modified, one phrase)
 - `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modified)
 
-**Merge range:** `de218d55..ab71d636` (builder commit `7292f540`)
+**Merge range:** `de218d55..81200b68`, three merges of one branch (builder commits `7292f540` rows and test, `c548ccd4` review fixes, `99fbfa85` re-check fixes; merges `ab71d636`, `e8e53b1a`, `81200b68`)
 
 *Written by the orchestrator from the builder hand-back (`do-work/runs/work-2026-12-02-123244/REQ-766-handback.md`)*
 
 ## Qualification
 
-**Range:** `de218d55..ab71d636` (one merge of the REQ branch, builder commit `7292f540`)
-**Mechanical gates:** qualify ✓ satisfied. Route A declares no write set, so there is no scope-drift check; the diff touches the two files the hand-back names.
+**Range:** `de218d55..81200b68` (three merges of the REQ branch: `ab71d636`, `e8e53b1a`, `81200b68`)
+**Mechanical gates:** qualify ✓ satisfied on the first merge and again on the range through the second merge. Route A declares no write set, so there is no scope-drift check; the diff touches the two files the hand-back names and one phrase in the selection reference (Decision D-08).
 
 **Requirement trace (orchestrator, read against the diff):**
 - Row for `queue_advance.outside_scope`: row 10 of the Composed Exit Summary in `skills/do-work/actions/work-reference.md`, with the field as its trigger.
 - Row for a run stopped on `capacity-paused`, naming the unfinished claims: row 11. Its trigger cell names `queue_advance.capacity.owned_unfinished` for `capacity-paused` and the place of the ids for the other two reasons.
-- Every stop reason that exists after REQ-765 (the four fan-out run scope fixes): the opening paragraph of the section maps all six. `scope-complete` has its own headline, `nothing-selected` and `no-claimable-member` use the queue-state headlines, and `capacity-paused`, `members-in-flight` and `unfinished-claims` are row 11.
+- Every stop reason that exists after REQ-765 (the four fan-out run scope fixes): the opening paragraph routes all six by three conditions (Decision D-06). A run whose members have all left the queue and the working folder leads with the finished headline, which covers `scope-complete`. The three reasons that name unfinished claims (`capacity-paused`, `members-in-flight`, `unfinished-claims`) are a wait, and row 11 when the session stops anyway. Every other exit, which covers `nothing-selected`, `no-claimable-member` and a reason added later, leads with a queue-state headline or the neutral fallback.
 - Periodic-check test: `TestPeriodicCheckReplayNeverWidensOrEndsARunMidBuild` replays the continuation with builds running, after a capture mid-run, after a freed slot and during the last build, and asserts each time that nothing outside the run was claimed and that the run was not reported as finished.
 - Addendum: the sentence "the only path that continues is one whose typed queue result contains a committed claim" is replaced by one that names both continuing paths.
 
