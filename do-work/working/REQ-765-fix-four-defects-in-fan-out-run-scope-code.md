@@ -25,6 +25,8 @@ estimate:
     - 6 acceptance criteria
 claimed_at: 2026-12-02T12:32:45Z
 route: B
+dispatch_at: 2026-12-02T12:38:33Z
+builder_handback_at: 2026-12-02T12:44:16Z
 ---
 
 # Fix: four defects in the 0.334.0 fan-out run scope code

@@ -6,5 +6,5 @@ Continuation after the first claim: `do-work-cli --format json advance UR-196 --
 
 | Request | What it is | Builder | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| REQ-765 | Fix the four defects in the fan-out run scope code | orchestrator session, worktree rung | REQ-765-handback.md | pending | claimed |
+| REQ-765 | Fix the four defects in the fan-out run scope code | orchestrator session, worktree rung | REQ-765-handback.md | 2026-12-02T12:38:33Z | hand-back landed 2026-12-02T12:44:16Z |
 | REQ-766 | Exit-summary rows and the periodic-check test | pending | pending | pending | queued behind REQ-765 |
