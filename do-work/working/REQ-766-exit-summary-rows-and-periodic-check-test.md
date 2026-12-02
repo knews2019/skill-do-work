@@ -1,7 +1,7 @@
 ---
 id: REQ-766
 title: 'Exit summary rows for outside-scope and capacity pause, and a periodic-check test'
-status: pending
+status: claimed
 created_at: 2026-12-02T12:29:01Z
 user_request: UR-196
 depends_on: [REQ-765]
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: false
 maintenance: false
+claimed_at: 2026-12-02T13:16:28Z
 ---
 
 # Exit summary rows for outside-scope and capacity pause, and a periodic-check test
