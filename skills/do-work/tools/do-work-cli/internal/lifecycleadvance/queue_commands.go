@@ -18,7 +18,15 @@ import (
 )
 
 const (
-	queueFrozenMemberOption  = "--frozen-member"
+	// queueRunMemberOption carries one member id of a run through its
+	// continuation. The id is all a replay needs: where the member is now is
+	// read from do-work/queue/, do-work/working/ and the archive.
+	queueRunMemberOption = "--run-member"
+	// queueLegacyMemberOption is the member token of a continuation saved up to
+	// 0.334.2: an id, then a path, a provenance and a consumed flag. A run in
+	// flight across an upgrade replays one, so it still parses; only the id
+	// is read.
+	queueLegacyMemberOption  = "--frozen-member"
 	queueDispatchBoundOption = "--dispatch-bound"
 	// queueActiveCeilingOption carries a --fan-out run's ceiling through its
 	// continuation. Unlike the dispatch bound, which limits one pass, the
@@ -34,7 +42,7 @@ type queueAdvanceOptions struct {
 	dispatchBound int
 	activeCeiling int
 	continuous    bool
-	frozenMembers []resultmodel.QueueAdvanceMember
+	members       []string
 	continuation  bool
 }
 
@@ -59,21 +67,28 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	}
 	graph := dependencygraph.BuildGraph(snapshot)
 	if !options.continuation {
-		options.frozenMembers = freezeQueueMembers(snapshot, selectionResult, options.selection)
+		options.members = freezeQueueMembers(snapshot, selectionResult, options.selection)
 	} else {
 		holdDeferredParents(snapshot, graph, &selectionResult)
-		options.frozenMembers = reopenReturnedMembers(snapshot, options.frozenMembers)
 		if options.continuous {
-			options.frozenMembers = admitQueueMembers(options.frozenMembers, freezeQueueMembers(snapshot, selectionResult, options.selection))
+			options.members = admitQueueMembers(options.members, freezeQueueMembers(snapshot, selectionResult, options.selection))
 		}
-		options.frozenMembers = admitQueueMembers(options.frozenMembers, gateRepairsForMembers(snapshot, selectionResult, options.frozenMembers))
+		options.members = admitQueueMembers(options.members, gateRepairsForMembers(snapshot, selectionResult, options.members))
+	}
+	// The members this pass may still act on, with their queue paths. A hold or
+	// a claim below closes a member; nothing else about it is remembered.
+	openPaths := map[string]string{}
+	for _, requestID := range options.members {
+		if record := openQueueRecord(snapshot, requestID); record != nil {
+			openPaths[requestID] = queueRequestPath(record)
+		}
 	}
 	queueResult := &resultmodel.QueueAdvanceResult{
 		TargetTokens: append([]string(nil), options.selection.TargetTokens...),
 		WaveDepth:    options.selection.WaveDepth, SkipImpactNegligible: options.selection.SkipImpactNegligible,
 		SimpleOnly: options.selection.SimpleOnly, DispatchBound: options.dispatchBound, Continuous: options.continuous,
-		FrozenMembers:    append([]resultmodel.QueueAdvanceMember(nil), options.frozenMembers...),
-		OutsideScope:     readyRequestsOutsideScope(selectionResult, options.frozenMembers),
+		FrozenMembers:    append([]string{}, options.members...),
+		OutsideScope:     readyRequestsOutsideScope(selectionResult, options.members),
 		VerificationArgv: []string{"git", "status", "--short", "--", "do-work"},
 	}
 	// The ceiling bounds what this checkout holds unfinished, so a pass may
@@ -100,9 +115,9 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			NextArgv: []string{"do-work", "run"}, VerificationArgv: []string{"do-work-cli", "--format", "json", "next"},
 		})
 	}
-	if len(options.frozenMembers) == 0 {
+	if len(options.members) == 0 {
 		queueResult.ContinuationArgv = []string{}
-		queueResult.StopReason = resultmodel.QueueStopNothingSelected
+		queueResult.StopReason = resultmodel.QueueStopDone
 		queueResult.Capacity = queueCapacity(options.activeCeiling, ownedUnfinished)
 		return result
 	}
@@ -119,24 +134,24 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	// Collision and cycle holds are terminal work for this queue pass. They are
 	// handled before dispatch so one bad record never livelocks the next scan.
 	holdRefused := false
-	for memberIndex := range queueResult.FrozenMembers {
-		member := &queueResult.FrozenMembers[memberIndex]
-		if member.Consumed {
+	for _, requestID := range options.members {
+		requestPath, open := openPaths[requestID]
+		if !open {
 			continue
 		}
 		freshSnapshot, freshError := discoverAdvanceRepository(executionContextRoot)
 		if freshError != nil {
-			appendQueueFailure(&result, queueResult, member.RequestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
+			appendQueueFailure(&result, queueResult, requestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
 			break
 		}
-		queueTarget := queueRequestAtPath(freshSnapshot, member.RequestID, member.RequestPath)
-		archivePaths := archiveCollisionPaths(freshSnapshot, member.RequestID)
+		queueTarget := queueRequestForID(freshSnapshot, requestID)
+		archivePaths := archiveCollisionPaths(freshSnapshot, requestID)
 		transition := requeststate.Transition("")
 		phase := ""
 		if queueTarget != nil && len(archivePaths) > 0 {
 			transition = requeststate.TransitionHoldArchiveCollision
 			phase = "archive-collision-hold"
-		} else if exclusion, found := excludedByID[member.RequestID]; found && exclusion.Code == "DEPENDENCY-CYCLE" && queueTarget != nil {
+		} else if exclusion, found := excludedByID[requestID]; found && exclusion.Code == "DEPENDENCY-CYCLE" && queueTarget != nil {
 			transition = requeststate.TransitionHoldDependencyCycle
 			phase = "dependency-cycle-hold"
 		}
@@ -144,20 +159,20 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			continue
 		}
 		holdResult := applyQueueState(freshSnapshot, queueTarget, requeststate.StateOptions{
-			Transition: transition, RequestID: member.RequestID, RequestPath: member.RequestPath,
+			Transition: transition, RequestID: requestID, RequestPath: requestPath,
 			ResolvedTarget: queueTarget, OriginalStatus: "pending", Commit: true, Now: time.Now().UTC(),
 		})
 		if len(archivePaths) > 0 && holdResult.Outcome == resultmodel.OutcomeSuccess {
 			holdResult.Findings = append(holdResult.Findings, resultmodel.CommandFinding{
 				Code: "QUEUE-ARCHIVE-COLLISION-HELD", Severity: resultmodel.SeverityWarning,
-				AffectedIDs: []string{member.RequestID}, AffectedPaths: append([]string{member.RequestPath}, archivePaths...),
+				AffectedIDs: []string{requestID}, AffectedPaths: append([]string{requestPath}, archivePaths...),
 				Evidence:   []string{"recursive repository discovery found an archived record with the same request id"},
 				Fixability: resultmodel.FixabilityManual, AutomationStopReason: "the duplicate needs user judgment",
 			})
 		}
-		appendQueuePhase(&result, queueResult, member.RequestID, phase, holdResult)
+		appendQueuePhase(&result, queueResult, requestID, phase, holdResult)
 		if holdResult.Outcome == resultmodel.OutcomeSuccess {
-			member.Consumed = true
+			delete(openPaths, requestID)
 			continue
 		}
 		holdRefused = true
@@ -165,58 +180,55 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	}
 
 	claimedCount := 0
-	for memberIndex := range queueResult.FrozenMembers {
-		if holdRefused {
+	for _, requestID := range options.members {
+		if holdRefused || claimedCount >= claimBound {
 			break
 		}
-		if claimedCount >= claimBound {
-			break
-		}
-		member := &queueResult.FrozenMembers[memberIndex]
-		if member.Consumed {
+		requestPath, open := openPaths[requestID]
+		if !open {
 			continue
 		}
-		selection, selected := selectedByID[member.RequestID]
+		selection, selected := selectedByID[requestID]
 		if !selected {
 			// One unavailable member is not a verdict on the members behind it.
-			// It stays unconsumed so a later pass can reconsider it, while this
-			// pass keeps examining the frozen ledger: stopping here strands a
-			// sibling the just-claimed prerequisite made ready, on this pass and
-			// on every replay of the same continuation.
-			if exclusion, excluded := excludedByID[member.RequestID]; excluded {
-				appendQueueSelectionBlocker(&result, queueResult, *member, exclusion)
+			// It stays open so a later pass can reconsider it, while this pass
+			// keeps examining the members: stopping here strands a sibling the
+			// just-claimed prerequisite made ready, on this pass and on every
+			// replay of the same continuation.
+			if exclusion, excluded := excludedByID[requestID]; excluded {
+				appendQueueSelectionBlocker(&result, queueResult, requestID, requestPath, exclusion)
 			}
 			continue
 		}
 		freshSnapshot, freshError := discoverAdvanceRepository(executionContextRoot)
 		if freshError != nil {
-			appendQueueFailure(&result, queueResult, member.RequestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
+			appendQueueFailure(&result, queueResult, requestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
 			break
 		}
 		if selection.UnblockRequired {
-			queueTarget := queueRequestAtPath(freshSnapshot, member.RequestID, member.RequestPath)
+			queueTarget := queueRequestForID(freshSnapshot, requestID)
 			unblockResult := applyQueueState(freshSnapshot, queueTarget, requeststate.StateOptions{
-				Transition: requeststate.TransitionUnblock, RequestID: member.RequestID, RequestPath: member.RequestPath,
+				Transition: requeststate.TransitionUnblock, RequestID: requestID, RequestPath: requestPath,
 				ResolvedTarget: queueTarget, OriginalStatus: selection.OriginalStatus, ProbeStatus: selection.ProbeStatus,
 				UnblockRequired: true, UnblockSource: requeststate.UnblockProbe, Commit: true, Now: time.Now().UTC(),
 			})
-			appendQueuePhase(&result, queueResult, member.RequestID, "unblock", unblockResult)
+			appendQueuePhase(&result, queueResult, requestID, "unblock", unblockResult)
 			if unblockResult.Outcome != resultmodel.OutcomeSuccess {
 				break
 			}
 			freshSnapshot, freshError = discoverAdvanceRepository(executionContextRoot)
 			if freshError != nil {
-				appendQueueFailure(&result, queueResult, member.RequestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
+				appendQueueFailure(&result, queueResult, requestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
 				break
 			}
 		}
-		queueTarget := queueRequestAtPath(freshSnapshot, member.RequestID, member.RequestPath)
+		queueTarget := queueRequestForID(freshSnapshot, requestID)
 		claimResult := applyQueueState(freshSnapshot, queueTarget, requeststate.StateOptions{
-			Transition: requeststate.TransitionClaim, RequestID: member.RequestID, RequestPath: member.RequestPath,
-			ResolvedTarget: queueTarget, OriginalStatus: "pending", Provenance: stateProvenance(member.Provenance),
+			Transition: requeststate.TransitionClaim, RequestID: requestID, RequestPath: requestPath,
+			ResolvedTarget: queueTarget, OriginalStatus: "pending", Provenance: stateProvenance(selection.Provenance),
 			WriterLabel: queueWriterLabel(executionContextRoot), Commit: true, Now: time.Now().UTC(),
 		})
-		appendQueuePhase(&result, queueResult, member.RequestID, "claim", claimResult)
+		appendQueuePhase(&result, queueResult, requestID, "claim", claimResult)
 		if queueTarget == nil {
 			// The record is gone or no longer carries its id: nothing was
 			// attempted, so this is one unavailable member, as above.
@@ -225,24 +237,28 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 		if claimResult.Outcome != resultmodel.OutcomeSuccess {
 			break
 		}
-		member.Consumed = true
-		member.RequestPath = filepath.ToSlash(filepath.Join("do-work", "working", filepath.Base(member.RequestPath)))
-		queueResult.Claimed = append(queueResult.Claimed, *member)
-		ownedUnfinished = append(ownedUnfinished, member.RequestID)
+		delete(openPaths, requestID)
+		queueResult.Claimed = append(queueResult.Claimed, resultmodel.QueueAdvanceMember{
+			RequestID: requestID, Provenance: selection.Provenance,
+			RequestPath: filepath.ToSlash(filepath.Join("do-work", "working", filepath.Base(requestPath))),
+		})
+		ownedUnfinished = append(ownedUnfinished, requestID)
 		claimedCount++
 	}
 	sort.Strings(ownedUnfinished)
 	queueResult.Capacity = queueCapacity(options.activeCeiling, ownedUnfinished)
-	hasUnconsumed := hasUnconsumedQueueMember(queueResult.FrozenMembers)
 	// The claims this run waits for: its members that are claimed here and not
-	// finished, and any claim here that an unclaimed member depends on. A run
-	// has not ended while this is not empty; the checkout's other claims fill
-	// the ceiling but are not this run's business.
-	membersInFlight := claimsRunWaitsFor(queueResult.FrozenMembers, ownedUnfinished, graph)
+	// finished, and any claim here that an open member depends on. A run has
+	// not ended while this is not empty; the checkout's other claims fill the
+	// ceiling but are not this run's business.
+	membersInFlight := claimsRunWaitsFor(options.members, openPaths, ownedUnfinished, graph)
 	if len(queueResult.Claimed) == 0 {
+		// A pass that claimed nothing either waits for a claim this checkout
+		// holds or is done. The finding says which wait it is.
+		queueResult.StopReason = resultmodel.QueueStopDone
 		switch {
-		case claimBound == 0 && !holdRefused && claimableMemberRemains(queueResult.FrozenMembers, selectedByID):
-			queueResult.StopReason = resultmodel.QueueStopCapacityPaused
+		case claimBound == 0 && !holdRefused && claimableMemberRemains(openPaths, selectedByID):
+			queueResult.StopReason = resultmodel.QueueStopWait
 			result.Findings = append(result.Findings, resultmodel.CommandFinding{
 				Code: "QUEUE-CAPACITY-PAUSED", Severity: resultmodel.SeverityInfo,
 				AffectedIDs: append([]string(nil), ownedUnfinished...),
@@ -253,7 +269,7 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 				VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecover},
 			})
 		case len(membersInFlight) > 0:
-			queueResult.StopReason = resultmodel.QueueStopMembersInFlight
+			queueResult.StopReason = resultmodel.QueueStopWait
 			result.Findings = append(result.Findings, resultmodel.CommandFinding{
 				Code: "QUEUE-MEMBERS-IN-FLIGHT", Severity: resultmodel.SeverityInfo,
 				AffectedIDs: append([]string(nil), membersInFlight...),
@@ -262,12 +278,6 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 				NextArgv:         []string{"do-work-cli", "--format", "json", CommandAdvance, membersInFlight[0]},
 				VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecover},
 			})
-		case hasUnconsumed:
-			queueResult.StopReason = resultmodel.QueueStopNoClaimableMember
-		case options.continuous:
-			queueResult.StopReason = resultmodel.QueueStopNothingSelected
-		default:
-			queueResult.StopReason = resultmodel.QueueStopScopeComplete
 		}
 	}
 	// A blocker recorded before the first successful claim would otherwise report
@@ -281,16 +291,16 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	queueResult.ContinuationArgv = continuationArgv(queueAdvanceOptions{
 		selection: options.selection, dispatchBound: options.dispatchBound,
 		activeCeiling: options.activeCeiling, continuous: options.continuous,
-		frozenMembers: queueResult.FrozenMembers, continuation: true,
+		members: options.members, continuation: true,
 	})
 	// The continuation is the run's handle on its unfinished work, so it stays
-	// while a member is unclaimed or in flight: a member a gate deferral returns
-	// to the queue, or a request a continuous run admits, arrives through it.
-	// It is empty once no member is left to claim and none is in flight. The
-	// serial loop ends its ledger on the pass that claims its last member, and
-	// its next boundary selects afresh.
+	// while a member is open or in flight: a member a gate deferral returns to
+	// the queue, or a request a continuous run admits, arrives through it. It
+	// is empty once no member is open and none is in flight. The serial loop
+	// ends its run on the pass that claims its last member, and its next
+	// boundary selects afresh.
 	serialLastClaim := options.activeCeiling == 0 && !options.continuous && len(queueResult.Claimed) > 0
-	if !hasUnconsumed && (len(membersInFlight) == 0 || serialLastClaim) {
+	if len(openPaths) == 0 && (len(membersInFlight) == 0 || serialLastClaim) {
 		queueResult.ContinuationArgv = []string{}
 	}
 	return result
@@ -344,20 +354,20 @@ func sameQueueWriter(left, right string) bool {
 }
 
 // claimsRunWaitsFor returns this checkout's unfinished claims that a run
-// waits for: its frozen members among them, and any of them that an unclaimed
-// member depends on. A claim outside both groups is not this run's business.
-func claimsRunWaitsFor(members []resultmodel.QueueAdvanceMember, ownedUnfinished []string, graph *dependencygraph.DependencyGraph) []string {
+// waits for: its members among them, and any of them that an open member
+// depends on. A claim outside both groups is not this run's business.
+func claimsRunWaitsFor(members []string, openPaths map[string]string, ownedUnfinished []string, graph *dependencygraph.DependencyGraph) []string {
 	unfinished := map[string]bool{}
 	for _, requestID := range ownedUnfinished {
 		unfinished[requestID] = true
 	}
 	waitedFor := map[string]bool{}
-	for _, member := range members {
-		if unfinished[member.RequestID] {
-			waitedFor[member.RequestID] = true
+	for _, requestID := range members {
+		if unfinished[requestID] {
+			waitedFor[requestID] = true
 		}
-		node := graph.NodesByID[member.RequestID]
-		if member.Consumed || node == nil {
+		node := graph.NodesByID[requestID]
+		if _, open := openPaths[requestID]; !open || node == nil {
 			continue
 		}
 		for _, dependencyID := range node.UnmetDependencies {
@@ -406,8 +416,8 @@ func refuseFreshSelectionOverUnfinishedClaims(repositoryRoot string, options que
 	result.QueueAdvance = &resultmodel.QueueAdvanceResult{
 		TargetTokens: []string{}, WaveDepth: options.selection.WaveDepth, SkipImpactNegligible: options.selection.SkipImpactNegligible,
 		SimpleOnly: options.selection.SimpleOnly, DispatchBound: options.dispatchBound,
-		FrozenMembers: []resultmodel.QueueAdvanceMember{}, Claimed: []resultmodel.QueueAdvanceMember{}, Phases: []resultmodel.QueueAdvancePhase{},
-		StopReason: resultmodel.QueueStopUnfinishedClaims, OutsideScope: []string{},
+		FrozenMembers: []string{}, Claimed: []resultmodel.QueueAdvanceMember{}, Phases: []resultmodel.QueueAdvancePhase{},
+		StopReason: resultmodel.QueueStopWait, OutsideScope: []string{},
 		Capacity:         queueCapacity(options.activeCeiling, ownedUnfinished),
 		ContinuationArgv: []string{}, VerificationArgv: []string{"git", "status", "--short", "--", "do-work"},
 	}
@@ -423,7 +433,7 @@ func refuseFreshSelectionOverUnfinishedClaims(repositoryRoot string, options que
 func holdDeferredParents(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, selection *resultmodel.CommandResult) {
 	selected := []resultmodel.SelectionRecord{}
 	for _, record := range selection.Selected {
-		requestFile := queueRequestAtPath(snapshot, record.RequestID, record.RequestPath)
+		requestFile := queueRequestForID(snapshot, record.RequestID)
 		node := graph.NodesByID[record.RequestID]
 		if requestFile == nil || requestFile.TypedRecord.GateDeferredValue != "true" || node == nil || len(node.UnmetDependencies) == 0 {
 			selected = append(selected, record)
@@ -441,103 +451,68 @@ func holdDeferredParents(snapshot *repositorymodel.RepositorySnapshot, graph *de
 	selection.Selected = selected
 }
 
-// reopenReturnedMembers reconciles a replayed ledger with the queue as it is
-// now. A consumed member that is back in the queue (a gate deferral or a
-// takeover reset returned it) is unconsumed: it is still work this run was
-// authorized to do, and whether it is claimable now is selection's answer. A
-// member held by an archive collision or a dependency cycle keeps a hold
-// status and stays consumed, and so does any id that also exists outside the
-// queue. An unconsumed member with no record left in the queue is consumed,
-// so replaying an older continuation cannot keep a finished scope open; one
-// whose queue file is still there stays, even unparseable, and is reported.
-func reopenReturnedMembers(snapshot *repositorymodel.RepositorySnapshot, members []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
-	reopened := append([]resultmodel.QueueAdvanceMember(nil), members...)
-	for memberIndex := range reopened {
-		member := &reopened[memberIndex]
-		records := snapshot.RequestsByID[member.RequestID]
-		if !member.Consumed {
-			member.Consumed = !hasQueueRecord(records)
-			continue
-		}
-		if !returnedToQueue(records) {
-			continue
-		}
-		member.Consumed = false
-		member.RequestPath = queueRequestPath(records[0])
-	}
-	return reopened
-}
-
-// hasQueueRecord reports whether any record of a request id sits in the queue.
-// The snapshot indexes a file that lost its frontmatter id by its filename id,
-// so a queue file that no longer parses still counts.
-func hasQueueRecord(records []*repositorymodel.RequestFile) bool {
-	for _, record := range records {
-		if record.TreeSection == "queue" {
-			return true
+// openQueueRecord returns a member's record in do-work/queue/, or nil when it
+// has none or a hold has set it aside. This is all a pass needs to know about
+// a member: a claimed one is in do-work/working/, a finished one is in the
+// archive, a member a gate deferral or a takeover reset returned is in the
+// queue again, and an archive-collision or dependency-cycle hold keeps its
+// status. The snapshot indexes a file that lost its frontmatter id by its
+// filename id, so a queue file that no longer parses still counts.
+func openQueueRecord(snapshot *repositorymodel.RepositorySnapshot, requestID string) *repositorymodel.RequestFile {
+	for _, record := range snapshot.RequestsByID[requestID] {
+		status := record.TypedRecord.RequestStatus
+		if record.TreeSection == "queue" && status != "blocked-archive-collision" && status != "blocked-dependency-cycle" {
+			return record
 		}
 	}
-	return false
-}
-
-// returnedToQueue reports a request whose only record is a claimable-family
-// queue record.
-func returnedToQueue(records []*repositorymodel.RequestFile) bool {
-	if len(records) != 1 || records[0].TreeSection != "queue" {
-		return false
-	}
-	status := records[0].TypedRecord.RequestStatus
-	return status == "pending" || status == "blocked"
+	return nil
 }
 
 // gateRepairsForMembers returns the repository-gate repair requests a member
 // waiting in the queue depends on. The run minted them to unblock a member it
 // already owns, so they join a fixed scope; no other late arrival does.
-func gateRepairsForMembers(snapshot *repositorymodel.RepositorySnapshot, selection resultmodel.CommandResult, members []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
-	provenanceByID := map[string]string{}
+func gateRepairsForMembers(snapshot *repositorymodel.RepositorySnapshot, selection resultmodel.CommandResult, members []string) []string {
+	selectable := map[string]bool{}
 	for _, record := range selection.Selected {
-		provenanceByID[record.RequestID] = record.Provenance
+		selectable[record.RequestID] = true
 	}
 	for _, exclusion := range selection.Excluded {
-		provenanceByID[exclusion.RequestID] = exclusion.Provenance
+		selectable[exclusion.RequestID] = true
 	}
-	repairs := []resultmodel.QueueAdvanceMember{}
-	for _, member := range members {
-		records := snapshot.RequestsByID[member.RequestID]
-		if !returnedToQueue(records) {
+	repairs := []string{}
+	for _, requestID := range members {
+		record := openQueueRecord(snapshot, requestID)
+		if record == nil {
 			continue
 		}
-		for _, dependencyID := range records[0].TypedRecord.DependsOn {
-			provenance, selectable := provenanceByID[dependencyID]
-			repairPath := queuePathForID(snapshot, dependencyID)
-			repairRecord := queueRequestAtPath(snapshot, dependencyID, repairPath)
-			if !selectable || repairRecord == nil || repairRecord.TypedRecord.RepositoryGateRepairValue != "true" {
-				continue
+		for _, dependencyID := range record.TypedRecord.DependsOn {
+			repair := queueRequestForID(snapshot, dependencyID)
+			if selectable[dependencyID] && repair != nil && repair.TypedRecord.RepositoryGateRepairValue == "true" {
+				repairs = append(repairs, dependencyID)
 			}
-			repairs = append(repairs, resultmodel.QueueAdvanceMember{RequestID: dependencyID, RequestPath: repairPath, Provenance: provenance})
 		}
 	}
 	return repairs
 }
 
-func admitQueueMembers(members, arrivals []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
+func admitQueueMembers(members, arrivals []string) []string {
 	seen := map[string]bool{}
-	for _, member := range members {
-		seen[member.RequestID] = true
+	for _, requestID := range members {
+		seen[requestID] = true
 	}
-	for _, arrival := range arrivals {
-		if !seen[arrival.RequestID] {
-			seen[arrival.RequestID] = true
-			members = append(members, arrival)
+	for _, requestID := range arrivals {
+		if !seen[requestID] {
+			seen[requestID] = true
+			members = append(members, requestID)
 		}
 	}
 	return members
 }
 
-func readyRequestsOutsideScope(selection resultmodel.CommandResult, members []resultmodel.QueueAdvanceMember) []string {
+func readyRequestsOutsideScope(selection resultmodel.CommandResult, members []string) []string {
 	inScope := map[string]bool{}
-	for _, member := range members {
-		inScope[member.RequestID] = true
+	for _, requestID := range members {
+		inScope[requestID] = true
 	}
 	outside := []string{}
 	for _, record := range selection.Selected {
@@ -548,9 +523,9 @@ func readyRequestsOutsideScope(selection resultmodel.CommandResult, members []re
 	return outside
 }
 
-func claimableMemberRemains(members []resultmodel.QueueAdvanceMember, selectedByID map[string]resultmodel.SelectionRecord) bool {
-	for _, member := range members {
-		if _, selected := selectedByID[member.RequestID]; selected && !member.Consumed {
+func claimableMemberRemains(openPaths map[string]string, selectedByID map[string]resultmodel.SelectionRecord) bool {
+	for requestID := range openPaths {
+		if _, selected := selectedByID[requestID]; selected {
 			return true
 		}
 	}
@@ -587,19 +562,18 @@ func parseQueueAdvanceOptions(arguments []string) (queueAdvanceOptions, error) {
 			options.continuation = true
 		case queueContinuousOption:
 			options.continuous = true
-		case queueFrozenMemberOption:
-			if argumentIndex+4 >= len(arguments) {
-				return options, fmt.Errorf("%s requires id, path, provenance, and consumed state", queueFrozenMemberOption)
+		case queueRunMemberOption:
+			argumentIndex++
+			if argumentIndex >= len(arguments) || !advanceRequestIDPattern.MatchString(arguments[argumentIndex]) {
+				return options, fmt.Errorf("%s requires a request id", queueRunMemberOption)
 			}
-			member := resultmodel.QueueAdvanceMember{
-				RequestID: arguments[argumentIndex+1], RequestPath: arguments[argumentIndex+2], Provenance: arguments[argumentIndex+3],
+			options.members = append(options.members, arguments[argumentIndex])
+			options.continuation = true
+		case queueLegacyMemberOption:
+			if argumentIndex+4 >= len(arguments) || !advanceRequestIDPattern.MatchString(arguments[argumentIndex+1]) {
+				return options, fmt.Errorf("%s requires id, path, provenance, and consumed state", queueLegacyMemberOption)
 			}
-			consumed, parseError := strconv.ParseBool(arguments[argumentIndex+4])
-			if parseError != nil || !canonicalQueueMember(member) {
-				return options, fmt.Errorf("invalid frozen member evidence")
-			}
-			member.Consumed = consumed
-			options.frozenMembers = append(options.frozenMembers, member)
+			options.members = append(options.members, arguments[argumentIndex+1])
 			options.continuation = true
 			argumentIndex += 4
 		default:
@@ -621,15 +595,15 @@ func parseQueueAdvanceOptions(arguments []string) (queueAdvanceOptions, error) {
 	if options.continuation && options.activeCeiling == 0 && options.dispatchBound > 1 {
 		options.activeCeiling = options.dispatchBound
 	}
-	if options.continuation && len(options.frozenMembers) == 0 {
+	if options.continuation && len(options.members) == 0 {
 		return options, fmt.Errorf("continuation requires frozen members")
 	}
 	seen := map[string]bool{}
-	for _, member := range options.frozenMembers {
-		if seen[member.RequestID] {
-			return options, fmt.Errorf("duplicate frozen member %s", member.RequestID)
+	for _, requestID := range options.members {
+		if seen[requestID] {
+			return options, fmt.Errorf("duplicate frozen member %s", requestID)
 		}
-		seen[member.RequestID] = true
+		seen[requestID] = true
 	}
 	return options, nil
 }
@@ -644,44 +618,36 @@ func selectQueueAdvance(snapshot *repositorymodel.RepositorySnapshot, options ne
 	})
 }
 
-func freezeQueueMembers(snapshot *repositorymodel.RepositorySnapshot, selection resultmodel.CommandResult, options nextselection.SelectionOptions) []resultmodel.QueueAdvanceMember {
+// freezeQueueMembers fixes a run's members: the ids selection chose, plus the
+// ids it set aside that the run still owns, in selection order.
+func freezeQueueMembers(snapshot *repositorymodel.RepositorySnapshot, selection resultmodel.CommandResult, options nextselection.SelectionOptions) []string {
 	includeExcluded := len(options.TargetTokens) > 0 || options.WaveDepth != nil || options.FanOutLimit != nil || options.SimpleOnly
-	members := []resultmodel.QueueAdvanceMember{}
+	members := []string{}
 	seen := map[string]bool{}
-	appendMember := func(requestID, requestPath, provenance string) {
-		if requestID == "" || seen[requestID] {
-			return
-		}
-		if requestPath == "" {
-			requestPath = queuePathForID(snapshot, requestID)
-		}
-		if requestPath == "" {
+	appendMember := func(requestID, requestPath string) {
+		if requestID == "" || seen[requestID] || (requestPath == "" && queueRequestForID(snapshot, requestID) == nil) {
 			return
 		}
 		seen[requestID] = true
-		members = append(members, resultmodel.QueueAdvanceMember{RequestID: requestID, RequestPath: requestPath, Provenance: provenance})
+		members = append(members, requestID)
 	}
 	for _, record := range selection.Selected {
-		appendMember(record.RequestID, record.RequestPath, record.Provenance)
+		appendMember(record.RequestID, record.RequestPath)
 	}
-	if includeExcluded {
-		for _, exclusion := range selection.Excluded {
-			if exclusion.Code != "TARGET-NOT-FOUND" && exclusion.Code != "FAN-OUT-LIMIT" {
-				appendMember(exclusion.RequestID, exclusion.RequestPath, exclusion.Provenance)
-			}
+	for _, exclusion := range selection.Excluded {
+		owned := exclusion.Code == "DEPENDENCY-CYCLE"
+		if includeExcluded {
+			owned = exclusion.Code != "TARGET-NOT-FOUND" && exclusion.Code != "FAN-OUT-LIMIT"
 		}
-	} else {
-		for _, exclusion := range selection.Excluded {
-			if exclusion.Code == "DEPENDENCY-CYCLE" {
-				appendMember(exclusion.RequestID, exclusion.RequestPath, exclusion.Provenance)
-			}
+		if owned {
+			appendMember(exclusion.RequestID, exclusion.RequestPath)
 		}
 	}
 	return members
 }
 
 func continuationArgv(options queueAdvanceOptions) []string {
-	if len(options.frozenMembers) == 0 {
+	if len(options.members) == 0 {
 		return []string{}
 	}
 	arguments := []string{"do-work-cli", "--format", "json", CommandAdvance}
@@ -702,8 +668,8 @@ func continuationArgv(options queueAdvanceOptions) []string {
 	if options.activeCeiling > 0 {
 		arguments = append(arguments, queueActiveCeilingOption, strconv.Itoa(options.activeCeiling))
 	}
-	for _, member := range options.frozenMembers {
-		arguments = append(arguments, queueFrozenMemberOption, member.RequestID, member.RequestPath, member.Provenance, strconv.FormatBool(member.Consumed))
+	for _, requestID := range options.members {
+		arguments = append(arguments, queueRunMemberOption, requestID)
 	}
 	return arguments
 }
@@ -729,14 +695,14 @@ func appendQueueFailure(result *resultmodel.CommandResult, queueResult *resultmo
 	appendQueuePhase(result, queueResult, requestID, phase, failure)
 }
 
-func appendQueueSelectionBlocker(result *resultmodel.CommandResult, queueResult *resultmodel.QueueAdvanceResult, member resultmodel.QueueAdvanceMember, exclusion resultmodel.SelectionExclusion) {
+func appendQueueSelectionBlocker(result *resultmodel.CommandResult, queueResult *resultmodel.QueueAdvanceResult, requestID, requestPath string, exclusion resultmodel.SelectionExclusion) {
 	finding := resultmodel.CommandFinding{
 		Code: exclusion.Code, Severity: resultmodel.SeverityWarning,
-		AffectedIDs: []string{member.RequestID}, AffectedPaths: []string{member.RequestPath}, Evidence: []string{exclusion.Reason},
+		AffectedIDs: []string{requestID}, AffectedPaths: []string{requestPath}, Evidence: []string{exclusion.Reason},
 		Fixability: resultmodel.FixabilityRefused, AutomationStopReason: "a frozen target member is not currently claimable",
 		NextArgv: append([]string(nil), exclusion.NextArgv...), VerificationArgv: append([]string(nil), exclusion.VerificationArgv...),
 	}
-	appendQueuePhase(result, queueResult, member.RequestID, "selection", resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{finding}})
+	appendQueuePhase(result, queueResult, requestID, "selection", resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{finding}})
 }
 
 func applyQueueState(snapshot *repositorymodel.RepositorySnapshot, target *repositorymodel.RequestFile, options requeststate.StateOptions) resultmodel.CommandResult {
@@ -746,34 +712,16 @@ func applyQueueState(snapshot *repositorymodel.RepositorySnapshot, target *repos
 	return requeststate.ApplyPlan(context.Background(), requeststate.BuildPlan(snapshot, dependencygraph.BuildGraph(snapshot), options))
 }
 
-func canonicalQueueMember(member resultmodel.QueueAdvanceMember) bool {
-	if !advanceRequestIDPattern.MatchString(member.RequestID) || !strings.HasPrefix(filepath.ToSlash(filepath.Clean(member.RequestPath)), "do-work/") {
-		return false
-	}
-	switch member.Provenance {
-	case nextselection.ProvenanceDefault, nextselection.ProvenanceExplicit, nextselection.ProvenanceUserRequest, nextselection.ProvenanceSimple:
-		return true
-	default:
-		return false
-	}
-}
-
-func queueRequestAtPath(snapshot *repositorymodel.RepositorySnapshot, requestID, requestPath string) *repositorymodel.RequestFile {
+// queueRequestForID returns the queue record that carries a request id in its
+// frontmatter, or nil. A queue file that lost its id line is not returned, so
+// no state change is attempted on it.
+func queueRequestForID(snapshot *repositorymodel.RepositorySnapshot, requestID string) *repositorymodel.RequestFile {
 	for _, requestFile := range snapshot.RequestFiles {
-		if requestFile.TreeSection == "queue" && requestFile.TypedRecord.RequestID == requestID && queueRequestPath(requestFile) == requestPath {
+		if requestFile.TreeSection == "queue" && requestFile.TypedRecord.RequestID == requestID {
 			return requestFile
 		}
 	}
 	return nil
-}
-
-func queuePathForID(snapshot *repositorymodel.RepositorySnapshot, requestID string) string {
-	for _, requestFile := range snapshot.RequestFiles {
-		if requestFile.TreeSection == "queue" && requestFile.TypedRecord.RequestID == requestID {
-			return queueRequestPath(requestFile)
-		}
-	}
-	return ""
 }
 
 func queueRequestPath(requestFile *repositorymodel.RequestFile) string {
@@ -808,13 +756,4 @@ func queueWriterLabel(repositoryRoot string) string {
 		hostname = "unknown-host"
 	}
 	return hostname + ":" + repositoryRoot
-}
-
-func hasUnconsumedQueueMember(members []resultmodel.QueueAdvanceMember) bool {
-	for _, member := range members {
-		if !member.Consumed {
-			return true
-		}
-	}
-	return false
 }
