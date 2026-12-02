@@ -26,6 +26,7 @@ claimed_at: 2026-12-02T13:16:28Z
 route: A
 dispatch_at: 2026-12-02T13:17:31Z
 builder_handback_at: 2026-12-02T13:19:32Z
+integration_at: 2026-12-02T13:22:09Z
 ---
 
 # Exit summary rows for outside-scope and capacity pause, and a periodic-check test
@@ -59,7 +60,7 @@ The exit-summary rows are instruction text; the periodic check itself is instruc
   Recommended: a Go test in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/` that replays the continuation in each state the check can meet, because that is the only part a program can run.
   Also: add a contract check in `_dev/tests/` that `fan-out-reference.md` still says the check replays the continuation and never runs a fresh selection; or both.
 
-<!-- D-XX counter: last used D-01. Next decision: D-02. -->
+<!-- D-XX counter: last used D-05. Next decision: D-06. -->
 
 ## Red-Green Proof
 
@@ -74,9 +75,9 @@ The exit-summary rows are instruction text; the periodic check itself is instruc
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Two rows, one headline and two corrected sentences in the exit summary; one sequence test with the existing helpers.
+- [x] **[APPLY]:** Two files changed, as planned.
+- [x] **[UNIFY]:** Checked the two files with git diff --stat on the merge range; the table keeps one header and rows 10 and 11 have five cells each; gofmt -l empty, go vet clean, git diff --check clean, no debug output.
 
 ## Addendum (2026-12-02)
 
@@ -103,6 +104,48 @@ See `do-work/user-requests/UR-196/input.md` for complete verbatim input.
 
 ## Plan
 
-**Planning not required** - Route B: exploration-guided implementation.
+**Planning not required** - Route A: direct implementation.
 
 *Skipped by work action*
+
+## Decisions
+
+- D-01: see Open Questions. The periodic-check test is one Go test that replays the continuation, with no contract check on the prose.
+- D-02 DECIDE & STATE: one row (row 11) covers the three stop reasons that name unfinished claims: `capacity-paused`, `members-in-flight` and `unfinished-claims`. The reader's action is the same for all three: continue a claim, then replay the continuation. The trigger cell says where each reason keeps its ids.
+- D-03 DECIDE & STATE: row 11 renders only when the session stops before the run has ended. A pass with one of these stop reasons is a wait in the loop, so in a normal run the row never appears.
+- D-04 DECIDE & STATE: `scope-complete` gets a headline of its own, `This run's requests are finished.`. The existing headlines all describe an empty or blocked queue, and a finished fixed-scope run can leave ready work in the queue (row 10).
+- D-05 DECIDE & STATE: the test lives in `run_scope_capacity_test.go` beside the tests whose helpers it uses. It repeats single states that other tests cover, on purpose: its subject is the sequence a periodic check walks.
+
+## Discovered Tasks
+
+- A member that `no-claimable-member` leaves behind because its queue file is damaged (`INVALID-REQUEST`, `REQUEST-SNAPSHOT-STALE`) has no row in the Composed Exit Summary. Rows 2 to 5 cover the other reasons a request stays behind. impact-negligible → report only
+
+## Implementation Summary
+
+**What was done:** The Composed Exit Summary (Step 1 of the work reference) now reads the stop reason of a run that has a continuation. Row 10 lists the ready requests that were not members of the run (`queue_advance.outside_scope`). Row 11 is for a session that stops while the run still waits on unfinished claims: it covers `capacity-paused`, `members-in-flight` and `unfinished-claims`, lists the claims, and gives the saved continuation as the way back in. A finished fixed-scope run gets its own headline. The sentence that said only a committed claim continues the loop is corrected. One new test walks a coordinator's periodic replay through its states and asserts that the replay never claims outside the run and never reports the end while a build is running.
+
+**Files changed:**
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modified)
+
+**Merge range:** `de218d55..ab71d636` (builder commit `7292f540`)
+
+*Written by the orchestrator from the builder hand-back (`do-work/runs/work-2026-12-02-123244/REQ-766-handback.md`)*
+
+## Qualification
+
+**Range:** `de218d55..ab71d636` (one merge of the REQ branch, builder commit `7292f540`)
+**Mechanical gates:** qualify ✓ satisfied. Route A declares no write set, so there is no scope-drift check; the diff touches the two files the hand-back names.
+
+**Requirement trace (orchestrator, read against the diff):**
+- Row for `queue_advance.outside_scope`: row 10 of the Composed Exit Summary in `skills/do-work/actions/work-reference.md`, with the field as its trigger.
+- Row for a run stopped on `capacity-paused`, naming the unfinished claims: row 11. Its trigger cell names `queue_advance.capacity.owned_unfinished` for `capacity-paused` and the place of the ids for the other two reasons.
+- Every stop reason that exists after REQ-765 (the four fan-out run scope fixes): the opening paragraph of the section maps all six. `scope-complete` has its own headline, `nothing-selected` and `no-claimable-member` use the queue-state headlines, and `capacity-paused`, `members-in-flight` and `unfinished-claims` are row 11.
+- Periodic-check test: `TestPeriodicCheckReplayNeverWidensOrEndsARunMidBuild` replays the continuation with builds running, after a capture mid-run, after a freed slot and during the last build, and asserts each time that nothing outside the run was claimed and that the run was not reported as finished.
+- Addendum: the sentence "the only path that continues is one whose typed queue result contains a committed claim" is replaced by one that names both continuing paths.
+
+**Live flow:** the test drives the built CLI binary through `advance` and its continuation, the same call a coordinator makes at a check. The rows are instruction text; their reader is the agent that composes the exit summary.
+
+**Judgment on the qualification warnings:** none reported.
+
+*Qualified by work action*
