@@ -1,7 +1,7 @@
 ---
 id: REQ-767
 title: '[impact-rule-change] Simplify the fan-out run code: member ids only, two stop values, fewer tests'
-status: pending
+status: claimed
 created_at: 2026-12-02T14:03:28Z
 user_request: UR-197
 related: [REQ-765, REQ-766]
@@ -12,6 +12,7 @@ impact: impact-rule-change
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-02T14:11:46Z
 ---
 
 # Simplify the Fan-Out Run Code
