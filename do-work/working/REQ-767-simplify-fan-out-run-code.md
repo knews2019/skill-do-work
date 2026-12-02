@@ -24,6 +24,8 @@ estimate:
     - 6 acceptance criteria
 claimed_at: 2026-12-02T14:11:46Z
 route: B
+dispatch_at: 2026-12-02T14:16:10Z
+builder_handback_at: 2026-12-02T14:29:55Z
 ---
 
 # Simplify the Fan-Out Run Code
