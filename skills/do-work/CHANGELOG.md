@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.334.2 — The Exit Summary Lists Work Outside a Run and the Claims That Hold It (2026-12-02)
+
+The summary a run prints when it stops now covers the fixed-scope run that release 0.334.0 introduced.
+
+- **Requests outside the run are listed.** A request that entered the queue after a `--fan-out` or targeted run fixed its members gets its own section, with the command that builds it. Before, the summary had no place for `outside_scope`.
+- **A session that stops with builds unfinished says so.** A new section lists the claims that hold the run and gives the line that resumes it. It covers the three stop reasons that name unfinished claims: `capacity-paused`, `members-in-flight` and `unfinished-claims`.
+- **A finished run has a true first line.** `This run's requests are finished.` leads when every request of the run has been built, also when other work is still queued. An exit that no other first line describes says `This run has nothing more it can claim.`
+- **`--continuous` is described exactly.** It admits work that enters the queue after the run's first selection. A request that was already in the queue is a member from the start, ready or not.
+- **New test for the coordinator's periodic check.** It replays a run's continuation through the states a check meets, and fails if a replay claims outside the run or reports the end during a build.
+
 ## 0.334.1 — A Fan-Out Run Ends Only When Its Requests Are Finished (2026-12-02)
 
 A `--fan-out` run that is asked for more work while its builds are still running now answers "wait", not "finished".
