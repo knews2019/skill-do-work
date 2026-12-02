@@ -540,13 +540,15 @@ func TestReturnedExplicitMemberStaysOutBehindFailedDependency(t *testing.T) {
 	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "gate deferral, then the repair failed")
 
 	replay, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
-	if !reflect.DeepEqual(queueMemberIDs(replay.QueueAdvance.Claimed), []string{"REQ-712"}) {
-		t.Fatalf("parent behind a failed repair was claimed again: %#v", replay.QueueAdvance.Claimed)
+	if !reflect.DeepEqual(queueMemberIDs(replay.QueueAdvance.Claimed), []string{"REQ-712"}) || !runScopeHasFinding(replay, "DEPENDENCIES-UNMET") {
+		t.Fatalf("parent behind a failed repair was claimed again or not reported: claimed=%#v findings=%v", replay.QueueAdvance.Claimed, runScopeFindingCodes(replay))
 	}
 	runScopeFinish(t, repositoryRoot, "integrate the other member", "REQ-712")
-	last, _ := runScopeContinuation(t, repositoryRoot, replay.QueueAdvance.ContinuationArgv)
-	if len(last.QueueAdvance.Claimed) != 0 {
-		t.Fatalf("parent behind a failed repair was claimed at the end: %#v", last.QueueAdvance.Claimed)
+	// The run ends with the parent named as waiting, never as a silent
+	// scope-complete: it is still a member, and it is not done.
+	last, lastStatus := runScopeContinuation(t, repositoryRoot, replay.QueueAdvance.ContinuationArgv)
+	if lastStatus == 0 || len(last.QueueAdvance.Claimed) != 0 || last.QueueAdvance.StopReason != "no-claimable-member" || !runScopeHasFinding(last, "DEPENDENCIES-UNMET") || len(last.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("parent behind a failed repair at the end of the run: status=%d stop=%q findings=%v %#v", lastStatus, last.QueueAdvance.StopReason, runScopeFindingCodes(last), last.QueueAdvance)
 	}
 	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-711-fixture.md")); err != nil {
 		t.Fatalf("parent left the queue: %v", err)
@@ -567,6 +569,7 @@ func TestUnparseableMemberStaysInRunAndIsReported(t *testing.T) {
 			repositoryRoot := newAdvanceQueueRepository(t)
 			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-721", "pending", "", "")
 			memberPath := writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-722", "pending", "", "")
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-723", "pending", "", "")
 			commitAdvanceQueueFixture(t, repositoryRoot)
 			first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
 			if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-721"}) {
@@ -577,11 +580,17 @@ func TestUnparseableMemberStaysInRunAndIsReported(t *testing.T) {
 			runAdvanceGit(t, repositoryRoot, "add", "do-work")
 			runAdvanceGit(t, repositoryRoot, "commit", "-qm", "integrate first; the second member file is damaged")
 
-			replay, status := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+			// One damaged member is reported and does not strand the member behind it.
+			behind, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+			if !reflect.DeepEqual(queueMemberIDs(behind.QueueAdvance.Claimed), []string{"REQ-723"}) || !runScopeHasFinding(behind, damaged.wantCode) {
+				t.Fatalf("member behind the damaged one: claimed=%#v findings=%v", behind.QueueAdvance.Claimed, runScopeFindingCodes(behind))
+			}
+			runScopeFinish(t, repositoryRoot, "integrate the member behind it", "REQ-723")
+			replay, status := runScopeContinuation(t, repositoryRoot, behind.QueueAdvance.ContinuationArgv)
 			if status == 0 || len(replay.QueueAdvance.Claimed) != 0 || replay.QueueAdvance.StopReason != "no-claimable-member" || !runScopeHasFinding(replay, damaged.wantCode) {
 				t.Fatalf("damaged member: status=%d stop=%q findings=%v %#v", status, replay.QueueAdvance.StopReason, runScopeFindingCodes(replay), replay.QueueAdvance)
 			}
-			if len(replay.QueueAdvance.ContinuationArgv) == 0 || len(replay.QueueAdvance.FrozenMembers) != 2 || replay.QueueAdvance.FrozenMembers[1].Consumed {
+			if len(replay.QueueAdvance.ContinuationArgv) == 0 || len(replay.QueueAdvance.FrozenMembers) != 3 || replay.QueueAdvance.FrozenMembers[1].Consumed {
 				t.Fatalf("damaged member left the run: %#v", replay.QueueAdvance)
 			}
 		})
@@ -607,5 +616,78 @@ func TestFinishedScopeEndsDespiteUnrelatedClaim(t *testing.T) {
 	}
 	if capacity := finished.QueueAdvance.Capacity; capacity == nil || !reflect.DeepEqual(capacity.OwnedUnfinished, []string{"REQ-739"}) {
 		t.Fatalf("the unrelated claim still holds its slot: %#v", finished.QueueAdvance.Capacity)
+	}
+}
+
+// A member can wait on a claim this checkout holds that is not a member of the
+// run. The run waits for that claim too: reporting no-claimable-member there
+// would end a run that the next finished claim lets continue.
+func TestRunWaitsForClaimItsMemberDependsOn(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "working", "REQ-749", "claimed", "claimed_at: 2026-11-01T10:00:00Z\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-741", "pending", "user_request: UR-740\ndepends_on: [REQ-749]\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-742", "pending", "user_request: UR-740\n", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "UR-740", "--fan-out", "3")
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-742"}) {
+		t.Fatalf("setup claim = %#v", first.QueueAdvance.Claimed)
+	}
+	runScopeFinish(t, repositoryRoot, "integrate the free member", "REQ-742")
+	waiting, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if len(waiting.QueueAdvance.Claimed) != 0 || waiting.QueueAdvance.StopReason != "members-in-flight" || len(waiting.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("member waiting on a claim outside the run: %#v", waiting.QueueAdvance)
+	}
+	waitedFor := []string{}
+	for _, finding := range waiting.Findings {
+		if finding.Code == "QUEUE-MEMBERS-IN-FLIGHT" {
+			waitedFor = finding.AffectedIDs
+		}
+	}
+	if !reflect.DeepEqual(waitedFor, []string{"REQ-749"}) {
+		t.Fatalf("the claim to wait for is not named: %v", waitedFor)
+	}
+	runScopeFinish(t, repositoryRoot, "the outside claim finishes", "REQ-749")
+	freed, _ := runScopeContinuation(t, repositoryRoot, waiting.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(freed.QueueAdvance.Claimed), []string{"REQ-741"}) {
+		t.Fatalf("freed member was not claimed: %#v", freed.QueueAdvance)
+	}
+}
+
+// The wait for a build in flight holds in the two other modes that can replay
+// a ledger with every member claimed: a continuous run, and a serial targeted
+// run whose older continuation is replayed after a restart.
+func TestReplayDuringBuildWaitsInContinuousAndSerialRuns(t *testing.T) {
+	continuousRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, continuousRoot, "queue", "REQ-751", "pending", "", "")
+	commitAdvanceQueueFixture(t, continuousRoot)
+	started, _ := runScopeJSON(t, continuousRoot, "--fan-out", "2", "--continuous")
+	building, _ := runScopeContinuation(t, continuousRoot, started.QueueAdvance.ContinuationArgv)
+	if building.QueueAdvance.StopReason != "members-in-flight" || len(building.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("continuous replay during a build: %#v", building.QueueAdvance)
+	}
+	runScopeFinish(t, continuousRoot, "integrate", "REQ-751")
+	idle, _ := runScopeContinuation(t, continuousRoot, building.QueueAdvance.ContinuationArgv)
+	if idle.QueueAdvance.StopReason != "nothing-selected" || len(idle.QueueAdvance.ContinuationArgv) != 0 {
+		t.Fatalf("continuous run with nothing left: %#v", idle.QueueAdvance)
+	}
+
+	serialRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, serialRoot, "queue", "REQ-761", "pending", "", "")
+	writeAdvanceRequest(t, serialRoot, "queue", "REQ-762", "pending", "", "")
+	commitAdvanceQueueFixture(t, serialRoot)
+	one, _ := runScopeJSON(t, serialRoot, "REQ-761", "REQ-762")
+	runScopeFinish(t, serialRoot, "integrate first", "REQ-761")
+	two, _ := runScopeContinuation(t, serialRoot, one.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(two.QueueAdvance.Claimed), []string{"REQ-762"}) || len(two.QueueAdvance.ContinuationArgv) != 0 {
+		t.Fatalf("the serial loop's last claim must end its ledger: %#v", two.QueueAdvance)
+	}
+	stale, _ := runScopeContinuation(t, serialRoot, one.QueueAdvance.ContinuationArgv)
+	if len(stale.QueueAdvance.Claimed) != 0 || stale.QueueAdvance.StopReason != "members-in-flight" || len(stale.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("stale serial replay during the last build: %#v", stale.QueueAdvance)
+	}
+	runScopeFinish(t, serialRoot, "integrate second", "REQ-762")
+	done, _ := runScopeContinuation(t, serialRoot, stale.QueueAdvance.ContinuationArgv)
+	if done.QueueAdvance.StopReason != "scope-complete" || len(done.QueueAdvance.ContinuationArgv) != 0 {
+		t.Fatalf("stale serial replay after the last build: %#v", done.QueueAdvance)
 	}
 }
