@@ -12,7 +12,16 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-02T16:25:24Z
+  basis:
+    - trivial short-circuit
 claimed_at: 2026-12-02T16:22:58Z
+route: A
+dispatch_at: 2026-12-02T16:25:36Z
+builder_handback_at: 2026-12-02T16:31:53Z
 ---
 
 # Queue-Mode Advance: Three Fixes From the 0.335.0 Code Review
@@ -99,3 +108,17 @@ None.
 See `do-work/user-requests/UR-198/input.md` for complete verbatim input.
 
 *Source: do-work capture-request: in queue-mode advance, leave stop_reason empty when a hold or claim was refused, report a blocked member's finding also when the ceiling is full, and add a test that an explicitly named request with an unmet dependency is still claimed on a replay; record F4 to F6 from the 0.335.0 code review as accepted*
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** The request names the function, the two loops and the stop-reason block in one Go file, and the two test files beside it. The three states are reproduced with exact commands. The change is about 15 lines of Go, one sentence of instruction text and three tests. No location or pattern is left to discover.
+
+**Planning:** Not required
+
+## Plan
+
+**Planning not required** - Route A: direct implementation from the request.
+
+*Skipped by work action*
