@@ -1,7 +1,7 @@
 ---
 id: REQ-765
 title: 'Fix: four defects in the 0.334.0 fan-out run scope code'
-status: pending
+status: claimed
 created_at: 2026-12-02T12:29:01Z
 user_request: UR-196
 related: [REQ-766]
@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-02T12:32:45Z
 ---
 
 # Fix: four defects in the 0.334.0 fan-out run scope code
