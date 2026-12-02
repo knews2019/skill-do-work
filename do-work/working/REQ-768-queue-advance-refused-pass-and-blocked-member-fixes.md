@@ -22,6 +22,7 @@ claimed_at: 2026-12-02T16:22:58Z
 route: A
 dispatch_at: 2026-12-02T16:25:36Z
 builder_handback_at: 2026-12-02T16:31:53Z
+integration_at: 2026-12-02T16:32:30Z
 ---
 
 # Queue-Mode Advance: Three Fixes From the 0.335.0 Code Review
@@ -99,9 +100,9 @@ None.
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Read both prime files. One flag, set at every refusal that leaves the hold loop or the claim loop, keeps the stop-reason block from running. The claim loop ends at the bound only when the bound is above zero, and at a bound of zero it reports excluded members and skips selected ones. Three tests first, in `run_scope_capacity_test.go`.
+- [x] **[APPLY]:** Done as planned in commits `92034ec0` (tests) and `51280c3b` (fix). Four files: `queue_commands.go`, `run_scope_capacity_test.go`, one comment in `result_model.go`, one sentence in `work-selection-reference.md`.
+- [x] **[UNIFY]:** Ran `git diff --stat main...HEAD` (4 files, 125 added, 11 removed) and read the whole diff. `gofmt -l .` and `go vet ./...` print nothing, `go test ./... -count=1` passes in every package. `queue_commands.go`: every refusal break sets the flag, no leftover of the old flag name. `run_scope_capacity_test.go`: three tests, no debug output. `result_model.go`: comment only. `work-selection-reference.md`: one sentence, and the citation resolves (`shipped-package-reference-contract.sh` PASS).
 
 ## Full Context
 
@@ -122,3 +123,28 @@ See `do-work/user-requests/UR-198/input.md` for complete verbatim input.
 **Planning not required** - Route A: direct implementation from the request.
 
 *Skipped by work action*
+
+## Decisions
+
+- D-01 DECIDE & STATE: the blocker report past the bound applies at a bound of zero only. One request sentence reads wider: "When a pass reaches its claim bound, also a bound of zero". I built the wider reading first as a check. It breaks `TestAdvanceQueueClaimsURChainAndForkAcrossStatelessContinuation` and `TestAdvanceQueueContinuationSkipsUnavailableMemberAndClaimsReadySibling`: a serial pass that claims its one member then reports each sibling that waits on that member, so the pass has outcome `findings` and exit status 1. The request's Constraints say the existing tests keep what they assert, and its title and requirement heading say "at a full ceiling", so the request decides this. The reported defect (review finding F3) is fixed: a pass that claims nothing now always names a blocked member. What stays as it was: a pass that claims up to a bound above zero does not name a blocked member behind the bound, and the next pass that claims nothing names it. The rule is one condition in the claim loop.
+- D-02 DECIDE & STATE: one flag covers every refusal. A repository read that fails in the hold loop now also stops the claim loop. Before, the claim loop went on after that failure, with the hold check not finished for the members behind it.
+- D-03 DECIDE & STATE: the refused-pass test has two cases, a refused claim and a refused hold. The request asks for one. The hold loop has its own `break`, and the mutation check shows the second case is the only test that fails when that `break` does not set the flag.
+- D-04 DECIDE & STATE: `result_model.go` is in the change for one comment. The field comment said the stop reason is empty when the pass claimed. That is no longer the only case.
+
+## Discovered Tasks
+
+- None.
+
+## Implementation Summary
+
+**What was done:** Queue-mode `advance` got three changes in `handleQueueAdvance`. A pass that leaves the hold loop or the claim loop on a refusal (a hold, an unblock or a claim was refused, or the repository could not be read again) now has an empty `queue_advance.stop_reason`; before, it said `done` while its member was still ready. A pass at a full ceiling, a claim bound of zero, now reports the blocker finding of each member that selection excluded and still claims nothing. A new test claims an explicitly named request with an unmet dependency on a replay and fails when the claim does not take the provenance of the replayed selection. Step 1 of the work-selection reference says in one sentence what an empty stop reason means. Two comments record accepted review findings F4 and F5. The diff adds 125 lines and removes 11.
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modified)
+- `skills/do-work/actions/work-selection-reference.md` (modified)
+
+**Merge range:** `a6f4e805..f733b38b` (builder commits `92034ec0` RED and `51280c3b` GREEN)
+
+*Written by the orchestrator from the builder hand-back (`do-work/runs/work-2026-12-02-162536/REQ-768-handback.md`)*
