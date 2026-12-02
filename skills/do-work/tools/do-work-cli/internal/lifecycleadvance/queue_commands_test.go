@@ -59,7 +59,7 @@ type advanceQueueCommandResult struct {
 type advanceQueueEvidence struct {
 	TargetTokens     []string             `json:"target_tokens"`
 	DispatchBound    int                  `json:"dispatch_bound"`
-	FrozenMembers    []advanceQueueMember `json:"frozen_members"`
+	FrozenMembers    []string             `json:"frozen_members"`
 	Claimed          []advanceQueueMember `json:"claimed"`
 	Phases           []advanceQueuePhase  `json:"phases"`
 	Partial          bool                 `json:"partial"`
@@ -70,7 +70,6 @@ type advanceQueueMember struct {
 	RequestID   string `json:"request_id"`
 	RequestPath string `json:"request_path"`
 	Provenance  string `json:"provenance"`
-	Consumed    bool   `json:"consumed"`
 }
 
 type advanceQueuePhase struct {
@@ -90,7 +89,7 @@ func TestAdvanceQueueTargetLedgerProjectsBeforeBounding(t *testing.T) {
 	if status != 0 || first.QueueAdvance == nil || len(first.QueueAdvance.Claimed) != 1 || first.QueueAdvance.Claimed[0].RequestID != "REQ-821" {
 		t.Fatalf("first queue advance = status %d %#v", status, first)
 	}
-	if first.QueueAdvance.DispatchBound != 1 || !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.FrozenMembers), []string{"REQ-821", "REQ-829"}) {
+	if first.QueueAdvance.DispatchBound != 1 || !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-821", "REQ-829"}) {
 		t.Fatalf("frozen ledger = %#v", first.QueueAdvance)
 	}
 	if containsArgument(first.QueueAdvance.ContinuationArgv, "--fan-out") {
@@ -118,14 +117,14 @@ func TestAdvanceQueueClaimsURChainAndForkAcrossStatelessContinuation(t *testing.
 	commitAdvanceQueueFixture(t, repositoryRoot)
 
 	first, status := runAdvanceQueueJSON(t, repositoryRoot, "UR-830")
-	if status != 0 || first.QueueAdvance == nil || !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.FrozenMembers), []string{"REQ-831", "REQ-832", "REQ-833"}) || first.QueueAdvance.FrozenMembers[1].Provenance != "ur-expanded" {
+	if status != 0 || first.QueueAdvance == nil || !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-831", "REQ-832", "REQ-833"}) || first.QueueAdvance.Claimed[0].Provenance != "ur-expanded" {
 		t.Fatalf("UR chain was not frozen: status=%d %#v", status, first)
 	}
 	completeClaimedFixture(t, repositoryRoot, "REQ-831")
 	runAdvanceGit(t, repositoryRoot, "add", "do-work")
 	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "integrate prerequisite")
 	second, secondStatus := runAdvanceContinuationJSON(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
-	if secondStatus != 0 || len(second.QueueAdvance.Claimed) != 1 || second.QueueAdvance.Claimed[0].RequestID != "REQ-832" || len(second.QueueAdvance.ContinuationArgv) == 0 {
+	if secondStatus != 0 || len(second.QueueAdvance.Claimed) != 1 || second.QueueAdvance.Claimed[0].RequestID != "REQ-832" || second.QueueAdvance.Claimed[0].Provenance != "ur-expanded" || len(second.QueueAdvance.ContinuationArgv) == 0 {
 		t.Fatalf("UR continuation = status %d %#v", secondStatus, second)
 	}
 	completeClaimedFixture(t, repositoryRoot, "REQ-832")
@@ -354,7 +353,7 @@ func TestAdvanceQueueContinuationSkipsUnavailableMemberAndClaimsReadySibling(t *
 	commitAdvanceQueueFixture(t, repositoryRoot)
 
 	first, status := runAdvanceQueueJSON(t, repositoryRoot, "UR-840")
-	if status != 0 || first.QueueAdvance == nil || !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.FrozenMembers), []string{"REQ-841", "REQ-842", "REQ-843"}) {
+	if status != 0 || first.QueueAdvance == nil || !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-841", "REQ-842", "REQ-843"}) {
 		t.Fatalf("unavailable member was not frozen between its siblings: status=%d %#v", status, first)
 	}
 	completeClaimedFixture(t, repositoryRoot, "REQ-841")
