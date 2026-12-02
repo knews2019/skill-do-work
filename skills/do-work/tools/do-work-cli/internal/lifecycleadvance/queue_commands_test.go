@@ -63,6 +63,7 @@ type advanceQueueEvidence struct {
 	Claimed          []advanceQueueMember `json:"claimed"`
 	Phases           []advanceQueuePhase  `json:"phases"`
 	Partial          bool                 `json:"partial"`
+	StopReason       string               `json:"stop_reason"`
 	ContinuationArgv []string             `json:"continuation_argv"`
 }
 
@@ -133,6 +134,12 @@ func TestAdvanceQueueClaimsURChainAndForkAcrossStatelessContinuation(t *testing.
 	third, thirdStatus := runAdvanceContinuationJSON(t, repositoryRoot, second.QueueAdvance.ContinuationArgv)
 	if thirdStatus != 0 || len(third.QueueAdvance.Claimed) != 1 || third.QueueAdvance.Claimed[0].RequestID != "REQ-833" || len(third.QueueAdvance.ContinuationArgv) != 0 {
 		t.Fatalf("UR fork continuation = status %d %#v", thirdStatus, third)
+	}
+	// The serial run ended its own continuation on that last claim. An older
+	// one, replayed while REQ-833 is still being built, waits and stays replayable.
+	stale, staleStatus := runAdvanceContinuationJSON(t, repositoryRoot, second.QueueAdvance.ContinuationArgv)
+	if staleStatus != 0 || len(stale.QueueAdvance.Claimed) != 0 || stale.QueueAdvance.StopReason != "wait" || len(stale.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("older continuation during the last build = status %d %#v", staleStatus, stale.QueueAdvance)
 	}
 }
 

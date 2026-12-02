@@ -329,6 +329,12 @@ func TestContinuousRunAdmitsNewlyCapturedRequests(t *testing.T) {
 	if freshStatus != 0 || !reflect.DeepEqual(queueMemberIDs(fresh.QueueAdvance.Claimed), []string{"REQ-958"}) {
 		t.Fatalf("explicit continuous selection over an unfinished claim: status=%d outcome=%s %#v", freshStatus, fresh.Outcome, fresh.QueueAdvance)
 	}
+	// A continuous run that finished everything it admitted hands back no continuation.
+	runScopeFinish(t, repositoryRoot, "integrate the rest", "REQ-959", "REQ-958")
+	idle, _ := runScopeContinuation(t, repositoryRoot, fresh.QueueAdvance.ContinuationArgv)
+	if idle.QueueAdvance.StopReason != "done" || len(idle.QueueAdvance.ContinuationArgv) != 0 {
+		t.Fatalf("finished continuous run: stop=%q continuation=%v", idle.QueueAdvance.StopReason, idle.QueueAdvance.ContinuationArgv)
+	}
 }
 
 // The serial loop passes no --fan-out. It claims one request per finished
@@ -683,5 +689,29 @@ func TestSavedContinuationFromOlderReleaseStillReplays(t *testing.T) {
 	}
 	if !containsArgument(freed.QueueAdvance.ContinuationArgv, "--run-member") || containsArgument(freed.QueueAdvance.ContinuationArgv, "--frozen-member") {
 		t.Fatalf("continuation was not handed back in the id-only shape: %v", freed.QueueAdvance.ContinuationArgv)
+	}
+}
+
+// A held member's status is all a replay knows about it. Reading the member
+// as still open made every replay after a hold try the hold again and refuse
+// with REQUEST-SNAPSHOT-STALE, so the run could neither wait nor end.
+func TestRunWithHeldMemberReplaysAndEnds(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-871", "pending", "", "")
+	writeAdvanceRequest(t, repositoryRoot, "archive/UR-870", "REQ-871", "completed", "commit: abc1234\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-872", "pending", "", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-872"}) || !runScopeHasFinding(first, "QUEUE-ARCHIVE-COLLISION-HELD") {
+		t.Fatalf("setup: claimed=%#v findings=%v", first.QueueAdvance.Claimed, runScopeFindingCodes(first))
+	}
+	building, buildingStatus := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if buildingStatus != 0 || building.QueueAdvance.StopReason != "wait" || runScopeHasFinding(building, "REQUEST-SNAPSHOT-STALE") {
+		t.Fatalf("replay beside a held member: status=%d stop=%q findings=%v", buildingStatus, building.QueueAdvance.StopReason, runScopeFindingCodes(building))
+	}
+	runScopeFinish(t, repositoryRoot, "integrate", "REQ-872")
+	ended, endedStatus := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if endedStatus != 0 || ended.QueueAdvance.StopReason != "done" || len(ended.QueueAdvance.ContinuationArgv) != 0 {
+		t.Fatalf("run with only a held member left: status=%d stop=%q continuation=%v", endedStatus, ended.QueueAdvance.StopReason, ended.QueueAdvance.ContinuationArgv)
 	}
 }
