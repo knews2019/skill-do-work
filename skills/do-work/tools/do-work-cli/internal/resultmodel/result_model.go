@@ -484,14 +484,12 @@ type AdvanceLifecycleResult struct {
 	GateRecords      []AdvanceGateRecord      `json:"gate_records"`
 }
 
-// QueueAdvanceMember is one member of a queue invocation's frozen target set.
-// Consumed means this invocation committed the member's claim or terminal hold;
-// a continuation never expands this set from a changing UR or queue.
+// QueueAdvanceMember is one request a queue pass claimed: its id, its path in
+// do-work/working/ and how selection reached it.
 type QueueAdvanceMember struct {
 	RequestID   string `json:"request_id"`
 	RequestPath string `json:"request_path"`
 	Provenance  string `json:"provenance"`
-	Consumed    bool   `json:"consumed"`
 }
 
 // QueueAdvancePhase records one committed or refused queue mutation. Each
@@ -509,21 +507,24 @@ type QueueAdvancePhase struct {
 // advance. Original non-fan-out options are retained separately from the
 // dispatch bound so replay can observe, project frozen membership, then bound.
 type QueueAdvanceResult struct {
-	TargetTokens         []string             `json:"target_tokens"`
-	WaveDepth            *int                 `json:"wave_depth,omitempty"`
-	SkipImpactNegligible bool                 `json:"skip_impact_negligible"`
-	SimpleOnly           bool                 `json:"simple_only"`
-	DispatchBound        int                  `json:"dispatch_bound"`
-	FrozenMembers        []QueueAdvanceMember `json:"frozen_members"`
-	Claimed              []QueueAdvanceMember `json:"claimed"`
-	Phases               []QueueAdvancePhase  `json:"phases"`
-	Partial              bool                 `json:"partial"`
+	TargetTokens         []string `json:"target_tokens"`
+	WaveDepth            *int     `json:"wave_depth,omitempty"`
+	SkipImpactNegligible bool     `json:"skip_impact_negligible"`
+	SimpleOnly           bool     `json:"simple_only"`
+	DispatchBound        int      `json:"dispatch_bound"`
+	// FrozenMembers lists the run's member ids in first-selection order. Where
+	// a member is now is read from the queue folders on every pass, so the
+	// ids are all a continuation carries.
+	FrozenMembers []string             `json:"frozen_members"`
+	Claimed       []QueueAdvanceMember `json:"claimed"`
+	Phases        []QueueAdvancePhase  `json:"phases"`
+	Partial       bool                 `json:"partial"`
 	// Continuous is true when the run was started with --continuous: each pass
 	// admits newly eligible queue work. Otherwise membership is fixed at the
 	// first selection and later arrivals are listed in OutsideScope.
 	Continuous bool `json:"continuous"`
-	// StopReason says why a pass claimed nothing; it is empty when it claimed.
-	// See the QueueStop constants.
+	// StopReason says what a pass that claimed nothing asks of its caller; it
+	// is empty when the pass claimed. See the QueueStop constants.
 	StopReason string `json:"stop_reason,omitempty"`
 	// OutsideScope lists ready queue requests this fixed-scope run will not
 	// claim because they are not frozen members.
@@ -534,14 +535,11 @@ type QueueAdvanceResult struct {
 	VerificationArgv []string              `json:"verification_argv"`
 }
 
-// Why a queue-mode advance pass claimed nothing.
+// What a queue-mode advance pass that claimed nothing asks of its caller. The
+// findings of the pass say why.
 const (
-	QueueStopCapacityPaused    = "capacity-paused"     // a member is claimable but the ceiling is full
-	QueueStopMembersInFlight   = "members-in-flight"   // nothing is claimable now and the run waits for claims this checkout holds
-	QueueStopScopeComplete     = "scope-complete"      // a fixed scope has no member left to claim and none still claimed
-	QueueStopNothingSelected   = "nothing-selected"    // the selection found no member to freeze
-	QueueStopNoClaimableMember = "no-claimable-member" // unclaimed members remain, none can be claimed, no claim here can free one
-	QueueStopUnfinishedClaims  = "unfinished-claims"   // a fresh untargeted --fan-out selection met unfinished claims
+	QueueStopWait = "wait" // claims this checkout holds come first: when one finishes, call again
+	QueueStopDone = "done" // no claim here can change the answer: the run has ended
 )
 
 // QueueAdvanceCapacity is the --fan-out ceiling after this pass. The ceiling
@@ -1052,7 +1050,7 @@ func NormalizeResult(result CommandResult) CommandResult {
 			queueAdvance.TargetTokens = []string{}
 		}
 		if queueAdvance.FrozenMembers == nil {
-			queueAdvance.FrozenMembers = []QueueAdvanceMember{}
+			queueAdvance.FrozenMembers = []string{}
 		}
 		if queueAdvance.Claimed == nil {
 			queueAdvance.Claimed = []QueueAdvanceMember{}
