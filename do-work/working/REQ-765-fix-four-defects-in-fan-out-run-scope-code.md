@@ -27,6 +27,7 @@ claimed_at: 2026-12-02T12:32:45Z
 route: B
 dispatch_at: 2026-12-02T12:38:33Z
 builder_handback_at: 2026-12-02T12:44:16Z
+integration_at: 2026-12-02T12:45:10Z
 ---
 
 # Fix: four defects in the 0.334.0 fan-out run scope code
@@ -80,9 +81,9 @@ The findings are certain; the shape of each fix is the builder's choice. For F1 
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** One member-based value for F1 and F4, the dependency graph for F2, the id index for F3; tests first.
+- [x] **[APPLY]:** Six files changed, all inside the declared scope.
+- [x] **[UNIFY]:** Checked the six files with git diff --stat on the merge range; gofmt -l empty, go vet clean, git diff --check clean, no debug output and no leftover probe file.
 
 ## Full Context
 
@@ -147,3 +148,34 @@ See `do-work/user-requests/UR-196/input.md` for complete verbatim input.
 **Dependencies:** ✓ None added
 
 *Checked by work action*
+
+## Decisions
+
+- D-01 DECIDE & STATE: the new stop reason is `members-in-flight`, with an info finding `QUEUE-MEMBERS-IN-FLIGHT` that lists the members. It follows the `QUEUE-CAPACITY-PAUSED` pattern, so an agent gets the ids and a plain sentence, and the pass outcome stays `success`.
+- D-02 DECIDE & STATE: "in flight" means a frozen member that is among this checkout's unfinished claims. A claim held for heavy lanes and a claim of another writer do not count, the same rule as the ceiling. A held claim is merged, and the heavy drain at exit owns it.
+- D-03 DECIDE & STATE: `members-in-flight` is checked before `no-claimable-member`. A pass with a waiting member and a build in flight used to report `no-claimable-member`, and Step 10 needed a second condition on `capacity.owned_unfinished` to avoid exiting. Now the three exit reasons (`scope-complete`, `nothing-selected`, `no-claimable-member`) are unconditional.
+- D-04 DECIDE & STATE: the serial loop keeps its contract. The pass that claims its last member returns an empty continuation, as before. A stale serial replay with the last member still claimed now reports `members-in-flight` with a continuation, and `scope-complete` after it finishes.
+- D-05 DECIDE & STATE: with F2, a returned member whose dependency failed stays consumed. The run ends as `scope-complete` and the parent stays pending in the queue, which is what the work reference says about a failed repair. The next run reports it as `DEPENDENCIES-UNMET`.
+- D-06 DECIDE & STATE: the REQ says a member file without its `id` line was reported as `INVALID-REQUEST` before 0.334.0. A probe at `5816077a^` shows two codes: `REQUEST-SNAPSHOT-STALE` (refused at the claim) for a file that lost only its id line, and `INVALID-REQUEST` for a file with no frontmatter. The test pins both codes as they were. The requirement "stays in the run and is reported as before" holds for both.
+- D-07 DECIDE & STATE: a claim that recovery set aside still looks in flight to `advance`, which does not run the recovery pass. The exception lives in the selection reference as judgment: exit when recovery set aside every claim the finding names.
+
+## Discovered Tasks
+
+- A queue file that lost only its `id` line is selected by its filename id and then refused at the claim as `REQUEST-SNAPSHOT-STALE` with error severity. `INVALID-REQUEST` with its `do-work doctor` hint would say more. This was so before 0.334.0. impact-negligible → report only
+- A member that waits on a sibling still being built adds a `DEPENDENCIES-UNMET` warning, so the waiting pass exits 1 with outcome `findings`, also under a periodic check. The state is normal, the exit status is noisy. This was so before 0.334.0. impact-negligible → report only
+
+## Implementation Summary
+
+**What was done:** Queue-mode `advance` now decides the end of a run from the run's own members. A pass that claims nothing while a member is still claimed reports `members-in-flight` with a `QUEUE-MEMBERS-IN-FLIGHT` finding, and `scope-complete` is reported only when no member is left to claim and none is still claimed. The continuation is empty exactly when the run has ended, so an unrelated claim no longer keeps a finished run replayable. A member that returned to the queue is reopened by the dependency rule selection uses, so a failed repair keeps its parent out. A member whose queue file is damaged stays in the run and is reported. The three instruction files that read the stop reason say that the new reason means wait.
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modified)
+- `skills/do-work/actions/work-selection-reference.md` (modified)
+- `skills/do-work/actions/work-finalization-reference.md` (modified)
+- `skills/do-work/actions/fan-out-reference.md` (modified)
+
+**Merge range:** `45482108..93ad56fd` (builder commits `9d15b1b7` RED tests, `b9d67f88` fixes and prose)
+
+*Written by the orchestrator from the builder hand-back (`do-work/runs/work-2026-12-02-123244/REQ-765-handback.md`)*

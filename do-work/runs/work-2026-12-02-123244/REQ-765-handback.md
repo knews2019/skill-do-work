@@ -48,3 +48,17 @@ GREEN at `b9d67f88`: the focused pattern passes (16 tests), and `go vet ./...` p
 - PLAN: one member-based value for F1 and F4, the dependency graph for F2, the id index for F3; tests first.
 - APPLY: six files, all inside the declared scope.
 - UNIFY: `git diff --stat main..HEAD` shows the six files; `gofmt -l` is empty, `go vet ./...` is clean, `git diff --check` is clean; no debug output and no leftover probe file (a temporary `zz_probe_test.go` was removed before the commit).
+
+## Addendum (review fixes, commit on the same branch)
+
+The independent review (`REQ-765-review.md`) returned eight findings, called "review F1" to "review F8" here so they do not mix with the REQ's four defects. Six were fixed before the gate result was used:
+
+- Review F2 (a member behind a failed repair ended the run as a silent `scope-complete`): a returned member is now always reopened. On a replay, a gate-deferred parent with an unmet dependency is moved from selected to excluded (`holdDeferredParents`), so it is reported as `DEPENDENCIES-UNMET` under every targeting mode. The run then ends as `no-claimable-member` with the parent named and a continuation.
+- Review F3 (`no-claimable-member` while a claim outside the run could still free a member): the in-flight set also holds any unfinished claim of this checkout that an unclaimed member depends on (`claimsRunWaitsFor`).
+- Review F4 (a member that lost its `id` line stranded the members behind it): a member whose queue record cannot be resolved is reported and skipped.
+- Review F1, F5, F6, F8 (prose): Step 10 and the stall loop point at the set-aside exception instead of contradicting it; the sentence before the stop-reason paragraph reads `stop_reason` before it renders the exit summary; "empty exactly when the run has ended" is replaced by the exact rule; the finding text and the ceiling paragraph match the code.
+- Review F7 (tests): the failed-repair test asserts the last pass; the damaged-member test has a member behind the damaged one; two new tests cover a claim outside the run that a member depends on, and the replay during a build in a continuous and in a serial run.
+
+Not changed: review F2 parts (c) and (d) and the second sentence of review F5 (see Discovered Tasks and the REQ's Decisions).
+
+Evidence: with the first-merge `queue_commands.go` restored, `TestReturnedExplicitMemberStaysOutBehindFailedDependency`, `TestUnparseableMemberStaysInRunAndIsReported/lost_id_line` and `TestRunWaitsForClaimItsMemberDependsOn` fail; with the fixes all 18 run-scope tests pass, `go vet ./...` is clean, and the packages `lifecycleadvance`, `resultmodel`, `nextselection` and `dependencygraph` pass in full.
