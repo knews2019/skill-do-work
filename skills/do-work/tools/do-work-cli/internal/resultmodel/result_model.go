@@ -523,8 +523,9 @@ type QueueAdvanceResult struct {
 	// admits newly eligible queue work. Otherwise membership is fixed at the
 	// first selection and later arrivals are listed in OutsideScope.
 	Continuous bool `json:"continuous"`
-	// StopReason says what a pass that claimed nothing asks of its caller; it
-	// is empty when the pass claimed. See the QueueStop constants.
+	// StopReason says what a pass that claimed nothing asks of its caller. It
+	// is empty when the pass claimed, and when a refusal stopped the pass
+	// early: the refusal finding is then the answer. See the QueueStop constants.
 	StopReason string `json:"stop_reason,omitempty"`
 	// OutsideScope lists ready queue requests this fixed-scope run will not
 	// claim because they are not frozen members.

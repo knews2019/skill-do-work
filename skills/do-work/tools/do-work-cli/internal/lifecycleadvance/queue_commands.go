@@ -133,7 +133,12 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 
 	// Collision and cycle holds are terminal work for this queue pass. They are
 	// handled before dispatch so one bad record never livelocks the next scan.
-	holdRefused := false
+	//
+	// stoppedEarly marks a pass that left a loop on a refusal: a hold, an
+	// unblock or a claim was refused, or the repository could not be read
+	// again. Such a pass has neither waited nor ended, so it claims no more and
+	// gives no stop reason. Its refusal finding is the answer.
+	stoppedEarly := false
 	for _, requestID := range options.members {
 		requestPath, open := openPaths[requestID]
 		if !open {
@@ -142,6 +147,7 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 		freshSnapshot, freshError := discoverAdvanceRepository(executionContextRoot)
 		if freshError != nil {
 			appendQueueFailure(&result, queueResult, requestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
+			stoppedEarly = true
 			break
 		}
 		queueTarget := queueRequestForID(freshSnapshot, requestID)
@@ -175,13 +181,16 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			delete(openPaths, requestID)
 			continue
 		}
-		holdRefused = true
+		stoppedEarly = true
 		break
 	}
 
 	claimedCount := 0
 	for _, requestID := range options.members {
-		if holdRefused || claimedCount >= claimBound {
+		// Claims stop at the bound. A pass at a full ceiling, a bound of zero,
+		// still walks its members and claims none, so each member selection
+		// excluded gets its blocker finding and no pass ends silent about it.
+		if stoppedEarly || (claimBound > 0 && claimedCount >= claimBound) {
 			break
 		}
 		requestPath, open := openPaths[requestID]
@@ -200,9 +209,13 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			}
 			continue
 		}
+		if claimBound == 0 {
+			continue
+		}
 		freshSnapshot, freshError := discoverAdvanceRepository(executionContextRoot)
 		if freshError != nil {
 			appendQueueFailure(&result, queueResult, requestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
+			stoppedEarly = true
 			break
 		}
 		if selection.UnblockRequired {
@@ -214,11 +227,13 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			})
 			appendQueuePhase(&result, queueResult, requestID, "unblock", unblockResult)
 			if unblockResult.Outcome != resultmodel.OutcomeSuccess {
+				stoppedEarly = true
 				break
 			}
 			freshSnapshot, freshError = discoverAdvanceRepository(executionContextRoot)
 			if freshError != nil {
 				appendQueueFailure(&result, queueResult, requestID, "discovery", advanceFailure("ADVANCE-DISCOVERY-FAILED", freshError.Error()))
+				stoppedEarly = true
 				break
 			}
 		}
@@ -235,6 +250,7 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 			continue
 		}
 		if claimResult.Outcome != resultmodel.OutcomeSuccess {
+			stoppedEarly = true
 			break
 		}
 		delete(openPaths, requestID)
@@ -252,12 +268,14 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	// not ended while this is not empty; the checkout's other claims fill the
 	// ceiling but are not this run's business.
 	membersInFlight := claimsRunWaitsFor(options.members, openPaths, ownedUnfinished, graph)
-	if len(queueResult.Claimed) == 0 {
+	if len(queueResult.Claimed) == 0 && !stoppedEarly {
 		// A pass that claimed nothing either waits for a claim this checkout
-		// holds or is done. The finding says which wait it is.
+		// holds or is done. The finding says which wait it is. Either pass may
+		// also carry a member's blocker finding and exit 1: callers read the
+		// stop reason and the findings, not the exit status.
 		queueResult.StopReason = resultmodel.QueueStopDone
 		switch {
-		case claimBound == 0 && !holdRefused && claimableMemberRemains(openPaths, selectedByID):
+		case claimBound == 0 && claimableMemberRemains(openPaths, selectedByID):
 			queueResult.StopReason = resultmodel.QueueStopWait
 			result.Findings = append(result.Findings, resultmodel.CommandFinding{
 				Code: "QUEUE-CAPACITY-PAUSED", Severity: resultmodel.SeverityInfo,
@@ -456,8 +474,10 @@ func holdDeferredParents(snapshot *repositorymodel.RepositorySnapshot, graph *de
 // a member: a claimed one is in do-work/working/, a finished one is in the
 // archive, a member a gate deferral or a takeover reset returned is in the
 // queue again, and an archive-collision or dependency-cycle hold keeps its
-// status. The snapshot indexes a file that lost its frontmatter id by its
-// filename id, so a queue file that no longer parses still counts.
+// status. A member held before the run started is skipped the same way, with
+// no finding: selection lists it in excluded with its status. The snapshot
+// indexes a file that lost its frontmatter id by its filename id, so a queue
+// file that no longer parses still counts.
 func openQueueRecord(snapshot *repositorymodel.RepositorySnapshot, requestID string) *repositorymodel.RequestFile {
 	for _, record := range snapshot.RequestsByID[requestID] {
 		status := record.TypedRecord.RequestStatus
