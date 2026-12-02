@@ -691,3 +691,81 @@ func TestReplayDuringBuildWaitsInContinuousAndSerialRuns(t *testing.T) {
 		t.Fatalf("stale serial replay after the last build: %#v", done.QueueAdvance)
 	}
 }
+
+// A coordinator's periodic check replays the run's continuation while its
+// builders work. This walks that replay through every state the check can
+// meet. Two real failures are pinned: a check that widened the run (a fresh
+// selection claimed work captured mid-run and a second full bound), and a
+// check that reported the end of the run during its builds.
+func TestPeriodicCheckReplayNeverWidensOrEndsARunMidBuild(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	for _, requestID := range []string{"REQ-771", "REQ-772", "REQ-773"} {
+		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "", "")
+	}
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	started, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	if !reflect.DeepEqual(queueMemberIDs(started.QueueAdvance.Claimed), []string{"REQ-771", "REQ-772"}) {
+		t.Fatalf("first dispatch = %#v", started.QueueAdvance.Claimed)
+	}
+	continuation := started.QueueAdvance.ContinuationArgv
+	tick := func(label string) runScopeResult {
+		t.Helper()
+		result, _ := runScopeContinuation(t, repositoryRoot, continuation)
+		if len(result.QueueAdvance.ContinuationArgv) > 0 {
+			continuation = result.QueueAdvance.ContinuationArgv
+		}
+		if result.QueueAdvance.StopReason == "scope-complete" && len(runScopeWorkingIDs(t, repositoryRoot)) > 0 {
+			t.Fatalf("%s: the run was reported finished with claims still in do-work/working/: %v", label, runScopeWorkingIDs(t, repositoryRoot))
+		}
+		return result
+	}
+
+	// Builds running, both slots full: the check claims nothing and writes nothing.
+	headBefore := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD"))
+	full := tick("builds running")
+	if len(full.QueueAdvance.Claimed) != 0 || full.QueueAdvance.StopReason != "capacity-paused" {
+		t.Fatalf("check during the builds: %#v", full.QueueAdvance)
+	}
+	if headAfter := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD")); headAfter != headBefore {
+		t.Fatalf("a check that claimed nothing wrote a commit")
+	}
+
+	// A request captured mid-run is reported and left alone, slot or no slot.
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-779", "pending", "", "")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "capture mid-run")
+	captured := tick("capture mid-run")
+	if len(captured.QueueAdvance.Claimed) != 0 || !reflect.DeepEqual(captured.QueueAdvance.OutsideScope, []string{"REQ-779"}) {
+		t.Fatalf("check after a capture: claimed=%#v outside=%v", captured.QueueAdvance.Claimed, captured.QueueAdvance.OutsideScope)
+	}
+
+	// A freed slot is filled from the run's own members, never from the capture.
+	runScopeFinish(t, repositoryRoot, "integrate first", "REQ-771")
+	freed := tick("freed slot")
+	if !reflect.DeepEqual(queueMemberIDs(freed.QueueAdvance.Claimed), []string{"REQ-773"}) {
+		t.Fatalf("freed slot: %#v", freed.QueueAdvance.Claimed)
+	}
+
+	// Every member is claimed and a slot is free after the next integration:
+	// the check waits, it neither ends the run nor takes the captured request.
+	runScopeFinish(t, repositoryRoot, "integrate second", "REQ-772")
+	waiting := tick("last build running")
+	if len(waiting.QueueAdvance.Claimed) != 0 || waiting.QueueAdvance.StopReason != "members-in-flight" || len(waiting.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("check during the last build: %#v", waiting.QueueAdvance)
+	}
+
+	// A fresh selection at a check is the call that widened the run. It is refused.
+	fresh, freshStatus := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	if freshStatus == 0 || len(fresh.QueueAdvance.Claimed) != 0 || fresh.QueueAdvance.StopReason != "unfinished-claims" {
+		t.Fatalf("fresh selection at a check: status=%d %#v", freshStatus, fresh.QueueAdvance)
+	}
+
+	runScopeFinish(t, repositoryRoot, "integrate third", "REQ-773")
+	done := tick("all integrated")
+	if done.QueueAdvance.StopReason != "scope-complete" || len(done.QueueAdvance.ContinuationArgv) != 0 || !reflect.DeepEqual(done.QueueAdvance.OutsideScope, []string{"REQ-779"}) {
+		t.Fatalf("check after the last integration: %#v", done.QueueAdvance)
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-779-fixture.md")); err != nil {
+		t.Fatalf("the captured request left the queue: %v", err)
+	}
+}
