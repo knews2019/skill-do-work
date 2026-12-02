@@ -716,21 +716,24 @@ func TestRunWithHeldMemberReplaysAndEnds(t *testing.T) {
 	}
 }
 
-// A pass that stopped early on a refused claim or hold has neither waited nor
-// ended: the member is still in the queue, ready. It reported done, which
+// A pass that stopped early on a refused claim, unblock or hold has neither
+// waited nor ended: the member is still in the queue. It reported done, which
 // sends the work loop to its exit. The refusal finding is the answer, so the
-// pass gives no stop reason and keeps its continuation.
+// pass gives no stop reason, keeps its continuation, and claims no member
+// behind the refusal.
 func TestRefusedPassReportsNoStopReason(t *testing.T) {
 	for _, refusal := range []struct {
-		name      string
-		collision bool
+		name, status, frontmatter string
+		collision                 bool
 	}{
-		{name: "claim refused"},
-		{name: "hold refused", collision: true},
+		{name: "claim refused", status: "pending"},
+		{name: "unblock refused", status: "blocked", frontmatter: "blocked_by: waiting\nblocked_check: exit 0\n"},
+		{name: "hold refused", status: "pending", collision: true},
 	} {
 		t.Run(refusal.name, func(t *testing.T) {
 			repositoryRoot := newAdvanceQueueRepository(t)
-			memberPath := writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-751", "pending", "", "")
+			memberPath := writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-751", refusal.status, refusal.frontmatter, "")
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-752", "pending", "", "")
 			if refusal.collision {
 				writeAdvanceRequest(t, repositoryRoot, "archive/UR-750", "REQ-751", "completed", "commit: abc1234\n", "")
 			}
