@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.334.1 — A Fan-Out Run Ends Only When Its Requests Are Finished (2026-12-02)
+
+A `--fan-out` run that is asked for more work while its builds are still running now answers "wait", not "finished".
+
+- **New stop reason `members-in-flight`.** When nothing can be claimed and the run still waits for claims in this checkout, `advance` reports `stop_reason: members-in-flight` and names those claims. Release 0.334.0 reported `scope-complete` there, which the work loop reads as the end of the run, so a periodic check could close a run in the middle of its builds.
+- **A request behind a failed repair is reported, not claimed.** A request that a gate deferral sent back to the queue waits for its repair request. If the repair fails, the run ends as `no-claimable-member` and names the waiting request. Before, a request named with `REQ-` was claimed again.
+- **A damaged request file stays in the run.** A member whose queue file loses its `id` line or its frontmatter is reported, and the requests behind it are still claimed. Release 0.334.0 dropped it without a message and called the run complete.
+- **A finished run returns no continuation.** Another unfinished claim in the same checkout no longer keeps a finished run open.
+
 ## 0.334.0 — Fan-Out Runs Keep Their Size and Their Scope (2026-12-02)
 
 `do-work run --fan-out N` holds at most N unfinished claims, and it builds only the requests that were ready when it started.

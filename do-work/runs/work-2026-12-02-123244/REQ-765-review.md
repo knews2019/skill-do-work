@@ -90,3 +90,69 @@ All probes ran through the built CLI binary, from a throwaway `zz_review_probe_t
 - P15 gate repair REQ-978 claimed; latest continuation: `stop="members-in-flight" owned_unfinished=[REQ-978] frozen=[REQ-971:consumed REQ-978:consumed]`; the older continuation: `status=0 stop="scope-complete" continuation_len=0 owned_unfinished=[REQ-978] frozen=[REQ-971:consumed]`.
 
 **Not verified.** F1 end to end (no set-aside fixture; the code path and the prose were read). The full `go test ./...` and the repository gate (not run, by instruction).
+
+## Re-check (range 93ad56fd..80b3b13c)
+
+**Overall: 93%** | 2026-12-02T13:13:34Z
+
+Verdict in words: **Approve.** Every first-review finding the builder says it fixed is fixed, and each code fix has a test that fails without it. The fixes add three small issues (R1 to R3, all Minor, all report only). I found no new way to end a run early, to loop forever, or to claim work nobody authorized. Reviewed: one builder commit `d9098912`, six files, the same six as before.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 92% |
+| Code Quality | 90% |
+| Test Adequacy | 92% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Acceptance:** Pass — stages covered: Implementation and Integration (new merge, focused Go tests and CLI probes through the built binary). Deployment and Live acceptance: unassessed, as before.
+
+### Status of the first-review findings
+
+- **F1 (set-aside member, three files disagree): fixed in prose.** `work-finalization-reference.md:23` and `fan-out-reference.md:165` now point at the exception in `work-selection-reference.md:98` and no longer contradict it. The code still cannot see a set-aside claim (decision D-07, unchanged), so the end of such a run stays an agent judgment. Not run end to end.
+- **F2a (silent `scope-complete` behind a failed dependency): fixed.** Probe P2, all five gate-deferred shapes: last pass `status=1 stop="no-claimable-member" findings=[DEPENDENCIES-UNMET]`, continuation kept, parent still in the queue. Probe P11: the parent is no longer in the top-level `selected` list.
+- **F2b (older continuation during a repair build): fixed.** Probe P15: `stop="members-in-flight" waits_for=[REQ-978]`.
+- **F2c (REQ-token run does not admit the repair): not changed by design (D-12), now reported.** Probe P7: last pass `stop="no-claimable-member" findings=[DEPENDENCIES-UNMET]`. The new sentence in `work-selection-reference.md:96` matches this output.
+- **F2d (members under another writer label): not changed by design (D-02, D-12).** Not re-run; that code path is unchanged.
+- **F3 (`no-claimable-member` while a claim here can free a member): fixed in code.** Probe P3: `stop="members-in-flight" waits_for=[REQ-839]`, in a `--fan-out` run and in a serial targeted run.
+- **F4 (damaged member strands the member behind it): fixed.** Probes P1 and P9: `claimed=[REQ-803]` and `claimed=[REQ-824]` past the damaged member, which is still reported. The run ends `no-claimable-member` with the damaged member named.
+- **F5: partly, as planned.** `work-selection-reference.md:94` is fixed. `work-reference.md:435` is unchanged and now rides on REQ-766 (exit-summary rows) as a queued addendum, commit `9e152e7c`.
+- **F6 (continuation wording): fixed** in `work-selection-reference.md:96` and the comment at `queue_commands.go:289`.
+- **F7 (test gaps): fixed.** The failed-repair test asserts the last pass. The damaged-member test has a member behind the damaged one. `TestRunWaitsForClaimItsMemberDependsOn` and `TestReplayDuringBuildWaitsInContinuousAndSerialRuns` are new.
+- **F8 (nit): fixed** in the finding text and `fan-out-reference.md:122`.
+
+### New findings
+
+- **R1, Minor. An explicitly named parent that was already gate-deferred when the run started is claimed on the first pass and held on every replay.** `holdDeferredParents` (`queue_commands.go:423-441`) does not check that this run returned the member; it runs on every continuation (`queue_commands.go:64`) and never on the first pass. Observed (probe N9, parent REQ-781 with `gate_deferred: true` and a queued repair): `REQ-781 REQ-782 --fan-out 1` claims REQ-781 first; `REQ-782 REQ-781 --fan-out 1` claims REQ-782, then the replay reports `stop="no-claimable-member" findings=[DEPENDENCIES-UNMET]` for REQ-781; `--fan-out 2` claims both. The same request is forced or refused by token order and ceiling. Decision D-08 says a fresh explicit selection keeps the bypass, and the comment at `queue_commands.go:419-420` assumes the deferral came after the choice. No test covers it. — impact-negligible → report only
+- **R2, Minor. A normal wait in the gate-deferral flow now exits 1.** The parent is reopened and reported on every pass, so a tick while the repair is built returns `status=1 outcome=findings stop="members-in-flight" findings=[DEPENDENCIES-UNMET QUEUE-MEMBERS-IN-FLIGHT]` when the ceiling has room (probe N6). At the first merge and at 0.334.0 this tick was `status=0 outcome=success`. Decision D-01 says the waiting pass stays `success`, and the Discovered Task about this noise says "this was so before 0.334.0", which is not true for this flow. The stop reason is still correct, so an agent that reads `stop_reason` waits. — impact-negligible → report only
+- **R3, Minor. With a full ceiling, `no-claimable-member` can carry no finding.** The claim loop stops at `queue_commands.go:172` before it reports why a member is not claimable. Observed (probe N4b, held parent behind a failed repair, ceiling filled by an unrelated claim): `status=0 outcome=success stop="no-claimable-member" findings=[] owned_unfinished=[REQ-769]`. `work-selection-reference.md:98` says the reason is "in each phase finding". The reason is in the top-level `excluded` list only (read from the code, not printed by the probe). The same shape existed at 0.334.0 for other waiting members. — impact-negligible → report only
+
+Checked and found correct, no finding: a takeover-reset explicit member with an unmet dependency is claimed again, as on its first pass (N1, D-08); a returned member with status `blocked` is reported as `BLOCKED` and not claimed (N1); a returned explicit member with a failed dependency and no `gate_deferred` flag is claimed again (P2 sixth shape), which D-08 records as the kept explicit bypass; a parent whose repair is merged and held for heavy lanes is claimed, under default and explicit targeting (N3); a parent whose repair is claimed outside the run waits with `waits_for=[REQ-888]` (N3); a held parent with the ceiling full of a member in flight reports `members-in-flight`, not `capacity-paused` (N4a); a `--continuous` run still admits a new capture and ends `no-claimable-member` with the parent named (N5); the plain serial loop has no continuation, so none of the new code runs there.
+
+### Requirements, tests and sweep
+
+- Defect 2 is now enforced for gate-deferred parents only (D-08). The REQ's sentence is wider ("a member that returned to the queue"). The reported scenario and its test are covered; the narrowing is a recorded decision.
+- Mutation check on a scratch copy of `80b3b13c`, 18 run-scope tests each time: hold call removed → `TestReturnedExplicitMemberWaitsForItsDependency` and `TestReturnedExplicitMemberStaysOutBehindFailedDependency` fail; dependency part of `claimsRunWaitsFor` off → `TestRunWaitsForClaimItsMemberDependsOn` fails; nil-target skip removed → `TestUnparseableMemberStaysInRunAndIsReported/lost_id_line` fails; dependency check put back into the reopen → `TestReturnedExplicitMemberStaysOutBehindFailedDependency` fails.
+- On the new code: 18 run-scope tests and 8 `TestAdvanceQueue*` tests pass (26 PASS), packages `resultmodel`, `nextselection`, `dependencygraph` `ok`, `gofmt -l` empty, `go vet` clean for `lifecycleadvance` and `resultmodel`. The full suite and the gate were not run, by instruction.
+- **Restatement sweep:** redefined `members-in-flight` and `QUEUE-MEMBERS-IN-FLIGHT` (now also a claim outside the run that an unclaimed member depends on), `no-claimable-member` ("no claim here can free one"), a returned member (always reopened; a gate-deferred one is excluded as `DEPENDENCIES-UNMET` on replays). The three instruction files and `result_model.go:540-543` agree with the code. Open: `work-reference.md:435` (REQ-766 addendum) and R3.
+- **Follow-ups created:** None (3 new findings report only)
+
+### Re-check evidence
+
+Probes ran from a throwaway `zz_review_probe_test.go` in the builder worktree at `d9098912` (`git diff 80b3b13c HEAD -- skills` is empty there). The file is deleted and `git status --short` in that worktree is empty. `waits_for` is the id list of the `QUEUE-MEMBERS-IN-FLIGHT` finding.
+
+- P1 lost id line: replay `status=1 outcome=findings claimed=[REQ-803] findings=[REQUEST-SNAPSHOT-STALE STATE-APPLIED] frozen=[REQ-801:consumed REQ-802:open REQ-803:consumed]`; second replay `stop="capacity-paused"`; after REQ-803 finished `status=1 outcome=refused stop="no-claimable-member" findings=[REQUEST-SNAPSHOT-STALE] continuation_len=23`. No frontmatter: `claimed=[REQ-803] findings=[INVALID-REQUEST STATE-APPLIED]`, then `stop="members-in-flight" waits_for=[REQ-803]`, then `stop="no-claimable-member" findings=[INVALID-REQUEST]`.
+- P2 gate-deferred parent REQ-811 behind REQ-818 (`failed`, `cancelled`, missing; explicit, UR, default): replay `status=1 outcome=findings claimed=[REQ-812] findings=[DEPENDENCIES-UNMET STATE-APPLIED] frozen=[REQ-811:open REQ-812:consumed]`; last `status=1 outcome=refused stop="no-claimable-member" claimed=[] findings=[DEPENDENCIES-UNMET] continuation_len=20 frozen=[REQ-811:open REQ-812:consumed]`.
+- P2 sixth shape, explicit, failed dependency, no `gate_deferred`: replay `status=0 claimed=[REQ-811]`. Seventh shape, default, no `gate_deferred`: `claimed=[REQ-812] findings=[DEPENDENCIES-UNMET STATE-APPLIED]`, last `stop="no-claimable-member"`.
+- P11 last pass: explicit gate-deferred → `selected names REQ-811=false`; UR and default → `excluded` holds REQ-811 with `DEPENDENCIES-UNMET`.
+- P3 fan-out: `status=1 outcome=findings stop="members-in-flight" claimed=[] findings=[DEPENDENCIES-UNMET QUEUE-MEMBERS-IN-FLIGHT] waits_for=[REQ-839] owned_unfinished=[REQ-839]`; after REQ-839 finished `claimed=[REQ-831]`. Serial targeted `UR-830`: the same wait line, then `claimed=[REQ-831] continuation_len=0`.
+- P9: `status=1 outcome=findings claimed=[REQ-824] findings=[REQUEST-SNAPSHOT-STALE STATE-APPLIED] owned_unfinished=[REQ-822,REQ-824]`; last `stop="no-claimable-member" findings=[REQUEST-SNAPSHOT-STALE] frozen=[... REQ-823:open REQ-824:consumed]`.
+- P15: repair claimed `status=1 outcome=findings claimed=[REQ-978] findings=[DEPENDENCIES-UNMET STATE-APPLIED] frozen=[REQ-971:open REQ-978:consumed]`; latest continuation `status=0 stop="members-in-flight" waits_for=[REQ-978]`; older continuation `status=0 stop="members-in-flight" waits_for=[REQ-978] continuation_len=13 frozen=[REQ-971:open]`.
+- P7 REQ tokens: replay `claimed=[REQ-882] findings=[DEPENDENCIES-UNMET STATE-APPLIED]`; last `status=1 outcome=refused stop="no-claimable-member" findings=[DEPENDENCIES-UNMET] frozen=[REQ-881:open REQ-882:consumed]`.
+- N1 takeover reset, explicit member with `depends_on` from the start: `claimed=[REQ-771]` on the first pass and again after the reset. Returned as `blocked`: `claimed=[REQ-772] findings=[BLOCKED STATE-APPLIED] frozen=[REQ-771:open REQ-772:consumed]`.
+- N3: default parent, repair merged and held for heavy lanes: `claimed=[REQ-971]`. Explicit parent, repair claimed outside the run without a commit: `stop="members-in-flight" waits_for=[REQ-888]`; then held for heavy lanes: `claimed=[REQ-881]`.
+- N4a ceiling 1 full of member REQ-882, held parent: `status=0 stop="members-in-flight" waits_for=[REQ-882]`. N4b: see R3.
+- N5 continuous: `claimed=[REQ-799] findings=[DEPENDENCIES-UNMET STATE-APPLIED]`, last `stop="no-claimable-member" findings=[DEPENDENCIES-UNMET]`.
+- N6 default targeting, `--fan-out 2`: tick during the repair build as in R2; after the repair completed `status=0 claimed=[REQ-971]`; end `status=0 stop="scope-complete" continuation_len=0`.
+- N9: see R1.
