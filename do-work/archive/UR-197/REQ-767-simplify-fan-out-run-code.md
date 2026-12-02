@@ -1,7 +1,7 @@
 ---
 id: REQ-767
 title: '[impact-rule-change] Simplify the fan-out run code: member ids only, two stop values, fewer tests'
-status: claimed
+status: completed
 created_at: 2026-12-02T14:03:28Z
 user_request: UR-197
 related: [REQ-765, REQ-766]
@@ -27,6 +27,13 @@ route: B
 dispatch_at: 2026-12-02T14:16:10Z
 builder_handback_at: 2026-12-02T14:29:55Z
 integration_at: 2026-12-02T14:30:30Z
+review_at: 2026-12-02T15:30:02Z
+commit: 68631cf7b46ef5855a3551656719fb4604b43bb8
+heavy_verified_at: 2026-12-02T15:34:34Z
+heavy_verified_revision: 68631cf7b46ef5855a3551656719fb4604b43bb8
+kb_status: pending
+completed_at: 2026-12-02T15:35:11Z
+release_at: 2026-12-02T15:35:11Z
 ---
 
 # Simplify the Fan-Out Run Code
@@ -104,7 +111,7 @@ The four changes in Detailed Requirements are decided by the user. The shape of 
   Recommended: keep the refusal and report it as `wait` with its finding. The ceiling stops new claims only when the slots are full. With a free slot, a fresh selection in the middle of a run takes the whole current queue as members and claims work that was captured later. That was the second cause of the incident behind 0.334.0, and the refusal is the only guard for it inside the command. The retrospective leaned toward deleting it; this point was not weighed there.
   Also: remove it and rely on the ceiling plus the instruction text, which is simpler and leaves that case to the agent; or replace the refusal with an info finding that names the unfinished claims and still claims.
 
-<!-- D-XX counter: last used D-08. Next decision: D-09. -->
+<!-- D-XX counter: last used D-10. Next decision: D-11. -->
 
 ## Red-Green Proof
 
@@ -215,6 +222,8 @@ See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 - D-06 DECIDE & STATE: exit-summary row 11 is removed from the table and replaced by one sentence under it. A pointer is not a section with a heading, fields and a remedy.
 - D-07 DECIDE & STATE: the wait rule is written once, in Step 1 of the work-selection reference. The other three instruction files name `wait` or `done` and point there.
 - D-08 DECIDE & STATE: the change to `result_model_test.go` is in the GREEN commit. The type change forces it, and in the RED commit it would stop the package from compiling.
+- D-09 DECIDE & STATE: the review fixes (commit `15bcb957`) went in without a second review round. They are the reviewer's own smallest fixes: test assertions and two sentences. No Go code outside the tests changed after the review, and the repository gate ran once, at the final merge.
+- D-10 DECIDE & STATE: the reviewer's check for an older serial continuation went into `queue_commands_test.go`, one of the two places the reviewer offered, because the other file is outside this request's write set.
 
 ## Discovered Tasks
 
@@ -223,7 +232,7 @@ See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 
 ## Implementation Summary
 
-**What was done:** A run's continuation now names its members by id only (`--run-member <id>`), and `queue_advance.frozen_members` is a list of ids. Each pass reads where a member is from the queue folders: a member is open when it has a queue record that no hold has set aside, and a hold or a claim closes it. The path, provenance and consumed flag are no longer carried, and the code that kept them true is deleted. A continuation saved up to 0.334.2 still replays. `queue_advance.stop_reason` has two values: `wait` (claims this checkout holds come first) and `done` (no claim here can change the answer). The refusal of a fresh untargeted `--fan-out` selection over unfinished claims stays and reports `wait`. The four instruction files use the two values, the wait rule is written in one of them, and exit-summary row 11 is replaced by a pointer to the handoff action. Two tests that pinned no failure are deleted and one test for an older continuation is added. The diff adds 266 lines and removes 415.
+**What was done:** A run's continuation now names its members by id only (`--run-member <id>`), and `queue_advance.frozen_members` is a list of ids. Each pass reads where a member is from the queue folders: a member is open when it has a queue record that no hold has set aside, and a hold or a claim closes it. The path, provenance and consumed flag are no longer carried, and the code that kept them true is deleted. A continuation saved up to 0.334.2 still replays. `queue_advance.stop_reason` has two values: `wait` (claims this checkout holds come first) and `done` (no claim here can change the answer). The refusal of a fresh untargeted `--fan-out` selection over unfinished claims stays and reports `wait`. The four instruction files use the two values, the wait rule is written in one of them, and exit-summary row 11 is replaced by a pointer to the handoff action. Two tests that pinned no failure are deleted. One test for an older continuation and one for a replay beside a held member are added. After the review fixes the diff adds 297 lines and removes 409.
 
 **Files changed:**
 - `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modified)
@@ -236,13 +245,13 @@ See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 - `skills/do-work/actions/fan-out-reference.md` (modified)
 - `skills/do-work/actions/work-reference.md` (modified)
 
-**Merge range:** `12c05bd6..c2fab5a4` (builder commits `bf7b3917` RED and `121222eb` GREEN)
+**Merge range:** `12c05bd6..68631cf7` (builder commits `bf7b3917` RED, `121222eb` GREEN and `15bcb957` review fixes; first merge `c2fab5a4`)
 
 *Written by the orchestrator from the builder hand-back (`do-work/runs/work-2026-12-02-141517/REQ-767-handback.md`)*
 
 ## Qualification
 
-**Range:** `12c05bd6..c2fab5a4` (one merge of the REQ branch, builder commits `bf7b3917` and `121222eb`)
+**Range:** `12c05bd6..68631cf7` (two merges of the REQ branch: `c2fab5a4` with builder commits `bf7b3917` and `121222eb`, then `68631cf7` with the review fixes `15bcb957`)
 **Mechanical gates:** qualify ✓ satisfied, scope-drift ✓ satisfied. The diff touches the nine files in Scope and no other.
 
 **Requirement trace (orchestrator, read against the diff):**
@@ -254,10 +263,111 @@ See `do-work/user-requests/UR-197/input.md` for complete verbatim input.
 - The refusal: kept, D-01, and `TestFreshFanOutSelectionRefusesOverUnfinishedClaims` checks it with `wait`.
 - Kept behaviour: each item in Constraints that had a test still has it, and the tests pass (ceiling across replays, fixed scope and `outside_scope`, `--continuous`, foreign claims, no end during builds, the member behind a failed repair, the damaged member file, the empty continuation of a finished run, the serial loop).
 - Older continuation: `TestSavedContinuationFromOlderReleaseStillReplays` replays the four-value shape at a full ceiling and after a slot frees.
-- Removes more than it adds: 266 lines added, 415 removed, and each non-test file is smaller in bytes.
+- Removes more than it adds: 297 lines added, 409 removed, and each non-test file is smaller in bytes.
 
 **Live flow:** the tests drive the built CLI binary through `advance` and its continuation, the same call the work loop and a coordinator make.
 
 **Judgment on the qualification warnings:** none reported.
 
 *Qualified by work action*
+
+## Testing
+
+**Tests run:** `bash do-work/runs/work-2026-12-02-141517/REQ-767-focused-test.sh` (the run-scope and queue-advance tests in `internal/lifecycleadvance`, plus the `internal/resultmodel` package), run by `advance` as the focused probe; `go test ./... -count=1`, `go vet ./...` and `gofmt -l` in `skills/do-work/tools/do-work-cli` on the builder branch before the first merge; `bash _dev/tests/shipped-package-reference-contract.sh` and `python3 _dev/tests/instruction-reading-volume.py` after the prose change; `bash _dev/tests/maintainer-verify.sh` from a detached checkout at the final merge.
+**Result:** ✓ Focused probe green. Repository gate exit 0 at the final merge `68631cf7` in 180s, on its fourth run. The first three runs exited 1 on timing alone while another project's agents loaded the machine (load average 9 to 26): two per-file time budgets in `internal/finalization` and `internal/publication` (runs 1 and 3) and one 29-second test timeout in the board tool (run 2). None of those files is in this change. Timed back to back, the two packages take the same time before the change and after it (finalization 81s and 83s). Both Go stages reported EXECUTING, not REUSED.
+
+**Red-green validation (traced to the Red-Green Proof):**
+- Stop values: at `bf7b3917` (tests only) 27 tests of the focused probe fail ✗, among them the replay during two running builds, which got `capacity-paused` where the test expects `wait`. At `68631cf7` they pass ✓.
+- Member entry: at `bf7b3917` the continuation carries `--frozen-member <id> <path> <provenance> <bool>` and `frozen_members` does not decode as a list of ids ✗. At `68631cf7` it carries `--run-member <id>` ✓.
+- Instruction files: four action files named the six reasons at `ec8f4fdd` ✗. At `68631cf7` a grep over `skills/do-work` finds none outside the changelog and the dated lesson bullets ✓.
+- The reviewer ran mutation checks on the merged code. Two of them passed the whole package (the hold-status rule removed, the empty continuation of a finished continuous run removed). Commit `15bcb957` added the tests that now fail under those mutations.
+
+**New tests added:**
+- `TestSavedContinuationFromOlderReleaseStillReplays` in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go`. It pins that a continuation in the 0.334.2 shape holds the ceiling and claims the queued member once a slot frees.
+- `TestRunWithHeldMemberReplaysAndEnds` in the same file. It pins that a held member is read from its status on a replay: without that rule every replay after a hold refuses with `REQUEST-SNAPSHOT-STALE`.
+- Added assertions, no new test: a finished continuous run returns no continuation (`TestContinuousRunAdmitsNewlyCapturedRequests`), and an older serial continuation replayed during the last build waits and stays replayable (`TestAdvanceQueueClaimsURChainAndForkAcrossStatelessContinuation`).
+- Deleted, as the request names them: `TestPeriodicCheckReplayNeverWidensOrEndsARunMidBuild` and `TestReplayDuringBuildWaitsInContinuousAndSerialRuns`.
+
+**Heavy verification plan:**
+- Planned once per merge commit, because the range between the merges holds a run-artifact commit: `12c05bd6cbb06cdff23a0a0c2c14b574b04d2a9f..c2fab5a42cce9fa79b75f8cbc161d317d9f0f17e` and `e334c3e7fa466d08703f032fe6d5bf5412a6cad1..68631cf7b46ef5855a3551656719fb4604b43bb8` each select the same four lanes. No uncertain coverage.
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`
+
+*Verified by work action*
+
+## Review
+
+**Overall: 88%** | 2026-12-02T15:30:02Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 95% |
+| Code Quality | 93% |
+| Test Adequacy | 75% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+Reviewed range: `12c05bd6..c2fab5a4`. One independent reviewer, one round, verdict Accept with no blocker. The overall score is the reviewer's. The reviewer gave no score per dimension, so the table is the orchestrator's reading of the review text: the code was found correct, and the weak point was two missing tests. The fixes in `15bcb957` (merged as `68631cf7`) are the reviewer's own smallest fixes and were not sent back for a second round (Decision D-09). The codes below are review findings. Full text and probe output: `do-work/runs/work-2026-12-02-141517/REQ-767-review.md`.
+
+**Important findings:**
+- F1 No test pinned the status rule that replaced the `consumed` flag. With the two hold statuses removed from `openQueueRecord`, the whole package still passed, and a replay after a hold refused with `REQUEST-SNAPSHOT-STALE`. FIXED: `TestRunWithHeldMemberReplaysAndEnds` — impact-rule-change → report only
+- F2 Deleting `TestReplayDuringBuildWaitsInContinuousAndSerialRuns` removed the only check of two kept behaviours: a finished continuous run returns no continuation, and an older serial continuation replayed during the last build stays replayable. FIXED: assertions added to two existing tests; the deleted test was not restored — impact-rule-change → report only
+
+**Minor findings (each with its recorded impact token):**
+- F3 A held member has no finding and no phase on a replay, only an `excluded` entry, and the selection reference said the reason is in a phase finding. FIXED: one clause in `skills/do-work/actions/work-selection-reference.md` — impact-user-visible → report only
+- F4 Three behaviour changes were missing from the hand-back, each harmless or better: a member held before the run starts no longer makes the first pass refuse, a claimed member that returns as `pending-answers` is reported and no longer closed silently, and a queue file that reuses a finished member's id is held. FIXED: each has a line in the changelog entry, and Decision D-03 names the first — impact-user-visible → report only
+- F5 The sentence that replaced row 11 was circular and covered only a stop on a `wait` pass. FIXED: it now covers a user stop with builds running or on a `wait` pass — impact-user-visible → report only
+
+**Acceptance:** Pass — stages covered: Implementation and Integration (the focused tests through the built CLI, mutation checks on the merged code, and replays of continuations written by the real 0.334.2 binary for a serial targeted run, a `--continuous` run and a UR fan-out run).
+**Restatement sweep:** the wait rule has one home, Step 1 of `skills/do-work/actions/work-selection-reference.md`; the finalization, fan-out and work references point to it. No shipped instruction file names one of the six old stop values or row 11.
+**Suggested testing:** 1 item — on the next real `--fan-out` run, replay the continuation during a build and check that the session reads `wait` and keeps waiting.
+**Follow-ups created:** None (5 findings report only)
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: 12c05bd6cbb06cdff23a0a0c2c14b574b04d2a9f
+- Target revision: 68631cf7b46ef5855a3551656719fb4604b43bb8
+- Planned once per merge commit (`12c05bd6cbb06cdff23a0a0c2c14b574b04d2a9f..c2fab5a42cce9fa79b75f8cbc161d317d9f0f17e`, `e334c3e7fa466d08703f032fe6d5bf5412a6cad1..68631cf7b46ef5855a3551656719fb4604b43bb8`); both plans select the same four lanes
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — changed Go files under the do-work-cli subtree
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — nine changed files under skills
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — the do-work-cli subtree
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — the do-work-cli subtree
+
+## Heavy Verification Result
+
+- Target revision: 68631cf7b46ef5855a3551656719fb4604b43bb8
+- Execution revision: 68631cf7b46ef5855a3551656719fb4604b43bb8 (detached checkout)
+- do-work-cli-integrations: exit 0, 78s, executed
+- staged-skills: exit 0, 39s, executed
+- updater: exit 0, 71s, executed
+- installer: exit 0, 36s, executed
+- One drain, at the final merge. The first merge `c2fab5a42cce9fa79b75f8cbc161d317d9f0f17e` was not drained by itself: the final merge contains it.
+
+## Lessons Learned
+
+**What worked:** Reading member state from the folders on each pass. One map of open members replaced a flag in the continuation and the function that kept the flag true, and every kept behaviour still passed its test. Running the review before the gate meant one gate and one heavy drain for the whole request.
+**What didn't:** The first build deleted a test the user named and with it the only check of two kept behaviours. It also replaced the flag with a status rule that no test pinned. The reviewer found both by changing one line and running the package: every test still passed.
+**Worth knowing:** A member is open when it has a record in `do-work/queue/` whose status is not an archive-collision or dependency-cycle hold. That one rule decides the continuation, the stop value and the wait list. A held member has no finding on a replay, only an `excluded` entry. Provenance does not need to travel: the continuation keeps its target tokens, so the replayed selection gives the same answer.
+
+## Orientation
+
+Now queue-mode `advance` carries less: a run's continuation is a list of member ids, and a pass that claims nothing answers `wait` or `done`. It lives in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go`, with the result types in `internal/resultmodel/result_model.go` and the one written wait rule in Step 1 of `skills/do-work/actions/work-selection-reference.md`. The shape of the system did not change: selection, the request-state transitions and the handoff action are as they were.
+
+Prime staleness check: `skills/do-work/tools/do-work-cli/prime-do-work-cli.md` and `_dev/primes/prime-action-files.md` name no stop reason and no continuation token; their paths still exist.
+
+## Timing
+
+Observed 2026-12-02T14:16:10Z to 2026-12-02T15:34:35Z: 1h 18m 25s total, 2h 00m 37s attributed across 3 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 59m 17s | 1 |
+| verification-gate | 47m 35s | 1 |
+| builder-work | 13m 45s | 1 |
+
+Slowest stage: review / independent review, one round, and its fixes, 59m 17s, outcome success.

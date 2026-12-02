@@ -10,6 +10,21 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.0 — A Run's Continuation Carries Member Ids Only, and a Pass That Claims Nothing Says Wait or Done (2026-12-02)
+
+The fan-out run code of 0.334.0 to 0.334.2 is simpler. It does the same job with less carried state and fewer names. The change removes more lines than it adds.
+
+- **Member ids only.** The continuation that `advance` returns names each member as `--run-member REQ-NNN`. It no longer carries a path, a provenance and a consumed flag for each member. Every pass reads where a member is from the queue folders. `queue_advance.frozen_members` is now a list of ids.
+- **Older continuations still replay.** A continuation saved by 0.334.0 to 0.334.2, in a run manifest or a handoff, is accepted as it is. Only its ids are read.
+- **Two stop values in place of six.** `queue_advance.stop_reason` is `wait` or `done`. `wait`: claims this checkout holds come first, so finish one and replay. `done`: the run has ended. The finding says which wait it is: `QUEUE-CAPACITY-PAUSED`, `QUEUE-MEMBERS-IN-FLIGHT` or `QUEUE-UNFINISHED-CLAIMS-FIRST`. A script of your own that read one of the six old names must read the two values.
+- **The refusal of a fresh `--fan-out` selection over unfinished claims stays.** It is the only guard in the command against a fresh selection that widens a run while a slot is free. It now reports `wait`.
+- **The wait rule is written once.** Step 1 of the work-selection reference holds it. The finalization, fan-out and work references point there.
+- **The exit summary has no unfinished-claims section.** A session that stops before its run has ended follows the handoff action, which writes the continue line for each claim and the resume command.
+- **A request that is already held does not stop a run.** A request held for an archive collision or a dependency cycle before the run starts is skipped and stays listed in `excluded`. Before, the first pass refused and claimed nothing.
+- **A claimed request that returns to the queue with an open question stays in the run.** It is reported on each pass like a blocked member. Before, the run ended without naming it.
+- **A queue file that reuses the id of a finished member is held.** A replay applies the archive-collision hold, as a fresh run does. Before, a replay ignored the file.
+- **Tests.** Two tests that pinned no failure are deleted. New checks cover a replay of a 0.334.2 continuation, a replay beside a held member, the end of a continuous run, and an older serial continuation replayed during the last build.
+
 ## 0.334.2 — The Exit Summary Lists Work Outside a Run and the Claims That Hold It (2026-12-02)
 
 The summary a run prints when it stops now covers the fixed-scope run that release 0.334.0 introduced.
