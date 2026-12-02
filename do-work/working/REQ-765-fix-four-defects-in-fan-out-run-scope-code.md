@@ -9,12 +9,22 @@ batch: fan-out-run-scope-repair
 domain: backend
 suggested_spec: bug-fix
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
-write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go, skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go]
+write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go, skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go, skills/do-work/actions/work-selection-reference.md, skills/do-work/actions/work-finalization-reference.md, skills/do-work/actions/fan-out-reference.md]
 impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-02T12:33:23Z
+  basis:
+    - Route B
+    - 9-file write set
+    - 2 subsystems involved
+    - 6 acceptance criteria
 claimed_at: 2026-12-02T12:32:45Z
+route: B
 ---
 
 # Fix: four defects in the 0.334.0 fan-out run scope code
@@ -77,3 +87,61 @@ The findings are certain; the shape of each fix is the builder's choice. For F1 
 See `do-work/user-requests/UR-196/input.md` for complete verbatim input.
 
 *Source: do-work capture-request: fix F1 to F4 from the 0.334.0 code review of queue_commands.go as one REQ, and add exit-summary rows for outside_scope and capacity pause plus a coordinator periodic-check test as a second REQ*
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The four findings sit in one Go file with a clear test file beside it, so the place of the change is known. The fix for F1 adds a stop reason that four instruction files read, and F2 must reuse the dependency rule that selection already applies, so the builder needs the existing patterns before coding. No architecture decision is open.
+
+**Planning:** Not required
+
+## Plan
+
+**Planning not required** - Route B: exploration-guided implementation.
+
+*Skipped by work action*
+
+## Exploration
+
+**Where the four findings live.** All four are in `handleQueueAdvance` and `reopenReturnedMembers` of `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go`.
+
+- F1 and F4 share one cause. The stop-reason switch (lines 230-250) and the rule that empties the continuation (line 269) both ask "does this checkout hold any unfinished claim", through `ownedUnfinished`. Neither asks "is a member of this run still claimed". So a pass with every member claimed reports `scope-complete`, and a leftover claim outside the run keeps a finished run's continuation alive. One member-based value answers both: the frozen members whose id is in `ownedUnfinished`.
+- F2. `dependencyStillOpen` (line 405) is a private dependency rule. The rule selection uses is `dependencygraph.BuildGraph(snapshot).NodesByID[id].DependenciesSatisfied`, which reads `schemanormalization.DependencySourceReady` and so treats a `failed` or `cancelled` dependency as unmet. Using the graph deletes the private rule.
+- F3. Line 375 looks the member up with `queuePathForID`, which matches the frontmatter id only. A queue file that lost its `id` line still carries its `FilenameID`, and selection reports it under that id as `INVALID-REQUEST` (`nextselection.evaluateCandidate`). The consume rule must look at the filename id as well, then the existing skip-and-report path in the claim loop reports the exclusion.
+
+**Who reads `stop_reason`.** Three instruction files: `skills/do-work/actions/work-selection-reference.md` (Step 1, the paragraph that defines each reason), `skills/do-work/actions/work-finalization-reference.md` (Step 10, the exit rule) and `skills/do-work/actions/fan-out-reference.md` (the stall loop tick replays the continuation). `skills/do-work/actions/work-reference.md` Composed Exit Summary belongs to REQ-766. The constants and the text renderer are in `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go`. No shell or Python test reads a stop reason.
+
+**Patterns to follow.** `QUEUE-CAPACITY-PAUSED` is the model for a waiting state: a stop reason plus one info finding that lists the ids and says what to do. The test file `run_scope_capacity_test.go` has the helpers `runScopeJSON`, `runScopeContinuation`, `runScopeFinish` and `runScopeHasFinding`; `TestReturnedExplicitMemberWaitsForItsDependency` is the model for F2 and `TestRunWithOnlyBlockedMembersLeftReportsNoClaimableMember` for the exit case.
+
+**Concerns.** The serial loop returns an empty continuation when it claims its last member, and Step 10 relies on that, so the continuation rule keeps that one case. Claims held for heavy lanes stay out of the count: they are merged, and the heavy drain at exit owns them. `_dev/tests/instruction-reading-volume.py` checks only lines from before the action split, so rewording the 0.334.0 lines needs no change there.
+
+*Generated by the orchestrator from a direct read of the code (no Explore agent: the same session wrote and reviewed this code in 0.334.0)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modify)
+- `skills/do-work/actions/work-selection-reference.md` (modify)
+- `skills/do-work/actions/work-finalization-reference.md` (modify)
+- `skills/do-work/actions/fan-out-reference.md` (modify)
+
+**Files I will NOT touch:** the Composed Exit Summary in the work reference (REQ-766 owns it), the selection and dependency packages (their rules are reused, not changed), and anything under do-work/. The release metadata (VERSION, both changelogs, version.md) and the lesson satellite with its index row belong to finalization.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] F1: a pass that claims nothing while a member of this run is still claimed reports its own stop reason, and `scope-complete` appears only when no member is unfinished. Every instruction file that reads the stop reason says the new reason means wait for the builds.
+- [ ] F2: a returned member is reopened only when its dependencies are satisfied by the rule selection uses, so a failed or cancelled dependency keeps it out.
+- [ ] F3: a member whose queue file exists but no longer parses stays in the run and its exclusion is reported.
+- [ ] F4: the stop reason and the continuation agree, and a finished scope returns an empty continuation.
+- [ ] One regression test per finding in the run-scope test file, each failing before its fix.
+- [ ] The 12 existing tests in that file and the rest of the CLI suite pass.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at 6bfdb3a7; only this REQ's working file, `baseline.json` and the run directory are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-02-123244/REQ-765-focused-test.sh`, the 12 run-scope tests plus the result-model package); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 in 149s at 6bfdb3a7, first run, from a detached checkout
+**Dependencies:** ✓ None added
+
+*Checked by work action*
