@@ -63,6 +63,15 @@ The exit-summary rows are instruction text; the periodic check itself is instruc
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
+## Addendum (2026-12-02)
+
+The independent review of REQ-765 (the four fan-out run scope fixes) added one item for this REQ, because it sits in the section this REQ already edits:
+
+- `skills/do-work/actions/work-reference.md`, Composed Exit Summary (Step 1), says "the only path that continues is one whose typed queue result contains a committed claim". That is no longer true: a pass that reports `capacity-paused` or `members-in-flight` claims nothing and the run continues. Correct that sentence together with the new rows.
+- The stop reason REQ-765 added is `members-in-flight`, with the finding `QUEUE-MEMBERS-IN-FLIGHT`. It names the claims the run waits for: its own members still being built, and any claim of this checkout that an unclaimed member depends on.
+
+Source: `do-work/runs/work-2026-12-02-123244/REQ-765-review.md`, finding F5.
+
 ## Full Context
 
 See `do-work/user-requests/UR-196/input.md` for complete verbatim input.
