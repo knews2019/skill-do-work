@@ -554,27 +554,37 @@ func TestReturnedExplicitMemberStaysOutBehindFailedDependency(t *testing.T) {
 }
 
 // A member whose queue file stops parsing mid-run is still this run's work.
-// Counting it as gone ended the run as scope-complete with no finding.
+// Counting it as gone ended the run as scope-complete with no finding. Both
+// damaged shapes keep the code they had before the run scope was fixed: a
+// file without its id line is refused at the claim, and a file without
+// frontmatter is excluded by selection.
 func TestUnparseableMemberStaysInRunAndIsReported(t *testing.T) {
-	repositoryRoot := newAdvanceQueueRepository(t)
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-721", "pending", "", "")
-	memberPath := writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-722", "pending", "", "")
-	commitAdvanceQueueFixture(t, repositoryRoot)
-	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
-	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-721"}) {
-		t.Fatalf("setup claim = %#v", first.QueueAdvance.Claimed)
-	}
-	completeClaimedFixture(t, repositoryRoot, "REQ-721")
-	writeAdvanceFile(t, repositoryRoot, memberPath, "---\ntitle: Fixture REQ-722\nstatus: pending\n---\n\n")
-	runAdvanceGit(t, repositoryRoot, "add", "do-work")
-	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "integrate first; the second member lost its id line")
+	for _, damaged := range []struct{ name, contents, wantCode string }{
+		{"lost id line", "---\ntitle: Fixture REQ-722\nstatus: pending\n---\n\n", "REQUEST-SNAPSHOT-STALE"},
+		{"lost frontmatter", "no frontmatter here\n", "INVALID-REQUEST"},
+	} {
+		t.Run(damaged.name, func(t *testing.T) {
+			repositoryRoot := newAdvanceQueueRepository(t)
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-721", "pending", "", "")
+			memberPath := writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-722", "pending", "", "")
+			commitAdvanceQueueFixture(t, repositoryRoot)
+			first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
+			if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-721"}) {
+				t.Fatalf("setup claim = %#v", first.QueueAdvance.Claimed)
+			}
+			completeClaimedFixture(t, repositoryRoot, "REQ-721")
+			writeAdvanceFile(t, repositoryRoot, memberPath, damaged.contents)
+			runAdvanceGit(t, repositoryRoot, "add", "do-work")
+			runAdvanceGit(t, repositoryRoot, "commit", "-qm", "integrate first; the second member file is damaged")
 
-	replay, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
-	if len(replay.QueueAdvance.Claimed) != 0 || replay.QueueAdvance.StopReason != "no-claimable-member" || !runScopeHasFinding(replay, "INVALID-REQUEST") {
-		t.Fatalf("unparseable member: stop=%q findings=%v %#v", replay.QueueAdvance.StopReason, runScopeFindingCodes(replay), replay.QueueAdvance)
-	}
-	if len(replay.QueueAdvance.ContinuationArgv) == 0 || len(replay.QueueAdvance.FrozenMembers) != 2 || replay.QueueAdvance.FrozenMembers[1].Consumed {
-		t.Fatalf("unparseable member left the run: %#v", replay.QueueAdvance)
+			replay, status := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+			if status == 0 || len(replay.QueueAdvance.Claimed) != 0 || replay.QueueAdvance.StopReason != "no-claimable-member" || !runScopeHasFinding(replay, damaged.wantCode) {
+				t.Fatalf("damaged member: status=%d stop=%q findings=%v %#v", status, replay.QueueAdvance.StopReason, runScopeFindingCodes(replay), replay.QueueAdvance)
+			}
+			if len(replay.QueueAdvance.ContinuationArgv) == 0 || len(replay.QueueAdvance.FrozenMembers) != 2 || replay.QueueAdvance.FrozenMembers[1].Consumed {
+				t.Fatalf("damaged member left the run: %#v", replay.QueueAdvance)
+			}
+		})
 	}
 }
 

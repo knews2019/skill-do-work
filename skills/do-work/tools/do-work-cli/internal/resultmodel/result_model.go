@@ -537,9 +537,10 @@ type QueueAdvanceResult struct {
 // Why a queue-mode advance pass claimed nothing.
 const (
 	QueueStopCapacityPaused    = "capacity-paused"     // a member is claimable but the ceiling is full
-	QueueStopScopeComplete     = "scope-complete"      // every frozen member of a fixed scope is consumed
+	QueueStopMembersInFlight   = "members-in-flight"   // nothing is claimable now and members of this run are still claimed
+	QueueStopScopeComplete     = "scope-complete"      // a fixed scope has no member left to claim and none still claimed
 	QueueStopNothingSelected   = "nothing-selected"    // the selection found no member to freeze
-	QueueStopNoClaimableMember = "no-claimable-member" // members remain but none can be claimed now
+	QueueStopNoClaimableMember = "no-claimable-member" // unclaimed members remain, none can be claimed, none is in flight
 	QueueStopUnfinishedClaims  = "unfinished-claims"   // a fresh untargeted --fan-out selection met unfinished claims
 )
 
