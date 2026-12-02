@@ -227,12 +227,12 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	sort.Strings(ownedUnfinished)
 	queueResult.Capacity = queueCapacity(options.activeCeiling, ownedUnfinished)
 	hasUnconsumed := hasUnconsumedQueueMember(queueResult.FrozenMembers)
+	// The members of this run that are claimed here and not finished. A run is
+	// complete only when this is empty; the checkout's other claims fill the
+	// ceiling but are not this run's work.
+	membersInFlight := membersStillClaimed(queueResult.FrozenMembers, ownedUnfinished)
 	if len(queueResult.Claimed) == 0 {
 		switch {
-		case !hasUnconsumed && !options.continuous:
-			queueResult.StopReason = resultmodel.QueueStopScopeComplete
-		case !hasUnconsumed:
-			queueResult.StopReason = resultmodel.QueueStopNothingSelected
 		case claimBound == 0 && !holdRefused && claimableMemberRemains(queueResult.FrozenMembers, selectedByID):
 			queueResult.StopReason = resultmodel.QueueStopCapacityPaused
 			result.Findings = append(result.Findings, resultmodel.CommandFinding{
@@ -244,8 +244,22 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 				NextArgv:         []string{"do-work-cli", "--format", "json", CommandAdvance, ownedUnfinished[0]},
 				VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecover},
 			})
-		default:
+		case len(membersInFlight) > 0:
+			queueResult.StopReason = resultmodel.QueueStopMembersInFlight
+			result.Findings = append(result.Findings, resultmodel.CommandFinding{
+				Code: "QUEUE-MEMBERS-IN-FLIGHT", Severity: resultmodel.SeverityInfo,
+				AffectedIDs: append([]string(nil), membersInFlight...),
+				Evidence:    []string{"claimed by this run and still in do-work/working/: the run is not complete until they finish"},
+				Fixability:  resultmodel.FixabilityManual, AutomationStopReason: "wait for these members to finish, or continue one, then replay the continuation; nothing was claimed and nothing was changed",
+				NextArgv:         []string{"do-work-cli", "--format", "json", CommandAdvance, membersInFlight[0]},
+				VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecover},
+			})
+		case hasUnconsumed:
 			queueResult.StopReason = resultmodel.QueueStopNoClaimableMember
+		case options.continuous:
+			queueResult.StopReason = resultmodel.QueueStopNothingSelected
+		default:
+			queueResult.StopReason = resultmodel.QueueStopScopeComplete
 		}
 	}
 	// A blocker recorded before the first successful claim would otherwise report
@@ -261,12 +275,14 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 		activeCeiling: options.activeCeiling, continuous: options.continuous,
 		frozenMembers: queueResult.FrozenMembers, continuation: true,
 	})
-	// A serial run ends when its last member is consumed. A --fan-out or
-	// continuous run stays replayable while this checkout still holds
-	// unfinished claims: a member a gate deferral returns to the queue, or a
-	// request a continuous run admits, needs a continuation to arrive through.
-	// The replay after the last integration reports scope-complete and ends it.
-	if !hasUnconsumed && !((options.continuous || options.activeCeiling > 0) && len(ownedUnfinished) > 0) {
+	// The continuation is the run's handle on its unfinished work, so it stays
+	// while a member is unclaimed or in flight: a member a gate deferral returns
+	// to the queue, or a request a continuous run admits, arrives through it.
+	// It is empty exactly when the run has ended. The serial loop ends its
+	// ledger on the pass that claims its last member, and its next boundary
+	// selects afresh.
+	serialLastClaim := options.activeCeiling == 0 && !options.continuous && len(queueResult.Claimed) > 0
+	if !hasUnconsumed && (len(membersInFlight) == 0 || serialLastClaim) {
 		queueResult.ContinuationArgv = []string{}
 	}
 	return result
@@ -319,6 +335,22 @@ func sameQueueWriter(left, right string) bool {
 	return leftError == nil && rightError == nil && leftResolved == rightResolved
 }
 
+// membersStillClaimed returns the frozen members among this checkout's
+// unfinished claims, in ledger order.
+func membersStillClaimed(members []resultmodel.QueueAdvanceMember, ownedUnfinished []string) []string {
+	unfinished := map[string]bool{}
+	for _, requestID := range ownedUnfinished {
+		unfinished[requestID] = true
+	}
+	stillClaimed := []string{}
+	for _, member := range members {
+		if unfinished[member.RequestID] {
+			stillClaimed = append(stillClaimed, member.RequestID)
+		}
+	}
+	return stillClaimed
+}
+
 func queueCapacity(ceiling int, ownedUnfinished []string) *resultmodel.QueueAdvanceCapacity {
 	if ceiling < 1 {
 		return nil
@@ -362,30 +394,45 @@ func refuseFreshSelectionOverUnfinishedClaims(repositoryRoot string, options que
 // reopenReturnedMembers reconciles a replayed ledger with the queue as it is
 // now. A consumed member that is back in the queue and claimable again (a gate
 // deferral or a takeover reset returned it) is unconsumed: it is still work
-// this run was authorized to do. A member held by an archive collision or a
-// dependency cycle keeps a hold status and stays consumed, and so does any id
-// that also exists outside the queue. An unconsumed member that has left the
-// queue is consumed, so replaying an older continuation cannot keep a finished
-// scope open.
+// this run was authorized to do. It stays consumed while its dependencies are
+// unmet by the rule selection uses, because an explicitly named REQ bypasses
+// depends_on at selection: without this a gate-deferred parent would be
+// claimed again ahead of its repair, or behind a repair that failed. A member
+// held by an archive collision or a dependency cycle keeps a hold status and
+// stays consumed, and so does any id that also exists outside the queue. An
+// unconsumed member with no record left in the queue is consumed, so replaying
+// an older continuation cannot keep a finished scope open; one whose queue
+// file is still there stays, even unparseable, and selection reports why.
 func reopenReturnedMembers(snapshot *repositorymodel.RepositorySnapshot, members []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
+	graph := dependencygraph.BuildGraph(snapshot)
 	reopened := append([]resultmodel.QueueAdvanceMember(nil), members...)
 	for memberIndex := range reopened {
 		member := &reopened[memberIndex]
 		records := snapshot.RequestsByID[member.RequestID]
-		if !member.Consumed && queuePathForID(snapshot, member.RequestID) == "" {
-			member.Consumed = true
-			continue
-		}
 		if !member.Consumed {
+			member.Consumed = !hasQueueRecord(records)
 			continue
 		}
-		if !returnedToQueue(records) || dependencyStillOpen(snapshot, records[0]) {
+		node := graph.NodesByID[member.RequestID]
+		if !returnedToQueue(records) || node == nil || !node.DependenciesSatisfied {
 			continue
 		}
 		member.Consumed = false
 		member.RequestPath = queueRequestPath(records[0])
 	}
 	return reopened
+}
+
+// hasQueueRecord reports whether any record of a request id sits in the queue.
+// The snapshot indexes a file that lost its frontmatter id by its filename id,
+// so a queue file that no longer parses still counts.
+func hasQueueRecord(records []*repositorymodel.RequestFile) bool {
+	for _, record := range records {
+		if record.TreeSection == "queue" {
+			return true
+		}
+	}
+	return false
 }
 
 // returnedToQueue reports a request whose only record is a claimable-family
@@ -396,21 +443,6 @@ func returnedToQueue(records []*repositorymodel.RequestFile) bool {
 	}
 	status := records[0].TypedRecord.RequestStatus
 	return status == "pending" || status == "blocked"
-}
-
-// dependencyStillOpen keeps a returned member consumed while something it
-// depends on is still queued or claimed. An explicitly named REQ bypasses
-// depends_on at selection, so without this a gate-deferred parent would be
-// claimed again ahead of its own repair, and deferred again.
-func dependencyStillOpen(snapshot *repositorymodel.RepositorySnapshot, request *repositorymodel.RequestFile) bool {
-	for _, dependencyID := range request.TypedRecord.DependsOn {
-		for _, dependency := range snapshot.RequestsByID[dependencyID] {
-			if dependency.TreeSection == "queue" || dependency.TreeSection == "working" {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // gateRepairsForMembers returns the repository-gate repair requests a member
