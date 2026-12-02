@@ -73,11 +73,13 @@ Exactly two sections, in this order.
 
 **The paste block** — first thing in the file, one fenced code block, nothing above it. It is the complete restart prompt and must work with zero other reading. Write it as instructions addressed to the next session, not as a status document for a human. The resume command is one of:
 
-- to build — `do-work run --fan-out N` (pick N per Step 5)
-- to build, when this run was started with `--coordinate` — `do-work run --coordinate --fan-out N`
+- to finish a fixed-scope run — `do-work run --fan-out N, resuming this continuation:` followed by the run's latest `continuation_argv`, copied exactly from the run manifest or the last queue-mode `advance` result (N is the number after `--active-ceiling` in the continuation; to run with a different ceiling per Step 5, change that number and the one on the line). It claims only members of the run this session was given, so work captured since stays queued
+- to finish claimed work only — no resume command; the claim lines below are the whole block. Use this when the continuation is lost or empty
+- to build the whole queue, only when the user asked for that — `do-work run --fan-out N --continuous`
+- to build, when this run was started with `--coordinate` — the same line with `--coordinate` after `run`
 - to answer questions — `do-work clarify`, included only if some REQ is at `pending-answers`
 
-When this session leaves a REQ claimed in `do-work/working/`, put one line per claim above the resume command: `advance REQ-NNN`, then do the phase it names (when its builder branch ends in a WIP commit, the line says so and names the branch, so the next session continues from that commit), so claimed work finishes before new work starts. The resume command's selection reads only the queue, so it does not continue a claim's remaining phases. Never write `recover --take-over` for these claims: it resets a claim (returns it to the queue and strips its orchestrator sections, merged evidence included). In a handoff from a `--coordinate` run, write each claim line as `hand REQ-NNN to an integrator (it enters with advance REQ-NNN)`: the next session coordinates from its first line and never runs a claim's phase itself (`actions/fan-out-reference.md` → **Delegated integration — the coordinator shape**).
+When this session leaves a REQ claimed in `do-work/working/`, put one line per claim above the resume command: `advance REQ-NNN`, then do the phase it names (when its builder branch ends in a WIP commit, the line says so and names the branch, so the next session continues from that commit), so claimed work finishes before new work starts. The resume command's selection reads only the queue, so it does not continue a claim's remaining phases. Never write a bare `do-work run --fan-out N` as the resume command: it starts a new run over the whole current queue, and `advance` refuses it while a claim is unfinished. List REQs that are queued but outside this run in the Reference section, for the user to start. Never write `recover --take-over` for these claims: it resets a claim (returns it to the queue and strips its orchestrator sections, merged evidence included). In a handoff from a `--coordinate` run, write each claim line as `hand REQ-NNN to an integrator (it enters with advance REQ-NNN)`: the next session coordinates from its first line and never runs a claim's phase itself (`actions/fan-out-reference.md` → **Delegated integration — the coordinator shape**).
 
 Immediately after the commands, write: `These commands are sufficient; everything below them is context.` **If you cannot honestly write that sentence, return to Step 1 until you can.**
 
@@ -140,7 +142,7 @@ One committed `do-work/RESTART-PROMPT.md`, WIP commits holding this session's un
 - [ ] Every agent this session started was stopped at Step 0 without waiting (or is named in heads-up when the harness cannot stop it)
 - [ ] The survey shows no uncommitted file in any ACTIVE checkout
 - [ ] `do-work run` with no other reading would do the right thing for queued work — every hold is a queue field
-- [ ] Paste block is the first thing in the file, one fence, carrying one `advance REQ-NNN` line per working claim, then the resume command, and the sufficiency sentence
+- [ ] Paste block is the first thing in the file, one fence, carrying one `advance REQ-NNN` line per working claim, then the resume command when the block has one, and the sufficiency sentence
 - [ ] Every in-flight REQ states merged/not-merged with its merge range, and uncommitted files by name
 - [ ] Every worktree in the survey has exactly one verdict; no worktree was removed
 - [ ] Every foreign claim is byte-identical to before this action ran

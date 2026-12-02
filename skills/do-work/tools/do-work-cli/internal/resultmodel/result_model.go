@@ -518,8 +518,38 @@ type QueueAdvanceResult struct {
 	Claimed              []QueueAdvanceMember `json:"claimed"`
 	Phases               []QueueAdvancePhase  `json:"phases"`
 	Partial              bool                 `json:"partial"`
-	ContinuationArgv     []string             `json:"continuation_argv"`
-	VerificationArgv     []string             `json:"verification_argv"`
+	// Continuous is true when the run was started with --continuous: each pass
+	// admits newly eligible queue work. Otherwise membership is fixed at the
+	// first selection and later arrivals are listed in OutsideScope.
+	Continuous bool `json:"continuous"`
+	// StopReason says why a pass claimed nothing; it is empty when it claimed.
+	// See the QueueStop constants.
+	StopReason string `json:"stop_reason,omitempty"`
+	// OutsideScope lists ready queue requests this fixed-scope run will not
+	// claim because they are not frozen members.
+	OutsideScope []string `json:"outside_scope"`
+	// Capacity is present only for a --fan-out run, the one mode with a ceiling.
+	Capacity         *QueueAdvanceCapacity `json:"capacity,omitempty"`
+	ContinuationArgv []string              `json:"continuation_argv"`
+	VerificationArgv []string              `json:"verification_argv"`
+}
+
+// Why a queue-mode advance pass claimed nothing.
+const (
+	QueueStopCapacityPaused    = "capacity-paused"     // a member is claimable but the ceiling is full
+	QueueStopScopeComplete     = "scope-complete"      // every frozen member of a fixed scope is consumed
+	QueueStopNothingSelected   = "nothing-selected"    // the selection found no member to freeze
+	QueueStopNoClaimableMember = "no-claimable-member" // members remain but none can be claimed now
+	QueueStopUnfinishedClaims  = "unfinished-claims"   // a fresh untargeted --fan-out selection met unfinished claims
+)
+
+// QueueAdvanceCapacity is the --fan-out ceiling after this pass. The ceiling
+// bounds the unfinished claims this checkout holds, not the claims of one
+// invocation: a claim keeps its slot until it leaves do-work/working/.
+type QueueAdvanceCapacity struct {
+	Ceiling         int      `json:"ceiling"`
+	OwnedUnfinished []string `json:"owned_unfinished"`
+	Available       int      `json:"available"`
 }
 
 // RecoveryClaimResult is one structurally observed working claim and the
@@ -1260,6 +1290,15 @@ func renderText(result CommandResult) []byte {
 		fmt.Fprintf(&output, "queue advance: members=%d claimed=%d bound=%d partial=%t\n", len(queueAdvance.FrozenMembers), len(queueAdvance.Claimed), queueAdvance.DispatchBound, queueAdvance.Partial)
 		for _, phase := range queueAdvance.Phases {
 			fmt.Fprintf(&output, "  %s %s: %s\n", phase.RequestID, phase.Phase, phase.Outcome)
+		}
+		if queueAdvance.StopReason != "" {
+			fmt.Fprintf(&output, "  stopped: %s\n", queueAdvance.StopReason)
+		}
+		if capacity := queueAdvance.Capacity; capacity != nil {
+			fmt.Fprintf(&output, "  capacity: ceiling=%d unfinished=%d available=%d %s\n", capacity.Ceiling, len(capacity.OwnedUnfinished), capacity.Available, strings.Join(capacity.OwnedUnfinished, " "))
+		}
+		if len(queueAdvance.OutsideScope) > 0 {
+			fmt.Fprintf(&output, "  outside this run's scope: %s\n", strings.Join(queueAdvance.OutsideScope, " "))
 		}
 		if len(queueAdvance.ContinuationArgv) > 0 {
 			fmt.Fprintf(&output, "  continue: %s\n", joinArgv(queueAdvance.ContinuationArgv))

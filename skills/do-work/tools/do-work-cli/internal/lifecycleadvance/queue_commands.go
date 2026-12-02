@@ -20,11 +20,20 @@ import (
 const (
 	queueFrozenMemberOption  = "--frozen-member"
 	queueDispatchBoundOption = "--dispatch-bound"
+	// queueActiveCeilingOption carries a --fan-out run's ceiling through its
+	// continuation. Unlike the dispatch bound, which limits one pass, the
+	// ceiling limits the unfinished claims this checkout holds in total.
+	queueActiveCeilingOption = "--active-ceiling"
+	// queueContinuousOption opts a run in to admitting queue work that became
+	// eligible after its first selection. Without it membership is fixed.
+	queueContinuousOption = "--continuous"
 )
 
 type queueAdvanceOptions struct {
 	selection     nextselection.SelectionOptions
 	dispatchBound int
+	activeCeiling int
+	continuous    bool
 	frozenMembers []resultmodel.QueueAdvanceMember
 	continuation  bool
 }
@@ -38,7 +47,11 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	if discoveryError != nil {
 		return advanceFailure("ADVANCE-DISCOVERY-FAILED", discoveryError.Error())
 	}
-	unboundedObservation := options.continuation || len(options.selection.TargetTokens) > 0 || options.selection.WaveDepth != nil || options.selection.FanOutLimit != nil || options.selection.SimpleOnly
+	ownedUnfinished := ownedUnfinishedClaims(executionContextRoot, snapshot)
+	if refusal, refused := refuseFreshSelectionOverUnfinishedClaims(executionContextRoot, options, ownedUnfinished); refused {
+		return refusal
+	}
+	unboundedObservation := options.continuation || options.continuous || len(options.selection.TargetTokens) > 0 || options.selection.WaveDepth != nil || options.selection.FanOutLimit != nil || options.selection.SimpleOnly
 	selectionResult := selectQueueAdvance(snapshot, options.selection, unboundedObservation)
 	selectionResult.RepositoryRoot = executionContextRoot
 	if selectionResult.Outcome == resultmodel.OutcomeFailure {
@@ -46,13 +59,28 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	}
 	if !options.continuation {
 		options.frozenMembers = freezeQueueMembers(snapshot, selectionResult, options.selection)
+	} else {
+		options.frozenMembers = reopenReturnedMembers(snapshot, options.frozenMembers)
+		if options.continuous {
+			options.frozenMembers = admitQueueMembers(options.frozenMembers, freezeQueueMembers(snapshot, selectionResult, options.selection))
+		}
+		options.frozenMembers = admitQueueMembers(options.frozenMembers, gateRepairsForMembers(snapshot, selectionResult, options.frozenMembers))
 	}
 	queueResult := &resultmodel.QueueAdvanceResult{
 		TargetTokens: append([]string(nil), options.selection.TargetTokens...),
 		WaveDepth:    options.selection.WaveDepth, SkipImpactNegligible: options.selection.SkipImpactNegligible,
-		SimpleOnly: options.selection.SimpleOnly, DispatchBound: options.dispatchBound,
+		SimpleOnly: options.selection.SimpleOnly, DispatchBound: options.dispatchBound, Continuous: options.continuous,
 		FrozenMembers:    append([]resultmodel.QueueAdvanceMember(nil), options.frozenMembers...),
+		OutsideScope:     readyRequestsOutsideScope(selectionResult, options.frozenMembers),
 		VerificationArgv: []string{"git", "status", "--short", "--", "do-work"},
+	}
+	// The ceiling bounds what this checkout holds unfinished, so a pass may
+	// claim only into the room that is left. Without --fan-out there is none.
+	claimBound := options.dispatchBound
+	if options.activeCeiling > 0 {
+		if available := options.activeCeiling - len(ownedUnfinished); available < claimBound {
+			claimBound = max(available, 0)
+		}
 	}
 	result := resultmodel.CommandResult{
 		Command: CommandAdvance, Outcome: resultmodel.OutcomeSuccess, RepositoryRoot: executionContextRoot,
@@ -61,8 +89,19 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 		SelectionSummary: selectionResult.SelectionSummary, Findings: append([]resultmodel.CommandFinding(nil), selectionResult.Findings...),
 		QueueAdvance: queueResult,
 	}
+	if len(queueResult.OutsideScope) > 0 {
+		result.Findings = append(result.Findings, resultmodel.CommandFinding{
+			Code: "QUEUE-OUTSIDE-RUN-SCOPE", Severity: resultmodel.SeverityInfo,
+			AffectedIDs: append([]string(nil), queueResult.OutsideScope...),
+			Evidence:    []string{"ready in the queue but not a member of this run: its membership was fixed at the first selection"},
+			Fixability:  resultmodel.FixabilityManual, AutomationStopReason: "these requests wait for the next run; " + queueContinuousOption + " is the mode that admits them mid-run",
+			NextArgv: []string{"do-work", "run"}, VerificationArgv: []string{"do-work-cli", "--format", "json", "next"},
+		})
+	}
 	if len(options.frozenMembers) == 0 {
-		queueResult.ContinuationArgv = continuationArgv(options)
+		queueResult.ContinuationArgv = []string{}
+		queueResult.StopReason = resultmodel.QueueStopNothingSelected
+		queueResult.Capacity = queueCapacity(options.activeCeiling, ownedUnfinished)
 		return result
 	}
 
@@ -128,7 +167,7 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 		if holdRefused {
 			break
 		}
-		if claimedCount >= options.dispatchBound {
+		if claimedCount >= claimBound {
 			break
 		}
 		member := &queueResult.FrozenMembers[memberIndex]
@@ -182,7 +221,32 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 		member.Consumed = true
 		member.RequestPath = filepath.ToSlash(filepath.Join("do-work", "working", filepath.Base(member.RequestPath)))
 		queueResult.Claimed = append(queueResult.Claimed, *member)
+		ownedUnfinished = append(ownedUnfinished, member.RequestID)
 		claimedCount++
+	}
+	sort.Strings(ownedUnfinished)
+	queueResult.Capacity = queueCapacity(options.activeCeiling, ownedUnfinished)
+	hasUnconsumed := hasUnconsumedQueueMember(queueResult.FrozenMembers)
+	if len(queueResult.Claimed) == 0 {
+		switch {
+		case !hasUnconsumed && !options.continuous:
+			queueResult.StopReason = resultmodel.QueueStopScopeComplete
+		case !hasUnconsumed:
+			queueResult.StopReason = resultmodel.QueueStopNothingSelected
+		case claimBound == 0 && !holdRefused && claimableMemberRemains(queueResult.FrozenMembers, selectedByID):
+			queueResult.StopReason = resultmodel.QueueStopCapacityPaused
+			result.Findings = append(result.Findings, resultmodel.CommandFinding{
+				Code: "QUEUE-CAPACITY-PAUSED", Severity: resultmodel.SeverityInfo,
+				AffectedIDs: append([]string(nil), ownedUnfinished...),
+				Evidence: []string{fmt.Sprintf("ceiling %d, %d unfinished claims held by this checkout", options.activeCeiling, len(ownedUnfinished)),
+					"the queue is not empty: a frozen member is claimable once a claim finishes"},
+				Fixability: resultmodel.FixabilityManual, AutomationStopReason: "finish an unfinished claim, then replay the continuation; nothing was claimed and nothing was changed",
+				NextArgv:         []string{"do-work-cli", "--format", "json", CommandAdvance, ownedUnfinished[0]},
+				VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecover},
+			})
+		default:
+			queueResult.StopReason = resultmodel.QueueStopNoClaimableMember
+		}
 	}
 	// A blocker recorded before the first successful claim would otherwise report
 	// a hard refusal for a pass that did claim work. This is the same rule
@@ -194,12 +258,226 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	queueResult.Partial = len(queueResult.Claimed) > 0 && result.Outcome != resultmodel.OutcomeSuccess
 	queueResult.ContinuationArgv = continuationArgv(queueAdvanceOptions{
 		selection: options.selection, dispatchBound: options.dispatchBound,
+		activeCeiling: options.activeCeiling, continuous: options.continuous,
 		frozenMembers: queueResult.FrozenMembers, continuation: true,
 	})
-	if !hasUnconsumedQueueMember(queueResult.FrozenMembers) {
+	// A serial run ends when its last member is consumed. A --fan-out or
+	// continuous run stays replayable while this checkout still holds
+	// unfinished claims: a member a gate deferral returns to the queue, or a
+	// request a continuous run admits, needs a continuation to arrive through.
+	// The replay after the last integration reports scope-complete and ends it.
+	if !hasUnconsumed && !((options.continuous || options.activeCeiling > 0) && len(ownedUnfinished) > 0) {
 		queueResult.ContinuationArgv = []string{}
 	}
 	return result
+}
+
+// ownedUnfinishedClaims lists the claims that occupy this checkout's ceiling:
+// claimed requests in do-work/working/ that the checkpoint does not attribute
+// to another writer and that are not already merged and held for heavy lanes.
+// A claim with no writer evidence counts, because nothing names another owner.
+func ownedUnfinishedClaims(repositoryRoot string, snapshot *repositorymodel.RepositorySnapshot) []string {
+	writerLabel := queueWriterLabel(repositoryRoot)
+	owned := []string{}
+	for _, request := range snapshot.RequestFiles {
+		if request.TreeSection != "working" || request.TypedRecord.RequestStatus != "claimed" {
+			continue
+		}
+		namedWriter, namedHere := false, false
+		for _, claim := range snapshot.CheckpointClaimsByID[request.TypedRecord.RequestID] {
+			if claim.HasWriter {
+				namedWriter = true
+				namedHere = namedHere || sameQueueWriter(claim.Writer, writerLabel)
+			}
+		}
+		if namedWriter && !namedHere {
+			continue
+		}
+		if heldForHeavyLanes(repositoryRoot, request) {
+			continue
+		}
+		owned = append(owned, request.TypedRecord.RequestID)
+	}
+	sort.Strings(owned)
+	return owned
+}
+
+// sameQueueWriter compares two host:root writer labels with the root resolved
+// through symlinks. Reaching one checkout by two paths must not make its own
+// claims look foreign: a claim that looks foreign frees a slot it still holds.
+func sameQueueWriter(left, right string) bool {
+	if left == right {
+		return true
+	}
+	leftHost, leftRoot, leftSplit := strings.Cut(left, ":")
+	rightHost, rightRoot, rightSplit := strings.Cut(right, ":")
+	if !leftSplit || !rightSplit || leftHost != rightHost {
+		return false
+	}
+	leftResolved, leftError := filepath.EvalSymlinks(leftRoot)
+	rightResolved, rightError := filepath.EvalSymlinks(rightRoot)
+	return leftError == nil && rightError == nil && leftResolved == rightResolved
+}
+
+func queueCapacity(ceiling int, ownedUnfinished []string) *resultmodel.QueueAdvanceCapacity {
+	if ceiling < 1 {
+		return nil
+	}
+	return &resultmodel.QueueAdvanceCapacity{
+		Ceiling: ceiling, OwnedUnfinished: append([]string{}, ownedUnfinished...), Available: max(ceiling-len(ownedUnfinished), 0),
+	}
+}
+
+// refuseFreshSelectionOverUnfinishedClaims stops the one call that can widen a
+// run without anyone naming its members: a fresh --fan-out selection with no
+// REQ or UR token (with or without --wave) while this checkout still holds
+// unfinished claims. It froze the
+// whole current queue on top of the claims a resumed run was meant to finish.
+// A continuation and targeting tokens name the members, --continuous asks for
+// the queue, and the serial loop claims one at a time: none of them is refused.
+func refuseFreshSelectionOverUnfinishedClaims(repositoryRoot string, options queueAdvanceOptions, ownedUnfinished []string) (resultmodel.CommandResult, bool) {
+	if options.continuation || options.continuous || options.activeCeiling < 1 || len(options.selection.TargetTokens) > 0 || len(ownedUnfinished) == 0 {
+		return resultmodel.CommandResult{}, false
+	}
+	result := advanceRefusal(ownedUnfinished[0], nil, "QUEUE-UNFINISHED-CLAIMS-FIRST",
+		fmt.Sprintf("this checkout holds %d unfinished claims (%s); a fresh untargeted --fan-out selection would add the whole current queue to them. Finish them with advance REQ-NNN, replay the run's saved continuation, name REQ or UR targets, or pass %s",
+			len(ownedUnfinished), strings.Join(ownedUnfinished, " "), queueContinuousOption), nil)
+	result.Command, result.RepositoryRoot = CommandAdvance, repositoryRoot
+	for findingIndex := range result.Findings {
+		result.Findings[findingIndex].AffectedIDs = append([]string(nil), ownedUnfinished...)
+		result.Findings[findingIndex].AutomationStopReason = "unfinished claims come before a new untargeted selection"
+		result.Findings[findingIndex].NextArgv = []string{"do-work-cli", "--format", "json", CommandAdvance, ownedUnfinished[0]}
+	}
+	result.QueueAdvance = &resultmodel.QueueAdvanceResult{
+		TargetTokens: []string{}, WaveDepth: options.selection.WaveDepth, SkipImpactNegligible: options.selection.SkipImpactNegligible,
+		SimpleOnly: options.selection.SimpleOnly, DispatchBound: options.dispatchBound,
+		FrozenMembers: []resultmodel.QueueAdvanceMember{}, Claimed: []resultmodel.QueueAdvanceMember{}, Phases: []resultmodel.QueueAdvancePhase{},
+		StopReason: resultmodel.QueueStopUnfinishedClaims, OutsideScope: []string{},
+		Capacity:         queueCapacity(options.activeCeiling, ownedUnfinished),
+		ContinuationArgv: []string{}, VerificationArgv: []string{"git", "status", "--short", "--", "do-work"},
+	}
+	return result, true
+}
+
+// reopenReturnedMembers reconciles a replayed ledger with the queue as it is
+// now. A consumed member that is back in the queue and claimable again (a gate
+// deferral or a takeover reset returned it) is unconsumed: it is still work
+// this run was authorized to do. A member held by an archive collision or a
+// dependency cycle keeps a hold status and stays consumed, and so does any id
+// that also exists outside the queue. An unconsumed member that has left the
+// queue is consumed, so replaying an older continuation cannot keep a finished
+// scope open.
+func reopenReturnedMembers(snapshot *repositorymodel.RepositorySnapshot, members []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
+	reopened := append([]resultmodel.QueueAdvanceMember(nil), members...)
+	for memberIndex := range reopened {
+		member := &reopened[memberIndex]
+		records := snapshot.RequestsByID[member.RequestID]
+		if !member.Consumed && queuePathForID(snapshot, member.RequestID) == "" {
+			member.Consumed = true
+			continue
+		}
+		if !member.Consumed {
+			continue
+		}
+		if !returnedToQueue(records) || dependencyStillOpen(snapshot, records[0]) {
+			continue
+		}
+		member.Consumed = false
+		member.RequestPath = queueRequestPath(records[0])
+	}
+	return reopened
+}
+
+// returnedToQueue reports a request whose only record is a claimable-family
+// queue record.
+func returnedToQueue(records []*repositorymodel.RequestFile) bool {
+	if len(records) != 1 || records[0].TreeSection != "queue" {
+		return false
+	}
+	status := records[0].TypedRecord.RequestStatus
+	return status == "pending" || status == "blocked"
+}
+
+// dependencyStillOpen keeps a returned member consumed while something it
+// depends on is still queued or claimed. An explicitly named REQ bypasses
+// depends_on at selection, so without this a gate-deferred parent would be
+// claimed again ahead of its own repair, and deferred again.
+func dependencyStillOpen(snapshot *repositorymodel.RepositorySnapshot, request *repositorymodel.RequestFile) bool {
+	for _, dependencyID := range request.TypedRecord.DependsOn {
+		for _, dependency := range snapshot.RequestsByID[dependencyID] {
+			if dependency.TreeSection == "queue" || dependency.TreeSection == "working" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// gateRepairsForMembers returns the repository-gate repair requests a member
+// waiting in the queue depends on. The run minted them to unblock a member it
+// already owns, so they join a fixed scope; no other late arrival does.
+func gateRepairsForMembers(snapshot *repositorymodel.RepositorySnapshot, selection resultmodel.CommandResult, members []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
+	provenanceByID := map[string]string{}
+	for _, record := range selection.Selected {
+		provenanceByID[record.RequestID] = record.Provenance
+	}
+	for _, exclusion := range selection.Excluded {
+		provenanceByID[exclusion.RequestID] = exclusion.Provenance
+	}
+	repairs := []resultmodel.QueueAdvanceMember{}
+	for _, member := range members {
+		records := snapshot.RequestsByID[member.RequestID]
+		if !returnedToQueue(records) {
+			continue
+		}
+		for _, dependencyID := range records[0].TypedRecord.DependsOn {
+			provenance, selectable := provenanceByID[dependencyID]
+			repairPath := queuePathForID(snapshot, dependencyID)
+			repairRecord := queueRequestAtPath(snapshot, dependencyID, repairPath)
+			if !selectable || repairRecord == nil || repairRecord.TypedRecord.RepositoryGateRepairValue != "true" {
+				continue
+			}
+			repairs = append(repairs, resultmodel.QueueAdvanceMember{RequestID: dependencyID, RequestPath: repairPath, Provenance: provenance})
+		}
+	}
+	return repairs
+}
+
+func admitQueueMembers(members, arrivals []resultmodel.QueueAdvanceMember) []resultmodel.QueueAdvanceMember {
+	seen := map[string]bool{}
+	for _, member := range members {
+		seen[member.RequestID] = true
+	}
+	for _, arrival := range arrivals {
+		if !seen[arrival.RequestID] {
+			seen[arrival.RequestID] = true
+			members = append(members, arrival)
+		}
+	}
+	return members
+}
+
+func readyRequestsOutsideScope(selection resultmodel.CommandResult, members []resultmodel.QueueAdvanceMember) []string {
+	inScope := map[string]bool{}
+	for _, member := range members {
+		inScope[member.RequestID] = true
+	}
+	outside := []string{}
+	for _, record := range selection.Selected {
+		if !inScope[record.RequestID] {
+			outside = append(outside, record.RequestID)
+		}
+	}
+	return outside
+}
+
+func claimableMemberRemains(members []resultmodel.QueueAdvanceMember, selectedByID map[string]resultmodel.SelectionRecord) bool {
+	for _, member := range members {
+		if _, selected := selectedByID[member.RequestID]; selected && !member.Consumed {
+			return true
+		}
+	}
+	return false
 }
 
 func parseQueueAdvanceOptions(arguments []string) (queueAdvanceOptions, error) {
@@ -219,6 +497,19 @@ func parseQueueAdvanceOptions(arguments []string) (queueAdvanceOptions, error) {
 			}
 			options.dispatchBound = bound
 			options.continuation = true
+		case queueActiveCeilingOption:
+			argumentIndex++
+			if argumentIndex >= len(arguments) {
+				return options, fmt.Errorf("%s requires a positive integer", queueActiveCeilingOption)
+			}
+			ceiling, parseError := strconv.Atoi(arguments[argumentIndex])
+			if parseError != nil || ceiling < 1 {
+				return options, fmt.Errorf("%s requires a positive integer", queueActiveCeilingOption)
+			}
+			options.activeCeiling = ceiling
+			options.continuation = true
+		case queueContinuousOption:
+			options.continuous = true
 		case queueFrozenMemberOption:
 			if argumentIndex+4 >= len(arguments) {
 				return options, fmt.Errorf("%s requires id, path, provenance, and consumed state", queueFrozenMemberOption)
@@ -245,6 +536,13 @@ func parseQueueAdvanceOptions(arguments []string) (queueAdvanceOptions, error) {
 	options.selection = selectionOptions
 	if !options.continuation && selectionOptions.FanOutLimit != nil {
 		options.dispatchBound = *selectionOptions.FanOutLimit
+		options.activeCeiling = *selectionOptions.FanOutLimit
+	}
+	// A serial run's bound is always one, so a bound above one is a --fan-out
+	// run. A continuation saved before the ceiling existed carries only the
+	// bound; reading it as the ceiling keeps an in-flight run bounded.
+	if options.continuation && options.activeCeiling == 0 && options.dispatchBound > 1 {
+		options.activeCeiling = options.dispatchBound
 	}
 	if options.continuation && len(options.frozenMembers) == 0 {
 		return options, fmt.Errorf("continuation requires frozen members")
@@ -320,7 +618,13 @@ func continuationArgv(options queueAdvanceOptions) []string {
 	if options.selection.SkipImpactNegligible {
 		arguments = append(arguments, "--skip-impact-negligible")
 	}
+	if options.continuous {
+		arguments = append(arguments, queueContinuousOption)
+	}
 	arguments = append(arguments, queueDispatchBoundOption, strconv.Itoa(options.dispatchBound))
+	if options.activeCeiling > 0 {
+		arguments = append(arguments, queueActiveCeilingOption, strconv.Itoa(options.activeCeiling))
+	}
 	for _, member := range options.frozenMembers {
 		arguments = append(arguments, queueFrozenMemberOption, member.RequestID, member.RequestPath, member.Provenance, strconv.FormatBool(member.Consumed))
 	}

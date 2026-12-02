@@ -1,0 +1,472 @@
+package lifecycleadvance
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// These tests pin one incident: a `--fan-out 5` run ended with thirteen
+// claimed, unintegrated requests. The per-invocation claim counter started at
+// zero on every call, so replaying a continuation (or a fresh selection)
+// before any claim finished claimed another full bound each time, and a fresh
+// selection also took requests captured after the run began.
+
+type runScopeResult struct {
+	Outcome      string                  `json:"outcome"`
+	Findings     []advanceCommandFinding `json:"findings"`
+	QueueAdvance *runScopeEvidence       `json:"queue_advance"`
+}
+
+type runScopeEvidence struct {
+	FrozenMembers    []advanceQueueMember `json:"frozen_members"`
+	Claimed          []advanceQueueMember `json:"claimed"`
+	ContinuationArgv []string             `json:"continuation_argv"`
+	Continuous       bool                 `json:"continuous"`
+	StopReason       string               `json:"stop_reason"`
+	OutsideScope     []string             `json:"outside_scope"`
+	Capacity         *struct {
+		Ceiling         int      `json:"ceiling"`
+		OwnedUnfinished []string `json:"owned_unfinished"`
+		Available       int      `json:"available"`
+	} `json:"capacity"`
+}
+
+func runScopeJSON(t *testing.T, repositoryRoot string, arguments ...string) (runScopeResult, int) {
+	t.Helper()
+	commandArguments := append([]string{"--repo-root", repositoryRoot, "--format", "json", "advance"}, arguments...)
+	output, err := exec.Command(advanceCLIBinary(t), commandArguments...).CombinedOutput()
+	status := 0
+	if err != nil {
+		exitError, ok := err.(*exec.ExitError)
+		if !ok {
+			t.Fatalf("advance launch: %v", err)
+		}
+		status = exitError.ExitCode()
+	}
+	var result runScopeResult
+	if decodeError := json.Unmarshal(output, &result); decodeError != nil {
+		t.Fatalf("decode advance result: %v\n%s", decodeError, output)
+	}
+	if result.QueueAdvance == nil {
+		t.Fatalf("no queue_advance in result (status %d):\n%s", status, output)
+	}
+	return result, status
+}
+
+func runScopeContinuation(t *testing.T, repositoryRoot string, continuationArgv []string) (runScopeResult, int) {
+	t.Helper()
+	if len(continuationArgv) < 5 {
+		t.Fatalf("no continuation to replay: %#v", continuationArgv)
+	}
+	return runScopeJSON(t, repositoryRoot, continuationArgv[4:]...)
+}
+
+func runScopeFindingCodes(result runScopeResult) []string {
+	codes := []string{}
+	for _, finding := range result.Findings {
+		codes = append(codes, finding.Code)
+	}
+	return codes
+}
+
+func runScopeHasFinding(result runScopeResult, code string) bool {
+	for _, finding := range result.Findings {
+		if finding.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func runScopeFinish(t *testing.T, repositoryRoot, message string, requestIDs ...string) {
+	t.Helper()
+	for _, requestID := range requestIDs {
+		completeClaimedFixture(t, repositoryRoot, requestID)
+	}
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", message)
+}
+
+func runScopeWorkingIDs(t *testing.T, repositoryRoot string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(repositoryRoot, "do-work", "working"))
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	requestIDs := []string{}
+	for _, entry := range entries {
+		requestIDs = append(requestIDs, strings.TrimSuffix(entry.Name(), "-fixture.md"))
+	}
+	return requestIDs
+}
+
+// Replaying before any claim finishes must not claim another full bound, and
+// finishing one claim releases exactly one slot.
+func TestFanOutCeilingCountsUnfinishedClaimsAcrossReplays(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	for _, requestID := range []string{"REQ-901", "REQ-902", "REQ-903", "REQ-904", "REQ-905"} {
+		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "", "")
+	}
+	commitAdvanceQueueFixture(t, repositoryRoot)
+
+	first, status := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	if status != 0 || len(first.QueueAdvance.Claimed) != 2 || len(first.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("first wave: status=%d %#v", status, first.QueueAdvance)
+	}
+
+	replay, replayStatus := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if replayStatus != 0 || replay.Outcome != "success" || len(replay.QueueAdvance.Claimed) != 0 {
+		t.Fatalf("replay before completion claimed more work: status=%d outcome=%s claimed=%#v", replayStatus, replay.Outcome, replay.QueueAdvance.Claimed)
+	}
+	if replay.QueueAdvance.StopReason != "capacity-paused" || !runScopeHasFinding(replay, "QUEUE-CAPACITY-PAUSED") || len(replay.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("capacity pause was not typed: stop=%q findings=%v continuation=%v", replay.QueueAdvance.StopReason, runScopeFindingCodes(replay), replay.QueueAdvance.ContinuationArgv)
+	}
+	capacity := replay.QueueAdvance.Capacity
+	if capacity == nil || capacity.Ceiling != 2 || capacity.Available != 0 || !reflect.DeepEqual(capacity.OwnedUnfinished, []string{"REQ-901", "REQ-902"}) {
+		t.Fatalf("capacity evidence = %#v", capacity)
+	}
+	if got := runScopeWorkingIDs(t, repositoryRoot); !reflect.DeepEqual(got, []string{"REQ-901", "REQ-902"}) {
+		t.Fatalf("working claims after replay = %v", got)
+	}
+
+	runScopeFinish(t, repositoryRoot, "integrate first", "REQ-901")
+	released, releasedStatus := runScopeContinuation(t, repositoryRoot, replay.QueueAdvance.ContinuationArgv)
+	if releasedStatus != 0 || !reflect.DeepEqual(queueMemberIDs(released.QueueAdvance.Claimed), []string{"REQ-903"}) {
+		t.Fatalf("one finished claim must release one slot: status=%d claimed=%#v", releasedStatus, released.QueueAdvance.Claimed)
+	}
+}
+
+// A request captured after the run's first selection waits for the next run,
+// and the pass that sees it says so. The end of the run is not an empty queue.
+func TestFixedScopeRunLeavesNewlyCapturedRequestQueued(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-911", "pending", "", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-912", "pending", "", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+
+	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-911"}) || first.QueueAdvance.Continuous {
+		t.Fatalf("first wave = %#v", first.QueueAdvance)
+	}
+	completeClaimedFixture(t, repositoryRoot, "REQ-911")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-919", "pending", "", "")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "integrate first, capture a new request")
+
+	second, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(second.QueueAdvance.Claimed), []string{"REQ-912"}) {
+		t.Fatalf("frozen member was not claimed: %#v", second.QueueAdvance.Claimed)
+	}
+	if !reflect.DeepEqual(second.QueueAdvance.OutsideScope, []string{"REQ-919"}) || !runScopeHasFinding(second, "QUEUE-OUTSIDE-RUN-SCOPE") {
+		t.Fatalf("new request entered or left the scope silently: outside=%v findings=%v", second.QueueAdvance.OutsideScope, runScopeFindingCodes(second))
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-919-fixture.md")); err != nil {
+		t.Fatalf("newly captured request left the queue: %v", err)
+	}
+
+	// A finished scope reports scope-complete and an empty selection reports
+	// nothing-selected, so a session can tell "this run is done, more is
+	// queued" from "there is nothing to do".
+	runScopeFinish(t, repositoryRoot, "integrate second", "REQ-912")
+	finished, _ := runScopeContinuation(t, repositoryRoot, second.QueueAdvance.ContinuationArgv)
+	if len(finished.QueueAdvance.Claimed) != 0 || finished.QueueAdvance.StopReason != "scope-complete" || len(finished.QueueAdvance.ContinuationArgv) != 0 || !reflect.DeepEqual(finished.QueueAdvance.OutsideScope, []string{"REQ-919"}) {
+		t.Fatalf("finished scope = %#v", finished.QueueAdvance)
+	}
+	// An older saved continuation, replayed after a restart, agrees.
+	stale, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if len(stale.QueueAdvance.Claimed) != 0 || stale.QueueAdvance.StopReason != "scope-complete" || len(stale.QueueAdvance.ContinuationArgv) != 0 {
+		t.Fatalf("stale continuation = %#v", stale.QueueAdvance)
+	}
+	emptyRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, emptyRoot, "archive", "REQ-910", "completed", "", "")
+	commitAdvanceQueueFixture(t, emptyRoot)
+	empty, _ := runScopeJSON(t, emptyRoot, "--fan-out", "2")
+	if empty.QueueAdvance.StopReason != "nothing-selected" {
+		t.Fatalf("empty selection stop reason = %q", empty.QueueAdvance.StopReason)
+	}
+}
+
+// A fresh untargeted --fan-out selection while this checkout still holds
+// unfinished claims is how a resumed run grew: it re-froze the whole queue on
+// top of the claims it was meant to finish.
+func TestFreshFanOutSelectionRefusesOverUnfinishedClaims(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	for _, requestID := range []string{"REQ-921", "REQ-922", "REQ-923"} {
+		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "user_request: UR-920\n", "")
+	}
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
+	if len(first.QueueAdvance.Claimed) != 1 {
+		t.Fatalf("first wave = %#v", first.QueueAdvance)
+	}
+	headBefore := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD"))
+
+	fresh, freshStatus := runScopeJSON(t, repositoryRoot, "--fan-out", "5")
+	if freshStatus == 0 || fresh.Outcome != "findings" || len(fresh.QueueAdvance.Claimed) != 0 || !runScopeHasFinding(fresh, "QUEUE-UNFINISHED-CLAIMS-FIRST") || fresh.QueueAdvance.StopReason != "unfinished-claims" {
+		t.Fatalf("fresh selection over an unfinished claim: status=%d outcome=%s stop=%q findings=%v claimed=%#v", freshStatus, fresh.Outcome, fresh.QueueAdvance.StopReason, runScopeFindingCodes(fresh), fresh.QueueAdvance.Claimed)
+	}
+	if headAfter := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD")); headAfter != headBefore {
+		t.Fatalf("refused selection committed something")
+	}
+
+	// Naming the scope is the way through, and the ceiling still holds.
+	targeted, targetedStatus := runScopeJSON(t, repositoryRoot, "UR-920", "--fan-out", "2")
+	if targetedStatus != 0 || !reflect.DeepEqual(queueMemberIDs(targeted.QueueAdvance.Claimed), []string{"REQ-922"}) {
+		t.Fatalf("targeted selection under the ceiling: status=%d claimed=%#v", targetedStatus, targeted.QueueAdvance.Claimed)
+	}
+}
+
+// Thirteen claims under a ceiling of five is the consumer's state. Resuming
+// must claim nothing, change nothing, and name every claim to finish.
+func TestOverCapacityClaimsDrainWithoutNewClaims(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	for _, requestID := range []string{"REQ-931", "REQ-932", "REQ-933", "REQ-934", "REQ-935"} {
+		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "user_request: UR-930\n", "## Plan\n\nKeep this plan.\n")
+	}
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "UR-930", "--fan-out", "3")
+	if len(first.QueueAdvance.Claimed) != 3 {
+		t.Fatalf("setup claims = %#v", first.QueueAdvance.Claimed)
+	}
+	headBefore := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD"))
+
+	resumed, status := runScopeJSON(t, repositoryRoot, "UR-930", "--fan-out", "1")
+	if status != 0 || len(resumed.QueueAdvance.Claimed) != 0 || resumed.QueueAdvance.StopReason != "capacity-paused" {
+		t.Fatalf("over-capacity resume: status=%d %#v", status, resumed.QueueAdvance)
+	}
+	if capacity := resumed.QueueAdvance.Capacity; capacity == nil || capacity.Available != 0 || !reflect.DeepEqual(capacity.OwnedUnfinished, []string{"REQ-931", "REQ-932", "REQ-933"}) {
+		t.Fatalf("capacity evidence = %#v", resumed.QueueAdvance.Capacity)
+	}
+	if headAfter := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD")); headAfter != headBefore {
+		t.Fatalf("an over-capacity resume wrote a commit")
+	}
+	for _, requestID := range []string{"REQ-931", "REQ-932", "REQ-933"} {
+		contents := readAdvanceQueueFile(t, repositoryRoot, "do-work/working/"+requestID+"-fixture.md")
+		if !strings.Contains(contents, "status: claimed") || !strings.Contains(contents, "Keep this plan.") {
+			t.Fatalf("%s claim or plan was lost:\n%s", requestID, contents)
+		}
+	}
+
+	// Draining to one below the ceiling is not enough room; draining all is.
+	runScopeFinish(t, repositoryRoot, "integrate two", "REQ-931", "REQ-932")
+	stillFull, _ := runScopeContinuation(t, repositoryRoot, resumed.QueueAdvance.ContinuationArgv)
+	if len(stillFull.QueueAdvance.Claimed) != 0 || stillFull.QueueAdvance.StopReason != "capacity-paused" {
+		t.Fatalf("claimed while still at the ceiling: %#v", stillFull.QueueAdvance)
+	}
+	runScopeFinish(t, repositoryRoot, "integrate third", "REQ-933")
+	drained, _ := runScopeContinuation(t, repositoryRoot, resumed.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(drained.QueueAdvance.Claimed), []string{"REQ-934"}) {
+		t.Fatalf("drained ceiling did not release: %#v", drained.QueueAdvance.Claimed)
+	}
+}
+
+// Another writer's claim and a claim already merged and held for heavy lanes
+// occupy no builder here: neither counts, and neither is touched.
+func TestCeilingIgnoresForeignAndHeldClaims(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-941", "pending", "", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-942", "pending", "", "")
+	foreignPath := writeAdvanceRequest(t, repositoryRoot, "working", "REQ-948", "claimed", "claimed_at: 2026-11-01T10:00:00Z\n", "")
+	writeAdvanceFile(t, repositoryRoot, "do-work/CHECKPOINT.md", "# Session Checkpoint\n\n## In Progress (interrupted)\n\n- REQ-948: Fixture REQ-948 — claimed 2026-11-01T10:00:00Z — writer: other-host:/somewhere/else\n")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	baseCommit := strings.TrimSpace(string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD")))
+	writeAdvanceRequest(t, repositoryRoot, "working", "REQ-949", "claimed", "claimed_at: 2026-11-01T10:00:00Z\ncommit: "+baseCommit+"\n", "## Heavy Verification Plan\n\nLanes wait for the drain.\n")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "held claim")
+	foreignBefore := readAdvanceQueueFile(t, repositoryRoot, foreignPath)
+
+	result, status := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
+	if status != 0 || !reflect.DeepEqual(queueMemberIDs(result.QueueAdvance.Claimed), []string{"REQ-941"}) {
+		t.Fatalf("foreign or held claim consumed the ceiling: status=%d outcome=%s findings=%v %#v", status, result.Outcome, runScopeFindingCodes(result), result.QueueAdvance)
+	}
+	if foreignAfter := readAdvanceQueueFile(t, repositoryRoot, foreignPath); foreignAfter != foreignBefore {
+		t.Fatalf("foreign claim changed:\n%s", foreignAfter)
+	}
+	if checkpoint := readAdvanceQueueFile(t, repositoryRoot, "do-work/CHECKPOINT.md"); !strings.Contains(checkpoint, "REQ-948: Fixture REQ-948 — claimed 2026-11-01T10:00:00Z — writer: other-host:/somewhere/else") {
+		t.Fatalf("foreign checkpoint entry was rewritten:\n%s", checkpoint)
+	}
+	paused, _ := runScopeContinuation(t, repositoryRoot, result.QueueAdvance.ContinuationArgv)
+	if paused.QueueAdvance.StopReason != "capacity-paused" || !reflect.DeepEqual(paused.QueueAdvance.Capacity.OwnedUnfinished, []string{"REQ-941"}) {
+		t.Fatalf("only this checkout's own unfinished claim counts: %#v", paused.QueueAdvance)
+	}
+}
+
+// --continuous is the explicit mode that keeps the old behaviour: requests
+// captured mid-run join it, and it may start over unfinished claims. The
+// ceiling still bounds it.
+func TestContinuousRunAdmitsNewlyCapturedRequests(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-951", "pending", "", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+
+	first, status := runScopeJSON(t, repositoryRoot, "--fan-out", "1", "--continuous")
+	if status != 0 || !first.QueueAdvance.Continuous || !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-951"}) || len(first.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("continuous start: status=%d %#v", status, first.QueueAdvance)
+	}
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-959", "pending", "", "")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "capture mid-run")
+
+	paused, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if len(paused.QueueAdvance.Claimed) != 0 || paused.QueueAdvance.StopReason != "capacity-paused" || !reflect.DeepEqual(queueMemberIDs(paused.QueueAdvance.FrozenMembers), []string{"REQ-951", "REQ-959"}) {
+		t.Fatalf("continuous run must admit the new request yet respect the ceiling: %#v", paused.QueueAdvance)
+	}
+	runScopeFinish(t, repositoryRoot, "integrate first", "REQ-951")
+	second, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(second.QueueAdvance.Claimed), []string{"REQ-959"}) || len(second.QueueAdvance.OutsideScope) != 0 {
+		t.Fatalf("continuous run did not claim the newly captured request: %#v", second.QueueAdvance)
+	}
+
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-958", "pending", "", "")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "capture again")
+	fresh, freshStatus := runScopeJSON(t, repositoryRoot, "--fan-out", "2", "--continuous")
+	if freshStatus != 0 || !reflect.DeepEqual(queueMemberIDs(fresh.QueueAdvance.Claimed), []string{"REQ-958"}) {
+		t.Fatalf("explicit continuous selection over an unfinished claim: status=%d outcome=%s %#v", freshStatus, fresh.Outcome, fresh.QueueAdvance)
+	}
+}
+
+// The serial loop passes no --fan-out. It claims one request per finished
+// request, so it has no ceiling, and a claim set aside by recovery must not
+// stop it (the one-broken-pipe rule).
+func TestSerialDefaultHasNoCeiling(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-961", "pending", "", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-962", "pending", "", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot)
+	second, status := runScopeJSON(t, repositoryRoot)
+	if status != 0 || len(first.QueueAdvance.Claimed) != 1 || !reflect.DeepEqual(queueMemberIDs(second.QueueAdvance.Claimed), []string{"REQ-962"}) || second.QueueAdvance.Capacity != nil {
+		t.Fatalf("serial default: status=%d first=%#v second=%#v", status, first.QueueAdvance, second.QueueAdvance)
+	}
+}
+
+// A fixed scope still finishes the work it authorized. A member that went back
+// to the queue (a gate deferral, a takeover reset) is claimed again, and the
+// repair request its deferral minted joins; an unrelated new request does not.
+func TestFixedScopeReclaimsReturnedMemberAndItsGateRepair(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-971", "pending", "user_request: UR-970\n", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-971"}) {
+		t.Fatalf("setup claim = %#v", first.QueueAdvance.Claimed)
+	}
+
+	// What defer-gate leaves: the parent pending behind a minted repair.
+	if err := os.Remove(filepath.Join(repositoryRoot, "do-work", "working", "REQ-971-fixture.md")); err != nil {
+		t.Fatal(err)
+	}
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-971", "pending", "user_request: UR-970\ngate_deferred: true\ndepends_on: [REQ-978]\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-978", "pending", "user_request: UR-970\nrepository_gate_repair: true\nrelated: [REQ-971]\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-979", "pending", "", "")
+	writeAdvanceFile(t, repositoryRoot, "do-work/CHECKPOINT.md", "# Session Checkpoint\n\n## In Progress (interrupted)\n")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "gate deferral and an unrelated capture")
+
+	repair, status := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(repair.QueueAdvance.Claimed), []string{"REQ-978"}) {
+		t.Fatalf("gate repair did not join the scope: status=%d outcome=%s findings=%v %#v", status, repair.Outcome, runScopeFindingCodes(repair), repair.QueueAdvance)
+	}
+	if !reflect.DeepEqual(repair.QueueAdvance.OutsideScope, []string{"REQ-979"}) {
+		t.Fatalf("outside scope = %v", repair.QueueAdvance.OutsideScope)
+	}
+	runScopeFinish(t, repositoryRoot, "integrate repair", "REQ-978")
+	parent, _ := runScopeContinuation(t, repositoryRoot, repair.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(parent.QueueAdvance.Claimed), []string{"REQ-971"}) {
+		t.Fatalf("returned member was not claimed again: %#v", parent.QueueAdvance)
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-979-fixture.md")); err != nil {
+		t.Fatalf("unrelated new request left the queue: %v", err)
+	}
+}
+
+// One checkout reached through a symlink is still one writer. Reading its own
+// claim as foreign would free the slot the claim holds.
+func TestCeilingCountsOwnClaimThroughSymlinkedRoot(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-981", "pending", "", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-982", "pending", "", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
+	if len(first.QueueAdvance.Claimed) != 1 {
+		t.Fatalf("setup claim = %#v", first.QueueAdvance.Claimed)
+	}
+	linkedRoot := filepath.Join(t.TempDir(), "linked-checkout")
+	if err := os.Symlink(repositoryRoot, linkedRoot); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	replay, _ := runScopeContinuation(t, linkedRoot, first.QueueAdvance.ContinuationArgv)
+	if len(replay.QueueAdvance.Claimed) != 0 || replay.QueueAdvance.StopReason != "capacity-paused" {
+		t.Fatalf("own claim read as foreign through a symlink: %#v", replay.QueueAdvance)
+	}
+}
+
+// A continuation saved by a release without the ceiling carries only
+// --dispatch-bound. An in-flight run that upgrades must stay bounded.
+func TestLegacyFanOutContinuationKeepsCeiling(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	for _, requestID := range []string{"REQ-986", "REQ-987", "REQ-988", "REQ-989"} {
+		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "", "")
+	}
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	legacy := []string{}
+	for index := 0; index < len(first.QueueAdvance.ContinuationArgv); index++ {
+		if first.QueueAdvance.ContinuationArgv[index] == "--active-ceiling" {
+			index++
+			continue
+		}
+		legacy = append(legacy, first.QueueAdvance.ContinuationArgv[index])
+	}
+	replay, _ := runScopeContinuation(t, repositoryRoot, legacy)
+	if len(replay.QueueAdvance.Claimed) != 0 || replay.QueueAdvance.StopReason != "capacity-paused" {
+		t.Fatalf("legacy continuation claimed past two unfinished claims: %#v", replay.QueueAdvance)
+	}
+}
+
+// An explicitly named REQ bypasses depends_on, so a gate-deferred parent named
+// that way must not be claimed again while its repair is still open.
+func TestReturnedExplicitMemberWaitsForItsDependency(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-991", "pending", "", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-992", "pending", "", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "REQ-991", "REQ-992", "--fan-out", "1")
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-991"}) {
+		t.Fatalf("setup claim = %#v", first.QueueAdvance.Claimed)
+	}
+	if err := os.Remove(filepath.Join(repositoryRoot, "do-work", "working", "REQ-991-fixture.md")); err != nil {
+		t.Fatal(err)
+	}
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-991", "pending", "gate_deferred: true\ndepends_on: [REQ-998]\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-998", "pending", "repository_gate_repair: true\n", "")
+	writeAdvanceFile(t, repositoryRoot, "do-work/CHECKPOINT.md", "# Session Checkpoint\n\n## In Progress (interrupted)\n")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "gate deferral")
+
+	replay, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(queueMemberIDs(replay.QueueAdvance.Claimed), []string{"REQ-992"}) {
+		t.Fatalf("deferred parent must wait behind its open repair: %#v", replay.QueueAdvance.Claimed)
+	}
+}
+
+// Members that are blocked or waiting, with nothing in flight, are a typed
+// stop the run can exit on: not a capacity pause and not an empty queue.
+func TestRunWithOnlyBlockedMembersLeftReportsNoClaimableMember(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-995", "pending", "", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-996", "blocked", "blocked_by: an operator\n", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	runScopeFinish(t, repositoryRoot, "integrate", "REQ-995")
+	last, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if last.QueueAdvance.StopReason != "no-claimable-member" || last.QueueAdvance.Capacity == nil || len(last.QueueAdvance.Capacity.OwnedUnfinished) != 0 {
+		t.Fatalf("blocked remainder = %#v", last.QueueAdvance)
+	}
+}
