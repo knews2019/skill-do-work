@@ -13,7 +13,17 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: false
 maintenance: false
+estimate:
+  p50_active_minutes: 15
+  confidence: medium
+  calculated_at: 2026-12-02T13:17:29Z
+  basis:
+    - Route A
+    - 2-file write set
+    - 2 subsystems involved
+    - 3 acceptance criteria
 claimed_at: 2026-12-02T13:16:28Z
+route: A
 ---
 
 # Exit summary rows for outside-scope and capacity pause, and a periodic-check test
@@ -43,9 +53,11 @@ The exit-summary rows are instruction text; the periodic check itself is instruc
 
 ## Open Questions
 
-- [ ] The coordinator's periodic check is a rule for the agent, not a command. What should "a coordinator periodic-check test" exercise?
+- [~] The coordinator's periodic check is a rule for the agent, not a command. What should "a coordinator periodic-check test" exercise? → **D-01**: Builder chose: the Recommended option, one Go test in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/` that replays the continuation through the states a periodic check can meet. Reasoning: the replay is the only part of the check a program can run, and the two real failures it pins both happened there (a check that widened the run in 0.334.0, and a check that would have ended it during the builds). No contract check on the wording of the fan-out reference: a grep on prose fails on any honest rewording and passes on a wrong rule that keeps the words. Value: the test fails if a later change lets a periodic replay claim outside the run or report the end during a build. Risk: if the prose in the fan-out reference is later changed to tell the agent to run a fresh selection at a check, no test notices; the command still refuses that call while claims are unfinished. Reversible: a contract check can be added later.
   Recommended: a Go test in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/` that replays the continuation in each state the check can meet, because that is the only part a program can run.
   Also: add a contract check in `_dev/tests/` that `fan-out-reference.md` still says the check replays the continuation and never runs a fresh selection; or both.
+
+<!-- D-XX counter: last used D-01. Next decision: D-02. -->
 
 ## Red-Green Proof
 
@@ -78,3 +90,17 @@ Source: `do-work/runs/work-2026-12-02-123244/REQ-765-review.md`, finding F5.
 See `do-work/user-requests/UR-196/input.md` for complete verbatim input.
 
 *Source: do-work capture-request: fix F1 to F4 from the 0.334.0 code review of queue_commands.go as one REQ, and add exit-summary rows for outside_scope and capacity pause plus a coordinator periodic-check test as a second REQ*
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** Two known places: the Composed Exit Summary table in the work reference gets rows and one corrected sentence, and the run-scope test file gets one test that uses its existing helpers. No pattern has to be found and no production code changes. The capture-time estimate of substantive effort came from the open question, which is now decided.
+
+**Planning:** Not required
+
+## Plan
+
+**Planning not required** - Route B: exploration-guided implementation.
+
+*Skipped by work action*
