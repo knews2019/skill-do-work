@@ -1,7 +1,7 @@
 ---
 id: REQ-781
 title: 'Cleanup lists and sweeps stale run directories'
-status: pending
+status: claimed
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
 related: [REQ-775, REQ-776, REQ-777, REQ-778, REQ-779, REQ-780]
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-03T22:42:07Z
 ---
 # Cleanup Lists and Sweeps Stale Run Directories
 
