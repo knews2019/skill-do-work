@@ -404,12 +404,12 @@ func (run *lifecycleRun) removeBuilderWorktree(requestID, requestedName string, 
 			return run.stop(resultmodel.OutcomeFailure, "WORKTREE-LINK-FAILED", []string{linkPath}, nil, err.Error())
 		}
 	}
-	steps := [][]string{{"branch", "-d", operativeName}, {"worktree", "prune"}}
-	if folderMissing {
-		// `branch -d` refuses a branch "used by worktree" while the prunable record exists.
-		steps = [][]string{{"worktree", "prune"}, {"branch", "-d", operativeName}}
-	} else if worktreePath != "" {
-		steps = append([][]string{{"worktree", "remove", worktreePath}}, steps...)
+	// `worktree remove` drops only this worktree's own record, present folder or missing; a
+	// repository-wide `worktree prune` would also delete unrelated missing worktrees' records.
+	// `branch -d` refuses a branch "used by worktree" while that record exists, so it runs second.
+	steps := [][]string{{"branch", "-d", operativeName}}
+	if worktreePath != "" {
+		steps = append([][]string{{"worktree", "remove", "--", worktreePath}}, steps...)
 	}
 	for _, step := range steps {
 		if _, err := cleanupGit(run.ctx, run.mainRoot, step...); err != nil {

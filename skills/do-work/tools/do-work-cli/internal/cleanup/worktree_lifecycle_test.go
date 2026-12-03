@@ -355,3 +355,82 @@ func TestWorktreeStatusListsFlaggedFileWithUnrunnableFilterAsDirty(t *testing.T)
 		t.Fatalf("status rows %#v, want %s dirty and %s clean", status.Worktree.StatusRows, flaggedName, cleanName)
 	}
 }
+
+// Pins REQ-773: `worktree cleanup` ran repository-wide `git worktree prune`, so cleaning one
+// finished builder worktree also deleted the Git records of unrelated missing worktrees (for
+// example one on an unmounted disk). It must remove only the target worktree's own record, both
+// when the folder is missing and when it still exists.
+func TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord(t *testing.T) {
+	// Each subtest gets its own repository, so one pruned record cannot hide a failure in the other.
+	repositoryWithOtherMissing := func(t *testing.T) string {
+		t.Helper()
+		mainRoot := lifecycleRepository(t)
+		writeCleanupFile(t, mainRoot, "do-work/queue/REQ-42-existing-demo.md", cleanupRequest("REQ-42", "pending", ""))
+		commitCleanupFixture(t, mainRoot)
+		otherPath := filepath.Join(filepath.Dir(mainRoot), "other-missing")
+		runCleanupGit(t, mainRoot, "worktree", "add", "-q", "-b", "feature/other-missing", otherPath)
+		if err := os.RemoveAll(otherPath); err != nil {
+			t.Fatal(err)
+		}
+		if listing := runCleanupGit(t, mainRoot, "worktree", "list", "--porcelain"); !strings.Contains(listing, "prunable") {
+			t.Fatalf("fixture should list the unrelated worktree as prunable:\n%s", listing)
+		}
+		return mainRoot
+	}
+	requireOtherIntact := func(t *testing.T, mainRoot, after string) {
+		t.Helper()
+		if listing := runCleanupGit(t, mainRoot, "worktree", "list", "--porcelain"); !strings.Contains(listing, "branch refs/heads/feature/other-missing") {
+			t.Fatalf("%s: unrelated missing worktree record was pruned:\n%s", after, listing)
+		}
+		if !gitExitSuccess(context.Background(), mainRoot, "show-ref", "--verify", "--quiet", "refs/heads/feature/other-missing") {
+			t.Fatalf("%s: unrelated branch is gone", after)
+		}
+	}
+	requireGone := func(t *testing.T, mainRoot, name string) {
+		t.Helper()
+		if listing := runCleanupGit(t, mainRoot, "worktree", "list", "--porcelain"); strings.Contains(listing, name) {
+			t.Fatalf("%s worktree still registered:\n%s", name, listing)
+		}
+		if branches := runCleanupGit(t, mainRoot, "branch", "--list", name); branches != "" {
+			t.Fatalf("%s branch still present: %q", name, branches)
+		}
+	}
+	mergeBuilder := func(t *testing.T, mainRoot, requestID, name string) string {
+		t.Helper()
+		worktreePath := lifecycleWorktreePath(mainRoot, name)
+		if _, exitCode := runWorktreeCommand(t, mainRoot, "new", requestID); exitCode != 0 {
+			t.Fatalf("new %s exit %d", requestID, exitCode)
+		}
+		commitInWorktree(t, worktreePath, requestID+".txt")
+		if merged, exitCode := runWorktreeCommand(t, mainRoot, "merge", requestID); exitCode != 0 {
+			t.Fatalf("merge %s: exit %d findings %#v", requestID, exitCode, merged.Findings)
+		}
+		return worktreePath
+	}
+
+	t.Run("missing-builder-folder", func(t *testing.T) {
+		mainRoot := repositoryWithOtherMissing(t)
+		worktreePath := mergeBuilder(t, mainRoot, "REQ-41", lifecycleOperativeName)
+		if err := os.RemoveAll(worktreePath); err != nil {
+			t.Fatal(err)
+		}
+		if cleaned, exitCode := runWorktreeCommand(t, mainRoot, "cleanup", "REQ-41"); exitCode != 0 {
+			t.Fatalf("cleanup: exit %d findings %#v", exitCode, cleaned.Findings)
+		}
+		requireGone(t, mainRoot, lifecycleOperativeName)
+		requireOtherIntact(t, mainRoot, "missing builder folder")
+	})
+	t.Run("existing-builder-folder", func(t *testing.T) {
+		const existingName = "worktree-agent-REQ-42-existing-demo"
+		mainRoot := repositoryWithOtherMissing(t)
+		worktreePath := mergeBuilder(t, mainRoot, "REQ-42", existingName)
+		if cleaned, exitCode := runWorktreeCommand(t, mainRoot, "cleanup", "REQ-42"); exitCode != 0 {
+			t.Fatalf("cleanup: exit %d findings %#v", exitCode, cleaned.Findings)
+		}
+		if _, err := os.Stat(worktreePath); !os.IsNotExist(err) {
+			t.Fatalf("builder folder remains: %v", err)
+		}
+		requireGone(t, mainRoot, existingName)
+		requireOtherIntact(t, mainRoot, "existing builder folder")
+	})
+}

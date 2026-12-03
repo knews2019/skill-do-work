@@ -30,10 +30,10 @@ func cleanupCandidates(ctx context.Context, root, baseName string, trees []workt
 		// still in use. Keep both the checkout and that branch.
 		dir, err := tree.gitDir(ctx, root)
 		if err != nil {
-			if tree.Locked && !tree.Prunable {
-				if _, statErr := os.Lstat(tree.Path); os.IsNotExist(statErr) {
-					continue
-				}
+			// A missing folder whose records cannot be matched is left untouched, locked or not:
+			// safeCheckout fails on the same error, so Pass 5 retains it and its branch stays attached.
+			if _, statErr := os.Lstat(tree.Path); os.IsNotExist(statErr) {
+				continue
 			}
 			return nil, err
 		}

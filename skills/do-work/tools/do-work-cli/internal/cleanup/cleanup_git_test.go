@@ -3,6 +3,7 @@ package cleanup
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -714,4 +715,172 @@ func TestBranchDeletionRefusesChangedTips(t *testing.T) {
 	if got := runCleanupGit(t, root, "rev-parse", tree.Name); got != newTip {
 		t.Fatalf("branch moved: %s", got)
 	}
+}
+
+// Pins REQ-773 R1: a linked worktree whose folder is missing and whose Git records cleanup cannot
+// match made Pass 5 return WORKTREE-ENUMERATION-FAILED, so no other worktree was cleaned. The
+// unreadable worktree must be retained untouched (consent-required for an unlocked
+// worktree-agent-* lane), its branch must stay protected, and clean siblings must still go.
+func TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers(t *testing.T) {
+	requireNoEnumerationFailure := func(t *testing.T, findings []resultmodel.CommandFinding) {
+		t.Helper()
+		for _, finding := range findings {
+			if finding.Code == "WORKTREE-ENUMERATION-FAILED" {
+				t.Fatalf("an unreadable missing worktree stopped enumeration: %v", finding.Evidence)
+			}
+		}
+	}
+	requireFinding := func(t *testing.T, findings []resultmodel.CommandFinding, code, name, want string) {
+		t.Helper()
+		if !slices.ContainsFunc(findings, func(finding resultmodel.CommandFinding) bool {
+			return finding.Code == code && len(finding.Evidence) == 1 &&
+				strings.HasPrefix(finding.Evidence[0], name+": ") &&
+				strings.Contains(finding.Evidence[0], "safe_checkout=false") &&
+				strings.Contains(finding.Evidence[0], want)
+		}) {
+			t.Errorf("missing %s for %s with %q: %+v", code, name, want, findings)
+		}
+	}
+	requireUntouched := func(t *testing.T, root string, changes []resultmodel.RecordedChange, names ...string) {
+		t.Helper()
+		listing := runCleanupGit(t, root, "worktree", "list", "--porcelain")
+		for _, name := range names {
+			for _, change := range changes {
+				if strings.Contains(change.Detail, name) {
+					t.Errorf("cleanup planned or made a change for %s: %+v", name, change)
+				}
+			}
+			if !strings.Contains(listing, "branch refs/heads/"+name+"\n") && !strings.HasSuffix(listing, "branch refs/heads/"+name) {
+				t.Errorf("worktree record for %s is gone:\n%s", name, listing)
+			}
+			if !gitExitSuccess(context.Background(), root, "show-ref", "--verify", "--quiet", "refs/heads/"+name) {
+				t.Errorf("branch %s is gone", name)
+			}
+		}
+	}
+	canonicalDir := func(t *testing.T) string {
+		t.Helper()
+		dir, err := filepath.EvalSymlinks(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+	committedRoot := func(t *testing.T) string {
+		root := cleanupRepository(t)
+		writeCleanupFile(t, root, "README.md", "fixture\n")
+		writeCleanupFile(t, root, "do-work/archive/REQ-160-rel-missing.md", cleanupRequest("REQ-160", "completed", ""))
+		commitCleanupFixture(t, root)
+		runCleanupGit(t, root, "branch", "-M", "main")
+		return root
+	}
+
+	t.Run("relative-paths", func(t *testing.T) {
+		root := committedRoot(t)
+		// `git worktree add -h` only answers inside a repository.
+		help := exec.Command("git", "worktree", "add", "-h")
+		help.Dir = root
+		if output, _ := help.CombinedOutput(); !strings.Contains(string(output), "relative-paths") {
+			t.Skip("this Git has no `worktree add --relative-paths`; the unmatched-gitdir subtest covers the same condition")
+		}
+		parent := canonicalDir(t)
+		addRelative := func(name string, extra ...string) string {
+			path := filepath.Join(parent, strings.ReplaceAll(name, "/", "-"))
+			runCleanupGit(t, root, "worktree", "add", "-q", "--relative-paths", "-b", name, path)
+			for _, arguments := range extra {
+				runCleanupGit(t, root, strings.Fields(arguments)...)
+			}
+			return path
+		}
+		moveAway := func(path string) {
+			if err := os.Rename(path, filepath.Join(canonicalDir(t), "moved")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		const (
+			unlockedName = "t3/rel-missing"
+			lockedName   = "feature/rel-locked"
+			builderName  = "worktree-agent-REQ-160-rel-missing"
+			cleanName    = "feature/other-clean"
+		)
+		unlocked := addRelative(unlockedName)
+		moveAway(unlocked)
+		locked := addRelative(lockedName)
+		runCleanupGit(t, root, "worktree", "lock", locked)
+		moveAway(locked)
+		builder := addRelative(builderName)
+		moveAway(builder)
+		clean := addRelative(cleanName)
+		if listing := runCleanupGit(t, root, "worktree", "list", "--porcelain"); strings.Count(listing, "prunable") != 2 {
+			t.Fatalf("fixture should list the two unlocked moved worktrees as prunable:\n%s", listing)
+		}
+
+		for _, dry := range []bool{true, false} {
+			changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{DryRun: dry})
+			requireNoEnumerationFailure(t, findings)
+			wantDetail := "removed " + cleanName
+			if dry {
+				wantDetail = "planned removal of " + cleanName
+			}
+			if !slices.ContainsFunc(changes, func(change resultmodel.RecordedChange) bool { return strings.HasPrefix(change.Detail, wantDetail) }) {
+				t.Errorf("dry=%v missing %q: %+v", dry, wantDetail, changes)
+			}
+			requireFinding(t, findings, "WORKTREE-RETAINED", unlockedName, "locked=false")
+			requireFinding(t, findings, "WORKTREE-RETAINED", lockedName, "locked=true")
+			requireFinding(t, findings, "WORKTREE-REQUIRES-CONSENT", builderName, "locked=false")
+			requireUntouched(t, root, changes, unlockedName, lockedName, builderName)
+		}
+		if _, err := os.Stat(clean); !os.IsNotExist(err) {
+			t.Errorf("clean sibling remains after the real run: %v", err)
+		}
+
+		changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{DiscardNames: []string{builderName}})
+		requireNoEnumerationFailure(t, findings)
+		if !slices.ContainsFunc(changes, func(change resultmodel.RecordedChange) bool {
+			return strings.HasPrefix(change.Detail, "removed "+builderName)
+		}) {
+			t.Errorf("explicit discard did not remove %s: changes=%+v findings=%+v", builderName, changes, findings)
+		}
+		if gitExitSuccess(context.Background(), root, "show-ref", "--verify", "--quiet", "refs/heads/"+builderName) {
+			t.Errorf("discarded builder branch %s remains", builderName)
+		}
+		requireUntouched(t, root, nil, unlockedName, lockedName)
+	})
+
+	t.Run("unmatched-gitdir", func(t *testing.T) {
+		root := committedRoot(t)
+		parent := canonicalDir(t)
+		const (
+			missingName = "feature/unmatched-missing"
+			cleanName   = "feature/clean-sibling"
+		)
+		missing := filepath.Join(parent, "unmatched-missing")
+		runCleanupGit(t, root, "worktree", "add", "-q", "-b", missingName, missing)
+		clean := filepath.Join(parent, "clean-sibling")
+		runCleanupGit(t, root, "worktree", "add", "-q", "-b", cleanName, clean)
+		admin := runCleanupGit(t, missing, "rev-parse", "--absolute-git-dir")
+		// A gitdir that names the same folder by a different spelling is listed as prunable but never
+		// matches the path cleanup compares against.
+		writeCleanupFile(t, admin, "gitdir", missing+"/./.git\n")
+		if err := os.RemoveAll(missing); err != nil {
+			t.Fatal(err)
+		}
+		if listing := runCleanupGit(t, root, "worktree", "list", "--porcelain"); !strings.Contains(listing, "prunable") {
+			t.Fatalf("fixture should list the missing worktree as prunable:\n%s", listing)
+		}
+
+		for _, dry := range []bool{true, false} {
+			changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{DryRun: dry})
+			requireNoEnumerationFailure(t, findings)
+			wantDetail := "removed " + cleanName
+			if dry {
+				wantDetail = "planned removal of " + cleanName
+			}
+			if !slices.ContainsFunc(changes, func(change resultmodel.RecordedChange) bool { return strings.HasPrefix(change.Detail, wantDetail) }) {
+				t.Errorf("dry=%v missing %q: %+v", dry, wantDetail, changes)
+			}
+			requireFinding(t, findings, "WORKTREE-RETAINED", missingName, "locked=false")
+			requireUntouched(t, root, changes, missingName)
+		}
+	})
 }
