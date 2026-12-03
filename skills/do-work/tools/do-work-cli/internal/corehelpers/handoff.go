@@ -1,7 +1,7 @@
 package corehelpers
 
 import (
-	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -89,7 +89,9 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 			findings = append(findings, helperFinding("HANDOFF-WORKTREE-MISSING", resultmodel.SeverityWarning, []string{worktreePath}, "worktree path is missing or prunable", resultmodel.FixabilityManual, "prune or restore the worktree", []string{"git", "worktree", "prune", "--dry-run"}, nil))
 			continue
 		}
-		status, err := gitOutput(worktreePath, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+		// The dirt reader cleanup uses: status minus the links `worktree new` created, plus
+		// the index entries whose changes status hides.
+		dirtyPaths, err := cleanup.WorktreeDirtyPaths(context.Background(), mainRoot, worktreePath)
 		if err != nil {
 			return usageResult(CommandHandoffSurvey, fmt.Sprintf("status %s: %v", worktreePath, err))
 		}
@@ -97,66 +99,16 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 		if value, err := filepath.Rel(executionContext.RepositoryRoot, worktreePath); err == nil {
 			relative = value
 		}
-		statusRows, parseError := parseHandoffStatus(status)
-		if parseError != nil {
-			return usageResult(CommandHandoffSurvey, fmt.Sprintf("status %s: %v", worktreePath, parseError))
-		}
-		// The links `worktree new` created from do-work/worktree-links are not builder work.
-		ownedLinks := map[string]bool{}
-		for _, linkPath := range cleanup.OwnedWorktreeLinks(mainRoot, worktreePath) {
-			ownedLinks[linkPath] = true
-		}
-		dirtyRows := []handoffStatusRow{}
-		for _, row := range statusRows {
-			if !ownedLinks[row.path] {
-				dirtyRows = append(dirtyRows, row)
-			}
-		}
-		if len(dirtyRows) == 0 {
+		if len(dirtyPaths) == 0 {
 			findings = append(findings, helperFinding("HANDOFF-WORKTREE-CLEAN", resultmodel.SeverityInfo, []string{relative}, "clean", resultmodel.FixabilityManual, "", nil, []string{"git", "-C", worktreePath, "status", "--short", "--untracked-files=all"}))
 			continue
 		}
-		for _, row := range dirtyRows {
-			evidence := []string{"worktree=" + strconv.Quote(worktreePath), "xy=" + row.status, "path=" + strconv.Quote(row.path)}
-			affected := []string{row.path}
-			if row.origin != "" {
-				evidence = append(evidence, "origin="+strconv.Quote(row.origin))
-				affected = append(affected, row.origin)
-			}
-			findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-WORKTREE-DIRTY", Severity: resultmodel.SeverityWarning, AffectedPaths: affected, Evidence: evidence, Fixability: resultmodel.FixabilityManual, AutomationStopReason: "this exact dirty path requires disposition before handoff", NextArgv: []string{"git", "-C", worktreePath, "diff", "--", row.path}, VerificationArgv: []string{"git", "-C", worktreePath, "status", "--short", "--", row.path}})
+		for _, dirtyPath := range dirtyPaths {
+			evidence := []string{"worktree=" + strconv.Quote(worktreePath), "path=" + strconv.Quote(dirtyPath)}
+			findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-WORKTREE-DIRTY", Severity: resultmodel.SeverityWarning, AffectedPaths: []string{dirtyPath}, Evidence: evidence, Fixability: resultmodel.FixabilityManual, AutomationStopReason: "this exact dirty path requires disposition before handoff", NextArgv: []string{"git", "-C", worktreePath, "diff", "--", dirtyPath}, VerificationArgv: []string{"git", "-C", worktreePath, "status", "--short", "--", dirtyPath}})
 		}
 	}
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings}
-}
-
-type handoffStatusRow struct {
-	status string
-	path   string
-	origin string
-}
-
-func parseHandoffStatus(contents []byte) ([]handoffStatusRow, error) {
-	records := bytes.Split(contents, []byte{0})
-	rows := []handoffStatusRow{}
-	for index := 0; index < len(records); index++ {
-		record := records[index]
-		if len(record) == 0 {
-			continue
-		}
-		if len(record) < 4 || record[2] != ' ' {
-			return nil, fmt.Errorf("short porcelain record")
-		}
-		row := handoffStatusRow{status: string(record[:2]), path: string(record[3:])}
-		if strings.ContainsAny(row.status, "RC") {
-			index++
-			if index >= len(records) || len(records[index]) == 0 {
-				return nil, fmt.Errorf("rename/copy origin missing")
-			}
-			row.origin = string(records[index])
-		}
-		rows = append(rows, row)
-	}
-	return rows, nil
 }
 
 func nonemptyNULFields(contents []byte) []string {

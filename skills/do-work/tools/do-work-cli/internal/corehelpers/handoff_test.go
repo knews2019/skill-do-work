@@ -45,30 +45,6 @@ func TestHandoffSurveyNamesIntegrationAndDirtyCheckout(t *testing.T) {
 	}
 }
 
-func TestHandoffStatusRowsAreTypedPerPathAndPreserveHostileNames(t *testing.T) {
-	rows, err := parseHandoffStatus([]byte("R  renamed path\x00old path\x00?? line\nbreak\x00 M spaced name\x00"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []handoffStatusRow{
-		{status: "R ", path: "renamed path", origin: "old path"},
-		{status: "??", path: "line\nbreak"},
-		{status: " M", path: "spaced name"},
-	}
-	if !reflect.DeepEqual(rows, want) {
-		t.Fatalf("rows=%#v want=%#v", rows, want)
-	}
-	for _, row := range rows {
-		if row.path == "" || strings.Contains(row.status, "\n") {
-			t.Fatalf("unstructured row: %#v", row)
-		}
-	}
-	mutation := bytes.Replace([]byte("R  renamed path\x00old path\x00"), []byte("\x00old path\x00"), []byte("\x00"), 1)
-	if _, err := parseHandoffStatus(mutation); err == nil {
-		t.Fatal("rename-origin collapse mutation escaped")
-	}
-}
-
 // Pins C3 of REQ-772: the survey parsed `git status` itself, so a skip-worktree edit, which
 // status hides, read as a clean checkout. It now asks the dirt reader cleanup uses.
 func TestHandoffSurveyReportsHiddenEditInLinkedWorktree(t *testing.T) {

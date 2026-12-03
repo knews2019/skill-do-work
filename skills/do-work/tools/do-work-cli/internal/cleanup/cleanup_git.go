@@ -126,14 +126,15 @@ func AddBlankedRepairs(ctx context.Context, plan *CleanupPlan, restoreTargets []
 				return nil
 			}
 			relativePath := repoRelative(plan.RepositoryRoot, path)
-			recovered, sourceCommit, recordedCommit, recoveryError := recoverGitContent(ctx, plan.RepositoryRoot, relativePath)
+			recovery, recoveryError := RecoverGitContent(ctx, plan.RepositoryRoot, relativePath)
+			recovered, recordedCommit := recovery.ContentBytes, recovery.ImplementationCommit
 			if recoveryError != nil {
 				plan.Findings = append(plan.Findings, manualFinding("BLANKED-RECORD-UNRECOVERABLE", nil, []string{relativePath}, recoveryError.Error()))
 				return nil
 			}
 			if !approved[relativePath] {
 				plan.Findings = append(plan.Findings, resultmodel.CommandFinding{Code: "BLANKED-RECORD-REQUIRES-CONSENT", Severity: resultmodel.SeverityWarning,
-					AffectedPaths: []string{relativePath}, Evidence: []string{fmt.Sprintf("recoverable from %s (%d bytes); unreferenced objects can be garbage-collected", sourceCommit, len(recovered))},
+					AffectedPaths: []string{relativePath}, Evidence: []string{fmt.Sprintf("recoverable from %s (%d bytes); unreferenced objects can be garbage-collected", recovery.SourceCommit, len(recovered))},
 					Fixability: resultmodel.FixabilityRefused, AutomationStopReason: "restoring overwrites the current file and requires its exact --restore-blanked target",
 					NextArgv: []string{"do-work-cli", "cleanup", "--restore-blanked", relativePath}, VerificationArgv: []string{"do-work-cli", "cleanup", "--dry-run"}})
 				return nil
@@ -203,11 +204,6 @@ func RecoverGitContent(ctx context.Context, repositoryRoot, relativePath string)
 	return RecoveryEvidence{}, fmt.Errorf("Git history has no recoverable nonblank content")
 }
 
-func recoverGitContent(ctx context.Context, repositoryRoot, relativePath string) ([]byte, string, string, error) {
-	evidence, err := RecoverGitContent(ctx, repositoryRoot, relativePath)
-	return evidence.ContentBytes, evidence.SourceCommit, evidence.ImplementationCommit, err
-}
-
 type WorktreeRepairOptions struct {
 	DryRun       bool
 	DiscardNames []string
@@ -237,10 +233,9 @@ func ApplyWorktreeRepairs(ctx context.Context, repositoryRoot string, options Wo
 	if !sameCheckout {
 		invokingSnapshot, invokingError = repositorymodel.DiscoverRepository(repositoryRoot)
 	}
-	baseName := "main"
-	if !gitExitSuccess(ctx, repositoryRoot, "show-ref", "--quiet", "--verify", "refs/heads/main") {
-		baseName = trees[0].Name
-	}
+	// The integration branch is the branch checked out in the main tree, as for the worktree
+	// commands. A detached main tree names no branch, so its ref below does not resolve.
+	baseName := trees[0].Name
 	baseRef := "refs/heads/" + baseName
 	linkPaths, invalidLine, linkConfigError := readWorktreeLinkConfig(mainRoot)
 	if linkConfigError != nil || invalidLine != "" {
@@ -305,17 +300,6 @@ func ApplyWorktreeRepairs(ctx context.Context, repositoryRoot string, options Wo
 type worktreeRecord struct {
 	Name, Path, Head           string
 	Locked, Detached, Prunable bool
-}
-
-// Lifecycle commands manage only their named builder lanes.
-func parseWorktrees(output []byte) []worktreeRecord {
-	var builders []worktreeRecord
-	for _, tree := range allWorktrees(output) {
-		if strings.HasPrefix(tree.Name, "worktree-agent-") {
-			builders = append(builders, tree)
-		}
-	}
-	return builders
 }
 
 func allWorktrees(output []byte) []worktreeRecord {

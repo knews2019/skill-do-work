@@ -133,7 +133,7 @@ Tracked run files use the normal Git transaction and rollback. An entirely untra
 
 Inspect every registered secondary Git worktree, including detached checkouts. Also inspect local `t3/*` and `worktree-agent-*` branches whose checkout is already gone. Protect the primary and invoking checkouts, the integration branch, and locked checkouts.
 
-1. Compare each candidate with local `main`. In a repository without `main`, use the branch in the primary checkout. A reachable tip contributes no files. For a divergent tip, use a three-way `git merge-tree --write-tree` and require a successful result identical to the integration tree. This covers squash and cherry-pick delivery even if the integration branch has since advanced. A conflict, a changed file, or an unavailable merge proof keeps the candidate.
+1. Keep a candidate unless merging it into the integration branch, the branch checked out in the primary checkout, would change no file. This covers squash and cherry-pick delivery.
 2. Require a clean checkout, including staged, unstaged, untracked and ignored files. Account for the owned links created by `worktree new`. Preserve checkouts with Git operations in progress. Protect named do-work lanes whose request is in progress or whose existing records are unreadable or ambiguous. A missing request record alone does not prevent cleanup when Git proves the candidate has nothing to merge.
 3. Preview with `--dry-run`. On apply, remove the verified checkout and its local branch. Recheck the checkout and the observed branch and integration tips during removal. Report the deleted tip or the reason a candidate was retained.
 
@@ -281,8 +281,6 @@ If nothing was moved, rewritten, restored, or swept (archive and run scratch wer
 
 Stage only paths within `do-work/archive/`, `do-work/user-requests/`, any `do-work/queue/` or working/ REQs swept by Pass 0, any misplaced `do-work/` directories relocated by Pass 3a, the specific doc files rewritten by the repoint step, exact consumed-run deletion prefixes from Pass 4 via `git add -u -- <deleted-run-path>`, and the exact path of each file Pass 6 restored — never a blanket `git add -A`/`.` (see `actions/commit.md` § Rules for the full staging/hook guard).
 
-**Pass 5 stages nothing.** Its objects are git worktrees and branches — refs and directories outside the index — so removing them produces no staged change and never, on its own, makes a commit necessary.
-
 ## What This Action Does NOT Do
 
 - Delete work items — only consumed run scratch (`Status: consumed`) is deleted outright; URs, REQs, and other durable artifacts are moved. Pass 5 removes stale Git worktrees and branches under its checks above.
@@ -302,7 +300,6 @@ Guard against these during cleanup:
 | "This UR folder looks empty, delete it" | Check if REQs reference it via `user_request` field | Empty UR folders may have REQs still in the queue or working/ |
 | "The archive structure is fine, skip reorganization" | Run all 7 passes even if the archive looks clean | Loose files, consumed run scratch, orphaned worktrees, and blanked REQ content accumulate independently — any of them can need cleanup, and a tidy archive of 0-byte files looks clean to every pass but Pass 6 |
 | "That archived REQ is empty, so it must have been an empty REQ" | Run Pass 6's scanner before believing it | A 0-byte archived REQ is the signature of an unguarded `commit:` write-back, not of an empty request — six real REQs of 8–26 KB were lost that way, and their content is recoverable only until `git gc` runs |
-| "This `worktree-agent-*` branch is ancient, clean, and merged, so it is obviously abandoned" | Check its file merge result and any existing request record (Pass 5) | Age, cleanliness, and merged-ness do not prove the run finished. A live REQ can have a clean merged builder checkout before its next source edit, and forced deletion discards its execution lane. |
 
 ## Red Flags
 
@@ -313,7 +310,6 @@ Guard against these during cleanup:
 - A UR whose REQs are all `completed-with-issues` never closes (stays in `user-requests/`) — Pass 1 is filtering on the literal `completed` instead of the terminal-resolved set (`completed`, `completed-with-issues`, or `cancelled`; see `actions/work-reference.md`)
 - A UR held open forever by a `cancelled` REQ — same bug class: `cancelled` is terminally resolved and must count toward UR closure
 - A moved file still referenced by its old path in tracked markdown after cleanup — the repoint step was skipped or missed a referrer
-- `worktree-agent-*` branches or worktrees still present after cleanup ran with no accompanying report line — Pass 5 was skipped entirely (leftovers accumulate silently; the observed case was orphan branches sitting for over half an hour after their run died)
 - A 0-byte or frontmatter-less REQ in `do-work/archive/` after cleanup reported a clean archive — Pass 6 was skipped, or it ran non-interactively and its report was not read
 - A restored REQ whose `commit:` field was hand-edited rather than written by `tools/checks/record-commit-hash.sh` — the repair bypassed the very guard that exists because free-form edits at this step caused the damage
 
@@ -327,5 +323,4 @@ Guard against these during cleanup:
 - [ ] Every moved file's old path greps to zero hits in tracked markdown outside `do-work/`
 - [ ] Every `do-work/runs/` directory deleted by Pass 4 had `Status: consumed`; `in-progress`, `synthesized`, legacy `complete`, and missing-manifest runs remain
 - [ ] Every tracked consumed-run deletion is staged by its exact path
-- [ ] Every automatic worktree removal passed the Pass 5 checks against the integration branch. Each removed local branch still matched its verified tip.
 - [ ] Pass 6's scanner was run, and every file it restored was approved by the user first, written by `--restore` (not by hand), and staged by its exact path; every unrecoverable file was reported as a permanent loss

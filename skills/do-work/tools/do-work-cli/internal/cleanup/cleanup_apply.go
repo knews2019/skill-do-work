@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -69,14 +70,6 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		directlyEligible[groupIndex] = true
 	}
 
-	dependencyStates := make([]groupDependencyState, len(plan.Groups))
-	dependencyBlockers := make([]groupDependencyBlocker, len(plan.Groups))
-	for groupIndex := range plan.Groups {
-		if !directlyEligible[groupIndex] {
-			dependencyStates[groupIndex] = groupDependencyBlocked
-			dependencyBlockers[groupIndex] = groupDependencyBlocker{Code: plan.Groups[groupIndex].Code, Reason: "required group did not pass direct preflight"}
-		}
-	}
 	eligibleGroups := make([]OperationGroup, 0, len(plan.Groups))
 	scratchGroups := []OperationGroup{}
 	proposedChanges := []resultmodel.RecordedChange{}
@@ -84,9 +77,14 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		if !directlyEligible[groupIndex] {
 			continue
 		}
-		eligible, blocker := resolveGroupDependencies(groupIndex, plan.Groups, directlyEligible, groupCodeCounts, groupIndexByCode, dependencyStates, dependencyBlockers)
-		if !eligible {
-			result.Findings = append(result.Findings, dependencyRefusedGroupFinding(group, blocker))
+		// The plan's only prerequisites are one level deep (a UR closure needs its archive
+		// groups), so each required code must name a directly eligible group. A duplicated
+		// code is never directly eligible.
+		if blockerIndex := slices.IndexFunc(group.RequiredGroupCodes, func(requiredCode string) bool {
+			requiredIndex, found := groupIndexByCode[requiredCode]
+			return !found || !directlyEligible[requiredIndex]
+		}); blockerIndex >= 0 {
+			result.Findings = append(result.Findings, dependencyRefusedGroupFinding(group, group.RequiredGroupCodes[blockerIndex]))
 			continue
 		}
 		if scratchCandidates[groupIndex] {
@@ -187,69 +185,6 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		result.Outcome = resultmodel.OutcomeFindings
 	}
 	return result
-}
-
-type groupDependencyState uint8
-
-const (
-	groupDependencyUnresolved groupDependencyState = iota
-	groupDependencyResolving
-	groupDependencyEligible
-	groupDependencyBlocked
-)
-
-type groupDependencyBlocker struct {
-	Code   string
-	Reason string
-}
-
-func resolveGroupDependencies(groupIndex int, groups []OperationGroup, directlyEligible []bool, groupCodeCounts map[string]int, groupIndexByCode map[string]int, states []groupDependencyState, blockers []groupDependencyBlocker) (bool, groupDependencyBlocker) {
-	switch states[groupIndex] {
-	case groupDependencyEligible:
-		return true, groupDependencyBlocker{}
-	case groupDependencyBlocked:
-		return false, blockers[groupIndex]
-	case groupDependencyResolving:
-		return false, groupDependencyBlocker{Code: groups[groupIndex].Code, Reason: "prerequisite cycle includes " + groups[groupIndex].Code}
-	}
-	if !directlyEligible[groupIndex] {
-		return false, blockers[groupIndex]
-	}
-
-	states[groupIndex] = groupDependencyResolving
-	seenPrerequisites := map[string]bool{}
-	for _, requiredCode := range groups[groupIndex].RequiredGroupCodes {
-		if seenPrerequisites[requiredCode] {
-			states[groupIndex] = groupDependencyBlocked
-			blockers[groupIndex] = groupDependencyBlocker{Code: requiredCode, Reason: "required group code is duplicated"}
-			return false, blockers[groupIndex]
-		}
-		seenPrerequisites[requiredCode] = true
-		if requiredCode == "" || groupCodeCounts[requiredCode] == 0 {
-			states[groupIndex] = groupDependencyBlocked
-			blockers[groupIndex] = groupDependencyBlocker{Code: requiredCode, Reason: "required group is missing from the cleanup plan"}
-			return false, blockers[groupIndex]
-		}
-		if groupCodeCounts[requiredCode] > 1 {
-			states[groupIndex] = groupDependencyBlocked
-			blockers[groupIndex] = groupDependencyBlocker{Code: requiredCode, Reason: "required group code is duplicated in the cleanup plan"}
-			return false, blockers[groupIndex]
-		}
-		requiredIndex := groupIndexByCode[requiredCode]
-		if !directlyEligible[requiredIndex] {
-			states[groupIndex] = groupDependencyBlocked
-			blockers[groupIndex] = groupDependencyBlocker{Code: requiredCode, Reason: "required group did not pass direct preflight"}
-			return false, blockers[groupIndex]
-		}
-		eligible, blocker := resolveGroupDependencies(requiredIndex, groups, directlyEligible, groupCodeCounts, groupIndexByCode, states, blockers)
-		if !eligible {
-			states[groupIndex] = groupDependencyBlocked
-			blockers[groupIndex] = blocker
-			return false, blocker
-		}
-	}
-	states[groupIndex] = groupDependencyEligible
-	return true, groupDependencyBlocker{}
 }
 
 func markConsumedScratchChanges(changes []resultmodel.RecordedChange, groups []OperationGroup, dryRun bool) {
@@ -648,17 +583,16 @@ func preflightRefusedGroupFinding(group OperationGroup, preflight gittransaction
 	return finding
 }
 
-func dependencyRefusedGroupFinding(group OperationGroup, blocker groupDependencyBlocker) resultmodel.CommandFinding {
+func dependencyRefusedGroupFinding(group OperationGroup, blockingCode string) resultmodel.CommandFinding {
 	ids := []string{}
 	if group.AffectedID != "" {
 		ids = append(ids, group.AffectedID)
 	}
-	blockingCode := blocker.Code
 	if blockingCode == "" {
 		blockingCode = "<empty>"
 	}
 	return resultmodel.CommandFinding{Code: "CLEANUP-GROUP-REFUSED", Severity: resultmodel.SeverityWarning, AffectedIDs: ids,
-		Evidence: []string{group.Code + ": prerequisite " + blockingCode + " blocked cleanup: " + blocker.Reason}, Fixability: resultmodel.FixabilityRefused,
+		Evidence: []string{group.Code + ": prerequisite " + blockingCode + " blocked cleanup: it is not exactly one group that passed direct preflight"}, Fixability: resultmodel.FixabilityRefused,
 		AutomationStopReason: "this operation group has a prerequisite that is not eligible",
 		NextArgv:             []string{"do-work-cli", "cleanup", "--dry-run"}, VerificationArgv: []string{"do-work-cli", "cleanup", "--dry-run"}}
 }

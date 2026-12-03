@@ -288,26 +288,23 @@ func TestOperationGroupPrerequisitesFailClosed(t *testing.T) {
 	repositoryRoot := cleanupRepository(t)
 	writeCleanupFile(t, repositoryRoot, "direct.txt", "original\n")
 	writeCleanupFile(t, repositoryRoot, "safe.txt", "safe\n")
-	for _, path := range []string{"middle.txt", "transitive.txt", "missing.txt", "empty-required.txt", "duplicate-one.txt", "duplicate-two.txt", "duplicate-dependent.txt", "cycle-a.txt", "cycle-b.txt", "repeated.txt", "collision-source.txt", "archive/collision.txt"} {
+	for _, path := range []string{"middle.txt", "missing.txt", "empty-required.txt", "duplicate-one.txt", "duplicate-two.txt", "duplicate-dependent.txt", "collision-source.txt", "archive/collision.txt"} {
 		writeCleanupFile(t, repositoryRoot, path, "clean\n")
 	}
 	commitCleanupFixture(t, repositoryRoot)
 	writeCleanupFile(t, repositoryRoot, "direct.txt", "user edit\n")
 
+	// SAFE comes first, so a lookup that reads a missing code as group 0 finds an eligible group.
 	plan := CleanupPlan{RepositoryRoot: repositoryRoot, Groups: []OperationGroup{
+		{Code: "SAFE", Operations: []CleanupOperation{{Kind: OperationMove, SourcePath: "safe.txt", DestinationPath: "archive/safe.txt"}}},
 		{Code: "DIRECT", Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "direct.txt", Contents: []byte("replacement\n")}}},
 		{Code: "MIDDLE", RequiredGroupCodes: []string{"DIRECT"}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "middle.txt", Contents: []byte("clean\n")}}},
-		{Code: "TRANSITIVE", RequiredGroupCodes: []string{"MIDDLE"}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "transitive.txt", Contents: []byte("clean\n")}}},
 		{Code: "MISSING", RequiredGroupCodes: []string{"ABSENT"}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "missing.txt", Contents: []byte("clean\n")}}},
 		{Code: "EMPTY-REQUIRED", RequiredGroupCodes: []string{""}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "empty-required.txt", Contents: []byte("clean\n")}}},
 		{Code: "DUPLICATE", Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "duplicate-one.txt", Contents: []byte("clean\n")}}},
 		{Code: "DUPLICATE", Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "duplicate-two.txt", Contents: []byte("clean\n")}}},
 		{Code: "DUPLICATE-DEPENDENT", RequiredGroupCodes: []string{"DUPLICATE"}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "duplicate-dependent.txt", Contents: []byte("clean\n")}}},
-		{Code: "CYCLE-A", RequiredGroupCodes: []string{"CYCLE-B"}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "cycle-a.txt", Contents: []byte("clean\n")}}},
-		{Code: "CYCLE-B", RequiredGroupCodes: []string{"CYCLE-A"}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "cycle-b.txt", Contents: []byte("clean\n")}}},
-		{Code: "REPEATED", RequiredGroupCodes: []string{"SAFE", "SAFE"}, Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "repeated.txt", Contents: []byte("clean\n")}}},
 		{Code: "COLLISION", Operations: []CleanupOperation{{Kind: OperationMove, SourcePath: "collision-source.txt", DestinationPath: "archive/collision.txt"}}},
-		{Code: "SAFE", Operations: []CleanupOperation{{Kind: OperationMove, SourcePath: "safe.txt", DestinationPath: "archive/safe.txt"}}},
 	}}
 	result := ApplyPlan(context.Background(), plan, ApplyOptions{})
 	if result.Outcome != resultmodel.OutcomeFindings {
@@ -318,13 +315,9 @@ func TestOperationGroupPrerequisitesFailClosed(t *testing.T) {
 	}
 	for dependentCode, blockerCode := range map[string]string{
 		"MIDDLE":              "DIRECT",
-		"TRANSITIVE":          "DIRECT",
 		"MISSING":             "ABSENT",
 		"EMPTY-REQUIRED":      "<empty>",
 		"DUPLICATE-DEPENDENT": "DUPLICATE",
-		"CYCLE-A":             "CYCLE-A",
-		"CYCLE-B":             "CYCLE-A",
-		"REPEATED":            "SAFE",
 	} {
 		foundRefusal := false
 		for _, finding := range result.Findings {
@@ -384,8 +377,8 @@ func TestOperationGroupPrerequisitesFailClosed(t *testing.T) {
 			}
 		}
 	}
-	if structuralRefusalCount != 10 || duplicateRefusalCount != 2 {
-		t.Errorf("structural refusal counts = %d total, %d duplicate; want 10 total, 2 duplicate: %#v", structuralRefusalCount, duplicateRefusalCount, result.Findings)
+	if structuralRefusalCount != 6 || duplicateRefusalCount != 2 {
+		t.Errorf("structural refusal counts = %d total, %d duplicate; want 6 total, 2 duplicate: %#v", structuralRefusalCount, duplicateRefusalCount, result.Findings)
 	}
 
 	for groupCode, wantCommands := range map[string]struct {

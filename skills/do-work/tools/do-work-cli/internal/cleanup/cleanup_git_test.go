@@ -286,8 +286,8 @@ func TestCleanupRetainsActiveOrAmbiguousBuilderRequests(t *testing.T) {
 }
 
 func TestDetachedAttributedWorktreeIsStillEnumerated(t *testing.T) {
-	parsed := parseWorktrees([]byte("worktree /repo\x00HEAD abc\x00branch refs/heads/main\x00\x00worktree /tmp/worktree-agent-REQ-113-detached\x00HEAD def\x00detached\x00\x00"))
-	if len(parsed) != 1 || parsed[0].Name != "worktree-agent-REQ-113-detached" || parsed[0].Path != "/tmp/worktree-agent-REQ-113-detached" {
+	parsed := allWorktrees([]byte("worktree /repo\x00HEAD abc\x00branch refs/heads/main\x00\x00worktree /tmp/worktree-agent-REQ-113-detached\x00HEAD def\x00detached\x00\x00"))
+	if len(parsed) != 2 || parsed[1].Name != "worktree-agent-REQ-113-detached" || parsed[1].Path != "/tmp/worktree-agent-REQ-113-detached" || !parsed[1].Detached {
 		t.Fatalf("parsed worktrees = %#v", parsed)
 	}
 }
