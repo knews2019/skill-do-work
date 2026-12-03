@@ -1,7 +1,7 @@
 ---
 id: REQ-782
 title: 'claim holds a gate-deferred parent behind its repair, and the board reads hidden edits by the cleanup rule'
-status: pending
+status: claimed
 created_at: 2026-12-03T22:20:00Z
 user_request: UR-203
 related: [REQ-771, REQ-772]
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan_test.go, skills/do-work-board/tools/queue-kanban/verify.go]
+claimed_at: 2026-12-03T23:00:48Z
 ---
 # Claim Holds a Gate-Deferred Parent Behind Its Repair, and the Board Reads Hidden Edits by the Cleanup Rule
 
