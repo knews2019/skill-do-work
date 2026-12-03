@@ -25,6 +25,7 @@ estimate:
     - 3 subsystems involved
     - 6 acceptance criteria
 claimed_at: 2026-12-03T23:37:28Z
+dispatch_at: 2026-12-03T23:50:10Z
 ---
 # Archive Readers Treat a Retired Id as Resolved
 
