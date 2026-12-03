@@ -2,8 +2,8 @@
 
 Build in the assigned worktree. The integrator merges, runs the repository gate, reviews and releases.
 
-- Operative name and branch — `worktree-agent-REQ-782-claim-board-shared-rules`.
-- Worktree — `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/worktree-agent-REQ-782-claim-board-shared-rules`. The coordinator creates it from main HEAD immediately before dispatch.
+- Operative name and branch — `worktree-agent-REQ-782-claim-and-board-use-shared-rules`.
+- Worktree — `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/worktree-agent-REQ-782-claim-and-board-use-shared-rules`. The coordinator creates it from main HEAD immediately before dispatch.
 - Read the current REQ, including D-01–D-04 and Scope, at `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/working/REQ-782-claim-and-board-use-shared-rules.md`. The verbatim source is `do-work/user-requests/UR-203/input.md`.
 - Write your hand-back to `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-782-handback.md`.
 - Append a `<UTC> <phase> <command>` line before and after any command expected to run for more than a minute to `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-782-progress.log`.
