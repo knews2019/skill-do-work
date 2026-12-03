@@ -72,6 +72,8 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 
 	eligibleGroups := make([]OperationGroup, 0, len(plan.Groups))
 	scratchGroups := []OperationGroup{}
+	staleScratchGroups := []OperationGroup{}
+	staleTrackedGroups := []OperationGroup{}
 	proposedChanges := []resultmodel.RecordedChange{}
 	for groupIndex, group := range plan.Groups {
 		if !directlyEligible[groupIndex] {
@@ -87,16 +89,29 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 			result.Findings = append(result.Findings, dependencyRefusedGroupFinding(group, group.RequiredGroupCodes[blockerIndex]))
 			continue
 		}
-		if scratchCandidates[groupIndex] {
+		switch {
+		case group.StaleRun != nil && scratchCandidates[groupIndex]:
+			// Untracked stale runs revalidate immediately before their own removal.
+			staleScratchGroups = append(staleScratchGroups, group)
+		case scratchCandidates[groupIndex]:
 			scratchGroups = append(scratchGroups, group)
-		} else {
+		case group.StaleRun != nil:
+			if !options.DryRun {
+				if reason := revalidateStaleRun(ctx, plan.RepositoryRoot, group.StaleRun, false); reason != "" {
+					result.Findings = append(result.Findings, refusedGroupFinding(group, group.StaleRun.RunDirectory, reason))
+					continue
+				}
+			}
+			staleTrackedGroups = append(staleTrackedGroups, group)
+			eligibleGroups = append(eligibleGroups, group)
+		default:
 			eligibleGroups = append(eligibleGroups, group)
 		}
 		for _, operation := range group.Operations {
 			proposedChanges = append(proposedChanges, changeForOperation(operation, true))
 		}
 	}
-	if len(eligibleGroups) == 0 && len(scratchGroups) == 0 {
+	if len(eligibleGroups) == 0 && len(scratchGroups) == 0 && len(staleScratchGroups) == 0 {
 		if len(result.Findings) > 0 {
 			result.Outcome = resultmodel.OutcomeFindings
 		}
@@ -146,6 +161,7 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		}
 		result.Changes = relabelChanges(proposedChanges, changeState)
 		markGroupChangeState(result.Changes, scratchGroups, "not applied")
+		markGroupChangeState(result.Changes, staleScratchGroups, "not applied")
 		nextArgv := []string{"do-work-cli", "cleanup", "--dry-run"}
 		if len(transactionResult.RevertArgv) > 0 {
 			nextArgv = append([]string(nil), transactionResult.RevertArgv...)
@@ -161,12 +177,15 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 	} else {
 		result.Changes = relabelChanges(proposedChanges, "applied")
 	}
+	markStaleRunChanges(result.Changes, staleTrackedGroups, "stale-run deletion", options.DryRun)
+	markStaleRunChanges(result.Changes, staleScratchGroups, "non-rollback stale-run deletion", options.DryRun)
 	if len(scratchGroups) > 0 {
 		markConsumedScratchChanges(result.Changes, scratchGroups, options.DryRun)
 		if !options.DryRun {
 			if scratchError := applyConsumedScratch(plan.RepositoryRoot, scratchGroups); scratchError != nil {
 				result.Outcome = resultmodel.OutcomeRisk
 				markGroupChangeState(result.Changes, scratchGroups, "non-rollback outcome requires verification")
+				markGroupChangeState(result.Changes, staleScratchGroups, "not applied")
 				nextArgv := []string{"do-work-cli", "cleanup", "--dry-run"}
 				if len(transactionResult.RevertArgv) > 0 {
 					nextArgv = transactionResult.RevertArgv
@@ -178,8 +197,23 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 			}
 		}
 	}
+	if len(staleScratchGroups) > 0 && !options.DryRun {
+		refusals, groupStates, staleError := applyStaleRunScratch(ctx, plan.RepositoryRoot, staleScratchGroups)
+		result.Findings = append(result.Findings, refusals...)
+		for _, group := range staleScratchGroups {
+			markGroupChangeState(result.Changes, []OperationGroup{group}, groupStates[group.Code])
+		}
+		if staleError != nil {
+			result.Outcome = resultmodel.OutcomeRisk
+			result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "STALE-RUN-SCRATCH-DELETE-RISK", Severity: resultmodel.SeverityError,
+				Evidence: []string{staleError.Error()}, Fixability: resultmodel.FixabilityManual, AutomationStopReason: "stale run deletion stopped after a non-rollback mutation",
+				NextArgv: []string{"do-work-cli", "cleanup", "--dry-run"}, VerificationArgv: []string{"do-work-cli", "cleanup", "--dry-run"}})
+			return result
+		}
+	}
 	if !options.DryRun {
 		removeEmptySourceDirectories(plan.RepositoryRoot, eligibleGroups)
+		removeTrackedStaleRunDirectories(plan.RepositoryRoot, staleTrackedGroups)
 	}
 	if len(result.Findings) > 0 {
 		result.Outcome = resultmodel.OutcomeFindings
@@ -191,6 +225,14 @@ func markConsumedScratchChanges(changes []resultmodel.RecordedChange, groups []O
 	state := "applied non-rollback spent-scratch deletion"
 	if dryRun {
 		state = "planned non-rollback spent-scratch deletion"
+	}
+	markGroupChangeState(changes, groups, state)
+}
+
+func markStaleRunChanges(changes []resultmodel.RecordedChange, groups []OperationGroup, label string, dryRun bool) {
+	state := "applied " + label
+	if dryRun {
+		state = "planned " + label
 	}
 	markGroupChangeState(changes, groups, state)
 }

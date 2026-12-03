@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
@@ -14,6 +15,7 @@ import (
 type commandOptions struct {
 	dryRun           bool
 	commit           bool
+	sweepStaleRuns   bool
 	restoreBlanked   []string
 	discardWorktrees []string
 }
@@ -32,6 +34,10 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 		return commandFailure(executionContext.RepositoryRoot, "CLEANUP-DISCOVERY-FAILED", discoveryError.Error())
 	}
 	plan := BuildPlan(snapshot)
+	staleRuns := EvaluateStaleRuns(snapshot, time.Now())
+	if options.sweepStaleRuns {
+		AddStaleRunSweeps(&plan, staleRuns)
+	}
 	for _, warning := range snapshot.WarningMessages {
 		plan.Findings = append(plan.Findings, manualFinding("CLEANUP-DISCOVERY-WARNING", nil, nil, warning))
 	}
@@ -47,6 +53,9 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 			result.Outcome = resultmodel.OutcomeFindings
 		}
 	}
+	// Stale-run reports are informational and come after the outcome is set,
+	// so a report alone keeps a successful exit.
+	result.Findings = append(result.Findings, StaleRunReports(staleRuns)...)
 	return result
 }
 
@@ -58,6 +67,8 @@ func parseCommandOptions(arguments []string) (commandOptions, error) {
 			options.dryRun = true
 		case "--commit":
 			options.commit = true
+		case "--sweep-stale-runs":
+			options.sweepStaleRuns = true
 		case "--restore-blanked":
 			index++
 			if index >= len(arguments) {
@@ -80,6 +91,9 @@ func parseCommandOptions(arguments []string) (commandOptions, error) {
 	}
 	if options.dryRun && options.commit {
 		return options, fmt.Errorf("--dry-run and --commit cannot be combined")
+	}
+	if options.commit && options.sweepStaleRuns {
+		return options, fmt.Errorf("--commit and --sweep-stale-runs cannot be combined; sweep stale runs in a separate explicit run")
 	}
 	if options.commit && len(options.discardWorktrees) > 0 {
 		return options, fmt.Errorf("--commit and --discard-worktree cannot be combined; discard worktrees in a separate explicit run")

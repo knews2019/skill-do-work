@@ -70,11 +70,14 @@ type DamagedRecordFile struct {
 
 // RunManifestFile is one root run manifest. Cleanup consumes only manifests
 // whose exact status is "consumed"; every other run remains durable evidence.
+// ContentBytes keeps the contained read so cleanup can find the REQ ids the
+// manifest names without reading the file again.
 type RunManifestFile struct {
 	AbsolutePath string
 	RelativePath string
 	RunDirectory string
 	Status       string
+	ContentBytes []byte
 }
 
 // ReservationFile is one durable request-number marker.
@@ -253,6 +256,7 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 			snapshot.RunManifestFiles = append(snapshot.RunManifestFiles, RunManifestFile{
 				AbsolutePath: absolutePath, RelativePath: relativeSlashPath,
 				RunDirectory: filepath.ToSlash(filepath.Dir(relativeSlashPath)), Status: manifestStatus(fileBytes),
+				ContentBytes: append([]byte(nil), fileBytes...),
 			})
 			return nil
 		}
