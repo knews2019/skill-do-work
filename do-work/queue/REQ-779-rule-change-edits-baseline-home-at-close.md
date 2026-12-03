@@ -59,6 +59,12 @@ Finding 5, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 - **Verdict:** Discuss (useful only with C1); user answered Accept on 2026-12-03.
 - **Remedy:** when a REQ changed a rule and a baseline exists, the rule's one home is edited in the same commit.
 
+## Open Questions
+
+- [ ] In a project with no `docs/product-requirements/` folder, should the close step stay silent or note "no requirements file" in every hand-back?
+  Recommended: Stay silent; the step applies only after a baseline exists, so projects without one see no noise.
+  Also: Note it in every hand-back (the literal reading of the input).
+
 ## Required Lessons — Dropped for Budget
 
 - `_dev/primes/lessons-action-files.md` — 8851 tokens, `slugged: partial` — matches "changing pipeline steps and downstream readers".

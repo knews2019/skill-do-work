@@ -36,7 +36,7 @@ Nothing in the suite removes a finished work item. `skills/do-work/actions/clean
 - It works in its own worktree and rechecks eligibility against the integration tip before it integrates (the Pass 5 pattern, `skills/do-work/actions/cleanup.md:134-138`).
 - It holds a UR, and reports why, when a tracked file outside `do-work/` embeds one of its assets as an image, or opens one of its files by path in code.
 - `--dry-run` prints the full plan and the held list with each reason.
-- `do-work show REQ-NNN` prints a retired file from git by its lookup line. The batch commit also serves `git grep <text> <commit> -- do-work/archive` for a search by content.
+- A new `do-work show REQ-NNN` subcommand (the CLI has none today) prints a retired file from git by its lookup line. The batch commit also serves `git grep <text> <commit> -- do-work/archive` for a search by content.
 - A new `actions/retire.md` documents the command, routed from `skills/do-work/SKILL.md`.
 - `retire` never runs automatically, never touches `queue/`, `working/`, `user-requests/` or `archive/hold/`, and never rewrites git history.
 
@@ -58,9 +58,9 @@ The command deletes tracked files, so follow the suite's commit-preflight and ex
 
 ## Red-Green Proof
 
-**RED prompt/case:** A fixture with three archived URs: old and covered, old and not covered, recent. Run `do-work retire --dry-run`.
+**RED prompt/case:** A fixture with four archived URs: old and covered, old and not covered, recent, and old and covered but under `archive/hold/`. Run `do-work retire --dry-run`.
 **Why RED now:** No `retire` command exists.
-**GREEN when:** `--dry-run` lists exactly the first as eligible and names the reason for each of the other two. After `--commit`: the folder is gone, `retired.md` has its lines, `do-work show` prints the old REQ text byte for byte, and a doc that linked the REQ still has a valid relative link. `cleanup` output on a repo with nothing to retire is unchanged. Proven by Go tests in the new retire package (names chosen by the builder) covering each of these cases.
+**GREEN when:** `--dry-run` lists exactly the first as eligible and names the reason for each of the other three (the fourth as held). After `--commit`: the folder is gone, `retired.md` has its lines, `do-work show` prints the old REQ text byte for byte, a doc that linked the REQ still has a valid relative link, and every file under `queue/`, `working/`, `user-requests/` and `archive/hold/` is byte-identical to before. `cleanup` output on a repo with nothing to retire and no stale runs is unchanged. Proven by Go tests in the new retire package (names chosen by the builder) covering each of these cases.
 **Validation:** User confirmed (acceptance check in the input)
 
 ## Finding Provenance

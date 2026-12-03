@@ -18,7 +18,7 @@ maintenance: false
 
 ## What
 
-Cleanup Pass 4 also reports each stale run directory under `do-work/runs/` with its size, and deletes stale ones only when the user passes an explicit flag. A run directory is stale when no REQ in `queue/` or `working/` names it, every REQ it names is terminal, and nothing in it changed for 14 days.
+Cleanup Pass 4 also reports each stale run directory under `do-work/runs/` with its size, and deletes stale ones only when the user passes an explicit flag. A run directory is stale when no REQ in `queue/` or `working/` names it, every REQ it names is terminal, no live session holds it, and nothing in it changed for 14 days.
 
 ## Why
 
@@ -26,7 +26,8 @@ Pass 4 sweeps only a run whose manifest status is exactly `consumed` (`skills/do
 
 ## Detailed Requirements
 
-- Stale condition: no REQ in `do-work/queue/` or `do-work/working/` names the run directory; every REQ the run names is terminal; nothing in it changed for 14 days.
+- Stale condition: no REQ in `do-work/queue/` or `do-work/working/` names the run directory; every REQ the run names is terminal; no live session holds it (reuse the suite's existing live-session evidence, the same source the checkout-lease and run-ownership checks read); nothing in it changed for 14 days.
+- No stale runs: Pass 4's output is unchanged from today.
 - Default (automatic cleanup): report only. List each stale run with its size and the reason it qualifies.
 - Deletion happens only with an explicit flag (name chosen by the builder) given by the user, never in the automatic end-of-loop cleanup.
 - Untracked scratch has no git recovery: revalidate the condition and the file inventory immediately before deleting, as Pass 4 already does for consumed runs (`skills/do-work/actions/cleanup.md:130`).
@@ -41,13 +42,14 @@ Pass 4 sweeps only a run whose manifest status is exactly `consumed` (`skills/do
 
 ## Builder Guidance
 
-Time alone is not authorization: the 14-day age is one of three conditions, never sufficient alone. Name the run-to-REQ link by the condition "a REQ id written in the run directory's manifest", and say in the action what happens to a run with no manifest.
+Time alone is not authorization: the 14-day age is one of four conditions, never sufficient alone. When live-session evidence cannot be read, treat the run as held. Name the run-to-REQ link by the condition "a REQ id written in the run directory's manifest", and say in the action what happens to a run with no manifest.
 
 ## Red-Green Proof
 
-**RED prompt/case:** A fixture with three run directories, each unchanged for 20 days: run A names only an archived completed REQ; run B names a REQ in `do-work/queue/`; run C names an archived REQ and has `Status: consumed  # note`. Run `cleanup --dry-run`.
+**RED prompt/case:** A fixture with four run directories, each unchanged for 20 days: run A names only an archived completed REQ; run B names a REQ in `do-work/queue/`; run C names an archived REQ and has `Status: consumed  # note`; run D names only an archived completed REQ but is held by a live session. Run `cleanup --dry-run`.
 **Why RED now:** Pass 4 reports nothing sweepable for any of them.
-**GREEN when:** A and C are listed as stale with their sizes; B is kept with its reason. With the explicit flag, A and C are deleted and B stays. Without the flag, nothing is deleted. Proven by Go tests in `internal/cleanup` (names chosen by the builder).
+**GREEN when:** A and C are listed as stale with their sizes; B and D are kept, each with its reason. With the explicit flag, A and C are deleted and B and D stay. Without the flag, nothing is deleted. A fixture with no stale runs gives the same Pass 4 output as today. Proven by Go tests in `internal/cleanup` (names chosen by the builder).
+**Verify repair (2026-12-03):** added the input's "no live session holds it" condition, run D, and the unchanged-output case.
 **Validation:** Inferred during capture
 
 ## Finding Provenance
