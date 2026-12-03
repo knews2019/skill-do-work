@@ -53,3 +53,11 @@ exit=0 38s
 2026-12-03T17:26:12Z gate start load=3.50 rev=93f5fc0c02acb5dd19a3ad544b1611a64a6d835c
 2026-12-03T17:26:15Z review start Gemini 4 Neon range c3abb81e..93f5fc0c
 2026-12-03T17:28:51Z gate end exit=0 GATE-EXIT=0 WALL=159s REV=93f5fc0c02acb5dd19a3ad544b1611a64a6d835c
+2026-12-03T17:37:39Z review end Gemini 4 Neon Approve 96% (2 findings fixed in aedb1b9a, re-merged 2eb40df6)
+2026-12-03T17:44:53Z gate start load=4.67 rev=2eb40df6e377459aacb1b4f88d5e68069b163042
+2026-12-03T17:47:23Z gate end exit=0 GATE-EXIT=0 WALL=150s REV=2eb40df6e377459aacb1b4f88d5e68069b163042
+2026-12-03T17:47:23Z heavy start lanes do-work-cli-integrations staged-skills updater installer rev=2eb40df6
+2026-12-03T17:51:02Z heavy end HEAVY-EXIT=0
+2026-12-03T17:51:24Z heavy start lanes queue-kanban-javascript queue-kanban-browser rev=2eb40df6 (cumulative range coverage uncertain)
+2026-12-03T17:52:53Z heavy end kanban lanes
+2026-12-03T17:54:30Z finalize start advance --finalization-manifest (0.335.2 -> 0.335.3, closes UR-199)

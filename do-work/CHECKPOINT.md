@@ -8,4 +8,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 ## In Progress (interrupted)
 
 
-- REQ-770: Queue-mode advance: a targeted run reaches done, a folded repair outside the targeted UR joins, a repair is claimed first, and estimate totals follow the selected list — claimed 2026-12-03T16:31:09Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

@@ -1,7 +1,7 @@
 ---
 id: REQ-770
 title: 'Queue-mode advance: a targeted run reaches done, a folded repair outside the targeted UR joins, a repair is claimed first, and estimate totals follow the selected list'
-status: claimed
+status: completed
 created_at: 2026-12-03T16:30:00Z
 user_request: UR-199
 related: [REQ-769]
@@ -27,6 +27,13 @@ estimate:
 dispatch_at: 2026-12-03T16:39:36Z
 builder_handback_at: 2026-12-03T16:52:37Z
 integration_at: 2026-12-03T17:25:14Z
+review_at: 2026-12-03T17:40:22Z
+kb_status: pending
+heavy_verified_at: 2026-12-03T17:53:30Z
+heavy_verified_revision: 2eb40df6e377459aacb1b4f88d5e68069b163042
+commit: 2eb40df6e377459aacb1b4f88d5e68069b163042
+completed_at: 2026-12-03T17:54:30Z
+release_at: 2026-12-03T17:54:30Z
 ---
 # Queue-Mode Advance: Four Fixes From the External Review of 0.335.1
 
@@ -242,6 +249,7 @@ The starting revision is `0bbe5683`. There is no `required_lessons` list in the 
 - `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modified)
 - `skills/do-work/actions/work-selection-reference.md` (modified)
 - `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/work-exploration-reference.md` (modified, at review: D-11)
 
 **What was done:** A targeted serial run now keeps its continuation on the pass that claims its last member (F4); a replay hands selection the queued gate repairs of gate-deferred members, so a `UR-` expansion evaluates a repair another UR owns (F5); the claim loop walks ready members in selector rank inside the saved membership (F6); and `holdDeferredParents` recounts both estimate totals from the records it keeps (F9). *Run scope* states the four rules and the closure paragraph points to it.
 
@@ -264,3 +272,108 @@ The starting revision is `0bbe5683`. There is no `required_lessons` list in the 
 - **Constraints:** no lock, lease, flag, finding code or stop value added; capacity check unchanged; `TestExplicitQueueContinuationSurvivesFirstTargetLeavingQueue` still requires the REQ-802 claim while REQ-801 is unfinished and only flips the continuation assertion; the fork test keeps its claim assertions and gains the `done` pass (D-03).
 
 **Scope:** declared 8 files; touched the same 8, nothing else (no `VERSION`, `CHANGELOG`, `do-work/` or `internal/cleanup/` path). No debug output in the added lines.
+
+## Testing
+
+**Tests run:** `bash _dev/tests/maintainer-verify.sh` (via `helpers/gate.sh`, stage reuse off, detached checkout) at both merges; GREEN probe `do-work/runs/work-2026-12-03-163126/REQ-770-probe.sh` (5 named tests) through `advance` at `93f5fc0c` and directly at `2eb40df6`; the two updated tests by name at `2eb40df6`.
+**Result:** ✓ All passing. Gate exit 0 at `93f5fc0c` (159 s, load 3.50) and at `2eb40df6` (150 s, load 4.67). Probe PASS (5 named tests, about 6 s). Green record re-recorded at `2eb40df6` with `record-green-gate`.
+
+**Red-green validation:** (from the builder hand-back; RED commit `2ae8f44e`, GREEN `34b21c13`)
+- `TestTargetedSerialContinuationReachesDone` (REQ-token and UR-token rows): ✗ empty continuation on the last claim → ✓
+- `TestTargetedURReplayAdmitsFoldedGateRepair` (ready, blocked): ✗ `frozen_members` was `[REQ-621]`, repair never joined → ✓ (plus the D-07 row, green on base by design)
+- `TestReplayClaimsGateRepairBeforeOrdinaryMember`: ✗ claimed REQ-632 with `selected` `[REQ-638, REQ-632]` → ✓
+- `TestDeferredParentsDoNotCountInSelectionEstimates`: ✗ total 30 / unknown 1 → ✓ (plus the D-08 row: 40 instead of 10 on base)
+- `TestTargetedURReplayIgnoresForeignRepairOfUndeferredMember` (D-10, integrator): ✗ with the `gate_deferred` filter removed (repair joined and was claimed) → ✓ with it
+
+**New tests added:**
+- The five tests above, in `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go`.
+
+**Existing tests updated (cross-REQ impact):**
+- `explicit_continuation_test.go` `TestExplicitQueueContinuationSurvivesFirstTargetLeavingQueue`: the last explicit claim now expects a non-empty continuation (F4, D-03); the REQ-802 claim while REQ-801 is unfinished is unchanged.
+- `queue_commands_test.go` `TestAdvanceQueueClaimsURChainAndForkAcrossStatelessContinuation`: the REQ-833 claim keeps its continuation; a `wait` replay and a final `done` replay were added (D-03).
+
+**Heavy verification plan:**
+- Range: c3abb81e2848cbc9b55068a3692e4928a029ac6e..2eb40df6e377459aacb1b4f88d5e68069b163042
+- Lanes: see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+**Overall: 96%** | 2026-12-03T17:40:22Z
+
+Reviewer: Gemini 4 Neon (thought level high, via delegate_task), Route B standard review of `c3abb81e..93f5fc0c` with the wave-end Restatement Sweep over `717822e4..93f5fc0c` (REQ-769 and REQ-770). Full report: `do-work/runs/work-2026-12-03-163126/REQ-770-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 95% |
+| Code Quality | 95% |
+| Test Adequacy | 95% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+Each of the four Review Evidence reproductions maps to a new test that rebuilds that state: F4 `TestTargetedSerialContinuationReachesDone`, F5 `TestTargetedURReplayAdmitsFoldedGateRepair` (plus D-10's `TestTargetedURReplayIgnoresForeignRepairOfUndeferredMember`), F6 `TestReplayClaimsGateRepairBeforeOrdinaryMember`, F9 `TestDeferredParentsDoNotCountInSelectionEstimates`. The reviewer checked `dispatchOrder` for a slice underflow and found none (members, open paths and selected records are duplicate-free).
+
+**Important findings:**
+- `skills/do-work/actions/work-reference.md` *Continuation and reporting* named only `--fan-out` runs as replaying their continuation — `impact-rule-change`. Verified true; **fixed** in `aedb1b9a` (D-11).
+
+**Minor findings:**
+- `skills/do-work/actions/work-exploration-reference.md` ordinary-parent deferral step restated the cross-UR closure without the *Run scope* pointer — `impact-rule-change`. Verified true; **fixed** in `aedb1b9a` (D-11).
+- Suggested test: a targeted serial `UR-` run whose only member is deferred behind another UR's repair (the builder covered it with a deleted scratch test) → report only.
+
+**Delta re-review (integrator, `93f5fc0c..2eb40df6`):** two sentences in two action files; both read true against `work-selection-reference.md` *Run scope*, and the merged range adds no code.
+
+**Anti-bloat count:** 0 new files, flags, stop values or finding codes; 1 internal field (`SelectionOptions.FoldedGateRepairs`, required by D-01); 3 production helpers, 2 test helpers, 2 test result fields, all used; 0 decorative tests.
+
+**Restatement sweep:** run (wave end). REQ-769's cleanup Pass 5 restatements in `cleanup.md`, `cleanup-guide.md`, `fan-out-reference.md` and `restart-with-parallel-handoff.md` stay true; REQ-770's two stale sentences are fixed above.
+**Verdict:** Approve
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+Base `c3abb81e2848cbc9b55068a3692e4928a029ac6e`, target `2eb40df6e377459aacb1b4f88d5e68069b163042` (`plan-heavy-verification`). The project paths alone select four lanes (Go CLI subtree and shipped skills); the cumulative range also holds the run-artifact commit `b3b6fab6` under `do-work/runs/`, which marks coverage uncertain and selects all six lanes.
+
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — coverage uncertain for `do-work/runs/work-2026-12-03-163126/REQ-770-progress.log`
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — coverage uncertain (same path)
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — `internal/lifecycleadvance/` and `internal/nextselection/` matched subtree `skills/do-work/tools/do-work-cli`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — the three action files and the Go files matched subtree `skills`
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — Go files matched subtree `skills/do-work/tools/do-work-cli`
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — Go files matched subtree `skills/do-work/tools/do-work-cli`
+
+## Heavy Verification Result
+
+Target `2eb40df6e377459aacb1b4f88d5e68069b163042`, execution revision `2eb40df6e377459aacb1b4f88d5e68069b163042` (detached drain-head checkout, `QUEUE_KANBAN_BROWSER` set), verified 2026-12-03T17:53:30Z.
+
+- `do-work-cli-integrations`: executed, exit 0, 77 s
+- `staged-skills`: executed, exit 0, 36 s
+- `updater`: executed, exit 0, 71 s
+- `installer`: executed, exit 0, 32 s
+- `queue-kanban-javascript`: executed, exit 0, 9 s
+- `queue-kanban-browser`: executed, exit 0, 78 s
+
+## Lessons Learned
+
+**What worked:** Mutation checks before review. Each of the six rule mutations broke a named test, except two: "zero the totals" survived until the `retained sibling` row (D-08) kept one selected record, and dropping the `gate_deferred` filter survived until the coordinator's D-10 test. A fixture whose expected value is zero cannot tell "recount" from "clear".
+
+**What didn't:** The builder's prose sweep searched for phrases like "last member" and "cross-UR" and missed two restatements that described the same rules in other words ("the replayed continuation of a `--fan-out` run", "recompute selection"). The wave-end sweep by a second reader found both.
+
+**Worth knowing:** Once a targeted serial run keeps its continuation, every sentence that splits runs into "`--fan-out` replays, serial selects afresh" is incomplete: the split is now "targeted or `--fan-out` replays, untargeted serial selects afresh".
+
+## Orientation
+
+Queue-mode `advance` (`internal/lifecycleadvance/queue_commands.go`) now passes replay-only repair links into `nextselection` through an internal `SelectionOptions` field; the claim walk order comes from selection rank, not saved membership order.
+
+## Timing
+
+Observed 2026-12-03T16:39:36Z to 2026-12-03T17:51:12Z: 1h 11m 36s total, 40m 02s attributed across 6 events, 31m 34s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 13m 46s | 1 |
+| verification-gate | 13m 03s | 3 |
+| builder-work | 13m 01s | 1 |
+| handback-merge | 12s | 1 |
+
+Slowest stage: review / Gemini 4 Neon review, 13m 46s, outcome success.

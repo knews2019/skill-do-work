@@ -10,6 +10,17 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.3 — A Targeted Run Ends on Done, a Gate Repair From Another UR Joins, and a Repair Is Claimed First (2026-12-03)
+
+Four fixes in queue-mode `advance`, from the code review of 0.335.1. Before them, a run started with `REQ-` or `UR-` tokens had no command that could end it, and a replay could send ordinary work to a repository gate known to be red.
+
+- **A targeted run ends on `done`.** A run started with `REQ-` or `UR-` tokens and no `--fan-out` keeps its continuation on the pass that claims its last member. A replay while that member is built says `wait`, and a replay after it is finished says `done`. Before, that pass returned an empty continuation and no stop reason. The serial loop with no token is unchanged.
+- **A gate repair that another UR owns joins a `UR-` run.** When a member of the run went back to the queue with a gate deferral that points at a queued repair of another UR, a replay evaluates that repair with the run's own requests. A ready repair is claimed, and a waiting one is reported with its blocker. Nothing else of the other UR joins. A parent named by its own `REQ-` token still does not admit its repair. Before, the replay said `done` while the repair was ready.
+- **A repair is claimed before an ordinary member.** A replay claims the run's ready members in the order selection ranked them, so a repair takes a free slot first. Membership and the place of each blocked member are unchanged.
+- **Estimate totals follow the selected list.** When a replay holds back a gate-deferred parent, `total_estimated_minutes` and `unknown_estimate_count` count only the requests still selected. Before, they still counted the held parent.
+- **The instruction files state these rules.** *Run scope* in the work-selection reference states all four. The work reference and the exploration reference point to it for repair admission, and the work reference now says a targeted run also resumes a deferred parent by replaying its continuation.
+- **Tests.** Four new tests reproduce the four failures. A fifth checks that a member with no gate deferral does not bring in another UR's repair.
+
 ## 0.335.2 — Cleanup Keeps a Checkout With Hidden Edits and Passes an Offline Locked Worktree (2026-12-03)
 
 Three fixes in cleanup Pass 5, the pass that removes stale linked worktrees and builder branches, from the code review of 0.335.1. The first one stops a real data loss: cleanup could delete the only copy of a local edit.
