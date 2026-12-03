@@ -4,8 +4,11 @@ Status: in-progress
 
 Serial targeted run (`do-work run UR-202`). The main session orchestrates and integrates; each REQ is built by one agent in its own worktree.
 
-continuation_argv: `do-work-cli --format json advance UR-202 --run-member REQ-775 --run-member REQ-777 --run-member REQ-781 --run-member REQ-778 --run-member REQ-779 --run-member REQ-776 --run-member REQ-780`
+continuation_argv: `do-work-cli --format json advance UR-202 --continuous --active-ceiling 3 --run-member REQ-775 --run-member REQ-777 --run-member REQ-781 --run-member REQ-778 --run-member REQ-779 --run-member REQ-776 --run-member REQ-780 --run-member REQ-782 --run-member REQ-773 --run-member REQ-774`
+
+Mid-run joins (2026-12-03T22:48Z): REQ-782 (UR-203, claim and the board use the shared rules) and REQ-773, REQ-774 (UR-201, cleanup addendum and triage remedy wording) were pending in the queue; the user asked for all REQs and new arrivals. REQ-782 and REQ-773 touch cleanup/claim code, so they run after REQ-781 (stale run sweep) lands.
 
 | Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | REQ-775 | baseline action writes one feature area's product rules | Opus 5.5 | worktree-agent-REQ-775-baseline-action-writes-one-area-product-rules | REQ-775-handback.md | 2026-12-03T22:26:19Z | integrating |
+| REQ-777 | id allocators never reuse a retired REQ or UR id | GPT-6.2 Sol (high) | worktree-agent-REQ-777-id-allocators-never-reuse-retired-ids | REQ-777-handback.md | 2026-12-03T22:48:40Z | building |
