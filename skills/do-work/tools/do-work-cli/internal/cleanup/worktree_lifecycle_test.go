@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -309,5 +310,48 @@ func TestPass5RemovesMergedWorktreeWhoseOnlyDirtIsAnOwnedLink(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(mainRoot, "shared-deps", "package.txt")); err != nil {
 		t.Fatalf("main tree link target was touched: %v", err)
+	}
+}
+
+// Pins review F3 of REQ-772: hashing a flagged file ran its clean filter, so a skip-worktree
+// file under `filter=lfs` with no git-lfs installed failed the whole status report with
+// WORKTREE-GIT-FAILED. PATH holds only git, so the result does not depend on the machine.
+func TestWorktreeStatusListsFlaggedFileWithUnrunnableFilterAsDirty(t *testing.T) {
+	mainRoot := lifecycleRepository(t)
+	flaggedName, cleanName := "worktree-agent-REQ-41-flagged-filter", "worktree-agent-REQ-42-clean"
+	flaggedPath := lifecycleWorktreePath(mainRoot, flaggedName)
+	runCleanupGit(t, mainRoot, "worktree", "add", "-q", "-b", flaggedName, flaggedPath)
+	runCleanupGit(t, mainRoot, "worktree", "add", "-q", "-b", cleanName, lifecycleWorktreePath(mainRoot, cleanName))
+	// The attribute lives on the flagged branch only, and the filter is configured after
+	// both checkouts exist, so no checkout ever needed to run it.
+	writeCleanupFile(t, flaggedPath, ".gitattributes", "large.bin filter=lfs\n")
+	writeCleanupFile(t, flaggedPath, "large.bin", "pointer\n")
+	runCleanupGit(t, flaggedPath, "add", "--", ".gitattributes", "large.bin")
+	runCleanupGit(t, flaggedPath, "commit", "-q", "-m", "[REQ-41] filtered file")
+	runCleanupGit(t, flaggedPath, "update-index", "--skip-worktree", "large.bin")
+	runCleanupGit(t, mainRoot, "config", "filter.lfs.clean", "git-lfs clean -- %f")
+	runCleanupGit(t, mainRoot, "config", "filter.lfs.required", "true")
+	writeCleanupFile(t, flaggedPath, "large.bin", "hidden local edit\n")
+
+	gitPath, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitOnlyDirectory := t.TempDir()
+	if err := os.Symlink(gitPath, filepath.Join(gitOnlyDirectory, "git")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", gitOnlyDirectory)
+
+	status, exitCode := runWorktreeCommand(t, mainRoot, "status")
+	if exitCode != 0 || hasFindingCode(status, "WORKTREE-GIT-FAILED") {
+		t.Fatalf("status: exit %d findings %#v", exitCode, status.Findings)
+	}
+	dirtyByName := map[string]bool{}
+	for _, row := range status.Worktree.StatusRows {
+		dirtyByName[row.OperativeName] = row.Dirty
+	}
+	if len(status.Worktree.StatusRows) != 2 || !dirtyByName[flaggedName] || dirtyByName[cleanName] {
+		t.Fatalf("status rows %#v, want %s dirty and %s clean", status.Worktree.StatusRows, flaggedName, cleanName)
 	}
 }

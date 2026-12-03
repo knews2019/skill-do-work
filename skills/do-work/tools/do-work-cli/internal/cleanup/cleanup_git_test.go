@@ -436,7 +436,6 @@ func TestCleanupIncludesUnprefixedWorktreesAndContentMergedT3Branches(t *testing
 func TestCleanupKeepsCheckoutWithHiddenTrackedEdit(t *testing.T) {
 	root := cleanupRepository(t)
 	writeCleanupFile(t, root, "tracked.txt", "original\n")
-	writeCleanupFile(t, root, "unchanged.txt", "same\n")
 	commitCleanupFixture(t, root)
 	runCleanupGit(t, root, "branch", "-M", "main")
 
@@ -468,14 +467,13 @@ func TestCleanupKeepsCheckoutWithHiddenTrackedEdit(t *testing.T) {
 		})
 	}
 
-	// A flag alone is not dirt: a sparse file absent from disk and a flagged
-	// file equal to its index blob both leave the checkout removable.
+	// A skip-worktree file absent from disk is a sparse-checkout gap, not dirt:
+	// the clean sparse checkout stays removable.
 	t.Run("clean sparse checkout", func(t *testing.T) {
 		const name = "feature/sparse"
 		path := filepath.Join(worktreeParent, "sparse")
 		runCleanupGit(t, root, "worktree", "add", "-qb", name, path)
 		runCleanupGit(t, path, "update-index", "--skip-worktree", "tracked.txt")
-		runCleanupGit(t, path, "update-index", "--assume-unchanged", "unchanged.txt")
 		if err := os.Remove(filepath.Join(path, "tracked.txt")); err != nil {
 			t.Fatal(err)
 		}
@@ -486,6 +484,64 @@ func TestCleanupKeepsCheckoutWithHiddenTrackedEdit(t *testing.T) {
 			t.Fatalf("clean sparse checkout was not planned for removal: changes=%+v findings=%+v", changes, findings)
 		}
 	})
+}
+
+// Cleanup used to remove a builder checkout whose assume-unchanged file had only a mode
+// change or was deleted, because comparing blobs cannot see either. A present flagged file
+// now asks for consent even when it equals its index entry.
+func TestCleanupAsksConsentForEveryPresentOrDeletedAssumeUnchangedFile(t *testing.T) {
+	root := cleanupRepository(t)
+	writeCleanupFile(t, root, "a.txt", "mode\n")
+	writeCleanupFile(t, root, "b.txt", "deleted\n")
+	writeCleanupFile(t, root, "c.txt", "unchanged\n")
+	// A readable queue with no record for these lanes, so request state is not the blocker.
+	writeCleanupFile(t, root, "do-work/archive/REQ-150-fixture.md", cleanupRequest("REQ-150", "completed", ""))
+	commitCleanupFixture(t, root)
+	runCleanupGit(t, root, "branch", "-M", "main")
+
+	worktreeParent, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, testCase := range []struct {
+		name, flaggedFile string
+		hideChange        func(t *testing.T, flaggedPath string)
+	}{
+		{"worktree-agent-REQ-151-mode-change", "a.txt", func(t *testing.T, flaggedPath string) {
+			if err := os.Chmod(flaggedPath, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"worktree-agent-REQ-152-deleted-file", "b.txt", func(t *testing.T, flaggedPath string) {
+			if err := os.Remove(flaggedPath); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"worktree-agent-REQ-153-equal-to-index", "c.txt", func(*testing.T, string) {}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			path := filepath.Join(worktreeParent, testCase.name)
+			runCleanupGit(t, root, "worktree", "add", "-qb", testCase.name, path, "main")
+			runCleanupGit(t, path, "update-index", "--assume-unchanged", testCase.flaggedFile)
+			testCase.hideChange(t, filepath.Join(path, testCase.flaggedFile))
+
+			changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{})
+			for _, change := range changes {
+				if change.Path == path {
+					t.Errorf("cleanup removed a checkout with a hidden change: %+v", change)
+				}
+			}
+			if !slices.ContainsFunc(findings, func(finding resultmodel.CommandFinding) bool {
+				return finding.Code == "WORKTREE-REQUIRES-CONSENT" && slices.Equal(finding.AffectedPaths, []string{path}) &&
+					len(finding.Evidence) == 1 && strings.Contains(finding.Evidence[0], "safe_checkout=false")
+			}) {
+				t.Errorf("missing consent finding for %s: %+v", testCase.name, findings)
+			}
+			if _, err := os.Stat(path); err != nil {
+				t.Errorf("checkout folder did not survive a real cleanup: %v", err)
+			}
+		})
+	}
 }
 
 // Cleanup used to plan removal of a merged lane when only the invoking checkout held its claim.
