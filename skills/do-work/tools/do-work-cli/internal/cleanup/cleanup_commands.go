@@ -3,6 +3,7 @@ package cleanup
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -54,8 +55,18 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 		}
 	}
 	// Stale-run reports are informational and come after the outcome is set,
-	// so a report alone keeps a successful exit.
-	result.Findings = append(result.Findings, StaleRunReports(staleRuns)...)
+	// so a report alone keeps a successful exit. After a real sweep, a deleted
+	// run is no longer reported as waiting for consent.
+	reportedRuns := staleRuns
+	if options.sweepStaleRuns && !options.dryRun {
+		reportedRuns = nil
+		for _, evaluation := range staleRuns {
+			if _, statError := os.Lstat(filepath.Join(snapshot.RepositoryRoot, filepath.FromSlash(evaluation.RunDirectory))); statError == nil {
+				reportedRuns = append(reportedRuns, evaluation)
+			}
+		}
+	}
+	result.Findings = append(result.Findings, StaleRunReports(reportedRuns)...)
 	return result
 }
 
