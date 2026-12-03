@@ -2,8 +2,8 @@
 
 You build this request in your assigned worktree. The orchestrator merges, runs the repository gate, reviews, and releases. You need only plain shell, git and file edits.
 
-- Operative name and branch: `worktree-agent-REQ-777-allocators-never-reuse-retired-ids`.
-- Worktree (the ONLY tree you write, with the two exceptions below): `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/worktree-agent-REQ-777-allocators-never-reuse-retired-ids`. The coordinator creates it from main HEAD right before dispatch, with the branch checked out. Do not create it yourself.
+- Operative name and branch: `worktree-agent-REQ-777-id-allocators-never-reuse-retired-ids`.
+- Worktree (the ONLY tree you write, with the two exceptions below): `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/worktree-agent-REQ-777-id-allocators-never-reuse-retired-ids`. The coordinator creates it from main HEAD right before dispatch, with the branch checked out. Do not create it yourself.
 - Read the request from main at `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/working/REQ-777-id-allocators-never-reuse-retired-ids.md`. Its Detailed Requirements, Red-Green Proof, Exploration, Scope and Decisions D-01 to D-09 are the contract. The verbatim source is `do-work/user-requests/UR-202/input.md` (section C3).
 - Main-tree files you may write, by absolute path, never staged and never committed by you:
   1. Hand-back: `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-777-handback.md`
