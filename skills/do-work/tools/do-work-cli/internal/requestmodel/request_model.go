@@ -91,6 +91,13 @@ type RequestRecord struct {
 	FieldEvidenceByName                 map[string]FieldEvidence
 }
 
+// DependenciesBinding reports whether selection or claim must enforce dependencies.
+// A gate deferral binds them even when a REQ token names the parent, because
+// the deferral added its repair after the user named it.
+func (record *RequestRecord) DependenciesBinding(explicit bool) bool {
+	return !explicit || record.GateDeferredValue == "true"
+}
+
 // RequestDocument is one lossless frontmatter-plus-Markdown document.
 type RequestDocument struct {
 	dataBytes          []byte

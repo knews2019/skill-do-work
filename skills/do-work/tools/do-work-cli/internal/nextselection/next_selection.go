@@ -243,9 +243,6 @@ func evaluateCandidate(snapshot *repositorymodel.RepositorySnapshot, candidate s
 	}
 
 	explicit := candidate.Provenance == ProvenanceExplicit
-	// A gate deferral makes the parent's dependencies binding even when a REQ
-	// token names it: the deferral added its repair after the user named it.
-	dependenciesBinding := !explicit || record.GateDeferredValue == "true"
 	if !explicit && record.AssignedTo != "" {
 		exclusion := newExclusion("ASSIGNED-ELSEWHERE", "assigned to "+record.AssignedTo, []string{"do-work", "run", identifier})
 		return nil, &exclusion, probed, probeSucceeded, 0
@@ -282,7 +279,7 @@ func evaluateCandidate(snapshot *repositorymodel.RepositorySnapshot, candidate s
 		exclusion := newExclusion("WAVE-MISMATCH", fmt.Sprintf("dependency depth is %d, not requested wave %d", depth, *options.WaveDepth), []string{"do-work-cli", "next", "--wave", strconv.Itoa(depth)})
 		return nil, &exclusion, probed, probeSucceeded, 0
 	}
-	if dependenciesBinding {
+	if record.DependenciesBinding(explicit) {
 		switch {
 		case node == nil:
 			exclusion := newExclusion("DEPENDENCY-UNKNOWN", "dependency graph has no node for this request", []string{"do-work", "doctor"})
