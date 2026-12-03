@@ -447,8 +447,9 @@ func StaleRunReports(evaluations []StaleRunEvaluation) []resultmodel.CommandFind
 		switch {
 		case evaluation.Eligible:
 			finding.Code = "CLEANUP-STALE-RUN"
-			finding.AutomationStopReason = "deleting stale run scratch needs the user's explicit --sweep-stale-runs consent"
-			finding.NextArgv = []string{"do-work-cli", "cleanup", "--sweep-stale-runs"}
+			// next_argv is followed literally, so the deleting command is named
+			// only here: the user, not an agent, decides to pass the flag.
+			finding.AutomationStopReason = "the user decides: `do-work-cli cleanup --sweep-stale-runs` deletes every listed stale run, and untracked run files have no Git recovery"
 		case evaluation.ReportHeld:
 			finding.Code = "CLEANUP-STALE-RUN-HELD"
 			finding.AutomationStopReason = "cleanup keeps this old run until the hold reason clears"
