@@ -217,7 +217,7 @@ func TestQueueAdvanceTextAndJSONPreserveTypedSessionState(t *testing.T) {
 			FrozenMembers:    []string{"REQ-501"},
 			Claimed:          []QueueAdvanceMember{{RequestID: "REQ-501", RequestPath: "do-work/working/REQ-501.md", Provenance: "ur-expanded"}},
 			Phases:           []QueueAdvancePhase{{RequestID: "REQ-501", Phase: "claim", Outcome: OutcomeSuccess}},
-			ContinuationArgv: []string{"do-work-cli", "--format", "json", "advance", "UR-500", "--dispatch-bound", "1"},
+			ContinuationArgv: []string{"do-work-cli", "--format", "json", "advance", "UR-500", "--run-member", "REQ-501"},
 			VerificationArgv: []string{"git", "status", "--short", "--", "do-work"},
 		},
 	}
@@ -228,7 +228,7 @@ func TestQueueAdvanceTextAndJSONPreserveTypedSessionState(t *testing.T) {
 	for _, expected := range []string{
 		"queue advance: members=1 claimed=1 bound=1 partial=true",
 		"REQ-501 claim: success",
-		"continue: do-work-cli --format json advance UR-500 --dispatch-bound 1",
+		"continue: do-work-cli --format json advance UR-500 --run-member REQ-501",
 		"verify: git status --short -- do-work",
 	} {
 		if !strings.Contains(string(textOutput), expected) {

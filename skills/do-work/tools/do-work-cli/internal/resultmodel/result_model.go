@@ -504,8 +504,8 @@ type QueueAdvancePhase struct {
 }
 
 // QueueAdvanceResult is the typed selection-and-claim session owned by
-// advance. Original non-fan-out options are retained separately from the
-// dispatch bound so replay can observe, project frozen membership, then bound.
+// advance. It echoes the run's selection options and members; dispatch_bound
+// reports the --fan-out ceiling, or 1 for a run without one.
 type QueueAdvanceResult struct {
 	TargetTokens         []string `json:"target_tokens"`
 	WaveDepth            *int     `json:"wave_depth,omitempty"`
