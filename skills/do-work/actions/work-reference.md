@@ -359,7 +359,7 @@ The final gate uses the identical argv and fingerprint procedure and never subst
 
 - Active `repository_gate_repair: true`: any same-fingerprint red, different-fingerprint red, missing/malformed fingerprint evidence, or launch-failed final gate is a terminal repair failure. Prepare a strict `transition: "fail"` finalization manifest, never invoke `defer-gate`; every parent remains pending behind the failed dependency. Select the next work by the run's scope (`actions/work-selection-reference.md` Step 1 → *Run scope*) and continue unrelated runnable REQs.
 - Base exit 0: current implementation caused the failure; use the bounded remediation loop.
-- Base non-zero with the exact current failure fingerprint: unrelated failure; call `defer-gate` with full `<pre>` and `<merge_hash>` commits. After success, the normal archive path will not clean the builder, so immediately run `git worktree remove <path>`, `git branch -d <operative_name>` from the integration branch, then `git worktree prune`. A refusal stops; never add force.
+- Base non-zero with the exact current failure fingerprint: unrelated failure; call `defer-gate` with full `<pre>` and `<merge_hash>` commits. After success, the normal archive path will not clean the builder, so immediately run `git worktree remove <path>`, `git branch -d <operative_name>` from the integration branch. A refusal stops; never add force.
 - Base fingerprint mismatch, diagnostic launcher failure, missing/unresolvable range, or inability to isolate the saved base: attribution is unverifiable and stops safely.
 
 ### Saved-range resume proof
