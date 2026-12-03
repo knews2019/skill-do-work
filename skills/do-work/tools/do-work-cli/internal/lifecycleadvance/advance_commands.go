@@ -40,7 +40,7 @@ func handleAdvance(executionContext commandruntime.ExecutionContext, arguments [
 	}
 	// A frozen continuation remains queue work after its first target is claimed.
 	// Use the queue parser so gate option values and child argv cannot select it.
-	if options, err := parseQueueAdvanceOptions(arguments); err == nil && options.continuation {
+	if options, err := parseQueueAdvanceOptions(arguments); err == nil && len(options.members) > 0 {
 		return handleQueueAdvance(executionContext.RepositoryRoot, arguments)
 	}
 	if len(arguments) >= 1 && advanceRequestIDPattern.MatchString(arguments[0]) {

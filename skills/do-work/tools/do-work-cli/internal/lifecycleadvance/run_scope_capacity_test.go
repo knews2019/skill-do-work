@@ -421,26 +421,50 @@ func TestCeilingCountsOwnClaimThroughSymlinkedRoot(t *testing.T) {
 	}
 }
 
-// A continuation saved by a release without the ceiling carries only
-// --dispatch-bound. An in-flight run that upgrades must stay bounded.
-func TestLegacyFanOutContinuationKeepsCeiling(t *testing.T) {
+// A continuation saved by 0.335.3 or older carries --dispatch-bound, and one
+// saved by 0.334.2 or older carries --frozen-member. Neither token is read any
+// more: replaying one is a usage error that changes nothing, never a pass that
+// reads the old tokens some other way and claims into a free slot.
+func TestContinuationFromOlderReleaseFailsWithUsage(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
-	for _, requestID := range []string{"REQ-986", "REQ-987", "REQ-988", "REQ-989"} {
+	for _, requestID := range []string{"REQ-781", "REQ-782", "REQ-783"} {
 		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "", "")
 	}
 	commitAdvanceQueueFixture(t, repositoryRoot)
 	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
-	legacy := []string{}
-	for index := 0; index < len(first.QueueAdvance.ContinuationArgv); index++ {
-		if first.QueueAdvance.ContinuationArgv[index] == "--active-ceiling" {
-			index++
-			continue
-		}
-		legacy = append(legacy, first.QueueAdvance.ContinuationArgv[index])
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-781", "REQ-782"}) {
+		t.Fatalf("setup claims = %#v", first.QueueAdvance.Claimed)
 	}
-	replay, _ := runScopeContinuation(t, repositoryRoot, legacy)
-	if len(replay.QueueAdvance.Claimed) != 0 || replay.QueueAdvance.StopReason != "wait" {
-		t.Fatalf("legacy continuation claimed past two unfinished claims: %#v", replay.QueueAdvance)
+	// One slot is free, so an old continuation read any other way would claim REQ-783.
+	runScopeFinish(t, repositoryRoot, "integrate first", "REQ-781")
+	headBefore := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD"))
+	for _, older := range []struct {
+		name string
+		argv []string
+	}{
+		{name: "0.335.3 dispatch bound", argv: []string{"--dispatch-bound", "2", "--active-ceiling", "2",
+			"--run-member", "REQ-781", "--run-member", "REQ-782", "--run-member", "REQ-783"}},
+		{name: "0.334.2 frozen member", argv: []string{"--active-ceiling", "2",
+			"--frozen-member", "REQ-781", "do-work/working/REQ-781-fixture.md", "default", "true",
+			"--frozen-member", "REQ-782", "do-work/working/REQ-782-fixture.md", "default", "true",
+			"--frozen-member", "REQ-783", "do-work/queue/REQ-783-fixture.md", "default", "false"}},
+	} {
+		t.Run(older.name, func(t *testing.T) {
+			output, runError := exec.Command(advanceCLIBinary(t), append([]string{"--repo-root", repositoryRoot, "--format", "json", "advance"}, older.argv...)...).CombinedOutput()
+			var result runScopeResult
+			if decodeError := json.Unmarshal(output, &result); decodeError != nil {
+				t.Fatalf("decode advance result: %v\n%s", decodeError, output)
+			}
+			if runError == nil || result.Outcome != "failure" || !runScopeHasFinding(result, "ADVANCE-USAGE") || result.QueueAdvance != nil {
+				t.Fatalf("an older continuation was replayed: error=%v outcome=%s findings=%v %#v", runError, result.Outcome, runScopeFindingCodes(result), result.QueueAdvance)
+			}
+			if headAfter := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD")); headAfter != headBefore {
+				t.Fatalf("a usage error wrote a commit")
+			}
+			if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-783-fixture.md")); err != nil {
+				t.Fatalf("the queued member was claimed: %v", err)
+			}
+		})
 	}
 }
 
@@ -472,13 +496,14 @@ func TestReturnedExplicitMemberWaitsForItsDependency(t *testing.T) {
 
 // Members that are blocked, with nothing in flight, end the run: no claim here
 // can free them, so this is done and not a wait. The continuation stays,
-// because the blocked member is still the run's work.
+// because the blocked member is still the run's work. Only a targeted run owns
+// a member selection set aside, so the run is named by its UR.
 func TestRunWithOnlyBlockedMembersLeftIsDone(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-995", "pending", "", "")
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-996", "blocked", "blocked_by: an operator\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-995", "pending", "user_request: UR-990\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-996", "blocked", "user_request: UR-990\nblocked_by: an operator\n", "")
 	commitAdvanceQueueFixture(t, repositoryRoot)
-	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	first, _ := runScopeJSON(t, repositoryRoot, "UR-990", "--fan-out", "2")
 	runScopeFinish(t, repositoryRoot, "integrate", "REQ-995")
 	last, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
 	if last.QueueAdvance.StopReason != "done" || len(last.QueueAdvance.ContinuationArgv) == 0 || last.QueueAdvance.Capacity == nil || len(last.QueueAdvance.Capacity.OwnedUnfinished) != 0 {
@@ -488,14 +513,15 @@ func TestRunWithOnlyBlockedMembersLeftIsDone(t *testing.T) {
 
 // A replay while members are claimed and none is finished is a wait, not the
 // end of the run: the work loop exits on done, and a coordinator replays the
-// continuation while its builders are still working.
+// continuation while its builders are still working. The run is named by its
+// UR, because only a targeted run owns a member that waits on a dependency.
 func TestMembersInFlightIsAWaitNotTheEnd(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-701", "pending", "", "")
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-702", "pending", "", "")
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-703", "pending", "depends_on: [REQ-701]\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-701", "pending", "user_request: UR-700\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-702", "pending", "user_request: UR-700\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-703", "pending", "user_request: UR-700\ndepends_on: [REQ-701]\n", "")
 	commitAdvanceQueueFixture(t, repositoryRoot)
-	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "3")
+	first, _ := runScopeJSON(t, repositoryRoot, "UR-700", "--fan-out", "3")
 	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-701", "REQ-702"}) || len(first.QueueAdvance.FrozenMembers) != 3 {
 		t.Fatalf("setup claims = %#v", first.QueueAdvance)
 	}
@@ -665,38 +691,6 @@ func TestRunWaitsForClaimItsMemberDependsOn(t *testing.T) {
 	freed, _ := runScopeContinuation(t, repositoryRoot, waiting.QueueAdvance.ContinuationArgv)
 	if !reflect.DeepEqual(queueMemberIDs(freed.QueueAdvance.Claimed), []string{"REQ-741"}) {
 		t.Fatalf("freed member was not claimed: %#v", freed.QueueAdvance)
-	}
-}
-
-// A run in flight when the checkout upgrades holds a continuation in the
-// 0.334.2 shape: a path, a provenance and a consumed flag after each member
-// id. Only the id is read from it. The replay must hold the ceiling, claim the
-// member that is still queued once a slot frees, and hand back the new shape.
-func TestSavedContinuationFromOlderReleaseStillReplays(t *testing.T) {
-	repositoryRoot := newAdvanceQueueRepository(t)
-	for _, requestID := range []string{"REQ-781", "REQ-782", "REQ-783"} {
-		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "", "")
-	}
-	commitAdvanceQueueFixture(t, repositoryRoot)
-	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
-	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-781", "REQ-782"}) {
-		t.Fatalf("setup claims = %#v", first.QueueAdvance.Claimed)
-	}
-	older := []string{"do-work-cli", "--format", "json", "advance", "--dispatch-bound", "2", "--active-ceiling", "2",
-		"--frozen-member", "REQ-781", "do-work/working/REQ-781-fixture.md", "default", "true",
-		"--frozen-member", "REQ-782", "do-work/working/REQ-782-fixture.md", "default", "true",
-		"--frozen-member", "REQ-783", "do-work/queue/REQ-783-fixture.md", "default", "false"}
-	full, _ := runScopeContinuation(t, repositoryRoot, older)
-	if len(full.QueueAdvance.Claimed) != 0 || full.QueueAdvance.StopReason != "wait" || !reflect.DeepEqual(full.QueueAdvance.FrozenMembers, []string{"REQ-781", "REQ-782", "REQ-783"}) {
-		t.Fatalf("older continuation at a full ceiling = %#v", full.QueueAdvance)
-	}
-	runScopeFinish(t, repositoryRoot, "integrate first", "REQ-781")
-	freed, _ := runScopeContinuation(t, repositoryRoot, older)
-	if !reflect.DeepEqual(queueMemberIDs(freed.QueueAdvance.Claimed), []string{"REQ-783"}) {
-		t.Fatalf("older continuation after a slot freed: %#v", freed.QueueAdvance)
-	}
-	if !containsArgument(freed.QueueAdvance.ContinuationArgv, "--run-member") || containsArgument(freed.QueueAdvance.ContinuationArgv, "--frozen-member") {
-		t.Fatalf("continuation was not handed back in the id-only shape: %v", freed.QueueAdvance.ContinuationArgv)
 	}
 }
 
