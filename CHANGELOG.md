@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.6 — Knowledge Baseline Action Writes One Feature Area's Product Rules (2026-12-03)
+
+A long-lived project had no home for the rules its product must follow; the only record of a rule was the request that introduced it. The new `baseline` knowledge action gives each feature area one requirements file, and the area map it keeps is what a later retire command will check before it removes old request records.
+
+- **`do-work-knowledge baseline areas`** drafts `docs/product-requirements/areas.md`. The file holds an area table (requirements file, prime, archived prime names, `covered` or `not covered`) and a request table for requests no area row can map. A parse contract and a mapping rule fix both shapes exactly.
+- **A new `do-work-cli baseline-areas` command** counts every request's `prime_files` and written `domain` values. It reports prime names whose file is gone, the request ids behind each name, requests with no prime, and requests whose frontmatter does not parse. A name listed twice in one request counts once.
+- **`do-work-knowledge baseline <area>`** writes one area's rules into `docs/product-requirements/<area>.md`, each once, with its reason and its proof. It works top-down from code, tests and the prime, and reads old requests only for decisions, exceptions and rejected alternatives. A disagreement between intent and behaviour becomes a pending question for the owner and keeps the area `not covered`.
+- **One home per rule.** In the same commit, the prime and lessons copies of each written rule become one-line pointers. When an area has a requirements file, a prime's Stakes `Req:` line links to the rule instead of restating it, in `prime` create and audit and in both `general.md` crew members.
+- The knowledge router, both help menus and the package lists in `README.md` and both `SKILL.md` files name the baseline. The staged-skills contract registers the action and accepts `docs/product-requirements/` as a consumer path.
+
 ## 0.335.5 — Cleanup Asks Before Removing Any Checkout With a Flagged File, and One Rule Picks the Integration Branch (2026-12-03)
 
 0.335.2 compared each assume-unchanged or skip-worktree file with its index blob to decide whether a builder checkout held a hidden edit. That needed Git's clean filters and still missed two edits. Cleanup now decides by the index flag alone, and the machinery that only served the comparison is gone.

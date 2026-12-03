@@ -9,3 +9,8 @@
 2026-12-03T22:50:48Z review start: Gemini 4 Neon delta re-check 003f354e..48498f1a
 2026-12-03T22:51:10Z heavy start: helpers/heavy.sh 48498f1a six lanes (load 4.20)
 2026-12-03T22:56:36Z heavy end
+2026-12-03T22:57:56Z test-gate start: helpers/gate.sh 792bc570 (load 2.20)
+2026-12-03T23:00:40Z test-gate end: exit 0
+2026-12-03T23:00:40Z heavy start: helpers/heavy.sh 792bc570 six lanes (load 3.79)
+2026-12-03T23:05:30Z heavy end
+2026-12-03T23:07:28Z finalize start: advance --finalization-manifest (0.335.6)
