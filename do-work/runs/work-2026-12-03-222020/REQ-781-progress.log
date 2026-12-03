@@ -1,0 +1,8 @@
+2026-12-03T22:58:11Z verify go-test-cleanup-repositorymodel start
+2026-12-03T22:58:34Z verify go-test-cleanup-repositorymodel end
+2026-12-03T23:38:36Z review start: Gemini 4 Neon review 4a08cef8..c00156cc
+2026-12-03T23:39:57Z test-gate start: helpers/gate.sh c00156cc (load 4.14)
+2026-12-03T23:42:46Z test-gate end: exit 0
+2026-12-03T23:43:30Z heavy start: helpers/heavy.sh c00156cc do-work-cli-integrations staged-skills updater installer (load 4.90)
+2026-12-03T23:47:08Z heavy end
+2026-12-03T23:47:18Z review end: 60% approve with follow-ups; I1 M1 M2 fixed on builder branch

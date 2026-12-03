@@ -28,6 +28,8 @@ maintenance: false
 claimed_at: 2026-12-03T22:42:07Z
 dispatch_at: 2026-12-03T22:51:10Z
 builder_handback_at: 2026-12-03T23:00:11Z
+integration_at: 2026-12-03T23:38:04Z
+review_at: 2026-12-03T23:47:18Z
 ---
 # Cleanup Lists and Sweeps Stale Run Directories
 
@@ -85,9 +87,9 @@ Finding 8, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** One predicate in a new file (cleanup_stale_runs.go), evaluated in the command with the real clock and re-run at apply with the planned instant; consent groups carry the verdict; the exact-consumed branch stays untouched. (from the builder hand-back)
+- [x] **[APPLY]:** As planned; the repository model change is one field (RunManifestFile.ContentBytes). (from the builder hand-back)
+- [x] **[UNIFY]:** git diff --stat 78c281f7..0847d5ea: 9 files, +959/-18, each file reviewed; no debug output; go vet and gofmt clean; action-shell-blocks, shipped-package-reference-contract and quiet-grep audits passed. Integrator re-checked the merged range 4a08cef8..c00156cc: same 9 files, go build and go vet clean. (from the builder hand-back)
 
 ## Full Context
 
@@ -113,7 +115,15 @@ See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 - **D-06 (DECIDE & STATE)** — Emit an informational Pass 4 entry per stale run, with its path, logical file bytes and eligibility reason. Append these reports after cleanup determines its outcome so reporting keeps a successful exit. In a scan with a stale candidate, also give the held reasons for old companions. With no stale candidate, keep historical Pass 4 output. Value — explains B and D in the acceptance fixture while preserving no-op output. Risk — a scan containing only held runs offers no new Pass 4 diagnostics.
 - **D-07 (DECIDE & STATE)** — Use 14 elapsed days at inclusive cutoff, measured by modification times of the run directory and all entries, including nested directories. Route clean tracked targets through the existing guarded transaction and all-untracked targets through rooted scratch deletion, retaining dirty/mixed refusal. At deletion, read fresh eligibility and compare the planned and current inventory before the first removal. Value — a stale decision cannot silently survive a new owner or tree change. Risk — the final read and filesystem mutation cannot provide a lease, and retaining doubtful paths may leave old data on disk.
 
-<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+*D-08 to D-12 copied from the builder hand-back:*
+
+- **D-08 (DECIDE & STATE)** — Held reports only list runs idle for 14 days or with an unreadable inventory; a recently changed run is silent. This follows D-06's "old companions". Value: the list stays short. Risk: a fresh run is not explained.
+- **D-09 (DECIDE & STATE)** — Each verdict names only the first hold reason, in this order: inventory, checkpoint readability, queue/working readability, manifest, backlink, then per-ID record and claim. Value: one clear reason. Risk: a second reason shows only after the first clears.
+- **D-10 (DECIDE & STATE)** — Revalidation reuses the planned instant as "now". Any write after planning has a newer mtime, so it fails the idle check as well as the inventory compare. Value: deterministic tests. Risk: none known.
+- **D-11 (DECIDE & STATE)** — A file that becomes tracked between plan and apply is normally refused by the existing per-group Git preflight; the `git ls-files` check in revalidation covers the shorter window after preflight. No test seam reaches that inner window, so it has no dedicated subcase. The partial-removal risk label also has no subcase because no portable fixture forces `Remove` to fail after a successful revalidation.
+- **D-12 (DECIDE & STATE)** — The stale report's machine fields: `CLEANUP-STALE-RUN` and `CLEANUP-STALE-RUN-HELD`, severity info, evidence `[reason, "bytes=<n>"]`, path in `affected_paths`. The candidate's `next_argv` is `do-work-cli cleanup --sweep-stale-runs`, with a stop reason saying it needs the user's consent.
+
+<!-- D-XX counter: last used D-12. Next decision: D-13. -->
 
 ## Plan
 
@@ -171,3 +181,70 @@ The frozen estimate counted eight files. The ninth is the CLI's current scoped c
 **Dependencies:** ✓ None added
 
 *Checked by work action (orchestrator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs.go` (created)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs_test.go` (created)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go` (modified)
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/docs/cleanup-guide.md` (modified)
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified)
+
+**What was done:** `EvaluateStaleRuns` judges every run directory under `do-work/runs/` except exact-consumed runs with one predicate: every REQ id in the root `manifest.md` resolves to one stopped archived record, no queue or working REQ names the run or those ids, no checkpoint claim holds them, and the whole tree (directories included) is unchanged for 14 days. Any unreadable input, a missing manifest, or a symlink or special file holds the run. Every cleanup call reports `CLEANUP-STALE-RUN` (path, bytes, reason) and, when a candidate exists, `CLEANUP-STALE-RUN-HELD` for old companions; the reports come after the outcome is set, so they never change the exit status. Only `--sweep-stale-runs` (refused with `--commit`, inert with `--dry-run`) adds `SWEEP-STALE-RUN-<name>` groups. Apply reruns the predicate at the planned instant and compares the exact inventory before any removal: tracked runs before the guarded transaction, untracked runs right before their own non-rollback removal (plus a `git ls-files` check), with truthful per-group change labels. `RunManifestFile.ContentBytes` keeps the manifest bytes discovery already read. `cleanup.md`, `cleanup-guide.md` and the CLI's scoped-contract line describe the condition, the missing-manifest hold and the flag.
+
+Builder: Claude Opus 5.5 (high). RED commit `25c00589`, GREEN commit `0847d5ea`, merged as `c00156cc`.
+
+## Discovered Tasks
+
+none (from the builder hand-back)
+
+## Qualification
+
+**Gate records:** `advance --diff-range 4a08cef8..c00156cc` → `qualify` satisfied, `scope-drift` satisfied (no debug artifacts, no undeclared paths). `git diff --stat 4a08cef8..c00156cc`: the 9 declared write-set files, +959/-18; no `do-work/`, `CHANGELOG.md` or `VERSION` hunks.
+
+**Requirement trace (read against the merged files):**
+- Stale condition: `staleRunHoldReason` (`cleanup_stale_runs.go:145-231`) holds on a queue/working REQ that names the run (whole-name match) or is a manifest id, on a missing/colliding/held/damaged/non-stopped record, and on a checkpoint claim; `evaluateStaleRun` (`:83-107`) applies the 14-day idle check to every entry, directories included, and never qualifies a run on age alone (the hold reasons run after the idle check). Live-session evidence is the checkpoint claim plus the working claim, as D-02 decided.
+- Unreadable evidence holds: unreadable CHECKPOINT, queue or working warnings, unreadable request bytes, unreadable manifest, missing manifest, symlink or special file (`:87-91`, `:146-170`, `:196-198`).
+- Report only by default: `handleCleanup` appends `StaleRunReports` after the outcome is set (`cleanup_commands.go:56-58`); groups are added only with `--sweep-stale-runs` (`:37-40`); `--commit` with the flag is refused (`:95-97`).
+- Revalidation before deletion: `revalidateStaleRun` (`:303-334`) re-discovers, reruns the predicate at the planned instant, compares path, kind, identity, size and mtime, and for untracked runs checks `git ls-files`; called per untracked group right before removal and before the transaction for tracked groups (`cleanup_apply.go:92-108`, `:200-213`).
+- Exact-consumed sweep unchanged: consumed runs are skipped by the evaluator (`:67-77`) and keep `scratchGroups`/`applyConsumedScratch`.
+- Pass 4 output unchanged with no stale run: `StaleRunReports` returns nil when nothing is eligible (`:435-441`); pinned by `TestCleanupKeepsPass4OutputWithoutStaleRuns`.
+- Prose: `cleanup.md` Pass 4 step 5, exceptions line, does-NOT-do bullet and checklist; `cleanup-guide.md` Pass 4 paragraph and summary bullet.
+
+**Probe at the merge:** `REQ-781-probe.sh` → 4 named tests PASS (3.9 s).
+
+**Scope:** declared write set = touched set (9 files); the ninth file (the CLI scoped-contract line) was declared in Scope before the build.
+
+**Open point carried to review:** D-12 puts the deleting command `do-work-cli cleanup --sweep-stale-runs` in the candidate finding's `next_argv`, against the `destructive-next-argv` lesson family (`lessons-do-work-cli.md:145`: a finding's `next_argv` is followed literally). The reviewer is asked to judge it by name.
+
+## Review
+
+**Overall: 60% (reviewer's score at `c00156cc`)** | 2026-12-03T23:47:18Z
+
+Reviewer: Gemini 4 Neon (high), T3 delegate, read-only. Full report: `do-work/runs/work-2026-12-03-222020/REQ-781-review.md`. Range `4a08cef8..c00156cc`, Route B standard review.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 90% |
+| Code Quality | 85% |
+| Test Adequacy | 90% |
+| Scope | 100% |
+| Risk | Critical (I1, fixed) |
+| Acceptance | Partial (I1, fixed) |
+
+**Verdict:** Approve with follow-ups. The critical-risk cap (60%) came from I1 alone; I1 is fixed, so the remaining findings are report-level.
+
+**Findings, each checked against the code by the integrator:**
+- **I1 (fixed, `2934c829`):** the stale candidate's `next_argv` was the deleting `do-work-cli cleanup --sweep-stale-runs`. `NormalizeResult` clears a self-referencing argv only on refusals (`result_model.go:1115`), so the argv reached the output, and a finding's `next_argv` is followed literally (`[family: destructive-next-argv]`, `lessons-do-work-cli.md:145`). Now `next_argv` is empty and the stop reason names the command and what it destroys; `cleanup.md` says the flag is never in `next_argv`. The report test asserts both; restoring the argv makes it fail (mutation checked).
+- **I2 (part fixed, `33614819`; rest report only):** the `RunManifestFile` comment said cleanup consumes only consumed manifests; it now names the stale sweep. The three `background-agents.md` copies (`:74-82`, `:224`) still say cleanup sweeps only consumed runs. That is still true for every automatic call; only an explicit user flag deletes other runs, so an agent reading it stays on the safe side. Outside the write set -> report only.
+- **M1 (fixed, `33614819`):** the scoped-contract line claimed directories are compared for consumed runs too; `applyConsumedScratch` skips directories (`cleanup_apply.go:527`). The line now states each case.
+- **M2 (fixed, `33614819`):** after a real sweep, the pre-apply reports still listed deleted runs as waiting for consent. Reports now skip a run that is gone after a real sweep; the sweep test asserts it and fails without the filter.
+- **M3 (report only):** `ApplyPlan` called directly from Go with `Commit: true` would not refuse a tracked stale group; the only caller, `handleCleanup`, refuses `--commit --sweep-stale-runs` at parse time.
+- **N1 (report only):** no fixture for an unreadable CHECKPOINT, queue or working tree (the code path holds by reading, `cleanup_stale_runs.go:146-157`); the struct fields `Eligible`/`Reason` are struct-scoped, which the naming rule allows.
+
+**Point 1 (consent):** with I1 fixed, no automatic path sweeps stale runs. `AddStaleRunSweeps` has one caller (`cleanup_commands.go:38-40`, behind the flag); the end-of-loop cleanup (`work-finalization-reference.md:23`) passes no flag; doctor's `next_argv` is plain `cleanup`. **Point 2 (entry paths):** only the exact-consumed sweep and the flag-gated stale sweep delete under `do-work/runs/`. **Point 3 (D-11):** both untested paths are correct by reading (`git ls-files` fails closed before any `Remove`; the partial label is set before the first removal). **Anti-bloat:** 0 unrequested files, options or decorative tests.
