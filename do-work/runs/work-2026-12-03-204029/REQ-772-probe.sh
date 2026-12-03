@@ -11,6 +11,8 @@ test_names=(
   TestCleanupAsksConsentForEveryPresentOrDeletedAssumeUnchangedFile
   TestWorktreeStatusListsFlaggedFileWithUnrunnableFilterAsDirty
   TestHandoffSurveyReportsHiddenEditInLinkedWorktree
+  # REQ-772 review fixes: one main-tree branch helper (F1, F2, F5); the survey's flag evidence (F3)
+  TestPass5ComparesWithTheBranchCheckedOutInTheMainTree
   # REQ-769 tests that still apply (the hidden-edit test keeps its sparse control)
   TestCleanupKeepsCheckoutWithHiddenTrackedEdit
   TestCleanupReadsRequestStateFromInvokingCheckout

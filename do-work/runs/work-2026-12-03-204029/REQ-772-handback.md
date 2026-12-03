@@ -6,6 +6,7 @@ Builder worktree: `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktr
 
 - RED `87ff4c9e` — `[REQ-772] RED: hidden mode change, hidden deletion, unrunnable filter and survey hidden edit`
 - GREEN `c09ca4bd` — `[REQ-772] GREEN: hidden edits by index flag, flat group check, one dirt reader`
+- Review fixes `7aeeec5e` — `[REQ-772] review fixes: one main-tree branch helper, flag evidence in the survey` (see `## Review fixes`)
 
 The GREEN commit was amended once before hand-back, to fold in the fix the mutation check found (D-02). Nothing was pushed or merged.
 
@@ -26,6 +27,8 @@ All Go paths are under `skills/do-work/tools/do-work-cli/internal/`.
 
 ## Scope changes
 
+- `skills/do-work/actions/restart-with-parallel-handoff.md` (review F6, `7aeeec5e`): the survey description now names flagged entries and owned links.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go` (one line, `7aeeec5e`): `worktreeDirtyPaths` now also returns flag tags (review F3), so `safeCheckout`'s call ignores the new return. Nothing else changed there.
 - `skills/do-work/docs/cleanup-guide.md` (one sentence). The integration-branch change made its "local `main`; repositories without `main` use the primary checkout's branch" sentence false. This is the alternate-writer drift the action-files prime warns about. No other shipped file outside the Scope list states the old rule. I checked with `grep -rn 'Pass 5'` and `grep -rn 'local \`main\`'` over `skills/`.
 
 ## Red-green evidence
@@ -84,14 +87,17 @@ All commands ran from the worktree. `go test` ran from `skills/do-work/tools/do-
 - **D-01 DECIDE & STATE** — The survey drops its `xy=` and `origin=` evidence and reads only `cleanup.WorktreeDirtyPaths`. Reason: nothing reads the two-letter codes; `grep` finds only the producer and its parser test. `restart-with-parallel-handoff.md` Step 3 asks for uncommitted files by name. Keeping a second status parser would contradict the REQ-769 lesson that all dirt readers share one answer. I deleted `TestHandoffStatusRowsAreTypedPerPathAndPreserveHostileNames` with its parser. This is an intentional cross-REQ change. Hostile names stay safe through `-z` and `strconv.Quote`. Cost: a staged rename now names only its new path in the survey, not its origin.
 - **D-02 DECIDE & STATE** — The flat check is a comma-ok lookup (`!found || !directlyEligible[index]`) instead of `count != 1`. A duplicated code is already refused at direct preflight, so it is never directly eligible, and the count arm added nothing. The mutation check showed the missing-code arm was unpinned, because fixture group 0 was ineligible. `SAFE` now sits at index 0 with a one-line comment.
 - **D-03 DECIDE & STATE** — I trimmed `TRANSITIVE`, `CYCLE-A`, `CYCLE-B` and `REPEATED`. A real plan cannot produce them: the plan is one level deep, and required codes are map keys, so they never repeat. Under the flat check, `REPEATED` would now pass. I kept `MIDDLE` and `DUPLICATE-DEPENDENT`, because a real plan can produce both (a dirty or colliding archive group, or two files with one request id). I also kept `MISSING` and `EMPTY-REQUIRED`. A real plan cannot produce them, but they are the only pin on the `!found` arm and cost no production code.
-- **D-04 DECIDE & STATE** — Pass 5 takes `trees[0].Name` from the listing it already parses. This is the same answer as the worktree commands' `symbolic-ref` in the main tree, without a second git call or a `lifecycleRun` dependency. Behavior change 1: a main checkout on another branch while `main` exists now compares candidates with the checked-out branch. Behavior change 2: a detached main checkout gives `WORKTREE-BASE-UNAVAILABLE` when candidates exist. The worktree commands refuse that state with `WORKTREE-DETACHED-HEAD`. I added no detached special case (batch rule), and the comment states this.
+- **D-04 DECIDE & STATE (revised in review fixes `7aeeec5e`)** — Pass 5 and the worktree commands now share one helper, `mainTreeBranch`. It is the existing `symbolic-ref --quiet --short HEAD` read in the main tree, which `lifecycleRun.integrationBranch` already did. The first cut read `trees[0].Name` from the listing. That name is a path for a bare main record and for a detached main checkout (review F1, F2).
+  - A bare layout now resolves its `HEAD` branch.
+  - A detached main tree with candidates now gives `WORKTREE-BASE-UNAVAILABLE` with the evidence "the main tree has no checked-out branch to integrate into", instead of a `refs/heads//<path>` ref.
+  - The behavior change from the old rule remains: a main checkout on another branch while `main` exists compares with the checked-out branch.
 - **D-05 DECIDE & STATE** — `handleWorktree` reads `trees[0]` with no empty check. On success, `git worktree list` always prints the main worktree (a bare repository prints its own directory). A failed call already stops with `WORKTREE-GIT-FAILED`.
 - **D-06 DECIDE & STATE** — `WorktreeDirtyPaths` ignores the error and invalid-line returns of `readWorktreeLinkConfig`. That function already returns nil paths in both cases, which keeps the deleted `OwnedWorktreeLinks` behavior: own nothing, so every link is dirt (fail toward consent).
 - **D-07 DECIDE & STATE** — The flag rule reads only the tags `S`, `s` and `h`, as the REQ states. Status already reports unmerged entries (`M`/`m`) and ordinary entries (`H`). A path that status already listed is not added twice.
 
 ## Discovered Tasks
 
-- `impact-minor` The `WORKTREE-DIRTY` next argv (`git status --short`) and the survey's `HANDOFF-WORKTREE-DIRTY` next and verification argv (`git diff`, `git status --short -- <path>`) print nothing for a flagged path. `git ls-files -v -- <path>` would show it. This extends REQ-769's existing report-only item to the survey. → report only
+- `impact-minor` The `WORKTREE-DIRTY` next argv (`git status --short`) prints nothing for a flagged path. `git ls-files -v -- <path>` would show it. The survey half was fixed in `7aeeec5e` (review F3). The survey's next argv (`git diff`) still prints nothing for a flagged path; its verification argv now shows the flag. → report only
 - `impact-minor` The board's `verify.go` (`skills/do-work-board/tools/queue-kanban/verify.go`, its `git status --porcelain -z` worktree read) is a separate dirt reader. It does not see skip-worktree or assume-unchanged files, so the board can call a worktree with a hidden edit clean or fixable. → report only
 - `impact-minor` `ApplyWorktreeRepairs` clears `linkPaths` when `readWorktreeLinkConfig` reports an error or an invalid line, but that function already returns nil paths in both cases. The check is redundant and I left it alone (surgical rule). → report only
 
@@ -122,3 +128,31 @@ Replacement for the REQ-769 lesson sentence ("The check went into the shared dir
 - Whole: `skills/do-work/tools/do-work-cli/prime-do-work-cli.md`, `_dev/primes/prime-action-files.md`, `skills/do-work/specs/bug-fix.md`.
 - Archived REQ-769: Detailed Requirements, Constraints, Implementation Summary, Decisions (D-08 to D-10 recorded there; the brief's D-02 and D-03 are the hashing and mode-limit decisions summarized in this REQ), Discovered Tasks and Lessons Learned.
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md`, by family only: `canonical-worktree-cleanup` (line 15), `guard-on-one-entry-path` (lines 17, 19, 71, 72, 166) and `ignored-path-is-expendable` (lines 46, 48).
+
+## Review fixes
+
+Commit `7aeeec5e` is one new commit, with no amend. The worktree is clean.
+
+- **F1 + F2:** I added `mainTreeBranch(ctx, mainRoot)` in `worktree_lifecycle.go`, the shared `symbolic-ref --quiet --short HEAD` read.
+  - `lifecycleRun.integrationBranch` calls it, with its refusals unchanged.
+  - `ApplyWorktreeRepairs` calls it in place of `trees[0].Name`.
+  - When candidates exist and no branch is checked out, Pass 5 returns `WORKTREE-BASE-UNAVAILABLE` with the evidence "the main tree has no checked-out branch to integrate into", affecting the main root. It does not run `rev-parse` on a broken ref.
+  - D-04 is updated.
+- **F5:** new test `TestPass5ComparesWithTheBranchCheckedOutInTheMainTree`, with three subtests:
+  - `main checkout on develop while main exists`. RED on the reviewer's mutation (the old local-`main`-first rule restored on top of the fix): FAIL. It passed on `c09ca4bd`, which already used the main checkout's branch. GREEN: PASS.
+  - `bare repository layout`. RED on `c09ca4bd`: FAIL, `WORKTREE-BASE-UNAVAILABLE` with evidence `git rev-parse --verify refs/heads//…/repo.git^{commit}: … Needed a single revision`. GREEN: PASS, removal of `t3/done` planned.
+  - `detached main checkout`. RED on `c09ca4bd`: FAIL, the same `refs/heads//<path>` evidence. It also failed under the local-`main` mutation. GREEN: PASS, one finding with the detached-head reason.
+- **F3:** `worktreeDirtyPaths` now also returns a map from each path that the flag rule added to its `ls-files -v` tag. `WorktreeDirtyPaths` passes the map through, and the internal callers ignore it.
+  - For such a path, the survey adds `flag=<tag>` evidence and uses `git -C <worktree> ls-files -v -- <path>` as the verification argv.
+  - Ordinary status paths keep `git status --short -- <path>`.
+  - Test: I extended `TestHandoffSurveyReportsHiddenEditInLinkedWorktree` to assert `flag=S` and the `ls-files -v -- first.txt` argv. RED on `c09ca4bd`: FAIL ("hidden-edit finding does not explain its flag"). GREEN: PASS.
+- **F6:** `restart-with-parallel-handoff.md:51` now describes the survey's dirty state as status without owned links, plus flagged files (findings carry `flag=`). This is a scope change.
+- **F4, F7:** left to finalization, as the review assigns.
+
+Verification at `7aeeec5e`:
+- `go test -count=1 ./internal/cleanup/... ./internal/corehelpers/...`: ok (15.9s) and ok (7.8s).
+- `go vet ./...`: clean. `gofmt -l internal/`: no output. `git diff --check`: exit 0.
+- `contract-regressions.sh`: passed (22.0s). `shipped-package-reference-contract.sh`: PASS. `instruction-reading-volume.py`: exit 0.
+- The probe now names `TestPass5ComparesWithTheBranchCheckedOutInTheMainTree`: `REQ-772 probe PASS (19 named tests)`, 7.6s.
+
+Net lines `c09ca4bd..7aeeec5e`: Go non-test +37 −20 (net +17), Go test +69 −0, prose +1 −1. The local-`main` mutation ran in the foreground, the file was restored from a copy, and the restore was confirmed by `grep -c show-ref` returning 0.

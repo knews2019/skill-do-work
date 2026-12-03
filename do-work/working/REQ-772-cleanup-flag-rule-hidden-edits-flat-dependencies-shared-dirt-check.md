@@ -14,7 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go, skills/do-work/actions/cleanup.md, skills/do-work/docs/cleanup-guide.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go, skills/do-work/actions/cleanup.md, skills/do-work/docs/cleanup-guide.md, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go, skills/do-work/actions/restart-with-parallel-handoff.md]
 estimate:
   p50_active_minutes: 30
   confidence: medium
@@ -28,6 +28,7 @@ claimed_at: 2026-12-03T21:33:50Z
 route: B
 dispatch_at: 2026-12-03T21:38:29Z
 builder_handback_at: 2026-12-03T21:52:30Z
+integration_at: 2026-12-03T21:53:00Z
 ---
 # Addendum: Cleanup Decides Hidden Edits by Index Flag and Drops Unneeded Machinery
 
@@ -168,6 +169,8 @@ Every site the REQ names exists at this revision (paths relative to `skills/do-w
 - `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go` (modify) — RED case for a hidden edit in the survey.
 - `skills/do-work/actions/cleanup.md` (modify) — trim the restated mechanics.
 - `skills/do-work/docs/cleanup-guide.md` (modify, added at hand-back: D-08) — drop the stale local-main sentence.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go` (modify, added at review: D-10) — read the flag the dirt reader now returns.
+- `skills/do-work/actions/restart-with-parallel-handoff.md` (modify, added at review: D-10) — the survey description names flagged files.
 
 **Acceptance criteria (restated from REQ):**
 - [ ] A flagged file present on disk is dirt (cleanup asks for consent); a missing skip-worktree entry is a sparse entry and is skipped; a missing assume-unchanged-only entry is dirt. No hashing, path quoting or count check remains.
@@ -199,4 +202,30 @@ Every site the REQ names exists at this revision (paths relative to `skills/do-w
 - **D-08** (orchestrator, DECIDE & STATE) `skills/do-work/docs/cleanup-guide.md` joins `## Scope` and `write_set`: its one sentence stating the old "local `main`" Pass 5 rule became false with the integration-branch change, so the builder fixed it in place.
 - **D-09** (orchestrator, DECIDE & STATE) The builder's three discovered tasks carried `impact-minor`, which is not an impact token; they are stamped `impact-user-visible` (the board's separate dirt reader in `verify.go`) and `impact-negligible` (the next-argv wording and the redundant link-config check) in `## Discovered Tasks`.
 
-<!-- D-XX counter: last used D-09. Next decision: D-10. -->
+- **D-10** (orchestrator, from review) The review found that D-04's `trees[0].Name` is a path, not a branch, in a bare-repository layout, so Pass 5 refused where `worktree status` worked (F1), and a detached main checkout named a broken ref (F2); no test pinned D-04 (F5); the survey's verification argv printed nothing for a flagged path (F3); and the handoff action's survey description was stale (F6). The builder fixed all five on its branch in `7aeeec5e` before the second merge, with the same `<pre>`: Pass 5 and the `worktree` commands share one `mainTreeBranch` helper (the `symbolic-ref` read the worktree commands already did), a detached main tree gets a plain reason, `TestPass5ComparesWithTheBranchCheckedOutInTheMainTree` covers a main tree on `develop`, a bare layout and a detached main tree, and a flagged path carries `flag=<tag>` evidence with a `git ls-files -v` verification argv. `cleanup_linked_worktrees.go` and `restart-with-parallel-handoff.md` join `## Scope` and `write_set`.
+
+<!-- D-XX counter: last used D-10. Next decision: D-11. -->
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go` (modified)
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/docs/cleanup-guide.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go` (modified)
+- `skills/do-work/actions/restart-with-parallel-handoff.md` (modified)
+
+**What was done:** The shared dirt reader (now exported as `cleanup.WorktreeDirtyPaths`) decides hidden edits by the `git ls-files -v` tag and presence on disk: a flagged file present on disk is dirt, a missing `S`/`s` entry is a sparse gap and is skipped, a missing `h` entry is dirt; the `git hash-object` comparison, its path quoting and its count check are gone. The handoff survey reads that reader instead of parsing `git status` itself, so it reports hidden edits; its two-letter status evidence and parser are gone (D-01), and `OwnedWorktreeLinks` folded into the reader. `resolveGroupDependencies` and its state types became a flat lookup of each required code (D-02, D-03). The worktree list is parsed once through `allWorktrees`; `parseWorktrees` and `recoverGitContent` are inlined. Pass 5 compares candidates with the branch checked out in the main tree through the same `mainTreeBranch` helper the `worktree` commands use, so a bare layout works and a detached main tree gets a plain reason (D-04, D-10); a flagged path in the survey carries `flag=<tag>` evidence and a `git ls-files -v` verification argv. `cleanup.md` lost five restatements of what the command enforces, and `cleanup-guide.md` its stale `main` sentence (D-08). Non-test Go: +47 −221 (net −174); test Go net +100; `cleanup.md` net −5.
+
+## Discovered Tasks
+
+- `impact-user-visible` (from the builder hand-back, D-09) The board's own worktree dirt read in `skills/do-work-board/tools/queue-kanban/verify.go` (`git status --porcelain -z`) does not see skip-worktree or assume-unchanged files, so the board can call a checkout with a hidden edit clean. It is a third reader beside the one this REQ made shared (family `guard-on-one-entry-path`). → report only
+- `impact-negligible` (from the builder hand-back) The `WORKTREE-DIRTY` next argv (`git status --short`) prints nothing for a flagged path; `git ls-files -v -- <path>` would show it. REQ-769 already recorded this as report only; the survey half is addressed by review F3. → report only
+- `impact-negligible` (from the builder hand-back) `ApplyWorktreeRepairs` clears `linkPaths` when `readWorktreeLinkConfig` reports an error or an invalid line, but that function already returns nil paths in both cases. → report only

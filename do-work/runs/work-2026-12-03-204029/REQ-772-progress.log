@@ -10,3 +10,6 @@
 2026-12-03T21:47:09Z mutation check python3 mutate.py (6 mutations, foreground)
 2026-12-03T21:48:50Z mutation check done
 2026-12-03T21:52:10Z handback written; RED 87ff4c9e GREEN c09ca4bd
+2026-12-03T22:02:52Z review-fix verify: go test, vet, gofmt, contracts, probe
+2026-12-03T22:03:40Z review-fix verify done
+2026-12-03T22:04:08Z review fixes committed 7aeeec5e; handback updated
