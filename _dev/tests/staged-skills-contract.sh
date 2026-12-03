@@ -132,6 +132,7 @@ board_files=(
 knowledge_files=(
   skills/do-work-knowledge/SKILL.md
   skills/do-work-knowledge/actions/help.md
+  skills/do-work-knowledge/actions/baseline.md
   skills/do-work-knowledge/actions/bkb.md
   skills/do-work-knowledge/actions/bkb-reference.md
   skills/do-work-knowledge/actions/dream.md
@@ -350,6 +351,7 @@ fi
 
 sibling_route_contracts=(
   'do-work-board|board'
+  'do-work-knowledge|baseline'
   'do-work-knowledge|bkb'
   'do-work-knowledge|dream'
   'do-work-knowledge|memory'

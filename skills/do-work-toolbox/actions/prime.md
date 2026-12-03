@@ -50,6 +50,7 @@ Generate a prime file for the utility at `<path>` — a routing index that helps
 - Only include what the AI CANNOT efficiently find: routing, traps, exclusions.
 - NO: line numbers, code descriptions, DOM anchors, request flow diagrams, URL params, environment tables, external service catalogs. The AI will discover these via tool calls.
 - Follow the **PRIME Files Philosophy** from `crew-members/general.md`: low noise, high value, pointers not copies, no volatile metrics.
+- When the area has a requirements file under `<project-root>/docs/product-requirements/` (written by `../../do-work-knowledge/actions/baseline.md`), the prime links to it and restates no rule. Product rules live there; the prime says where the code is.
 - Save to `{utility}/prime-{short-name}.md`
 
 ### Workflow

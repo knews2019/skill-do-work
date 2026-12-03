@@ -15,6 +15,8 @@ do-work-knowledge — retained knowledge and memory workflows
   do-work-knowledge dream [path]            Consolidate and prune a memory/wiki tree
   do-work-knowledge interview [template]   Structured operating-model elicitation
   do-work-knowledge prompts [subcommand]   Browse or run the shipped prompt library
+  do-work-knowledge baseline areas         Draft the product-requirements area map
+  do-work-knowledge baseline <area>        Write one feature area's product rules
   do-work-knowledge setup-memory           Explicitly scaffold memory and enable optional hooks
 ```
 

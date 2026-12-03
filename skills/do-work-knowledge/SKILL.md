@@ -1,12 +1,12 @@
 ---
 name: do-work-knowledge
-description: Knowledge-base, memory, consolidation, interview, and reusable-prompt workflows for the modular do-work suite
-argument-hint: "bkb [subcommand] | memory [remember|forget|recall|status|bootstrap|audit] | dream [path] | interview [template] | prompts [subcommand] | setup-memory | help"
+description: Knowledge-base, memory, consolidation, interview, product-requirements baseline, and reusable-prompt workflows for the modular do-work suite
+argument-hint: "bkb [subcommand] | memory [remember|forget|recall|status|bootstrap|audit] | dream [path] | interview [template] | prompts [subcommand] | baseline [areas|<area>] | setup-memory | help"
 ---
 
 # Do-Work Knowledge Skill
 
-This package owns retained knowledge: BKB synthesis, lightweight session memory, explicit consolidation, structured interviews, and the trusted shipped prompt library. It is installed beside core `do-work`; neither package automatically enables transcript capture.
+This package owns retained knowledge: BKB synthesis, lightweight session memory, explicit consolidation, structured interviews, the product-requirements baseline, and the trusted shipped prompt library. It is installed beside core `do-work`; neither package automatically enables transcript capture.
 
 ## Routing
 
@@ -18,6 +18,7 @@ This package owns retained knowledge: BKB synthesis, lightweight session memory,
 | `dream`, `consolidate memory`, `clean up wiki`, `memory cleanup` | `./actions/dream.md` |
 | `interview`, `elicit`, `operating model` | `./actions/interview.md` |
 | `prompts`, `prompt` | `./actions/prompts.md` |
+| `baseline`, `product requirements`, `product rules` | `./actions/baseline.md` |
 | `setup-memory`, `setup memory`, `install memory-module` | `./actions/setup-memory.md` |
 
 Pass the complete remainder through. Preserve the direct memory alias as its subcommand (`remember <text>`, `forget <text>`, `recall <query>`). An unknown command prints help and stops.
