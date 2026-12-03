@@ -1,0 +1,43 @@
+2026-12-03T22:50:55Z RED-board-at-commit-before go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestNextRequestNumberSkipsRetiredIDs|TestNextRequestNumberRefusesUnreadableRetiredFile)$ .
+2026-12-03T22:50:55Z RED-CLI-at-commit-before go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestReserveNextRequestIDSkipsRetiredIDs|TestReserveNextRequestIDRefusesUnreadableRetiredFile)$ .
+2026-12-03T22:50:55Z RED-CLI-at-commit-after go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestReserveNextRequestIDSkipsRetiredIDs|TestReserveNextRequestIDRefusesUnreadableRetiredFile)$ . (exit 1)
+2026-12-03T22:50:55Z RED-board-at-commit-after go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestNextRequestNumberSkipsRetiredIDs|TestNextRequestNumberRefusesUnreadableRetiredFile)$ . (exit 1)
+2026-12-03T22:51:10Z RED-CLI-stubbed-before go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestReserveNextRequestIDSkipsRetiredIDs|TestReserveNextRequestIDRefusesUnreadableRetiredFile)$ .
+2026-12-03T22:51:10Z RED-board-stubbed-before go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestNextRequestNumberSkipsRetiredIDs|TestNextRequestNumberRefusesUnreadableRetiredFile)$ .
+2026-12-03T22:51:10Z RED-CLI-stubbed-after go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestReserveNextRequestIDSkipsRetiredIDs|TestReserveNextRequestIDRefusesUnreadableRetiredFile)$ . (exit 1)
+2026-12-03T22:51:11Z RED-board-stubbed-after go test -count=1 -run ^(TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse|TestNextRequestNumberSkipsRetiredIDs|TestNextRequestNumberRefusesUnreadableRetiredFile)$ . (exit 1)
+2026-12-03T22:52:47Z GREEN-focused-before bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-777-probe.sh
+2026-12-03T22:52:51Z GREEN-focused-after bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-777-probe.sh (exit 0)
+2026-12-03T22:53:40Z VERIFY-board-format-before gofmt -l .
+2026-12-03T22:53:40Z VERIFY-CLI-format-before gofmt -l internal/repositorymodel
+2026-12-03T22:53:40Z VERIFY-quiet-grep-before bash _dev/tests/quiet-grep-pipeline-audit.sh
+2026-12-03T22:53:40Z VERIFY-shipped-references-before bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-03T22:53:40Z VERIFY-reading-volume-before python3 _dev/tests/instruction-reading-volume.py
+2026-12-03T22:53:40Z VERIFY-contract-before bash _dev/tests/contract-regressions.sh
+2026-12-03T22:53:40Z VERIFY-CLI-format-after gofmt -l internal/repositorymodel (exit 0)
+2026-12-03T22:53:40Z VERIFY-CLI-vet-before go vet ./internal/repositorymodel/...
+2026-12-03T22:53:40Z VERIFY-board-format-after gofmt -l . (exit 0)
+2026-12-03T22:53:40Z VERIFY-board-vet-before go vet .
+2026-12-03T22:53:40Z VERIFY-CLI-vet-after go vet ./internal/repositorymodel/... (exit 0)
+2026-12-03T22:53:40Z VERIFY-CLI-tests-before go test -count=1 ./internal/repositorymodel/...
+2026-12-03T22:53:40Z VERIFY-board-vet-after go vet . (exit 0)
+2026-12-03T22:53:40Z VERIFY-board-tests-before go test -count=1 .
+2026-12-03T22:53:41Z VERIFY-CLI-tests-after go test -count=1 ./internal/repositorymodel/... (exit 0)
+2026-12-03T22:53:41Z VERIFY-CLI-build-before go build ./...
+2026-12-03T22:53:42Z VERIFY-quiet-grep-after bash _dev/tests/quiet-grep-pipeline-audit.sh (exit 0)
+2026-12-03T22:53:42Z VERIFY-reading-volume-after python3 _dev/tests/instruction-reading-volume.py (exit 0)
+2026-12-03T22:53:42Z VERIFY-CLI-build-after go build ./... (exit 0)
+2026-12-03T22:53:43Z VERIFY-shipped-references-after bash _dev/tests/shipped-package-reference-contract.sh (exit 0)
+2026-12-03T22:54:07Z VERIFY-contract-after bash _dev/tests/contract-regressions.sh (exit 0)
+2026-12-03T22:54:21Z VERIFY-manual-before runManualAllocation
+2026-12-03T22:54:23Z VERIFY-manual-after runManualAllocation (exit 0)
+2026-12-03T22:55:01Z VERIFY-board-tests-after go test -count=1 . (exit 0)
+2026-12-03T22:55:16Z GREEN-tip-probe-before bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-777-probe.sh
+2026-12-03T22:55:16Z VERIFY-browser-gating-before go test -count=1 -v -run ^TestBrowserBehaviorPageFragmentOpensAndFollowsThePage$ .
+2026-12-03T22:55:18Z VERIFY-browser-gating-after go test -count=1 -v -run ^TestBrowserBehaviorPageFragmentOpensAndFollowsThePage$ . (exit 0)
+2026-12-03T22:55:18Z GREEN-tip-probe-after bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-777-probe.sh (exit 0)
+2026-12-03T23:10:13Z test-gate start: helpers/gate.sh 57c4ac71 (load 4.83)
+2026-12-03T23:10:32Z review start: Gemini 4 Neon review 600059b9..57c4ac71
+2026-12-03T23:12:53Z test-gate end: exit 0
+2026-12-03T23:17:08Z heavy start: helpers/heavy.sh 57c4ac71 queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.82)
+2026-12-03T23:22:52Z heavy end

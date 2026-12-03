@@ -8,7 +8,7 @@ related: [REQ-775, REQ-776, REQ-778, REQ-779, REQ-780, REQ-781]
 batch: retire-behind-baseline
 domain: backend
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, _dev/primes/prime-kanban-board.md]
-write_set: [skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/*_test.go, skills/do-work-board/tools/queue-kanban/allocate.go, skills/do-work-board/tools/queue-kanban/retired_records.go, skills/do-work-board/tools/queue-kanban/*_test.go, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, skills/do-work/actions/capture.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/*_test.go, skills/do-work-board/tools/queue-kanban/allocate.go, skills/do-work-board/tools/queue-kanban/retired_records.go, skills/do-work-board/tools/queue-kanban/*_test.go, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, skills/do-work/actions/capture.md, skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go, skills/do-work/actions/work-reference.md]
 impact: impact-rule-change
 effort_estimate: effort-substantive
 tdd: true
@@ -26,6 +26,7 @@ claimed_at: 2026-12-03T22:42:06Z
 route: B
 dispatch_at: 2026-12-03T22:48:40Z
 builder_handback_at: 2026-12-03T22:57:12Z
+integration_at: 2026-12-03T23:09:16Z
 ---
 # Id Allocators Never Reuse a Retired REQ or UR Id
 
@@ -85,9 +86,9 @@ Finding 3, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Use both existing allocation entry points and add the retired file to each maximum. Pin the grammar and refusal through tests before implementing. (from the builder hand-back)
+- [x] **[APPLY]:** Commit the four test files first, then replace the temporary stubs with the parsers, update both allocators, and amend the two prose sources. (from the builder hand-back)
+- [x] **[UNIFY]:** Reviewed the ten scoped files. `git diff --stat main...HEAD` showed those ten files, with 546 insertions and 8 deletions; `git status --short` was empty; gofmt, go vet, both module suites and the contract checks passed. (from the builder hand-back)
 
 ## Full Context
 
@@ -122,23 +123,26 @@ See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 ## Scope
 
 **Files I will touch:**
-- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (create) — the `retired.md` line parser and its grammar comment; the grammar owner REQ-778 and REQ-776 reuse.
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (create) — the retired.md line parser and its grammar comment; the grammar owner REQ-778 and REQ-776 reuse.
 - `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go` (create) — the shared-fixture grammar test.
-- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go` (modify) — snapshot fields, `DiscoverRepository` read of `archive/retired.md`, `ReserveNextRequestID` highest-number scan.
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go` (modify) — snapshot fields, DiscoverRepository read of archive/retired.md, ReserveNextRequestID highest-number scan.
 - `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model_test.go` (modify) — the allocator RED/GREEN tests.
 - `skills/do-work-board/tools/queue-kanban/retired_records.go` (create) — the board's twin parser.
 - `skills/do-work-board/tools/queue-kanban/retired_records_test.go` (create) — the twin grammar test on the byte-identical fixture.
-- `skills/do-work-board/tools/queue-kanban/allocate.go` (modify) — read the retired highest number in `nextRequestNumber`.
+- `skills/do-work-board/tools/queue-kanban/allocate.go` (modify) — read the retired highest number in nextRequestNumber.
 - `skills/do-work-board/tools/queue-kanban/allocate_test.go` (modify) — the board allocator tests.
 - `skills/do-work/actions/capture.md` (modify) — line 78 names `do-work/archive/retired.md` as a source for REQ and UR numbers.
 - `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modify) — line 10 names the new source.
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go` (modify, review fix I1, D-16) — create mode refuses a retired repair id and an unreadable retired list.
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go` (modify, review fix I1, D-16) — the retired-id and unreadable-list refusals.
+- `skills/do-work/actions/work-reference.md` (modify, review fix M3, D-16) — the defer-gate scan names `do-work/archive/retired.md`.
 
 **Acceptance criteria (restated from REQ):**
-- [ ] One documented `retired.md` line grammar and one parser contract; the CLI parser and the board parser pass the same fixture with the same expectations.
-- [ ] `ReserveNextRequestID` returns a number above the highest REQ number in `retired.md`.
-- [ ] The board's `nextRequestNumber` returns a number above the highest REQ number in `retired.md`.
-- [ ] The UR rule in `capture.md` names `retired.md`; the parser exposes the highest UR number so the rule is mechanical for later code.
-- [ ] An absent `retired.md` changes nothing, and a present but unreadable one refuses the allocation instead of reusing an id.
+- [ ] One documented retired.md line grammar and one parser contract; the CLI parser and the board parser pass the same fixture with the same expectations.
+- [ ] ReserveNextRequestID returns a number above the highest REQ number in retired.md.
+- [ ] The board's nextRequestNumber returns a number above the highest REQ number in retired.md.
+- [ ] The UR rule in `capture.md` names retired.md; the parser exposes the highest UR number so the rule is mechanical for later code.
+- [ ] An absent retired.md changes nothing, and a present but unreadable one refuses the allocation instead of reusing an id.
 - [ ] The grammar and anchor convention are fixed in this REQ for REQ-776 and REQ-778.
 
 ## Pre-Flight
@@ -167,4 +171,75 @@ See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 - **D-08** (DECIDE & STATE) **Scope additions to `write_set`.** Two new parser files (`retired_records.go` in each module) and `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (its line 10 lists the allocator's sources). The two new grammar test files are already covered by the `*_test.go` entries.
 - **D-09** (DECIDE & STATE) **Line numbers in the REQ text are stale.** The UR rule is the second half of `capture.md:78`, not line 81, and marker retention is the `REQ reservations` bullet on line 75, not line 79. The builder finds the sentence "For the next UR number, check ..." by its text, not by line number.
 
-<!-- D-XX counter: last used D-09. Next decision: D-10. -->
+- **D-10** (DECIDE & STATE) (from the builder hand-back) A valid retired REQ can equal `math.MaxInt`. Both reservation loops return an exhaustion error when no greater `int` can be allocated, including after an exclusive-create collision on the last representable number. Both allocator tests cover exhaustion.
+- **D-11** (DECIDE & STATE) (from the builder hand-back) The CLI records an inspection error for the retired file when it cannot enumerate the queue root or archive directory. Without that listing the snapshot cannot establish absence, so the allocator refuses before it opens the reservation store.
+- **D-12** (DECIDE & STATE) (integrator) No `builder-work` timing event. `record-timing-event` ends the span when it is called; the hand-back landed at 22:57:12Z and the integrator started at 23:09:03Z, so recording it then would charge the builder with the wait.
+- **D-13** (DECIDE & STATE) (integrator) The hand-back's `## Integration seams` repeats D-02 (anchor convention) from this REQ's own `## Decisions`. It is the same decision, not a new one, so it is not copied again.
+
+- **D-14** (DECIDE & STATE) (integrator) Scope-drift read the backticked identifiers in `## Scope` (function names and the bare file name of the retired list) as declared paths and refused with `SCOPE-DECLARED-NOT-TOUCHED`. I removed only those backticks in `## Scope`; no file or wording changed.
+- **D-15** (DECIDE & STATE) (integrator) Timing events only where `record-timing-event` runs at the moment the span ends: hand-back merge and heavy drain. The 160 s gate span is not recorded; its wall time is in `## Testing`.
+<!-- D-XX counter: last used D-15. Next decision: D-16. -->
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (created)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go` (created)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/retired_records.go` (created)
+- `skills/do-work-board/tools/queue-kanban/retired_records_test.go` (created)
+- `skills/do-work-board/tools/queue-kanban/allocate.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/allocate_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modified)
+- `skills/do-work/actions/capture.md` (modified)
+
+**What was done:** Each Go module now has a small `retired.md` parser for the D-01 line grammar (`ParseRetiredRecords` in `repositorymodel`, `parseRetiredRecords` in the board), with membership and highest-number methods for both REQ and UR ids (D-04). Both grammar tests embed one byte-identical fixture block, which the probe compares (D-03). `DiscoverRepository` reads the exact path `do-work/archive/retired.md` with the existing symlink-refusing read, and `ReserveNextRequestID` starts its maximum from the highest retired REQ number. The board's `nextRequestNumber` reads the same file through `os.OpenRoot` after its tree walk and does the same. An absent file changes nothing; a file that cannot be read as a regular file makes both allocators refuse before any reservation marker is created (D-05, D-11). Both reservation loops end with an exhaustion error instead of overflowing (D-10). `capture.md` line 78 names `retired.md` as a source for both the REQ and the UR sequence, and the board prime lists it among `next-req`'s sources.
+
+Builder: GPT-6.2 Sol (high). RED commit `0e198abd`, GREEN commit `48845ad2`, merged as `57c4ac71`.
+
+## Discovered Tasks
+
+None (from the builder hand-back).
+
+## Qualification
+
+**Gate records:** `advance REQ-777 --diff-range 600059b9..57c4ac71` returned qualify `success` and scope-drift `success` (after D-14 removed backticks from identifiers in `## Scope`; the first pass refused with `SCOPE-DECLARED-NOT-TOUCHED` on function names).
+
+**Requirement trace against `git diff 600059b9..57c4ac71` (10 project files, 546 insertions, 8 deletions):**
+- **One grammar, one parser contract:** `repositorymodel/retired_records.go` holds the D-01 grammar comment and `ParseRetiredRecords` (regex `^- (REQ|UR)-([0-9]+)(?:[ \t]|$)`, trailing CR stripped, `strconv.Atoi` overflow skipped). The board's `retired_records.go` uses the same regex and loop and points to the CLI file for the grammar (D-03). Both test files hold the `retired-grammar-fixture` block; the probe compares them byte for byte.
+- **CLI allocator:** `DiscoverRepository` reads the exact path `archive/retired.md` under the do-work root with `readContainedRegularFile` (symlink-refusing) and stores `Retired` / `RetiredReadError`. `ReserveNextRequestID` refuses on `RetiredReadError` before it opens the reservation store, then starts `highestNumber` at `Retired.HighestRequestNumber()`.
+- **Board allocator:** `nextRequestNumber` calls `readRetiredRecords` after the tree walk and before the reservation loop; it refuses a non-regular file, a symlink (`Lstat` through `os.OpenRoot`) and a file that changes while it is read.
+- **UR rule:** `capture.md:78` now names `UR-N` record lines in `do-work/archive/retired.md`; `HighestUserRequestNumber` exists in both parsers and is pinned in the grammar test (D-06).
+- **Absent vs unreadable:** an absent file returns empty records in both modules; the existing absent-file tests (`TestReserveNextRequestIDIsCollisionFreeAcrossEvidenceAndRaces`, `TestNextRequestNumber`) stay in the probe. Unreadable refuses (D-05, D-11).
+- **Grammar and anchor convention fixed for REQ-776 and REQ-778:** D-01, D-02 and D-04 in `## Decisions`; the parser ignores the anchor.
+- **Prime:** `prime-do-kanban.md:10` lists `do-work/archive/retired.md` among `next-req`'s sources.
+
+**Scope:** declared 10 files (`## Scope`, `write_set`); touched the same 10. No `VERSION`, `CHANGELOG`, lessons or `do-work/` path in the range. No debug output in the added lines (qualify reports none). The RED commit `0e198abd` holds only the four test files (319 insertions); the parsers did not exist there, so its focused runs could not compile, as the hand-back says.
+
+## Testing
+
+**Tests run:** `bash do-work/runs/work-2026-12-03-222020/helpers/gate.sh 57c4ac7182ecd315b9cc23fee481122bdf973c84 <log>` (runs `bash _dev/tests/maintainer-verify.sh` with stage reuse off in the detached checkout `.git/work-run-2026-12-03-222020/drain-head`), then `advance REQ-777 --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- --probe-file do-work/runs/work-2026-12-03-222020/REQ-777-probe.sh` (green-gate recorded, focused probe `BLOCKED-PROBE-SUCCEEDED`).
+**Result:** ✓ All passing at the merge `57c4ac71`: gate exit 0 in 160 s (1-minute load 4.83 at start, after a 30 s wait); the probe passed (3 named CLI tests, 3 named board tests, the two existing absent-file allocator tests, byte-identical fixture blocks, gofmt clean).
+
+**Red-green validation (tdd: true, from the hand-back, checked against the commits):**
+- RED commit `0e198abd` holds only the four test files; the parsers and snapshot fields did not exist, so the focused runs stopped at undefined symbols. With temporary API stubs (not committed): `repository_model_test.go:253: reserved request number = 11, want 51`, `repository_model_test.go:256: highest retired UR number = 0, want 20`, and `allocate_test.go:138: nextRequestNumber = 11, want 51`; both stubbed runs also created `REQ-001` when `retired.md` was a directory.
+- GREEN commit `48845ad2`: the probe passed in 2.27 s; at the merge it passed again inside `advance`.
+
+**New tests added:**
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go`: `TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse` (shared fixture block, LF and CRLF line endings).
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model_test.go`: `TestReserveNextRequestIDSkipsRetiredIDs` (REQ-051 and highest retired UR 20, exhaustion at `math.MaxInt`), `TestReserveNextRequestIDRefusesUnreadableRetiredFile` (`retired.md` is a directory: one warning, an error naming the path, no marker created).
+- `skills/do-work-board/tools/queue-kanban/retired_records_test.go`: `TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse` (same fixture block).
+- `skills/do-work-board/tools/queue-kanban/allocate_test.go`: `TestNextRequestNumberSkipsRetiredIDs` (51, exhaustion at `math.MaxInt`), `TestNextRequestNumberRefusesUnreadableRetiredFile` (directory case). The symlink case is not pinned by a test in either module; the builder checked it by hand on the board (`next-req` returned a path-specific error and left no marker), and the CLI reuses the symlink-refusing `readContainedRegularFile`.
+
+**Existing tests updated (cross-REQ impact):** none. The absent-file case stays pinned by `TestReserveNextRequestIDIsCollisionFreeAcrossEvidenceAndRaces` and `TestNextRequestNumber`, unchanged and in the probe.
+
+**Heavy verification plan:**
+- Range: `600059b9d8886adc4bf97b48b4b34ea532ba0714..57c4ac7182ecd315b9cc23fee481122bdf973c84` (10 changed paths, none uncovered)
+- queue-kanban-javascript, queue-kanban-browser: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>` — the five board files matched subtree `skills/do-work-board/tools/queue-kanban`
+- do-work-cli-integrations, updater, installer: the same argv with that lane — the four CLI files matched subtree `skills/do-work/tools/do-work-cli`
+- staged-skills: the same argv — all 10 paths matched subtree `skills`
+
+**Timing:** `handback-merge` recorded (11 s). No `builder-work` event (D-12). The gate span was not recorded: it ended at 23:12:53Z before I could call `record-timing-event`, and a later call would overstate it (D-15). The heavy drain records its event in the same shell call that ends the drain.
+
+*Verified by work action*
