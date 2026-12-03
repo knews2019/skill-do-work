@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	CommandBaselineAreas       = "baseline-areas"
 	CommandBKBInit             = "bkb-init"
 	CommandBKBStatus           = "bkb-status"
 	CommandBKBLintStructure    = "bkb-lint-structure"
@@ -44,6 +45,7 @@ type bkbOptions struct {
 
 func Handlers() map[string]commandruntime.CommandHandler {
 	return map[string]commandruntime.CommandHandler{
+		CommandBaselineAreas:       handleBaselineAreas,
 		CommandBKBInit:             handleBKBInit,
 		CommandBKBStatus:           handleBKBStatus,
 		CommandBKBLintStructure:    handleBKBLint,
