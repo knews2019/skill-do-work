@@ -10,6 +10,17 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.5 — Cleanup Asks Before Removing Any Checkout With a Flagged File, and One Rule Picks the Integration Branch (2026-12-03)
+
+0.335.2 compared each assume-unchanged or skip-worktree file with its index blob to decide whether a builder checkout held a hidden edit. That needed Git's clean filters and still missed two edits. Cleanup now decides by the index flag alone, and the machinery that only served the comparison is gone.
+
+- **A flagged file present on disk asks for consent.** Cleanup Pass 5, `worktree remove` and `worktree status` treat a present assume-unchanged or skip-worktree file as dirt, even when it equals its index entry, so an executable-bit-only change is no longer lost. A deleted assume-unchanged file asks for consent too. A skip-worktree file absent from disk is still a sparse-checkout gap, and a clean sparse checkout is still removed.
+- **`worktree status` no longer fails the whole report** when a flagged file's clean filter cannot run (for example `filter=lfs` without `git-lfs`). It lists every worktree and marks that one dirty.
+- **The handoff survey sees hidden edits.** `handoff-state-survey` reads the same dirt reader, so it reports a flagged file; such a finding carries `flag=<tag>` and a `git ls-files -v` check command. Its dirty findings no longer carry the two-letter `git status` code.
+- **Pass 5 compares with the branch checked out in the main tree**, through the same helper the `worktree` commands use. Before, it preferred local `main`. A bare-repository layout works, and a detached main tree is reported with a plain reason.
+- **Simpler internals.** The recursive group-dependency resolver became a flat lookup, the worktree list is parsed once, and two one-caller helpers are inlined. The cleanup action lost five sentences that restated what the command enforces.
+- **Tests.** New tests cover a hidden mode change, a hidden deletion, an equal flagged file, an unrunnable filter, a hidden edit in the survey, and the integration branch in three main-tree layouts. The non-test Go code is about 157 lines shorter.
+
 ## 0.335.4 — Queue-Mode Advance Uses One Scope Rule and Claims a Repair First (2026-12-03)
 
 Queue-mode `advance` decided in five places, each with its own flags, whether a run keeps a member list, and three review rounds in a row found bugs where those places disagreed. One value now decides all five, and the branches that existed only to patch the gaps are gone.

@@ -7,4 +7,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
-- REQ-772: Addendum: cleanup decides hidden edits by index flag, drops its general dependency resolver, and shares one dirt check with the handoff survey — claimed 2026-12-03T21:33:50Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

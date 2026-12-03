@@ -1,7 +1,7 @@
 ---
 id: REQ-772
 title: 'Addendum: cleanup decides hidden edits by index flag, drops its general dependency resolver, and shares one dirt check with the handoff survey'
-status: claimed
+status: completed
 created_at: 2026-12-03T20:36:56Z
 user_request: UR-200
 addendum_to: REQ-769
@@ -29,6 +29,13 @@ route: B
 dispatch_at: 2026-12-03T21:38:29Z
 builder_handback_at: 2026-12-03T21:52:30Z
 integration_at: 2026-12-03T21:53:00Z
+review_at: 2026-12-03T22:07:44Z
+kb_status: pending
+commit: 39ae0bbbc0faaf3b724ed1dc5275eeff0cbd2375
+heavy_verified_at: 2026-12-03T22:13:36Z
+heavy_verified_revision: 39ae0bbbc0faaf3b724ed1dc5275eeff0cbd2375
+completed_at: 2026-12-03T22:13:55Z
+release_at: 2026-12-03T22:13:55Z
 ---
 # Addendum: Cleanup Decides Hidden Edits by Index Flag and Drops Unneeded Machinery
 
@@ -229,3 +236,122 @@ Every site the REQ names exists at this revision (paths relative to `skills/do-w
 - `impact-user-visible` (from the builder hand-back, D-09) The board's own worktree dirt read in `skills/do-work-board/tools/queue-kanban/verify.go` (`git status --porcelain -z`) does not see skip-worktree or assume-unchanged files, so the board can call a checkout with a hidden edit clean. It is a third reader beside the one this REQ made shared (family `guard-on-one-entry-path`). → report only
 - `impact-negligible` (from the builder hand-back) The `WORKTREE-DIRTY` next argv (`git status --short`) prints nothing for a flagged path; `git ls-files -v -- <path>` would show it. REQ-769 already recorded this as report only; the survey half is addressed by review F3. → report only
 - `impact-negligible` (from the builder hand-back) `ApplyWorktreeRepairs` clears `linkPaths` when `readWorktreeLinkConfig` reports an error or an invalid line, but that function already returns nil paths in both cases. → report only
+
+## Qualification
+
+**Gate records:** `advance REQ-772 --diff-range a529343b..f3358657` returned qualify and scope-drift `success`. The re-run on the cumulative range `a529343b..39ae0bbb` (after the review fixes, D-10) returned both `success`.
+
+**Requirement trace against `git diff a529343b..39ae0bbb -- . ':!do-work/'` (12 project files, +282 −275; non-test Go net about −157):**
+- **Flag rule (F3, F4, F5):** `worktreeDirtyPaths` in `cleanup/worktree_lifecycle.go` reads the `git ls-files -v` tag and presence on disk: a present flagged file is dirt, a missing `S`/`s` entry is skipped as sparse, a missing `h` entry is dirt; the `git hash-object` call, the path quoting and the count check are gone. `TestCleanupAsksConsentForEveryPresentOrDeletedAssumeUnchangedFile` (mode change, deleted file, equal to index), `TestWorktreeStatusListsFlaggedFileWithUnrunnableFilterAsDirty`, and the kept sparse control `TestCleanupKeepsCheckoutWithHiddenTrackedEdit`.
+- **Resolved conflict (REQ-769 F1):** the equal-to-index case now expects consent; the clean sparse checkout with an absent skip-worktree file is still planned for removal.
+- **C1:** `resolveGroupDependencies` and its state types are a flat lookup of each required code (D-02); the transitive, cycle and repeated-code cases are trimmed and the cases a real plan can produce are kept (D-03).
+- **C3:** the handoff survey reads `cleanup.WorktreeDirtyPaths`; its own status parser and the `xy=`/`origin=` evidence are gone (D-01); a flagged path carries `flag=<tag>` and a `git ls-files -v` verification argv (D-10). `TestHandoffSurveyReportsHiddenEditInLinkedWorktree`.
+- **C4:** the worktree list is parsed once through `allWorktrees`; `parseWorktrees` and `recoverGitContent` are inlined; the deletion grep finds neither, nor `hash-object` or `resolveGroupDependencies`, in non-test Go under `internal/cleanup/`.
+- **Integration branch:** Pass 5 and the `worktree` commands share `mainTreeBranch` (D-04, D-10); `TestPass5ComparesWithTheBranchCheckedOutInTheMainTree` covers a main tree on `develop`, a bare layout and a detached main tree. `cleanup.md` no longer states its own `main` rule.
+- **C5:** `cleanup.md` lines 136 (merge-tree detail and the `main` sentence), 284, 305, 316 and 330 are trimmed; scope (`:134`) and ask-before-discarding (`:140`) stay.
+- **Constraints:** the `removeCleanupCandidate` rechecks, the `gitDir` lookup, the current-directory check in `cleanupCandidates`, the plain `git` call in `EnrichDocumentationLinks`, `PostCommitVerify` and the second discovery in `ApplyWorktreeRepairs` are untouched; `worktree cleanup` keeps its narrower rule (D3); F6 stays report only.
+
+**Scope:** declared 12 files after D-08 and D-10; touched the same 12. No `VERSION`, `CHANGELOG`, lessons or `do-work/` path. No debug output in the added lines (qualify reports none).
+
+## Testing
+
+**Tests run:** `bash _dev/tests/maintainer-verify.sh` (via the run's `gate.sh`, stage reuse off, detached checkout `.git/work-run-2026-12-03-204029/drain-head`) at both merges; GREEN probe `do-work/runs/work-2026-12-03-204029/REQ-772-probe.sh` (19 named tests) through `advance` at `39ae0bbb`.
+**Result:** ✓ All passing at the final merge. Gate at `f3358657`: exit 1 on the 30-second per-file budget only (`internal/toolboxcommands/report_second_opinion_test.go` 32.8 s, a file this REQ does not touch, while the reviewer's Go tests ran beside it); the retry under **One retry before classification** ran at the post-review merge `39ae0bbb`: exit 0 in 158 s. Probe PASS through the `advance` test gate, green record re-recorded at `39ae0bbb`.
+
+**Red-green validation:** (from the builder hand-back; RED commit `87ff4c9e`, GREEN `c09ca4bd`, review fixes `7aeeec5e`; traced to `## Red-Green Proof`)
+- Cases 1 and 2, `TestCleanupAsksConsentForEveryPresentOrDeletedAssumeUnchangedFile` (mode change, deleted file, equal to index): ✗ each checkout removed with no `WORKTREE-REQUIRES-CONSENT` and the folder gone → ✓ consent required, folder kept
+- Case 3, `TestWorktreeStatusListsFlaggedFileWithUnrunnableFilterAsDirty`: ✗ `WORKTREE-GIT-FAILED` from `git hash-object` running the lfs clean filter → ✓ both worktrees listed, the flagged one dirty
+- Case 4, `TestHandoffSurveyReportsHiddenEditInLinkedWorktree`: ✗ no hidden-edit finding → ✓ one finding with `flag=S` and an `ls-files -v` verification argv (the flag assertion RED on `c09ca4bd`, review F3)
+- `TestPass5ComparesWithTheBranchCheckedOutInTheMainTree` (review F5): bare layout and detached main tree ✗ on `c09ca4bd` (`WORKTREE-BASE-UNAVAILABLE` naming `refs/heads//<path>`) → ✓; main tree on `develop` ✗ under the old local-`main` rule → ✓
+- Sparse control `TestCleanupKeepsCheckoutWithHiddenTrackedEdit`: ✓ on base and after (an absent skip-worktree file is still removable)
+- Mutation check (builder): 6 of 6 rules pinned (present flagged file, missing `h`, missing `S`/`s`, survey reader, flat check eligibility, flat check missing code); the reviewer's local-`main` mutation is now pinned too
+
+**New tests added:**
+- `TestCleanupAsksConsentForEveryPresentOrDeletedAssumeUnchangedFile`, `TestPass5ComparesWithTheBranchCheckedOutInTheMainTree` in `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go`
+- `TestWorktreeStatusListsFlaggedFileWithUnrunnableFilterAsDirty` in `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go`
+- `TestHandoffSurveyReportsHiddenEditInLinkedWorktree` in `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go`
+
+**Existing tests updated (cross-REQ impact):**
+- The `915db62a` equal-blob control (REQ-769) now expects consent (resolved conflict with REQ-769 F1).
+- `TestHandoffStatusRowsAreTypedPerPathAndPreserveHostileNames` deleted with the survey's own status parser (D-01).
+- `cleanup_apply_test.go`: transitive, cycle and repeated-code cases trimmed; `SAFE` moved to index 0 (D-02, D-03).
+
+**Heavy verification plan:**
+- Range: a529343b..39ae0bbb
+- Lanes: see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+**Overall: 80%** | 2026-12-03T22:07:44Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 93% |
+| Code Quality | 88% |
+| Test Adequacy | 85% |
+| Scope | 95% |
+| Risk | Low |
+| Acceptance | Partial |
+
+**Important findings (each with its recorded impact token — this is the durable audit record the judgment mandates):**
+- F1 `cleanup_git.go:238`: Pass 5 takes `trees[0].Name`. In a bare-repository layout the main record has no branch, so Pass 5 stops with `WORKTREE-BASE-UNAVAILABLE` while `worktree status` resolves `main`. Base `b36afb3a` worked there. Fix: share the worktree commands' `symbolic-ref` read. — impact-user-visible → report only. **Fixed** before the second merge in `7aeeec5e` (D-10).
+
+**Minor findings:**
+- F2 `cleanup_git.go:238`/`:250`: a detached main checkout gives `WORKTREE-BASE-UNAVAILABLE` with evidence naming `refs/heads//<abs path>` and a next argv that repeats the refusal. Fix: the F1 helper with a detached-head reason. — impact-user-visible → report only
+- F3 `corehelpers/handoff.go:94`/`:108`: the survey reports an unchanged skip-worktree or assume-unchanged file in the primary checkout as dirty forever, and its next and verification argv print nothing. Fix: add `flag=` evidence and an `ls-files -v -- <path>` verification argv. — impact-user-visible → report only
+- F4 `lessons-do-work-cli.md:19`: still says the reader compares flagged files with their index blob. Fix: apply the hand-back's replacement sentence at finalization. — impact-rule-change → report only
+- F5 `cleanup_git_test.go`: no test pins D-04, and restoring the local-`main` rule passes every test. Fix: add a main-on-`develop` case and a bare-layout case. — impact-negligible → report only
+- F6 (nit) `restart-with-parallel-handoff.md:51`: the survey description omits flagged entries and owned links. — impact-negligible → report only
+- F7 (nit) D-09 points to a `## Discovered Tasks` section the REQ does not have. — impact-negligible → report only
+**Resolution of the minor findings:** F2, F3, F5 and F6 fixed in `7aeeec5e` (D-10); F4 applied at finalization (the REQ-769 lesson sentence); F7 resolved by the `## Discovered Tasks` section.
+**Acceptance:** Partial at the reviewed merge `f3358657`; the two failing scenarios (bare layout, detached main tree) pass at `39ae0bbb`. Implementation and integration stages: the Go tests pass, RED was reproduced at `b36afb3a`, and the CLI scenarios pass except the bare layout (F1) and the detached main checkout (F2).
+**Restatement sweep:** redefined the dirt rule (flag rule), the Pass 5 integration branch, the survey's dirty evidence shape, and the `cleanup.md` restatements. Stale: `lessons-do-work-cli.md:19` (F4) and `restart-with-parallel-handoff.md:51` (F6). The board's `verify.go` reader is already a recorded discovered task.
+**Suggested testing:** 4 items
+**Follow-ups created:** None (7 findings report only)
+
+Reviewed range `a529343b..f3358657`; the fixes in `a529343b..39ae0bbb` were checked by the orchestrator (qualify and scope-drift re-run, the 19-test probe) and by the repository gate at `39ae0bbb`. Full report: `do-work/runs/work-2026-12-03-204029/REQ-772-review.md`.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+Base `a529343b077f6e4a043daae93574720e5a1c7102`, target `39ae0bbbc0faaf3b724ed1dc5275eeff0cbd2375` (`plan-heavy-verification`). The project paths select the Go CLI and shipped-skill lanes; the cumulative range also holds another session's capture commit `dc406840` (UR-202 reservations under `do-work/.req-reservations/`) and this run's artifacts under `do-work/runs/`, which mark coverage uncertain and select all six lanes.
+
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — coverage uncertain for the `do-work/` paths
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — coverage uncertain (same paths)
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — `internal/cleanup/` and `internal/corehelpers/` matched subtree `skills/do-work/tools/do-work-cli`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — the action, docs and Go files matched subtree `skills`
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — Go files matched subtree `skills/do-work/tools/do-work-cli`
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — Go files matched subtree `skills/do-work/tools/do-work-cli`
+
+## Heavy Verification Result
+
+Target `39ae0bbbc0faaf3b724ed1dc5275eeff0cbd2375`, execution revision `39ae0bbbc0faaf3b724ed1dc5275eeff0cbd2375` (detached drain-head checkout, `QUEUE_KANBAN_BROWSER` set), verified 2026-12-03T22:13:36Z.
+
+- `queue-kanban-javascript`: executed, exit 0, 6 s
+- `queue-kanban-browser`: executed, exit 0, 80 s
+- `do-work-cli-integrations`: executed, exit 0, 118 s
+- `staged-skills`: executed, exit 0, 43 s
+- `updater`: executed, exit 0, 78 s
+- `installer`: executed, exit 0, 37 s
+
+## Lessons Learned
+
+**What worked:**
+- Deciding hidden edits by the index flag alone removed three failure modes at once (a filter error failing `worktree status`, a lost mode change, a lost deletion) and about 170 lines of Go: asking for consent once costs less than honoring a rare "flagged but unchanged" case.
+- Routing the handoff survey through the shared dirt reader made all four readers give one answer, and the survey's own status parser went with it.
+
+**What didn't:**
+- "Use the same answer as the worktree commands" was first built as `trees[0].Name` from the porcelain listing. It equals the checked-out branch only for a non-bare main tree: in a bare layout it is a path, so Pass 5 refused where it had worked before. Sharing the helper (`mainTreeBranch`) rather than re-deriving the answer fixed it.
+- No test pinned the integration-branch change, so restoring the old rule passed everything until the reviewer tried it.
+
+**Worth knowing:**
+- A present skip-worktree or assume-unchanged file now asks for consent even when it equals its index entry; a missing skip-worktree file is still a sparse gap.
+- A detached main tree makes Pass 5 report `WORKTREE-BASE-UNAVAILABLE` with a plain reason when it has candidates, like the `worktree` commands refuse it.
+- The board's `verify.go` still reads worktree dirt with its own `git status` (Discovered Tasks).
+
+## Orientation
+
+Cleanup's worktree handling in the do-work CLI (`skills/do-work/tools/do-work-cli/prime-do-work-cli.md`) now has one dirt rule based on the index flag, read by Pass 5, `worktree remove`, `worktree status` and the handoff survey alike, and one integration-branch rule (the branch checked out in the main tree) shared by Pass 5 and the `worktree` commands. The required-group check is flat. No subsystem boundary moved, so no `[MAP CHANGED]`; the prime's referenced paths still exist.
