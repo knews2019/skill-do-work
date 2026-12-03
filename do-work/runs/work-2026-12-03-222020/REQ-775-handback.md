@@ -95,3 +95,61 @@ What changes for an installed copy: `do-work-knowledge baseline areas` drafts `d
 - `skills/do-work-knowledge/actions/memory.md`, `setup-memory.md`, `dream.md`, `bkb.md`, `interview.md` (the launcher-delegation wording)
 - `skills/do-work-toolbox/actions/prime.md`
 - The full `_dev/primes/lessons-action-files.md` satellite (the REQ lists it as dropped for budget) was not read beyond its template section.
+
+## Addendum (review fixes)
+
+### Commit
+
+- `3abd598e` [REQ-775] review fixes: request table, Stakes links rules, parse contract, unreadable-REQ test
+
+### Files
+
+- `skills/do-work-knowledge/actions/baseline.md`:
+  - The area map now holds two tables. The second, `| Request | Area |`, may have no rows, and its `Area` must name a row of the area table.
+  - New **Parse contract** paragraph (M1). Cells are trimmed and one pair of backticks is stripped. `none` is a literal. A table starts at its exact header, matched after trimming padding, and ends at the first line that does not start with `|`. An `Archived prime names` cell is split on commas first.
+  - The mapping rule is rewritten as the orchestrator gave it (I1).
+  - `baseline areas` step 5 lists the REQs with no prime and the REQs with an unrowed value, for the owner to assign.
+  - Step 7 names what the prime keeps: routing sections, `## Traps`, Stakes `Value:`/`Risk:`, the `## Lessons` pointer and the requirements link. A Stakes `Req:` line links to its rule's anchor (I2).
+  - `## Rules` is deleted. The duplicate Red Flag is replaced by one for a restating `Req:` line (N1). The table Red Flag and checklist line now cover two tables.
+- `skills/do-work-toolbox/actions/prime.md`: create Step 4 ("When the area has a requirements file (see Principles), a `Req:` line links to its rule there instead of restating it.") and audit Step 6.5 (new bullet **Link, don't restate.**) (I2).
+- `skills/do-work/crew-members/general.md`, `skills/do-work-toolbox/crew-members/general.md`: the same clause in the Stakes bullet of both copies (I2).
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas.go`:
+  - Each prime finding now carries the sorted REQ ids that name it, in `affected_ids`. This lets step 5 list the REQs with an unrowed value.
+  - The `BASELINE-REQ-WITHOUT-PRIME` text now says: "assign each one an area in the areas.md Request | Area table".
+- `.../knowledgecommands/baseline_areas_test.go` (M2):
+  - The first fixture adds a REQ with no frontmatter, which pins `BASELINE-REQ-UNREADABLE` and its parse error.
+  - It also adds a directory named `docs/prime-folder.md/`, which pins the `IsRegular` branch as `BASELINE-PRIME-MISSING`. That branch needed no contortion.
+  - The expected rows now include the REQ ids.
+- `README.md`, `skills/do-work/SKILL.md`, `skills/do-work-toolbox/SKILL.md`: the knowledge package lists name the product-requirements baseline (M3).
+
+### Scope changes
+
+All the edits below are review-directed and outside the original Scope list:
+
+- `README.md`, `skills/do-work/SKILL.md`, `skills/do-work-toolbox/SKILL.md` (M3, stale package lists).
+- `skills/do-work/crew-members/general.md`, `skills/do-work-toolbox/crew-members/general.md` (I2, restatements of what Stakes holds).
+
+No new files.
+
+### Decisions
+
+- **D-08 (orchestrator, I1):** the request table and mapping rule as given. A REQ is mapped only when all of its `prime_files` values match rows, or when the request table assigns it. Otherwise the retire command holds its UR.
+- **D-09 (orchestrator, I2):** when an area has a requirements file, a Stakes `Req:` line links instead of restating. `Value:`/`Risk:` stay for the work hand-back readers.
+- **D-10 (DECIDE & STATE):** `baseline areas` step 3 lets a prime that serves many areas (for example a shell-conventions prime) stay out of every row. Its REQs then become unrowed-value REQs that the owner assigns in the request table. Reason: the review's D-04 risk was that cross-cutting primes such as shell commands or releases turn into feature areas. Leaving them out of every row avoids that, and D-04 (one row per name) stays unambiguous. Reversible: one sentence.
+- **D-11 (DECIDE & STATE):** prime findings carry REQ ids in `affected_ids`, so listing unrowed-value REQs needs no shell scan. Cost: longer JSON on a large archive.
+
+### Verification
+
+Final tree, from the worktree root:
+
+- `bash _dev/tests/contract-regressions.sh`: exit 0, 24.0s. Rerun after the last wording edit: exit 0.
+- `bash _dev/tests/shipped-package-reference-contract.sh`: PASS, 1.2s.
+- `python3 _dev/tests/instruction-reading-volume.py`: exit 0, 1.2s.
+- `git diff --check`: clean.
+- `go test ./internal/knowledgecommands/ -count=1`: ok, 8.8s. `go vet`: clean. `gofmt -l`: empty.
+- No budget retries were needed. `maintainer-verify` was not run.
+- Fixture re-walk (`$TMPDIR/req775-fixture`):
+  - I added an empty-then-filled request table and an unprimed REQ-003.
+  - `baseline-areas` listed REQ-003 under `BASELINE-REQ-WITHOUT-PRIME` and the ids per prime name.
+  - A small parser that follows the parse contract found exactly two tables, mapped both prime values to `greeting`, and accepted `REQ-003 | greeting`.
+  - The walk showed that the order of comma-splitting and backtick-stripping was ambiguous. The contract sentence now says to split on commas first.
