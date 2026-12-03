@@ -150,17 +150,39 @@ func TestNextRequestNumberSkipsRetiredIDs(t *testing.T) {
 
 // Unreadable retired records must stop allocation before it leaves a marker.
 func TestNextRequestNumberRefusesUnreadableRetiredFile(t *testing.T) {
-	repoRoot := writeAllocationFixture(t, nil)
-	retiredPath := filepath.Join(repoRoot, "do-work", "archive", "retired.md")
-	if err := os.MkdirAll(retiredPath, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := nextRequestNumber(repoRoot); err == nil || !strings.Contains(err.Error(), retiredPath) {
-		t.Errorf("allocation error = %v, want an error naming %s", err, retiredPath)
-	}
-	entries, err := os.ReadDir(filepath.Join(repoRoot, "do-work", ".req-reservations"))
-	if (err != nil && !os.IsNotExist(err)) || len(entries) != 0 {
-		t.Errorf("reservation markers = %v, error = %v, want no markers", entries, err)
+	for name, makeUnreadable := range map[string]func(t *testing.T, retiredPath string){
+		"directory": func(t *testing.T, retiredPath string) {
+			if err := os.MkdirAll(retiredPath, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		},
+		// Following the link would read a list the archive does not own.
+		"symlink": func(t *testing.T, retiredPath string) {
+			targetPath := filepath.Join(filepath.Dir(retiredPath), "retired-target.md")
+			if err := os.WriteFile(targetPath, []byte("- REQ-050\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			// A relative target stays inside the root, so only the no-follow check refuses it.
+			if err := os.Symlink(filepath.Base(targetPath), retiredPath); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repoRoot := writeAllocationFixture(t, nil)
+			retiredPath := filepath.Join(repoRoot, "do-work", "archive", "retired.md")
+			if err := os.MkdirAll(filepath.Dir(retiredPath), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			makeUnreadable(t, retiredPath)
+			if _, err := nextRequestNumber(repoRoot); err == nil || !strings.Contains(err.Error(), retiredPath) {
+				t.Errorf("allocation error = %v, want an error naming %s", err, retiredPath)
+			}
+			entries, err := os.ReadDir(filepath.Join(repoRoot, "do-work", ".req-reservations"))
+			if (err != nil && !os.IsNotExist(err)) || len(entries) != 0 {
+				t.Errorf("reservation markers = %v, error = %v, want no markers", entries, err)
+			}
+		})
 	}
 }
 
