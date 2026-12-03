@@ -558,13 +558,15 @@ func snapshotTreeContents(t *testing.T, repoRoot string) map[string]string {
 
 // runGitInFixture runs one git command while building a worktree fixture. Setup
 // only — the probes under test do their own shelling out.
-func runGitInFixture(t *testing.T, workingDirectory string, arguments ...string) {
+func runGitInFixture(t *testing.T, workingDirectory string, arguments ...string) string {
 	t.Helper()
 	command := exec.Command("git", arguments...)
 	command.Dir = workingDirectory
-	if output, runError := command.CombinedOutput(); runError != nil {
+	output, runError := command.CombinedOutput()
+	if runError != nil {
 		t.Fatalf("git %s: %v\n%s", strings.Join(arguments, " "), runError, output)
 	}
+	return string(output)
 }
 
 // newWorktreeFixtureRepo seeds a real single-commit git repo whose release files
@@ -893,6 +895,139 @@ func TestVerifyDoesNotAdvertiseADirtyMergedWorktreeAsFixable(t *testing.T) {
 	if findings := findingsMentioning(report, verifyCategoryWorktreeWroteQueueState); len(findings) != 0 {
 		t.Errorf("an ordinary source edit is not a queue-state write — got %d findings:\n%s", len(findings), renderVerifyReport(report))
 	}
+}
+
+// hidden-flag-fixture:begin
+var hiddenFlagFixture = []struct {
+	name         string
+	tag          string
+	worktreeFile string
+	wantDirty    bool
+}{
+	{"ordinary-clean", "H", "unchanged", false},
+	{"assume-unchanged-edited", "h", "edited", true},
+	{"assume-unchanged-present", "h", "unchanged", true},
+	{"assume-unchanged-deleted", "h", "missing", true},
+	{"skip-worktree-present", "S", "unchanged", true},
+	{"skip-worktree-missing", "S", "missing", false},
+	{"both-flags-present", "s", "unchanged", true},
+	{"both-flags-missing", "s", "missing", false},
+	{"owned-link-only", "H", "owned-link-only", false},
+}
+
+// hidden-flag-fixture:end
+
+func TestVerifyMatchesHiddenFlagFixture(t *testing.T) {
+	const trackedPath = "tracked file.txt"
+	for _, test := range hiddenFlagFixture {
+		t.Run(test.name, func(t *testing.T) {
+			repoRoot, builderWorktree := finishedVerifyWorktree(t, trackedPath)
+
+			if test.tag == "h" || test.tag == "s" {
+				runGitInFixture(t, builderWorktree, "update-index", "--assume-unchanged", "--", trackedPath)
+			}
+			if test.tag == "S" || test.tag == "s" {
+				runGitInFixture(t, builderWorktree, "update-index", "--skip-worktree", "--", trackedPath)
+			}
+			wantStatus := ""
+			switch test.worktreeFile {
+			case "edited":
+				writeFixtureFile(t, builderWorktree, trackedPath, "hidden edit\n")
+			case "missing":
+				if err := os.Remove(filepath.Join(builderWorktree, trackedPath)); err != nil {
+					t.Fatal(err)
+				}
+			case "owned-link-only":
+				const linkPath = "shared-deps"
+				writeFixtureFile(t, repoRoot, "do-work/worktree-links", linkPath+"\n")
+				writeFixtureFile(t, repoRoot, linkPath+"/package.txt", "dependency\n")
+				mainWorktree, err := filepath.EvalSymlinks(repoRoot)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(filepath.Join(mainWorktree, linkPath), filepath.Join(builderWorktree, linkPath)); err != nil {
+					t.Fatal(err)
+				}
+				wantStatus = "?? " + linkPath + "\x00"
+			}
+			if listing := runGitInFixture(t, builderWorktree, "ls-files", "-v", "-z", "--", trackedPath); listing != test.tag+" "+trackedPath+"\x00" {
+				t.Fatalf("git ls-files fixture = %q, want tag %s for %s", listing, test.tag, trackedPath)
+			}
+			if status := runGitInFixture(t, builderWorktree, "status", "--porcelain", "-z", "--untracked-files=all"); status != wantStatus {
+				t.Fatalf("fixture status = %q, want %q", status, wantStatus)
+			}
+
+			report, err := runVerifyProbes(repoRoot, time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantCategory := verifyCategoryMergedWorktreeLeftover
+			if test.wantDirty {
+				wantCategory = verifyCategoryWorktreePresentUncommittedWork
+			}
+			var findings []VerifyFinding
+			for _, finding := range report.Findings {
+				if finding.Subject == filepath.Base(builderWorktree) {
+					findings = append(findings, finding)
+				}
+			}
+			if len(findings) != 1 || findings[0].Category != wantCategory || findings[0].Fixable == test.wantDirty || !strings.Contains(findings[0].Detail, builderWorktree) {
+				t.Errorf("worktree findings = %+v; want one %s finding for %s with Fixable=%t", findings, wantCategory, builderWorktree, !test.wantDirty)
+			}
+		})
+	}
+}
+
+func TestVerifyReportsUnreadableWorktreeIndexFlags(t *testing.T) {
+	repoRoot, builderWorktree := finishedVerifyWorktree(t, "tracked file.txt")
+	gitPath, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapperDirectory := t.TempDir()
+	wrapper := `#!/bin/sh
+if [ "$#" -eq 6 ] && [ "$1" = --no-optional-locks ] && [ "$2" = -C ] &&
+   [ "$3" = "$VERIFY_FIXTURE_WORKTREE" ] && [ "$4" = ls-files ] &&
+   [ "$5" = -v ] && [ "$6" = -z ]; then
+    exit 1
+fi
+exec "$VERIFY_FIXTURE_GIT" "$@"
+`
+	if err := os.WriteFile(filepath.Join(wrapperDirectory, "git"), []byte(wrapper), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("VERIFY_FIXTURE_GIT", gitPath)
+	t.Setenv("VERIFY_FIXTURE_WORKTREE", builderWorktree)
+	t.Setenv("PATH", wrapperDirectory+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if status := runGitInFixture(t, repoRoot, "--no-optional-locks", "-C", builderWorktree, "status", "--porcelain", "-z", "--untracked-files=all"); status != "" {
+		t.Fatalf("fixture status = %q, want empty", status)
+	}
+
+	report, err := runVerifyProbes(repoRoot, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	leftoverName := filepath.Base(builderWorktree)
+	assertNotAdvertisedAsMechanicallyFixable(t, report, verifyCategoryWorktreePresentStateUnknown, leftoverName)
+	assertRemovabilityProbeSkipped(t, report, leftoverName, "git ls-files", builderWorktree)
+}
+
+func finishedVerifyWorktree(t *testing.T, trackedPath string) (repoRoot, builderWorktree string) {
+	t.Helper()
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_SYSTEM", os.DevNull)
+	const leftoverName = "worktree-agent-REQ-782-finished"
+	repoRoot = newWorktreeFixtureRepo(t)
+	worktreeParent, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	builderWorktree = addFixtureWorktree(t, repoRoot, worktreeParent, leftoverName)
+	commitFixtureWork(t, builderWorktree, trackedPath)
+	mergeFixtureBranchIntoIntegration(t, repoRoot, leftoverName)
+	writeFixtureFile(t, repoRoot, "do-work/archive/REQ-782-finished.md",
+		"---\nid: REQ-782\nstatus: completed\ntitle: finished work\nuser_request: UR-086\ncompleted_at: 2026-08-30T10:00:00Z\n---\n")
+	return repoRoot, builderWorktree
 }
 
 // REQ-436's real shape: clean worktree, merged branch, and a REQ still sitting in
