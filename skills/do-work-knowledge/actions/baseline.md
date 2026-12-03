@@ -49,7 +49,7 @@ The request table assigns the REQs that the area table cannot map. It has this h
 
 **Parse contract.** A table starts at its exact header row, matched after trimming the padding in each cell, and ends at the first line that does not start with `|`. Each cell is compared after trimming spaces and stripping one pair of backticks; values then match byte for byte. `none` is a literal, not a path. Split an `Archived prime names` cell on commas first, then trim and strip each item.
 
-**Mapping rule:** a REQ maps to every area whose `Prime` or `Archived prime names` contains one of its `prime_files` values, plus the area its id is assigned in the request table. A REQ is mapped only when every one of its `prime_files` values matches a row, or when the request table assigns it. Otherwise it is unmapped, and the retire command holds its UR. A prime name appears in at most one row.
+**Mapping rule:** a REQ maps to every area whose `Prime` or `Archived prime names` contains one of its `prime_files` values, plus the area its id is assigned in the request table. A REQ is mapped only when it has at least one `prime_files` value and every one of them matches a row, or when the request table assigns it. Otherwise it is unmapped, and the retire command holds its UR. A prime name appears in at most one row.
 
 ## Steps
 
@@ -66,7 +66,7 @@ The request table assigns the REQs that the area table cannot map. It has this h
 1. **Pilot first.** When no row is `covered` yet, this run is the pilot. Choose one small, well-tested area, finish it, and have the owner review the result before any second area starts. Never write several areas in one run.
 2. Read the area's row. With no `areas.md` or no row for the area, run `baseline areas` first.
 3. Read the sources top-down: the area's current code, its tests, its prime and lessons satellite, and its requirements file when one exists. The rules come from these.
-4. Read the area's archived REQs (those whose `prime_files` maps to this row) only for decisions, exceptions and rejected alternatives. Never summarise an old REQ into a rule: a REQ is its builder's claim, and a summary copies old mistakes into the baseline.
+4. Read the area's archived REQs (those the mapping rule maps to this area, through either table) only for decisions, exceptions and rejected alternatives. Never summarise an old REQ into a rule: a REQ is its builder's claim, and a summary copies old mistakes into the baseline.
 5. Write each rule once in `<project-root>/docs/product-requirements/<area>.md`, in this shape:
 
    ```markdown

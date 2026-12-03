@@ -22,8 +22,9 @@ type baselineValueTally struct {
 // handleBaselineAreas is the mechanical half of `do-work-knowledge baseline areas`:
 // it tallies the prime_files and domain values of every REQ under do-work/queue,
 // do-work/working and do-work/archive, says which prime names still exist on disk
-// and which REQs name each one, and lists the REQs that name no prime. Deciding which values form one feature
-// area, and writing docs/product-requirements/areas.md, stays with the action.
+// and which REQs name each one, and lists the REQs that name no prime. Deciding
+// which values form one feature area, and writing docs/product-requirements/areas.md,
+// stays with the action.
 func handleBaselineAreas(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	if len(arguments) > 0 {
 		return usageResult(CommandBaselineAreas, fmt.Errorf("%s takes no arguments, got %q", CommandBaselineAreas, arguments[0]))
@@ -40,9 +41,12 @@ func handleBaselineAreas(executionContext commandruntime.ExecutionContext, argum
 		}
 		archived := requestFile.TreeSection == "archive"
 		requestLabel := baselineRequestLabel(requestFile)
+		// A name listed twice in one REQ still counts that REQ once.
 		primeNames := []string{}
+		seenPrimeNames := map[string]bool{}
 		for _, primeName := range requestFile.TypedRecord.FieldEvidenceByName["prime_files"].ListValues {
-			if primeName = strings.TrimSpace(primeName); primeName != "" {
+			if primeName = strings.TrimSpace(primeName); primeName != "" && !seenPrimeNames[primeName] {
+				seenPrimeNames[primeName] = true
 				primeNames = append(primeNames, primeName)
 			}
 		}

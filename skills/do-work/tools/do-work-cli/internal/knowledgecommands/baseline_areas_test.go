@@ -13,7 +13,8 @@ import (
 // gone, and every quoting form of prime_files must count as the same name; a tally
 // that dropped either would leave archived REQs mapped to no area. A REQ whose
 // frontmatter does not parse must be named, or the draft silently omits it, and a
-// directory named like a prime is not a prime.
+// directory named like a prime is not a prime. A name listed twice in one REQ
+// (REQ-002) counts that REQ once, or the tally and its ids overstate the area.
 func TestBaselineAreasTalliesPrimeNamesDomainsAndUnprimedRequests(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, "docs/prime-auth.md", "# Prime: auth\n")
@@ -22,7 +23,7 @@ func TestBaselineAreasTalliesPrimeNamesDomainsAndUnprimedRequests(t *testing.T) 
 	writeFixture(t, root, "do-work/archive/UR-001/REQ-001-login.md",
 		"---\nid: REQ-001\nstatus: completed\ndomain: backend\nprime_files: [\"docs/prime-auth.md\", 'old/prime-sessions.md']\n---\n# Login\n")
 	writeFixture(t, root, "do-work/working/REQ-002-logout.md",
-		"---\nid: REQ-002\nstatus: claimed\ndomain: backend\nprime_files: [docs/prime-auth.md]\n---\n# Logout\n")
+		"---\nid: REQ-002\nstatus: claimed\ndomain: backend\nprime_files: [docs/prime-auth.md, docs/prime-auth.md]\n---\n# Logout\n")
 	writeFixture(t, root, "do-work/queue/REQ-003-banner.md",
 		"---\nid: REQ-003\nstatus: pending\ndomain: frontend\nprime_files: [docs/prime-folder.md]\n---\n# Banner\n")
 	writeFixture(t, root, "do-work/queue/REQ-005-footer.md",
