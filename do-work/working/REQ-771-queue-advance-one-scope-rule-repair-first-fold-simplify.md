@@ -14,7 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/explicit_continuation_test.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection_test.go, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-exploration-reference.md, skills/do-work/actions/work-selection-reference.md, skills/do-work/actions/fan-out-reference.md, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go, skills/do-work/docs/command-line-guide.md, skills/do-work/docs/work-guide.md, _dev/tests/instruction-reading-volume.py]
+write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-exploration-reference.md, skills/do-work/actions/work-selection-reference.md, skills/do-work/actions/fan-out-reference.md, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go, skills/do-work/docs/command-line-guide.md, skills/do-work/docs/work-guide.md, _dev/tests/instruction-reading-volume.py]
 estimate:
   p50_active_minutes: 30
   confidence: medium
@@ -28,6 +28,7 @@ claimed_at: 2026-12-03T20:40:34Z
 route: B
 dispatch_at: 2026-12-03T20:46:30Z
 builder_handback_at: 2026-12-03T21:15:27Z
+integration_at: 2026-12-03T21:16:25Z
 ---
 # Addendum: Queue-Mode Advance Uses One Scope Rule and Loses Its Dead Branches
 
@@ -159,14 +160,11 @@ Every line reference in the REQ matches the code at this revision:
 ## Scope
 
 **Files I will touch:**
-- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modify) — one `fixedScope` value, repair-first order, delete the hold, the fold map, the old flags and the dead code.
-- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go` (modify) — the default limit reads the one scope value; a `gate_deferred` parent with an unmet `depends_on` is held even when a `REQ-` token names it.
-- `skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go` (modify) — `appendFoldedGateRepairs` reads each parent's `depends_on` from the snapshot.
-- `skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go` (modify) — delete `FoldedGateRepairs`; carry the scope value if selection needs it.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modify) — one fixedScope value, repair-first order, delete the hold, the fold map, the old flags and the dead code.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go` (modify) — the default limit reads the one scope value; a gate_deferred parent with an unmet depends_on is held even when a REQ- token names it.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go` (modify) — appendFoldedGateRepairs reads each parent's depends_on from the snapshot.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go` (modify) — delete FoldedGateRepairs; carry the scope value if selection needs it.
 - `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modify) — the four RED cases; old-continuation tests updated.
-- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modify) — expectations that read the removed flags.
-- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/explicit_continuation_test.go` (modify) — only if the explicit-parent behavior change reaches it.
-- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection_test.go` (modify) — the explicit-REQ hold of a deferred parent at selection.
 - `skills/do-work/actions/work-reference.md` (modify) — trim the hand-kept sets.
 - `skills/do-work/actions/work-exploration-reference.md` (modify) — trim the restatement.
 - `skills/do-work/actions/work-selection-reference.md` (modify) — trim the continuation-lifetime sentences in *Run scope*.
@@ -229,4 +227,25 @@ Every line reference in the REQ matches the code at this revision:
 - **D-14** (orchestrator, DECIDE & STATE) The serial-loop collision hold of D-03 is accepted: it makes `advance` write `blocked-archive-collision` as `work-selection-reference.md` already documents for every run, instead of leaving the colliding REQ unheld as `DEPENDENCY-AMBIGUOUS`.
 - **D-15** (orchestrator, DECIDE & STATE) This run's own saved continuation carries `--dispatch-bound 1`, which this REQ deletes. After the merge the run replays `advance UR-200 --run-member REQ-771 --run-member REQ-772`, the same members without that token; the run manifest records it.
 
-<!-- D-XX counter: last used D-15. Next decision: D-16. -->
+- **D-16** (orchestrator, DECIDE & STATE) Three test files declared in Scope as possible edits were not needed: `explicit_continuation_test.go` and `queue_commands_test.go` pass unchanged, and the selection hold is proven through the CLI in `run_scope_capacity_test.go` instead of `next_selection_test.go`. They are removed from `## Scope` and `write_set`.
+
+<!-- D-XX counter: last used D-16. Next decision: D-17. -->
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/work-exploration-reference.md` (modified)
+- `skills/do-work/actions/work-selection-reference.md` (modified)
+- `skills/do-work/actions/fan-out-reference.md` (modified)
+- `skills/do-work/docs/command-line-guide.md` (modified)
+- `skills/do-work/docs/work-guide.md` (modified)
+- `_dev/tests/instruction-reading-volume.py` (modified)
+
+**What was done:** Queue-mode `advance` sets one `fixedScope` value at parse time (true for every run but the plain serial loop) and reads it for the selector choice, the fresh-selection refusal and the end of the continuation; a run owns requests its selection set aside only when it is targeted, plus records it holds this pass (D-01 to D-03). `dispatchOrder` ranks repository-gate repairs first among ready members. Selection holds an explicitly named `gate_deferred` parent behind its `depends_on`, so `holdDeferredParents` is gone. `appendFoldedGateRepairs` reads each deferred parent's `depends_on` from the snapshot, so a fresh `UR-` run and a replay fold repairs by one rule; `FoldedGateRepairs` and `gateRepairsByDeferredParent` are gone and `gateRepairsForMembers` requires a `gate_deferred` parent. `--dispatch-bound` and `--frozen-member` parsing, the `continuation` and `dispatchBound` fields, the rebuilt options struct, the dead `continuationArgv` guard and `appendQueueFailure` are deleted; an old continuation fails with `ADVANCE-USAGE`. The action prose drops the hand-kept suppression and closure sets and the continuation-lifetime restatements. Non-test Go: +88 −187 (net −99); test Go net +168.
