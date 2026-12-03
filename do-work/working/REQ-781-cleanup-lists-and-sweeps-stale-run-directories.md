@@ -26,6 +26,8 @@ estimate:
 tdd: true
 maintenance: false
 claimed_at: 2026-12-03T22:42:07Z
+dispatch_at: 2026-12-03T22:51:10Z
+builder_handback_at: 2026-12-03T23:00:11Z
 ---
 # Cleanup Lists and Sweeps Stale Run Directories
 
