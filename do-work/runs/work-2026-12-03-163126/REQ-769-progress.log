@@ -1,0 +1,3 @@
+2026-12-03T16:41:39Z before bash _dev/tests/contract-regressions.sh
+2026-12-03T16:42:02Z after bash _dev/tests/contract-regressions.sh (exit 0)
+2026-12-03T16:44:57Z integrate start (integrator REQ-769); left alone: REQ-770-progress.log (sibling)

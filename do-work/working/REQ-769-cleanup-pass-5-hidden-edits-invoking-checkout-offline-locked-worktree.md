@@ -25,6 +25,7 @@ estimate:
     - 5 acceptance criteria
 claimed_at: 2026-12-03T16:31:08Z
 dispatch_at: 2026-12-03T16:38:16Z
+builder_handback_at: 2026-12-03T16:44:15Z
 ---
 # Cleanup Pass 5: Three Fixes From the External Review of 0.335.1
 
