@@ -6,3 +6,10 @@
 2026-12-03T23:43:30Z heavy start: helpers/heavy.sh c00156cc do-work-cli-integrations staged-skills updater installer (load 4.90)
 2026-12-03T23:47:08Z heavy end
 2026-12-03T23:47:18Z review end: 60% approve with follow-ups; I1 M1 M2 fixed on builder branch
+2026-12-03T23:47:38Z test-gate start: helpers/gate.sh c2413357 (load 3.42)
+2026-12-03T23:50:15Z test-gate end: exit 0
+2026-12-03T23:50:43Z heavy start: helpers/heavy.sh c2413357 queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.36)
+2026-12-03T23:55:49Z heavy end
+2026-12-03T23:50:43Z heavy start: helpers/heavy.sh c2413357 (6 lanes)
+2026-12-03T23:56:08Z heavy end: 6 lanes exit 0
+2026-12-03T23:56:34Z finalize start: advance --finalization-manifest (0.335.8)

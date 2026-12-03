@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.8 — Cleanup Lists Stale Run Directories and Deletes Them Only With --sweep-stale-runs (2026-12-03)
+
+Pass 4 of `cleanup` swept a run directory only when its manifest said exactly `Status: consumed`, so runs that ended without that stamp stayed forever; this repository had 67 of them and a consumer had 5.2 GB. Cleanup now lists each stale run with its size and the reason, and deletes stale runs only when the user asks for it.
+
+- **A stale run meets four conditions.** Every REQ id in its root `manifest.md` is one archived request with a stopped status, no queue or working request names the run or those ids, no checkpoint claim holds them, and nothing in the run changed for 14 days. Age alone never qualifies a run, and a run with no manifest, or with any input cleanup cannot read, is kept.
+- **Every cleanup call reports, none deletes on its own.** Each stale run is listed as `CLEANUP-STALE-RUN` with its path, total bytes and reason, and old runs that stay are listed as `CLEANUP-STALE-RUN-HELD`. The reports never change the exit status, and with no stale run Pass 4 output is unchanged. The report names the deleting command only in its stop reason, never in `next_argv`, so an agent that follows `next_argv` cannot delete anything.
+- **`cleanup --sweep-stale-runs` deletes, after a final check.** Preview with `--dry-run --sweep-stale-runs`; the flag is refused with `--commit`. Just before deleting, cleanup checks each run again on a fresh read and compares every file and directory with the plan, and keeps any run that changed, gained a claim or became tracked.
+- **The `Status: consumed` sweep is unchanged.**
+
 ## 0.335.7 — Id Allocators Never Reuse a Retired REQ or UR Id (2026-12-03)
 
 A later retire command will move finished request records out of the archive and list their ids in `do-work/archive/retired.md`. Without this release, every REQ id allocator and the UR rule would hand out a retired id again once its file was gone, so each one now reads that list first.

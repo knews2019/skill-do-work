@@ -1,7 +1,7 @@
 ---
 id: REQ-781
 title: 'Cleanup lists and sweeps stale run directories'
-status: claimed
+status: completed
 route: B
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
@@ -30,6 +30,12 @@ dispatch_at: 2026-12-03T22:51:10Z
 builder_handback_at: 2026-12-03T23:00:11Z
 integration_at: 2026-12-03T23:38:04Z
 review_at: 2026-12-03T23:47:18Z
+kb_status: pending
+commit: c2413357252cf1a726a0114062f71e7fe0e8c9fa
+heavy_verified_at: 2026-12-03T23:56:08Z
+heavy_verified_revision: c2413357252cf1a726a0114062f71e7fe0e8c9fa
+completed_at: 2026-12-03T23:56:34Z
+release_at: 2026-12-03T23:56:34Z
 ---
 # Cleanup Lists and Sweeps Stale Run Directories
 
@@ -123,7 +129,12 @@ See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 - **D-11 (DECIDE & STATE)** — A file that becomes tracked between plan and apply is normally refused by the existing per-group Git preflight; the `git ls-files` check in revalidation covers the shorter window after preflight. No test seam reaches that inner window, so it has no dedicated subcase. The partial-removal risk label also has no subcase because no portable fixture forces `Remove` to fail after a successful revalidation.
 - **D-12 (DECIDE & STATE)** — The stale report's machine fields: `CLEANUP-STALE-RUN` and `CLEANUP-STALE-RUN-HELD`, severity info, evidence `[reason, "bytes=<n>"]`, path in `affected_paths`. The candidate's `next_argv` is `do-work-cli cleanup --sweep-stale-runs`, with a stop reason saying it needs the user's consent.
 
-<!-- D-XX counter: last used D-12. Next decision: D-13. -->
+- **D-13 (DECIDE & STATE, integrator)** — No `builder-work` timing event. The builder's span ended at the hand-back (23:00:11Z); `record-timing-event` ends a span when called, so recording it at integration would add the wait between hand-back and integration. Value: honest timing. Risk: the builder's wall time shows only in the frontmatter stamps.
+- **D-14 (DECIDE & STATE, integrator)** — No gate timing events. Each gate span ended inside a background command before the event could be recorded; a later call would overstate it. The wall times (169 s, 157 s) are in `## Testing`. Value: honest timing. Risk: the timing summary undercounts verification.
+- **D-15 (DECIDE & STATE, integrator)** — Review fixes I1, M1, M2 and the `RunManifestFile` comment part of I2 are fixed on the builder branch (`2934c829`, `33614819`) and re-merged with the same `pre`; I2's `background-agents.md` drift, M3 and N1 are report only. I1 overrides D-12: the stale candidate's `next_argv` is empty and the stop reason names `--sweep-stale-runs` and what it deletes. Value: no agent replaying `next_argv` can delete run scratch without the user. Risk: a user must type the flag; that is the intended consent.
+- **D-16 (DECIDE & STATE, integrator)** — The lesson bullet records the review's I1 under the existing `destructive-next-argv` family instead of the builder's proposed bullet. The builder's bullet (rerun the predicate at apply with the planned instant) restates `time-is-not-authorization` and the scoped-contract line it already edited; I1 adds a new fact: `NormalizeResult` strips a self-referencing argv only on refusals, so an informational consent finding passes a deleting argv through. Value: the bullet a future builder needs. Risk: the builder's mutation-check advice stays only in this REQ's Lessons Learned.
+
+<!-- D-XX counter: last used D-16. Next decision: D-17. -->
 
 ## Plan
 
@@ -220,7 +231,35 @@ none (from the builder hand-back)
 
 **Scope:** declared write set = touched set (9 files); the ninth file (the CLI scoped-contract line) was declared in Scope before the build.
 
-**Open point carried to review:** D-12 puts the deleting command `do-work-cli cleanup --sweep-stale-runs` in the candidate finding's `next_argv`, against the `destructive-next-argv` lesson family (`lessons-do-work-cli.md:145`: a finding's `next_argv` is followed literally). The reviewer is asked to judge it by name.
+**Open point carried to review:** D-12 put the deleting command `do-work-cli cleanup --sweep-stale-runs` in the candidate finding's `next_argv`, against the `destructive-next-argv` lesson family (`lessons-do-work-cli.md:145`). The review confirmed it (I1); D-15 records the fix.
+
+**Re-merge (review fixes):** builder branch `2934c829` and `33614819`, re-merged as `c2413357` with the same `pre` `4a08cef8`. Cumulative project range: the same 9 write-set files, +984/-20. After the review phase `advance --diff-range` refuses with `ADVANCE-EVIDENCE-MISSING` (the phase cannot be re-derived), so the delta was qualified by reading: `cleanup_stale_runs.go` (empty `next_argv`, stop reason), `cleanup_commands.go` (post-sweep report filter), their test assertions, the `RunManifestFile` comment, one sentence in `cleanup.md`, and the scoped-contract line. `go build ./...` and `go vet` clean.
+
+## Testing
+
+**Tests run:** `bash do-work/runs/work-2026-12-03-222020/helpers/gate.sh <merge> <log>` (runs `bash _dev/tests/maintainer-verify.sh` with stage reuse off in the detached checkout `.git/work-run-2026-12-03-222020/drain-head`), at both merges. At the first merge, `advance REQ-781 --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- --probe-file do-work/runs/work-2026-12-03-222020/REQ-781-probe.sh` recorded the green gate (probe `BLOCKED-PROBE-SUCCEEDED`). After the review phase, `advance` takes no gate input, so `record-green-gate --gate-exit-status 0 -- bash _dev/tests/maintainer-verify.sh` recorded the second gate.
+**Result:** ✓ All passing.
+- First merge `c00156cc`: gate exit 0 in 169 s (1-minute load 4.14 at start); probe 4/4 PASS.
+- Final merge `c2413357` (with the review fixes `2934c829` and `33614819`): gate exit 0 in 157 s (load 3.42); the green record landed at HEAD `d29b65ae`, which differs from `c2413357` only by coordinator `do-work/` run files; probe 4/4 PASS at that HEAD; `go test -count=1 ./internal/cleanup/... ./internal/repositorymodel/...` ok on the builder branch tip.
+
+**Red-green validation (tdd: true, from the hand-back, re-checked by the integrator):**
+- RED commit `25c00589` holds only `cleanup_stale_runs_test.go`. Re-run on an export of that commit: `TestCleanupReportsStaleRunsWithoutDeleting`, `TestCleanupSweepsStaleRunsOnlyWithExplicitConsent` and `TestCleanupRevalidatesStaleRunsBeforeDeletion` FAIL; `TestCleanupKeepsPass4OutputWithoutStaleRuns` passes (the compatibility control, as the brief allows). Hand-back evidence: `stale candidate run-a not reported`, `unknown cleanup option "--sweep-stale-runs"`.
+- GREEN commit `0847d5ea`: all four pass; with `revalidateStaleRun` forced to "", all five plan-to-apply mutation subcases fail (builder's mutation check).
+- Review fixes: restoring the deleting `next_argv` fails `TestCleanupReportsStaleRunsWithoutDeleting`; removing the post-sweep filter fails `TestCleanupSweepsStaleRunsOnlyWithExplicitConsent` (integrator's mutation checks).
+
+**New tests added:** `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs_test.go` — the four probe tests (D-05), with the review fixes' assertions inside the first two.
+
+**Existing tests updated (cross-REQ impact):** none.
+
+**Heavy verification plan:**
+- Range: `4a08cef861db1c588dcb0bc505d851aefb80ab44..c2413357252cf1a726a0114062f71e7fe0e8c9fa`. The plan is `uncertain` because the range holds this REQ's run artifacts (`REQ-781-progress.log` is uncovered), so it selects every lane.
+- do-work-cli-integrations, updater, installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>` — the CLI files matched subtree `skills/do-work/tools/do-work-cli`
+- staged-skills: the same argv — every `skills/` path matched subtree `skills`
+- queue-kanban-javascript, queue-kanban-browser: the same argv — selected by the uncertain range only
+
+**Timing:** `handback-merge` (16 s) and `review` recorded, each in the call that ended it. Not recorded: `builder-work` (D-13) and both gate spans (D-14). The final heavy drain records its event in the same shell call that ends it.
+
+*Verified by work action*
 
 ## Review
 
@@ -248,3 +287,53 @@ Reviewer: Gemini 4 Neon (high), T3 delegate, read-only. Full report: `do-work/ru
 - **N1 (report only):** no fixture for an unreadable CHECKPOINT, queue or working tree (the code path holds by reading, `cleanup_stale_runs.go:146-157`); the struct fields `Eligible`/`Reason` are struct-scoped, which the naming rule allows.
 
 **Point 1 (consent):** with I1 fixed, no automatic path sweeps stale runs. `AddStaleRunSweeps` has one caller (`cleanup_commands.go:38-40`, behind the flag); the end-of-loop cleanup (`work-finalization-reference.md:23`) passes no flag; doctor's `next_argv` is plain `cleanup`. **Point 2 (entry paths):** only the exact-consumed sweep and the flag-gated stale sweep delete under `do-work/runs/`. **Point 3 (D-11):** both untested paths are correct by reading (`git ls-files` fails closed before any `Remove`; the partial label is set before the first removal). **Anti-bloat:** 0 unrequested files, options or decorative tests.
+
+## Heavy Verification Plan
+
+- Base `4a08cef861db1c588dcb0bc505d851aefb80ab44`, target `c2413357252cf1a726a0114062f71e7fe0e8c9fa`. The plan is `uncertain` (the range holds this REQ's run artifact `REQ-781-progress.log`, which no lane covers), so every lane is selected.
+- do-work-cli-integrations — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — the CLI files matched subtree `skills/do-work/tools/do-work-cli`
+- updater, installer — the same argv with that lane — the CLI files matched subtree `skills/do-work/tools/do-work-cli`
+- staged-skills — the same argv — every `skills/` path matched subtree `skills`
+- queue-kanban-javascript, queue-kanban-browser — the same argv — the uncertain range
+
+## Heavy Verification Result
+
+- Target `c2413357252cf1a726a0114062f71e7fe0e8c9fa`, execution revision `c2413357252cf1a726a0114062f71e7fe0e8c9fa` (detached checkout `.git/work-run-2026-12-03-222020/drain-head`, `QUEUE_KANBAN_BROWSER` set by `heavy.sh`).
+- queue-kanban-javascript: executed, exit 0, 7 s
+- queue-kanban-browser: executed, exit 0, 79 s
+- do-work-cli-integrations: executed, exit 0, 76 s
+- staged-skills: executed, exit 0, 34 s
+- updater: executed, exit 0, 73 s
+- installer: executed, exit 0, 34 s
+- The four lanes the project paths select were also green at the first merge `c00156cc` (do-work-cli-integrations 80 s, staged-skills 33 s, updater 70 s, installer 31 s).
+
+## Lessons Learned
+
+**What worked:**
+- One predicate evaluated at plan time with the real clock and re-run at apply with the planned instant made revalidation deterministic and testable; the builder's mutation check (final check disabled → all five boundary subcases fail) proved the tests reach the destructive boundary.
+- Checking the review's I1 against the existing `destructive-next-argv` lesson family settled it quickly: the family already said a finding's `next_argv` is followed literally.
+
+**What didn't:**
+- The builder recorded D-12 (deleting argv in `next_argv`, guarded only by the stop reason) as DECIDE & STATE. A consent boundary belongs in the argv itself, not in prose beside it. The CLI's `NormalizeResult` clears a self-referencing argv only on refusals, so an info finding passes a deleting argv through untouched.
+- The pre-apply stale reports were appended after a real sweep, so deleted runs were still listed as waiting for consent (M2). A report computed before a mutation needs a re-check of what it describes after the mutation.
+
+**Worth knowing:**
+- A read-only dry run against this repository lists 53 stale runs and 8 held runs; sweeping them is the user's decision.
+- `background-agents.md` (three mirrored copies) still says cleanup sweeps only consumed runs; that stays true for every automatic call.
+- Builder's proposed lesson (kept here, not in the satellite, D-16): when a deletion is authorized by a predicate rather than a recorded status, carry the planned instant and the full inventory (directories included) into apply and rerun the same predicate there; a mutation test that disables the final check must make every boundary subcase fail.
+
+## Orientation
+
+Cleanup Pass 4 now has two run-scratch branches in `internal/cleanup`: the exact-consumed sweep (`cleanup_plan.go`/`applyConsumedScratch`) and the stale-run predicate in `cleanup_stale_runs.go`, which reports on every call and deletes only behind `--sweep-stale-runs`; see `skills/do-work/tools/do-work-cli/prime-do-work-cli.md`.
+
+## Timing
+
+Observed 2026-12-03T23:37:50Z to 2026-12-03T23:55:49Z: 17m 59s total, 14m 04s attributed across 3 events, 3m 55s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 8m 42s | 1 |
+| verification-gate | 5m 06s | 1 |
+| handback-merge | 16s | 1 |
+
+Slowest stage: review / review and review fixes, 8m 42s, outcome success.
