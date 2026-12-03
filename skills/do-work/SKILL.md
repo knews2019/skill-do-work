@@ -10,7 +10,7 @@ The core package owns the durable request lifecycle: capture intent, verify it, 
 
 - `do-work` — this core orchestrator
 - `do-work-board` — queue-kanban UI, CLI, and managed Just recipes
-- `do-work-knowledge` — BKB, memory, dream, interviews, and prompts
+- `do-work-knowledge` — BKB, memory, dream, interviews, prompts, and the product-requirements baseline
 - `do-work-toolbox` — audits, reports, presentation, inspection, and repository utilities
 
 When a core file names a sibling path, it is literal: resolve it from the directory of the file you are reading, at the depth the path itself spells. Do not search the core package for an extension action.
