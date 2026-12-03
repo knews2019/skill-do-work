@@ -1,0 +1,19 @@
+--- FAIL: TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers (0.46s)
+    --- FAIL: TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers/relative-paths (0.26s)
+        cleanup_git_test.go:820: an unreadable missing worktree stopped enumeration: [could not locate Git metadata for /private/var/folders/2w/kw8sv6rd1z15yjykl787ryph0000gn/T/TestCleanupRetainsMissi
+    --- FAIL: TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers/unmatched-gitdir (0.20s)
+        cleanup_git_test.go:874: an unreadable missing worktree stopped enumeration: [could not locate Git metadata for /private/var/folders/2w/kw8sv6rd1z15yjykl787ryph0000gn/T/TestCleanupRetainsMissi
+--- FAIL: TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord (0.89s)
+    --- FAIL: TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord/missing-builder-folder (0.43s)
+        worktree_lifecycle_test.go:421: missing builder folder: unrelated missing worktree record was pruned:
+            worktree /private/var/folders/2w/kw8sv6rd1z15yjykl787ryph0000gn/T/TestWorktreeCleanupPrunesOnlyItsOwnMissingRecordmissing-builder2156458222/001/repo
+            HEAD 35fd0d936feeac19290f3a8eba5fec458d2cd6c9
+            branch refs/heads/main
+    --- FAIL: TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord/existing-builder-folder (0.46s)
+        worktree_lifecycle_test.go:434: existing builder folder: unrelated missing worktree record was pruned:
+            worktree /private/var/folders/2w/kw8sv6rd1z15yjykl787ryph0000gn/T/TestWorktreeCleanupPrunesOnlyItsOwnMissingRecordexisting-builde1503986747/001/repo
+            HEAD e78e166bbaee8ca3585defa8d26e64847f366ac5
+            branch refs/heads/main
+FAIL
+FAIL	github.com/knews2019/skill-do-work/do-work-cli/internal/cleanup	1.672s
+FAIL
