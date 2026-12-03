@@ -7,12 +7,10 @@ package cleanup
 // stops. Every precondition is checked before the first side effect of a subcommand.
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -58,8 +56,12 @@ func handleWorktree(executionContext commandruntime.ExecutionContext, arguments 
 	}
 	// The first porcelain record is the main working tree, so a run from a linked tree
 	// still derives names, links and the integration branch from the main tree.
-	run.mainRoot = strings.TrimPrefix(string(bytes.SplitN(listing, []byte{0}, 2)[0]), "worktree ")
-	builderWorktrees := parseWorktrees(listing)
+	trees := allWorktrees(listing)
+	run.mainRoot = trees[0].Path
+	// Lifecycle commands manage only their named builder lanes.
+	builderWorktrees := slices.DeleteFunc(trees, func(tree worktreeRecord) bool {
+		return !strings.HasPrefix(tree.Name, "worktree-agent-")
+	})
 	integrationBranch, branchFinding := run.integrationBranch(arguments[0] == "new" && optionValue != "")
 	if branchFinding != nil {
 		return *branchFinding
@@ -505,20 +507,17 @@ func ownedWorktreeLinks(mainRoot, worktreePath string, linkPaths []string) []str
 	return owned
 }
 
-// OwnedWorktreeLinks is ownedWorktreeLinks for a reader outside this package that only asks
-// whether a worktree is dirty. An unreadable or invalid config owns nothing, so that reader
-// reports every path as dirt, exactly as before links existed (fail toward consent).
-func OwnedWorktreeLinks(mainRoot, worktreePath string) []string {
-	linkPaths, invalidLine, readError := readWorktreeLinkConfig(mainRoot)
-	if readError != nil || invalidLine != "" {
-		return nil
-	}
-	return ownedWorktreeLinks(mainRoot, worktreePath, linkPaths)
+// WorktreeDirtyPaths is worktreeDirtyPaths for a reader outside this package. An unreadable
+// or invalid link config yields no link paths, so that reader reports every link as dirt,
+// exactly as before links existed (fail toward consent).
+func WorktreeDirtyPaths(ctx context.Context, mainRoot, worktreePath string) ([]string, error) {
+	linkPaths, _, _ := readWorktreeLinkConfig(mainRoot)
+	return worktreeDirtyPaths(ctx, worktreePath, ownedWorktreeLinks(mainRoot, worktreePath, linkPaths))
 }
 
 // worktreeDirtyPaths is the worktree's porcelain status minus ownedLinks: a symlink is not
 // matched by a `node_modules/` ignore line, so without this filter every linked worktree
-// would read as dirty. It also checks flagged index entries whose edits status can hide.
+// would read as dirty. It also reads the index entries whose changes status hides.
 func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []string) ([]string, error) {
 	output, err := cleanupGit(ctx, worktreePath, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none")
 	if err != nil {
@@ -543,66 +542,23 @@ func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []s
 		}
 	}
 
-	listing, err := cleanupGit(ctx, worktreePath, "ls-files", "-v", "-s", "-z")
+	// Status skips entries flagged skip-worktree (tag S or s) or assume-unchanged (tag h),
+	// so a flagged file present on disk is dirt: cleanup asks once rather than prove it
+	// unchanged. A missing skip-worktree entry is a sparse-checkout gap; a missing
+	// assume-unchanged entry is a hidden deletion.
+	listing, err := cleanupGit(ctx, worktreePath, "ls-files", "-v", "-z")
 	if err != nil {
 		return nil, err
 	}
-	type flaggedEntry struct {
-		path string
-		blob string
-	}
-	var flagged []flaggedEntry
-	var hashInput strings.Builder
-	quotePath := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\r", `\r`)
 	for record := range strings.SplitSeq(listing, "\x00") {
-		if record == "" || strings.HasPrefix(record, "H ") {
+		tag, path, _ := strings.Cut(record, " ")
+		if (tag != "S" && tag != "s" && tag != "h") || slices.Contains(dirty, path) {
 			continue
 		}
-		header, path, ok := strings.Cut(record, "\t")
-		fields := strings.Fields(header) // tag, mode, blob, stage
-		if !ok || path == "" || len(fields) != 4 {
-			return nil, fmt.Errorf("unexpected git ls-files record: %q", record)
-		}
-		if fields[3] != "0" || slices.Contains(dirty, path) {
+		if _, statError := os.Lstat(filepath.Join(worktreePath, filepath.FromSlash(path))); tag != "h" && errors.Is(statError, os.ErrNotExist) {
 			continue
 		}
-		info, err := os.Lstat(filepath.Join(worktreePath, filepath.FromSlash(path)))
-		if os.IsNotExist(err) {
-			continue // Sparse checkout entries may be left out of the worktree.
-		}
-		if err != nil {
-			return nil, err
-		}
-		if (fields[1] != "100644" && fields[1] != "100755") || !info.Mode().IsRegular() || strings.ContainsRune(path, '\n') {
-			dirty = append(dirty, path)
-			continue
-		}
-		flagged = append(flagged, flaggedEntry{path: path, blob: fields[2]})
-		// Git accepts C-style quoted paths on stdin. Quoting preserves a leading
-		// double quote or a trailing carriage return in the name.
-		fmt.Fprintf(&hashInput, "\"%s\"\n", quotePath.Replace(path))
-	}
-	if len(flagged) == 0 {
-		return dirty, nil
-	}
-
-	// Hash with Git's clean filters. Blob comparison cannot detect executable-bit-only changes.
-	command := exec.CommandContext(ctx, "git", "-C", worktreePath, "hash-object", "--stdin-paths")
-	command.Stdin = strings.NewReader(hashInput.String())
-	var stderr bytes.Buffer
-	command.Stderr = &stderr
-	hashes, err := command.Output()
-	if err != nil {
-		return nil, fmt.Errorf("git hash-object --stdin-paths: %w: %s", err, strings.TrimSpace(stderr.String()))
-	}
-	blobs := strings.Fields(string(hashes))
-	if len(blobs) != len(flagged) {
-		return nil, fmt.Errorf("git hash-object returned %d hashes for %d flagged paths", len(blobs), len(flagged))
-	}
-	for i, entry := range flagged {
-		if blobs[i] != entry.blob {
-			dirty = append(dirty, entry.path)
-		}
+		dirty = append(dirty, path)
 	}
 	return dirty, nil
 }

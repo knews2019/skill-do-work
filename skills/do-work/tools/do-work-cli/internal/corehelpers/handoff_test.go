@@ -2,9 +2,13 @@ package corehelpers
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
 func TestHandoffSurveyNamesIntegrationAndDirtyCheckout(t *testing.T) {
@@ -41,26 +45,29 @@ func TestHandoffSurveyNamesIntegrationAndDirtyCheckout(t *testing.T) {
 	}
 }
 
-func TestHandoffStatusRowsAreTypedPerPathAndPreserveHostileNames(t *testing.T) {
-	rows, err := parseHandoffStatus([]byte("R  renamed path\x00old path\x00?? line\nbreak\x00 M spaced name\x00"))
-	if err != nil {
+// Pins C3 of REQ-772: the survey parsed `git status` itself, so a skip-worktree edit, which
+// status hides, read as a clean checkout. It now asks the dirt reader cleanup uses.
+func TestHandoffSurveyReportsHiddenEditInLinkedWorktree(t *testing.T) {
+	repository := newGitFixture(t)
+	branchOutput := runGitOutput(t, repository, "branch", "--show-current")
+	worktreePath := filepath.Join(t.TempDir(), "worktree-agent-REQ-7-hidden-edit")
+	runGitOutput(t, repository, "worktree", "add", "-q", "-b", "worktree-agent-REQ-7-hidden-edit", worktreePath)
+	runGitOutput(t, worktreePath, "update-index", "--skip-worktree", "first.txt")
+	if err := os.WriteFile(filepath.Join(worktreePath, "first.txt"), []byte("hidden edit"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	want := []handoffStatusRow{
-		{status: "R ", path: "renamed path", origin: "old path"},
-		{status: "??", path: "line\nbreak"},
-		{status: " M", path: "spaced name"},
+
+	result := handleHandoffSurvey(testContext(repository), []string{"--integration-branch", strings.TrimSpace(branchOutput)})
+	if result.Outcome != "success" {
+		t.Fatalf("result=%+v", result)
 	}
-	if !reflect.DeepEqual(rows, want) {
-		t.Fatalf("rows=%#v want=%#v", rows, want)
-	}
-	for _, row := range rows {
-		if row.path == "" || strings.Contains(row.status, "\n") {
-			t.Fatalf("unstructured row: %#v", row)
+	dirtyFindings := []resultmodel.CommandFinding{}
+	for _, finding := range result.Findings {
+		if finding.Code == "HANDOFF-WORKTREE-DIRTY" {
+			dirtyFindings = append(dirtyFindings, finding)
 		}
 	}
-	mutation := bytes.Replace([]byte("R  renamed path\x00old path\x00"), []byte("\x00old path\x00"), []byte("\x00"), 1)
-	if _, err := parseHandoffStatus(mutation); err == nil {
-		t.Fatal("rename-origin collapse mutation escaped")
+	if len(dirtyFindings) != 1 || !reflect.DeepEqual(dirtyFindings[0].AffectedPaths, []string{"first.txt"}) {
+		t.Fatalf("want one hidden-edit finding for first.txt, got %#v", dirtyFindings)
 	}
 }
