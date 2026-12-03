@@ -48,7 +48,7 @@ The test: **`do-work run` with no other reading must do the right thing for queu
 <skill-root>/scripts/handoff-state-survey.sh
 ```
 
-Read-only. It prints recent history, every worktree, which `worktree-agent-*` branches are merged and unmerged, and the dirty state of every checkout with `--untracked-files=all`. Pass an integration branch name if the repo does not use `main`.
+Read-only. It prints recent history, every worktree, which `worktree-agent-*` branches are merged and unmerged, and the dirty state of every checkout: `git status --untracked-files=all` without the links `worktree new` created, plus files flagged skip-worktree or assume-unchanged, which status hides (their findings carry `flag=`). Pass an integration branch name if the repo does not use `main`.
 
 ### Step 3: Classify what the survey found
 
