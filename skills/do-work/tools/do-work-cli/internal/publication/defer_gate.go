@@ -18,6 +18,10 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
+// retiredRecordsPath is the repository-relative retired-id list that REQ ids
+// must never repeat (grammar: repositorymodel.ParseRetiredRecords).
+const retiredRecordsPath = "do-work/archive/retired.md"
+
 var (
 	diagnosticFingerprintPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._:-]*$`)
 	sweepKeyPattern              = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
@@ -146,6 +150,14 @@ func BuildDeferGatePlan(repositoryRoot string, manifest Manifest) PublicationPla
 		}
 		for _, requestFile := range snapshot.RequestsByID[gate.RepairID] {
 			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair id is already claimed by another request", []string{gate.RepairID}, "do-work/"+requestFile.RelativePath)
+		}
+		// A retired id must never be issued again, and an unreadable retired
+		// list cannot prove the repair id is free.
+		if snapshot.RetiredReadError != "" {
+			return refusedPlan(plan, "DEFER-GATE-INSPECTION-FAILED", "cannot read retired records: "+snapshot.RetiredReadError, []string{gate.RepairID}, retiredRecordsPath)
+		}
+		if repairNumber, parseError := strconv.Atoi(strings.TrimPrefix(gate.RepairID, "REQ-")); parseError == nil && snapshot.Retired.HasRequest(repairNumber) {
+			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair id is listed in the retired records", []string{gate.RepairID}, retiredRecordsPath)
 		}
 		if len(existingReservations) > 0 {
 			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair reservation already exists under a canonical or legacy spelling", []string{gate.RepairID}, reservationMarkerPaths(existingReservations)...)

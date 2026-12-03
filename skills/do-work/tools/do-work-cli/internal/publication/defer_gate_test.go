@@ -74,6 +74,29 @@ func TestDeferGateLegacyReservationAliasBlocksCreate(t *testing.T) {
 	}
 }
 
+// A repair id must never repeat a retired id, and an unreadable retired list
+// cannot prove the id is free, so create mode refuses both before any write.
+func TestDeferGateCreateRefusesRetiredRepairID(t *testing.T) {
+	t.Run("retired id", func(t *testing.T) {
+		root := newDeferGateRepository(t, false)
+		writeFixture(t, root, "do-work/archive/retired.md", []byte("- REQ-0901 — earlier repair\n"), 0o644)
+		plan := BuildDeferGatePlan(root, deferGateManifest(root, "REQ-101", "REQ-901", "do-work/working/REQ-101-parent.md", nil))
+		if plan.Refusal == nil || plan.Refusal.Code != "DEFER-GATE-REPAIR-COLLISION" || !reflect.DeepEqual(plan.Refusal.Paths, []string{"do-work/archive/retired.md"}) {
+			t.Fatalf("retired repair id did not block create: %#v", plan.Refusal)
+		}
+	})
+	t.Run("unreadable list", func(t *testing.T) {
+		root := newDeferGateRepository(t, false)
+		if err := os.MkdirAll(filepath.Join(root, "do-work", "archive", "retired.md"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		plan := BuildDeferGatePlan(root, deferGateManifest(root, "REQ-101", "REQ-901", "do-work/working/REQ-101-parent.md", nil))
+		if plan.Refusal == nil || plan.Refusal.Code != "DEFER-GATE-INSPECTION-FAILED" || !reflect.DeepEqual(plan.Refusal.Paths, []string{"do-work/archive/retired.md"}) {
+			t.Fatalf("unreadable retired list did not block create: %#v", plan.Refusal)
+		}
+	})
+}
+
 func TestDeferGateFoldAcceptsMatchingLegacyReservationAlias(t *testing.T) {
 	root := newDeferGateRepository(t, true)
 	first := deferGateManifest(root, "REQ-101", "REQ-901", "do-work/working/REQ-101-parent.md", nil)
