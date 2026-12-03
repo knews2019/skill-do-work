@@ -13,7 +13,7 @@
 - Route: B · tdd: true · impact: impact-rule-change
 - Closes UR-202: NO (other members remain). Archive path: flat `do-work/archive/REQ-777-id-allocators-never-reuse-retired-ids.md`. UR_CLOSES=0.
 - Release: yes, patch. Re-read VERSION right before prep-payloads (REQ-775 releases before you; never assume its number).
-- Members finalized before you: REQ-775 (baseline action). Set aside: none. Members building beside you: REQ-781 (stale run sweep) and possibly REQ-779 / REQ-774; their working files and run files may be dirty; leave them alone.
+- Members finalized before you: REQ-775 (baseline action), released as 0.335.6 at `785d9482`. Set aside: none. Members building beside you: REQ-781 (stale run sweep) and possibly REQ-779 / REQ-774; their working files and run files may be dirty; leave them alone.
 - Last successful integration of the run: NO (no wave-end Restatement Sweep; the per-REQ sweep in the review still applies).
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
