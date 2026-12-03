@@ -14,6 +14,15 @@ effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
 claimed_at: 2026-12-03T23:08:47Z
+route: A
+estimate:
+  p50_active_minutes: 10
+  confidence: high
+  basis:
+  - Route A
+  - 1-file write set
+  - 2 acceptance criteria
+  calculated_at: 2026-12-03T23:11:00Z
 ---
 # A REQ That Changes a Rule Edits Its Baseline Home at Close
 
@@ -66,15 +75,50 @@ Finding 5, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
   Recommended: Stay silent; the step applies only after a baseline exists, so projects without one see no noise.
   Also: Note it in every hand-back (the literal reading of the input).
 
+## Plan
+
+**Planning not required** - Route A: Direct implementation
+
+*Skipped by work action*
+
 ## Required Lessons — Dropped for Budget
 
-- `_dev/primes/lessons-action-files.md` — 8851 tokens, `slugged: partial` — matches "changing pipeline steps and downstream readers".
+- `_dev/primes/lessons-action-files.md` — 8851 tokens, `slugged: partial` (a partial satellite is read bare or not at all, and the 2000-token budget cannot hold it) — matches "changing pipeline steps and downstream readers". Its two matching families were read by targeted grep at pre-dispatch: `condition-preserving-prose-extraction` (REQ-509: keep the source condition in the moved sentence; REQ-653: search for restatements of the rule before compressing) and `budgeted-context-routing`.
+
+## Pre-Dispatch Notes
+
+**Restatement sweep (the phase's steps are restated nowhere else).** `skills/do-work/actions/work.md:108` is a one-line pointer to the phase, no steps. `skills/do-work/actions/kb-lessons-handoff.md`, `skills/do-work/actions/work-reference.md:217,252` and `skills/do-work/docs/standing-preferences.md:11` describe the KB handoff or `kb_status` only. `skills/do-work/actions/review-work.md:317-334` is the standalone review of an already archived REQ (its lessons step defers to this phase in orchestrated mode). No prime names the phase. Result: one file changes, `skills/do-work/actions/work-review-reference.md`.
+
+**Where.** A new paragraph, `**Rule baseline.**`, between the prime-lesson-satellite paragraphs and `**Knowledge-base handoff.**` in `### Step 7.5: Lessons-Capture Phase` (`skills/do-work/actions/work-review-reference.md:42`). Add it after the paragraph ending "...clear the pending list." and before the KB handoff paragraph, so the "lessons carry no rules" sentence precedes the handoff that promotes lessons.
+
+**Text to insert (builder may tighten wording but must keep every condition):**
+
+> **Rule baseline.** Skip this step silently when the project has no `<project-root>/docs/product-requirements/` folder. Otherwise, if this REQ changed a rule in force, edit that rule in its one home there (the area's requirements file, found through `areas.md`; `../../do-work-knowledge/actions/baseline.md` defines the one-home rule and the layout) in the same commit as the change. If the REQ's feature area has no requirements file yet, say so in the hand-back and write none. A rule edit made after the implementation commit goes into finalization with the lesson paths. Lessons files carry debugging and implementation experience only, never a rule in force.
+
+**Decisions**
+
+- D-01 (DECIDE & STATE): the clause "A rule edit made after the implementation commit goes into finalization with the lesson paths" is added, because Step 7.5 runs after the builder's commit and an unlisted edit would stay as uncommitted dirt (finalization lists its extra paths in the manifest, `skills/do-work/actions/work-finalization-reference.md:14`). One clause, no new apparatus. The integrator may drop it only if it finds the path is already carried another way.
+- D-02 (DECIDE & STATE): standalone `review-work` is not changed. It reviews an archived REQ after the commit, so "same commit" cannot hold there; the step belongs to the orchestrated close only.
+- D-03 (DECIDE & STATE): the REQ's open question is answered (silent when no folder). The rule edit is a plain-prose instruction to the closing agent; no CLI check, no frontmatter field, no test (`tdd: false`).
+- D-05 (DECIDE & STATE): write the folder as `<project-root>/docs/product-requirements/` (the form `actions/kb-lessons-handoff.md` uses for `docs/kb/`). A bare backticked `docs/product-requirements/` fails `_dev/tests/shipped-package-reference-contract.sh` ("same-package citation does not resolve"), found by applying the sentence to a scratch copy at pre-dispatch.
+- D-06 (DECIDE & STATE): `record-timing-event` returned success three times for this REQ but wrote no `RUN/REQ-779-timing.jsonl` (REQ-774's sibling file exists). Spans for the coordinator: planning 2026-12-03T23:09:10Z to 23:12:30Z (Route A triage, estimate, plan, decisions); exploration-preflight 23:10:00Z to 23:12:30Z (restatement sweep, scratch-copy contract check, probe, brief). Route A has no pre-flight.
+- D-04 (DECIDE & STATE): callers reference the phase by name; the new paragraph adds no step number and no other file cites it.
 
 ## AI Execution State (P-A-U Loop)
 
 - [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+---
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** One conditional sentence in one prose file (`skills/do-work/actions/work-review-reference.md`), the file and the sentence's content already named in the REQ; no code, no tests, no discovery needed.
+
+**Planning:** Not required
 
 ## Full Context
 
