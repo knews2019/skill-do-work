@@ -73,7 +73,7 @@ Exactly two sections, in this order.
 
 **The paste block** — first thing in the file, one fenced code block, nothing above it. It is the complete restart prompt and must work with zero other reading. Write it as instructions addressed to the next session, not as a status document for a human. The resume command is one of:
 
-- to finish a fixed-scope run — `do-work run --fan-out N, resuming this continuation:` followed by the run's latest `continuation_argv`, copied exactly from the run manifest or the last queue-mode `advance` result (N is the number after `--active-ceiling` in the continuation; to run with a different ceiling per Step 5, change that number and the one on the line). It claims only members of the run this session was given, so work captured since stays queued
+- to finish a fixed-scope run — `do-work run --fan-out N, resuming this continuation:` followed by the run's latest `continuation_argv`, copied exactly from the run manifest or the last queue-mode `advance` result (N is the number after `--active-ceiling` in the continuation; to run with a different ceiling per Step 5, change that number and the one on the line). A continuation with no `--active-ceiling`, from a targeted serial or `--wave` run, resumes as `do-work run, resuming this continuation:` with no `--fan-out`. It claims only members of the run this session was given, so work captured since stays queued
 - to finish claimed work only — no resume command; the claim lines below are the whole block. Use this when the continuation is lost or empty
 - to build the whole queue, only when the user asked for that — `do-work run --fan-out N --continuous`
 - to build, when this run was started with `--coordinate` — the same line with `--coordinate` after `run`
