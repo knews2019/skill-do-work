@@ -1064,6 +1064,10 @@ for source in sorted(skill_root.rglob("*.md")):
                     # argument (--exclude-path docs/kb/, git mv decisions docs/decisions).
                     "docs/kb/",
                     "docs/decisions/",
+                    # The consumer's product-requirements baseline. The area map's example
+                    # rows hold repo-relative paths, because the retire command matches
+                    # those cells byte for byte against prime_files values.
+                    "docs/product-requirements/",
                 )
             ) or reference in {"docs/worklog.md", "docs/decisions"}:
                 continue
