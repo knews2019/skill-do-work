@@ -40,7 +40,7 @@ Follow `ROOT/skills/do-work/actions/work.md` from Step 3 (Triage) through **Pre-
 
 ## This run's members
 
-The run is `do-work run UR-202 --coordinate --fan-out 3 --continuous`: members are claimed as their dependencies finish, up to three at a time, and later captures join.
+The run is `do-work run UR-202 --coordinate --fan-out 3 --continuous` (UR-201 and UR-203 joined mid-run): members are claimed as their dependencies finish, up to three at a time, and later captures join.
 
 | REQ | What | Code area | Depends on |
 | --- | --- | --- | --- |
@@ -51,6 +51,8 @@ The run is `do-work run UR-202 --coordinate --fan-out 3 --continuous`: members a
 | REQ-779 | work close step edits the rule's baseline home | `skills/do-work/actions/work-review-reference.md` | REQ-775 |
 | REQ-776 | `do-work retire` + `do-work show` + `actions/retire.md` | new CLI package, `skills/do-work/actions/` | REQ-775, REQ-778 |
 | REQ-780 | cleanup routes "delete old requests" to retire | `skills/do-work/actions/cleanup.md`, `skills/do-work/SKILL.md` | REQ-776 |
+| REQ-782 (UR-203, `do-work/user-requests/UR-203/input.md`) | standalone `claim` holds a gate-deferred parent behind its repair (mirror of selection's D-08), and the board's worktree-dirt read sees skip-worktree / assume-unchanged files by the shared cleanup rule | `internal/requeststate/state_plan.go`, `skills/do-work-board/tools/queue-kanban/verify.go` | — (joined mid-run) |
+| REQ-773 (UR-201, `do-work/user-requests/UR-201/input.md`) | addendum to archived REQ-772: cleanup leaves a missing worktree it cannot read untouched; `worktree remove` prunes only its own record | `internal/cleanup/` worktree pass, worktree command | — (joined mid-run; REQ-781 also edits `internal/cleanup/`, name it in Integration seams) |
 
 REQ-777 and REQ-781 both may touch `internal/repositorymodel/repository_model.go` (REQ-777 the allocator, REQ-781 the run-manifest model): name it in Integration seams. Each REQ releases separately; integrators run serially and each picks its own patch version at finalization (VERSION is 0.335.5 at run start). Neither builder writes release files.
 
