@@ -24,8 +24,11 @@ func TestExplicitQueueContinuationSurvivesFirstTargetLeavingQueue(t *testing.T) 
 			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-803", "pending", "", "")
 			runAdvanceGit(t, repositoryRoot, "add", "do-work")
 			runAdvanceGit(t, repositoryRoot, "commit", "-qm", "later queue state")
+			// REQ-802 is claimed even while REQ-801 is unfinished: a serial
+			// continuation has no ceiling. Its last claim keeps the continuation,
+			// because a targeted run ends only on a replay that says done.
 			secondResult, secondStatus := runAdvanceContinuationJSON(t, repositoryRoot, firstResult.QueueAdvance.ContinuationArgv)
-			if secondStatus != 0 || secondResult.QueueAdvance == nil || len(secondResult.QueueAdvance.Claimed) != 1 || secondResult.QueueAdvance.Claimed[0].RequestID != "REQ-802" || len(secondResult.QueueAdvance.ContinuationArgv) != 0 {
+			if secondStatus != 0 || secondResult.QueueAdvance == nil || len(secondResult.QueueAdvance.Claimed) != 1 || secondResult.QueueAdvance.Claimed[0].RequestID != "REQ-802" || len(secondResult.QueueAdvance.ContinuationArgv) == 0 {
 				t.Fatalf("continuation: status=%d result=%#v", secondStatus, secondResult)
 			}
 			if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work/queue/REQ-803-fixture.md")); err != nil {
