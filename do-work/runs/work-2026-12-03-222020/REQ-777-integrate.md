@@ -26,4 +26,3 @@
 4. Builder decisions D-10 (exhaustion error at `math.MaxInt`) and D-11 (an unlistable queue root or archive directory counts as an unreadable retired file) are accepted unless the review finds a problem; carry them into `## Decisions`.
 5. Seam for later integrators: REQ-781 also edits `internal/repositorymodel/repository_model.go`. REQ-777's line ranges are in the hand-back's `## Integration seams`. If REQ-781 lands first, a textual conflict there is resolved by keeping both changes.
 6. Proposed lesson from the hand-back goes to the CLI lessons satellite only if it is true and not already present.
-</content>
