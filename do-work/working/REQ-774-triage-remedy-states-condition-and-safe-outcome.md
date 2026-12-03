@@ -12,6 +12,17 @@ effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
 claimed_at: 2026-12-03T23:08:47Z
+route: A
+write_set:
+- skills/do-work-toolbox/actions/validate-feedback.md
+estimate:
+  p50_active_minutes: 10
+  confidence: high
+  calculated_at: 2026-12-03T23:10:26Z
+  basis:
+    - Route A
+    - 1-file write set
+    - 3 acceptance criteria
 ---
 # Triage Remedies State Their Condition and Safe Outcome
 
@@ -59,6 +70,33 @@ Verbatim rule from the user:
 ## Required Lessons — Dropped for Budget
 
 - `_dev/primes/lessons-action-files.md` — 8851 tokens, over the budget, and the satellite is `slugged: partial`, so no targeted entry is legal. It matches because the request changes an action file's rule; family `condition-preserving-prose-extraction` is the closest.
+
+---
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** One prose file owns the rule, `skills/do-work-toolbox/actions/validate-feedback.md`. The change is a few small wording edits in it, with no code, no new tests and no new section. The REQ names its own check: one grep for `safe outcome`.
+
+**Planning:** Not required
+
+**Restatement sweep:** `grep -rniE "remedy|one-line fix"` over `skills/` and `_dev/primes/` finds one action that writes an adjudicated remedy, `skills/do-work-toolbox/actions/validate-feedback.md`. It writes it in five places: Step 5 Accept bullet, Step 6 Accept option, the Output Format line, the Verification Checklist, and the Step 7 capture payload (which carries the remedy unchanged). The `remedy` words in `actions/status.md`, `actions/forensics.md` and `actions/work-reference.md` are typed CLI fields, not triage output. Route A has no `## Scope` section (the classifier refuses one); the file list is in the builder brief.
+
+## Open Questions
+
+- [~] Are `skills/do-work-toolbox/actions/code-review.md` and the other finding generators homes of the same rule? → **D-01**: Pre-dispatch chose: no, leave them. Reasoning: they *produce* findings in table columns (`Recommendation`, `{specific fix}`); `validate-feedback.md` is the only action that *receives* a finding and adjudicates its remedy, and the three UR-199 failures all came from that triage. Changing four table cells in a generator adds words with no incident behind them (the REQ says change another home only if it writes remedies the same way). ESCALATE-tier? No: reversible, DECIDE & STATE.
+- [~] Does the Step 6 Discuss option `remedy <one line>` need the same words? → **D-02**: Pre-dispatch chose: yes, point it at Step 5 (`<one line: condition and safe outcome>`). Reasoning: a Discuss item answered Accept becomes a REQ with a remedy written on that line, so leaving it out would be a second writer of remedies under the old rule (family `alternate-writer-contract-drift`, `_dev/primes/prime-action-files.md` Traps). Reversible, DECIDE & STATE.
+- [~] Should the sibling-mode check also cover Already done / Push back verdicts? → **D-03**: Pre-dispatch chose: no, Accept only. Reasoning: the user's rule is about describing a remedy; only Accept (and Discuss answered Accept) carries one. Reversible, DECIDE & STATE.
+- [~] Should the GREEN probe also run `_dev/tests/contract-regressions.sh`? → **D-04**: Pre-dispatch chose: no. Reasoning: it took 22 s on a loaded machine, too close to the 30 s probe limit, and a probe that fails only under load would stall the integrator for nothing. The probe is grep-only (under 1 s, eight checks); the builder runs `contract-regressions.sh` as a verification step and the integrator's gate runs it anyway. Reversible, DECIDE & STATE.
+
+<!-- D-XX counter: last used D-04. Next decision: D-05. -->
+
+## Plan
+
+**Planning not required** - Route A: Direct implementation
+
+*Skipped by work action*
 
 ## AI Execution State (P-A-U Loop)
 

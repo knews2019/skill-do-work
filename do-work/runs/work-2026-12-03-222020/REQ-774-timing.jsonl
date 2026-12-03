@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"0002","run_id":"work-2026-12-03-222020","request_id":"REQ-774","category":"planning","operation":"REQ-774 triage, estimate, plan skip, sweep, probe","started_at":"2026-12-03T23:09:18Z","ended_at":"2026-12-03T23:11:59Z","elapsed_seconds":161,"elapsed_source":"wall_clock_difference","outcome":"success"}
