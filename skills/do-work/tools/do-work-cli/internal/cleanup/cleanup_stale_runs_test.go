@@ -181,6 +181,12 @@ func TestCleanupSweepsStaleRunsOnlyWithExplicitConsent(t *testing.T) {
 		}
 		assertRunGone(t, fixture.repositoryRoot, "run-a")
 		assertRunGone(t, fixture.repositoryRoot, "run-c")
+		// A swept run must not be reported afterwards as still waiting for consent.
+		for _, runName := range []string{"run-a", "run-c"} {
+			if finding, found := staleFindingFor(result, "CLEANUP-STALE-RUN", "do-work/runs/"+runName); found {
+				t.Errorf("swept run %s still reported as a stale candidate: %#v", runName, finding)
+			}
+		}
 		for _, runName := range []string{"run-b", "run-d", "run-e"} {
 			assertRunIntact(t, fixture.repositoryRoot, runName, fixture.runFiles[runName])
 		}

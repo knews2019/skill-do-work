@@ -65,8 +65,9 @@ type DamagedRecordFile struct {
 	ParseFailure string
 }
 
-// RunManifestFile is one root run manifest. Cleanup consumes only manifests
-// whose exact status is "consumed"; every other run remains durable evidence.
+// RunManifestFile is one root run manifest. Cleanup sweeps a run on its own
+// only when the exact status is "consumed"; any other run is deleted only when
+// cleanup lists it as stale and the user passes --sweep-stale-runs.
 // ContentBytes keeps the contained read so cleanup can find the REQ ids the
 // manifest names without reading the file again.
 type RunManifestFile struct {
