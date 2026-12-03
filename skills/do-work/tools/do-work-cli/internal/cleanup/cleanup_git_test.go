@@ -544,6 +544,67 @@ func TestCleanupAsksConsentForEveryPresentOrDeletedAssumeUnchangedFile(t *testin
 	}
 }
 
+// Pins D-04 of REQ-772 (review F1, F2, F5): Pass 5 integrates into the branch checked out in
+// the main tree, read the way the worktree commands read it, so a local main elsewhere, a bare
+// main record and a detached main checkout each get a readable answer.
+func TestPass5ComparesWithTheBranchCheckedOutInTheMainTree(t *testing.T) {
+	plannedRemoval := func(changes []resultmodel.RecordedChange, name string) bool {
+		return slices.ContainsFunc(changes, func(change resultmodel.RecordedChange) bool {
+			return strings.HasPrefix(change.Detail, "planned removal of "+name+" (")
+		})
+	}
+	t.Run("main checkout on develop while main exists", func(t *testing.T) {
+		root := cleanupRepository(t)
+		writeCleanupFile(t, root, "base.txt", "base\n")
+		commitCleanupFixture(t, root)
+		runCleanupGit(t, root, "branch", "-M", "main")
+		runCleanupGit(t, root, "checkout", "-q", "-b", "develop")
+		writeCleanupFile(t, root, "develop-only.txt", "only on develop\n")
+		commitCleanupFixture(t, root)
+		// The lane holds develop's tip: merged into develop, not into main.
+		const lane = "t3/on-develop"
+		runCleanupGit(t, root, "worktree", "add", "-q", "-b", lane, filepath.Join(t.TempDir(), "lane"), "develop")
+
+		changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{DryRun: true})
+		if !plannedRemoval(changes, lane) {
+			t.Fatalf("Pass 5 did not compare with develop: changes=%+v findings=%+v", changes, findings)
+		}
+	})
+	t.Run("bare repository layout", func(t *testing.T) {
+		source := cleanupRepository(t)
+		writeCleanupFile(t, source, "base.txt", "base\n")
+		commitCleanupFixture(t, source)
+		runCleanupGit(t, source, "branch", "-M", "main")
+		bare := filepath.Join(t.TempDir(), "repo.git")
+		runCleanupGit(t, source, "clone", "-q", "--bare", source, bare)
+		mainCheckout := filepath.Join(t.TempDir(), "main")
+		runCleanupGit(t, bare, "worktree", "add", "-q", mainCheckout, "main")
+		const lane = "t3/done"
+		runCleanupGit(t, bare, "worktree", "add", "-q", "-b", lane, filepath.Join(t.TempDir(), "done"), "main")
+
+		changes, findings := ApplyWorktreeRepairs(context.Background(), mainCheckout, WorktreeRepairOptions{DryRun: true})
+		if !plannedRemoval(changes, lane) || slices.ContainsFunc(findings, func(finding resultmodel.CommandFinding) bool {
+			return finding.Code == "WORKTREE-BASE-UNAVAILABLE"
+		}) {
+			t.Fatalf("Pass 5 did not find the bare main record's branch: changes=%+v findings=%+v", changes, findings)
+		}
+	})
+	t.Run("detached main checkout", func(t *testing.T) {
+		root := cleanupRepository(t)
+		writeCleanupFile(t, root, "base.txt", "base\n")
+		commitCleanupFixture(t, root)
+		runCleanupGit(t, root, "branch", "-M", "main")
+		runCleanupGit(t, root, "worktree", "add", "-q", "-b", "t3/stale", filepath.Join(t.TempDir(), "stale"), "main")
+		runCleanupGit(t, root, "checkout", "-q", "--detach")
+
+		changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{DryRun: true})
+		if len(changes) != 0 || len(findings) != 1 || findings[0].Code != "WORKTREE-BASE-UNAVAILABLE" ||
+			!slices.Equal(findings[0].Evidence, []string{"the main tree has no checked-out branch to integrate into"}) {
+			t.Fatalf("detached main checkout: changes=%+v findings=%+v", changes, findings)
+		}
+	})
+}
+
 // Cleanup used to plan removal of a merged lane when only the invoking checkout held its claim.
 func TestCleanupReadsRequestStateFromInvokingCheckout(t *testing.T) {
 	root := cleanupRepository(t)

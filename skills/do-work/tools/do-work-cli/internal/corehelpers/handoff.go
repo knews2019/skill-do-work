@@ -91,7 +91,7 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 		}
 		// The dirt reader cleanup uses: status minus the links `worktree new` created, plus
 		// the index entries whose changes status hides.
-		dirtyPaths, err := cleanup.WorktreeDirtyPaths(context.Background(), mainRoot, worktreePath)
+		dirtyPaths, flagTags, err := cleanup.WorktreeDirtyPaths(context.Background(), mainRoot, worktreePath)
 		if err != nil {
 			return usageResult(CommandHandoffSurvey, fmt.Sprintf("status %s: %v", worktreePath, err))
 		}
@@ -105,7 +105,13 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 		}
 		for _, dirtyPath := range dirtyPaths {
 			evidence := []string{"worktree=" + strconv.Quote(worktreePath), "path=" + strconv.Quote(dirtyPath)}
-			findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-WORKTREE-DIRTY", Severity: resultmodel.SeverityWarning, AffectedPaths: []string{dirtyPath}, Evidence: evidence, Fixability: resultmodel.FixabilityManual, AutomationStopReason: "this exact dirty path requires disposition before handoff", NextArgv: []string{"git", "-C", worktreePath, "diff", "--", dirtyPath}, VerificationArgv: []string{"git", "-C", worktreePath, "status", "--short", "--", dirtyPath}})
+			verificationArgv := []string{"git", "-C", worktreePath, "status", "--short", "--", dirtyPath}
+			// Status and diff print nothing for a flagged entry; ls-files -v shows its flag.
+			if flagTag := flagTags[dirtyPath]; flagTag != "" {
+				evidence = append(evidence, "flag="+flagTag)
+				verificationArgv = []string{"git", "-C", worktreePath, "ls-files", "-v", "--", dirtyPath}
+			}
+			findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-WORKTREE-DIRTY", Severity: resultmodel.SeverityWarning, AffectedPaths: []string{dirtyPath}, Evidence: evidence, Fixability: resultmodel.FixabilityManual, AutomationStopReason: "this exact dirty path requires disposition before handoff", NextArgv: []string{"git", "-C", worktreePath, "diff", "--", dirtyPath}, VerificationArgv: verificationArgv})
 		}
 	}
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings}

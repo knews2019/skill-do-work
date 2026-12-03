@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -69,5 +70,12 @@ func TestHandoffSurveyReportsHiddenEditInLinkedWorktree(t *testing.T) {
 	}
 	if len(dirtyFindings) != 1 || !reflect.DeepEqual(dirtyFindings[0].AffectedPaths, []string{"first.txt"}) {
 		t.Fatalf("want one hidden-edit finding for first.txt, got %#v", dirtyFindings)
+	}
+	// Review F3: status and diff print nothing for a flagged path, so the finding names the
+	// flag and verifies with the command that shows it.
+	verificationArgv := dirtyFindings[0].VerificationArgv
+	if !slices.Contains(dirtyFindings[0].Evidence, "flag=S") || len(verificationArgv) < 4 ||
+		!reflect.DeepEqual(verificationArgv[len(verificationArgv)-4:], []string{"ls-files", "-v", "--", "first.txt"}) {
+		t.Fatalf("hidden-edit finding does not explain its flag: %#v", dirtyFindings[0])
 	}
 }

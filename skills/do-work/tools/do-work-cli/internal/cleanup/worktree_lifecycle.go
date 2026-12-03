@@ -117,16 +117,23 @@ func parseLifecycleArguments(subcommand string, arguments []string) (string, str
 	return requestID, optionValue, nil
 }
 
-// integrationBranch is the branch checked out in the main tree. A detached main tree
-// refuses unless `new` names its base explicitly; merge and cleanup also refuse a builder
-// branch checked out there, because `branch -d` from it answers merged-ness wrongly.
+// mainTreeBranch is the branch checked out in the main tree, the integration branch for the
+// worktree commands and cleanup Pass 5. It is empty when the main tree is detached. A bare
+// main record answers with the branch its HEAD names.
+func mainTreeBranch(ctx context.Context, mainRoot string) string {
+	output, _ := cleanupGit(ctx, mainRoot, "symbolic-ref", "--quiet", "--short", "HEAD")
+	return strings.TrimSpace(output)
+}
+
+// integrationBranch is mainTreeBranch. A detached main tree refuses unless `new` names its
+// base explicitly; merge and cleanup also refuse a builder branch checked out there, because
+// `branch -d` from it answers merged-ness wrongly.
 func (run *lifecycleRun) integrationBranch(baseNamed bool) (string, *resultmodel.CommandResult) {
-	output, err := cleanupGit(run.ctx, run.mainRoot, "symbolic-ref", "--quiet", "--short", "HEAD")
-	branch := strings.TrimSpace(output)
+	branch := mainTreeBranch(run.ctx, run.mainRoot)
 	if baseNamed {
 		return branch, nil
 	}
-	if err != nil || branch == "" {
+	if branch == "" {
 		result := run.stop(resultmodel.OutcomeRefused, "WORKTREE-DETACHED-HEAD", []string{run.mainRoot}, []string{"git", "-C", run.mainRoot, "status", "--short", "--branch"},
 			"the main tree has no checked-out branch to integrate into")
 		return "", &result
@@ -260,7 +267,7 @@ func (run *lifecycleRun) reportStatus(builderWorktrees []worktreeRecord) resultm
 			row.Missing = true
 		} else {
 			var dirtyPaths []string
-			dirtyPaths, dirtyError = worktreeDirtyPaths(run.ctx, record.Path, ownedWorktreeLinks(run.mainRoot, record.Path, linkPaths))
+			dirtyPaths, _, dirtyError = worktreeDirtyPaths(run.ctx, record.Path, ownedWorktreeLinks(run.mainRoot, record.Path, linkPaths))
 			row.Dirty = len(dirtyPaths) > 0
 		}
 		if err := errors.Join(countError, timeError, dirtyError); err != nil {
@@ -382,7 +389,7 @@ func (run *lifecycleRun) removeBuilderWorktree(requestID, requestedName string, 
 	}
 	if worktreePath != "" && !folderMissing {
 		ownedLinks = ownedWorktreeLinks(run.mainRoot, worktreePath, linkPaths)
-		dirtyPaths, err := worktreeDirtyPaths(run.ctx, worktreePath, ownedLinks)
+		dirtyPaths, _, err := worktreeDirtyPaths(run.ctx, worktreePath, ownedLinks)
 		if err != nil {
 			return run.stop(resultmodel.OutcomeFailure, "WORKTREE-GIT-FAILED", []string{worktreePath}, nil, err.Error())
 		}
@@ -510,18 +517,19 @@ func ownedWorktreeLinks(mainRoot, worktreePath string, linkPaths []string) []str
 // WorktreeDirtyPaths is worktreeDirtyPaths for a reader outside this package. An unreadable
 // or invalid link config yields no link paths, so that reader reports every link as dirt,
 // exactly as before links existed (fail toward consent).
-func WorktreeDirtyPaths(ctx context.Context, mainRoot, worktreePath string) ([]string, error) {
+func WorktreeDirtyPaths(ctx context.Context, mainRoot, worktreePath string) ([]string, map[string]string, error) {
 	linkPaths, _, _ := readWorktreeLinkConfig(mainRoot)
 	return worktreeDirtyPaths(ctx, worktreePath, ownedWorktreeLinks(mainRoot, worktreePath, linkPaths))
 }
 
 // worktreeDirtyPaths is the worktree's porcelain status minus ownedLinks: a symlink is not
 // matched by a `node_modules/` ignore line, so without this filter every linked worktree
-// would read as dirty. It also reads the index entries whose changes status hides.
-func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []string) ([]string, error) {
+// would read as dirty. It also reads the index entries whose changes status hides, and
+// returns the `git ls-files -v` tag of each path it added that way.
+func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []string) ([]string, map[string]string, error) {
 	output, err := cleanupGit(ctx, worktreePath, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	owned := map[string]bool{}
 	for _, linkPath := range ownedLinks {
@@ -548,8 +556,9 @@ func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []s
 	// assume-unchanged entry is a hidden deletion.
 	listing, err := cleanupGit(ctx, worktreePath, "ls-files", "-v", "-z")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	flagTags := map[string]string{}
 	for record := range strings.SplitSeq(listing, "\x00") {
 		tag, path, _ := strings.Cut(record, " ")
 		if (tag != "S" && tag != "s" && tag != "h") || slices.Contains(dirty, path) {
@@ -559,8 +568,9 @@ func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []s
 			continue
 		}
 		dirty = append(dirty, path)
+		flagTags[path] = tag
 	}
-	return dirty, nil
+	return dirty, flagTags, nil
 }
 
 // finding records one observation; nextArgv is always a read-only command, never the

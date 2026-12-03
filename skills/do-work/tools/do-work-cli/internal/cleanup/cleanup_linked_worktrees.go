@@ -208,7 +208,7 @@ func (tree worktreeRecord) safeCheckout(ctx context.Context, root string, ownedL
 		_, err := os.Lstat(tree.Path)
 		return os.IsNotExist(err) && gitExitSuccess(ctx, root, "--git-dir="+dir, "diff-index", "--quiet", "--cached", tree.Head, "--")
 	}
-	dirty, err := worktreeDirtyPaths(ctx, tree.Path, ownedLinks)
+	dirty, _, err := worktreeDirtyPaths(ctx, tree.Path, ownedLinks)
 	if err != nil || len(dirty) > 0 {
 		return false
 	}

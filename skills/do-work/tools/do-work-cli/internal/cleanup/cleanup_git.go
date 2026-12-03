@@ -233,9 +233,7 @@ func ApplyWorktreeRepairs(ctx context.Context, repositoryRoot string, options Wo
 	if !sameCheckout {
 		invokingSnapshot, invokingError = repositorymodel.DiscoverRepository(repositoryRoot)
 	}
-	// The integration branch is the branch checked out in the main tree, as for the worktree
-	// commands. A detached main tree names no branch, so its ref below does not resolve.
-	baseName := trees[0].Name
+	baseName := mainTreeBranch(ctx, mainRoot)
 	baseRef := "refs/heads/" + baseName
 	linkPaths, invalidLine, linkConfigError := readWorktreeLinkConfig(mainRoot)
 	if linkConfigError != nil || invalidLine != "" {
@@ -244,6 +242,9 @@ func ApplyWorktreeRepairs(ctx context.Context, repositoryRoot string, options Wo
 	candidates, err := cleanupCandidates(ctx, repositoryRoot, baseName, trees)
 	if err != nil {
 		return changes, []resultmodel.CommandFinding{manualFinding("WORKTREE-ENUMERATION-FAILED", nil, nil, err.Error())}
+	}
+	if len(candidates) > 0 && baseName == "" {
+		return changes, []resultmodel.CommandFinding{manualFinding("WORKTREE-BASE-UNAVAILABLE", nil, []string{mainRoot}, "the main tree has no checked-out branch to integrate into")}
 	}
 	base, baseErr := cleanupGit(ctx, repositoryRoot, "rev-parse", "--verify", baseRef+"^{commit}")
 	if len(candidates) > 0 && baseErr != nil {
