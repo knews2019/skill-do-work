@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -427,6 +428,146 @@ func TestCleanupIncludesUnprefixedWorktreesAndContentMergedT3Branches(t *testing
 	for _, name := range []string{"main", "personal/keep", "feature/vanished-staged", "t3/local-files", "t3/conflict", "t3/dirty", "release/locked", "t3/pending", "t3/caller"} {
 		if !gitExitSuccess(context.Background(), root, "show-ref", "--verify", "--quiet", "refs/heads/"+name) {
 			t.Fatal("lost branch", name)
+		}
+	}
+}
+
+// Cleanup used to remove a checkout whose tracked edit was hidden from Git status.
+func TestCleanupKeepsCheckoutWithHiddenTrackedEdit(t *testing.T) {
+	root := cleanupRepository(t)
+	writeCleanupFile(t, root, "tracked.txt", "original\n")
+	commitCleanupFixture(t, root)
+	runCleanupGit(t, root, "branch", "-M", "main")
+
+	worktreeParent := t.TempDir()
+	for _, flag := range []string{"skip-worktree", "assume-unchanged"} {
+		t.Run(flag, func(t *testing.T) {
+			name := "feature/" + flag
+			path := filepath.Join(worktreeParent, flag)
+			runCleanupGit(t, root, "worktree", "add", "-qb", name, path)
+			runCleanupGit(t, path, "update-index", "--"+flag, "tracked.txt")
+			const edited = "original\nlocal edit\n"
+			writeCleanupFile(t, path, "tracked.txt", edited)
+
+			changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{})
+			if len(changes) != 0 {
+				t.Errorf("cleanup removed a checkout with a hidden edit: %+v", changes)
+			}
+			if !slices.ContainsFunc(findings, func(finding resultmodel.CommandFinding) bool {
+				return finding.Code == "WORKTREE-RETAINED" && len(finding.Evidence) == 1 &&
+					strings.HasPrefix(finding.Evidence[0], name+": ") &&
+					strings.Contains(finding.Evidence[0], "safe_checkout=false")
+			}) {
+				t.Errorf("missing retention finding for %s: %+v", name, findings)
+			}
+			contents, err := os.ReadFile(filepath.Join(path, "tracked.txt"))
+			if err != nil || string(contents) != edited {
+				t.Errorf("hidden edit did not survive: contents=%q err=%v", contents, err)
+			}
+		})
+	}
+
+	t.Run("clean sparse checkout", func(t *testing.T) {
+		const name = "feature/sparse"
+		path := filepath.Join(worktreeParent, "sparse")
+		runCleanupGit(t, root, "worktree", "add", "-qb", name, path)
+		runCleanupGit(t, path, "update-index", "--skip-worktree", "tracked.txt")
+		if err := os.Remove(filepath.Join(path, "tracked.txt")); err != nil {
+			t.Fatal(err)
+		}
+		changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{DryRun: true})
+		if !slices.ContainsFunc(changes, func(change resultmodel.RecordedChange) bool {
+			return strings.HasPrefix(change.Detail, "planned removal of "+name+" (")
+		}) {
+			t.Fatalf("clean sparse checkout was not planned for removal: changes=%+v findings=%+v", changes, findings)
+		}
+	})
+}
+
+// Cleanup used to plan removal of a merged lane when only the invoking checkout held its claim.
+func TestCleanupReadsRequestStateFromInvokingCheckout(t *testing.T) {
+	root := cleanupRepository(t)
+	const requestID = "REQ-121"
+	const file = requestID + "-sample.md"
+	writeCleanupFile(t, root, "do-work/queue/"+file, cleanupRequest(requestID, "pending", ""))
+	commitCleanupFixture(t, root)
+	runCleanupGit(t, root, "branch", "-M", "main")
+
+	coord := filepath.Join(t.TempDir(), "coord")
+	runCleanupGit(t, root, "worktree", "add", "-qb", "coord", coord)
+	if err := os.Remove(filepath.Join(coord, "do-work", "queue", file)); err != nil {
+		t.Fatal(err)
+	}
+	writeCleanupFile(t, coord, "do-work/working/"+file, cleanupRequest(requestID, "claimed", ""))
+	const name = "worktree-agent-" + requestID + "-sample"
+	path := filepath.Join(t.TempDir(), name)
+	runCleanupGit(t, root, "worktree", "add", "-qb", name, path, "main")
+
+	changes, findings := ApplyWorktreeRepairs(context.Background(), coord, WorktreeRepairOptions{DryRun: true})
+	if len(changes) != 0 {
+		t.Errorf("cleanup planned removal of the claimed lane: %+v", changes)
+	}
+	if len(findings) != 1 || findings[0].Code != "WORKTREE-REQUIRES-CONSENT" ||
+		!slices.Equal(findings[0].AffectedIDs, []string{requestID}) || len(findings[0].Evidence) != 1 ||
+		!strings.Contains(findings[0].Evidence[0], "request_state=working") {
+		t.Errorf("missing working-state retention finding: %+v", findings)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Errorf("claimed lane folder did not survive: %v", err)
+	}
+	runCleanupGit(t, root, "show-ref", "--verify", "refs/heads/"+name)
+}
+
+// Cleanup used to stop enumerating stale worktrees when a locked checkout's folder was offline.
+func TestCleanupPassesOfflineLockedWorktree(t *testing.T) {
+	root := cleanupRepository(t)
+	writeCleanupFile(t, root, "tracked.txt", "original\n")
+	commitCleanupFixture(t, root)
+	runCleanupGit(t, root, "branch", "-M", "main")
+
+	const offlineName = "feature/offline"
+	offline := filepath.Join(t.TempDir(), "offline")
+	runCleanupGit(t, root, "worktree", "add", "-qb", offlineName, offline)
+	admin := runCleanupGit(t, offline, "rev-parse", "--absolute-git-dir")
+	runCleanupGit(t, root, "worktree", "lock", offline)
+	if err := os.Rename(offline, filepath.Join(t.TempDir(), "offline")); err != nil {
+		t.Fatal(err)
+	}
+	listing := runCleanupGit(t, root, "worktree", "list", "--porcelain", "-z")
+	if !slices.ContainsFunc(allWorktrees([]byte(listing)), func(tree worktreeRecord) bool {
+		return tree.Name == offlineName && tree.Locked && !tree.Prunable
+	}) {
+		t.Fatalf("fixture did not register a locked, non-prunable worktree: %q", listing)
+	}
+
+	const markerBranch = "t3/offline-rebase"
+	runCleanupGit(t, root, "branch", markerBranch)
+	writeCleanupFile(t, admin, "rebase-merge/head-name", "refs/heads/"+markerBranch+"\n")
+	const staleName = "feature/stale"
+	stale := filepath.Join(t.TempDir(), "stale")
+	runCleanupGit(t, root, "worktree", "add", "-qb", staleName, stale)
+
+	changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{DryRun: true})
+	for _, finding := range findings {
+		if finding.Code == "WORKTREE-ENUMERATION-FAILED" {
+			t.Fatalf("offline locked worktree stopped enumeration: %v", finding.Evidence)
+		}
+	}
+	if !slices.ContainsFunc(changes, func(change resultmodel.RecordedChange) bool {
+		return strings.HasPrefix(change.Detail, "planned removal of "+staleName+" (")
+	}) {
+		t.Errorf("missing planned removal of %s: %+v", staleName, changes)
+	}
+	if !slices.ContainsFunc(findings, func(finding resultmodel.CommandFinding) bool {
+		return finding.Code == "WORKTREE-RETAINED" && len(finding.Evidence) == 1 &&
+			strings.HasPrefix(finding.Evidence[0], offlineName+": ") &&
+			strings.Contains(finding.Evidence[0], "locked=true")
+	}) {
+		t.Errorf("missing retention finding for %s: %+v", offlineName, findings)
+	}
+	for _, change := range changes {
+		if strings.Contains(change.Detail, markerBranch) {
+			t.Errorf("cleanup planned removal of the offline worktree's rebase branch: %+v", change)
 		}
 	}
 }
