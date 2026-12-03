@@ -276,6 +276,8 @@ The enum-or-boolean-valued fields above (one table row each, below) are covered 
 
 **A dependency is source-ready when it is terminally successful, or when its normalized status is `claimed` and it carries a nonblank `commit:`.** The latter is a request held for heavy lanes after review: it has landed implementation and passed the fast gate, so dependents may build against the exact committed source while the hold is open. `claimed` without a commit fails closed, and a red drain withdraws `commit:` so the dependency is unmet again. This set is scheduling authority only: it does not make the held REQ terminal, successful, archivable, or eligible for completed-work readers.
 
+A dependency with no request file is also met if its id has a record line in a readable `do-work/archive/retired.md`, which provides a separate source of resolution.
+
 The trigger is the *condition above*, not the caller list: **any reader that filters for "the completed/most-recent work" inherits this contract.** The known consumers are illustrative, not exhaustive — `actions/cleanup.md` (UR close), `../../do-work-toolbox/actions/completed-work-presentation-reference.md` (shared reader for item-level presentation actions), `actions/review-work.md` (standalone target), and `actions/commit.md` (REQ association); `actions/forensics.md` and `actions/roadmap.md` already honor both. When adding a new reader, normalize status first, accept both canonical values, and point back here — hand-enumerated caller lists go stale silently, which is why the condition, not the list, is the contract.
 
 ### Terminal-resolved status set

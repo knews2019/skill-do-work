@@ -117,6 +117,7 @@ func BuildGraph(snapshot *repositorymodel.RepositorySnapshot) *DependencyGraph {
 	})
 
 	detectCycles(graph)
+	retiredDependencies := map[string]bool{}
 	for _, requestID := range graph.OrderedIDs {
 		node := graph.NodesByID[requestID]
 		for _, dependencyID := range node.DependencyIDs {
@@ -127,6 +128,8 @@ func BuildGraph(snapshot *repositorymodel.RepositorySnapshot) *DependencyGraph {
 				node.AmbiguousTargets = append(node.AmbiguousTargets, dependencyID)
 				node.UnmetDependencies = append(node.UnmetDependencies, dependencyID)
 				graph.WarningMessages = append(graph.WarningMessages, fmt.Sprintf("%s depends on ambiguous target %s", requestID, dependencyID))
+			case dependencyNode == nil && snapshot.IsRetiredID(dependencyID):
+				retiredDependencies[dependencyID] = true
 			case dependencyNode == nil:
 				node.MissingTargets = append(node.MissingTargets, dependencyID)
 				node.UnmetDependencies = append(node.UnmetDependencies, dependencyID)
@@ -141,7 +144,7 @@ func BuildGraph(snapshot *repositorymodel.RepositorySnapshot) *DependencyGraph {
 
 	depthMemo := map[string]int{}
 	for _, requestID := range graph.OrderedIDs {
-		graph.NodesByID[requestID].DependencyDepth = dependencyDepth(graph, ambiguousIDs, requestID, depthMemo, map[string]bool{})
+		graph.NodesByID[requestID].DependencyDepth = dependencyDepth(graph, ambiguousIDs, retiredDependencies, requestID, depthMemo, map[string]bool{})
 	}
 	return graph
 }
@@ -249,7 +252,7 @@ func detectCycles(graph *DependencyGraph) {
 	})
 }
 
-func dependencyDepth(graph *DependencyGraph, ambiguousIDs map[string]bool, requestID string, memo map[string]int, visiting map[string]bool) int {
+func dependencyDepth(graph *DependencyGraph, ambiguousIDs, retiredDependencies map[string]bool, requestID string, memo map[string]int, visiting map[string]bool) int {
 	if depth, found := memo[requestID]; found {
 		return depth
 	}
@@ -261,12 +264,15 @@ func dependencyDepth(graph *DependencyGraph, ambiguousIDs map[string]bool, reque
 	visiting[requestID] = true
 	maximumDependencyDepth := -1
 	for _, dependencyID := range node.DependencyIDs {
+		if retiredDependencies[dependencyID] {
+			continue
+		}
 		if graph.NodesByID[dependencyID] == nil || ambiguousIDs[dependencyID] {
 			delete(visiting, requestID)
 			memo[requestID] = -1
 			return -1
 		}
-		dependencyNodeDepth := dependencyDepth(graph, ambiguousIDs, dependencyID, memo, visiting)
+		dependencyNodeDepth := dependencyDepth(graph, ambiguousIDs, retiredDependencies, dependencyID, memo, visiting)
 		if dependencyNodeDepth < 0 {
 			delete(visiting, requestID)
 			memo[requestID] = -1

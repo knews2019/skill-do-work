@@ -39,6 +39,7 @@ func TestJavaScriptBehaviorClipboardAnnotatesBodiesAndAppendsOneGlossary(t *test
 	indexHtml := generateLiveSite(t)
 	functionBlocks := []string{
 		sliceBalancedBlockAfter(t, indexHtml, "function describeRequestStatus("),
+		emptyRetiredTicketProbe(t, indexHtml),
 		sliceBalancedBlockAfter(t, indexHtml, "function buildRequestIdByReqSegment("),
 		sliceBalancedBlockAfter(t, indexHtml, "function resolveTicketMention("),
 		sliceBalancedBlockAfter(t, indexHtml, "function isAmbiguousTicketMention("),

@@ -90,7 +90,7 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
 		resolvedUserRequests[userRequestID] = resolved
 		if captureRequests, found := userRequest.ParsedDocument.FieldValue("requests"); found {
 			for _, capturedID := range captureRequests.ListValues {
-				if !requestIDExists(snapshot, capturedID) {
+				if !requestIDExists(snapshot, capturedID) && !snapshot.IsRetiredID(capturedID) {
 					plan.Findings = append(plan.Findings, manualFinding("CLEANUP-CAPTURE-ID-MISSING", []string{capturedID, userRequestID}, []string{repoRelative(snapshot.RepositoryRoot, userRequest.AbsolutePath)}, "request id listed in capture-time requests array was found nowhere"))
 				}
 			}
@@ -118,16 +118,19 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
 			}
 		case requestFile.TreeSection == "archive" && strings.Count(requestFile.RelativePath, "/") == 1:
 			passNumber = 2
-			if requestFile.TypedRecord.UserRequestID != "" {
-				userRequestSection, exists := userRequestSections[requestFile.TypedRecord.UserRequestID]
+			if userRequestID := requestFile.TypedRecord.UserRequestID; userRequestID != "" {
+				userRequestSection, exists := userRequestSections[userRequestID]
 				if !exists {
-					plan.Findings = append(plan.Findings, manualFinding("CLEANUP-UR-NOT-FOUND", []string{requestFile.TypedRecord.UserRequestID}, []string{relativeSource}, "request references a user request folder that was not found"))
+					if snapshot.IsRetiredID(userRequestID) {
+						continue
+					}
+					plan.Findings = append(plan.Findings, manualFinding("CLEANUP-UR-NOT-FOUND", []string{userRequestID}, []string{relativeSource}, "request references a user request folder that was not found"))
 					continue
 				}
-				if userRequestSection == "user-requests" && !resolvedUserRequests[requestFile.TypedRecord.UserRequestID] {
+				if userRequestSection == "user-requests" && !resolvedUserRequests[userRequestID] {
 					continue
 				}
-				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", requestFile.TypedRecord.UserRequestID, baseName))
+				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", userRequestID, baseName))
 			} else {
 				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", "legacy", baseName))
 			}

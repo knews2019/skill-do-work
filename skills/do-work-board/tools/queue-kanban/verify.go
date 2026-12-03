@@ -736,7 +736,7 @@ func appendCheckpointGhostFindings(report *VerifyReport, repoRoot string, board 
 	}
 
 	for _, mentionedId := range checkpointMentionedRequestIds(string(checkpointBytes)) {
-		if _, exists := board.RequestsById[mentionedId]; exists {
+		if _, exists := board.RequestsById[mentionedId]; exists || board.isRetiredId(mentionedId) {
 			continue
 		}
 		report.Findings = append(report.Findings, VerifyFinding{
@@ -1059,11 +1059,9 @@ const (
 	// The REQ sits in do-work/working/, where the pipeline keeps a request from
 	// its claim until it reaches its final path.
 	requestPipelineStateInFlight requestPipelineState = iota
-	// The REQ is on the board and has left do-work/working/ — the only state in
-	// which "the run that created this worktree has finished" is a read rather
-	// than an assumption.
+	// The REQ has left do-work/working/ or has a retired record.
 	requestPipelineStateSettled
-	// The board's request index carries no REQ with this id at all.
+	// Neither the board's request index nor the retired list carries this REQ.
 	requestPipelineStateAbsentFromBoard
 )
 
@@ -1075,6 +1073,8 @@ const (
 func classifyRequestPipelineState(board *Board, requestId string) requestPipelineState {
 	ticket, exists := board.RequestsById[requestId]
 	switch {
+	case !exists && board.isRetiredId(requestId):
+		return requestPipelineStateSettled
 	case !exists:
 		return requestPipelineStateAbsentFromBoard
 	case ticket.TreeSection == "working":
@@ -1695,6 +1695,9 @@ func appendCalibrationLogFindings(report *VerifyReport, repoRoot string, board *
 
 		ticket, ticketFound := board.RequestsById[requestId]
 		if !ticketFound {
+			if board.isRetiredId(requestId) {
+				continue
+			}
 			report.Findings = append(report.Findings, calibrationRowFinding(humanLineNumber,
 				fmt.Sprintf("%s: the log has a row for it, but no such REQ exists in queue/, working/, or archive/", requestId)))
 			continue

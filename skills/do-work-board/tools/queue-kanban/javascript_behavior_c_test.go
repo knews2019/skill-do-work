@@ -16,6 +16,7 @@ func TestJavaScriptBehaviorTicketMentionTitlesAndGlossary(t *testing.T) {
 	functionBlocks := []string{
 		sliceBalancedBlockAfter(t, indexHtml, "function createElement("),
 		sliceBalancedBlockAfter(t, indexHtml, "function describeRequestStatus("),
+		emptyRetiredTicketProbe(t, indexHtml),
 		sliceBalancedBlockAfter(t, indexHtml, "function buildRequestIdByReqSegment("),
 		sliceBalancedBlockAfter(t, indexHtml, "function resolveTicketMention("),
 		sliceBalancedBlockAfter(t, indexHtml, "function isAmbiguousTicketMention("),
@@ -2330,6 +2331,7 @@ func TestJavaScriptBehaviorClipboardTitleSplicesPreserveMarkdownStructure(t *tes
 		sliceDeclarationAfter(t, indexHtml, "var inlineTicketTitleMaxLength ="),
 		sliceDeclarationAfter(t, indexHtml, "var referencedTicketsGlossaryHeading ="),
 		sliceBalancedBlockAfter(t, indexHtml, "function describeRequestStatus("),
+		emptyRetiredTicketProbe(t, indexHtml),
 		sliceBalancedBlockAfter(t, indexHtml, "function ticketTitleFor("),
 		sliceBalancedBlockAfter(t, indexHtml, "function describeTicketTitle("),
 		sliceBalancedBlockAfter(t, indexHtml, "function shortTicketTitle("),

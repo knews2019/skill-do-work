@@ -1016,6 +1016,7 @@ function makeMissingTicketMention(text) {
 		sliceBalancedBlockAfter(t, indexHtml, "function resolveTicketMention("),
 		sliceBalancedBlockAfter(t, indexHtml, "function isAmbiguousTicketMention("),
 		sliceBalancedBlockAfter(t, indexHtml, "function describeRequestStatus("),
+		emptyRetiredTicketProbe(t, indexHtml),
 		sliceBalancedBlockAfter(t, indexHtml, "function ticketTitleFor("),
 		sliceBalancedBlockAfter(t, indexHtml, "function describeTicketTitle("),
 		sliceBalancedBlockAfter(t, indexHtml, "function shortTicketTitle("),
@@ -1378,6 +1379,7 @@ var userRequestsById = {};
 ` + strings.Join([]string{
 		sliceDeclarationAfter(t, indexHtml, "var inlineTicketTitleMaxLength ="),
 		sliceBalancedBlockAfter(t, indexHtml, "function describeRequestStatus("),
+		emptyRetiredTicketProbe(t, indexHtml),
 		sliceBalancedBlockAfter(t, indexHtml, "function ticketTitleFor("),
 		sliceBalancedBlockAfter(t, indexHtml, "function describeTicketTitle("),
 		sliceBalancedBlockAfter(t, indexHtml, "function shortTicketTitle("),

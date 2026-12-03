@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"html"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -81,6 +83,10 @@ type generatedBoardData struct {
 	Calendar         []generatedCalendarEntry        `json:"calendar"`
 	Durations        generatedDurations              `json:"durations"`
 	Timeline         generatedTimeline               `json:"timeline"`
+
+	RetiredRequestNumbers     []int `json:"retiredRequestNumbers,omitempty"`
+	RetiredUserRequestNumbers []int `json:"retiredUserRequestNumbers,omitempty"`
+
 	// Per-request evidence of recent work, keyed by request id: lifecycle stamps
 	// united with the git commits correlated to each REQ (activity_correlation.go).
 	// A top-level map rather than a field on generatedRequest because it is
@@ -782,6 +788,10 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 			RecentlyDone:        requestIdsOf(board.Columns.RecentlyDone),
 			CompletionAnomalies: requestIdsOf(board.Columns.CompletionAnomalies),
 		},
+	}
+	if board.RetiredReadError == "" {
+		data.RetiredRequestNumbers = slices.Sorted(maps.Keys(board.Retired.requestNumbers))
+		data.RetiredUserRequestNumbers = slices.Sorted(maps.Keys(board.Retired.userRequestNumbers))
 	}
 
 	for _, ticket := range board.AllRequests {

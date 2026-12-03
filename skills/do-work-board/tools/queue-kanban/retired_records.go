@@ -13,6 +13,7 @@ type retiredRecords struct {
 }
 
 var retiredRecordPattern = regexp.MustCompile(`^- (REQ|UR)-([0-9]+)(?:[ \t]|$)`)
+var retiredIDPattern = regexp.MustCompile(`^(REQ|UR)-([0-9]+)$`)
 
 // parseRetiredRecords follows the grammar in
 // ../../../do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go.
@@ -47,6 +48,23 @@ func (records retiredRecords) HasRequest(number int) bool {
 // HasUserRequest reports whether the UR number has a retired record.
 func (records retiredRecords) HasUserRequest(number int) bool {
 	return records.userRequestNumbers[number]
+}
+
+// HasID matches the CLI twin in
+// ../../../do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go.
+func (records retiredRecords) HasID(id string) bool {
+	match := retiredIDPattern.FindStringSubmatch(strings.TrimSpace(id))
+	if match == nil {
+		return false
+	}
+	number, err := strconv.Atoi(match[2])
+	if err != nil {
+		return false
+	}
+	if match[1] == "REQ" {
+		return records.HasRequest(number)
+	}
+	return records.HasUserRequest(number)
 }
 
 // HighestRequestNumber returns the highest retired REQ number, or zero when empty.

@@ -14,7 +14,7 @@ import (
 const retiredBoardFixtureRecords = "- REQ-010 <a id=\"req-010\"></a> — Old work — `do-work/archive/UR-005/REQ-010-old.md` — It did a thing.\n" +
 	"- UR-005 <a id=\"ur-005\"></a> — Old request — `do-work/archive/UR-005/`\n"
 
-const retiredBoardDependent = "---\nid: REQ-020\ntitle: Dependent\nstatus: pending\nuser_request: UR-005\ndepends_on: [REQ-010]\n---\nBody.\n"
+const retiredBoardDependent = "---\nid: REQ-020\ntitle: Dependent\nstatus: pending\ndepends_on: [REQ-010]\n---\nBody.\n"
 
 func loadRetiredBoardFixture(t *testing.T, root string) *Board {
 	t.Helper()
@@ -43,7 +43,7 @@ func TestBuildBoardTreatsRetiredDependencyAsMetWithoutWarning(t *testing.T) {
 	// On-disk records take precedence over a stale retired line.
 	liveRoot := writeVerifyFixture(t, []verifyFixtureFile{
 		{"do-work/archive/retired.md", retiredBoardFixtureRecords},
-		{"do-work/queue/REQ-020-x.md", retiredBoardDependent},
+		{"do-work/queue/REQ-020-x.md", strings.Replace(retiredBoardDependent, "depends_on:", "user_request: UR-005\ndepends_on:", 1)},
 		{"do-work/queue/REQ-010-live.md", "---\nid: REQ-010\ntitle: Live\nstatus: pending\n---\nBody.\n"},
 		{"do-work/user-requests/UR-005/input.md", "---\nid: UR-005\ntitle: Live UR\n---\nInput.\n"},
 	})
@@ -156,6 +156,43 @@ func TestGeneratedBoardDataCarriesRetiredNumbers(t *testing.T) {
 	if strings.Contains(unreadableEncoded, "\"retiredRequestNumbers\"") || strings.Contains(unreadableEncoded, "\"retiredUserRequestNumbers\"") {
 		t.Fatal("board data must omit retired number sets for an unreadable list")
 	}
+
+	t.Run("live_cache", func(t *testing.T) {
+		root := writeVerifyFixture(t, []verifyFixtureFile{{"do-work/queue/REQ-020-x.md", retiredBoardDependent}})
+		retiredPath := filepath.Join(root, "do-work", "archive", "retired.md")
+		if err := os.MkdirAll(filepath.Dir(retiredPath), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		server := newLiveBoardServer(root, defaultRecentWindow)
+		check := func(wantReady bool, wantNumbers []int) {
+			t.Helper()
+			payload, err := server.refreshBoardData()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(payload.RetiredRequestNumbers, wantNumbers) ||
+				slices.Contains(payload.Columns.PendingReady, "REQ-020") != wantReady {
+				t.Errorf("live board ready=%v retired=%v, want REQ-020 ready=%t retired=%v",
+					payload.Columns.PendingReady, payload.RetiredRequestNumbers, wantReady, wantNumbers)
+			}
+		}
+		check(false, nil)
+		if err := os.WriteFile(retiredPath, []byte(retiredBoardFixtureRecords), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		check(true, []int{10})
+
+		if err := os.Remove(retiredPath); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Mkdir(retiredPath, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		check(false, nil)
+		if server.currentBoard().RetiredReadError == "" {
+			t.Error("live board missed the retired-file read error")
+		}
+	})
 }
 
 // History views describe which retained records they can show.
@@ -174,6 +211,13 @@ func TestTemplateStatesRetentionWindowInHistoryViews(t *testing.T) {
 			t.Errorf("%s summary must immediately precede the retention note", view)
 		}
 	}
+}
+
+// Isolated probes for existing mention and Copy behavior use an empty retired list.
+func emptyRetiredTicketProbe(t *testing.T, indexHTML string) string {
+	t.Helper()
+	return "var retiredRequestNumbers = [], retiredUserRequestNumbers = [];\n" +
+		sliceBalancedBlockAfter(t, indexHTML, "function isRetiredTicketId(")
 }
 
 // The retired ID stays plain in the drawer and gets its history explanation in Copy.
@@ -201,11 +245,7 @@ func TestJavaScriptBehaviorRetiredIDRendersWithoutMissingWarning(t *testing.T) {
 		"createElement", "describeRequestStatus", "buildRequestIdByReqSegment",
 		"resolveTicketMention", "isAmbiguousTicketMention", "makeMissingTicketMention",
 		"buildLinkifiedFragment", "describeReferencedTicket", "buildReferencedTicketsGlossary",
-	}
-	for _, name := range []string{"isRetiredTicketId", "makeRetiredTicketMention"} {
-		if strings.Contains(indexHTML, "function "+name+"(") {
-			functions = append(functions, name)
-		}
+		"isRetiredTicketId", "makeRetiredTicketMention", "recordReferencedTicket", "annotateTicketMentions",
 	}
 	var blocks []string
 	for _, name := range functions {
@@ -213,10 +253,7 @@ func TestJavaScriptBehaviorRetiredIDRendersWithoutMissingWarning(t *testing.T) {
 	}
 	for _, name := range []string{"bodyMentionPattern", "requestIdByReqSegment", "referencedTicketsGlossaryHeading",
 		"retiredRequestNumbers", "retiredUserRequestNumbers"} {
-		anchor := "var " + name + " ="
-		if strings.Contains(indexHTML, anchor) {
-			blocks = append(blocks, sliceDeclarationAfter(t, indexHTML, anchor))
-		}
+		blocks = append(blocks, sliceDeclarationAfter(t, indexHTML, "var "+name+" ="))
 	}
 	var cases [][]any
 	for _, fixture := range retiredIDFixtureCases {
@@ -226,8 +263,12 @@ func TestJavaScriptBehaviorRetiredIDRendersWithoutMissingWarning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	markdown, err := encodeBoardMarkdownForJsAssignment(buildGeneratedBoardMarkdownData(board))
+	if err != nil {
+		t.Fatal(err)
+	}
 	runJavaScriptBehaviorProbe(t, "retired IDs", `var window = {};
-`+encoded+fmt.Sprintf(`
+`+encoded+markdown+fmt.Sprintf(`
 var assert = require("node:assert/strict");
 var boardData = window.queueKanbanBoardData;
 var requestsById = boardData.requests;
@@ -255,7 +296,10 @@ for (var node of retiredNodes) {
   assert.equal(node.title, "Retired: its record is in git history (see do-work/archive/retired.md)");
 }
 assert.ok(!fragment.childNodes.some(function (node) { return node.className === "ticket-missing"; }));
-var appendix = buildReferencedTicketsGlossary([{id: "REQ-050"}, {id: "UR-020"}, {id: "REQ-051"}], []);
+var markdown = window.queueKanbanBoardMarkdownData;
+var annotated = annotateTicketMentions(markdown.requests["REQ-020"], markdown.requestMentions["REQ-020"]);
+assert.equal(annotated.text, markdown.requests["REQ-020"]);
+var appendix = buildReferencedTicketsGlossary(annotated.referencedTickets.concat({id: "REQ-051"}), []);
 assert.ok(appendix.includes("- REQ-050 — retired: its record is in git history (do-work/archive/retired.md)"));
 assert.ok(appendix.includes("- UR-020 — retired: its record is in git history (do-work/archive/retired.md)"));
 assert.ok(appendix.includes("- REQ-051 — not found in this queue"));

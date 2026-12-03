@@ -423,6 +423,9 @@ type Board struct {
 	UserRequests     []*UserRequestTicket          // every UR (parsed or synthesized), in id order
 	UserRequestsById map[string]*UserRequestTicket // UserRequestId → ticket
 
+	Retired          retiredRecords
+	RetiredReadError string
+
 	Columns         BoardColumns
 	DependencyGraph DependencyGraph
 	Calendar        []CalendarEntry // terminally resolved REQs sorted most-recent-first (undated entries last)
@@ -432,6 +435,10 @@ type Board struct {
 
 	StrayRequestFiles []strayRequestFile // walker-owned REQ paths outside queue/working/archive; never parsed as cards
 	Warnings          []string           // data-shape warnings (e.g. duplicate ids, unrecognized statuses, future-dated stamps) — surfaced, never silently dropped
+}
+
+func (board *Board) isRetiredId(requestOrUserRequestId string) bool {
+	return board.RetiredReadError == "" && board.Retired.HasID(requestOrUserRequestId)
 }
 
 // gitCommitDateLookup resolves a commit hash to its committer date. It is an
@@ -537,6 +544,15 @@ retryRead:
 		}
 		board.UserRequestsById[userRequestTicket.UserRequestId] = userRequestTicket
 		board.UserRequests = append(board.UserRequests, userRequestTicket)
+	}
+
+	retired, retiredReadError := readRetiredRecords(repoRoot)
+	if retiredReadError != nil {
+		board.RetiredReadError = retiredReadError.Error()
+		board.Warnings = append(board.Warnings, fmt.Sprintf(
+			"Cannot read do-work/archive/retired.md. Retired IDs count as missing until the file can be read (%v)", retiredReadError))
+	} else {
+		board.Retired = retired
 	}
 
 	linkRequestsToUserRequests(board)
@@ -1859,10 +1875,9 @@ func buildDependencyGraph(tickets []*RequestTicket, requestsById map[string]*Req
 //     the cancelled REQ's output, so it stays waiting until the user re-points
 //     depends_on or abandons it too — it must never quietly read as ready.
 //
-//   - A dangling id (no such REQ anywhere in the tree) counts as UNMET, never as
-//     satisfied. Failing open would silently promote a REQ into Ready on the
-//     strength of a typo'd dependency. It is also surfaced as a warning, because
-//     a pointer to nothing can never self-resolve — no amount of work clears it.
+//   - A dangling id counts as UNMET and is surfaced as a warning unless it
+//     has a retired record. A retired id meets the dependency without a ticket
+//     or a reverse edge.
 func annotateDependencyState(board *Board) []string {
 	var danglingDependencyWarnings []string
 
@@ -1876,6 +1891,9 @@ func annotateDependencyState(board *Board) []string {
 
 			dependencyTicket, dependencyExists := board.RequestsById[dependencyId]
 			if !dependencyExists {
+				if board.isRetiredId(dependencyId) {
+					continue
+				}
 				ticket.UnmetDependencies = append(ticket.UnmetDependencies, dependencyId)
 				danglingDependencyWarnings = append(danglingDependencyWarnings, fmt.Sprintf(
 					"%s depends on %s, which is not in the do-work tree — treated as unmet",
