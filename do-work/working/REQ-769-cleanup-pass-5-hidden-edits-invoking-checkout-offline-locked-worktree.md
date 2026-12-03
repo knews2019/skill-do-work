@@ -1,7 +1,7 @@
 ---
 id: REQ-769
 title: '[impact-critical] Cleanup Pass 5: keep a checkout with hidden tracked edits, read request state from the invoking checkout, and pass an offline locked worktree'
-status: pending
+status: claimed
 created_at: 2026-12-03T16:30:00Z
 user_request: UR-199
 related: [REQ-770]
@@ -13,6 +13,7 @@ impact: impact-critical
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-03T16:31:08Z
 ---
 # Cleanup Pass 5: Three Fixes From the External Review of 0.335.1
 
