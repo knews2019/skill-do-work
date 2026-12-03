@@ -2,6 +2,7 @@ package cleanup
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
@@ -266,6 +268,86 @@ func TestCleanupRevalidatesStaleRunsBeforeDeletion(t *testing.T) {
 		}
 		assertRunGone(t, root, "run-c")
 	})
+
+	// Each mutation lands between plan and apply. The tree is re-aged after it,
+	// so the refusal comes from the final predicate or inventory check, not
+	// from the idle window alone.
+	for _, mutation := range []struct {
+		name   string
+		mutate func(t *testing.T, root string)
+	}{
+		{name: "late checkpoint claim", mutate: func(t *testing.T, root string) {
+			writeCleanupFile(t, root, "do-work/CHECKPOINT.md", "# Checkpoint\n\n## In Progress (interrupted)\n\n- REQ-101: resumed — claimed 2026-12-01T00:00:00Z\n")
+		}},
+		{name: "changed existing file", mutate: func(t *testing.T, root string) {
+			writeCleanupFile(t, root, "do-work/runs/run-a/lanes/one/output.log", "rewritten with more bytes\n")
+			ageRunTree(t, root, "do-work/runs/run-a", staleFixtureAge)
+		}},
+		{name: "new nested directory", mutate: func(t *testing.T, root string) {
+			if err := os.Mkdir(filepath.Join(root, "do-work/runs/run-a/lanes/two/deeper/late"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			ageRunTree(t, root, "do-work/runs/run-a", staleFixtureAge)
+		}},
+		{name: "inventory no longer safe to read", mutate: func(t *testing.T, root string) {
+			if err := os.Symlink(filepath.Join(root, "README.md"), filepath.Join(root, "do-work/runs/run-a/lanes/escape")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run("untracked: "+mutation.name, func(t *testing.T) {
+			fixture := newStaleRunFixture(t)
+			plan := planStaleSweep(t, fixture.repositoryRoot)
+			mutation.mutate(t, fixture.repositoryRoot)
+			result := ApplyPlan(context.Background(), plan, ApplyOptions{})
+			assertStaleRefusal(t, result, "do-work/runs/run-a")
+			if _, err := os.Stat(filepath.Join(fixture.repositoryRoot, "do-work/runs/run-a/manifest.md")); err != nil {
+				t.Errorf("refused run lost its manifest: %v", err)
+			}
+			assertRunIntact(t, fixture.repositoryRoot, "run-a", map[string]string{".hidden-scratch": fixture.runFiles["run-a"][".hidden-scratch"]})
+			assertRunGone(t, fixture.repositoryRoot, "run-c")
+		})
+	}
+	t.Run("tracked: late checkpoint claim", func(t *testing.T) {
+		fixture := newStaleRunFixture(t)
+		runCleanupGit(t, fixture.repositoryRoot, "add", "--", "do-work/runs/run-a")
+		runCleanupGit(t, fixture.repositoryRoot, "commit", "-q", "-m", "track run-a")
+		plan := planStaleSweep(t, fixture.repositoryRoot)
+		writeCleanupFile(t, fixture.repositoryRoot, "do-work/CHECKPOINT.md", "# Checkpoint\n\n## In Progress (interrupted)\n\n- REQ-101: resumed — claimed 2026-12-01T00:00:00Z\n")
+		result := ApplyPlan(context.Background(), plan, ApplyOptions{})
+		assertStaleRefusal(t, result, "do-work/runs/run-a")
+		assertRunIntact(t, fixture.repositoryRoot, "run-a", fixture.runFiles["run-a"])
+		assertRunGone(t, fixture.repositoryRoot, "run-c")
+	})
+}
+
+func planStaleSweep(t *testing.T, repositoryRoot string) CleanupPlan {
+	t.Helper()
+	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := BuildPlan(snapshot)
+	AddStaleRunSweeps(&plan, EvaluateStaleRuns(snapshot, time.Now()))
+	for _, code := range []string{"SWEEP-STALE-RUN-run-a", "SWEEP-STALE-RUN-run-c"} {
+		if !strings.Contains(fmt.Sprint(plan.Groups), code) {
+			t.Fatalf("plan lacks %s: %#v", code, plan.Groups)
+		}
+	}
+	return plan
+}
+
+func assertStaleRefusal(t *testing.T, result resultmodel.CommandResult, runPath string) {
+	t.Helper()
+	if result.Outcome != resultmodel.OutcomeFindings {
+		t.Errorf("outcome = %s, want findings: %#v", result.Outcome, result.Findings)
+	}
+	for _, finding := range result.Findings {
+		if finding.Code == "CLEANUP-GROUP-REFUSED" && len(finding.AffectedPaths) == 1 && finding.AffectedPaths[0] == runPath {
+			return
+		}
+	}
+	t.Errorf("no refusal for %s: %#v", runPath, result.Findings)
 }
 
 func TestCleanupKeepsPass4OutputWithoutStaleRuns(t *testing.T) {

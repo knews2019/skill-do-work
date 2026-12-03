@@ -13,7 +13,7 @@ The archive should be a collection of self-contained UR folders, each containing
 
 **Do NOT use when:**
 - User wants *diagnostics* on pipeline health — route to actions/forensics.md instead
-- User wants to *delete* or discard work — cleanup only reorganizes work items (URs, REQs), never deletes them. Three narrow exceptions: Pass 4 sweeps *consumed* run scratch (a `Status: consumed` directory under `do-work/runs/`) after its findings have been promoted — spent scratch, not work; Pass 5 removes stale linked Git worktrees and builder branches using the file-merge proof below; and Pass 6 *restores* content to archived REQs that were blanked by an unguarded write-back — it writes work back in rather than reorganizing it, which is why it asks first.
+- User wants to *delete* or discard work — cleanup only reorganizes work items (URs, REQs), never deletes them. Three narrow exceptions: Pass 4 sweeps *consumed* run scratch (a `Status: consumed` directory under `do-work/runs/`) after its findings have been promoted, and *stale* run scratch only when the user passes `--sweep-stale-runs` — spent scratch, not work; Pass 5 removes stale linked Git worktrees and builder branches using the file-merge proof below; and Pass 6 *restores* content to archived REQs that were blanked by an unguarded write-back — it writes work back in rather than reorganizing it, which is why it asks first.
 
 ## When This Runs
 
@@ -28,7 +28,7 @@ Resolve the project root once, then invoke the canonical deterministic command:
 <skill-root>/tools/do-work-cli.sh --repo-root <project-root> cleanup
 ```
 
-Pass `--dry-run` for an evidence-only plan, `--commit` for one exact-path cleanup commit, and repeat exact consent tokens as `--restore-blanked <repo-relative-path>` or `--discard-worktree <worktree-agent-* branch>`. `--commit` and `--discard-worktree` are intentionally separate runs: a Git commit cannot roll back a forceful worktree discard. Global `--format json` goes before `cleanup`. A missing launcher, build failure, nonzero exit, or malformed result stops the action with the command's actionable finding; do not fall back to free-form file or Git mutation. The command owns discovery, Passes 0–6, link repointing, target guards, mutation, rollback, and optional commit. The pass descriptions below remain the human policy contract the command implements.
+Pass `--dry-run` for an evidence-only plan, `--commit` for one exact-path cleanup commit, `--sweep-stale-runs` to delete the stale runs Pass 4 lists, and repeat exact consent tokens as `--restore-blanked <repo-relative-path>` or `--discard-worktree <worktree-agent-* branch>`. `--commit` is refused beside `--discard-worktree` or `--sweep-stale-runs`: a Git commit cannot roll back a forceful worktree discard or include the deletion of untracked scratch. The automatic end-of-loop run never passes `--sweep-stale-runs`. Global `--format json` goes before `cleanup`. A missing launcher, build failure, nonzero exit, or malformed result stops the action with the command's actionable finding; do not fall back to free-form file or Git mutation. The command owns discovery, Passes 0–6, link repointing, target guards, mutation, rollback, and optional commit. The pass descriptions below remain the human policy contract the command implements.
 
 Seven passes, in order:
 
@@ -116,7 +116,7 @@ Check for UR folders that ended up in wrong locations within the archive.
 Also check for and consolidate any loose CONTEXT-*.md files:
 - Move to `do-work/archive/legacy/` alongside legacy REQs
 
-### Pass 4: Sweep Consumed Run Directories
+### Pass 4: Sweep Consumed and Stale Run Directories
 
 Fan-out actions (code-review, deep-explore, multi-REQ work — see `crew-members/background-agents.md`) each delete their own `do-work/runs/<action>-<ts>/` directory once its findings are consumed. This pass is the **safety net** for the narrow case where an owner recorded `Status: consumed` after delivery/promotion but the session ended before the following deletion. Synthesis alone never qualifies.
 
@@ -124,10 +124,19 @@ Fan-out actions (code-review, deep-explore, multi-REQ work — see `crew-members
 2. **Read each run's `manifest.md`** and check its `Status:` line.
 3. **If `Status: consumed`** — the run's findings were delivered/promoted and the directory is spent scratch. **Delete it.** Record the exact deleted path for the Commit section and report: `Swept run dir do-work/runs/{name} (Status: consumed)`.
 4. **If the manifest is missing, or `Status:` is anything other than `consumed`** (`in-progress`, `synthesized`, or the legacy `complete`) — **leave it untouched** and report its actual status. An in-progress run may need missing work; a synthesized/legacy-complete run may contain an assembled output the user never received. See `crew-members/background-agents.md` for the recovery branches; never infer consumption from synthesis.
+5. **Check every other run for staleness.** A run whose status is not exactly `consumed` is *stale* when all four conditions hold:
+   - Every REQ id written in its root `manifest.md` (each whole `REQ-<digits>`, in a table, a list or prose) resolves to exactly one archived REQ with a stopped status (`completed`, `completed-with-issues`, `cancelled` or `failed`) outside `archive/hold/`.
+   - No REQ in `do-work/queue/` or `do-work/working/` names the run directory, and none of the manifest's REQ ids is in either folder.
+   - No claim in `do-work/CHECKPOINT.md` holds one of those REQ ids. The checkpoint is the suite's recorded live-session evidence. A session that recorded no claim shows only through its writes, which the next condition covers.
+   - Nothing in the run tree (files and directories, nested and hidden) changed for 14 days.
 
-This is the only pass that deletes anything **under `do-work/`** rather than reorganizing it, and it is scoped strictly to **consumed run scratch** — a `Status: consumed` directory under `do-work/runs/` only. URs, REQs, and every other `do-work/` artifact are still only ever moved, never deleted. (Pass 5 also deletes, but its objects are git worktrees and branches outside `do-work/`, and it only discards unmerged work with the user's explicit consent.)
+   Time alone never qualifies a run. A run with no root `manifest.md`, or a manifest that names no REQ id, is never stale, because cleanup cannot tell which requests it served; it stays until its owner or the user removes it. Any input that cannot be read (the manifest, the checkpoint, a queue or working REQ, or a symlink or special file in the tree) holds the run.
 
-Tracked run files use the normal Git transaction and rollback. An entirely untracked consumed run cannot be restored from Git, so the command revalidates the exact file inventory and `Status: consumed` immediately before deleting it and labels those changes `non-rollback spent-scratch deletion`. This narrow exception follows the spent-scratch invariant above and does not weaken the dirty-target rule for any durable or mixed tracked/untracked group.
+   Every cleanup call, including the automatic end-of-loop run and `--dry-run`, lists each stale run as `CLEANUP-STALE-RUN` with its path, its total file bytes and the reason it qualifies. When at least one stale run exists, old runs that stay are listed as `CLEANUP-STALE-RUN-HELD` with the reason. These reports never change the exit status, and with no stale run Pass 4 output is unchanged. **Delete a stale run only when the user passes `--sweep-stale-runs`.** `--dry-run --sweep-stale-runs` previews the deletion. Immediately before deleting, the command reruns the four conditions on a fresh read and compares the planned file and directory inventory. A run that changed, gained a claim or became tracked stays whole and is reported refused; other stale runs are still swept.
+
+This is the only pass that deletes anything **under `do-work/`** rather than reorganizing it, and it is scoped strictly to **run scratch** — a `Status: consumed` directory under `do-work/runs/`, or a stale run the user swept with `--sweep-stale-runs`. URs, REQs, and every other `do-work/` artifact are still only ever moved, never deleted. (Pass 5 also deletes, but its objects are git worktrees and branches outside `do-work/`, and it only discards unmerged work with the user's explicit consent.)
+
+Tracked run files use the normal Git transaction and rollback. An entirely untracked consumed run cannot be restored from Git, so the command revalidates the exact file inventory and `Status: consumed` immediately before deleting it and labels those changes `non-rollback spent-scratch deletion`. Stale runs follow the same split: a clean tracked stale run uses the Git transaction, and an entirely untracked one is labeled `non-rollback stale-run deletion`. This narrow exception follows the spent-scratch invariant above and does not weaken the dirty-target rule for any durable or mixed tracked/untracked group.
 
 ### Pass 5: Orphaned Worktrees (consent-gated)
 
@@ -201,6 +210,7 @@ Archive cleanup complete:
   - Misplaced do-work/: relocated 7 REQs, 6 URs from exp/g3-segment-anything/do-work/
   - Fixed: 1 misplaced UR folder in archive
   - Swept runs: 2 consumed run directories
+  - Stale runs: 1 listed (do-work/runs/work-2026-10-02-101500, 4.1 GB); swept only with --sweep-stale-runs
   - Worktrees: removed 2 clean, merged, settled worktree-agent-* leftovers; 1 unfinished or unattributed leftover reported (awaiting consent)
   - Restored: 2 blanked archived REQs (REQ-1282, REQ-1287); 1 unrecoverable reported
   - Repointed: 39 doc links in 5 files
@@ -253,7 +263,7 @@ git add do-work/archive/ do-work/user-requests/
 # git add exp/g3-segment-anything/do-work/  (the deletion side of the move)
 # If the repoint step rewrote doc links, also stage each rewritten doc file:
 # git add <project-root>/docs/prime-foo.md <project-root>/docs/prime-bar.md  (so the repoint lands in the same commit as the moves it repairs)
-# If Pass 4 deleted a tracked consumed run, stage only that exact deletion prefix:
+# If Pass 4 deleted a tracked consumed or stale run, stage only that exact deletion prefix:
 # git add -u -- do-work/runs/code-review-2026-07-13-143012/
 # Repeat for each swept run. `-u` stages tracked modifications/deletions only,
 # so neighboring live or untracked runs cannot be pulled into the commit.
@@ -268,7 +278,7 @@ do-work: cleanup — consolidated {N} REQs, closed {M} URs
 - Legacy: {Y} items moved to archive/legacy/
 - Fixed: {Z} misplaced folders
 - Repointed: {W} doc links
-- Swept runs: {R} consumed run directories
+- Swept runs: {R} consumed or stale run directories
 - Restored: {S} blanked archived REQs
 
 EOF
@@ -279,11 +289,11 @@ EOF
 
 If nothing was moved, rewritten, restored, or swept (archive and run scratch were already clean), skip the commit entirely.
 
-Stage only paths within `do-work/archive/`, `do-work/user-requests/`, any `do-work/queue/` or working/ REQs swept by Pass 0, any misplaced `do-work/` directories relocated by Pass 3a, the specific doc files rewritten by the repoint step, exact consumed-run deletion prefixes from Pass 4 via `git add -u -- <deleted-run-path>`, and the exact path of each file Pass 6 restored — never a blanket `git add -A`/`.` (see `actions/commit.md` § Rules for the full staging/hook guard).
+Stage only paths within `do-work/archive/`, `do-work/user-requests/`, any `do-work/queue/` or working/ REQs swept by Pass 0, any misplaced `do-work/` directories relocated by Pass 3a, the specific doc files rewritten by the repoint step, exact run deletion prefixes from Pass 4 via `git add -u -- <deleted-run-path>`, and the exact path of each file Pass 6 restored — never a blanket `git add -A`/`.` (see `actions/commit.md` § Rules for the full staging/hook guard).
 
 ## What This Action Does NOT Do
 
-- Delete work items — only consumed run scratch (`Status: consumed`) is deleted outright; URs, REQs, and other durable artifacts are moved. Pass 5 removes stale Git worktrees and branches under its checks above.
+- Delete work items — only run scratch is deleted outright (`Status: consumed`, or stale with the user's `--sweep-stale-runs`); URs, REQs, and other durable artifacts are moved. Pass 5 removes stale Git worktrees and branches under its checks above.
 - Modify file contents or frontmatter — files are relocated as-is. Exceptions: Pass 0 normalizes non-standard terminal statuses (`done` → `completed`, etc.) in frontmatter before moving; the Repoint Documentation Links step rewrites link targets in docs that reference moved files; and Pass 6, with the user's consent, rewrites a blanked file's whole content from git history and re-applies its `commit:` field through `tools/checks/record-commit-hash.sh`.
 - Touch **active** files in `do-work/queue/` (the queue) or `do-work/working/` — `pending`, `pending-answers`, `blocked`, and `claimed` REQs are actions/work.md's responsibility. Exceptions: Pass 0 sweeps REQs with terminal statuses (`completed`, `done`, `failed`, etc.) from `do-work/queue/` and working/ to archive — that's recovering stranded finished work, not queue processing. Pass 3a relocates queue and working items from **misplaced** `do-work/` trees (created in the wrong directory) back to the canonical root — that's error recovery. Pass 5 reads exact REQ identity and location as deletion evidence but never changes a REQ file; finding the REQ in `working/` forbids automatic removal.
 - Archive UR folders that still have pending/in-progress REQs
@@ -321,6 +331,6 @@ Guard against these during cleanup:
 - [ ] No empty UR folders remain in archive (unless REQs are still pending elsewhere)
 - [ ] Every UR Pass 1 closed had its membership derived from the `user_request:` frontmatter scan across `do-work/queue/`, `do-work/working/`, `do-work/archive/` root, and `do-work/archive/UR-NNN/` — never from `input.md`'s `requests:` array
 - [ ] Every moved file's old path greps to zero hits in tracked markdown outside `do-work/`
-- [ ] Every `do-work/runs/` directory deleted by Pass 4 had `Status: consumed`; `in-progress`, `synthesized`, legacy `complete`, and missing-manifest runs remain
-- [ ] Every tracked consumed-run deletion is staged by its exact path
+- [ ] Every `do-work/runs/` directory deleted by Pass 4 had `Status: consumed`, or was listed stale and swept with the user's `--sweep-stale-runs`; every other run, including missing-manifest runs, remains
+- [ ] Every tracked run deletion is staged by its exact path
 - [ ] Pass 6's scanner was run, and every file it restored was approved by the user first, written by `--restore` (not by hand), and staged by its exact path; every unrecoverable file was reported as a permanent loss

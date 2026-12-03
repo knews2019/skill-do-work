@@ -20,10 +20,12 @@ Moves REQ files sitting in `archive/` root into their UR folders (`archive/UR-NN
 ### Pass 3: Fix misplaced directories
 Detects `do-work/` directories accidentally created in subdirectories and relocates them. Catches UR folders nested under `archive/user-requests/` and moves them up.
 
-### Pass 4: Sweep consumed run scratch
-Deletes only `do-work/runs/*/` directories whose root `manifest.md` says `Status: consumed`. In-progress runs remain resumable, while `synthesized` and legacy `complete` runs are preserved because their assembled output may not have reached the user yet. Tracked deletions are staged by their exact run path.
+### Pass 4: Sweep consumed run scratch and list stale runs
+Deletes `do-work/runs/*/` directories whose root `manifest.md` says exactly `Status: consumed`. In-progress runs remain resumable, while `synthesized` and legacy `complete` runs are preserved because their assembled output may not have reached the user yet. Tracked deletions are staged by their exact run path.
 
 An entirely untracked consumed run is spent scratch but has no Git rollback source. Cleanup therefore revalidates its exact regular-file inventory and consumed manifest immediately before deletion and labels the result as a non-rollback spent-scratch deletion. Mixed or durable dirty targets remain refused.
+
+Every other run is checked for staleness. A run is stale when every REQ id in its root `manifest.md` is one archived REQ with a stopped status, no queue or working REQ names the run or those ids, no `CHECKPOINT.md` claim holds those ids, and nothing in the run changed for 14 days. A run with no manifest, or a manifest that names no REQ id, is never stale. Each cleanup call lists stale runs with their size and reason, and the old runs it keeps with theirs; the list never changes the exit status. Stale runs are deleted only when you pass `--sweep-stale-runs`, and `--dry-run --sweep-stale-runs` previews that. Just before deleting, cleanup checks each run again and keeps any run that changed.
 
 ### Pass 5: Remove orphaned worktrees
 Checks every linked checkout, including T3 and detached worktrees, plus leftover local `t3/*` and `worktree-agent-*` branches. Cleanup removes a clean candidate when merging its tip would leave the files on the integration branch, the branch checked out in the primary checkout, unchanged. This includes squash merges. The primary checkout, invoking checkout, locked worktrees, local edits and conflicting changes are protected. Cleanup also protects named do-work lanes with an active or ambiguous request. Use `cleanup --dry-run` to see each planned removal and retained candidate.
@@ -53,7 +55,7 @@ do-work/
 
 ## Key rules
 
-- Preserves work items. Pass 4 sweeps consumed run scratch, and Pass 5 removes stale worktrees and builder branches.
+- Preserves work items. Pass 4 sweeps consumed run scratch and, only with `--sweep-stale-runs`, stale run scratch, and Pass 5 removes stale worktrees and builder branches.
 - No content modification except normalizing non-standard statuses (`done` → `completed`), repointing doc links to moved files, and — only with your say-so — restoring a blanked archived REQ from git history
 - Skips active queue items (`pending`, `claimed`)
 

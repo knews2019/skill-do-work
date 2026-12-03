@@ -37,6 +37,9 @@ type OperationGroup struct {
 	AffectedID         string
 	RequiredGroupCodes []string
 	Operations         []CleanupOperation
+	// StaleRun carries the planned stale-run verdict and inventory into apply,
+	// which reruns the same predicate before the first removal.
+	StaleRun *StaleRunEvaluation
 }
 
 type CleanupPlan struct {
