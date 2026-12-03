@@ -3,3 +3,9 @@
 2026-12-03T22:33:49Z verify end: all green
 2026-12-03T22:42:35Z review-fix verify start: contract-regressions etc
 2026-12-03T22:43:11Z review-fix verify end
+2026-12-03T22:46:04Z test-gate wait for quiet machine
+2026-12-03T22:48:01Z test-gate start: helpers/gate.sh 48498f1a (load 4.75)
+2026-12-03T22:50:27Z test-gate end: exit 0
+2026-12-03T22:50:48Z review start: Gemini 4 Neon delta re-check 003f354e..48498f1a
+2026-12-03T22:51:10Z heavy start: helpers/heavy.sh 48498f1a six lanes (load 4.20)
+2026-12-03T22:56:36Z heavy end
