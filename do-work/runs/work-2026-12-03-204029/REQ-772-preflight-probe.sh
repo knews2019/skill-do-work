@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Pre-flight baseline for REQ-772: the existing cleanup, worktree and handoff tests it may change.
+set -euo pipefail
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root/skills/do-work/tools/do-work-cli"
+
+go test -count=1 -timeout 120s -run '^(TestMergedCleanBuilderWorktreeIsAutomaticButUnmergedNeedsExactConsent|TestCleanupRetainsActiveOrAmbiguousBuilderRequests|TestWorktreeEnumerationHandlesNULNewlineDetachedAndAbsentConsent|TestCleanupIncludesUnprefixedWorktreesAndContentMergedT3Branches|TestCleanupKeepsCheckoutWithHiddenTrackedEdit|TestCleanupReadsRequestStateFromInvokingCheckout|TestCleanupPassesOfflineLockedWorktree|TestBranchDeletionRefusesChangedTips|TestBlankedRestorationRequiresExactConsentAndUsesGitHistory|TestURClosureWaitsForRequiredMemberArchival|TestURClosureAppliesAfterAllRequiredMemberArchival|TestOperationGroupPrerequisitesFailClosed|TestWorktreeLifecycleNewMergeCleanupLeavesNothingBehind|TestWorktreeCleanupRefusesDirtyWorktreeBeforeAnySideEffect|TestWorktreeStatusAndCleanupSurviveMissingWorktreeFolder|TestPass5RemovesMergedWorktreeWhoseOnlyDirtIsAnOwnedLink)$' ./internal/cleanup/
+go test -count=1 -timeout 60s -run '^(TestHandoffSurveyNamesIntegrationAndDirtyCheckout|TestHandoffStatusRowsAreTypedPerPathAndPreserveHostileNames)$' ./internal/corehelpers/

@@ -1,0 +1,12 @@
+2026-12-03T21:41:40Z baseline go test ./internal/cleanup/... ./internal/corehelpers/...
+2026-12-03T21:41:56Z baseline result exit=0
+2026-12-03T21:45:13Z green go test ./internal/cleanup/... ./internal/corehelpers/...
+2026-12-03T21:45:27Z green go test result see handback
+2026-12-03T21:45:40Z verify shipped-package-reference-contract.sh
+2026-12-03T21:45:41Z verify shipped-package-reference-contract.sh done
+2026-12-03T21:45:47Z verify instruction-reading-volume.py
+2026-12-03T21:45:48Z verify contract-regressions.sh
+2026-12-03T21:46:10Z verify contract-regressions.sh done
+2026-12-03T21:47:09Z mutation check python3 mutate.py (6 mutations, foreground)
+2026-12-03T21:48:50Z mutation check done
+2026-12-03T21:52:10Z handback written; RED 87ff4c9e GREEN c09ca4bd

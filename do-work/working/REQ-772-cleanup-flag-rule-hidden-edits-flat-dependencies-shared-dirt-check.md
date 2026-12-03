@@ -14,8 +14,20 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go, skills/do-work/tools/do-work-cli/internal/cleanup/*_test.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go, skills/do-work/actions/cleanup.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go, skills/do-work/actions/cleanup.md, skills/do-work/docs/cleanup-guide.md]
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-03T21:34:03Z
+  basis:
+    - Route B
+    - 8-file write set
+    - 3 subsystems involved
+    - 7 acceptance criteria
 claimed_at: 2026-12-03T21:33:50Z
+route: B
+dispatch_at: 2026-12-03T21:38:29Z
+builder_handback_at: 2026-12-03T21:52:30Z
 ---
 # Addendum: Cleanup Decides Hidden Edits by Index Flag and Drops Unneeded Machinery
 
@@ -102,12 +114,89 @@ None. REQ-771 (queue-mode advance simplification) touches other packages and run
 - `_dev/primes/lessons-action-files.md` — 8851 tokens, over the budget, and `slugged: partial`. It matches the `cleanup.md` trim (family `restated-mechanism-unchecked`).
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Confirmed C1 (one RequiredGroupCodes producer, one level), C3 (OwnedWorktreeLinks had one caller) and C4 (parseWorktrees and recoverGitContent each one caller) before deleting; plan: RED tests, flag rule, exported reader, C4/C1 deletions, integration branch, prose (builder hand-back).
+- [x] **[APPLY]:** RED 87ff4c9e, GREEN c09ca4bd; only the planned files plus cleanup-guide.md (D-08); every item the Constraints keep is untouched; worktree cleanup keeps its narrower rule (D3).
+- [x] **[UNIFY]:** Builder read every hunk of b36afb3a..c09ca4bd (10 files): no debug output or leftover imports, go vet and gofmt clean, reference contract, reading-volume and contract-regressions pass, git diff --check clean; 6 of 6 mutations killed.
 
 ## Full Context
 
 See `do-work/user-requests/UR-200/input.md` for complete verbatim input.
 
 *Source: REQ B of the UR-200 input (flag rule closing F3, F4, F5; C1; C3; C4; integration branch; C5).*
+
+## Triage
+
+**Route: B** - Medium
+
+The REQ names the functions and outcomes, but it touches three packages (`internal/cleanup/`, `internal/corehelpers/`) and `cleanup.md`, and the flag rule changes what `cleanup`, `worktree remove`, `worktree status` and the handoff survey report. The builder must trace each reader of the shared dirt check before swapping its rule, so exploration comes first. No separate planning phase: the requirements fix the approach.
+
+**Planning:** Skip the separate planning phase.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation.
+
+*Skipped by work action*
+
+## Exploration
+
+The starting revision is `b36afb3a` (the REQ-772 claim commit, after REQ-771's release 0.335.4 at `ccace7bc`). REQ-771 touched no file in `internal/cleanup/` or `internal/corehelpers/`. The REQ has no `required_lessons` list; both lessons-index matches are over the budget with partial family coverage, so the captured `## Required Lessons — Dropped for Budget` section still holds. The builder reads the archived REQ-769 (`do-work/archive/UR-199/REQ-769-cleanup-pass-5-hidden-edits-invoking-checkout-offline-locked-worktree.md`), Decisions D-02 and D-03 in particular, and the `lessons-do-work-cli.md` bullets of the families `canonical-worktree-cleanup`, `guard-on-one-entry-path` and `ignored-path-is-expendable`.
+
+Every site the REQ names exists at this revision (paths relative to `skills/do-work/tools/do-work-cli/internal/`):
+
+- **Flag rule.** `worktreeDirtyPaths` (`cleanup/worktree_lifecycle.go:522`) reads `git ls-files -v -s -z` at `:546` and hashes flagged entries with `git hash-object --stdin-paths` at `:590-600`. `OwnedWorktreeLinks` is at `:511`.
+- **C1.** `resolveGroupDependencies` and its state types (`groupDependencyState`, `groupDependencyBlocker`) are at `cleanup/cleanup_apply.go:192-253`; `dependencyRefusedGroupFinding` (`:651`) formats the blocker and stays in some form. The only producer of `RequiredGroupCodes` is `cleanup/cleanup_plan.go` (a `CLOSE-UR` group needs its archive groups).
+- **C3.** `corehelpers/handoff.go:92-126` runs `git status --porcelain=v1 -z` per worktree, parses it with `parseHandoffStatus` and calls `cleanup.OwnedWorktreeLinks` at `:106`. Its findings carry `xy=<status>` evidence; `TestHandoffStatusRowsAreTypedPerPathAndPreserveHostileNames` (`corehelpers/handoff_test.go:44`) pins the two-letter codes and hostile names.
+- **C4.** `handleWorktree` slices the first porcelain record by hand at `cleanup/worktree_lifecycle.go:61`; `parseWorktrees` (`cleanup/cleanup_git.go:311`) and `allWorktrees` (`:321`) parse the same listing; `recoverGitContent` (`:206`) is called once at `:129`, beside the exported `RecoverGitContent` (`:183`).
+- **Integration branch.** Pass 5 in `ApplyWorktreeRepairs` (`cleanup/cleanup_git.go:240-244`) picks local `main`, else the main checkout's branch; the `worktree` commands use `run.integrationBranch` (the branch checked out in the main tree). `skills/do-work/actions/cleanup.md:136` states the Pass 5 rule.
+- **C5.** `skills/do-work/actions/cleanup.md` lines `:136` (merge-tree detail and the `main` sentence), `:284`, `:305`, `:316`, `:330` match the REQ; keep `:134` and `:140`.
+- **Tests.** `cleanup/cleanup_git_test.go` holds the hidden-edit removal test and the clean sparse checkout control (extended by `915db62a` with an assume-unchanged file equal to its index blob, which now expects consent). `cleanup/worktree_lifecycle_test.go` holds the `worktree status` tests. `cleanup/cleanup_apply_test.go:291-350` holds the cycle and transitive dependency cases.
+- **Lesson.** The REQ-769 bullet in `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (family `guard-on-one-entry-path`) says the reader compares each flagged file with its index blob; the integrator updates it at finalization.
+
+*Exploration by the orchestrator (every site checked with grep and read at this revision)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go` (modify) — flag rule in the shared dirt reader, export it for the survey, parse the worktree list once.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modify) — flat check of required group codes in place of the recursive resolver.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modify) — inline the one-caller helpers; Pass 5 takes the integration branch the way the worktree commands do.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modify) — RED cases for a flagged mode change and a deleted assume-unchanged file; the equal-blob control now expects consent.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go` (modify) — RED case for status with a filter that cannot run.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go` (modify) — trim the cycle and transitive cases the flat check makes unreachable.
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go` (modify) — the survey reads the shared dirt reader.
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go` (modify) — RED case for a hidden edit in the survey.
+- `skills/do-work/actions/cleanup.md` (modify) — trim the restated mechanics.
+- `skills/do-work/docs/cleanup-guide.md` (modify, added at hand-back: D-08) — drop the stale local-main sentence.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] A flagged file present on disk is dirt (cleanup asks for consent); a missing skip-worktree entry is a sparse entry and is skipped; a missing assume-unchanged-only entry is dirt. No hashing, path quoting or count check remains.
+- [ ] A chmod on an assume-unchanged file and a deleted assume-unchanged file both need consent, and a real removal keeps the folder; the clean sparse checkout with an absent skip-worktree file is still removable.
+- [ ] `worktree status` with an unrunnable filter on a flagged file lists every worktree, the flagged one as dirty, instead of failing the whole report.
+- [ ] The required-group check is flat; the recursive resolver and its state types are gone, and the test cases a real plan cannot produce are trimmed.
+- [ ] The handoff survey reports a hidden edit through the shared dirt reader.
+- [ ] The worktree list is parsed once; the one-caller helpers are inlined; Pass 5 picks the integration branch the same way the worktree commands do.
+- [ ] `cleanup.md` no longer restates what the command enforces; scope (`:134`) and ask-before-discarding (`:140`) stay.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `b36afb3a`; only the claimed working file, `baseline.json`, the run directory and another session's untracked `do-work/inbox/` note are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-03-204029/REQ-772-preflight-probe.sh`, 18 existing cleanup, worktree and handoff tests by name, 11s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (170s) at `b36afb3a`, from the detached checkout `.git/work-run-2026-12-03-204029/drain-head` (stage reuse off)
+**Dependencies:** ✓ None added
+
+*Checked by work action (orchestrator, before dispatch)*
+
+## Decisions
+
+- **D-01** (from the builder hand-back, DECIDE & STATE) The survey drops its `xy=` and `origin=` evidence and reads only `cleanup.WorktreeDirtyPaths`. Reason: nothing reads the two-letter codes; `grep` finds only the producer and its parser test. `restart-with-parallel-handoff.md` Step 3 asks for uncommitted files by name. Keeping a second status parser would contradict the REQ-769 lesson that all dirt readers share one answer. I deleted `TestHandoffStatusRowsAreTypedPerPathAndPreserveHostileNames` with its parser. This is an intentional cross-REQ change. Hostile names stay safe through `-z` and `strconv.Quote`. Cost: a staged rename now names only its new path in the survey, not its origin.
+- **D-02** (from the builder hand-back, DECIDE & STATE) The flat check is a comma-ok lookup (`!found || !directlyEligible[index]`) instead of `count != 1`. A duplicated code is already refused at direct preflight, so it is never directly eligible, and the count arm added nothing. The mutation check showed the missing-code arm was unpinned, because fixture group 0 was ineligible. `SAFE` now sits at index 0 with a one-line comment.
+- **D-03** (from the builder hand-back, DECIDE & STATE) I trimmed `TRANSITIVE`, `CYCLE-A`, `CYCLE-B` and `REPEATED`. A real plan cannot produce them: the plan is one level deep, and required codes are map keys, so they never repeat. Under the flat check, `REPEATED` would now pass. I kept `MIDDLE` and `DUPLICATE-DEPENDENT`, because a real plan can produce both (a dirty or colliding archive group, or two files with one request id). I also kept `MISSING` and `EMPTY-REQUIRED`. A real plan cannot produce them, but they are the only pin on the `!found` arm and cost no production code.
+- **D-04** (from the builder hand-back, DECIDE & STATE) Pass 5 takes `trees[0].Name` from the listing it already parses. This is the same answer as the worktree commands' `symbolic-ref` in the main tree, without a second git call or a `lifecycleRun` dependency. Behavior change 1: a main checkout on another branch while `main` exists now compares candidates with the checked-out branch. Behavior change 2: a detached main checkout gives `WORKTREE-BASE-UNAVAILABLE` when candidates exist. The worktree commands refuse that state with `WORKTREE-DETACHED-HEAD`. I added no detached special case (batch rule), and the comment states this.
+- **D-05** (from the builder hand-back, DECIDE & STATE) `handleWorktree` reads `trees[0]` with no empty check. On success, `git worktree list` always prints the main worktree (a bare repository prints its own directory). A failed call already stops with `WORKTREE-GIT-FAILED`.
+- **D-06** (from the builder hand-back, DECIDE & STATE) `WorktreeDirtyPaths` ignores the error and invalid-line returns of `readWorktreeLinkConfig`. That function already returns nil paths in both cases, which keeps the deleted `OwnedWorktreeLinks` behavior: own nothing, so every link is dirt (fail toward consent).
+- **D-07** (from the builder hand-back, DECIDE & STATE) The flag rule reads only the tags `S`, `s` and `h`, as the REQ states. Status already reports unmerged entries (`M`/`m`) and ordinary entries (`H`). A path that status already listed is not added twice.
+
+- **D-08** (orchestrator, DECIDE & STATE) `skills/do-work/docs/cleanup-guide.md` joins `## Scope` and `write_set`: its one sentence stating the old "local `main`" Pass 5 rule became false with the integration-branch change, so the builder fixed it in place.
+- **D-09** (orchestrator, DECIDE & STATE) The builder's three discovered tasks carried `impact-minor`, which is not an impact token; they are stamped `impact-user-visible` (the board's separate dirt reader in `verify.go`) and `impact-negligible` (the next-argv wording and the redundant link-config check) in `## Discovered Tasks`.
+
+<!-- D-XX counter: last used D-09. Next decision: D-10. -->
