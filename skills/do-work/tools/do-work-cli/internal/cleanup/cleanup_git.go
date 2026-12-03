@@ -229,7 +229,14 @@ func ApplyWorktreeRepairs(ctx context.Context, repositoryRoot string, options Wo
 		return changes, []resultmodel.CommandFinding{manualFinding("WORKTREE-ENUMERATION-FAILED", nil, nil, "Git returned no primary checkout")}
 	}
 	mainRoot := trees[0].Path
-	repositorySnapshot, discoveryError := repositorymodel.DiscoverRepository(mainRoot)
+	primarySnapshot, primaryError := repositorymodel.DiscoverRepository(mainRoot)
+	invokingSnapshot, invokingError := primarySnapshot, primaryError
+	primaryInfo, _ := os.Stat(mainRoot)
+	invokingInfo, _ := os.Stat(repositoryRoot)
+	sameCheckout := os.SameFile(primaryInfo, invokingInfo)
+	if !sameCheckout {
+		invokingSnapshot, invokingError = repositorymodel.DiscoverRepository(repositoryRoot)
+	}
 	baseName := "main"
 	if !gitExitSuccess(ctx, repositoryRoot, "show-ref", "--quiet", "--verify", "refs/heads/main") {
 		baseName = trees[0].Name
@@ -257,7 +264,10 @@ func ApplyWorktreeRepairs(ctx context.Context, repositoryRoot string, options Wo
 		state := "not required"
 		var links []string
 		if legacy {
-			state = worktreeRequestState(repositorySnapshot, discoveryError, requestID)
+			state = worktreeRequestState(primarySnapshot, primaryError, requestID)
+			if !sameCheckout && (state == "settled" || state == "absent") {
+				state = worktreeRequestState(invokingSnapshot, invokingError, requestID)
+			}
 			if path != "" {
 				links = ownedWorktreeLinks(mainRoot, path, linkPaths)
 			}

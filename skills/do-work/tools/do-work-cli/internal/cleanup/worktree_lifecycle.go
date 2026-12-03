@@ -12,8 +12,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -516,7 +518,7 @@ func OwnedWorktreeLinks(mainRoot, worktreePath string) []string {
 
 // worktreeDirtyPaths is the worktree's porcelain status minus ownedLinks: a symlink is not
 // matched by a `node_modules/` ignore line, so without this filter every linked worktree
-// would read as dirty.
+// would read as dirty. It also checks flagged index entries whose edits status can hide.
 func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []string) ([]string, error) {
 	output, err := cleanupGit(ctx, worktreePath, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none")
 	if err != nil {
@@ -538,6 +540,68 @@ func worktreeDirtyPaths(ctx context.Context, worktreePath string, ownedLinks []s
 		}
 		if statusCode != "??" || !owned[entryPath] {
 			dirty = append(dirty, entryPath)
+		}
+	}
+
+	listing, err := cleanupGit(ctx, worktreePath, "ls-files", "-v", "-s", "-z")
+	if err != nil {
+		return nil, err
+	}
+	type flaggedEntry struct {
+		path string
+		blob string
+	}
+	var flagged []flaggedEntry
+	var hashInput strings.Builder
+	quotePath := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\r", `\r`)
+	for record := range strings.SplitSeq(listing, "\x00") {
+		if record == "" || strings.HasPrefix(record, "H ") {
+			continue
+		}
+		header, path, ok := strings.Cut(record, "\t")
+		fields := strings.Fields(header) // tag, mode, blob, stage
+		if !ok || path == "" || len(fields) != 4 {
+			return nil, fmt.Errorf("unexpected git ls-files record: %q", record)
+		}
+		if fields[3] != "0" || slices.Contains(dirty, path) {
+			continue
+		}
+		info, err := os.Lstat(filepath.Join(worktreePath, filepath.FromSlash(path)))
+		if os.IsNotExist(err) {
+			continue // Sparse checkout entries may be left out of the worktree.
+		}
+		if err != nil {
+			return nil, err
+		}
+		if (fields[1] != "100644" && fields[1] != "100755") || !info.Mode().IsRegular() || strings.ContainsRune(path, '\n') {
+			dirty = append(dirty, path)
+			continue
+		}
+		flagged = append(flagged, flaggedEntry{path: path, blob: fields[2]})
+		// Git accepts C-style quoted paths on stdin. Quoting preserves a leading
+		// double quote or a trailing carriage return in the name.
+		fmt.Fprintf(&hashInput, "\"%s\"\n", quotePath.Replace(path))
+	}
+	if len(flagged) == 0 {
+		return dirty, nil
+	}
+
+	// Hash with Git's clean filters. Blob comparison cannot detect executable-bit-only changes.
+	command := exec.CommandContext(ctx, "git", "-C", worktreePath, "hash-object", "--stdin-paths")
+	command.Stdin = strings.NewReader(hashInput.String())
+	var stderr bytes.Buffer
+	command.Stderr = &stderr
+	hashes, err := command.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git hash-object --stdin-paths: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	blobs := strings.Fields(string(hashes))
+	if len(blobs) != len(flagged) {
+		return nil, fmt.Errorf("git hash-object returned %d hashes for %d flagged paths", len(blobs), len(flagged))
+	}
+	for i, entry := range flagged {
+		if blobs[i] != entry.blob {
+			dirty = append(dirty, entry.path)
 		}
 	}
 	return dirty, nil
