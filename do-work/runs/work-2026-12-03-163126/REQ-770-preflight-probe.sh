@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root/skills/do-work/tools/do-work-cli"
+
+go test -count=1 -v -run '^(TestExplicitQueueContinuationSurvivesFirstTargetLeavingQueue|TestAdvanceQueueModeClaimsDefaultAndExplicitTargets|TestAdvanceQueueClaimsURChainAndForkAcrossStatelessContinuation|TestAdvanceQueueContinuationSkipsUnavailableMemberAndClaimsReadySibling|TestFixedScopeReclaimsReturnedMemberAndItsGateRepair|TestReturnedExplicitMemberWaitsForItsDependency|TestReturnedExplicitMemberStaysOutBehindFailedDependency|TestBlockedMemberIsReportedAtFullCeiling|TestRefusedPassReportsNoStopReason|TestExplicitMemberWithUnmetDependencyIsClaimedOnReplay)$' ./internal/lifecycleadvance/
+go test -count=1 -v -run '^(TestReadyGateWorkPriorityPreservesExplicitOrder|TestMixedExplicitAndURTargetsKeepCallerAnchorsAndPriorityEachExpansion|TestTargetedURDependencyClosureRetainsDeferredChainsAcrossFanOut|TestExplicitREQOverridesDependencyAssignmentAndNegligibleFilters)$' ./internal/nextselection/

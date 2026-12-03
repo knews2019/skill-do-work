@@ -12,8 +12,19 @@ prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
 impact: impact-critical
 effort_estimate: effort-substantive
 tdd: true
+route: B
+write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go]
 maintenance: false
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-03T16:34:26Z
+  basis:
+    - Route B
+    - 4-file write set
+    - 5 acceptance criteria
 claimed_at: 2026-12-03T16:31:08Z
+dispatch_at: 2026-12-03T16:38:16Z
 ---
 # Cleanup Pass 5: Three Fixes From the External Review of 0.335.1
 
@@ -125,3 +136,85 @@ None. REQ-770 (four fixes in queue-mode `advance` from the same review) is relat
 See `do-work/user-requests/UR-199/input.md` for complete verbatim input.
 
 *Source: do-work capture-request: accepted findings F1, F3, F4, F5, F6, F8, F9 from this triage, each with its verbatim claim, severity, evidence, surface-cost and remedy (Findings 1, 3 and 8, source: pasted text)*
+
+---
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The three outcomes and the owning functions are named (`safeCheckout`, `ApplyWorktreeRepairs`, `gitDir`/`cleanupCandidates` in `internal/cleanup/`), but the exact seam for each fix needs discovery: which shared dirt reader to extend, where the invoking checkout's root comes from, and how a missing locked worktree reaches `gitDir`.
+
+**Planning:** Not required
+
+## Open Questions
+
+- [~] Where does the hidden-tracked-edit check live: only in `safeCheckout`, or in the shared dirt reader `worktreeDirtyPaths`? → **D-01**: Builder chose: in `worktreeDirtyPaths` (`internal/cleanup/worktree_lifecycle.go:520`), so Pass 5's `safeCheckout`, `worktree remove` and `worktree status` all see the hidden edit. Reasoning: `worktree remove` (`worktree_lifecycle.go:381-404`) also calls a non-forced `git worktree remove` after `worktreeDirtyPaths` says clean, so the same data loss exists there; a guard on one entry path is not a guard (lessons family `guard-on-one-entry-path`). Value: one reader, every non-forced removal protected. Risk: `worktree status` now reports `dirty` for a hidden edit and `worktree remove` refuses it with `WORKTREE-DIRTY`; both are the correct answer, and the change is one function, easy to revert.
+- [~] Which index entries count as flagged? → **D-02**: Builder chose: every cached entry whose `git ls-files -v` tag is not exactly `H` (so `S`, `s` and `h` today). Reasoning: the rule is a condition ("Git may skip change detection for this entry"), not a list of two flags (lessons family `closed-enumeration-for-a-condition`). Value: a future Git flag letter fails toward keeping the checkout. Risk: a new tag that does not hide changes adds one hash comparison per entry; no false removal is possible.
+- [~] How is a flagged file compared with its index entry? → **D-03**: Builder chose: one `git ls-files -v -s -z` call (tag, mode, blob, stage, path in one listing), then `git hash-object --stdin-paths` for the flagged entries that exist on disk (Lstat), compared with the index blob. A flagged entry absent from disk is not dirt. A hash failure, a symlink or a non-regular file where the index holds a regular file counts as dirt (fail toward keeping). Reasoning: no index mutation, no per-file process, and the clean filters match what `git status` would apply. Value: a sparse checkout stays removable. Risk: an executable-bit-only change on a flagged file is not detected; recorded as a known gap, not a deletion of content.
+- [~] Which checkout is "the invoking checkout" for F3? → **D-04**: Builder chose: the `repositoryRoot` argument of `ApplyWorktreeRepairs` (the `--repo-root` / caller root that `handleCleanup` already discovered), read with `repositorymodel.DiscoverRepository` a second time only when `os.SameFile` says it differs from `trees[0].Path`. Reasoning: the same root is what `cleanupCandidates` protects as the caller; `os.SameFile` handles the macOS `/var` and `/private/var` spelling (lessons family `canonical-worktree-cleanup`). The lane is blocked when either state is neither `settled` nor `absent`; the finding's `request_state=` shows the protecting state. Value: a claimed request in a linked coordinator checkout protects its lane. Risk: an unreadable invoking snapshot reports `unreadable` and keeps every lane (fail toward keeping); `handleCleanup` already refuses before Pass 5 when that root cannot be discovered, so this does not happen in the CLI path.
+- [~] What happens when a missing locked worktree's administrative folder cannot be found? → **D-05**: Builder chose: `gitDir` uses the common-Git-directory lookup whenever the checkout path is missing (Lstat IsNotExist), not only when Git marks it prunable; when that lookup still fails for a locked, missing worktree, `cleanupCandidates` skips that tree's in-progress markers and continues. A prunable worktree whose metadata cannot be found keeps today's enumeration error. Reasoning: the REQ requires that a missing locked worktree never stops enumeration, and a locked worktree is always retained. Value: unrelated stale worktrees still get cleaned. Risk: if that offline worktree was mid-rebase on another branch, that branch is not counted as attached and could be removed when it is also merged; its commits stay reachable from the integration branch, so no content is lost.
+- [~] Does `skills/do-work/actions/cleanup.md` Pass 5 need new text? → **D-06**: Builder chose: no change. Reasoning: step 2 already requires a clean checkout including staged, unstaged, untracked and ignored files, protects locked checkouts, and protects lanes whose request is in progress; no sentence becomes false. Value: no prose churn. Risk: none.
+- [~] What are the new test names? → **D-07**: Builder chose: `TestCleanupKeepsCheckoutWithHiddenTrackedEdit` (F1, both flags as subtests, plus a clean sparse checkout still planned), `TestCleanupReadsRequestStateFromInvokingCheckout` (F3), `TestCleanupPassesOfflineLockedWorktree` (F8), all in `internal/cleanup/cleanup_git_test.go`. Reasoning: the probe names them, so the builder must use exactly these names. Value: the GREEN probe is fixed before build. Risk: none.
+
+<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+
+## Exploration
+
+All line numbers are at main HEAD `0bbe5683` (code identical to `6fa86cf8`, release 0.335.1).
+
+**Required-lessons consult.** `required_lessons` is absent. The index matches one satellite, `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (26545 tokens, `slugged: partial`), which stays dropped for budget as recorded below; no targeted entry is legal. The pre-dispatch agent read the relevant family bullets by hand and the builder brief carries them: `guard-on-one-entry-path` (D-01), `closed-enumeration-for-a-condition` (D-02), `canonical-worktree-cleanup` (D-04, `os.SameFile` for `/var` vs `/private/var`), `ignored-path-is-expendable` (REQ-693: every non-forced `git worktree remove` needs the same dirt answer), `fixture-cost-is-subprocess-spawning` (30 s per-file budget). Archived REQ-693 (worktree missing folder and owned-link dirt) and REQ-527 (merged is not finished) touched the same functions.
+
+**F1, hidden tracked edits.**
+- `internal/cleanup/cleanup_linked_worktrees.go:189-220` `safeCheckout`: markers, then the prunable branch (line 202), then `worktreeDirtyPaths` (line 206), then the ignored-file listing (line 210). It is called twice: the plan at `internal/cleanup/cleanup_git.go:265` and the recheck inside `removeCleanupCandidate` at `cleanup_linked_worktrees.go:117`.
+- `internal/cleanup/worktree_lifecycle.go:520-542` `worktreeDirtyPaths`: one `git status --porcelain=v1 -z` call. Status skips entries flagged skip-worktree or assume-unchanged, which is the hole. Two more callers: `worktree status` at `worktree_lifecycle.go:259` (row `Dirty`) and `worktree remove` at `worktree_lifecycle.go:381`, which then runs a non-forced `git worktree remove` (line 399). Same data loss there, hence D-01.
+- Scratch proof (Git 2.50.1): after `--skip-worktree` plus an edit and `--assume-unchanged` plus an edit, `git status --porcelain` and `git diff-files --quiet` both report nothing. `git ls-files -v -s -z` prints `S 100644 <blob> 0<TAB>tracked.txt` and `h 100644 <blob> 0<TAB>other.txt`, and `git hash-object --stdin-paths` returns a different blob for each edited file. That pair is the D-03 comparison.
+
+**F3, the invoking checkout.**
+- `internal/cleanup/cleanup_git.go:231-232`: `mainRoot := trees[0].Path` and the only snapshot `repositorymodel.DiscoverRepository(mainRoot)`. Line 260 computes `state` from it; line 267 blocks when `state` is neither `settled` nor `absent`; line 269 prints `request_state=`.
+- `internal/cleanup/cleanup_commands.go:30` and `:43`: `handleCleanup` discovers `executionContext.RepositoryRoot` (the invoking checkout) and passes `snapshot.RepositoryRoot` as `repositoryRoot`. `cleanupCandidates` (`cleanup_linked_worktrees.go:17-23`) already protects that same root as the caller.
+- `worktreeRequestState` (`cleanup_git.go:366-401`) maps a snapshot to `working`, `settled`, `absent`, `ambiguous`, `malformed` or `unreadable`. It needs no change; it is called once per snapshot.
+
+**F8, an offline locked worktree.**
+- `internal/cleanup/cleanup_linked_worktrees.go:25-31`: the marker loop calls `tree.gitDir` for every listed tree and returns the error, which `ApplyWorktreeRepairs` turns into `WORKTREE-ENUMERATION-FAILED` (`cleanup_git.go:242-244`).
+- `cleanup_linked_worktrees.go:165-187` `gitDir`: only a `Prunable` tree uses the common-directory lookup (`<common>/worktrees/*/gitdir` equal to `<path>/.git`); any other tree runs `git -C <path> rev-parse --absolute-git-dir`, which fails when the folder is gone. Git lists a locked missing worktree without `prunable` (`allWorktrees`, `cleanup_git.go:335-338`).
+- Locked trees are already retained at `cleanup_git.go:268` (`WORKTREE-RETAINED`, never `REQUIRES-CONSENT`, line 271). `safeCheckout` on a missing non-prunable path returns false through the `worktreeDirtyPaths` error, which is fine because the tree is locked.
+
+**Tests.** `internal/cleanup/cleanup_git_test.go` holds the Pass 5 tests (`TestCleanupIncludesUnprefixedWorktreesAndContentMergedT3Branches` at line 353 already builds a locked tree and runs from a linked caller; `TestCleanupRetainsActiveOrAmbiguousBuilderRequests` at line 202 asserts `request_state=`). Fixture helpers `cleanupRepository` (`cleanup_plan_test.go:228`), `writeCleanupFile`, `commitCleanupFixture`, `runCleanupGit`, `cleanupRequest`.
+
+**Pass 5 prose.** `skills/do-work/actions/cleanup.md:132-141` stays true after the change (D-06).
+
+*Generated by pre-dispatch agent (exploration done in-session, no subagent)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go` (modify) — `worktreeDirtyPaths` also reports flagged index entries whose file on disk differs from the index (F1, D-01 to D-03)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go` (modify) — `gitDir` uses the common-directory lookup for any missing checkout path; `cleanupCandidates` continues past a locked missing worktree whose metadata is not found (F8, D-05)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modify) — `ApplyWorktreeRepairs` reads request state from the invoking checkout too and blocks the lane when either state protects it (F3, D-04)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modify) — the three named regression tests (D-07)
+
+**Files I will NOT touch:** `skills/do-work/actions/cleanup.md` (D-06), `internal/lifecycleadvance/` (REQ-770's area), `internal/repositorymodel/`, release files (`VERSION`, `skills/do-work/CHANGELOG.md`: the integrator writes the release).
+
+**Acceptance criteria (restated from REQ):**
+- [ ] A linked checkout with a skip-worktree or assume-unchanged file whose content differs from the index is retained by Pass 5 and reported like any checkout with local changes, in the plan and in the recheck before removal.
+- [ ] A flagged file that is absent from disk or equal to its index entry does not keep the checkout; a clean sparse checkout is still planned for removal.
+- [ ] A `worktree-agent-*` lane is protected when either the primary checkout or the invoking checkout holds its request in a protecting state; one read when both are the same checkout.
+- [ ] A locked worktree whose folder is missing does not stop enumeration: the other candidates are planned, and the locked one is reported as retained.
+- [ ] When the missing worktree's administrative folder is found in the common Git directory, its rebase and bisect markers are read as for any other worktree.
+- [ ] No force, no new flag, merge proof, ignored-file check and owned-links handling unchanged, a locked worktree is never removed.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at 0bbe5683; only the two claimed working files, `baseline.json` and the run directory are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-03-163126/REQ-769-preflight-probe.sh`, the existing cleanup Pass 5 tests by name); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 in 149s at 0bbe5683, from a detached checkout. The first gate run at the same revision went red only because the Go build cache was cleared outside this run while it ran ("could not import errors"); the rerun with a fresh cache was green.
+**Dependencies:** ✓ None added
+
+*Checked by work action (coordinator, before dispatch)*
