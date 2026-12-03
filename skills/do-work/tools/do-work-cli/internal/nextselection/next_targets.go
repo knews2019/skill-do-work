@@ -74,7 +74,7 @@ func resolveTargets(snapshot *repositorymodel.RepositorySnapshot, graph *depende
 					members = append(members, requestFile)
 				}
 			}
-			members = appendFoldedGateRepairs(members, requestByNumber, explicitNumbers, options.FoldedGateRepairs)
+			members = appendFoldedGateRepairs(members, requestByNumber, explicitNumbers)
 			sort.SliceStable(members, func(leftIndex, rightIndex int) bool {
 				leftPriority := priorityRank(selectionPriority(members[leftIndex]))
 				rightPriority := priorityRank(selectionPriority(members[rightIndex]))
@@ -117,32 +117,31 @@ func resolveTargets(snapshot *repositorymodel.RepositorySnapshot, graph *depende
 	return ordered, exclusions
 }
 
-// appendFoldedGateRepairs adds to one UR expansion the queued repairs its
-// gate-deferred members depend on, so the ordinary evaluation and sort apply to
-// them: a ready repair is selected and ranked first, a waiting one is excluded
-// with its blocker. Nothing else from the repair's UR is added. A repair already
-// in the expansion is not added twice, and a parent named by its own REQ token
-// is not part of the expansion, so its repairs do not enter through it.
-func appendFoldedGateRepairs(members []*repositorymodel.RequestFile, requestByNumber map[int]*repositorymodel.RequestFile, explicitNumbers map[int]bool, repairsByParent map[string][]string) []*repositorymodel.RequestFile {
-	if len(repairsByParent) == 0 {
-		return members
-	}
+// appendFoldedGateRepairs adds to one UR expansion the queued repository-gate
+// repairs its gate-deferred members depend on, even when another UR owns one,
+// because a deferral can fold into any open repair. The ordinary evaluation and
+// sort then apply to them: a ready repair is selected and ranked first, a
+// waiting one is excluded with its blocker. Nothing else from the repair's UR is
+// added, and a member with no gate deferral adds nothing. A repair already in
+// the expansion is not added twice, and a parent named by its own REQ token is
+// not part of the expansion, so its repairs do not enter through it.
+func appendFoldedGateRepairs(members []*repositorymodel.RequestFile, requestByNumber map[int]*repositorymodel.RequestFile, explicitNumbers map[int]bool) []*repositorymodel.RequestFile {
 	inExpansion := map[string]bool{}
 	for _, requestFile := range members {
 		inExpansion[requestID(requestFile)] = true
 	}
 	parents := members[:len(members):len(members)]
 	for _, parent := range parents {
-		parentID := requestID(parent)
-		if parentNumber, valid := numericID(parentID, "REQ-"); valid && explicitNumbers[parentNumber] {
+		parentNumber, _ := numericID(requestID(parent), "REQ-")
+		if parent.TypedRecord.GateDeferredValue != "true" || explicitNumbers[parentNumber] {
 			continue
 		}
-		for _, repairID := range repairsByParent[parentID] {
+		for _, repairID := range parent.TypedRecord.DependsOn {
 			repairNumber, valid := numericID(repairID, "REQ-")
 			if !valid || inExpansion[repairID] {
 				continue
 			}
-			if repairFile := requestByNumber[repairNumber]; repairFile != nil && requestID(repairFile) == repairID {
+			if repairFile := requestByNumber[repairNumber]; repairFile != nil && requestID(repairFile) == repairID && repairFile.TypedRecord.RepositoryGateRepairValue == "true" {
 				inExpansion[repairID] = true
 				members = append(members, repairFile)
 			}

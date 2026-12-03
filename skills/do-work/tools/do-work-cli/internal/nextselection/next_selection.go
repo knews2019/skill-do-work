@@ -19,8 +19,9 @@ func Select(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph
 }
 
 // SelectUnbounded returns the complete ready projection without next's
-// implicit one-record default or an explicit fan-out limit. Advance uses it to
-// freeze membership before applying its saved dispatch bound.
+// implicit one-record default or an explicit fan-out limit. Advance uses it for
+// a run that keeps a member list, to freeze and replay that list before its
+// ceiling bounds the claims.
 func SelectUnbounded(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, options SelectionOptions, probeRunner ProbeRunner) resultmodel.CommandResult {
 	options.FanOutLimit = nil
 	return selectQueue(snapshot, graph, options, probeRunner, true)
@@ -242,6 +243,9 @@ func evaluateCandidate(snapshot *repositorymodel.RepositorySnapshot, candidate s
 	}
 
 	explicit := candidate.Provenance == ProvenanceExplicit
+	// A gate deferral makes the parent's dependencies binding even when a REQ
+	// token names it: the deferral added its repair after the user named it.
+	dependenciesBinding := !explicit || record.GateDeferredValue == "true"
 	if !explicit && record.AssignedTo != "" {
 		exclusion := newExclusion("ASSIGNED-ELSEWHERE", "assigned to "+record.AssignedTo, []string{"do-work", "run", identifier})
 		return nil, &exclusion, probed, probeSucceeded, 0
@@ -278,7 +282,7 @@ func evaluateCandidate(snapshot *repositorymodel.RepositorySnapshot, candidate s
 		exclusion := newExclusion("WAVE-MISMATCH", fmt.Sprintf("dependency depth is %d, not requested wave %d", depth, *options.WaveDepth), []string{"do-work-cli", "next", "--wave", strconv.Itoa(depth)})
 		return nil, &exclusion, probed, probeSucceeded, 0
 	}
-	if !explicit {
+	if dependenciesBinding {
 		switch {
 		case node == nil:
 			exclusion := newExclusion("DEPENDENCY-UNKNOWN", "dependency graph has no node for this request", []string{"do-work", "doctor"})

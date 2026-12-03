@@ -111,7 +111,7 @@ A typical `do-work run` session:
 6. **Review** — scores the work against requirements, code quality, and acceptance criteria
 7. **Prepare** — chooses the terminal result and routes critical findings
 8. **Finalize** — journals and applies archive, release, commit, and provenance once
-9. **Loop** — follows `advance`'s frozen continuation (a `--fan-out` or targeted run), starts a fresh advance (the serial loop), or writes the checkpoint through `advance --checkpoint`
+9. **Loop** — follows `advance`'s frozen continuation (every run but the serial loop), starts a fresh advance (the serial loop), or writes the checkpoint through `advance --checkpoint`
 
 Each REQ is fully processed before the next one starts. If context limits are hit mid-REQ, a checkpoint is written so the next session can resume.
 

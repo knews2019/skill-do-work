@@ -421,26 +421,50 @@ func TestCeilingCountsOwnClaimThroughSymlinkedRoot(t *testing.T) {
 	}
 }
 
-// A continuation saved by a release without the ceiling carries only
-// --dispatch-bound. An in-flight run that upgrades must stay bounded.
-func TestLegacyFanOutContinuationKeepsCeiling(t *testing.T) {
+// A continuation saved by 0.335.3 or older carries --dispatch-bound, and one
+// saved by 0.334.2 or older carries --frozen-member. Neither token is read any
+// more: replaying one is a usage error that changes nothing, never a pass that
+// reads the old tokens some other way and claims into a free slot.
+func TestContinuationFromOlderReleaseFailsWithUsage(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
-	for _, requestID := range []string{"REQ-986", "REQ-987", "REQ-988", "REQ-989"} {
+	for _, requestID := range []string{"REQ-781", "REQ-782", "REQ-783"} {
 		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "", "")
 	}
 	commitAdvanceQueueFixture(t, repositoryRoot)
 	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
-	legacy := []string{}
-	for index := 0; index < len(first.QueueAdvance.ContinuationArgv); index++ {
-		if first.QueueAdvance.ContinuationArgv[index] == "--active-ceiling" {
-			index++
-			continue
-		}
-		legacy = append(legacy, first.QueueAdvance.ContinuationArgv[index])
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-781", "REQ-782"}) {
+		t.Fatalf("setup claims = %#v", first.QueueAdvance.Claimed)
 	}
-	replay, _ := runScopeContinuation(t, repositoryRoot, legacy)
-	if len(replay.QueueAdvance.Claimed) != 0 || replay.QueueAdvance.StopReason != "wait" {
-		t.Fatalf("legacy continuation claimed past two unfinished claims: %#v", replay.QueueAdvance)
+	// One slot is free, so an old continuation read any other way would claim REQ-783.
+	runScopeFinish(t, repositoryRoot, "integrate first", "REQ-781")
+	headBefore := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD"))
+	for _, older := range []struct {
+		name string
+		argv []string
+	}{
+		{name: "0.335.3 dispatch bound", argv: []string{"--dispatch-bound", "2", "--active-ceiling", "2",
+			"--run-member", "REQ-781", "--run-member", "REQ-782", "--run-member", "REQ-783"}},
+		{name: "0.334.2 frozen member", argv: []string{"--active-ceiling", "2",
+			"--frozen-member", "REQ-781", "do-work/working/REQ-781-fixture.md", "default", "true",
+			"--frozen-member", "REQ-782", "do-work/working/REQ-782-fixture.md", "default", "true",
+			"--frozen-member", "REQ-783", "do-work/queue/REQ-783-fixture.md", "default", "false"}},
+	} {
+		t.Run(older.name, func(t *testing.T) {
+			output, runError := exec.Command(advanceCLIBinary(t), append([]string{"--repo-root", repositoryRoot, "--format", "json", "advance"}, older.argv...)...).CombinedOutput()
+			var result runScopeResult
+			if decodeError := json.Unmarshal(output, &result); decodeError != nil {
+				t.Fatalf("decode advance result: %v\n%s", decodeError, output)
+			}
+			if runError == nil || result.Outcome != "failure" || !runScopeHasFinding(result, "ADVANCE-USAGE") || result.QueueAdvance != nil {
+				t.Fatalf("an older continuation was replayed: error=%v outcome=%s findings=%v %#v", runError, result.Outcome, runScopeFindingCodes(result), result.QueueAdvance)
+			}
+			if headAfter := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD")); headAfter != headBefore {
+				t.Fatalf("a usage error wrote a commit")
+			}
+			if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-783-fixture.md")); err != nil {
+				t.Fatalf("the queued member was claimed: %v", err)
+			}
+		})
 	}
 }
 
@@ -472,13 +496,14 @@ func TestReturnedExplicitMemberWaitsForItsDependency(t *testing.T) {
 
 // Members that are blocked, with nothing in flight, end the run: no claim here
 // can free them, so this is done and not a wait. The continuation stays,
-// because the blocked member is still the run's work.
+// because the blocked member is still the run's work. Only a targeted run owns
+// a member selection set aside, so the run is named by its UR.
 func TestRunWithOnlyBlockedMembersLeftIsDone(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-995", "pending", "", "")
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-996", "blocked", "blocked_by: an operator\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-995", "pending", "user_request: UR-990\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-996", "blocked", "user_request: UR-990\nblocked_by: an operator\n", "")
 	commitAdvanceQueueFixture(t, repositoryRoot)
-	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
+	first, _ := runScopeJSON(t, repositoryRoot, "UR-990", "--fan-out", "2")
 	runScopeFinish(t, repositoryRoot, "integrate", "REQ-995")
 	last, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
 	if last.QueueAdvance.StopReason != "done" || len(last.QueueAdvance.ContinuationArgv) == 0 || last.QueueAdvance.Capacity == nil || len(last.QueueAdvance.Capacity.OwnedUnfinished) != 0 {
@@ -488,14 +513,15 @@ func TestRunWithOnlyBlockedMembersLeftIsDone(t *testing.T) {
 
 // A replay while members are claimed and none is finished is a wait, not the
 // end of the run: the work loop exits on done, and a coordinator replays the
-// continuation while its builders are still working.
+// continuation while its builders are still working. The run is named by its
+// UR, because only a targeted run owns a member that waits on a dependency.
 func TestMembersInFlightIsAWaitNotTheEnd(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-701", "pending", "", "")
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-702", "pending", "", "")
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-703", "pending", "depends_on: [REQ-701]\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-701", "pending", "user_request: UR-700\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-702", "pending", "user_request: UR-700\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-703", "pending", "user_request: UR-700\ndepends_on: [REQ-701]\n", "")
 	commitAdvanceQueueFixture(t, repositoryRoot)
-	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "3")
+	first, _ := runScopeJSON(t, repositoryRoot, "UR-700", "--fan-out", "3")
 	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-701", "REQ-702"}) || len(first.QueueAdvance.FrozenMembers) != 3 {
 		t.Fatalf("setup claims = %#v", first.QueueAdvance)
 	}
@@ -665,38 +691,6 @@ func TestRunWaitsForClaimItsMemberDependsOn(t *testing.T) {
 	freed, _ := runScopeContinuation(t, repositoryRoot, waiting.QueueAdvance.ContinuationArgv)
 	if !reflect.DeepEqual(queueMemberIDs(freed.QueueAdvance.Claimed), []string{"REQ-741"}) {
 		t.Fatalf("freed member was not claimed: %#v", freed.QueueAdvance)
-	}
-}
-
-// A run in flight when the checkout upgrades holds a continuation in the
-// 0.334.2 shape: a path, a provenance and a consumed flag after each member
-// id. Only the id is read from it. The replay must hold the ceiling, claim the
-// member that is still queued once a slot frees, and hand back the new shape.
-func TestSavedContinuationFromOlderReleaseStillReplays(t *testing.T) {
-	repositoryRoot := newAdvanceQueueRepository(t)
-	for _, requestID := range []string{"REQ-781", "REQ-782", "REQ-783"} {
-		writeAdvanceRequest(t, repositoryRoot, "queue", requestID, "pending", "", "")
-	}
-	commitAdvanceQueueFixture(t, repositoryRoot)
-	first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "2")
-	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-781", "REQ-782"}) {
-		t.Fatalf("setup claims = %#v", first.QueueAdvance.Claimed)
-	}
-	older := []string{"do-work-cli", "--format", "json", "advance", "--dispatch-bound", "2", "--active-ceiling", "2",
-		"--frozen-member", "REQ-781", "do-work/working/REQ-781-fixture.md", "default", "true",
-		"--frozen-member", "REQ-782", "do-work/working/REQ-782-fixture.md", "default", "true",
-		"--frozen-member", "REQ-783", "do-work/queue/REQ-783-fixture.md", "default", "false"}
-	full, _ := runScopeContinuation(t, repositoryRoot, older)
-	if len(full.QueueAdvance.Claimed) != 0 || full.QueueAdvance.StopReason != "wait" || !reflect.DeepEqual(full.QueueAdvance.FrozenMembers, []string{"REQ-781", "REQ-782", "REQ-783"}) {
-		t.Fatalf("older continuation at a full ceiling = %#v", full.QueueAdvance)
-	}
-	runScopeFinish(t, repositoryRoot, "integrate first", "REQ-781")
-	freed, _ := runScopeContinuation(t, repositoryRoot, older)
-	if !reflect.DeepEqual(queueMemberIDs(freed.QueueAdvance.Claimed), []string{"REQ-783"}) {
-		t.Fatalf("older continuation after a slot freed: %#v", freed.QueueAdvance)
-	}
-	if !containsArgument(freed.QueueAdvance.ContinuationArgv, "--run-member") || containsArgument(freed.QueueAdvance.ContinuationArgv, "--frozen-member") {
-		t.Fatalf("continuation was not handed back in the id-only shape: %v", freed.QueueAdvance.ContinuationArgv)
 	}
 }
 
@@ -1096,5 +1090,179 @@ func TestTargetedURReplayIgnoresForeignRepairOfUndeferredMember(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-658-fixture.md")); err != nil {
 		t.Fatalf("the other UR's repair left the queue: %v", err)
+	}
+}
+
+// A repository-gate repair takes a free slot before an ordinary member in every
+// run shape. Selection ranks only inside one UR expansion, so with several
+// tokens the repair of a later token waited behind an earlier token's member,
+// which then met the gate the repair exists to fix.
+func TestTargetedRunClaimsGateRepairBeforeEarlierTokenMember(t *testing.T) {
+	for _, row := range []struct {
+		name   string
+		tokens []string
+	}{
+		{name: "two UR tokens", tokens: []string{"UR-300", "UR-400"}},
+		{name: "REQ token before a UR token", tokens: []string{"REQ-301", "UR-400"}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			repositoryRoot := newAdvanceQueueRepository(t)
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-301", "pending", "user_request: UR-300\n", "")
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-401", "pending", "user_request: UR-400\ngate_deferred: true\ndepends_on: [REQ-402]\n", "")
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-402", "pending", "user_request: UR-400\nrepository_gate_repair: true\n", "")
+			commitAdvanceQueueFixture(t, repositoryRoot)
+
+			first, _ := runScopeJSON(t, repositoryRoot, append(row.tokens, "--fan-out", "1")...)
+			if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-402"}) {
+				t.Fatalf("the one slot went to an ordinary member ahead of the repair: findings=%v %#v", runScopeFindingCodes(first), first.QueueAdvance)
+			}
+			if got := runScopeWorkingIDs(t, repositoryRoot); !reflect.DeepEqual(got, []string{"REQ-402"}) {
+				t.Fatalf("working claims = %v", got)
+			}
+		})
+	}
+}
+
+// A fresh UR- run folds in another UR's repair by the same rule a replay
+// uses: the run's gate-deferred member depends on it. Only the replay did
+// this, so a serial run whose only open member was a deferred parent said
+// done on its first pass while the repair was ready. Only a gate deferral
+// brings a repair in, on either admission path.
+func TestFreshURRunFoldsGateRepairOfDeferredMember(t *testing.T) {
+	t.Run("ready foreign repair of a deferred member", func(t *testing.T) {
+		repositoryRoot := newAdvanceQueueRepository(t)
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-311", "pending", "user_request: UR-310\ngate_deferred: true\ndepends_on: [REQ-511]\n", "")
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-511", "pending", "user_request: UR-510\nrepository_gate_repair: true\n", "")
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-512", "pending", "user_request: UR-510\n", "")
+		commitAdvanceQueueFixture(t, repositoryRoot)
+
+		first, _ := runScopeJSON(t, repositoryRoot, "UR-310")
+		if !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-511", "REQ-311"}) || !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-511"}) {
+			t.Fatalf("the folded repair must join on the first pass and be claimed: stop=%q findings=%v %#v", first.QueueAdvance.StopReason, runScopeFindingCodes(first), first.QueueAdvance)
+		}
+		runScopeFinish(t, repositoryRoot, "integrate the repair", "REQ-511")
+		parent, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+		if !reflect.DeepEqual(queueMemberIDs(parent.QueueAdvance.Claimed), []string{"REQ-311"}) {
+			t.Fatalf("the repaired parent was not claimed: %#v", parent.QueueAdvance)
+		}
+		if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-512-fixture.md")); err != nil {
+			t.Fatalf("ready work in the repair's UR was taken: %v", err)
+		}
+	})
+
+	// D-10 of REQ-770 on a fresh run: no gate deferral, no fold.
+	t.Run("undeferred member on a fresh run", func(t *testing.T) {
+		repositoryRoot := newAdvanceQueueRepository(t)
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-311", "pending", "user_request: UR-310\ndepends_on: [REQ-511]\n", "")
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-511", "pending", "user_request: UR-510\nrepository_gate_repair: true\n", "")
+		commitAdvanceQueueFixture(t, repositoryRoot)
+
+		first, _ := runScopeJSON(t, repositoryRoot, "UR-310")
+		if !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-311"}) || len(first.QueueAdvance.Claimed) != 0 || !runScopeFindingNames(first, "DEPENDENCIES-UNMET", "REQ-311") {
+			t.Fatalf("a repair joined without a gate deferral: findings=%v %#v", runScopeFindingCodes(first), first.QueueAdvance)
+		}
+	})
+
+	// The replay's admission path follows the same rule: a returned member that
+	// depends on a repair, with no gate deferral, does not pull it into the run.
+	t.Run("undeferred member on an untargeted replay", func(t *testing.T) {
+		repositoryRoot := newAdvanceQueueRepository(t)
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-321", "pending", "", "")
+		commitAdvanceQueueFixture(t, repositoryRoot)
+		first, _ := runScopeJSON(t, repositoryRoot, "--fan-out", "1")
+		if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-321"}) {
+			t.Fatalf("setup claim = %#v", first.QueueAdvance)
+		}
+		runScopeReturnToQueue(t, repositoryRoot, "REQ-321", "depends_on: [REQ-328]\n")
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-328", "pending", "repository_gate_repair: true\n", "")
+		runAdvanceGit(t, repositoryRoot, "add", "do-work")
+		runAdvanceGit(t, repositoryRoot, "commit", "-qm", "member returned behind a repair without a gate deferral")
+
+		replay, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+		if !reflect.DeepEqual(replay.QueueAdvance.FrozenMembers, []string{"REQ-321"}) || len(replay.QueueAdvance.Claimed) != 0 || !reflect.DeepEqual(replay.QueueAdvance.OutsideScope, []string{"REQ-328"}) {
+			t.Fatalf("a repair joined the run without a gate deferral: findings=%v %#v", runScopeFindingCodes(replay), replay.QueueAdvance)
+		}
+	})
+}
+
+// A --simple or --wave run keeps a member list like any run that is not the
+// plain serial loop, and its members are what its own filter selected. It froze
+// the requests its filter excluded too, so a --simple replay reported them as
+// blockers on every pass and never emptied its continuation, and a --wave 0
+// run claimed a wave-1 request once its prerequisite finished.
+func TestSimpleAndWaveRunsFreezeOnlySelectedRequests(t *testing.T) {
+	t.Run("simple", func(t *testing.T) {
+		repositoryRoot := newAdvanceQueueRepository(t)
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-201", "pending", "effort_estimate: effort-mechanical\n", "")
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-202", "pending", "", "")
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-203", "pending", "effort_estimate: effort-mechanical\nassigned_to: another session\n", "")
+		commitAdvanceQueueFixture(t, repositoryRoot)
+
+		first, _ := runScopeJSON(t, repositoryRoot, "--simple")
+		if !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-201"}) || !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-201"}) || len(first.QueueAdvance.ContinuationArgv) == 0 {
+			t.Fatalf("only the selected request is a member: %#v", first.QueueAdvance)
+		}
+		building, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+		if building.Outcome != "success" || building.QueueAdvance.StopReason != "wait" || len(building.QueueAdvance.Claimed) != 0 {
+			t.Fatalf("replay while the member is built: outcome=%s stop=%q findings=%v", building.Outcome, building.QueueAdvance.StopReason, runScopeFindingCodes(building))
+		}
+		runScopeFinish(t, repositoryRoot, "integrate", "REQ-201")
+		finished, _ := runScopeContinuation(t, repositoryRoot, building.QueueAdvance.ContinuationArgv)
+		if finished.Outcome != "success" || finished.QueueAdvance.StopReason != "done" || len(finished.QueueAdvance.ContinuationArgv) != 0 {
+			t.Fatalf("the run must reach done: outcome=%s stop=%q findings=%v %#v", finished.Outcome, finished.QueueAdvance.StopReason, runScopeFindingCodes(finished), finished.QueueAdvance)
+		}
+	})
+
+	t.Run("wave", func(t *testing.T) {
+		repositoryRoot := newAdvanceQueueRepository(t)
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-211", "pending", "", "")
+		writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-212", "pending", "depends_on: [REQ-211]\n", "")
+		commitAdvanceQueueFixture(t, repositoryRoot)
+
+		first, _ := runScopeJSON(t, repositoryRoot, "--wave", "0")
+		if !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-211"}) || !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-211"}) {
+			t.Fatalf("a wave-1 request joined a --wave 0 run: %#v", first.QueueAdvance)
+		}
+		// A fresh selection that fixes members, with no token naming them, is
+		// refused over unfinished claims, as it is for --fan-out.
+		fresh, _ := runScopeJSON(t, repositoryRoot, "--wave", "0")
+		if len(fresh.QueueAdvance.Claimed) != 0 || fresh.QueueAdvance.StopReason != "wait" || !runScopeHasFinding(fresh, "QUEUE-UNFINISHED-CLAIMS-FIRST") {
+			t.Fatalf("fresh --wave selection over an unfinished claim: stop=%q findings=%v %#v", fresh.QueueAdvance.StopReason, runScopeFindingCodes(fresh), fresh.QueueAdvance)
+		}
+		runScopeFinish(t, repositoryRoot, "integrate the root", "REQ-211")
+		finished, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+		if len(finished.QueueAdvance.Claimed) != 0 || finished.QueueAdvance.StopReason != "done" || len(finished.QueueAdvance.ContinuationArgv) != 0 || !reflect.DeepEqual(finished.QueueAdvance.OutsideScope, []string{"REQ-212"}) {
+			t.Fatalf("the --wave 0 run must end with the next wave outside it: findings=%v %#v", runScopeFindingCodes(finished), finished.QueueAdvance)
+		}
+		if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-212-fixture.md")); err != nil {
+			t.Fatalf("the wave-1 request left the queue: %v", err)
+		}
+	})
+}
+
+// A gate deferral makes the parent's dependencies binding even when a REQ-
+// token names it. A fresh advance REQ-NNN claimed the parent against the gate
+// its open repair exists to fix; only a replay held it back.
+func TestFreshExplicitDeferredParentWaitsForItsRepair(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-341", "pending", "gate_deferred: true\ndepends_on: [REQ-348]\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-348", "pending", "repository_gate_repair: true\n", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+
+	result, _ := runScopeJSON(t, repositoryRoot, "REQ-341")
+	if len(result.QueueAdvance.Claimed) != 0 || !reflect.DeepEqual(result.QueueAdvance.FrozenMembers, []string{"REQ-341"}) {
+		t.Fatalf("the deferred parent was claimed ahead of its repair: %#v", result.QueueAdvance)
+	}
+	waitsOnRepair := false
+	for _, finding := range result.Findings {
+		if finding.Code == "DEPENDENCIES-UNMET" && reflect.DeepEqual(finding.AffectedIDs, []string{"REQ-341"}) && strings.Contains(strings.Join(finding.Evidence, " "), "REQ-348") {
+			waitsOnRepair = true
+		}
+	}
+	if !waitsOnRepair {
+		t.Fatalf("the parent is not reported as waiting on its repair: findings=%#v", result.Findings)
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-341-fixture.md")); err != nil {
+		t.Fatalf("the parent left the queue: %v", err)
 	}
 }
