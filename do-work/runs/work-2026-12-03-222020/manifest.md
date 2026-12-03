@@ -11,8 +11,8 @@ Mid-run joins (2026-12-03T22:48Z): REQ-782 (UR-203, claim and the board use the 
 | Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | REQ-775 | baseline action writes one feature area's product rules | Opus 5.5 | worktree-agent-REQ-775-baseline-action-writes-one-area-product-rules | REQ-775-handback.md | 2026-12-03T22:26:19Z | done, 0.335.6 (`785d9482`) |
-| REQ-777 | id allocators never reuse a retired REQ or UR id | GPT-6.2 Sol (high) | worktree-agent-REQ-777-id-allocators-never-reuse-retired-ids | REQ-777-handback.md | 2026-12-03T22:48:40Z | integrating (Opus 5.5, from 23:09Z) |
-| REQ-781 | cleanup lists stale run directories and sweeps them on consent | Opus 5.5 (high) | worktree-agent-REQ-781-cleanup-lists-and-sweeps-stale-run-directories | REQ-781-handback.md | 2026-12-03T22:51:10Z | handed back, waiting for integrator |
+| REQ-777 | id allocators never reuse a retired REQ or UR id | GPT-6.2 Sol (high) | worktree-agent-REQ-777-id-allocators-never-reuse-retired-ids | REQ-777-handback.md | 2026-12-03T22:48:40Z | done, 0.335.7 (`b8f4b87d`) |
+| REQ-781 | cleanup lists stale run directories and sweeps them on consent | Opus 5.5 (high) | worktree-agent-REQ-781-cleanup-lists-and-sweeps-stale-run-directories | REQ-781-handback.md | 2026-12-03T22:51:10Z | integrating (Opus 5.5) |
 
 Active ceiling raised from 3 to 5 at 2026-12-03T23:00Z: builders finish faster than serial integration, so two more build lanes keep work ready for the integrator. REQ-782 and REQ-773 claimed then; pre-dispatch on GPT-6.2 Sol (REQ-782) and Gemini 4 Neon (REQ-773).
 Ceiling raised to 6 at 2026-12-03T23:09Z after REQ-775 released: REQ-779 and REQ-774 claimed (both prose); pre-dispatch on Sonnet 5.5.

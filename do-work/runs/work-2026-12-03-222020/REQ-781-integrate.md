@@ -13,7 +13,7 @@
 - Route: B · tdd: true · impact: impact-user-visible
 - Closes UR-202: NO (other members remain). Archive path: flat `do-work/archive/REQ-781-cleanup-lists-and-sweeps-stale-run-directories.md`. UR_CLOSES=0.
 - Release: yes, patch. Re-read VERSION right before prep-payloads (REQ-775 and REQ-777 release before you; never assume a number).
-- Members finalized before you: REQ-775 (baseline action), REQ-777 (id allocators). Set aside: none. Members building beside you: possibly REQ-779, REQ-774, REQ-778; their working files and run files may be dirty; leave them alone.
+- Members finalized before you: REQ-775 (baseline action, 0.335.6), REQ-777 (id allocators, 0.335.7 at `b8f4b87d`; it also made `defer-gate` refuse a retired id). Set aside: none. Members building beside you: possibly REQ-779, REQ-774, REQ-778; their working files and run files may be dirty; leave them alone.
 - Last successful integration of the run: NO (no wave-end Restatement Sweep; the per-REQ sweep in the review still applies).
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
