@@ -23,10 +23,18 @@ func cleanupCandidates(ctx context.Context, root, baseName string, trees []workt
 	current, _ := os.Stat(strings.TrimSuffix(here, "\n"))
 	attached := map[string]int{}
 	for _, tree := range trees {
+		if !tree.Detached {
+			attached[tree.Name]++
+		}
 		// Rebasing or bisecting can detach HEAD while the original branch is
 		// still in use. Keep both the checkout and that branch.
 		dir, err := tree.gitDir(ctx, root)
 		if err != nil {
+			if tree.Locked && !tree.Prunable {
+				if _, statErr := os.Lstat(tree.Path); os.IsNotExist(statErr) {
+					continue
+				}
+			}
 			return nil, err
 		}
 		for _, marker := range []string{"rebase-merge/head-name", "rebase-apply/head-name", "BISECT_START"} {
@@ -37,10 +45,6 @@ func cleanupCandidates(ctx context.Context, root, baseName string, trees []workt
 			} else if !os.IsNotExist(err) {
 				return nil, err
 			}
-		}
-
-		if !tree.Detached {
-			attached[tree.Name]++
 		}
 	}
 	var candidates []worktreeRecord
@@ -163,7 +167,8 @@ func removeCleanupCandidate(ctx context.Context, root string, tree worktreeRecor
 // A missing linked directory can still have staged files or a rebase in its
 // private Git directory. Find the exact registration before pruning it.
 func (tree worktreeRecord) gitDir(ctx context.Context, root string) (string, error) {
-	if tree.Prunable {
+	_, statErr := os.Lstat(tree.Path)
+	if tree.Prunable || os.IsNotExist(statErr) {
 		common, err := cleanupGit(ctx, root, "rev-parse", "--path-format=absolute", "--git-common-dir")
 		if err != nil {
 			return "", err
