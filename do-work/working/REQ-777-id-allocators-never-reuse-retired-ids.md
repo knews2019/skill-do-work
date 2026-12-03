@@ -24,6 +24,8 @@ estimate:
     - 6 acceptance criteria
 claimed_at: 2026-12-03T22:42:06Z
 route: B
+dispatch_at: 2026-12-03T22:48:40Z
+builder_handback_at: 2026-12-03T22:57:12Z
 ---
 # Id Allocators Never Reuse a Retired REQ or UR Id
 
