@@ -1,7 +1,7 @@
 ---
 id: REQ-778
 title: '[impact-rule-change] Archive readers treat a retired id as resolved'
-status: pending
+status: claimed
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
 related: [REQ-775, REQ-776, REQ-777, REQ-779, REQ-780, REQ-781]
@@ -13,6 +13,7 @@ impact: impact-rule-change
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-03T23:37:28Z
 ---
 # Archive Readers Treat a Retired Id as Resolved
 
