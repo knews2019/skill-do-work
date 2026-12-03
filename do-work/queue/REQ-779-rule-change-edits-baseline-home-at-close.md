@@ -61,7 +61,7 @@ Finding 5, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 
 ## Open Questions
 
-- [ ] In a project with no `docs/product-requirements/` folder, should the close step stay silent or note "no requirements file" in every hand-back?
+- [x] In a project with no `docs/product-requirements/` folder, should the close step stay silent or note "no requirements file" in every hand-back? → Stay silent; the step applies only after a baseline exists (user, verify-requests UR-202)
   Recommended: Stay silent; the step applies only after a baseline exists, so projects without one see no noise.
   Also: Note it in every hand-back (the literal reading of the input).
 
@@ -80,3 +80,8 @@ Finding 5, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 
 *Source: C5 of the upstream suggestion "retire finished request records behind a product-requirements baseline"*
+
+
+## Answer Notes
+
+- 2026-12-03 - [ ] In a project with no `docs/product-requirements/` folder, should the close step stay silent or note "no requirements file" in every hand-back?: Stay silent; the step applies only after a baseline exists (user, verify-requests UR-202)
