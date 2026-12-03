@@ -12,3 +12,4 @@ Mid-run joins (2026-12-03T22:48Z): REQ-782 (UR-203, claim and the board use the 
 | --- | --- | --- | --- | --- | --- | --- |
 | REQ-775 | baseline action writes one feature area's product rules | Opus 5.5 | worktree-agent-REQ-775-baseline-action-writes-one-area-product-rules | REQ-775-handback.md | 2026-12-03T22:26:19Z | integrating |
 | REQ-777 | id allocators never reuse a retired REQ or UR id | GPT-6.2 Sol (high) | worktree-agent-REQ-777-id-allocators-never-reuse-retired-ids | REQ-777-handback.md | 2026-12-03T22:48:40Z | building |
+| REQ-781 | cleanup lists stale run directories and sweeps them on consent | Opus 5.5 (high) | worktree-agent-REQ-781-cleanup-lists-and-sweeps-stale-run-directories | REQ-781-handback.md | 2026-12-03T22:51:10Z | building |
