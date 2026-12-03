@@ -8,3 +8,5 @@ queue_state: [9 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 ## In Progress (interrupted)
 
 - REQ-775: Baseline action writes one feature area's product rules — claimed 2026-12-03T22:20:23Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
+
+- REQ-777: [impact-rule-change] Id allocators never reuse a retired REQ or UR id — claimed 2026-12-03T22:42:06Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
