@@ -1,7 +1,7 @@
 ---
 id: REQ-769
 title: '[impact-critical] Cleanup Pass 5: keep a checkout with hidden tracked edits, read request state from the invoking checkout, and pass an offline locked worktree'
-status: claimed
+status: completed
 created_at: 2026-12-03T16:30:00Z
 user_request: UR-199
 related: [REQ-770]
@@ -26,6 +26,14 @@ estimate:
 claimed_at: 2026-12-03T16:31:08Z
 dispatch_at: 2026-12-03T16:38:16Z
 builder_handback_at: 2026-12-03T16:44:15Z
+integration_at: 2026-12-03T16:45:32Z
+review_at: 2026-12-03T17:14:34Z
+kb_status: pending
+commit: 78664bf34fd06d6fa65f37f0c10b99d6ceb32c00
+heavy_verified_at: 2026-12-03T17:21:38Z
+heavy_verified_revision: 78664bf34fd06d6fa65f37f0c10b99d6ceb32c00
+completed_at: 2026-12-03T17:22:32Z
+release_at: 2026-12-03T17:22:32Z
 ---
 # Cleanup Pass 5: Three Fixes From the External Review of 0.335.1
 
@@ -128,9 +136,9 @@ None. REQ-770 (four fixes in queue-mode `advance` from the same review) is relat
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Reproduce the three failures, then put the checks in the shared dirt reader, request-state selection, and worktree metadata lookup. (from the builder hand-back)
+- [x] **[APPLY]:** Commit the failing tests first, then implement the fixes and run the Green probe and focused checks. (from the builder hand-back)
+- [x] **[UNIFY]:** Reviewed `git diff --stat main...HEAD` for `cleanup_git.go`, `cleanup_git_test.go`, `cleanup_linked_worktrees.go`, and `worktree_lifecycle.go`. Verified a clean diff and worktree. `gofmt -l` printed nothing and `go vet ./internal/cleanup/` was clean. (from the builder hand-back)
 
 ## Full Context
 
@@ -158,7 +166,7 @@ See `do-work/user-requests/UR-199/input.md` for complete verbatim input.
 - [~] Does `skills/do-work/actions/cleanup.md` Pass 5 need new text? → **D-06**: Builder chose: no change. Reasoning: step 2 already requires a clean checkout including staged, unstaged, untracked and ignored files, protects locked checkouts, and protects lanes whose request is in progress; no sentence becomes false. Value: no prose churn. Risk: none.
 - [~] What are the new test names? → **D-07**: Builder chose: `TestCleanupKeepsCheckoutWithHiddenTrackedEdit` (F1, both flags as subtests, plus a clean sparse checkout still planned), `TestCleanupReadsRequestStateFromInvokingCheckout` (F3), `TestCleanupPassesOfflineLockedWorktree` (F8), all in `internal/cleanup/cleanup_git_test.go`. Reasoning: the probe names them, so the builder must use exactly these names. Value: the GREEN probe is fixed before build. Risk: none.
 
-<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+<!-- D-XX counter: last used D-10. Next decision: D-11. -->
 
 ## Plan
 
@@ -219,3 +227,147 @@ All line numbers are at main HEAD `0bbe5683` (code identical to `6fa86cf8`, rele
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modified)
+
+The shared dirt reader in the lifecycle file now lists index entries with their flag letters, and a flagged entry that exists on disk and hashes to a different blob counts as dirt; Pass 5, worktree remove and worktree status all read this answer. The request-state check reads the primary checkout and, when it differs, the invoking checkout, and protects a lane when either state protects it. The worktree metadata lookup uses the common Git directory for any missing checkout path, and enumeration skips the markers of a locked, missing worktree whose metadata is not found instead of failing. The test file adds the three named regression tests.
+
+**What was done:** The builder (OpenAI Codex) committed the three failing tests at `924a8c68`, then the fixes at `51a30ebc`; the integrator merged the branch at `4cccab39` with no seams and no conflicts. After review, the integrator added a control to the hidden-edit test on the builder branch (`915db62a`: a flagged file equal to its index blob leaves the checkout removable) and re-merged at `78664bf3` with the same base `19eb9e1d`.
+
+## Decisions
+
+(from the builder hand-back)
+
+- **D-08 DECIDE & STATE** — Verify the lifecycle removal path using the registered `worktree cleanup REQ-121 --name …` syntax. It reaches the `removeBuilderWorktree` code named by the brief.
+- **D-09 DECIDE & STATE** — Quote paths for Git's line-based input so leading quotes and trailing carriage returns keep their literal meaning. A newline-containing path still counts as dirt.
+
+(integrator)
+
+- **D-10 DECIDE & STATE** — Keep the blob comparison as shipped: an executable-bit-only change on a skip-worktree or assume-unchanged file is not detected as dirt. Reasoning: the REQ and the F1 finding name content edits, and a removed checkout loses no file content in that case, because the blob in the index is the same. Value: no extra mode check and no new code path. Risk: a mode-only local change on a flagged file is lost on removal; recorded as a report-only discovered task.
+
+## Discovered Tasks
+
+(from the builder hand-back) None.
+
+(integrator)
+
+- Detect an executable-bit-only change on a skip-worktree or assume-unchanged file in `worktreeDirtyPaths` (compare the on-disk mode with the index mode for flagged regular files) → report only
+- `worktree cleanup` refusing a hidden edit with `WORKTREE-DIRTY` suggests `git status --short`, which prints nothing for that edit; suggest `git ls-files -v` for a flagged path instead (review minor finding) → report only
+
+## Qualification
+
+**Gate record:** `advance REQ-769 --diff-range 19eb9e1d..4cccab39` (merged-range qualifier) returned four `SCOPE-DECLARED-NOT-TOUCHED` warnings and nothing else. Each warning names a function (ApplyWorktreeRepairs, cleanupCandidates, gitDir, worktreeDirtyPaths) that the Scope bullets mention in backticks, so the qualifier read it as a path. They are false positives: the four declared files are exactly the four changed files. No debug artifacts in the diff.
+
+**Scope (Route B):** declared 4 files, touched the same 4 (`git diff 19eb9e1d..4cccab39 --stat`: 228 insertions, 8 deletions). No file outside `internal/cleanup/`, no VERSION or CHANGELOG hunk, no `do-work/` change on the branch.
+
+**Requirement trace (against the merged files):**
+- F1 hidden edits keep the checkout: `worktreeDirtyPaths` (worktree_lifecycle.go) hashes every flagged, present, regular entry and adds it to dirt when the blob differs. `safeCheckout` calls it for the plan and for the recheck in `removeCleanupCandidate`, so both answer the same. Test: TestCleanupKeepsCheckoutWithHiddenTrackedEdit, both flags, real (non-dry) run, edit survives.
+- F1 a flag alone is not dirt: an absent flagged file is skipped (Lstat IsNotExist), and an equal blob is not added. Test: the clean sparse checkout subtest is still planned for removal.
+- F3 both checkouts are asked: `ApplyWorktreeRepairs` reads the invoking checkout only when `os.SameFile` says it differs, and only when the primary state is settled or absent, so either protecting state blocks the lane. Test: TestCleanupReadsRequestStateFromInvokingCheckout (`request_state=working`, `WORKTREE-REQUIRES-CONSENT`).
+- F8 a missing locked worktree does not stop enumeration: `cleanupCandidates` continues for a locked, non-prunable, missing tree whose metadata lookup fails; the branch is counted as attached before the lookup. Test: TestCleanupPassesOfflineLockedWorktree (stale tree planned, locked tree retained).
+- F8 markers still read: `gitDir` uses the common-directory lookup for any missing path, so the rebase marker of the offline tree is read; the same test asserts its rebase branch is not planned for removal.
+- Constraints: no force and no new flag in the diff; the merge proof, ignored-file check and owned-links code are untouched; locked trees still go to `WORKTREE-RETAINED`.
+
+**RED check by the integrator:** the three tests run on an exported copy of `924a8c68` failed with the messages the hand-back quotes (hidden edit deleted for both flags, claimed lane planned for removal, enumeration stopped by `rev-parse --absolute-git-dir`).
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at first merge `4cccab39` (stage reuse off, detached drain checkout, 1-minute load 3.91 before start): exit 0, 167 s wall. Request-bound green record written by `advance --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0`; GREEN probe `do-work/runs/work-2026-12-03-163126/REQ-769-probe.sh` run by `advance`: status 0.
+- After the review fix, the same gate at merge `78664bf3` (load 4.88 before start): exit 0, 169 s wall. Green record rewritten at that revision with `record-green-gate --gate-exit-status 0 -- bash _dev/tests/maintainer-verify.sh` (the phase had moved to review, so `advance` refused gate input). GREEN probe run by hand at `78664bf3`: "all three regression tests passed", 1.7 s.
+
+**Result:** ✓ green.
+
+**Red-green validation (tdd: true):**
+- `TestCleanupKeepsCheckoutWithHiddenTrackedEdit` — RED at `924a8c68`: the real run deleted the hidden edit for both flags ("hidden edit did not survive", no such file). GREEN at `51a30ebc` and at the merge.
+- `TestCleanupReadsRequestStateFromInvokingCheckout` — RED: "cleanup planned removal of the claimed lane … (already merged)". GREEN: `WORKTREE-REQUIRES-CONSENT` with `request_state=working`.
+- `TestCleanupPassesOfflineLockedWorktree` — RED: "offline locked worktree stopped enumeration: git rev-parse --absolute-git-dir: exit status 128". GREEN: stale tree planned, locked tree retained, its rebase branch kept.
+- The integrator re-ran the three tests on an exported copy of `924a8c68` and saw the same three failures.
+
+**New/updated tests:** three new tests in `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go`; each names the failure it pins in its comment. The clean sparse checkout subtest is the control that a flag alone is not dirt: it holds one skip-worktree file absent from disk and, since the review fix, one assume-unchanged file equal to its index blob. A mutation check (every present flagged file treated as dirty) makes that subtest fail.
+
+**Heavy verification plan** (range `19eb9e1d4d506b4917ef6a41cf04f27be3058ec9..78664bf34fd06d6fa65f37f0c10b99d6ceb32c00`; the plan at `4cccab39` selected the same four lanes):
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+
+## Review
+
+**Overall: 95%** | 2026-12-03T17:14:34Z
+
+Reviewer: Gemini 4 Neon (antigravity, thought level high) via `delegate_task`, standard Route B review of `19eb9e1d..4cccab39`. Full report: `do-work/runs/work-2026-12-03-163126/REQ-769-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 95% |
+| Test Adequacy | 85% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+The reviewer confirmed each of the three Review Evidence reproductions against the new tests and RED at the base, the sparse-checkout control, every caller of the shared dirt reader (Pass 5 plan and recheck, `worktree status`, `worktree cleanup`; `corehelpers/handoff.go` reads only `OwnedWorktreeLinks`), and the mode-only gap (acceptable, D-10). Anti-bloat count: 0 new files, flags, options, exported symbols or package helpers; one 4-line local struct; no decorative tests.
+
+**Important findings:** None
+**Minor findings:**
+- `cleanup_git_test.go` hidden-edit test: no clean test had a present flagged file, so the hash comparison never ran on a clean checkout. Verified true; the REQ names "equal to its index entry" as a requirement. → fixed on the builder branch (`915db62a`), re-merged at `78664bf3`, re-gated and heavy lanes re-drained.
+- `worktree_lifecycle.go` `worktree cleanup` refusal: `WORKTREE-DIRTY` for a hidden edit suggests `git -C <path> status --short`, which prints nothing for that edit. Verified true; the finding's affected paths still name the file. → report only
+
+**Acceptance:** Pass — Implementation and Integration verified by `go test`, `go vet`, `gofmt`, the repository gate and the heavy lanes; Deployment and Live unassessed.
+**Restatement sweep:** not run (not the wave's last integration; REQ-770 runs it)
+**Follow-ups created:** None (one finding fixed, one report only)
+**Verdict:** Approve
+
+## Heavy Verification Plan
+
+**Base:** `19eb9e1d4d506b4917ef6a41cf04f27be3058ec9`
+**Target:** `78664bf34fd06d6fa65f37f0c10b99d6ceb32c00`
+
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — reasons: the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — reasons: the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — reasons: the four changed files under `skills/do-work/tools/do-work-cli/internal/cleanup/` match the lane's subtree
+
+## Heavy Verification Result
+
+**Target revision:** `78664bf34fd06d6fa65f37f0c10b99d6ceb32c00`
+**Execution revision:** `78664bf34fd06d6fa65f37f0c10b99d6ceb32c00` (detached drain checkout, `QUEUE_KANBAN_BROWSER` set, no lane skipped)
+
+- `do-work-cli-integrations`: exit 0, executed, 82 s
+- `staged-skills`: exit 0, executed, 35 s
+- `updater`: exit 0, executed, 73 s
+- `installer`: exit 0, executed, 30 s
+
+The same four lanes also passed at the first merge `4cccab39` (78, 39, 70 and 35 s) before the review fix.
+
+## Lessons Learned
+
+**What worked:** RED commit first, then GREEN, made the integrator's RED check a one-command replay on an exported copy of `924a8c68`. Putting the F1 check in the shared dirt reader (D-01) closed the same data loss in `worktree remove` at no extra cost.
+
+**What didn't:** The first test set had no clean case with a present flagged file, so the hash comparison was never exercised on a clean checkout; a reader that marked every flagged file dirty still passed. The cross-family review caught it, and a mutation check confirmed the new control fails on that bug.
+
+**Worth knowing:** `git status` and `git diff-files` both skip entries flagged skip-worktree or assume-unchanged; `git ls-files -v -s -z` plus `git hash-object --stdin-paths` (which unquotes C-style paths and applies clean filters) is a no-index-mutation way to check them. The Implementation Summary file list must hold only paths in backticks: the qualifier reads every backticked word on those lines as a path.
+
+## Orientation
+
+Cleanup Pass 5 and the `worktree` lifecycle commands share one dirt answer (`worktreeDirtyPaths` in `internal/cleanup/worktree_lifecycle.go`); request state for builder lanes is read from both the primary and the invoking checkout in `ApplyWorktreeRepairs`.
+
+## Timing
+
+Observed 2026-12-03T16:38:16Z to 2026-12-03T17:21:37Z: 43m 21s total, 45m 15s attributed across 6 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 28m 38s | 1 |
+| verification-gate | 9m 54s | 3 |
+| builder-work | 6m 06s | 1 |
+| handback-merge | 37s | 1 |
+
+Slowest stage: review / Gemini 4 Neon review + review fix, 28m 38s, outcome success.

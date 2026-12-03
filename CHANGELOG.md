@@ -10,6 +10,17 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.2 — Cleanup Keeps a Checkout With Hidden Edits and Passes an Offline Locked Worktree (2026-12-03)
+
+Three fixes in cleanup Pass 5, the pass that removes stale linked worktrees and builder branches, from the code review of 0.335.1. The first one stops a real data loss: cleanup could delete the only copy of a local edit.
+
+- **A hidden tracked edit keeps the checkout.** Git status does not report an edit to a file marked skip-worktree or assume-unchanged. Cleanup now compares each such file on disk with its index entry, and a different file keeps the checkout. A flagged file that is missing from disk, as in a sparse checkout, or equal to the index does not count, so a clean sparse checkout is still removed.
+- **`worktree remove` and `worktree status` see the same edit.** They use the same check, so `worktree remove` refuses that checkout with `WORKTREE-DIRTY`, and `worktree status` reports it as dirty.
+- **A claim in the checkout that runs cleanup protects its lane.** Cleanup reads the request state from the primary checkout and from the checkout that runs it. A builder lane is kept when either one holds its request as claimed. Before, only the primary checkout was read.
+- **An offline locked worktree no longer stops cleanup.** A locked worktree whose folder is missing, for example on an unmounted disk, is kept and reported as retained. The other stale worktrees are still cleaned. Before, cleanup reported `WORKTREE-ENUMERATION-FAILED` and cleaned nothing.
+- **Known limit.** A change to only the executable bit of a skip-worktree or assume-unchanged file is not detected. File content is never lost in that case.
+- **Tests.** Three new tests reproduce the three failures. A control checks that a checkout is still removed when its flagged files are missing from disk or equal to the index.
+
 ## 0.335.1 — A Refused Advance Pass Gives No Stop Reason, and a Full Ceiling Still Names a Blocked Member (2026-12-02)
 
 Three fixes in queue-mode `advance`, from the code review of 0.335.0.
