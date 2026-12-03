@@ -1,7 +1,7 @@
 ---
 id: REQ-770
 title: 'Queue-mode advance: a targeted run reaches done, a folded repair outside the targeted UR joins, a repair is claimed first, and estimate totals follow the selected list'
-status: pending
+status: claimed
 created_at: 2026-12-03T16:30:00Z
 user_request: UR-199
 related: [REQ-769]
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-03T16:31:09Z
 ---
 # Queue-Mode Advance: Four Fixes From the External Review of 0.335.1
 
