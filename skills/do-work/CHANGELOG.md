@@ -10,6 +10,20 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.4 — Queue-Mode Advance Uses One Scope Rule and Claims a Repair First (2026-12-03)
+
+Queue-mode `advance` decided in five places, each with its own flags, whether a run keeps a member list, and three review rounds in a row found bugs where those places disagreed. One value now decides all five, and the branches that existed only to patch the gaps are gone.
+
+- **Every run except the plain serial loop keeps a member list and ends on `done`.** This now includes `--wave` and `--simple` runs, which freeze only the requests their own filter selected. Before, they also froze requests the filter excluded, and their replay never emptied.
+- **A repository-gate repair takes a free slot first in every run shape.** This includes several `UR-` tokens and mixed `REQ-` and `UR-` tokens. Before, a ready repair from a later token waited behind ordinary members of an earlier one, which then met a gate already known to be red.
+- **A fresh `UR-` run folds in another UR's repair the same way a replay does.** Before, only a replay did, so a fresh run whose member waited on such a repair said `done` while the repair was ready. `next UR-NNN` lists that repair too.
+- **`advance REQ-NNN` or `next REQ-NNN` on a gate-deferred parent waits for its repair.** Before, a fresh call claimed the parent against the red gate.
+- **An untargeted `--fan-out` run covers the requests ready at its start.** A request that waits on one of them is reported in `outside_scope` and waits for the next run; the plain serial loop still builds it in the same run. A fresh untargeted `--wave` or `--simple` selection over unfinished claims is now refused, as `--fan-out` already was.
+- **The plain serial loop now holds an archive-collision request** as `blocked-archive-collision`, as every other run already did.
+- **A continuation saved by 0.335.3 or older no longer parses.** `--dispatch-bound` and `--frozen-member` are gone, so such a continuation fails with `ADVANCE-USAGE` (or `ADVANCE-GATE-USAGE` when its first token is a `REQ-` that already left the queue), and nothing changes. Start the run again with its original targets.
+- **The instruction files lost the hand-kept session sets.** The work action no longer tracks suppressed parents or a repair closure: the parent's `depends_on` holds it and `advance` decides which repair the run admits. *Run scope* now says only what the agent does: replay the continuation until it is empty and read `stop_reason`.
+- **Tests.** Four new tests reproduce the four failures, and one checks that an old continuation fails with `ADVANCE-USAGE`. The non-test Go code is 99 lines shorter.
+
 ## 0.335.3 — A Targeted Run Ends on Done, a Gate Repair From Another UR Joins, and a Repair Is Claimed First (2026-12-03)
 
 Four fixes in queue-mode `advance`, from the code review of 0.335.1. Before them, a run started with `REQ-` or `UR-` tokens had no command that could end it, and a replay could send ordinary work to a repository gate known to be red.
