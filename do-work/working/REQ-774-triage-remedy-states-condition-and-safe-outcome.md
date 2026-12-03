@@ -1,7 +1,7 @@
 ---
 id: REQ-774
 title: '[impact-rule-change] Triage remedies state the condition they apply to and the safe outcome'
-status: pending
+status: claimed
 created_at: 2026-12-03T21:47:58Z
 user_request: UR-201
 related: [REQ-773]
@@ -11,6 +11,7 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
+claimed_at: 2026-12-03T23:08:47Z
 ---
 # Triage Remedies State Their Condition and Safe Outcome
 

@@ -17,3 +17,5 @@ queue_state: [9 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 - REQ-773: Addendum: cleanup leaves a missing worktree it cannot read untouched, and worktree remove prunes only its own record — claimed 2026-12-03T23:00:48Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 - REQ-779: [impact-rule-change] A REQ that changes a rule edits its baseline home at close — claimed 2026-12-03T23:08:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
+
+- REQ-774: [impact-rule-change] Triage remedies state the condition they apply to and the safe outcome — claimed 2026-12-03T23:08:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
