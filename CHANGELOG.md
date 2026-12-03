@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.7 — Id Allocators Never Reuse a Retired REQ or UR Id (2026-12-03)
+
+A later retire command will move finished request records out of the archive and list their ids in `do-work/archive/retired.md`. Without this release, every REQ id allocator and the UR rule would hand out a retired id again once its file was gone, so each one now reads that list first.
+
+- **One line grammar for `do-work/archive/retired.md`.** A record line starts at column 0 with `- REQ-N` or `- UR-N`, followed by a space, a tab or the end of the line. Every other line is ignored. The do-work CLI and the board each parse it, and both tests embed the same fixture text, so the two parsers cannot drift apart unnoticed.
+- **Every REQ allocator skips retired ids.** The CLI's `ReserveNextRequestID` and the board's `next-req` start counting above the highest retired REQ number. `defer-gate` refuses a repair id that the list already holds, and its scan instructions in `work-reference.md` name the file.
+- **Capture's id rule names the file.** `capture.md` counts the `- REQ-N` and `- UR-N` lines in `retired.md` for the next REQ and UR numbers.
+- **Absent changes nothing, unreadable stops.** A missing file changes nothing. A symlink, a directory, or a file that cannot be read stops the allocation before any reservation marker is written, because a guess could reuse an id.
+
 ## 0.335.6 — Knowledge Baseline Action Writes One Feature Area's Product Rules (2026-12-03)
 
 A long-lived project had no home for the rules its product must follow; the only record of a rule was the request that introduced it. The new `baseline` knowledge action gives each feature area one requirements file, and the area map it keeps is what a later retire command will check before it removes old request records.

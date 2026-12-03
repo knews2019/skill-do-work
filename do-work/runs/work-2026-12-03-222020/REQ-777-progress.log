@@ -41,3 +41,8 @@
 2026-12-03T23:12:53Z test-gate end: exit 0
 2026-12-03T23:17:08Z heavy start: helpers/heavy.sh 57c4ac71 queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.82)
 2026-12-03T23:22:52Z heavy end
+2026-12-03T23:25:37Z test-gate start: helpers/gate.sh d3c3937e (load 4.34)
+2026-12-03T23:28:25Z test-gate end: exit 0
+2026-12-03T23:28:42Z heavy start: helpers/heavy.sh d3c3937e queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.82)
+2026-12-03T23:35:22Z heavy end
+2026-12-03T23:36:03Z finalize start: advance --finalization-manifest (0.335.7)
