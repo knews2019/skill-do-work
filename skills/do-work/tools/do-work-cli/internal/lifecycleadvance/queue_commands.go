@@ -59,6 +59,9 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	if refusal, refused := refuseFreshSelectionOverUnfinishedClaims(executionContextRoot, options, ownedUnfinished); refused {
 		return refusal
 	}
+	if options.continuation {
+		options.selection.FoldedGateRepairs = gateRepairsByDeferredParent(snapshot, options.members)
+	}
 	unboundedObservation := options.continuation || options.continuous || len(options.selection.TargetTokens) > 0 || options.selection.WaveDepth != nil || options.selection.FanOutLimit != nil || options.selection.SimpleOnly
 	selectionResult := selectQueueAdvance(snapshot, options.selection, unboundedObservation)
 	selectionResult.RepositoryRoot = executionContextRoot
@@ -186,7 +189,7 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	}
 
 	claimedCount := 0
-	for _, requestID := range options.members {
+	for _, requestID := range dispatchOrder(options.members, openPaths, selectionResult.Selected) {
 		// Claims stop at the bound. A pass at a full ceiling, a bound of zero,
 		// still walks its members and claims none, so each member selection
 		// excluded gets its blocker finding and no pass ends silent about it.
@@ -314,10 +317,11 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	// The continuation is the run's handle on its unfinished work, so it stays
 	// while a member is open or in flight: a member a gate deferral returns to
 	// the queue, or a request a continuous run admits, arrives through it. It
-	// is empty once no member is open and none is in flight. The serial loop
-	// ends its run on the pass that claims its last member, and its next
-	// boundary selects afresh.
-	serialLastClaim := options.activeCeiling == 0 && !options.continuous && len(queueResult.Claimed) > 0
+	// is empty once no member is open and none is in flight. The untargeted
+	// serial loop ends its run on the pass that claims its last member, and its
+	// next boundary selects afresh. A targeted run never selects afresh, so it
+	// keeps the continuation until a replay can say done.
+	serialLastClaim := len(options.selection.TargetTokens) == 0 && options.activeCeiling == 0 && !options.continuous && len(queueResult.Claimed) > 0
 	if len(openPaths) == 0 && (len(membersInFlight) == 0 || serialLastClaim) {
 		queueResult.ContinuationArgv = []string{}
 	}
@@ -467,6 +471,60 @@ func holdDeferredParents(snapshot *repositorymodel.RepositorySnapshot, graph *de
 		})
 	}
 	selection.Selected = selected
+	// The estimate totals describe the selected list, so they follow it.
+	selection.SelectionSummary.TotalEstimatedMinutes, selection.SelectionSummary.UnknownEstimateCount = 0, 0
+	for _, record := range selected {
+		if record.EstimateKnown {
+			selection.SelectionSummary.TotalEstimatedMinutes += record.EstimateMinutes
+		} else {
+			selection.SelectionSummary.UnknownEstimateCount++
+		}
+	}
+}
+
+// gateRepairsByDeferredParent maps each gate-deferred member waiting in the
+// queue to the queued repository-gate repairs it depends on. A replay hands the
+// map to selection, so a UR expansion holding the parent evaluates those
+// repairs like its own requests even when another UR owns one.
+func gateRepairsByDeferredParent(snapshot *repositorymodel.RepositorySnapshot, members []string) map[string][]string {
+	repairsByParent := map[string][]string{}
+	for _, requestID := range members {
+		record := openQueueRecord(snapshot, requestID)
+		if record == nil || record.TypedRecord.GateDeferredValue != "true" {
+			continue
+		}
+		for _, dependencyID := range record.TypedRecord.DependsOn {
+			if repair := queueRequestForID(snapshot, dependencyID); repair != nil && repair.TypedRecord.RepositoryGateRepairValue == "true" {
+				repairsByParent[requestID] = append(repairsByParent[requestID], dependencyID)
+			}
+		}
+	}
+	return repairsByParent
+}
+
+// dispatchOrder is the order a pass walks its members. Membership and the
+// place of every member selection did not find ready stay as saved, so each
+// blocker is reported where it was; the ready open members fill their own
+// places in the order selection ranked them. A repair admitted on a replay is
+// appended to membership but ranked first, so it takes a slot before an
+// ordinary member that would meet the same red gate.
+func dispatchOrder(members []string, openPaths map[string]string, selected []resultmodel.SelectionRecord) []string {
+	ranked := []string{}
+	isRanked := map[string]bool{}
+	for _, record := range selected {
+		if _, open := openPaths[record.RequestID]; open {
+			ranked = append(ranked, record.RequestID)
+			isRanked[record.RequestID] = true
+		}
+	}
+	order := make([]string, 0, len(members))
+	for _, requestID := range members {
+		if isRanked[requestID] {
+			requestID, ranked = ranked[0], ranked[1:]
+		}
+		order = append(order, requestID)
+	}
+	return order
 }
 
 // openQueueRecord returns a member's record in do-work/queue/, or nil when it

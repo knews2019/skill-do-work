@@ -35,6 +35,12 @@ type SelectionOptions struct {
 	FanOutLimit          *int
 	SkipImpactNegligible bool
 	SimpleOnly           bool
+	// FoldedGateRepairs maps a gate-deferred parent's id to the queued
+	// repository-gate repairs it depends on. Only a queue-mode advance replay
+	// sets it, and no command-line flag does: a UR expansion that holds the
+	// parent evaluates and ranks those repairs with its own requests, even
+	// when another UR owns one, because a deferral can fold into any open repair.
+	FoldedGateRepairs map[string][]string
 }
 
 type selectionCandidate struct {
