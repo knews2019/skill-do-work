@@ -22,7 +22,9 @@ A baseline is the one current description of what the product must do. It lives 
 
 ## The Area Map
 
-`<project-root>/docs/product-requirements/areas.md` holds exactly one Markdown table with this header row and one row per feature area. Prose may sit above the table. Other suite tools parse this table, so keep its shape exact:
+`<project-root>/docs/product-requirements/areas.md` holds two Markdown tables. Prose may sit around them. Other suite tools parse both tables, so keep their shape exact.
+
+The area table has this header row and one row per feature area:
 
 ```markdown
 | Area | Requirements | Prime | Archived prime names | State |
@@ -37,17 +39,27 @@ A baseline is the one current description of what the product must do. It lives 
 - **Archived prime names:** comma-separated backticked `prime_files` values that archived REQs used for this area, including names whose file no longer exists, or `none`.
 - **State:** exactly `covered` or `not covered`. `covered` means the requirements file exists, holds every rule of the area, and has no open pending question.
 
-**Mapping rule:** a REQ's `prime_files` value maps to an area when it equals that row's `Prime` or appears in its `Archived prime names`. A prime name appears in at most one row. A REQ with no `prime_files` value maps to no area until a row names one of its values.
+The request table assigns the REQs that the area table cannot map. It has this header row and one row per REQ id, and may have no rows; `Area` must name a row of the area table:
+
+```markdown
+| Request | Area |
+| --- | --- |
+| REQ-042 | checkout |
+```
+
+**Parse contract.** A table starts at its exact header row, matched after trimming the padding in each cell, and ends at the first line that does not start with `|`. Each cell is compared after trimming spaces and stripping one pair of backticks; values then match byte for byte. `none` is a literal, not a path. Split an `Archived prime names` cell on commas first, then trim and strip each item.
+
+**Mapping rule:** a REQ maps to every area whose `Prime` or `Archived prime names` contains one of its `prime_files` values, plus the area its id is assigned in the request table. A REQ is mapped only when every one of its `prime_files` values matches a row, or when the request table assigns it. Otherwise it is unmapped, and the retire command holds its UR. A prime name appears in at most one row.
 
 ## Steps
 
 ### `baseline areas`
 
-1. Run the installed core launcher once with `--repo-root <project-root> --format json baseline-areas`. It reads the `prime_files` and `domain` values of every REQ in `do-work/queue/`, `do-work/working/` and `do-work/archive/`. Each `BASELINE-PRIME-PRESENT` or `BASELINE-PRIME-MISSING` finding is one prime name with its REQ counts. `BASELINE-DOMAIN` counts one domain value, `BASELINE-REQ-WITHOUT-PRIME` lists the REQs that name no prime, and `BASELINE-REQ-UNREADABLE` names a REQ left out of the tally. If the launcher is missing or the command fails, stop with its finding. Never rebuild the tally from a shell scan.
+1. Run the installed core launcher once with `--repo-root <project-root> --format json baseline-areas`. It reads the `prime_files` and `domain` values of every REQ in `do-work/queue/`, `do-work/working/` and `do-work/archive/`. Each `BASELINE-PRIME-PRESENT` or `BASELINE-PRIME-MISSING` finding is one prime name with its REQ counts and ids. `BASELINE-DOMAIN` counts one domain value, `BASELINE-REQ-WITHOUT-PRIME` lists the REQs that name no prime, and `BASELINE-REQ-UNREADABLE` names a REQ left out of the tally. If the launcher is missing or the command fails, stop with its finding. Never rebuild the tally from a shell scan.
 2. List the code folders and the primes on disk with `git ls-files`.
-3. Group the folders and prime names into feature areas. A feature area is a part of the product that its owner would name and that one requirements file can describe. Domain values such as `backend` are hints, not areas. Put every prime name, present or missing, into exactly one row; a missing name goes under `Archived prime names` of the area it served.
-4. If `areas.md` already exists, add new rows and names only. Never drop a row or a name, and never change an existing `Requirements` or `State` cell here.
-5. Write `areas.md` with `not covered` on every new row. Report the rows, then list the areas whose `Prime` is `none`. Do not create primes in this step.
+3. Group the folders and prime names into feature areas. A feature area is a part of the product that its owner would name and that one requirements file can describe. Domain values such as `backend` are hints, not areas. Put each prime name, present or missing, into the one row of the area it describes; a missing name goes under `Archived prime names`. A prime that serves many areas, such as a shell-conventions prime, stays out of every row.
+4. If `areas.md` already exists, add new rows, names and request rows only. Never drop a row or a name, and never change an existing `Requirements` or `State` cell here.
+5. Write `areas.md` with `not covered` on every new row. Report the rows and the areas whose `Prime` is `none`. Then list for the owner the REQs to assign in the request table: those that name no prime, and those with a `prime_files` value that no row names (the ids on each unrowed name's finding). Do not create primes in this step.
 
 ### `baseline <area>`
 
@@ -66,28 +78,22 @@ A baseline is the one current description of what the product must do. It lives 
 
    Group rules under `##` topic headings. A rule that two areas share lives in one file, and the other file links to it. When no proof exists yet, write `Proof: none yet` and never invent a test name.
 6. **Disagreement means a question.** When the code, a test, the prime or a recorded decision disagree about what the product must do, do not pick one, and do not assume the code or the test is right. Record the disagreement under `## Pending questions` in the requirements file: both readings, the evidence for each, and who must answer. Ask the owner with `crew-members/clear-questions.md` when a person is present; otherwise leave the question there. The rule enters the file only after the owner answers.
-7. **Move, never copy.** In the same commit, delete each written rule's old copy from the area's prime and lessons satellite. Leave one line under each heading that lost text: `Moved to [<area> requirements](<relative path>#<anchor>).` The prime keeps only where the code is (its routing sections) plus a link to the requirements file. Lessons that record debugging or implementation experience stay in the satellite. When `do-work/lessons-index.md` lists that satellite, refresh its row in the same commit, because a removed bullet can change its size and family set.
+7. **Move, never copy.** In the same commit, delete each written rule's old copy from the area's prime and lessons satellite. Leave one line under each heading that lost text: `Moved to [<area> requirements](<relative path>#<anchor>).` The prime keeps its routing sections, `## Traps`, the `Value:` and `Risk:` lines of `## Stakes`, the `## Lessons` pointer, and a link to the requirements file. A Stakes `Req:` line links to its rule's anchor instead of restating the rule. Lessons that record debugging or implementation experience stay in the satellite. When `do-work/lessons-index.md` lists that satellite, refresh its row in the same commit, because a removed bullet can change its size and family set.
 8. Update the area's row: set `Requirements`, and set `covered` only when the file holds every rule of the area and no pending question is open. Judge coverage for the whole area, never REQ by REQ.
 9. If the area has no prime and needs one, create it for the whole area with `../../do-work-toolbox/actions/prime.md`, never a prime for one request.
 10. Commit the requirements file, `areas.md`, the prime, the lessons satellite and any refreshed lessons-index row by exact path in one commit.
 
-## Rules
-
-- **One home per rule.** A rule that appears in two files drifts; the second copy is a pointer or nothing.
-- **Top-down only.** Rules come from code, tests and the prime; archived REQs add decisions, exceptions and rejected alternatives, never rule text.
-- **The owner settles disagreements.** A silent choice between code and intent writes a possible bug into the baseline as a rule.
-
 ## Red Flags
 
-- A sentence from a moved rule still matches in the prime or the lessons satellite.
+- A Stakes `Req:` line in a covered area's prime restates a rule instead of linking to it.
 - A rule entry has no `Reason:` or no `Proof:` line, or its proof names a test that does not exist.
 - A row says `covered` while its file has an open pending question, or while some of the area's rules are still only in a prime or an archived REQ.
-- `areas.md` has a second table, an extra column, or a `State` value other than `covered` or `not covered`.
+- `areas.md` has a third table, an extra column, a `State` value other than `covered` or `not covered`, or a request row whose `Area` names no area row.
 - One prime name appears in two rows.
 
 ## Verification Checklist
 
 - [ ] For each moved rule, a search for its sentence finds `<project-root>/docs/product-requirements/<area>.md` and nothing in the prime or lessons satellite.
 - [ ] Every rule entry has Rule, Reason and Proof lines.
-- [ ] The area's row in `areas.md` matches the header shape above, and `State` follows the definition.
+- [ ] Both tables in `areas.md` match the header shapes above, and `State` follows the definition.
 - [ ] The requirements file, map, prime and satellite changes are in one commit.

@@ -108,7 +108,7 @@ Combine auto-detected facts with user answers. Apply these rules:
 - **Filter trap answers.** Drop any trap that an AI could discover from the code itself, and any universal truism — keep only repo-specific facts where the obvious reading misleads (the Q3 litmus test applies to the user's answers too)
 - If there's no build step, omit **Must build**
 - Every line must earn its place — "would an AI waste tokens without this?"
-- **Spelunk the Stakes.** For the utility's *load-bearing* elements only (the few whose contract, if changed wrong, has real blast radius), read the code and record `Req:` (what it must do / why it exists), `Value:` (what it enables), `Risk:` (what breaks if changed wrong; reversibility). This becomes the `## Stakes` section — its purpose is to let the user make high-impact decisions confidently without re-deriving the context, and it feeds the Value/Risk that `do-work clarify` surfaces. It counts against the file budget like every other section. Load-bearing only; if every element seems to qualify, the utility is too big — split it. No volatile metrics, pointers not copies. Omit the section entirely for a utility with no high-stakes elements.
+- **Spelunk the Stakes.** For the utility's *load-bearing* elements only (the few whose contract, if changed wrong, has real blast radius), read the code and record `Req:` (what it must do / why it exists), `Value:` (what it enables), `Risk:` (what breaks if changed wrong; reversibility). This becomes the `## Stakes` section — its purpose is to let the user make high-impact decisions confidently without re-deriving the context, and it feeds the Value/Risk that `do-work clarify` surfaces. It counts against the file budget like every other section. Load-bearing only; if every element seems to qualify, the utility is too big — split it. No volatile metrics, pointers not copies. When the area has a requirements file (see Principles), a `Req:` line links to its rule there instead of restating it. Omit the section entirely for a utility with no high-stakes elements.
 
 #### Step 5: Write
 
@@ -282,6 +282,7 @@ Spelunk and **write** `## Stakes` so the user can make high-impact decisions con
 Scope the write to the primes that need it (don't re-spelunk a prime whose Stakes already matches the code):
 - **Add when missing.** If a prime documents a load-bearing utility but has no `## Stakes`, spelunk its load-bearing elements and **add** the section — `Req:` (what it must do / why it exists), `Value:` (what it enables), `Risk:` (what breaks if changed wrong; reversibility).
 - **Refresh when stale.** If an existing Stakes entry points at a removed file or a requirement that no longer holds, **rewrite** it from the current code.
+- **Link, don't restate.** When the area has a requirements file under `<project-root>/docs/product-requirements/`, a `Req:` line links to its rule there; a `Req:` line that restates a rule becomes that link.
 - **Leave current Stakes alone.** A prime whose Stakes still matches the code needs no write — note it as current.
 - **Load-bearing only; no volatile metrics; pointers not copies.** Keep `## Stakes` outside the 15-30 line routing-index budget. If every element seems to qualify, the utility is too big — split it.
 

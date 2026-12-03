@@ -16,12 +16,13 @@ import (
 type baselineValueTally struct {
 	requestCount  int
 	archivedCount int
+	requestIDs    []string
 }
 
 // handleBaselineAreas is the mechanical half of `do-work-knowledge baseline areas`:
 // it tallies the prime_files and domain values of every REQ under do-work/queue,
-// do-work/working and do-work/archive, says which prime names still exist on disk,
-// and lists the REQs that name no prime. Deciding which values form one feature
+// do-work/working and do-work/archive, says which prime names still exist on disk
+// and which REQs name each one, and lists the REQs that name no prime. Deciding which values form one feature
 // area, and writing docs/product-requirements/areas.md, stays with the action.
 func handleBaselineAreas(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	if len(arguments) > 0 {
@@ -38,6 +39,7 @@ func handleBaselineAreas(executionContext commandruntime.ExecutionContext, argum
 			continue
 		}
 		archived := requestFile.TreeSection == "archive"
+		requestLabel := baselineRequestLabel(requestFile)
 		primeNames := []string{}
 		for _, primeName := range requestFile.TypedRecord.FieldEvidenceByName["prime_files"].ListValues {
 			if primeName = strings.TrimSpace(primeName); primeName != "" {
@@ -45,15 +47,15 @@ func handleBaselineAreas(executionContext commandruntime.ExecutionContext, argum
 			}
 		}
 		if len(primeNames) == 0 {
-			requestsWithoutPrime = append(requestsWithoutPrime, baselineRequestLabel(requestFile))
+			requestsWithoutPrime = append(requestsWithoutPrime, requestLabel)
 		}
 		for _, primeName := range primeNames {
-			countBaselineValue(primeTallies, primeName, archived)
+			countBaselineValue(primeTallies, primeName, archived, requestLabel)
 		}
 		// The typed domain defaults to "general" when the field is absent; tally only a written value.
 		if _, written := requestFile.TypedRecord.FieldEvidenceByName["domain"]; written {
 			if domainName := strings.TrimSpace(requestFile.TypedRecord.DomainValue); domainName != "" {
-				countBaselineValue(domainTallies, domainName, archived)
+				countBaselineValue(domainTallies, domainName, archived, "")
 			}
 		}
 	}
@@ -65,7 +67,8 @@ func handleBaselineAreas(executionContext commandruntime.ExecutionContext, argum
 		if !baselinePrimeExists(snapshot.RepositoryRoot, primeName) {
 			code, fileState = "BASELINE-PRIME-MISSING", "no file at this path"
 		}
-		findings = append(findings, baselineFinding(code, []string{primeName}, nil,
+		sort.Strings(tally.requestIDs)
+		findings = append(findings, baselineFinding(code, []string{primeName}, tally.requestIDs,
 			fmt.Sprintf("prime_files value named by %d REQs (%d archived); %s", tally.requestCount, tally.archivedCount, fileState)))
 	}
 	for _, domainName := range sortedBaselineKeys(domainTallies) {
@@ -76,7 +79,7 @@ func handleBaselineAreas(executionContext commandruntime.ExecutionContext, argum
 	if len(requestsWithoutPrime) > 0 {
 		sort.Strings(requestsWithoutPrime)
 		findings = append(findings, baselineFinding("BASELINE-REQ-WITHOUT-PRIME", nil, requestsWithoutPrime,
-			fmt.Sprintf("%d REQs name no prime_files value; assign their area by judgment", len(requestsWithoutPrime))))
+			fmt.Sprintf("%d REQs name no prime_files value; assign each one an area in the areas.md Request | Area table", len(requestsWithoutPrime))))
 	}
 	for _, damagedRecord := range snapshot.DamagedRecords {
 		if damagedRecord.RecordKind != "REQ" {
@@ -89,13 +92,17 @@ func handleBaselineAreas(executionContext commandruntime.ExecutionContext, argum
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings}
 }
 
-func countBaselineValue(tallies map[string]*baselineValueTally, value string, archived bool) {
+// countBaselineValue adds one REQ to a value's tally; an empty requestLabel keeps no id.
+func countBaselineValue(tallies map[string]*baselineValueTally, value string, archived bool, requestLabel string) {
 	tally := tallies[value]
 	if tally == nil {
 		tally = &baselineValueTally{}
 		tallies[value] = tally
 	}
 	tally.requestCount++
+	if requestLabel != "" {
+		tally.requestIDs = append(tally.requestIDs, requestLabel)
+	}
 	if archived {
 		tally.archivedCount++
 	}
