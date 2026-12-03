@@ -13,7 +13,7 @@
 - Route: B · tdd: true · impact: impact-user-visible
 - Closes UR-201: check at entry. If REQ-774 (UR-201's other member) is already archived when you finalize, this REQ closes UR-201 (UR_CLOSES=1, archive under `do-work/archive/UR-201/` per the guide). Otherwise UR_CLOSES=0 and archive flat at `do-work/archive/REQ-773-addendum-cleanup-missing-worktree-left-untouched-remove-prunes-own-record.md`. Say which in the report.
 - Release: yes, patch. Re-read VERSION right before prep-payloads (earlier members release before you; never assume a number).
-- Members finalized before you: REQ-775 (0.335.6), REQ-777, REQ-781 (check the archive for which actually landed). Set aside: none. Members building beside you: REQ-782, REQ-774, REQ-779 and possibly REQ-778; their working files and run files may be dirty; leave them alone.
+- Members finalized before you: REQ-775 (0.335.6), REQ-777 (0.335.7), REQ-781 (0.335.8 at `30543008`; cleanup Pass 4 stale runs, it edited `internal/cleanup/` and `lessons-do-work-cli.md`). Set aside: none. Members building beside you: REQ-782, REQ-774, REQ-779 and possibly REQ-778; their working files and run files may be dirty; leave them alone.
 - Last successful integration of the run: NO (no wave-end Restatement Sweep; the per-REQ sweep in the review still applies).
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
