@@ -14,6 +14,7 @@ effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 claimed_at: 2026-12-03T23:00:48Z
+dispatch_at: 2026-12-03T23:11:20Z
 route: B
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go, skills/do-work/actions/fan-out-reference.md, skills/do-work/actions/work-reference.md]
 estimate:
