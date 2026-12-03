@@ -7,7 +7,7 @@ queue-kanban — standalone Go module (`tools/queue-kanban/`, own `go.mod`) that
 - `open_work.go` — `open-work`: the headless in-flight digest (open count, claimed titles, needs-input statuses); reads the bucketed columns only, shows nothing terminal
 - `frontmatter_cli.go` — `frontmatter`: typed, read-only field access with optional Schema Read Contract normalization/status-set membership
 - `request_commits.go` — `request-commits`: read-only TSV of every commit the board's attribution helper (`requestIdsCreditedByCommit`, `activity_correlation.go`) credits to each named REQ; the commit evidence for `../../../do-work/actions/trace-reference.md`
-- `allocate.go` — `next-req`: atomically reserves max REQ/reservation number + 1 across queue/working/archive and `do-work/.req-reservations/`
+- `allocate.go` — `next-req`: atomically reserves max REQ/reservation number + 1 across queue/working/archive, `do-work/archive/retired.md`, and `do-work/.req-reservations/`
 - `release.go` — the `**Current version**: X.Y.Z` line reader/bumper/writer and the `CHANGELOG.md` entry parser
 - `verify.go` — the read-only invariant probes and their report (wired into `../../../do-work/actions/forensics.md` Check 14)
 - `timestamp.go` — `now`: the Timestamp rule's UTC stamp (`../../../do-work/actions/work-reference.md`), the only subcommand that reads a clock instead of the tree and so takes no `--repo-root`
