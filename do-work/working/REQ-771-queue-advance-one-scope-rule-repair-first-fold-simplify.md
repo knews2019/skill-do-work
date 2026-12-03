@@ -1,7 +1,7 @@
 ---
 id: REQ-771
 title: 'Addendum: queue-mode advance uses one scope rule, claims a repair first across tokens, folds repairs the same way on fresh runs and replays, and drops dead branches'
-status: pending
+status: claimed
 created_at: 2026-12-03T20:36:56Z
 user_request: UR-200
 addendum_to: REQ-770
@@ -15,6 +15,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/*_test.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go, skills/do-work/tools/do-work-cli/internal/nextselection/*_test.go, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-exploration-reference.md, skills/do-work/actions/work-selection-reference.md]
+claimed_at: 2026-12-03T20:40:34Z
 ---
 # Addendum: Queue-Mode Advance Uses One Scope Rule and Loses Its Dead Branches
 
