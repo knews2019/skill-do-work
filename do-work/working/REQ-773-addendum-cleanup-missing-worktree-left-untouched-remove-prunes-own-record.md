@@ -1,7 +1,7 @@
 ---
 id: REQ-773
 title: 'Addendum: cleanup leaves a missing worktree it cannot read untouched, and worktree remove prunes only its own record'
-status: pending
+status: claimed
 created_at: 2026-12-03T21:47:58Z
 user_request: UR-201
 addendum_to: REQ-772
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+claimed_at: 2026-12-03T23:00:48Z
 ---
 # Addendum: Cleanup Leaves a Missing Worktree It Cannot Read Untouched
 
