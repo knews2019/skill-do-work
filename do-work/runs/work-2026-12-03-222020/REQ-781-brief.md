@@ -2,8 +2,8 @@
 
 Build REQ-781 in the assigned worktree. The integrator merges, runs the repository gate, reviews and releases.
 
-- Operative name and branch — `worktree-agent-REQ-781-sweep-stale-run-directories`.
-- Worktree — `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/worktree-agent-REQ-781-sweep-stale-run-directories`. The coordinator creates it from main HEAD immediately before dispatch.
+- Operative name and branch — `worktree-agent-REQ-781-cleanup-lists-and-sweeps-stale-run-directories`.
+- Worktree — `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/worktree-agent-REQ-781-cleanup-lists-and-sweeps-stale-run-directories`. The coordinator creates it from main HEAD immediately before dispatch.
 - Read the current REQ from main at `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/working/REQ-781-cleanup-lists-and-sweeps-stale-run-directories.md`. Follow its Detailed Requirements, Constraints, Red-Green Proof, Exploration, Scope and D-01–D-07. The verbatim source is C8 in `do-work/user-requests/UR-202/input.md`.
 - Write your hand-back to `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-781-handback.md`.
 - Before and after any command expected to run for more than a minute, append a `<UTC> <phase> <command>` line to `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-781-progress.log`.
