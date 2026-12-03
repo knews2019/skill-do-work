@@ -1073,3 +1073,28 @@ func TestDeferredParentsDoNotCountInSelectionEstimates(t *testing.T) {
 		}
 	})
 }
+
+// The folded repair is the only cross-UR widening, and only a gate deferral
+// creates it. A returned member of a UR- run that depends on a repair another
+// UR owns, with no gate deferral, must not pull that repair into the run.
+func TestTargetedURReplayIgnoresForeignRepairOfUndeferredMember(t *testing.T) {
+	repositoryRoot := newAdvanceQueueRepository(t)
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-651", "pending", "user_request: UR-650\n", "")
+	commitAdvanceQueueFixture(t, repositoryRoot)
+	first, _ := runScopeJSON(t, repositoryRoot, "UR-650", "--fan-out", "1")
+	if !reflect.DeepEqual(queueMemberIDs(first.QueueAdvance.Claimed), []string{"REQ-651"}) {
+		t.Fatalf("setup claim = %#v", first.QueueAdvance)
+	}
+	runScopeReturnToQueue(t, repositoryRoot, "REQ-651", "user_request: UR-650\ndepends_on: [REQ-658]\n")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-658", "pending", "user_request: UR-690\nrepository_gate_repair: true\n", "")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "member returned behind another UR's repair without a gate deferral")
+
+	replay, _ := runScopeContinuation(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
+	if !reflect.DeepEqual(replay.QueueAdvance.FrozenMembers, []string{"REQ-651"}) || len(replay.QueueAdvance.Claimed) != 0 || !runScopeFindingNames(replay, "DEPENDENCIES-UNMET", "REQ-651") {
+		t.Fatalf("a repair another UR owns joined without a gate deferral: findings=%v %#v", runScopeFindingCodes(replay), replay.QueueAdvance)
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-658-fixture.md")); err != nil {
+		t.Fatalf("the other UR's repair left the queue: %v", err)
+	}
+}
