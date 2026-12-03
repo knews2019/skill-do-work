@@ -14,8 +14,20 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/*_test.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go, skills/do-work/tools/do-work-cli/internal/nextselection/*_test.go, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-exploration-reference.md, skills/do-work/actions/work-selection-reference.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/explicit_continuation_test.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection_test.go, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-exploration-reference.md, skills/do-work/actions/work-selection-reference.md, skills/do-work/actions/fan-out-reference.md, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go, skills/do-work/docs/command-line-guide.md, skills/do-work/docs/work-guide.md, _dev/tests/instruction-reading-volume.py]
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-03T20:41:06Z
+  basis:
+    - Route B
+    - 9-file write set
+    - 2 subsystems involved
+    - 7 acceptance criteria
 claimed_at: 2026-12-03T20:40:34Z
+route: B
+dispatch_at: 2026-12-03T20:46:30Z
+builder_handback_at: 2026-12-03T21:15:27Z
 ---
 # Addendum: Queue-Mode Advance Uses One Scope Rule and Loses Its Dead Branches
 
@@ -103,12 +115,118 @@ None. REQ-772 (cleanup simplification) touches other packages and runs independe
 - `_dev/primes/lessons-action-files.md` — 8851 tokens, over the budget, and `slugged: partial`. It matches the *Run scope* and gate-deferral prose (families `restated-mechanism-unchecked` and `cross-action-exception-closure`).
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Confirmed Q1 to Q6 against the code at c2ec56ec before deleting anything; one fixedScope value, repair-first ranking in dispatchOrder, the fold reads depends_on, selection holds an explicitly named gate-deferred parent (builder hand-back, P-A-U).
+- [x] **[APPLY]:** RED 4afd785f (four tests), GREEN 671b3fd1 (deletions, the scope value, repair-first, fold rule, selection hold, prose trim); test expectations changed only per D-04 and D-05; scope changes listed in D-13.
+- [x] **[UNIFY]:** Builder read the whole branch diff c2ec56ec..671b3fd1: vet clean, gofmt clean, no debug output, every deleted symbol has no caller, prose cross-references resolve (reference contract PASS), contract-regressions exit 0, git diff --check clean; 13 of 13 mutations killed.
 
 ## Full Context
 
 See `do-work/user-requests/UR-200/input.md` for complete verbatim input.
 
 *Source: REQ A of the UR-200 input (Q1, F1, Q2, Q3, Q4, Q5, Q6).*
+
+## Triage
+
+**Route: B** - Medium
+
+The REQ names the files, lines and outcomes, but it changes several entry points of one queue flow (scope, admission, claim order, parsing). The builder must trace each branch it deletes to every caller before removing it, so exploration comes first. No separate planning phase: the requirements already fix the approach.
+
+**Planning:** Skip the separate planning phase.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation.
+
+*Skipped by work action*
+
+## Exploration
+
+The starting revision is `c2ec56ec` (the claim commit on top of `2953d7d3`). The REQ has no `required_lessons` list. Both lessons-index matches are over the budget with partial family coverage, so the captured `## Required Lessons — Dropped for Budget` section still holds at claim time. The builder reads the archived REQ-770 (`do-work/archive/UR-199/REQ-770-queue-advance-targeted-done-cross-ur-repair-claim-order-estimate-totals.md`), its Decisions D-01 to D-11 in particular.
+
+Every line reference in the REQ matches the code at this revision:
+
+- **Five scope checks (Q1).** `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go:65` (`unboundedObservation`), `:324` (`serialLastClaim`), `:426` (refusal guard in `refuseFreshSelectionOverUnfinishedClaims`), `:702` (`includeExcluded` in `freezeQueueMembers`) and `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go:84` (the default limit of one). Each uses its own subset of continuation, `--continuous`, target tokens, `--wave`, `--fan-out` and `--simple`.
+- **Repair first (F1).** `dispatchOrder` (`queue_commands.go:511`) copies `selectionResult.Selected` order. `next_selection.go:67` sorts by priority class only when `TargetTokens` is empty; `nextselection/next_targets.go` sorts inside each UR expansion only.
+- **Deferred-parent hold (Q2).** `holdDeferredParents` (`queue_commands.go:455`) runs only on a continuation. The explicit-REQ `depends_on` bypass lives in selection (`next_selection.go`, the provenance check REQ-770 cites near line 277).
+- **Fold (Q3).** `gateRepairsByDeferredParent` (`:489`) feeds `SelectionOptions.FoldedGateRepairs` (`next_types.go:38-43`) into `appendFoldedGateRepairs` (`next_targets.go:77`, `:126`). `gateRepairsForMembers` (`:552`) does not check `gate_deferred`.
+- **Parsing (Q4).** `parseQueueAdvanceOptions` (`:613`) still reads `--dispatch-bound` and the legacy `--frozen-member` token, and `:673` reads a bound above one as the ceiling. `continuationArgv` (`:727`) still writes `--dispatch-bound`. The JSON result field `dispatch_bound` (`internal/resultmodel/result_model.go:514`) is output, not input, and stays.
+- **Dead code (Q5).** The empty-members guard in `continuationArgv` (`:728`) cannot run because `:117` returns first; the options struct rebuilt at `:312` only adds `continuation: true`; `appendQueueFailure` (`:772`) wraps `appendQueuePhase`.
+- **Prose (Q6).** `skills/do-work/actions/work-reference.md` *Session state and baseline* holds the two hand-kept sets; `skills/do-work/actions/work-exploration-reference.md` (ordinary-parent deferral bullet) restates them; `skills/do-work/actions/work-selection-reference.md` *Run scope* holds the continuation-lifetime sentences. One more restatement: `skills/do-work/actions/fan-out-reference.md:124` ("it stays replayable until the run's last member is finished").
+- **Tests.** Old continuation shapes appear in `run_scope_capacity_test.go:425` and `:685-698` (the `--frozen-member` upgrade test) and `queue_commands_test.go:93`. `internal/resultmodel/result_model_test.go:220` only formats a given argv string and needs no change. The fixtures and the CLI driver in `run_scope_capacity_test.go` cover all four RED cases.
+
+*Exploration by the orchestrator (the REQ already cites every site; each was checked with grep and read at this revision)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modify) — one `fixedScope` value, repair-first order, delete the hold, the fold map, the old flags and the dead code.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go` (modify) — the default limit reads the one scope value; a `gate_deferred` parent with an unmet `depends_on` is held even when a `REQ-` token names it.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go` (modify) — `appendFoldedGateRepairs` reads each parent's `depends_on` from the snapshot.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go` (modify) — delete `FoldedGateRepairs`; carry the scope value if selection needs it.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modify) — the four RED cases; old-continuation tests updated.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modify) — expectations that read the removed flags.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/explicit_continuation_test.go` (modify) — only if the explicit-parent behavior change reaches it.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection_test.go` (modify) — the explicit-REQ hold of a deferred parent at selection.
+- `skills/do-work/actions/work-reference.md` (modify) — trim the hand-kept sets.
+- `skills/do-work/actions/work-exploration-reference.md` (modify) — trim the restatement.
+- `skills/do-work/actions/work-selection-reference.md` (modify) — trim the continuation-lifetime sentences in *Run scope*.
+- `skills/do-work/actions/fan-out-reference.md` (modify) — trim the restated continuation lifetime.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go` (modify, added at hand-back: D-13) — route a continuation by its member list.
+- `skills/do-work/docs/command-line-guide.md` (modify, added at hand-back: D-13) — drop the restated parent suppression.
+- `skills/do-work/docs/work-guide.md` (modify, added at hand-back: D-13) — drop the stale run-kind list.
+- `_dev/tests/instruction-reading-volume.py` (modify, added at hand-back: D-13) — allow the reworded deferral line.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] One `fixedScope` value, computed at parse time, decides all five places; a `--simple` or `--wave` run freezes only what its filter selects and reaches `done`.
+- [ ] A ready repository-gate repair is claimed before an ordinary ready member in every run shape, including several target tokens and mixed `REQ-`/`UR-` tokens; blocked members keep their places and blocker findings.
+- [ ] `holdDeferredParents` is gone; selection holds a `gate_deferred` parent with unmet `depends_on` even when a `REQ-` token names it; estimate totals count only selected records.
+- [ ] `FoldedGateRepairs` and `gateRepairsByDeferredParent` are gone; a fresh `UR-` run and a replay fold another UR's repair by one rule; `gateRepairsForMembers` requires a `gate_deferred` parent; D-07 and D-10 of REQ-770 still hold.
+- [ ] `--frozen-member` and `--dispatch-bound` parsing are gone; an old continuation fails with `ADVANCE-USAGE`.
+- [ ] The dead `continuationArgv` guard, the rebuilt options struct, the `continuation` field and `appendQueueFailure` are gone.
+- [ ] The action prose keeps only what the agent must do: replay until the continuation is empty and read `stop_reason`; no restatement of the removed rules is left.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `c2ec56ec`; only the claimed working file, `baseline.json` and the run directory are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-03-204029/REQ-771-preflight-probe.sh`, 19 existing queue-advance and selection tests by name, 14s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 in 198s at `c2ec56ec`, from the detached checkout `.git/work-run-2026-12-03-204029/drain-head` (stage reuse off, load about 4)
+**Dependencies:** ✓ None added
+
+*Checked by work action (orchestrator, before dispatch)*
+
+## Decisions
+
+- **D-01** (from the builder hand-back) (DECIDE & STATE) `fixedScope = members || --continuous || ceiling || targets || --wave || --simple`. Only the plain serial loop is outside it.
+  - `--wave` and `--simple` count as fixed scope (they keep a member list and return a continuation), not as serial.
+  - Reason: their selection was already unbounded. RED case 3 needs a replay that reaches `done`. As serial runs they would claim one request out of an unbounded selection and still keep a continuation, which is the bug.
+- **D-02** (from the builder hand-back) (DECIDE & STATE) `freezeQueueMembers` decides ownership of a set-aside record by targeting, not by `fixedScope`.
+  - Reason: the reviewer's note in Q1 says a targeting token names its requests whether they are ready or not.
+  - This is the accepted change: an untargeted `--fan-out` (or `--wave`/`--simple`) run no longer freezes requests that wait on a dependency, are blocked, or are assigned elsewhere. They appear in `outside_scope` once ready.
+- **D-03** (from the builder hand-back) (DECIDE & STATE, review it) Any run owns an open record it holds this pass: a `DEPENDENCY-CYCLE` exclusion, or an open queue record with an archive collision. This is a record condition, not a mode check.
+  - Reason: D-02 alone dropped the archive-collision hold from untargeted `--fan-out` runs. `TestRunWithHeldMemberReplaysAndEnds` and `TestRefusedPassReportsNoStopReason`/hold refused failed; mutation M12 pins the rule.
+  - Side effect: the plain serial loop now also commits a `blocked-archive-collision` hold. Before, it left a colliding REQ unheld in `excluded` as `DEPENDENCY-AMBIGUOUS`. This is reversible and matches the documented meaning of the status.
+- **D-04** (from the builder hand-back) (DECIDE & STATE) Two tests were retargeted because D-02 changed the untargeted shape. Their subject and assertions are unchanged.
+  - `TestMembersInFlightIsAWaitNotTheEnd` now runs `UR-700 --fan-out 3`.
+  - `TestRunWithOnlyBlockedMembersLeftIsDone` now runs `UR-990 --fan-out 2`.
+- **D-05** (from the builder hand-back) (DECIDE & STATE) Q4, maintainer decision D2: `TestLegacyFanOutContinuationKeepsCeiling` and `TestSavedContinuationFromOlderReleaseStillReplays` are replaced by `TestContinuationFromOlderReleaseFailsWithUsage`. It expects `ADVANCE-USAGE`, no commit and no claim.
+- **D-06** (from the builder hand-back) (DECIDE & STATE) The refusal `refuseFreshSelectionOverUnfinishedClaims` now uses `fixedScope`.
+  - Effect: a fresh untargeted `--wave` or `--simple` selection over this checkout's unfinished claims is refused with `QUEUE-UNFINISHED-CLAIMS-FIRST`, as `--fan-out` already was.
+  - This is pinned in the wave subtest and by mutation M8. The `work-selection-reference.md` sentence names `--wave`, and the finding text no longer says "--fan-out".
+- **D-07** (from the builder hand-back) (DECIDE & STATE) `next_selection.go`'s default-limit rule is unchanged, and `SelectionOptions` gets no scope field.
+  - Advance uses `fixedScope` at that place by choosing `SelectUnbounded` or `Select`. For advance the old rule then equals `!fixedScope`.
+  - The rule's other terms serve `next`, whose `--simple` and `--wave` listings feed `run-simple-reqs` and must list every match.
+- **D-08** (from the builder hand-back) (DECIDE & STATE) Q2 is `dependenciesBinding := !explicit || gate_deferred`. The whole dependency switch (unknown, ambiguous, cycle, missing, unmet) applies to an explicitly named deferred parent. This is the smallest form, and no dependency problem is grounds to claim a parent against a red gate.
+- **D-09** (from the builder hand-back) (DECIDE & STATE) An old continuation whose first token is a `REQ-` that has already left the queue is refused with `ADVANCE-GATE-USAGE`, not `ADVANCE-USAGE`.
+  - Example: `advance REQ-781 REQ-782 --dispatch-bound 1 --run-member …` with `REQ-781` claimed or archived. It goes to the per-REQ route; I checked it by hand.
+  - Neither path changes anything. I did not add a routing case: `handleAdvance` routes by parsing on purpose, so gate argv can never select queue mode.
+  - All other old shapes fail with `ADVANCE-USAGE`. The changelog wording below says so.
+- **D-10** (from the builder hand-back) (DECIDE & STATE) The fold now runs on every UR expansion. On a replay it can therefore evaluate the repair of a gate-deferred queue record of that UR that is not a run member. Such a repair is not admitted, because `gateRepairsForMembers` needs a member parent. When ready, it is reported in `outside_scope`, which is true.
+- **D-11** (from the builder hand-back) (DECIDE & STATE) `TestExplicitMemberWithUnmetDependencyIsClaimedOnReplay` and `TestReturnedExplicitMemberWaitsForItsDependency` pass unchanged. The first has no gate deferral, so the explicit bypass still applies. The second already expected the hold, which selection now applies.
+- **D-12** (from the builder hand-back) (DECIDE & STATE) REQ-770 D-07 and D-10 still hold.
+  - D-07: the `parent named by its own REQ token` row of `TestTargetedURReplayAdmitsFoldedGateRepair` passes.
+  - D-10: `TestTargetedURReplayIgnoresForeignRepairOfUndeferredMember` passes, and a fresh-run guard row and an untargeted-replay row are new in `TestFreshURRunFoldsGateRepairOfDeferredMember`.
+
+- **D-13** (orchestrator, DECIDE & STATE) Scope grows by three builder files and one orchestrator file, all now in `## Scope` and `write_set`: `advance_commands.go` (it read the deleted `continuation` field; the package does not compile otherwise), `skills/do-work/docs/command-line-guide.md` and `skills/do-work/docs/work-guide.md` (the Q6 sweep found restatements of the removed rules there), and `_dev/tests/instruction-reading-volume.py`. That check failed at base `c2ec56ec` because it pins the pre-split ordinary-parent bullet that REQ-770 reworded; this REQ removes the rule the line stated, so one `allowed` entry (commit `f2dea356` on the builder branch, before the merge) is the fix, not a separate REQ.
+- **D-14** (orchestrator, DECIDE & STATE) The serial-loop collision hold of D-03 is accepted: it makes `advance` write `blocked-archive-collision` as `work-selection-reference.md` already documents for every run, instead of leaving the colliding REQ unheld as `DEPENDENCY-AMBIGUOUS`.
+- **D-15** (orchestrator, DECIDE & STATE) This run's own saved continuation carries `--dispatch-bound 1`, which this REQ deletes. After the merge the run replays `advance UR-200 --run-member REQ-771 --run-member REQ-772`, the same members without that token; the run manifest records it.
+
+<!-- D-XX counter: last used D-15. Next decision: D-16. -->

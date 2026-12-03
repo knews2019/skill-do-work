@@ -1,0 +1,22 @@
+2026-12-03T20:51:54Z setup read brief, REQ, code and tests; writing RED tests
+2026-12-03T20:52:34Z red go test new tests on base
+2026-12-03T20:52:43Z red result: 4 tests FAIL on base (7 rows fail, guard row passes), 3.2s
+2026-12-03T20:54:42Z green go test lifecycleadvance nextselection resultmodel
+2026-12-03T20:57:50Z green rerun after test updates
+2026-12-03T20:58:41Z verify go test ./... whole CLI module
+2026-12-03T20:59:53Z verify shipped-package-reference-contract.sh
+2026-12-03T20:59:56Z verify result spr+irv done
+2026-12-03T21:00:25Z verify contract-regressions.sh
+2026-12-03T21:00:55Z verify result contract-regressions exit 0 29s
+2026-12-03T21:00:59Z verify result go test ./... exit 0
+2026-12-03T21:01:22Z mutation 13 mutations x lifecycleadvance+nextselection
+2026-12-03T21:02:54Z verify GREEN probe after restoring the leftover M2 mutation
+2026-12-03T21:03:12Z verify result probe exit 0 17s
+2026-12-03T21:03:15Z mutation M2-M5 foreground
+2026-12-03T21:06:14Z mutation M6-M9 foreground
+2026-12-03T21:09:32Z mutation M10-M13 foreground
+2026-12-03T21:11:06Z mutation result 13 of 13 killed
+2026-12-03T21:11:18Z mutation rerun M10 M11 (compiling form)
+2026-12-03T21:12:51Z verify final go test/vet/gofmt three packages
+2026-12-03T21:13:41Z verify result final tests 49s
+2026-12-03T21:15:11Z handback written; RED 4afd785f GREEN 671b3fd1
