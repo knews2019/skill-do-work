@@ -1,7 +1,7 @@
 ---
 id: REQ-775
 title: 'Baseline action writes one feature area''s product rules'
-status: pending
+status: claimed
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
 related: [REQ-776, REQ-777, REQ-778, REQ-779, REQ-780, REQ-781]
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: false
 maintenance: false
+claimed_at: 2026-12-03T22:20:23Z
 ---
 # Baseline Action Writes One Feature Area's Product Rules
 
