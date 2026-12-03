@@ -1,7 +1,7 @@
 ---
 id: REQ-772
 title: 'Addendum: cleanup decides hidden edits by index flag, drops its general dependency resolver, and shares one dirt check with the handoff survey'
-status: pending
+status: claimed
 created_at: 2026-12-03T20:36:56Z
 user_request: UR-200
 addendum_to: REQ-769
@@ -15,6 +15,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go, skills/do-work/tools/do-work-cli/internal/cleanup/*_test.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go, skills/do-work/tools/do-work-cli/internal/corehelpers/handoff_test.go, skills/do-work/actions/cleanup.md]
+claimed_at: 2026-12-03T21:33:50Z
 ---
 # Addendum: Cleanup Decides Hidden Edits by Index Flag and Drops Unneeded Machinery
 
