@@ -132,14 +132,21 @@ func TestAdvanceQueueClaimsURChainAndForkAcrossStatelessContinuation(t *testing.
 	runAdvanceGit(t, repositoryRoot, "add", "do-work")
 	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "integrate first fork")
 	third, thirdStatus := runAdvanceContinuationJSON(t, repositoryRoot, second.QueueAdvance.ContinuationArgv)
-	if thirdStatus != 0 || len(third.QueueAdvance.Claimed) != 1 || third.QueueAdvance.Claimed[0].RequestID != "REQ-833" || len(third.QueueAdvance.ContinuationArgv) != 0 {
+	if thirdStatus != 0 || len(third.QueueAdvance.Claimed) != 1 || third.QueueAdvance.Claimed[0].RequestID != "REQ-833" || len(third.QueueAdvance.ContinuationArgv) == 0 {
 		t.Fatalf("UR fork continuation = status %d %#v", thirdStatus, third)
 	}
-	// The serial run ended its own continuation on that last claim. An older
-	// one, replayed while REQ-833 is still being built, waits and stays replayable.
-	stale, staleStatus := runAdvanceContinuationJSON(t, repositoryRoot, second.QueueAdvance.ContinuationArgv)
-	if staleStatus != 0 || len(stale.QueueAdvance.Claimed) != 0 || stale.QueueAdvance.StopReason != "wait" || len(stale.QueueAdvance.ContinuationArgv) == 0 {
-		t.Fatalf("older continuation during the last build = status %d %#v", staleStatus, stale.QueueAdvance)
+	// A targeted run keeps its continuation on the last claim. Replayed while
+	// REQ-833 is still being built, it waits and stays replayable.
+	building, buildingStatus := runAdvanceContinuationJSON(t, repositoryRoot, third.QueueAdvance.ContinuationArgv)
+	if buildingStatus != 0 || len(building.QueueAdvance.Claimed) != 0 || building.QueueAdvance.StopReason != "wait" || len(building.QueueAdvance.ContinuationArgv) == 0 {
+		t.Fatalf("continuation during the last build = status %d %#v", buildingStatus, building.QueueAdvance)
+	}
+	completeClaimedFixture(t, repositoryRoot, "REQ-833")
+	runAdvanceGit(t, repositoryRoot, "add", "do-work")
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "integrate last fork")
+	finished, finishedStatus := runAdvanceContinuationJSON(t, repositoryRoot, building.QueueAdvance.ContinuationArgv)
+	if finishedStatus != 0 || len(finished.QueueAdvance.Claimed) != 0 || finished.QueueAdvance.StopReason != "done" || len(finished.QueueAdvance.ContinuationArgv) != 0 {
+		t.Fatalf("continuation after the last member finished = status %d %#v", finishedStatus, finished.QueueAdvance)
 	}
 }
 
