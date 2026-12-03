@@ -50,3 +50,6 @@ exit=0 38s
 2026-12-03T16:51:02Z green committed 34b21c13
 2026-12-03T16:52:18Z handback written; branch tip 34b21c13
 2026-12-03T17:24:12Z integrate start (integrator Claude Opus 5.5)
+2026-12-03T17:26:12Z gate start load=3.50 rev=93f5fc0c02acb5dd19a3ad544b1611a64a6d835c
+2026-12-03T17:26:15Z review start Gemini 4 Neon range c3abb81e..93f5fc0c
+2026-12-03T17:28:51Z gate end exit=0 GATE-EXIT=0 WALL=159s REV=93f5fc0c02acb5dd19a3ad544b1611a64a6d835c

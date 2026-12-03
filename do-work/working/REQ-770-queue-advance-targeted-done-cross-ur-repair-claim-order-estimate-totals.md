@@ -26,6 +26,7 @@ estimate:
     - 7 acceptance criteria
 dispatch_at: 2026-12-03T16:39:36Z
 builder_handback_at: 2026-12-03T16:52:37Z
+integration_at: 2026-12-03T17:25:14Z
 ---
 # Queue-Mode Advance: Four Fixes From the External Review of 0.335.1
 
@@ -144,9 +145,9 @@ None. REQ-769 (three fixes in cleanup Pass 5 from the same review) is related on
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (from the builder hand-back) Follow D-01 to D-05. F4 is one more condition on `serialLastClaim`. F5 uses a parent-keyed internal selector option, so the UR expansion evaluates and sorts the repair; no REQ token is added, because a token would bypass the repair's own `depends_on`. F6 refills the ready positions of the saved walk in selector rank order. F9 recounts the totals in `holdDeferredParents`. The prose goes in *Run scope*, with a pointer from the closure paragraph.
+- [x] **[APPLY]:** (from the builder hand-back) As planned. No new flag, finding code, stop value, or continuation token. The capacity check, the hold loop, refusal handling, and the zero-bound walk are unchanged.
+- [x] **[UNIFY]:** (from the builder hand-back) Read the whole `0bbe5683..HEAD` diff: 8 files, +388 and -17. Go comments match the code; no debug output, no file outside Scope, nothing in `internal/cleanup/`, `VERSION`, `CHANGELOG` or `do-work/`. Searched shipped `.md` and `.go` for sentences the change makes false; only `fan-out-reference.md:124` is related and stays true, and Step 10 stays true. `go vet`, `gofmt -l`, the budgeted package run (105 tests) and `contract-regressions.sh` were green.
 
 ## Full Context
 
@@ -193,6 +194,7 @@ The starting revision is `0bbe5683`. There is no `required_lessons` list in the 
 - `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modify) — move the empty-continuation assertion to the done pass of the targeted UR fork test.
 - `skills/do-work/actions/work-selection-reference.md` (modify) — state the continuation and repair rules in Run scope.
 - `skills/do-work/actions/work-reference.md` (modify) — point the repair closure rule to Run scope.
+- `skills/do-work/actions/work-exploration-reference.md` (modify) — added at review (D-11): point the ordinary-parent deferral step to Run scope.
 
 **Acceptance criteria (restated from REQ):**
 - [ ] The last serial claim of a run targeted at a REQ or UR returns a continuation. Replay waits during the build and ends with an empty continuation after integration, within the original scope.
@@ -219,4 +221,46 @@ The starting revision is `0bbe5683`. There is no `required_lessons` list in the 
 - **D-04** The GREEN probe checks four new tests in `run_scope_capacity_test.go`: `TestTargetedSerialContinuationReachesDone`, `TestTargetedURReplayAdmitsFoldedGateRepair`, `TestReplayClaimsGateRepairBeforeOrdinaryMember`, and `TestDeferredParentsDoNotCountInSelectionEstimates`.
 - **D-05** Put the run rule in Run scope and link to it from the deferral paragraph. The integrator chooses the patch version at finalization.
 
-<!-- D-XX counter: last used D-05. Next decision: D-06. -->
+- **D-06** (from the builder hand-back) F5 passes the selector only repairs linked through `depends_on` to members marked `gate_deferred: true`. The existing `gateRepairsForMembers`, which decides admission and does not check `gate_deferred`, is unchanged: changing it would narrow existing behaviour that no finding asked about.
+- **D-07** (from the builder hand-back) A guard row in GREEN for a mixed `UR-620 REQ-621` target covers the explicit-precedence rule of D-01, which no RED row reached (mutation M3). The row passes on the base code by design.
+- **D-08** (from the builder hand-back) A `retained sibling` row in the F9 test. The brief's rows all end with an empty `selected` list, so "set to zero" passed as well as "recount" (mutation M5). The new row expects 10 minutes where the base code reports 40.
+- **D-09** (from the builder hand-back) No test pinned the `gate_deferred` filter in `gateRepairsByDeferredParent` (mutation M7 survived). The builder left it to review.
+- **D-10** (coordinator addendum, integrator) Resolves D-09. `TestTargetedURReplayIgnoresForeignRepairOfUndeferredMember` (commit `7466a35c` on the builder branch, before the merge) returns a `UR-650` member to the queue behind a repair `UR-690` owns, with no gate deferral, and requires the replay to leave the repair out of the run. It fails with the filter removed (the repair joins `frozen_members` and is claimed) and passes with it. Added to `REQ-770-probe.sh`.
+
+- **D-11** (integrator, from review) The Gemini review's restatement sweep found two true findings, both fixed on the builder branch in `aedb1b9a` and re-merged with the same `<pre>`: `work-reference.md` *Continuation and reporting* now says the replayed continuation of a `--fan-out` or targeted run claims the parents again, and `work-exploration-reference.md` (ordinary-parent deferral step, added to Scope) now points to *Run scope* for which run admits the repair. Both are one-sentence prose fixes to restatements this REQ made stale, cheaper to fix now than to queue.
+
+<!-- D-XX counter: last used D-11. Next decision: D-12. -->
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/explicit_continuation_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modified)
+- `skills/do-work/actions/work-selection-reference.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+
+**What was done:** A targeted serial run now keeps its continuation on the pass that claims its last member (F4); a replay hands selection the queued gate repairs of gate-deferred members, so a `UR-` expansion evaluates a repair another UR owns (F5); the claim loop walks ready members in selector rank inside the saved membership (F6); and `holdDeferredParents` recounts both estimate totals from the records it keeps (F9). *Run scope* states the four rules and the closure paragraph points to it.
+
+## Discovered Tasks
+
+(from the builder hand-back) none
+
+## Qualification
+
+**Gate records:** `advance REQ-770 --diff-range c3abb81e..93f5fc0c` returned `success` with no finding (no debug artifact, no scope drift, P-A-U boxes ticked).
+
+**Requirement trace against `git diff c3abb81e..93f5fc0c` (8 files, +413 -17):**
+- **F4, targeted run keeps its continuation:** `serialLastClaim` in `queue_commands.go` now also needs `len(options.selection.TargetTokens) == 0`. `TestTargetedSerialContinuationReachesDone` (REQ-token and UR-token rows) checks claim, `wait` during the build, `done` with an empty continuation after the finish, and that a late UR member stays outside the scope.
+- **F4, untargeted serial loop unchanged:** the same test's untargeted tail still expects an empty continuation on the claim; the default-path test in `queue_commands_test.go` is untouched.
+- **F4, run rules:** *Run scope* in `work-selection-reference.md` now says the continuation stays replayable after the pass that claims the last member. Step 10 in `work-finalization-reference.md` already says to replay until `done`; unchanged.
+- **F5, folded repair outside the targeted UR joins:** `gateRepairsByDeferredParent` (gate-deferred members only, repairs with `repository_gate_repair: true`) feeds `SelectionOptions.FoldedGateRepairs`; `appendFoldedGateRepairs` adds only those repairs to the parent's UR expansion, skipping a parent named by its own REQ token. `TestTargetedURReplayAdmitsFoldedGateRepair` covers ready (claimed), blocked (reported with `DEPENDENCIES-UNMET`, stays queued) and the explicit-parent row; the repair UR's other ready request never joins. D-10's test pins the `gate_deferred` filter.
+- **F5, no `done` while the repair is runnable:** the ready row asserts the stop reason is not `done` and the repair is claimed.
+- **F6, selector order:** `dispatchOrder` keeps membership and every excluded member's place and fills ready places in selector rank. `TestReplayClaimsGateRepairBeforeOrdinaryMember` checks selected order, the claim, unchanged `frozen_members` and the working folder.
+- **F9, totals follow the selected list:** `holdDeferredParents` recounts from `selected`. `TestDeferredParentsDoNotCountInSelectionEstimates` has known, unknown and retained-sibling rows.
+- **Constraints:** no lock, lease, flag, finding code or stop value added; capacity check unchanged; `TestExplicitQueueContinuationSurvivesFirstTargetLeavingQueue` still requires the REQ-802 claim while REQ-801 is unfinished and only flips the continuation assertion; the fork test keeps its claim assertions and gains the `done` pass (D-03).
+
+**Scope:** declared 8 files; touched the same 8, nothing else (no `VERSION`, `CHANGELOG`, `do-work/` or `internal/cleanup/` path). No debug output in the added lines.
