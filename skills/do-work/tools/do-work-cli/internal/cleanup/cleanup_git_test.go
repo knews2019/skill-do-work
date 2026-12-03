@@ -436,6 +436,7 @@ func TestCleanupIncludesUnprefixedWorktreesAndContentMergedT3Branches(t *testing
 func TestCleanupKeepsCheckoutWithHiddenTrackedEdit(t *testing.T) {
 	root := cleanupRepository(t)
 	writeCleanupFile(t, root, "tracked.txt", "original\n")
+	writeCleanupFile(t, root, "unchanged.txt", "same\n")
 	commitCleanupFixture(t, root)
 	runCleanupGit(t, root, "branch", "-M", "main")
 
@@ -467,11 +468,14 @@ func TestCleanupKeepsCheckoutWithHiddenTrackedEdit(t *testing.T) {
 		})
 	}
 
+	// A flag alone is not dirt: a sparse file absent from disk and a flagged
+	// file equal to its index blob both leave the checkout removable.
 	t.Run("clean sparse checkout", func(t *testing.T) {
 		const name = "feature/sparse"
 		path := filepath.Join(worktreeParent, "sparse")
 		runCleanupGit(t, root, "worktree", "add", "-qb", name, path)
 		runCleanupGit(t, path, "update-index", "--skip-worktree", "tracked.txt")
+		runCleanupGit(t, path, "update-index", "--assume-unchanged", "unchanged.txt")
 		if err := os.Remove(filepath.Join(path, "tracked.txt")); err != nil {
 			t.Fatal(err)
 		}
