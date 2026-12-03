@@ -4,7 +4,7 @@ Status: in-progress
 
 Serial targeted run (`do-work run UR-202`). The main session orchestrates and integrates; each REQ is built by one agent in its own worktree.
 
-continuation_argv: `do-work-cli --format json advance UR-202 UR-203 UR-201 --continuous --active-ceiling 6 --run-member REQ-775 --run-member REQ-777 --run-member REQ-781 --run-member REQ-778 --run-member REQ-779 --run-member REQ-776 --run-member REQ-780 --run-member REQ-782 --run-member REQ-773 --run-member REQ-774`
+continuation_argv: `do-work-cli --format json advance UR-202 UR-203 UR-201 --continuous --active-ceiling 7 --run-member REQ-775 --run-member REQ-777 --run-member REQ-781 --run-member REQ-778 --run-member REQ-779 --run-member REQ-776 --run-member REQ-780 --run-member REQ-782 --run-member REQ-773 --run-member REQ-774`
 
 Mid-run joins (2026-12-03T22:48Z): REQ-782 (UR-203, claim and the board use the shared rules) and REQ-773, REQ-774 (UR-201, cleanup addendum and triage remedy wording) were pending in the queue; the user asked for all REQs and new arrivals. REQ-782 and REQ-773 touch cleanup/claim code, so they run after REQ-781 (stale run sweep) lands.
 
@@ -20,3 +20,4 @@ Ceiling raised to 6 at 2026-12-03T23:09Z after REQ-775 released: REQ-779 and REQ
 | REQ-773 | cleanup leaves a missing unreadable worktree untouched; worktree cleanup removes only its own record | Sonnet 5.5 (high) | worktree-agent-REQ-773-addendum-cleanup-missing-worktree-left-untouched-remove-prunes-own-record | REQ-773-handback.md | 2026-12-03T23:11:20Z | handed back, waiting for integrator |
 | REQ-774 | triage remedies state their condition and safe outcome (validate-feedback prose, Route A) | Gemini 4 Neon (high) | worktree-agent-REQ-774-triage-remedy-states-condition-and-safe-outcome | REQ-774-handback.md | 2026-12-03T23:13:30Z | handed back, waiting for integrator |
 | REQ-779 | a REQ that changes a rule edits its baseline home at close (work-review-reference prose, Route A) | GPT-6.2 Sol (high) | worktree-agent-REQ-779-rule-change-edits-baseline-home-at-close | REQ-779-handback.md | 2026-12-03T23:15:00Z | handed back, waiting for integrator |
+REQ-777 released 0.335.7 at 2026-12-03T23:3xZ; REQ-781 integrator started (Opus 5.5); REQ-778 claimed (ceiling 7) and its pre-dispatch started on Opus 5.5.
