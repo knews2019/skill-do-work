@@ -1,7 +1,7 @@
 ---
 id: REQ-779
 title: '[impact-rule-change] A REQ that changes a rule edits its baseline home at close'
-status: pending
+status: claimed
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
 related: [REQ-775, REQ-776, REQ-777, REQ-778, REQ-780, REQ-781]
@@ -13,6 +13,7 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
+claimed_at: 2026-12-03T23:08:47Z
 ---
 # A REQ That Changes a Rule Edits Its Baseline Home at Close
 
