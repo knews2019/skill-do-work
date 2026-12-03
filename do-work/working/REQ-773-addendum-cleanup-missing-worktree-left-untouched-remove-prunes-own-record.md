@@ -14,6 +14,16 @@ effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 claimed_at: 2026-12-03T23:00:48Z
+route: B
+write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go, skills/do-work/actions/fan-out-reference.md, skills/do-work/actions/work-reference.md]
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-03T23:07:12Z
+  basis:
+    - Route B
+    - 6-file write set
+    - 5 acceptance criteria
 ---
 # Addendum: Cleanup Leaves a Missing Worktree It Cannot Read Untouched
 
@@ -91,7 +101,8 @@ None in frontmatter. REQ-772 is in progress in `internal/cleanup/`, but its writ
 
 ## Required Lessons — Dropped for Budget
 
-- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — 27233 tokens, over the budget, and the satellite is `slugged: partial`, so no targeted entry is legal. It matches because the request changes deletion checks in do-work-cli internals; family `guard-on-one-entry-path` is the closest.
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — 27553 tokens, over the budget, and the satellite is `slugged: partial`, so no targeted entry is legal. It matches because the request changes worktree cleanup and deletion checks in do-work-cli internals; families `guard-on-one-entry-path`, `canonical-worktree-cleanup`, `closed-enumeration-for-a-condition`, `ignored-path-is-expendable`, and `fixture-cost-is-subprocess-spawning` are the closest.
+- `_dev/primes/lessons-action-files.md` — 8851 tokens, over the budget, and `slugged: partial`, so no targeted entry is legal. It matches because D-04 trims stale `git worktree prune` restatements in `fan-out-reference.md` and `work-reference.md` (family `restated-mechanism-unchecked`).
 
 ## AI Execution State (P-A-U Loop)
 
@@ -104,3 +115,82 @@ None in frontmatter. REQ-772 is in progress in `internal/cleanup/`, but its writ
 See `do-work/user-requests/UR-201/input.md` for complete verbatim input.
 
 *Source: do-work capture-request (line 1 of the input, plus the prune scope confirmed during capture)*
+
+---
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The two failure modes and owning functions are known (`cleanupCandidates` in `cleanup_linked_worktrees.go` and `removeBuilderWorktree` in `worktree_lifecycle.go`), but this addendum to REQ-772 spans Pass 5 retention, the `worktree cleanup` subcommand (called `worktree remove` in capture), and action prose restatements, so exploration is needed to verify exact behavior on Git 2.50.1 and check shared seams before building.
+
+**Planning:** Not required
+
+## Open Questions
+
+- [~] Should `gitDir` also resolve relative `gitdir` paths against the administrative directory, or keep the smallest fix by dropping the locked-only guard in `cleanupCandidates`? → **D-01**: Builder chose: drop only the `tree.Locked && !tree.Prunable` guard in `cleanupCandidates` (`cleanup_linked_worktrees.go:32-39`), keeping `gitDir` unchanged. Reasoning: the user asked for a simple fix and keyed the requirement on the condition ("folder is missing and cleanup cannot find its records"), not on relative paths; resolving relative `gitdir` in `gitDir` would make a moved `--relative-paths` worktree readable and therefore planned for removal when its index is clean, contradicting the Red-Green Proof ("the unreadable one is reported as retained with its record still listed"). Value: smallest fix, handles every unfound-records cause class (not just relative paths), and satisfies the Red-Green Proof verbatim. Risk: rebase/bisect markers inside a moved `--relative-paths` worktree are not read (same trade-off REQ-769 D-05 accepted for an unreadable offline locked worktree), and an unlocked missing relative-paths worktree stays retained instead of auto-pruned; easy to revisit if relative-path cleanup is ever requested.
+- [~] What is the exact command and step sequence for the `worktree remove` requirement? → **D-02**: Builder chose: update `removeBuilderWorktree` (`worktree_lifecycle.go:364-420`), which implements the registered `do-work-cli worktree cleanup` subcommand (same subcommand naming as REQ-769 D-08), replacing `steps` (`:407-413`) with `git worktree remove -- <worktreePath>` (whenever `worktreePath != ""`, whether the folder exists or is missing) followed by `git branch -d <operativeName>`, with no `git worktree prune` on any branch. Reasoning: previously all three branches (existing folder, missing folder, branch-only) ran repository-wide `git worktree prune`, deleting unrelated missing worktree records; verified on Git 2.50.1 (and already relied on by `removeCleanupCandidate` at `cleanup_linked_worktrees.go:130`) that `git worktree remove -- <path>` removes only that worktree's own directory and `.git/worktrees/<name>` record (including for missing and `--relative-paths` worktrees), refuses locked worktrees without `--force`, and leaves unrelated missing worktrees intact. Value: eliminates unrelated record deletion across all three `worktree cleanup` paths while deleting code. Risk: older Git versions where `git worktree remove` could not remove a missing worktree would fail; already mitigated because Pass 5's `removeCleanupCandidate` relies on the same command and passes the full suite.
+- [~] How should Pass 5 report an unreadable missing `worktree-agent-*` lane versus a non-builder or locked worktree, and how is its branch protected? → **D-03**: Builder chose: keep `ApplyWorktreeRepairs`'s existing retention split (`cleanup_git.go:274-284`) and `cleanupCandidates`'s existing `attached[tree.Name]++` (`cleanup_linked_worktrees.go:27`) before `tree.gitDir`. Non-builder and locked worktrees emit `WORKTREE-RETAINED` (`safe_checkout=false`); unlocked `worktree-agent-*` lanes emit `WORKTREE-REQUIRES-CONSENT` (`safe_checkout=false`) without `--discard-worktree` and remain removable only when `--discard-worktree <name>` explicitly names them (locked lanes are never removed). Reasoning: satisfies all three Detailed Requirements (retained/untouched without discard, branch protected from unattached-branch enumeration at `:64`, `--discard-worktree` keeps its meaning) with zero new finding codes or branches. Value: reuses existing typed contracts and preserves explicit consent. Risk: none; fully reversible.
+- [~] Which shipped prose files need updates for removing `git worktree prune`? → **D-04**: Builder chose: trim the stale `git worktree prune` clauses from `skills/do-work/actions/fan-out-reference.md:101` (both the by-hand sequence and the `do-work-cli worktree cleanup` summary) and `skills/do-work/actions/work-reference.md:362` (late-attribution cleanup sequence); leave `skills/do-work/actions/cleanup.md` and `skills/do-work/docs/cleanup-guide.md` unchanged (no sentence becomes false). The integrator updates the REQ-693 lesson bullet (`skills/do-work/tools/do-work-cli/lessons-do-work-cli.md:50`) at finalization. Reasoning: prevents restated-mechanism drift (REQ-693 review F1, REQ-772 review F4/F6) where prose claims `worktree cleanup` runs `git worktree prune`. Value: shipped docs match the command and by-hand cleanup stops pruning unrelated worktrees too. Risk: none; net token reduction.
+- [~] What are the exact new test names for the GREEN probe? → **D-05**: Builder chose: `TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers` (with subtests `relative-paths` and `unmatched-gitdir`) in `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go`, and `TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord` in `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go`. Reasoning: fixing the exact names before build lets the GREEN probe assert PASS lines for every named test and subtest, pinning both the `--relative-paths` RED case, the condition-keyed unmatched-`gitdir` case, and both missing-folder and existing-folder `worktree cleanup` paths. Value: deterministic probe and complete RED-to-GREEN proof. Risk: none.
+- [~] How should tests handle Git versions that lack `git worktree add --relative-paths`? → **D-06**: Builder chose: the `relative-paths` subtest checks `git worktree add -h` for `--relative-paths` and calls `t.Skip` with a clear message only when Git lacks the flag (added in Git 2.48; Git 2.50.1 is installed here). The `unmatched-gitdir` subtest and `TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord` do not use `--relative-paths` and never skip. The GREEN probe asserts PASS lines for both top-level tests AND the `relative-paths` subtest so a skip on this machine is never mistaken for a pass. Reasoning: keeps tests portable on older Git installations while guaranteeing the real `--relative-paths` RED case executes on this machine without network or user git config. Value: portable test suite with an honest non-skip probe. Risk: none.
+
+<!-- D-XX counter: last used D-06. Next decision: D-07. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+All file and line pointers below were verified at main HEAD `07599cda` (Git 2.50.1, Apple Git-155).
+
+**Required-lessons consult and prior REQs.** `required_lessons` is empty; `do-work/lessons-index.md` matches two satellites, both `slugged: partial` and over the 2,000-token budget (`skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` at 27,553 tokens and `_dev/primes/lessons-action-files.md` at 8,851 tokens), so both stay recorded under `## Required Lessons — Dropped for Budget` with refreshed claim-time counts. Read the relevant CLI lesson bullets (`guard-on-one-entry-path`, `canonical-worktree-cleanup`, `closed-enumeration-for-a-condition`, `ignored-path-is-expendable`, `fixture-cost-is-subprocess-spawning`), `skills/do-work/tools/do-work-cli/prime-do-work-cli.md`, and the archived `## Lessons Learned` sections of REQ-772 (`do-work/archive/UR-200/REQ-772-cleanup-flag-rule-hidden-edits-flat-dependencies-shared-dirt-check.md`), REQ-769 (`do-work/archive/UR-199/REQ-769-cleanup-pass-5-hidden-edits-invoking-checkout-offline-locked-worktree.md`), and REQ-693 (`do-work/archive/UR-154/REQ-693-worktree-missing-folder-and-owned-link-dirt.md`). REQ-772 shipped as 0.335.5 (`3bfb43e2`) and did not alter `cleanupCandidates` or `gitDir` beyond reading the second return value of `worktreeDirtyPaths`.
+
+**Pass 5 missing-worktree enumeration and retention.**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go:17-69` (`cleanupCandidates`): records `!tree.Detached` branches in `attached[tree.Name]++` at `:26-28` before calling `tree.gitDir(ctx, root)` at `:31`. When `gitDir` returns an error (`:32-39`), the skip is currently gated by `if tree.Locked && !tree.Prunable` around `os.Lstat(tree.Path)` / `os.IsNotExist(statErr)`. Dropping only the `tree.Locked && !tree.Prunable` guard lets any missing worktree whose metadata cannot be located skip marker reading (`:40-48`) while keeping `attached[tree.Name]` incremented so `:64` never offers its branch as an unattached `t3/*` or `worktree-agent-*` branch. Existing checkouts whose folder is present on disk and whose `gitDir` fails still return an error (`WORKTREE-ENUMERATION-FAILED`).
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go:169-192` (`gitDir`): for `tree.Prunable || os.IsNotExist(statErr)`, scans `<git-common-dir>/worktrees/*/gitdir` and compares each file against `filepath.Join(tree.Path, ".git")` (`:184`), returning `"could not locate Git metadata for %s"` (`:188`) when none matches (for example a relative `gitdir` created by `git worktree add --relative-paths` or an uncleaned/mismatched `gitdir` path). Keeping `gitDir` unchanged (D-01) preserves readable-`gitdir` missing worktrees (`feature/vanished`, `feature/vanished-staged`, and `offline` with a rebase marker) while ensuring unreadable missing worktrees fail closed in `safeCheckout` (`:194-201`).
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go:212-299` (`ApplyWorktreeRepairs`): turns `cleanupCandidates` errors into `WORKTREE-ENUMERATION-FAILED` (`:242-245`), evaluates `clean := tree.safeCheckout(ctx, repositoryRoot, links)` (`:271`), and retains candidates where `tree.Locked || (!force && (!clean || !empty || blockedRequest))` (`:274-284`): `WORKTREE-RETAINED` for non-builder or locked trees, `WORKTREE-REQUIRES-CONSENT` for unlocked `worktree-agent-*` lanes unless explicitly named by `--discard-worktree`. When `--discard-worktree` names an unlocked `worktree-agent-*` lane, `removeCleanupCandidate` (`cleanup_linked_worktrees.go:117-132`) runs `git worktree remove --force -- <tree.Path>` and deletes the branch.
+
+**`worktree cleanup` (capture's `worktree remove`) record removal.**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go:42-86` (`handleWorktree`) registers `worktree new|status|merge|cleanup` and routes `cleanup` to `removeBuilderWorktree` (`:364-420`).
+- At `:407-413`, `steps` runs repository-wide `git worktree prune` on every branch: branch-only (`{"branch", "-d", operativeName}, {"worktree", "prune"}`), missing folder (`{"worktree", "prune"}, {"branch", "-d", operativeName}`), and existing folder (`{"worktree", "remove", worktreePath}` followed by `branch -d` and `worktree prune`).
+- Scratch verification on Git 2.50.1 (`GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null`): `git worktree remove -- <path>` removes both the folder (when present) and its exact `.git/worktrees/<entry>` admin directory for existing worktrees, missing normal worktrees, and missing `--relative-paths` worktrees (exit 0), refuses locked missing worktrees without `--force` (exit 128), allows the following `git branch -d <operativeName>` to exit 0, and leaves unrelated missing worktrees (both `prunable` and `locked`) intact in `.git/worktrees/` and `git worktree list --porcelain`. `git worktree remove --force -- <path>` also exits 0 on a moved `--relative-paths` worktree. Rewriting `<admin>/gitdir` to `<path>/./.git` on a missing worktree yields a `prunable` listing whose `gitDir` lookup fails without requiring `--relative-paths`.
+
+**Tests and prose restatements.**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go:354-433` (`TestCleanupIncludesUnprefixedWorktreesAndContentMergedT3Branches`), `:643-694` (`TestCleanupPassesOfflineLockedWorktree`), and fixture helpers in `cleanup_plan_test.go:220-264` (`cleanupRepository`, `writeCleanupFile`, `commitCleanupFixture`, `runCleanupGit`, `cleanupRequest`).
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go:23-42` (`lifecycleRepository` isolates git config and canonicalizes temp paths with `filepath.EvalSymlinks`), `:80-133` (`TestWorktreeLifecycleNewMergeCleanupLeavesNothingBehind`), `:253-285` (`TestWorktreeStatusAndCleanupSurviveMissingWorktreeFolder`).
+- `skills/do-work/actions/fan-out-reference.md:101` and `skills/do-work/actions/work-reference.md:362` still prescribe or describe trailing `git worktree prune` (updated per D-04). `skills/do-work/actions/cleanup.md:132-141` and `skills/do-work/docs/cleanup-guide.md:28-29` remain accurate. `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md:50` (REQ-693 bullet) still mentions `git worktree prune` for missing-folder cleanup; flagged for the integrator at finalization.
+
+**Sibling overlap in this run.** REQ-781 edits `internal/cleanup/` (`cleanup_apply.go`, `cleanup_plan.go`, `cleanup_commands.go`, `cleanup_stale_runs.go`, `cleanup_stale_runs_test.go`), `internal/repositorymodel/repository_model.go`, `cleanup.md`, `cleanup-guide.md`, and `lessons-do-work-cli.md` — same Go package (`internal/cleanup/`), zero overlapping files with REQ-773. REQ-782 edits `internal/requeststate/state_plan.go` and `skills/do-work-board/tools/queue-kanban/verify.go` — zero overlapping files.
+
+*Generated by pre-dispatch agent (direct exploration at main HEAD `07599cda`)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go` (modify) — drop the locked-only guard around the missing-folder skip in cleanupCandidates so any missing worktree whose Git metadata lookup fails is skipped there and retained by safeCheckout (D-01, D-03).
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go` (modify) — remove repository-wide git worktree prune from removeBuilderWorktree and remove only the target worktree's own record with git worktree remove before deleting the merged branch (D-02).
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modify) — add TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers covering relative-paths and unmatched-gitdir missing worktrees, branch protection, discard consent, and cleanup of clean siblings (D-05, D-06).
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go` (modify) — add TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord covering both missing-folder and existing-folder builder worktree cleanup beside an unrelated missing worktree (D-05).
+- `skills/do-work/actions/fan-out-reference.md` (modify) — remove stale git worktree prune clauses from the happy-path cleanup sequence and worktree cleanup summary (D-04).
+- `skills/do-work/actions/work-reference.md` (modify) — remove the stale trailing git worktree prune clause from the late-attribution cleanup sequence (D-04).
+
+**Files I will NOT touch:** `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go`, `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go`, `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan.go`, `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_commands.go`, `skills/do-work/actions/cleanup.md`, `skills/do-work/docs/cleanup-guide.md`, `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (integrator updates at finalization), and release files (`VERSION`, `CHANGELOG.md`, `skills/do-work/CHANGELOG.md`: integrator writes the release).
+
+**Acceptance criteria (restated from REQ):**
+- [ ] A linked worktree whose folder is missing and whose Git records cleanup cannot find is left untouched, reported as retained (or consent-required for an unlocked `worktree-agent-*` lane), and does not stop Pass 5 from planning or cleaning other candidates, whether or not the worktree is locked.
+- [ ] The missing unreadable worktree's branch stays protected as a checked-out branch and is not offered as an unattached builder branch.
+- [ ] `--discard-worktree` keeps its meaning: without it naming the worktree, cleanup never removes or prunes it; locked worktrees are never removed.
+- [ ] `do-work-cli worktree cleanup` removes only the target builder worktree's own record (whether its folder exists or is missing) and leaves unrelated missing worktrees listed in `git worktree list`.
+- [ ] Focused Go tests in `internal/cleanup/` fail before the fix (RED) and pass after (GREEN), creating real Git worktrees under a temp dir without depending on network or user git config.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `0641748e` (main HEAD; includes the REQ-777 merge `57c4ac71`, which its integrator is gating now); only claimed working files, `baseline.json`, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-03-222020/REQ-773-preflight-probe.sh`: six existing cleanup worktree tests); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (164s) at `792bc570` (REQ-775's final merge), from the detached checkout `.git/work-run-2026-12-03-222020/drain-head` (stage reuse off). HEAD moved after that gate by REQ-775's finalization, run records and REQ-777's merge; REQ-777's integrator gates that revision itself.
+**Dependencies:** ✓ None added
+
+*Checked by work action (orchestrator, before dispatch)*
