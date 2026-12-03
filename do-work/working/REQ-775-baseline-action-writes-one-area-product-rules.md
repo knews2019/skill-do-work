@@ -8,7 +8,7 @@ related: [REQ-776, REQ-777, REQ-778, REQ-779, REQ-780, REQ-781]
 batch: retire-behind-baseline
 domain: general
 prime_files: [_dev/primes/prime-action-files.md]
-write_set: [skills/do-work-knowledge/actions/baseline.md, skills/do-work-knowledge/SKILL.md, skills/do-work-knowledge/actions/help.md, skills/do-work/actions/help.md, skills/do-work-toolbox/actions/prime.md, _dev/tests/staged-skills-contract.sh]
+write_set: [skills/do-work-knowledge/actions/baseline.md, skills/do-work-knowledge/SKILL.md, skills/do-work-knowledge/actions/help.md, skills/do-work/actions/help.md, skills/do-work-toolbox/actions/prime.md, _dev/tests/staged-skills-contract.sh, skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas.go, skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas_test.go, skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands.go, skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands_test.go]
 impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: false
@@ -88,9 +88,9 @@ Finding 1, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Builder: one action file in the house shape, an exact area-map table, a deterministic tally for `baseline areas`, registration in the router, both menus and the staged contract lists, one sentence in `prime.md`.
+- [x] **[APPLY]:** Builder: as planned, plus the declared `baseline-areas` command (D-01).
+- [x] **[UNIFY]:** Builder: `git diff --stat 718efa9d..2bfc293b` (10 files, 308 lines) reviewed file by file; contract regressions, shipped-reference contract, instruction-reading volume, `go test`/`go vet`/`gofmt` on `knowledgecommands` and `git diff --check` all clean; Red-Green Proof walked by hand on a fixture.
 
 ## Full Context
 
@@ -128,12 +128,16 @@ See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 ## Scope
 
 **Files I will touch:**
-- `skills/do-work-knowledge/actions/baseline.md` (create) — the `baseline <area>` and `baseline areas` action.
+- `skills/do-work-knowledge/actions/baseline.md` (create) — the baseline area and baseline areas action.
 - `skills/do-work-knowledge/SKILL.md` (modify) — argument-hint, description and routing row.
 - `skills/do-work-knowledge/actions/help.md` (modify) — menu line.
 - `skills/do-work/actions/help.md` (modify) — suite list of knowledge actions.
 - `skills/do-work-toolbox/actions/prime.md` (modify) — a prime whose area has a requirements file points to it instead of restating rules.
 - `_dev/tests/staged-skills-contract.sh` (modify) — register the new action file and its route.
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas.go` (create, added at hand-back: D-01) — the baseline-areas tally.
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas_test.go` (create, added at hand-back: D-01) — its tests.
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands.go` (modify, added at hand-back: D-01) — register the handler.
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands_test.go` (modify, added at hand-back: D-01) — registration count.
 
 **Acceptance criteria (restated from REQ):**
 - [ ] `do-work-knowledge baseline <area>` routes to a new action that writes one area's rules to `docs/product-requirements/<area>.md`, each rule once, in the present tense, with reason and proof.
@@ -150,3 +154,46 @@ See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 **Dependencies:** ✓ None added
 
 *Checked by work action (orchestrator, before dispatch)*
+
+## Decisions
+
+- **D-01** (from the builder hand-back, DECIDE & STATE) `baseline areas` uses a deterministic `do-work-cli baseline-areas` command, not prose plus shell. Grouping values into areas stays as judgment in the action. The archive mixes three quoting forms of `prime_files`, the tally must test file existence, a shell version passed the 5-line limit, and the typed repository model already parses these fields. The four `knowledgecommands` files join `## Scope` and `write_set`.
+- **D-02** (from the builder hand-back, DECIDE & STATE) An area with an open pending question stays `not covered`. The retire command gates on `covered`, and retiring the REQs that hold the evidence for an open disagreement would remove what the owner needs to answer it.
+- **D-03** (from the builder hand-back, DECIDE & STATE) Pending questions live under `## Pending questions` in the area's requirements file, and the owner is asked through `crew-members/clear-questions.md` when present. No queue item is created, because the REQ forbids queue or template changes and the question belongs beside the rule it blocks.
+- **D-04** (from the builder hand-back, DECIDE & STATE) A prime name appears in at most one row, and a REQ with no `prime_files` value maps to no area. This keeps the mapping rule unambiguous for REQ-776 (retire command), which must hold such a REQ's UR.
+- **D-05** (from the builder hand-back, DECIDE & STATE) `baseline-areas` counts a domain only when the field is written; the typed record's `general` default would inflate the tally.
+- **D-06** (from the builder hand-back, DECIDE & STATE) No Just recipe and no `command-line-guide.md` entry for the command: both live outside the write set, and the action calls the launcher directly as `dream.md` does.
+- **D-07** (from the builder hand-back, DECIDE & STATE) A rule with no proof yet is written with `Proof: none yet`, never with an invented test name.
+
+<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-knowledge/actions/baseline.md` (created)
+- `skills/do-work-knowledge/SKILL.md` (modified)
+- `skills/do-work-knowledge/actions/help.md` (modified)
+- `skills/do-work/actions/help.md` (modified)
+- `skills/do-work-toolbox/actions/prime.md` (modified)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas.go` (created)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas_test.go` (created)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands_test.go` (modified)
+
+**What was done:** A new `do-work-knowledge baseline` action (93 lines) writes one feature area's rules into `<project-root>/docs/product-requirements/<area>.md`: one home per rule, each with the rule, its reason and its proof, written top-down from code, tests and the prime, with archived REQs read only for decisions, exceptions and rejected alternatives. A disagreement between intent and behaviour becomes a pending question in the requirements file and keeps the area `not covered` (D-02, D-03). The same commit turns the prime and lessons copies into one-line pointers and refreshes the satellite's `lessons-index.md` row. `areas.md` has one exact table (`| Area | Requirements | Prime | Archived prime names | State |`) and a stated mapping rule for REQ-776 (D-04). `baseline areas` drafts the map from a new `do-work-cli baseline-areas` tally of every REQ's `prime_files` and written `domain` values, which also reports prime names whose file is missing (D-01, D-05). The action is routed from the knowledge router, both help menus and the staged contract lists; `prime.md` says a prime links to its area's requirements file and restates no rule.
+
+## Qualification
+
+**Gate records:** `advance REQ-775 --diff-range b077f8ed..003f354e` returned qualify and scope-drift `success` (after the Scope bullets stopped backticking command names, which scope-drift read as paths).
+
+**Requirement trace against `git diff b077f8ed..003f354e -- . ':!do-work/'` (10 project files):**
+- **Routing:** `skills/do-work-knowledge/SKILL.md` (argument-hint, description, routing row `baseline` → `./actions/baseline.md`), both help menus, and the staged contract's `knowledge_files` and `sibling_route_contracts`.
+- **Rules file:** `baseline.md` writes `<project-root>/docs/product-requirements/<area>.md`, one home per rule, each with rule, reason and proof (`Proof: none yet` when none exists, D-07); top-down from code, tests and prime; archived REQs only for decisions, exceptions and rejected alternatives; no model summary.
+- **Disagreements:** a pending question in the requirements file keeps the area `not covered` (D-02, D-03).
+- **Move in one commit:** the prime and lessons copies become one-line pointers, and the satellite's `lessons-index.md` row is refreshed in the same commit.
+- **Area map:** exact header `| Area | Requirements | Prime | Archived prime names | State |`, state `covered`/`not covered`, mapping rule for REQ-776 (D-04); `baseline areas` drafts it from the `baseline-areas` tally, which also lists REQs without a prime and prime names whose file is missing (D-01, D-05).
+- **Whole areas only:** a prime only for a whole feature area, coverage per area, pilot on one area first.
+- **Prime:** `prime.md` says a prime links to its area's requirements file and restates no rule.
+
+**Scope:** declared 10 files after D-01; touched the same 10. No `VERSION`, `CHANGELOG`, lessons or `do-work/` path. No debug output in the added lines (qualify reports none).
