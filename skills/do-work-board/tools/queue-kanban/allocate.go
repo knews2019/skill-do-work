@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -25,8 +27,8 @@ const requestReservationDirectoryName = ".req-reservations"
 // nextRequestNumber atomically reserves and returns the next free REQ number for
 // a repo: one past the highest number already in use across do-work/queue/,
 // do-work/working/, the whole do-work/archive/ subtree (including nested
-// archive/UR-NNN/ folders), and prior reservation markers; 1 when neither the
-// tree nor the reservation store holds a number.
+// archive/UR-NNN/ folders), archive/retired.md, and prior reservation markers.
+// It starts at 1 when those sources hold no numbers.
 //
 // This is actions/capture.md's existing allocation rule, executed instead of
 // eyeballed. It reuses enumerateDoWorkTree (walk.go) — the same walk the board
@@ -51,7 +53,11 @@ func nextRequestNumber(repoRootOverride string) (int, error) {
 		return 0, walkError
 	}
 
-	highestNumberInUse := 0
+	retired, retiredReadError := readRetiredRecords(repoRoot)
+	if retiredReadError != nil {
+		return 0, retiredReadError
+	}
+	highestNumberInUse := retired.HighestRequestNumber()
 	for _, requestFile := range discovered.RequestFiles {
 		for _, candidateNumber := range requestNumbersInFile(requestFile.AbsolutePath) {
 			if candidateNumber > highestNumberInUse {
@@ -78,7 +84,8 @@ func nextRequestNumber(repoRootOverride string) (int, error) {
 		}
 	}
 
-	for candidateNumber := highestNumberInUse + 1; ; candidateNumber++ {
+	for previousNumber := highestNumberInUse; previousNumber < math.MaxInt; previousNumber++ {
+		candidateNumber := previousNumber + 1
 		reservationFileName := requestReservationFileName(candidateNumber)
 		reservationPath := filepath.Join(reservationStore.directoryPath, reservationFileName)
 		reservationFile, createError := reservationStore.root.OpenFile(reservationFileName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
@@ -93,6 +100,47 @@ func nextRequestNumber(repoRootOverride string) (int, error) {
 		}
 		return 0, fmt.Errorf("queue-kanban: reserving REQ-%d at %s: %w", candidateNumber, reservationPath, createError)
 	}
+	return 0, fmt.Errorf("queue-kanban: REQ number space exhausted")
+}
+
+func readRetiredRecords(repoRoot string) (retiredRecords, error) {
+	retiredRelativePath := filepath.Join("do-work", "archive", "retired.md")
+	retiredPath := filepath.Join(repoRoot, retiredRelativePath)
+	root, err := os.OpenRoot(repoRoot)
+	if err != nil {
+		return retiredRecords{}, fmt.Errorf("queue-kanban: reading retired records %s: %w", retiredPath, err)
+	}
+	defer root.Close()
+
+	pathInfo, err := root.Lstat(retiredRelativePath)
+	if os.IsNotExist(err) {
+		return retiredRecords{}, nil
+	}
+	if err != nil {
+		return retiredRecords{}, fmt.Errorf("queue-kanban: inspecting retired records %s: %w", retiredPath, err)
+	}
+	if !pathInfo.Mode().IsRegular() {
+		return retiredRecords{}, fmt.Errorf("queue-kanban: retired records %s must be a regular file", retiredPath)
+	}
+
+	file, err := root.Open(retiredRelativePath)
+	if err != nil {
+		return retiredRecords{}, fmt.Errorf("queue-kanban: opening retired records %s: %w", retiredPath, err)
+	}
+	defer file.Close()
+	openedInfo, err := file.Stat()
+	if err != nil || !os.SameFile(pathInfo, openedInfo) {
+		return retiredRecords{}, fmt.Errorf("queue-kanban: retired records %s changed before reading", retiredPath)
+	}
+	fileBytes, err := io.ReadAll(file)
+	if err != nil {
+		return retiredRecords{}, fmt.Errorf("queue-kanban: reading retired records %s: %w", retiredPath, err)
+	}
+	afterInfo, err := file.Stat()
+	if err != nil || openedInfo.Size() != afterInfo.Size() || !openedInfo.ModTime().Equal(afterInfo.ModTime()) {
+		return retiredRecords{}, fmt.Errorf("queue-kanban: retired records %s changed during reading", retiredPath)
+	}
+	return parseRetiredRecords(string(fileBytes)), nil
 }
 
 type requestReservationStore struct {

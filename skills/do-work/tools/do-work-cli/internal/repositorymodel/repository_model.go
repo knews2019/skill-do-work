@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,6 +21,8 @@ import (
 )
 
 var ErrRepositoryNotFound = errors.New("do-work repository not found")
+
+const retiredRecordsRelativePath = "archive/retired.md"
 
 var requestNumberPattern = regexp.MustCompile(`(?i)^REQ-0*([0-9]+)`)
 var reservationNumberPattern = regexp.MustCompile(`^REQ-([0-9]+)$`)
@@ -116,6 +119,8 @@ type RepositorySnapshot struct {
 	DamagedRecords       []DamagedRecordFile
 	StrayRequestPaths    []string
 	WarningMessages      []string
+	Retired              RetiredRecords
+	RetiredReadError     string
 }
 
 // FindRepositoryRoot walks upward from a file or directory to a queue root.
@@ -172,8 +177,14 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 	if openedRootStatError != nil || !os.SameFile(doWorkInfo, openedRootInfo) {
 		return nil, fmt.Errorf("do-work root %s changed while opening its discovery handle", doWorkRoot)
 	}
+	retiredPath := filepath.Join(doWorkRoot, filepath.FromSlash(retiredRecordsRelativePath))
 	walkError := filepath.WalkDir(doWorkRoot, func(absolutePath string, directoryEntry fs.DirEntry, entryError error) error {
 		if entryError != nil {
+			if absolutePath == doWorkRoot || absolutePath == filepath.Dir(retiredPath) || absolutePath == retiredPath {
+				snapshot.RetiredReadError = entryError.Error()
+				snapshot.WarningMessages = append(snapshot.WarningMessages, fmt.Sprintf("cannot inspect retired records %s: %v", retiredPath, entryError))
+				return nil
+			}
 			snapshot.WarningMessages = append(snapshot.WarningMessages, fmt.Sprintf("cannot inspect %s: %v", absolutePath, entryError))
 			return nil
 		}
@@ -183,6 +194,19 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 			return nil
 		}
 		relativeSlashPath := filepath.ToSlash(relativePath)
+		if relativeSlashPath == retiredRecordsRelativePath {
+			fileBytes, _, readError := readContainedRegularFile(discoveryRoot, relativeSlashPath, absolutePath)
+			if readError != nil {
+				snapshot.RetiredReadError = readError.Error()
+				snapshot.WarningMessages = append(snapshot.WarningMessages, fmt.Sprintf("cannot read retired records %s: %v", absolutePath, readError))
+				if directoryEntry.IsDir() {
+					return fs.SkipDir
+				}
+			} else {
+				snapshot.Retired = ParseRetiredRecords(string(fileBytes))
+			}
+			return nil
+		}
 		pathParts := strings.Split(relativeSlashPath, "/")
 		topSection := pathParts[0]
 		if directoryEntry.IsDir() {
@@ -398,7 +422,11 @@ func ReserveNextRequestID(snapshot *RepositorySnapshot) (ReservationFile, error)
 	if snapshot == nil || snapshot.DoWorkRoot == "" {
 		return ReservationFile{}, fmt.Errorf("repository snapshot is required")
 	}
-	highestNumber := 0
+	if snapshot.RetiredReadError != "" {
+		retiredPath := filepath.Join(snapshot.DoWorkRoot, filepath.FromSlash(retiredRecordsRelativePath))
+		return ReservationFile{}, fmt.Errorf("cannot read retired records %s: %s", retiredPath, snapshot.RetiredReadError)
+	}
+	highestNumber := snapshot.Retired.HighestRequestNumber()
 	for _, requestFile := range snapshot.RequestFiles {
 		for _, requestText := range []string{requestFile.FilenameID, requestFile.TypedRecord.RequestID} {
 			if requestNumber, parsed := requestNumberFromText(requestText); parsed && requestNumber > highestNumber {
@@ -417,7 +445,8 @@ func ReserveNextRequestID(snapshot *RepositorySnapshot) (ReservationFile, error)
 		return ReservationFile{}, storeError
 	}
 	defer reservationStore.closeStore()
-	for candidateNumber := highestNumber + 1; ; candidateNumber++ {
+	for previousNumber := highestNumber; previousNumber < math.MaxInt; previousNumber++ {
+		candidateNumber := previousNumber + 1
 		markerName := formatRequestID(candidateNumber)
 		markerPath := filepath.Join(reservationDirectory, markerName)
 		beforeReservationMarkerCreate(reservationDirectory)
@@ -434,6 +463,7 @@ func ReserveNextRequestID(snapshot *RepositorySnapshot) (ReservationFile, error)
 		}
 		return ReservationFile{}, fmt.Errorf("reserving %s: %w", formatRequestID(candidateNumber), createError)
 	}
+	return ReservationFile{}, errors.New("REQ number space exhausted")
 }
 
 type reservationStore struct {

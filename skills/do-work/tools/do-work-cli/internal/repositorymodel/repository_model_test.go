@@ -2,9 +2,11 @@ package repositorymodel
 
 import (
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -225,6 +227,68 @@ func TestReserveNextRequestIDIsCollisionFreeAcrossEvidenceAndRaces(t *testing.T)
 	sort.Ints(numbers)
 	if len(numbers) != 2 || numbers[0] != 13 || numbers[1] != 14 {
 		t.Fatalf("reserved numbers = %v, want [13 14]", numbers)
+	}
+}
+
+// A retired high-water mark still owns its number after the archive removes
+// the underlying REQ and UR documents.
+func TestReserveNextRequestIDSkipsRetiredIDs(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	retiredMarkdown := "- REQ-050 <a id=\"req-050\"></a> — A title — `do-work/archive/UR-020/REQ-050-example.md` — The first sentence.\n" +
+		"- UR-020 <a id=\"ur-020\"></a> — A request title — `do-work/archive/UR-020/`\n"
+	urMarkdown := "---\nid: UR-005\n---\n\nInput\n"
+	writeRepositoryFixture(t, repositoryRoot, "do-work/archive/retired.md", retiredMarkdown)
+	writeRepositoryFixture(t, repositoryRoot, "do-work/queue/REQ-010-x.md", requestFixture("REQ-010", "pending"))
+	writeRepositoryFixture(t, repositoryRoot, "do-work/user-requests/UR-005/input.md", urMarkdown)
+
+	snapshot, err := DiscoverRepository(repositoryRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reservation, err := ReserveNextRequestID(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reservation.RequestNumber != 51 {
+		t.Errorf("reserved request number = %d, want 51", reservation.RequestNumber)
+	}
+	if highest := snapshot.Retired.HighestUserRequestNumber(); highest != 20 {
+		t.Errorf("highest retired UR number = %d, want 20", highest)
+	}
+
+	t.Run("number space exhausted", func(t *testing.T) {
+		repositoryRoot := t.TempDir()
+		writeRepositoryFixture(t, repositoryRoot, "do-work/archive/retired.md", "- REQ-"+strconv.Itoa(math.MaxInt)+"\n")
+		snapshot, err := DiscoverRepository(repositoryRoot)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if reservation, err := ReserveNextRequestID(snapshot); err == nil {
+			t.Errorf("exhausted REQ numbers yielded reservation %d, want an error", reservation.RequestNumber)
+		}
+	})
+}
+
+// Unreadable retired records must stop allocation before it leaves a marker.
+func TestReserveNextRequestIDRefusesUnreadableRetiredFile(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	retiredPath := filepath.Join(repositoryRoot, "do-work", "archive", "retired.md")
+	if err := os.MkdirAll(retiredPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := DiscoverRepository(repositoryRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snapshot.RetiredReadError == "" || len(snapshot.WarningMessages) != 1 || !strings.Contains(snapshot.WarningMessages[0], retiredPath) {
+		t.Errorf("retired read error = %q, warnings = %v, want one warning naming %s", snapshot.RetiredReadError, snapshot.WarningMessages, retiredPath)
+	}
+	if _, err := ReserveNextRequestID(snapshot); err == nil || !strings.Contains(err.Error(), retiredPath) {
+		t.Errorf("reservation error = %v, want an error naming %s", err, retiredPath)
+	}
+	entries, err := os.ReadDir(filepath.Join(repositoryRoot, "do-work", ".req-reservations"))
+	if (err != nil && !os.IsNotExist(err)) || len(entries) != 0 {
+		t.Errorf("reservation markers = %v, error = %v, want no markers", entries, err)
 	}
 }
 

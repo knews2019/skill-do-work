@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -106,6 +107,60 @@ func TestNextRequestNumber(t *testing.T) {
 				t.Errorf("nextRequestNumber = %d, want %d", allocatedNumber, testCase.expectedNumber)
 			}
 		})
+	}
+}
+
+// Once retired REQ files leave the archive, the retired records still set the
+// allocator's high-water mark.
+func TestNextRequestNumberSkipsRetiredIDs(t *testing.T) {
+	repoRoot := writeAllocationFixture(t, []string{"do-work/queue/REQ-010-x.md", "do-work/user-requests/UR-005/input.md"})
+	retiredMarkdown := "- REQ-050 <a id=\"req-050\"></a> — A title — `do-work/archive/UR-020/REQ-050-example.md` — The first sentence.\n" +
+		"- UR-020 <a id=\"ur-020\"></a> — A request title — `do-work/archive/UR-020/`\n"
+	urMarkdown := "---\nid: UR-005\n---\n\nInput\n"
+	urPath := filepath.Join(repoRoot, "do-work", "user-requests", "UR-005", "input.md")
+	if err := os.WriteFile(urPath, []byte(urMarkdown), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	archivePath := filepath.Join(repoRoot, "do-work", "archive")
+	if err := os.MkdirAll(archivePath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	retiredPath := filepath.Join(archivePath, "retired.md")
+	if err := os.WriteFile(retiredPath, []byte(retiredMarkdown), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	number, err := nextRequestNumber(repoRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if number != 51 {
+		t.Errorf("nextRequestNumber = %d, want 51", number)
+	}
+
+	t.Run("number space exhausted", func(t *testing.T) {
+		if err := os.WriteFile(retiredPath, []byte("- REQ-"+strconv.Itoa(math.MaxInt)+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if number, err := nextRequestNumber(repoRoot); err == nil {
+			t.Errorf("exhausted REQ numbers yielded reservation %d, want an error", number)
+		}
+	})
+}
+
+// Unreadable retired records must stop allocation before it leaves a marker.
+func TestNextRequestNumberRefusesUnreadableRetiredFile(t *testing.T) {
+	repoRoot := writeAllocationFixture(t, nil)
+	retiredPath := filepath.Join(repoRoot, "do-work", "archive", "retired.md")
+	if err := os.MkdirAll(retiredPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := nextRequestNumber(repoRoot); err == nil || !strings.Contains(err.Error(), retiredPath) {
+		t.Errorf("allocation error = %v, want an error naming %s", err, retiredPath)
+	}
+	entries, err := os.ReadDir(filepath.Join(repoRoot, "do-work", ".req-reservations"))
+	if (err != nil && !os.IsNotExist(err)) || len(entries) != 0 {
+		t.Errorf("reservation markers = %v, error = %v, want no markers", entries, err)
 	}
 }
 
