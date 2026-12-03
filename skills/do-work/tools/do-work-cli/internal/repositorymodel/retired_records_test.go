@@ -1,6 +1,8 @@
 package repositorymodel
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -41,6 +43,20 @@ var retiredGrammarExpected = struct {
 }
 
 // retired-grammar-fixture:end
+
+// retired-id-fixture:begin
+var retiredIDFixtureCases = []struct {
+	id   string
+	want bool
+}{
+	{"REQ-050", true}, {"REQ-50", true}, {"REQ-7", true}, {"REQ-007", true}, {" REQ-050 ", true},
+	{"UR-020", true}, {"UR-5", true},
+	{"REQ-051", false}, {"REQ-900", false}, {"REQ-20", false}, {"UR-50", false},
+	{"req-050", false}, {"REQ-050a", false}, {"UR-020-REQ-050", false}, {"REQ-", false}, {"", false},
+	{"REQ-99999999999999999999999", false},
+}
+
+// retired-id-fixture:end
 
 // A mention or nested bullet must not let REQ-778 mark a live dependency
 // resolved. Missing a record lets an allocator reuse a retired ID. The shared
@@ -97,4 +113,35 @@ func TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse(t *testing.T) {
 			t.Error("missing tab-delimited retired REQ number inside a fence")
 		}
 	})
+}
+
+// A prefix or compound-id match could resolve a live dependency (REQ-778 D-01).
+// The shared cases pin both modules against paired-predicate drift.
+func TestRetiredRecordsHasIDMatchesWholeIDTokensOnly(t *testing.T) {
+	records := ParseRetiredRecords(strings.Join(retiredGrammarFixtureLines, "\n"))
+	for _, fixture := range retiredIDFixtureCases {
+		if got := records.HasID(fixture.id); got != fixture.want {
+			t.Errorf("HasID(%q) = %t, want %t", fixture.id, got, fixture.want)
+		}
+	}
+}
+
+// An unreadable list must never resolve an absent dependency, even if a snapshot
+// carries records alongside the error.
+func TestSnapshotIsRetiredIDFailsClosedWhenRetiredFileUnreadable(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(repositoryRoot, "do-work", "archive", "retired.md"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := DiscoverRepository(repositoryRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snapshot.RetiredReadError == "" || snapshot.IsRetiredID("REQ-010") {
+		t.Fatalf("read error = %q, IsRetiredID(REQ-010) = %t", snapshot.RetiredReadError, snapshot.IsRetiredID("REQ-010"))
+	}
+	snapshot.Retired = ParseRetiredRecords("- REQ-010")
+	if snapshot.IsRetiredID("REQ-010") || (*RepositorySnapshot)(nil).IsRetiredID("REQ-010") {
+		t.Fatal("snapshot resolved a retired ID without a successful read")
+	}
 }
