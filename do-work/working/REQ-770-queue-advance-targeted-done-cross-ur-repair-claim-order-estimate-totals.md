@@ -25,6 +25,7 @@ estimate:
     - 8-file write set
     - 7 acceptance criteria
 dispatch_at: 2026-12-03T16:39:36Z
+builder_handback_at: 2026-12-03T16:52:37Z
 ---
 # Queue-Mode Advance: Four Fixes From the External Review of 0.335.1
 

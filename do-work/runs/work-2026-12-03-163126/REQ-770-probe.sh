@@ -11,6 +11,7 @@ test_names=(
   TestTargetedURReplayAdmitsFoldedGateRepair
   TestReplayClaimsGateRepairBeforeOrdinaryMember
   TestDeferredParentsDoNotCountInSelectionEstimates
+  TestTargetedURReplayIgnoresForeignRepairOfUndeferredMember
 )
 test_pattern=$(IFS='|'; printf '^(%s)$' "${test_names[*]}")
 test_output=$(go test -count=1 -timeout 25s -v -run "$test_pattern" ./internal/lifecycleadvance/ 2>&1) || {

@@ -1,0 +1,52 @@
+2026-12-03T16:41:53Z plan read brief, REQ, source, tests; writing RED tests
+2026-12-03T16:43:10Z red committed 2ae8f44e
+2026-12-03T16:44:17Z verify start go test lifecycleadvance+nextselection
+2026-12-03T16:44:54Z verify end go test lifecycleadvance+nextselection
+exit=0 37s
+2026-12-03T16:45:20Z verify start bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-03T16:45:20Z verify end bash _dev/tests/shipped-package-reference-contract.sh
+exit=127 0s
+2026-12-03T16:45:20Z verify start python3 _dev/tests/instruction-reading-volume.py
+2026-12-03T16:45:20Z verify end python3 _dev/tests/instruction-reading-volume.py
+exit=127 0s
+2026-12-03T16:45:20Z verify start bash _dev/tests/contract-regressions.sh
+2026-12-03T16:45:20Z verify end bash _dev/tests/contract-regressions.sh
+exit=127 0s
+2026-12-03T16:45:20Z verify start bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-163126/REQ-770-probe.sh
+2026-12-03T16:45:20Z verify end bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-163126/REQ-770-probe.sh
+exit=127 0s
+2026-12-03T16:45:28Z note: previous four verify lines were a zsh launcher error (rc=127, nothing ran); rerun below
+2026-12-03T16:45:28Z verify start bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-03T16:45:29Z verify end bash _dev/tests/shipped-package-reference-contract.sh
+exit=0 1s
+2026-12-03T16:45:29Z verify start python3 _dev/tests/instruction-reading-volume.py
+2026-12-03T16:45:31Z verify end python3 _dev/tests/instruction-reading-volume.py
+exit=0 2s
+2026-12-03T16:45:31Z verify start bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-163126/REQ-770-probe.sh
+2026-12-03T16:45:37Z verify end bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-163126/REQ-770-probe.sh
+exit=0 6s
+2026-12-03T16:45:41Z verify start bash _dev/tests/contract-regressions.sh
+2026-12-03T16:46:04Z verify end bash _dev/tests/contract-regressions.sh
+exit=0 23s
+2026-12-03T16:49:08Z verify start go vet ./internal/lifecycleadvance/... ./internal/nextselection/...
+2026-12-03T16:49:08Z verify end go vet ./internal/lifecycleadvance/... ./internal/nextselection/...
+exit=1 0s
+2026-12-03T16:49:08Z verify start go test -count=1 ./internal/lifecycleadvance/... ./internal/nextselection/...
+2026-12-03T16:49:08Z verify end go test -count=1 ./internal/lifecycleadvance/... ./internal/nextselection/...
+exit=1 0s
+2026-12-03T16:49:08Z verify start bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-163126/REQ-770-probe.sh
+2026-12-03T16:49:16Z verify end bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-163126/REQ-770-probe.sh
+exit=0 8s
+2026-12-03T16:49:21Z note: previous vet/gotest lines ran from the wrong directory (setup failure); rerun below
+2026-12-03T16:49:21Z verify start bash -c cd skills/do-work/tools/do-work-cli && go vet ./internal/lifecycleadvance/... ./internal/nextselection/...
+2026-12-03T16:49:21Z verify end bash -c cd skills/do-work/tools/do-work-cli && go vet ./internal/lifecycleadvance/... ./internal/nextselection/...
+exit=0 0s
+2026-12-03T16:49:21Z verify start bash -c cd skills/do-work/tools/do-work-cli && go test -count=1 ./internal/lifecycleadvance/... ./internal/nextselection/...
+2026-12-03T16:50:04Z verify end bash -c cd skills/do-work/tools/do-work-cli && go test -count=1 ./internal/lifecycleadvance/... ./internal/nextselection/...
+exit=0 43s
+2026-12-03T16:50:12Z verify start bash _dev/tests/run-go-tests-with-budget.sh skills/do-work/tools/do-work-cli -count=1 ./internal/lifecycleadvance/ ./internal/nextselection/
+2026-12-03T16:50:50Z verify end bash _dev/tests/run-go-tests-with-budget.sh skills/do-work/tools/do-work-cli -count=1 ./internal/lifecycleadvance/ ./internal/nextselection/
+exit=0 38s
+2026-12-03T16:51:02Z green committed 34b21c13
+2026-12-03T16:52:18Z handback written; branch tip 34b21c13
+2026-12-03T17:24:12Z integrate start (integrator Claude Opus 5.5)
