@@ -15,6 +15,7 @@ maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/requestmodel/request_model.go, skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/worktree_dirty_parity_test.go, skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go]
 claimed_at: 2026-12-03T23:00:48Z
 dispatch_at: 2026-12-03T23:10:30Z
+builder_handback_at: 2026-12-03T23:17:14Z
 route: B
 estimate:
   p50_active_minutes: 30
