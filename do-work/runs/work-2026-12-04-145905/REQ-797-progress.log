@@ -16,3 +16,5 @@
 2026-12-04T16:16:26Z heavy start (re-drain at 4e2403a4)
 2026-12-04T16:19:49Z heavy end
 2026-12-04T16:20:31Z finalize start (manifests built, closes UR-213)
+2026-12-04T16:20:38Z cleanup done; contract-regressions start
+2026-12-04T16:21:00Z contract-regressions exit=0
