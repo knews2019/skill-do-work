@@ -1,7 +1,7 @@
 ---
 id: REQ-801
 title: '[impact-rule-change] Coordinated runs build the finalization manifest with finalize --auto-manifest and delete make-manifests.py'
-status: claimed
+status: completed
 created_at: 2026-12-04T18:07:51Z
 user_request: UR-215
 domain: general
@@ -25,7 +25,12 @@ estimate:
     - 4 acceptance criteria
 claimed_at: 2026-12-04T18:09:22Z
 dispatch_at: 2026-12-04T18:09:40Z
+integration_at: 2026-12-04T18:31:36Z
 builder_handback_at: 2026-12-04T18:31:13Z
+review_at: 2026-12-04T18:57:15Z
+kb_status: pending
+commit: 9dc4d7d81c51803206d265ce4e6af912c78136df
+completed_at: 2026-12-04T19:18:05Z
 ---
 # Coordinated Runs Use finalize --auto-manifest and Delete make-manifests.py
 ## What
@@ -46,9 +51,9 @@ Verified in the code on 2026-12-04:
 ## Required Lessons — Dropped for Budget
 - `_dev/primes/lessons-action-files.md` — 10,000 tokens, `slugged: partial` so no targeted form — matched because the REQ rewrites coordinator guide prose; over the 2,000 budget after the selected 1,000-token releases satellite.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Delete `make-manifests.py`, move its release block into `prep-payloads.py`, rewrite guide section 9 around one `finalize --auto-manifest` call (D-01 to D-06). (from the builder hand-back)
+- [x] **[APPLY]:** Done as planned in `84dab63f`: three files, nothing else. (from the builder hand-back)
+- [x] **[UNIFY]:** `git show --stat 84dab63f` (3 files, +20 -56); each changed file read; no debug artifacts; `py_compile` ok; contract regressions exit 0; GREEN probe exit 0; both scratch finalizations `cleanup_complete`. (from the builder hand-back)
 *Source: (A1) coordinated runs use finalize --auto-manifest and delete make-manifests.py (and prep-payloads.py if covered)*
 ## Full Context
 See `do-work/user-requests/UR-215/input.md`.
@@ -106,8 +111,8 @@ Checked at main HEAD `dd03a70d`. CLI paths are under `skills/do-work/tools/do-wo
 
 **Files I will touch:**
 - `_dev/coordinated-runs/helpers/make-manifests.py` (delete) — the finalization half is replaced by `finalize --auto-manifest`; the release block moves
-- `_dev/coordinated-runs/helpers/prep-payloads.py` (modify) — also writes `release-manifest.json` (D-01)
-- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` (modify) — section 9 manifest bullet: `prep-payloads.py` only for a release, then one `finalize --auto-manifest` call; the empty-index line goes (D-04)
+- `_dev/coordinated-runs/helpers/prep-payloads.py` (modify) — also writes release-manifest.json (D-01)
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` (modify) — section 9 manifest bullet: `_dev/coordinated-runs/helpers/prep-payloads.py` only for a release, then one `finalize --auto-manifest` call; the empty-index line goes (D-04)
 
 **Files I will NOT touch:** anything under `skills/` (the CLI and the action files already describe auto-manifest), `do-work/runs/*/helpers/` (past run artifacts), `VERSION` and changelogs (integrator; this REQ ships no release).
 
@@ -124,3 +129,104 @@ Checked at main HEAD `dd03a70d`. CLI paths are under `skills/do-work/tools/do-wo
 **Dependencies:** ✓ None added
 
 *Checked by work action (plan-and-build agent)*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/coordinated-runs/helpers/make-manifests.py` (deleted) — its finalization half is replaced by `finalize --auto-manifest`; its release block moved to the payload helper (next line).
+- `_dev/coordinated-runs/helpers/prep-payloads.py` (modified) — also writes the release manifest JSON into its output folder; argv unchanged.
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` (modified) — section 9 only: a "Release payloads (release only)" bullet and a "Manifest" bullet with one `finalize --auto-manifest` call; the "index must be empty" line is gone (auto-manifest refuses a staged index and names the paths).
+
+**What was done:** The integrator now builds the finalization manifest with the CLI's `finalize --auto-manifest`, which fills digests, writer, timestamp and the planner's commit paths; the hand-written helper and its `NO_RELEASE` crash are gone (3 files, 20 insertions, 56 deletions).
+
+## Discovered Tasks
+
+None (from the builder hand-back).
+
+## Qualification
+
+**Gate records:** `advance --diff-range f2cbd968..9dc4d7d8` returned qualify and scope-drift satisfied. The first two calls refused on my own summary wording (a backticked output-folder path, a bare helper filename in a Scope line, and a sibling path inside the "(deleted)" line); I reworded those three lines and added the helper's full path to one Scope line. No builder text changed meaning.
+
+**Requirement trace (diff `f2cbd968..9dc4d7d8`, 3 files, +20 −56):**
+- `git grep -n make-manifests -- _dev skills` prints nothing at the merge: `_dev/coordinated-runs/helpers/make-manifests.py` is deleted, and the guide's only reference (old section 9 line 62) is gone. Remaining mentions are past run copies, archives and UR/REQ records, which the REQ leaves alone.
+- Guide section 9 runs `prep-payloads.py` only for a release ("Release payloads (release only)… No release: skip it"), then one `finalize --auto-manifest REQ-NNN … --emit <out>/finalization-manifest.json` call; it names no `NO_RELEASE` and no placeholder payloads.
+- `prep-payloads.py` writes `release-manifest.json` with the old helper's release block minus `commit_message`; `finalization_prepare.go:373` clears that field anyway, and `entry_title` (the heading without `## `) holds the new version, so it meets `publication/release.go` uniqueness. The decoder disallows unknown fields; the block adds none.
+- Scratch-clone finalization with and without a release: evidenced in the hand-back (both `cleanup_complete`); this REQ's own no-release finalization is the live check.
+- The diff deletes more lines than it adds (56 vs 20).
+
+**Scope:** declared write set = touched set (the three files). No debug artifacts; `prep-payloads.py` dropped the unused `re` import.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `9dc4d7d8`, in the run's detached checkout. Four runs:
+  1. 18:34Z, load 4.8 → exit 1, 259 s. Only red: per-file wall budget (30 s) on `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_second_opinion_test.go` (42.9 s) and `report_second_opinion_worktree_test.go` (35.9 s).
+  2. 18:41Z, load 3.8 → exit 1, 226 s. Only red: the same second-opinion file (40.3 s).
+  3. 19:07Z, load 4.2 rising to 16 → exit 1, 186 s. Only red: a different file, `internal/lifecycleadvance/run_scope_capacity_test.go` (31.1 s); the second-opinion file passed.
+  4. 19:14Z, load 2.8 → **exit 0, 150 s.**
+  In runs 1-3 every check and every Go test passed (zero `--- FAIL`); the reds were wall-clock budgets on files this REQ does not touch, under another project's jest run. This REQ changes no Go code (`git diff a0116a9d..9dc4d7d8 -- skills/` shows only the REQ-803 release files).
+- GREEN probe `do-work/runs/work-2026-12-04-180923/REQ-801-probe.sh`: exit 0 at the merge.
+
+**Result:** pass (run 4).
+
+**Red-green validation:** tdd: false, no Go test (D-05). The probe is the red-green evidence: exit 1 at base (`make-manifests` still referenced), exit 0 at the tip and at the merge (builder hand-back; reproduced by the reviewer).
+
+**New/updated tests:** none in the repository; the probe lives in the run folder.
+
+**Heavy verification plan:** range `f2cbd968f8777a2d299189721e6210b0cd1a9895..9dc4d7d81c51803206d265ce4e6af912c78136df`; no lanes selected.
+
+## Review
+
+**Overall: 97%** | 2026-12-04T18:57:15Z
+
+Reviewer: Gemini 4 Neon (thought level high) through `delegate_task`, read-only; full report `do-work/runs/work-2026-12-04-180923/REQ-801-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 93% |
+| Test Adequacy | 95% |
+| Scope | 100% |
+| Risk | None |
+| Acceptance | Pass |
+
+**Verdict:** Approve. Named checks (a) no live `make-manifests` reference, (b) release-manifest shape matches the Go decoder (`DisallowUnknownFields`), digests and the D-01 `entry_title` rule, (c) one section 9 flow with no `NO_RELEASE`, (d) the guide shrank: all pass. Entry-path sweep: 12 paths checked. Anti-bloat count: 0. The reviewer reproduced the RED probe at `f2cbd968`, the GREEN probe at `9dc4d7d8`, and both scratch-clone finalizations (`cleanup_complete`).
+
+**Important findings:** None
+
+**Minor findings (I verified each against the guide):**
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` section 9 "Manifest" bullet: its closing sentence repeats the general refusal rule of the guide's CLI line and lists the planner's paths — `impact-rule-change` → report only (true; a one-sentence trim for a later prose pass, not worth a re-merge and re-gate here).
+- Same section, the pre-existing "CHANGELOG entry text" bullet has no "(release only)" tag — `impact-rule-change` → report only (true; pre-existing).
+- Nit: the pre-existing "Lesson" bullet says "building the manifests" (plural) — `impact-negligible` → report only.
+
+**Acceptance:** Pass. Live acceptance is this REQ's own no-release finalization with the new section 9 (result in the integration report).
+**Follow-ups created:** None (3 findings report only)
+
+## Heavy Verification Plan
+
+`plan-heavy-verification --base-revision f2cbd968f8777a2d299189721e6210b0cd1a9895 --target-revision 9dc4d7d81c51803206d265ce4e6af912c78136df` selected no lanes (only `_dev/coordinated-runs/` files changed). No drain.
+
+## Lessons Learned
+
+- **What worked:** the builder proved both finalization shapes (with and without a release) in scratch clones before hand-back, so the integrator's review had runnable evidence instead of prose.
+- **What didn't:** the repository gate went red twice at this merge only on the 30 s per-file budget of `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_second_opinion_test.go` (42.9 s and 40.3 s) while another project's jest run kept the load near 5; run alone at load 4.6 the file took 33.5 s. This REQ changes no Go code, and the same Go tree passed REQ-803's gate earlier in the run.
+- **Worth knowing:** the qualifier reads backticked words in my own Implementation Summary as path claims, and assigns every path on a "(deleted)" line to the deletion; write helper names with their full path and keep output-folder placeholders out of backticks.
+
+## Orientation
+
+Coordinated-run integrators (`_dev/coordinated-runs/`) now hand finalization-manifest assembly to the CLI's `finalize --auto-manifest`; the only release helper left is `prep-payloads.py`, which writes the payloads and `release-manifest.json`.
+
+## Timing
+
+Observed 2026-12-04T18:09:40Z to 2026-12-04T19:17:56Z: 1h 08m 16s total, 1h 19m 10s attributed across 5 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| verification-gate | 43m 16s | 1 |
+| builder-work | 21m 33s | 1 |
+| review | 11m 22s | 1 |
+| planning | 2m 36s | 1 |
+| handback-merge | 23s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 21m 33s, outcome success.
+Slowest command: verification-gate / repository gate (4 runs, last green), 43m 16s, exit 0, .
