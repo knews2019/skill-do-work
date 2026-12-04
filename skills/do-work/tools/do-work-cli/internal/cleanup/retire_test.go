@@ -614,3 +614,103 @@ func TestRetireUsageRefusesBadFlags(t *testing.T) {
 		}
 	}
 }
+
+// retireSecondRunFixture retires UR-001 once, then commits an old covered UR-002, so the next
+// retire --commit takes the append branch. It returns the list bytes and batch commit of the
+// first run and the HEAD the second run will name.
+func retireSecondRunFixture(t *testing.T) (repositoryRoot string, firstList []byte, firstBatch, secondBatch string) {
+	t.Helper()
+	repositoryRoot = retireBaseFixture(t)
+	commitCleanupFixture(t, repositoryRoot)
+	firstBatch = runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+	if result, _, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit"); len(retireFindingsFor(result, "RETIRE-COMMITTED", "")) != 1 {
+		t.Fatalf("first retire --commit did not commit; codes %v\n%s", retireCodes(result), output)
+	}
+	firstList, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work/archive/retired.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-002/input.md", retireInput("UR-002"))
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-002/REQ-002-x.md", retireRequest("REQ-002", "completed", "UR-002", retireOldTime, retireAlphaPrime, ""))
+	commitCleanupFixture(t, repositoryRoot)
+	secondBatch = runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+	return repositoryRoot, firstList, firstBatch, secondBatch
+}
+
+// Every other retire test starts with no retired.md, so a writer that prepended the new batch
+// or rewrote earlier lines (keeping every id, which verifyRetiredList accepts) would commit
+// unnoticed. A second run must keep the earlier bytes as an exact prefix and add one batch.
+func TestRetireSecondCommitAppendsBatchAndKeepsEarlierBytes(t *testing.T) {
+	repositoryRoot, firstList, firstBatch, secondBatch := retireSecondRunFixture(t)
+	result, _, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+	if len(retireFindingsFor(result, "RETIRE-COMMITTED", "")) != 1 {
+		t.Fatalf("second retire --commit did not commit; codes %v\n%s", retireCodes(result), output)
+	}
+	kind := ""
+	for _, change := range result.Changes {
+		if change.Path == "do-work/archive/retired.md" {
+			kind = change.Kind
+		}
+	}
+	if kind != "append" {
+		t.Errorf("retired.md change kind = %q, want append", kind)
+	}
+	secondList, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work/archive/retired.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(secondList), string(firstList)) {
+		t.Fatalf("earlier bytes are not a prefix:\n--- first\n%s--- second\n%s", firstList, secondList)
+	}
+	appended := string(secondList[len(firstList):])
+	wantHeading := "\n" + repositorymodel.FormatRetiredBatchHeading(secondBatch, retireTestNow) + "\n\n"
+	if !strings.HasPrefix(appended, wantHeading) || strings.Count(appended, "\n## ") != 1 {
+		t.Errorf("appended text is not one batch heading naming %s:\n%s", secondBatch, appended)
+	}
+	records := repositorymodel.ParseRetiredRecords(string(secondList))
+	if keys := strings.Join(records.IDKeys(), ","); keys != "REQ-1,REQ-2,UR-1,UR-2" {
+		t.Errorf("retired ids = %s", keys)
+	}
+	for id, wantCommit := range map[string]string{"UR-001": firstBatch, "REQ-001": firstBatch, "UR-002": secondBatch, "REQ-002": secondBatch} {
+		if lookup, found := records.Lookup(id); !found || lookup.Commit != wantCommit {
+			t.Errorf("Lookup(%s) = %+v, %t; want commit %s", id, lookup, found, wantCommit)
+		}
+	}
+}
+
+// The existing rollback test starts with no retired.md, so it only proves a created list is
+// removed. A failed second run must restore the tracked list from HEAD byte for byte, or the
+// earlier lookup lines are lost or a half-written batch stays behind.
+func TestRetireSecondCommitRollbackKeepsExistingRetiredList(t *testing.T) {
+	repositoryRoot, firstList, _, secondBatch := retireSecondRunFixture(t)
+	treeBefore := retireTreeBytes(t, repositoryRoot)
+	deleteCalls := 0
+	appendedBeforeFailure := false
+	beforeRetireDelete = func(path string) error {
+		deleteCalls++
+		if deleteCalls == 2 {
+			// The list must already hold the new batch here, or the rollback had nothing to undo.
+			onDisk, readError := os.ReadFile(filepath.Join(repositoryRoot, "do-work/archive/retired.md"))
+			appendedBeforeFailure = readError == nil && len(onDisk) > len(firstList)
+			return errors.New("injected delete failure for " + path)
+		}
+		return nil
+	}
+	t.Cleanup(func() { beforeRetireDelete = nil })
+	result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+	if len(retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")) != 1 || exitCode == 0 || result.Outcome == resultmodel.OutcomeSuccess {
+		t.Fatalf("exit %d outcome %s codes %v\n%s", exitCode, result.Outcome, retireCodes(result), output)
+	}
+	if deleteCalls != 2 || !appendedBeforeFailure {
+		t.Errorf("delete hook calls = %d, appended before the failure = %t; want 2 and true", deleteCalls, appendedBeforeFailure)
+	}
+	listAfter, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work/archive/retired.md"))
+	if err != nil || string(listAfter) != string(firstList) {
+		t.Errorf("retired.md after rollback differs (err %v):\n%s", err, listAfter)
+	}
+	requireSameTree(t, "rollback", treeBefore, retireTreeBytes(t, repositoryRoot))
+	if head := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD"); head != secondBatch {
+		t.Errorf("HEAD moved to %s", head)
+	}
+	requireEmptyIndex(t, repositoryRoot)
+}
