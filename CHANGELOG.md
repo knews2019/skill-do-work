@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.16 — do-work-cli Test Binaries Remove the CLI Temp Folders They Build (2026-12-04)
+
+Each run of the do-work-cli tests left a 19 MB CLI build folder in the temp directory, and one maintainer machine had 55 of them (about 1 GB) after three hours. The test binaries now remove those folders when they exit, pass or fail. Nothing in the skill's behavior changes.
+
+- **Three test packages clean up after themselves.** The lifecycleadvance, nextselection and finalization test binaries record the folder they build the CLI into and remove it after the tests run, whatever the exit status, the same way suiteinstall already did.
+- **Half-built finalization templates are removed too.** Finalization's two lazy repository templates are recorded right after they are created, so a failing `git add` during setup no longer leaves a partial template behind.
+- **Each package proves it.** New tests re-run the package's own test binary with a private temp directory, once passing and once failing, and fail if anything is left behind. The finalization and nextselection checks run only with `DO_WORK_HEAVY_TESTS=1`.
+- **Lesson links fixed.** Links in `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` that pointed at old archive paths now point at the folders their user requests were archived into.
+
 ## 0.335.15 — Deleting Old Requests Routes to Retire, and Run Rules Name the Gate-Deferred Exception (2026-12-04)
 
 Asking to delete old requests used to land on `cleanup`, which said it never deletes work items and pointed nowhere. That request now reaches `retire`, and the prose that still contradicted this release wave now matches what shipped.

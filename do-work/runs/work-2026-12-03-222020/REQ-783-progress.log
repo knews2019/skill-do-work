@@ -1,0 +1,12 @@
+2026-12-04T02:11:31Z start builder (read brief, REQ, code)
+2026-12-04T02:12:12Z red start go test RED probe
+2026-12-04T02:12:14Z red done
+2026-12-04T02:12:39Z green full package tests start
+2026-12-04T02:14:52Z green full package tests done
+2026-12-04T02:31:50Z review start Gemini 4 Neon (high) T3 delegate
+2026-12-04T02:31:50Z gate start helpers/gate.sh 4aca8b59c49dcd74392c004194fd299440bf67d7 (load 3.47)
+2026-12-04T02:34:25Z gate end exit=0
+2026-12-04T02:35:28Z heavy start helpers/heavy.sh 4aca8b59c49dcd74392c004194fd299440bf67d7 do-work-cli-integrations staged-skills updater installer (load 4.65)
+2026-12-04T02:39:00Z heavy end
+2026-12-04T02:39:04Z review end (report written, 100%)
+2026-12-04T02:40:37Z finalize advance --finalization-manifest (0.335.16)
