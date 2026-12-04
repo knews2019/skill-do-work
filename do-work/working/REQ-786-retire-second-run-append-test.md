@@ -1,7 +1,7 @@
 ---
 id: REQ-786
 title: 'Test pins that a second retire run appends to retired.md'
-status: pending
+status: claimed
 created_at: 2026-12-04T09:01:00Z
 user_request: UR-205
 related: [REQ-784, REQ-785]
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
+claimed_at: 2026-12-04T09:13:10Z
 ---
 # Test Pins That a Second Retire Run Appends to retired.md
 
