@@ -601,8 +601,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ### Time-based fields are rebuilt on every response
 - **Rule:** When the parse is reused, each response still rebuilds every field that depends on the current time or on git from one fresh instant: the generated-at time, the Timeline, Recently done membership, the future-stamp flags and warnings, the verify findings, the per-request activity and the disk-space reading. Only parsing and Markdown rendering are cached.
 - **Reason:** A completion can leave the Recently done window, a claim can cross a threshold, or a commit can land while no `do-work/` file changes. A cache keyed on files cannot see that.
-- **Proof:** `TestServeMtimeCacheRefreshesTimelineAgainstCurrentTime`, `TestServeReadsRequestActivityOnEveryResponse` and `TestServedResponseListsWorktreesAndBranchesOnce`.
-- **Known gap:** a cache hit still keeps Recently done membership and the future-stamp flags from the last full build. REQ-806 (live board cache hit rebuilds Recently done and future-stamp flags) fixes it.
+- **Proof:** `TestServeMtimeCacheRefreshesTimelineAgainstCurrentTime`, `TestServeCacheHitRebuildsRecentlyDoneAndFutureStampFlags`, `TestServeReadsRequestActivityOnEveryResponse` and `TestServedResponseListsWorktreesAndBranchesOnce`.
 ## One client for live and static
 
 ### Live and static run the same embedded client
