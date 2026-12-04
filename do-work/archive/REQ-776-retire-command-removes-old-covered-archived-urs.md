@@ -1,7 +1,7 @@
 ---
 id: REQ-776
 title: 'Retire command removes old covered archived URs'
-status: claimed
+status: completed
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
 related: [REQ-775, REQ-777, REQ-778, REQ-779, REQ-780, REQ-781]
@@ -28,6 +28,14 @@ claimed_at: 2026-12-04T00:44:06Z
 dispatch_at: 2026-12-04T00:58:00Z
 builder_handback_at: 2026-12-04T01:16:06Z
 planning_at: 2026-12-04T00:54:25Z
+integration_at: 2026-12-04T01:39:28Z
+review_at: 2026-12-04T01:50:55Z
+kb_status: pending
+commit: e1205c24e5057b47e48e4fdc613446d9a70a152b
+heavy_verified_at: 2026-12-04T02:00:04Z
+heavy_verified_revision: e1205c24e5057b47e48e4fdc613446d9a70a152b
+completed_at: 2026-12-04T02:00:32Z
+release_at: 2026-12-04T02:00:32Z
 ---
 # Retire Command Removes Old Covered Archived URs
 
@@ -104,9 +112,9 @@ Finding 2, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Followed the brief's order and D-01 to D-18: code in package `cleanup` (no new package), the area-map parser and the retired-record writers and lookup in `repositorymodel`. (from the builder hand-back)
+- [x] **[APPLY]:** RED commit `0a0c31ba` (tests plus empty stubs so they compile and fail by assertion), then GREEN `a1331559`. Only the 14 Scope files. (from the builder hand-back)
+- [x] **[UNIFY]:** `git diff --stat main...HEAD`: the 14 Scope files, 2345 insertions, 6 deletions. Checked each: no debug output, no stray file, both marked fixture blocks unchanged, the `cleanup_git.go` change is the one D-09 extension and the two existing link tests pass unchanged, the `cleanup_commands.go` change is the one map entry. (from the builder hand-back)
 
 ## Full Context
 
@@ -229,7 +237,25 @@ Pointers are at main HEAD `11644f20` (REQ-775 released as 0.335.6, REQ-777 as 0.
 - **D-17** (ESCALATE) **Absolute URLs are neither rewritten nor held.** A link such as `https://github.com/<owner>/<repo>/blob/main/do-work/archive/UR-200/REQ-772-….md#lessons-learned` keeps pointing at the branch path, which returns 404 after retirement. Builder chose: leave them (the rewriter only resolves relative targets, E4), and `retire.md` says so in one sentence. Value: no URL grammar and no host knowledge in the command. Risk: in this maintainer repo the lesson satellites link archived REQs by such URLs, so retiring a UR here breaks those links until someone pins them to the batch commit (`/blob/<sha>/…`), which is a mechanical follow-up if wanted. A consumer repo's own archive is rarely linked by absolute URL.
 - **D-18** (DECIDE & STATE) **Any discovery warning refuses the whole command** (`RETIRE-INPUT-UNREADABLE`, D-03). Reason: the coordinator's fail-closed rule; a REQ that cannot be read cannot be ruled out as a member of any UR. The finding lists each warning so the owner can fix them (`do-work-cli doctor` shows the same set). Cost: a repo with a standing warning cannot retire until it is fixed.
 - **D-19** (DECIDE & STATE, coordinator) **D-11 and D-17 accepted.** Both are reversible and inert in this repository, which has no area map, so retire refuses here. D-17's 404 risk for absolute-URL lesson links is reported to the user at run end, not fixed in this REQ.
-<!-- D-XX counter: last used D-18. Next decision: D-19. -->
+
+(from the builder hand-back)
+- **D-20** (DECIDE & STATE) Area-map cells follow `baseline.md` byte for byte: trim, then strip one pair of backticks, and the value inside is not trimmed again. My first RED case put spaces inside the backticks; I moved them outside. Also: a separator row is any row whose cells are only dashes and colons, and a second area table or second request table is refused (fail closed; not in D-02's list).
+- **D-21** (DECIDE & STATE) The title sanitizer turns every em dash into `-`, a superset of D-07's ` — ` → ` - `. Reason: a title that ends in `—` would otherwise merge with the next separator and shift the path field.
+- **D-22** (DECIDE & STATE) Extra fail-closed holds under existing codes: `input.md` that cannot be parsed, or whose `id` differs from the folder name, is `RETIRE-HELD-UR-RECORD`; a loose member that Git does not track is `RETIRE-HELD-UNCOMMITTED`. The reference scan skips tracked symlinks and tracked files missing from the checkout.
+- **D-23** (ESCALATE) Reference-style Markdown links (`[label]: path`) and angle-bracket targets are neither rewritten nor held, exactly as cleanup's rewriter treats them today. Value: no new link grammar in this REQ. Risk: such a link to a retired REQ becomes a broken relative link. Follow-up if wanted: treat a reference definition into the UR as an `RETIRE-HELD-ASSET-LINK` hold.
+- **D-24** (DECIDE & STATE) `show` matches ids by number with the same whole-token rule as `HasID` (`show REQ-1` finds `REQ-001`), instead of the exact `RequestsByID` key; a file whose filename id and frontmatter id differ matches on either, and two matches refuse as `SHOW-AMBIGUOUS`.
+- **D-25** (DECIDE & STATE) Outcomes: `RETIRE-USAGE` and `RETIRE-DISCOVERY-FAILED` are `failure` (exit 2); area-map, unreadable-input and reference-scan refusals are `refused` (exit 1); `RETIRE-PLAN-CHANGED` is `refused`; any other transaction failure keeps the transaction's outcome (`rolled_back` exit 3, `committed_state_risk` exit 4) as `RETIRE-TRANSACTION-FAILED`. A successful commit adds `RETIRE-COMMITTED` with `next_argv` `git show --stat <sha>`.
+- **D-26** (DECIDE & STATE) A doc that needs a link rewrite but is already dirty is not a planner hold: the transaction refuses the dirty target before any change. Value: one dirt rule, owned by the transaction. Risk: a dry run can list a UR as eligible that `--commit` then refuses with `RETIRE-TRANSACTION-FAILED`.
+- **D-27** (DECIDE & STATE) `--older-than` takes its value as the next argument only (`--older-than 30d`), not `--older-than=30d`; giving it twice is `RETIRE-USAGE`.
+- **D-28** (DECIDE & STATE) I ran `staged-skills-contract.sh` alone with `DO_WORK_MAINTAINER_TIER=heavy`, because the brief lists it as a builder check and the script refuses without the variable. I did not run `maintainer-verify.sh`.
+
+Integrator decisions:
+- **D-29** (DECIDE & STATE, coordinator) D-23 (reference-style links are neither rewritten nor held) is accepted as report only, the same as cleanup today.
+- **D-30** (DECIDE & STATE) The builder-work timing span is not recorded. The builder handed back at 2026-12-04T01:16:06Z, and `record-timing-event` ends a span when it is called, so a call at integration time (01:39Z) would add 23 minutes of waiting to the builder's work.
+- **D-31** (DECIDE & STATE) I ran `retire --dry-run` once in this repository to confirm the fail-closed answer: it refused with `RETIRE-AREA-MAP-MISSING` (exit 1), and HEAD and the working tree were unchanged. `retire --commit` was never run outside test fixtures.
+- **D-32** (DECIDE & STATE, review finding M1 accepted) UR membership now matches ids by number (`retireSameID`) at `retire_plan.go:349` and `:362`, like `HasID` and every other id check in retire. Reason: after a retirement, `HasID` reads `UR-1` as `UR-001`, so a live REQ naming `UR-1` must hold `UR-001/`, and before the fix it did not. Pinned by the subtest "queued member names the UR without padding", which listed UR-001 as eligible before the fix. Commit `58cddecf` on the builder branch, re-merged as `e1205c24`; cumulative range `543dfab7..e1205c24`.
+- **D-33** (DECIDE & STATE) Not recorded as timing events: the Gemini review (01:40:20Z to 01:49:27Z), the first heavy drain at `1c9c7380` (01:46:31Z to 01:51:57Z), the re-gate (01:52:00Z to 01:54:33Z, 153 s) and the heavy re-drain at `e1205c24` (01:55:03Z to 01:59:44Z, 281 s), because each ended inside a background command and not in a call that could record it. Recorded: the hand-back merge and the first gate (the gate call came about one minute after the gate ended). The superseded heavy drain at `1c9c7380` is not the heavy evidence; the drain at `e1205c24` is.
+<!-- D-XX counter: last used D-33. Next decision: D-34. -->
 
 ## Pre-Flight
 
@@ -238,3 +264,137 @@ Pointers are at main HEAD `11644f20` (REQ-775 released as 0.335.6, REQ-777 as 0.
 **Dependencies:** ✓ None added
 
 *Checked by work action (orchestrator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/area_map.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/area_map_test.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_apply.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modified)
+- `skills/do-work/actions/retire.md` (added)
+- `skills/do-work/SKILL.md` (modified)
+- `skills/do-work/actions/help.md` (modified)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+
+**What was done:** `do-work-cli retire [--older-than Nd] [--dry-run | --commit]` plans by default and deletes only with `--commit` (`retire_commands.go:29`). The planner (`retire_plan.go`) reads the snapshot, the area map through the new `ParseAreaMap` (`area_map.go`, the first Go reader of `areas.md`) and `retired.md` through REQ-777's parser, and gives each held UR one finding per reason (16 `RETIRE-HELD-*` codes). `--commit` runs one `gittransaction.ExecuteTransaction` (`retire_apply.go:52`): it rebuilds the plan on a fresh read and refuses `RETIRE-PLAN-CHANGED` on any difference, writes `retired.md`, deletes each file, rewrites relative links outside `do-work/`, reads the list back through `ParseRetiredRecords` and `Lookup`, and commits once; any error rolls everything back. `retired_records.go` gains the three `Format*` writers and a `Lookup` of path and batch commit. `show REQ-N|UR-N` (`retire_commands.go:137`) prints a record from disk, or from Git at the batch commit its retired line names. `cleanup_git.go`'s link rewriter lets a destination's `#fragment` replace the link's own (cleanup's destinations have none). The new `actions/retire.md` is routed from `SKILL.md` (argument hint line 4, routing row line 45), listed in `help.md` line 25 and in the staged-skills core file list.
+
+Builder: Claude Opus 5.5 (high), T3 delegate. Commits `0a0c31ba` (RED) and `a1331559` (GREEN), merged as `1c9c7380` (pre `543dfab7`) with no conflict and no integration seam. Integrator fix `58cddecf` (review finding M1, D-32: UR membership matches ids by number) re-merged as `e1205c24`; cumulative range `543dfab7..e1205c24`.
+
+## Discovered Tasks
+
+None (from the builder hand-back).
+
+## Qualification
+
+**Gate records:** `advance --diff-range 543dfab7..1c9c7380` → `qualify` and `scope-drift` satisfied, no findings (no debug artifacts). `git diff --stat 543dfab7..1c9c7380`: the 14 Scope files, 2345 insertions, 6 deletions. No `do-work/`, `CHANGELOG.md` or `VERSION` hunks.
+
+**Requirement trace (read against the merged files):**
+- Eligibility: `evaluateRetireCandidate` (`retire_plan.go:315-428`) collects members by `user_request` across the whole snapshot plus every REQ in the folder, so loose archive-root REQs naming the UR are members (`:369-372`). It holds a member outside `archive/` or under `archive/hold/`, a member that is not `schemanormalization.IsTerminalResolved` (`:376`), a UR whose newest `completed_at` is not older than the cutoff (`:424`), a UR under `archive/hold/` (`:102`), and an unmapped or not-covered member (`:390-402`). A REQ with no `prime_files` is unmapped unless the request table assigns it (`AreasForRequest`).
+- Per eligible UR: `planChanges` (`retire_plan.go:609`) builds the lookup lines with the shared writers and the link rewrites; `commitRetirePlan` (`retire_apply.go:42`) writes `retired.md`, deletes each file, rewrites each doc and commits once with exact target paths. The batch heading names the plan-time HEAD.
+- Recheck before mutation (D-11): the transaction's mutate callback rebuilds the plan on a fresh read and refuses `RETIRE-PLAN-CHANGED` on any difference in HEAD, eligible set, inventory, lookup text or rewrites (`retire_apply.go:56-63`, `differenceFrom` `:134`).
+- Asset and code holds: `scanRetireReferences` (`retire_plan.go:487`) with `RETIRE-HELD-ASSET-LINK` (`:602`) and `RETIRE-HELD-CODE-REFERENCE` (`:545`).
+- Bare `retire` and `--dry-run` only plan (`retire_commands.go:44-47`); only `RETIRE-PLAN`'s stop reason names `--commit`; every `next_argv` is `retire --dry-run`, `git status --short`, `do-work-cli help` or a read-only `git show`/`git cat-file`.
+- `show` (`retire_commands.go:137-208`) prints from disk, else `git cat-file blob <commit>:<path>` from the lookup line, as exact bytes.
+- `actions/retire.md` (53 lines) routed at `SKILL.md:4` and `:45`, listed at `help.md:25` and in `staged-skills-contract.sh` `core_files`.
+- Boundaries: no caller in the work loop or cleanup (`Handlers()` registration only); the commit test checks `queue/`, `working/`, `user-requests/` and `archive/hold/` byte for byte.
+- In this repository (no area map) `retire --dry-run` refuses with `RETIRE-AREA-MAP-MISSING` (D-31).
+
+**Scope:** declared write set = touched set (14 files, 7 new). The REQ's "new retire package" is satisfied by separate files in package `cleanup` (D-01). The re-merge range `543dfab7..e1205c24` adds 4 insertions and 2 changed lines in `retire_plan.go` and `retire_test.go`, both already in Scope (D-32).
+
+## Testing
+
+**Tests run:**
+- Repository gate at the merge `1c9c73805f7c998606468579941daa8c9d9deef7`: `bash _dev/tests/maintainer-verify.sh` through `helpers/gate.sh` in the shared detached checkout (stage reuse off), exit 0, 163 s, 1-minute load 4.84 at start, first run.
+- Green record and probe: `advance --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- --probe-file do-work/runs/work-2026-12-03-222020/REQ-776-probe.sh` → `green-gate`, `scope-drift` and `run-blocked-check` satisfied, `BLOCKED-PROBE-SUCCEEDED`. The probe requires the 13 new tests and 6 kept tests to pass with no skips, both retired fixture blocks to match the board's copies byte for byte, the routing, help and staged-skills lines, and clean `gofmt`.
+- Fail-closed check in this repository: `retire --dry-run` → `RETIRE-AREA-MAP-MISSING`, refused, nothing changed (D-31).
+- Re-gate after the integrator fix (D-32) at the re-merge `e1205c24e5057b47e48e4fdc613446d9a70a152b`: same command, exit 0, 153 s, load 4.82 at start, first run. Green record written with `record-green-gate --gate-exit-status 0 -- bash _dev/tests/maintainer-verify.sh` (the REQ was past the test-gate phase). On the builder branch the new subtest "queued member names the UR without padding" failed before the fix (`UR-001 holds = [], want only RETIRE-HELD-MEMBER-NOT-ARCHIVED`; UR-001 listed as eligible) and passed after; `go test -count=1 ./internal/cleanup/ ./internal/repositorymodel/` exit 0.
+
+**Result:** pass.
+
+**Red-green validation (tdd: true; from the builder hand-back, RED `0a0c31ba`, GREEN `a1331559`):** every RED failure was an assertion (the RED commit carried empty stubs so the tests compiled).
+- `TestRetireDryRunListsOnlyOldCoveredURAndNamesEachHoldReason` (the REQ's RED proof): before, `eligible findings = []`, `UNKNOWN-COMMAND`; after, only the old covered UR is eligible and the other three carry `RETIRE-HELD-NOT-COVERED`, `RETIRE-HELD-TOO-RECENT` and `RETIRE-HELD-IN-HOLD-FOLDER`.
+- `TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks`: before, `commits made = 0, want 1`; after, pass (folder and loose member gone, lookup lines, link repointed, the four protected folders byte-identical).
+- `TestShowPrintsRetiredRequestByteForByteFromGit`: before, `retire --commit did not commit`; after, pass.
+- `TestRetireHoldsURForEveryUnsafeCondition`: before, `no RETIRE-HELD-UR-RECORD finding`; after, 17 subtests pass, each asserting its code is UR-001's only hold.
+- `TestParseAreaMapReadsBothTablesByTheParseContract`, `TestParseAreaMapRefusesMalformedMaps`, `TestAreaMapMapsRequestOnlyWhenEveryPrimeMatchesOrAssigned`, `TestRetiredRecordLinesRoundTripThroughTheSharedParser`, `TestRetiredRecordsLookupReadsPathAndBatchCommit`: each failed on its stub before, passes after.
+- `TestRetireRefusesUnreadableInputsAndInvalidAreaMap`, `TestRetireCommitRollsBackWhenAnyDeleteFails`, `TestRetireCommitRefusesWhenPlanChangesBeforeMutation`, `TestRetireUsageRefusesBadFlags`: pass at GREEN.
+
+**New or updated tests:** the 13 tests above (`area_map_test.go`, `retire_test.go` new; two tests added to `retired_records_test.go`, both marked fixture blocks unchanged).
+
+**Heavy verification plan:** range `543dfab7df8d9c9e8479c1a7d9b57e6ae32bda08..1c9c73805f7c998606468579941daa8c9d9deef7`, six lanes, no uncovered paths, not uncertain. `_dev/tests/staged-skills-contract.sh` matched subtree `_dev/tests` for every lane; the CLI paths matched `skills/do-work/tools/do-work-cli` (`do-work-cli-integrations`, `updater`, `installer`); the skill paths matched `skills` (`staged-skills`). Lanes: `queue-kanban-javascript`, `queue-kanban-browser`, `do-work-cli-integrations`, `staged-skills`, `updater`, `installer`, each `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>`.
+
+## Review
+
+**Overall: 96%** | 2026-12-04T01:50:55Z | Reviewer: Gemini 4 Neon (high), T3 delegate, orchestrated mode. Full report: `do-work/runs/work-2026-12-03-222020/REQ-776-review.md`.
+
+**Approve.** Range `543dfab7..1c9c7380`. Requirements 100%, Code Quality 92%, Test Adequacy 92%, Scope 100%, Risk None, Acceptance Pass. No critical or important findings.
+
+**Named checks:** (a) entry-path sweep: pass, the only deleting path is `handleRetire` → `commitRetirePlan`, the fresh-read recheck runs first inside the transaction, no `next_argv` holds `--commit`, and the bare command only plans. (b) REQ-778 seams: pass (cancelled live dependency, loose archive-root members, failed-original follow-up, one all-or-nothing transaction). (c) round trip: pass, `verifyRetiredList` parses the written list back inside the transaction and the board twin uses the same id pattern with byte-identical fixture blocks. (d) all 16 hold codes: pass, each has a test that asserts it is the fixture's only hold. (e) `ParseAreaMap` matches `baseline.md`: pass. (f) anti-bloat: 0 undeclared files, 0 unrequested options, 0 decorative tests; 3 extra exported names, each used (`AreaMapRelativePath`, `IDKeys`, the `afterRetirePlan` seam).
+
+**Findings, verified against the code:**
+- M1 FIXED (D-32): `retire_plan.go:349` and `:362` compared `user_request` with `==`, while `HasID` and the other retire checks match by number. A queued REQ with `user_request: UR-1` did not hold `UR-001/`; I confirmed this with a new subtest that listed UR-001 as eligible before the fix. Fix `58cddecf` on the builder branch, re-merged as `e1205c24`.
+- M2 report only: the second-run append path (`retired.md` already exists) and rollback over an existing list have no commit test. The code path is the same transaction with `ReplaceExisting`, and `verifyRetiredList` checks old ids plus new ids on every run.
+- M3 report only: a staged `git mv` of a non-REQ asset out of a UR folder is not shown in the dry run. `--commit` still refuses, because the transaction refuses a non-empty index.
+- N1 report only: `retire_plan.go:498-500` adds a loose member's full path after its basename, and the basename already matches. Harmless.
+
+**Restatement sweep:** not run (not the wave's last integration).
+
+*Reviewed by review-work action (delegate); findings verified by the integrator*
+
+## Heavy Verification Plan
+
+Base `543dfab7df8d9c9e8479c1a7d9b57e6ae32bda08`, target `e1205c24e5057b47e48e4fdc613446d9a70a152b` (cumulative range after the D-32 re-merge). 14 changed paths, none uncovered, not uncertain, not forced. Six lanes, each `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>`:
+- `queue-kanban-javascript`: `_dev/tests/staged-skills-contract.sh` matched subtree `_dev/tests`.
+- `queue-kanban-browser`: `_dev/tests/staged-skills-contract.sh` matched subtree `_dev/tests`.
+- `do-work-cli-integrations`: `_dev/tests` plus the ten CLI paths matched subtree `skills/do-work/tools/do-work-cli`.
+- `staged-skills`: `_dev/tests` plus every skill path matched subtree `skills` (the brief requires this lane: the builder edited `staged-skills-contract.sh`).
+- `updater`: `_dev/tests` plus the CLI paths.
+- `installer`: `_dev/tests` plus the CLI paths.
+
+## Heavy Verification Result
+
+Target `e1205c24e5057b47e48e4fdc613446d9a70a152b`, execution revision `e1205c24e5057b47e48e4fdc613446d9a70a152b`, run through `helpers/heavy.sh` in the shared detached checkout with `QUEUE_KANBAN_BROWSER` set, 1-minute load 4.91 at start, 281 s total, no findings, no `HEAVY-RUN-LANE-SKIPPED`:
+- `queue-kanban-javascript`: executed, exit 0, 6 s.
+- `queue-kanban-browser`: executed, exit 0, 73 s.
+- `do-work-cli-integrations`: executed, exit 0, 69 s.
+- `staged-skills`: executed, exit 0, 31 s.
+- `updater`: executed, exit 0, 68 s.
+- `installer`: executed, exit 0, 29 s.
+
+An earlier drain of the same six lanes at the first merge `1c9c7380` also passed (326 s); it is superseded by this one.
+
+## Lessons Learned
+
+**What worked:**
+- A one-reason-per-subtest hold table that asserts the expected code is the fixture's **only** hold. Each of the 16 hold codes then proves itself, and a new case (D-32) dropped in as one row.
+- Re-running the planner inside the transaction and comparing the two plans gave the "own worktree recheck" guarantee without a worktree (D-11).
+- Reading the written `retired.md` back through the shared parser inside the transaction turns any writer drift into a rollback, not a bad commit.
+
+**What didn't:**
+- One id rule had two forms in the same file: membership used `==`, every other check matched by number. The reviewer found it by comparing the call sites; the hold table had no row with an unpadded id (D-32).
+
+**Worth knowing:**
+- In a command that deletes, every id comparison has to use the same matcher the readers use (`HasID`), or a record that readers treat as the same id escapes the safety check.
+- This repository has no `docs/product-requirements/areas.md`, so `retire` refuses here until a baseline exists (D-31). D-17: lesson satellites link archived REQs by absolute GitHub URLs, which retiring a UR here would break.
+
+## Orientation
+
+`retire` and `show` live in `internal/cleanup` (`retire_plan.go`, `retire_apply.go`, `retire_commands.go`); the area-map parser and the retired-record writers and lookup live in `internal/repositorymodel`. [MAP CHANGED]: the CLI now has its first command that deletes tracked work items, and the first Go reader of `areas.md`.
+
+## Timing
+
+Observed 2026-12-04T01:39:20Z to 2026-12-04T01:42:47Z: 3m 27s total, 2m 55s attributed across 2 events, 32s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| verification-gate | 2m 48s | 1 |
+| handback-merge | 7s | 1 |
+
+Slowest stage: verification-gate / repository gate, 2m 48s, outcome success.

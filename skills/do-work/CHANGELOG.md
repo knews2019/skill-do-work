@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.14 — Retire Removes Old Covered Requests From the Archive (2026-12-04)
+
+Nothing in the suite removed a finished work item, so the archive only grew and old REQs kept showing up in every search. The new `retire` action removes old finished URs once the baseline covers their areas, and Git keeps every removed file.
+
+- **`do-work retire` removes old, covered user requests.** `do-work-cli retire [--older-than Nd]` plans which archived UR folders are safe to remove: every REQ finished, the newest `completed_at` older than the limit (default 30 days), not under `archive/hold/`, and every area the REQs map to marked `covered` in `<project-root>/docs/product-requirements/areas.md`. Each held UR is listed with every reason.
+- **Nothing is deleted without `--commit`.** The bare command and `--dry-run` only print the plan. `--commit` rechecks the plan on a fresh read, deletes the files, writes one line per removed id to `do-work/archive/retired.md`, repoints relative links in repo docs to those lines (absolute URL links stay as they are), and makes one commit that `git revert` undoes. Any failure rolls everything back.
+- **A repository without an area map is refused.** `retire` names the `baseline` action and changes nothing.
+- **`do-work-cli show REQ-NNN` prints a removed file.** It reads the file from the batch commit its `retired.md` line names, byte for byte.
+
 ## 0.335.13 — Claim Waits for a Gate Repair, and the Board Sees Hidden Worktree Edits (2026-12-04)
 
 Two entry points kept their own copy of a rule that the run already shared, so they could disagree with it. Naming a gate-deferred REQ to `claim` no longer skips its repair, and the board no longer calls a builder worktree clean while cleanup would ask before removing it.

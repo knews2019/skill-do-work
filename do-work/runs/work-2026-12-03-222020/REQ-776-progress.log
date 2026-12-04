@@ -1,0 +1,28 @@
+2026-12-04T01:00:46Z setup read-only exploration done
+2026-12-04T01:04:19Z red go-test-start
+2026-12-04T01:04:23Z red go-test-end
+2026-12-04T01:10:51Z green go-test-start
+2026-12-04T01:10:56Z green go-test-end
+2026-12-04T01:11:18Z verify go-test-packages start
+2026-12-04T01:11:45Z verify go-test-packages end
+2026-12-04T01:12:27Z verify contract-scripts start
+2026-12-04T01:12:27Z verify contract-scripts end
+2026-12-04T01:12:32Z verify contract-scripts start
+2026-12-04T01:12:59Z verify contract-scripts end
+2026-12-04T01:13:10Z verify staged-skills-contract start
+2026-12-04T01:13:52Z verify staged-skills-contract end
+2026-12-04T01:14:07Z verify probe start
+2026-12-04T01:14:13Z verify probe end
+2026-12-04T01:15:48Z handback written tip a1331559
+2026-12-04T01:39:13Z integrate entry advance (integrator Opus 5.5)
+2026-12-04T01:39:59Z gate start helpers/gate.sh 1c9c73805f7c998606468579941daa8c9d9deef7  (load 4.84)
+2026-12-04T01:40:20Z review start Gemini 4 Neon (high) T3 delegate
+2026-12-04T01:42:42Z gate end exit=0 (163s)
+2026-12-04T01:46:31Z heavy start helpers/heavy.sh 1c9c73805f7c998606468579941daa8c9d9deef7 queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.77)
+2026-12-04T01:49:27Z review end (report written, 96%)
+2026-12-04T01:51:57Z heavy end exit=0 (326s)
+2026-12-04T01:52:00Z gate start helpers/gate.sh e1205c24e5057b47e48e4fdc613446d9a70a152b  (load 4.82)
+2026-12-04T01:54:33Z gate end exit=0 (153s)
+2026-12-04T01:55:03Z heavy start helpers/heavy.sh e1205c24e5057b47e48e4fdc613446d9a70a152b queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.91)
+2026-12-04T01:59:44Z heavy end exit=0 (281s)
+2026-12-04T02:00:32Z finalize advance --finalization-manifest
