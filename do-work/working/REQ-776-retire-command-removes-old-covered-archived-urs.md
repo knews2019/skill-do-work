@@ -26,6 +26,7 @@ estimate:
     - 8 acceptance criteria
 claimed_at: 2026-12-04T00:44:06Z
 dispatch_at: 2026-12-04T00:58:00Z
+builder_handback_at: 2026-12-04T01:16:06Z
 planning_at: 2026-12-04T00:54:25Z
 ---
 # Retire Command Removes Old Covered Archived URs
