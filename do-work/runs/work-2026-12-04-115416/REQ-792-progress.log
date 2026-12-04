@@ -8,3 +8,8 @@
 2026-12-04T12:03:20Z end shipped-package-reference-contract
 2026-12-04T12:03:20Z start quiet-grep-pipeline-audit
 2026-12-04T12:03:20Z end quiet-grep-pipeline-audit
+2026-12-04T12:07:09Z gate-start helpers/gate.sh 4d15339f (load 3.02)
+2026-12-04T12:10:14Z gate-end helpers/gate.sh 4d15339f
+2026-12-04T12:11:31Z heavy-start helpers/heavy.sh 4d15339f (load 4.68)
+2026-12-04T12:15:45Z heavy-end helpers/heavy.sh 4d15339f
+2026-12-04T12:16:51Z finalize-start advance --finalization-manifest

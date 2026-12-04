@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.23 — Retire Refreshes the Lessons-Index Token Count of Satellites It Rewrites (2026-12-04)
+
+`retire` rewrote links inside lesson satellites but left their `Tokens` cell in `do-work/lessons-index.md` at the old value, so capture's lesson budget read a wrong size. Now retire refreshes that cell in the same commit, through the same helper lifecycle moves use.
+
+- **One token-refresh helper.** Lifecycle moves, clarify, the defer gate and retire all compute `Tokens` with the same code, so the rule and the table parsing have one copy.
+- **The index change is part of the retire plan.** It goes through retire's plan check, transaction and rollback like every rewritten document. A dirty `do-work/lessons-index.md` stops the commit with `RETIRE-TRANSACTION-FAILED`, and the dry-run change list labels the entry `refresh-lessons-tokens`.
+- **A broken row refuses.** When the satellite's row does not line up with the table header, retire refuses with `RETIRE-LESSONS-INDEX-BLOCKED` in both `--dry-run` and `--commit` and changes nothing. No index, no `Tokens` column or no row for the satellite still means no index change.
+- **Known gap.** `cleanup`'s documentation-link rewrite does not refresh the index yet.
+
 ## 0.335.22 — Auto-Manifest Refuses a Bad Earlier Merge as Input Before Its Dry Run (2026-12-04)
 
 `finalize --auto-manifest` checked provenance only after its dry run, so with a release manifest a bad `--earlier-merge-hash` was refused by the release guard with a message that did not name the bad field. Now it is refused first, as an input error that names `earlier_merge_hashes`, and nothing is written.
