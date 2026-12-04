@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.36 — Handoff Shorthand Renamed to run-parallel-handoff So the AI Stops Reading It as a Typo (2026-12-05)
+
+The shorthand that stops a session and hands off to a fresh one is now `run-parallel-handoff`. The AI read the old name `phandoff` as a typo of "handoff" and never looked it up.
+
+- **A name that reads as a command.** `run-parallel-handoff` is listed in the Aliases of `crew-members/communication-style.md` and routes to `actions/restart-with-parallel-handoff.md`. The old name `phandoff` still works.
+- **Not caught by `run`.** The handoff routing row in `SKILL.md` now sits above the bare `run` row, so the new name never starts a queue run.
+- **Aliases first, typo second.** The Aliases list now says to check it before reading a standalone token as a typo.
+
 ## 0.335.35 — Board Verify Finish-Gap Line Ignores a Completion Stamp Dated in the Future (2026-12-04)
 
 The board's `verify` command (the VERIFY panel) no longer hides its "claimed, none finished" line because of one completion stamp dated in the future. Before, a `completed_at` written in local time with a `Z` suffix could hide the line for hours.
