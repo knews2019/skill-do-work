@@ -1,7 +1,7 @@
 ---
 id: REQ-802
 title: 'Route A REQ records keep only What, the GREEN check and Decisions as authored prose'
-status: pending
+status: claimed
 created_at: 2026-12-04T18:07:51Z
 user_request: UR-215
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-801, REQ-803]
 batch: run-5-prose-reduction
+claimed_at: 2026-12-04T18:09:23Z
 ---
 # Route A REQ Records Keep Only What, the GREEN Check and Decisions
 ## What
