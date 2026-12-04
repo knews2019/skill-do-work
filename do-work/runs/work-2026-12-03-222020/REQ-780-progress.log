@@ -1,0 +1,10 @@
+2026-12-04T02:11:19Z gate start helpers/gate.sh 51ea8d315a19f88178ad532209af61d9a61c4ef7 (load 4.82)
+2026-12-04T02:11:27Z review start native Agent general-purpose (inherits session model)
+2026-12-04T02:13:50Z gate end exit=0
+2026-12-04T02:16:21Z review end (report written, 95%)
+2026-12-04T02:18:19Z gate start helpers/gate.sh 01384657eb3c01e132c95014811ac0b82c9b3ded (load 4.76)
+2026-12-04T02:20:38Z gate end exit=0
+2026-12-04T02:21:46Z heavy start helpers/heavy.sh 01384657eb3c01e132c95014811ac0b82c9b3ded queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.52)
+2026-12-04T02:26:33Z heavy end
+2026-12-04T02:27:12Z finalize advance --finalization-manifest (0.335.15)
+2026-12-04T02:27:23Z finalize retry with the six sibling moves in commit_paths

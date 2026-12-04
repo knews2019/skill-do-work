@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.15 — Deleting Old Requests Routes to Retire, and Run Rules Name the Gate-Deferred Exception (2026-12-04)
+
+Asking to delete old requests used to land on `cleanup`, which said it never deletes work items and pointed nowhere. That request now reaches `retire`, and the prose that still contradicted this release wave now matches what shipped.
+
+- **"Delete old requests" routes to `retire`.** The router sends `delete old requests` and `remove old requests` to `actions/retire.md`. Both of `cleanup`'s "does not delete work items" statements now name `retire` as the one action that removes old finished work items.
+- **Naming a gate-deferred REQ no longer reads as a dependency bypass.** `do-work run REQ-NNN` skips `depends_on` for a named REQ, except one that a red gate deferred behind a repair: that REQ keeps all of its `depends_on`. The run options, the simple-REQ runner, the blocked-dependency message and the work guide now say so, matching what `claim` and selection already do.
+- **Background-agent rules name the stale-run sweep.** `crew-members/background-agents.md` (all three packages) said cleanup deletes only `consumed` runs. It now says that is what cleanup does on its own, and that any other run goes only when the user passes `--sweep-stale-runs`.
+
 ## 0.335.14 — Retire Removes Old Covered Requests From the Archive (2026-12-04)
 
 Nothing in the suite removed a finished work item, so the archive only grew and old REQs kept showing up in every search. The new `retire` action removes old finished URs once the baseline covers their areas, and Git keeps every removed file.
