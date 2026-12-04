@@ -23,3 +23,4 @@ Ceiling raised to 6 at 2026-12-03T23:09Z after REQ-775 released: REQ-779 and REQ
 REQ-777 released 0.335.7 at 2026-12-03T23:3xZ; REQ-781 integrator started (Opus 5.5); REQ-778 claimed (ceiling 7) and its pre-dispatch started on Opus 5.5.
 | REQ-778 | archive readers treat a retired id as resolved | GPT-6.2 Sol (high) | worktree-agent-REQ-778-archive-readers-treat-retired-id-as-resolved | REQ-778-handback.md | 2026-12-03T23:50:10Z | done, 0.335.10 (`6bd945fb`) |
 REQ-778 released 0.335.10; REQ-776 (retire command) claimed and its pre-dispatch started on Opus 5.5 with the REQ-778 seams; REQ-774 integrator started (closes UR-201).
+| REQ-776 | retire command removes old covered archived URs | Opus 5.5 (high) | worktree-agent-REQ-776-retire-command-removes-old-covered-archived-urs | REQ-776-handback.md | 2026-12-04T00:58:00Z | building |
