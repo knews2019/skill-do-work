@@ -11,7 +11,17 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
+route: A
 claimed_at: 2026-12-04T13:52:38Z
+estimate:
+  p50_active_minutes: 10
+  confidence: high
+  calculated_at: 2026-12-04T13:54:41Z
+  basis:
+    - Route A
+    - 1-file write set
+    - 4 acceptance criteria
+dispatch_at: 2026-12-04T13:56:46Z
 ---
 # Addendum: Feedback-Triage Remedy Rule Stated Once
 
@@ -66,6 +76,8 @@ The user's rule, verbatim:
 
 - `_dev/primes/lessons-action-files.md` — over the 2000-token budget, and the satellite is `slugged: partial`, so no targeted entry is legal. It matches because the request changes an action file's rule; family `condition-preserving-prose-extraction` is the closest.
 
+Claim-time consult (2026-12-04, pre-dispatch): the index row is unchanged (9155 tokens, `slugged: partial`), so the drop stands and `required_lessons` stays absent. The pre-dispatch agent read the two `condition-preserving-prose-extraction` bullets by hand (REQ-509, REQ-653) and carried their point into the builder brief: search for every copy of a rule before compressing, and compare each shortened line with its original for a dropped condition.
+
 ## AI Execution State (P-A-U Loop)
 
 - [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
@@ -77,3 +89,35 @@ The user's rule, verbatim:
 See `do-work/user-requests/UR-211/input.md` for complete verbatim input.
 
 *Source: do-work capture-request (paragraph 1 of the input)*
+
+---
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** One prose file owns the rule, `skills/do-work-toolbox/actions/validate-feedback.md`, and the change only deletes or shortens five existing lines in it. No code, no test and no new section; the parent REQ-774 took the same route for the same file.
+
+**Planning:** Not required
+
+**Restatement sweep:** `grep -rn "safe outcome|never the mechanism|other mode or configuration"` over the repository outside `do-work/` and `CHANGELOG.md` finds only `validate-feedback.md`, at lines 91, 95, 105, 138 and 198 (main `7e583656`). No test, prime or doc pins the wording (`grep` over `*.go`, `*.sh` and `*.tsv` finds no copy). Step 7's "plus the remedy" carries the remedy without restating the rule, so it stays.
+
+## Decisions
+
+The REQ has no Open Questions. The builder's choices the capturer left open are fixed here, so the GREEN probe can check exact text.
+
+- **D-01 (DECIDE & STATE, pre-dispatch)** — The single statement is the Step 5 Accept bullet, in the user's words: `- **Accept** — valid finding worth implementing. State the remedy in one line: describe the condition it applies to and the safe outcome; when there is reason to think another mode or configuration shares the condition, check and name it.` Value: the rule reads exactly as the user wrote it, in the one place a verdict is defined. Risk: none; it is prose and reversible.
+- **D-02 (DECIDE & STATE, pre-dispatch)** — Delete the whole "**Accept also checks other modes and configurations.**" paragraph (line 95 and its blank line), including the fixed-membership example. Reasoning: D-01 now carries the check, and the example explains a case the rule already states plainly. Value: about 2 lines shorter and no second statement. Risk: a reader loses one concrete case; restoring it is one line.
+- **D-03 (DECIDE & STATE, pre-dispatch)** — The Step 6 Accept option becomes a short pointer: `- **Accept: capture as a REQ with remedy <one line, as Step 5 states it>**` with its Value and Risk text unchanged. Reasoning: a Discuss item answered Accept still writes its remedy under the same rule (REQ-774 D-02), and a pointer keeps that without a copy. Value: no restatement. Risk: none.
+- **D-04 (DECIDE & STATE, pre-dispatch)** — The Output Format line keeps a short reminder, as the user asked: `- **Remedy (if Accept):** [one line: condition and safe outcome, plus any other mode or configuration found to share it]`. "found to" keeps the other-modes part conditional. Value: the report writer sees the shape where it writes. Risk: none.
+- **D-05 (DECIDE & STATE, pre-dispatch)** — Delete the Verification Checklist item `Every Accept remedy is one line that states its condition ...` (line 198). Reasoning: it restates D-01 and the Output Format reminder; the other checklist items check structure, not wording. Value: one fewer copy, and the file gets shorter. Risk: a checklist-only reader no longer re-checks the remedy shape; the Output Format line still shows it.
+- **D-06 (DECIDE & STATE, pre-dispatch)** — The GREEN probe is grep-only (under 1 s) and does not run `_dev/tests/contract-regressions.sh` (REQ-774 D-04: too close to the 30 s probe limit under load). The builder runs it as a verification step. Value: a probe that fails only on a real miss. Risk: none; the integrator's gate runs the contract suite anyway.
+- **D-07 (DECIDE & STATE, pre-dispatch)** — The REQ-773 cleanup tests named in Constraints stay byte-identical; the builder's write set is `validate-feedback.md` only. The builder's hand-back shows `git diff --stat` naming only that file. The probe does not diff the two test files against a base, because the sibling REQ-794 may change other parts of `internal/cleanup/` and merge first; it only checks that both test functions still exist.
+
+<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+
+## Plan
+
+**Planning not required** - Route A: Direct implementation
+
+*Skipped by work action*
