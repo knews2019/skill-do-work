@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.33 — Route A Records No Longer Need Triage, Plan or Orientation Sections (2026-12-04)
+
+A simple (Route A) REQ now ends with a shorter record. `advance` stops asking it for `## Triage`, `## Plan` and `## Orientation`, and it accepts the `review_at` stamp as proof that the review ran.
+
+- **Review evidence moves to the stamp.** For Route A, `advance` accepts `review_at` or a `## Review` section. A clean review writes only the stamp; a review that leaves a finding still writes the section.
+- **A re-claimed REQ reviews again.** A `review_at` older than the re-claim (recovery keeps every stamp) does not count, so the new attempt writes a `## Review` section.
+- **One place states the Route A record.** work.md (**Request Files as Living Logs**) lists what a Route A record holds, and the triage, plan, review and orientation steps point to it. The Plan Skip Note is Route B only, and the Triage template drops its `**Planning:**` line.
+- **Mechanical captures use the Simple template.** An `effort-mechanical` REQ no longer carries the Complex sections.
+- **Old records stay valid.** A Route A record that still has the old sections advances and finalizes as before. Routes B and C keep every requirement.
+
 ## 0.335.32 — A Stale Restatement Found in Review Is Deleted to a Pointer, Never Reworded (2026-12-04)
 
 A review that finds a stale copy of a rule now has one fix: delete the copy down to a pointer to the rule's home. Before, review-work.md said such a copy was a finding but not how to fix it, so fixes reworded the copy and it could drift again.
