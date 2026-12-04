@@ -1,0 +1,22 @@
+# REQ-802 integration report (Route A records keep only What, the GREEN check and Decisions)
+
+- **Release:** 0.335.33, "Route A Records No Longer Need Triage, Plan or Orientation Sections".
+- **Archive:** `do-work/archive/UR-215/REQ-802-route-a-records-keep-what-green-decisions.md`. UR-215 is closed: the closure moved REQ-801, REQ-803 and `input.md` into `do-work/archive/UR-215/`.
+- **Commits:** run artifacts `477ea9a5` (= pre); merge 1 `8feb29a7`; review-fix commit `df4361b0` on the builder branch; merge 2 `ec5b4dbda49dc567178370c622fc89d149049ee5` (implementation hash; merge 1 passed as `--earlier-merge-hash`); finalization `f826dccb` (`cleanup_complete`, no blocked paths, no reason codes). `finalize --auto-manifest` with `--release-manifest` worked on the first try.
+- **Merge seam:** `work-review-reference.md` auto-merged, and both REQ-803's pointer and REQ-802's lines are kept.
+- **RED:** I re-ran the three named tests on an export of `1e19e7cc`. All three fail for the stated reason.
+- **Qualification:** passed. Two builder files outside Scope (`sample-archived-req.md`, `instruction-reading-volume.py`) and four review-fix files were declared in a second "Files I will touch (added during build …)" list. I re-ran qualify and scope-drift over `477ea9a5..ec5b4dbd`.
+- **Gate:** exit 0 at merge 1 (155 s, load 2.1) and exit 0 at merge 2 (162 s). Both passed first try, with no budget flake. The probe passes.
+- **Heavy:** 6 lanes, all executed, exit 0, no skips, at both merges. At merge 2: queue-kanban-javascript 7 s, queue-kanban-browser 86 s, do-work-cli-integrations 84 s, staged-skills 33 s, updater 72 s, installer 33 s.
+- **Review:** Gemini 4 Neon (high), 73%, "Approve with follow-ups". I checked every finding against the code. Fixed on the builder branch, then re-merged, re-gated, re-drained, and re-reviewed the delta myself:
+  - F1: a `review_at` kept through `recover --take-over` let a re-claimed Route A attempt skip review. The reviewer reproduced it. `advance` now ignores a `review_at` that is older than `status_changed_at`. A new matrix row fails without the fix and passes with it.
+  - F2, F3, F4: Route A pointers added in work-review-reference.md, review-work.md and INTEGRATOR-GUIDE sections 6 and 7.
+  - F5: `instruction-reading-volume.py` was red at the merge on REQ-803's shortened line. The repository gate does not run this script. Allow entries were added.
+  - F8: PLAN-AND-BUILD-GUIDE now points to the route rules. The lessons phase table got an annotation.
+  - Report only: F6 (the Triage template still shows `[A/B/C]`), F7 (the work-guide parenthesis agrees with work.md), F9 (net-positive diff, so the GREEN "deletes more" criterion is not met), F10 (nit).
+- **UR-215 Restatement Sweep:** REQ-801: none left. REQ-802: fixed as F2–F4 and F8. REQ-803: none left.
+- **Timing events:** builder-work, handback-merge, verification-gate ×4 (2 gates, 2 heavy drains), review. They are folded into `## Timing` (1h 33m 31s observed).
+- **Lesson:** added to `lessons-do-work-cli.md` next to its `lifecycle-section-evidence` siblings. The family was already in the index, and the Tokens magnitude is unchanged.
+- **Cleanup:** `worktree cleanup REQ-802` removed the worktree and the branch. `contract-regressions.sh` exit 0 after finalization.
+- **Left dirty under ROOT (not mine):** only the inbox suggestion file. This report is untracked for the coordinator.
+- **Discovered task (report only):** the sections that commands write (Timing, Qualification, heavy-verification pair) are now most of a Route A record. Shortening their writers is the next step toward the "roughly half" target.
