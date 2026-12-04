@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.34 — Report Gallery Sample Designs Collapse Like the Month Groups (2026-12-04)
+
+The static report gallery now puts its sample designs in one "Sample designs · N designs" group styled like a month row. After 0.335.31 closed every month of repository reports, the always-open sample grid had become the longest part of the page.
+
+- **Closed after the reports, open without them.** The sample group starts closed when the repository has reports and open when it has none, so the samples stay the main content of an empty gallery. A gallery with reports and no samples keeps its plain "No samples yet." section.
+- **In-page links open their group.** The **Sample designs** nav link, a sample **Permalink** and a worked report's **#** link each open the closed group that holds their target, on page load and on a click.
+- **Search and previews unchanged.** The report search filters only the month groups and leaves the sample group alone. The sample cards, copy-name buttons, previews and starters are unchanged.
+- **What changes for an installed copy:** regenerate the gallery (`do-work-toolbox ai-report gallery`) to get the collapsible sample group.
+
 ## 0.335.33 — Route A Records No Longer Need Triage, Plan or Orientation Sections (2026-12-04)
 
 A simple (Route A) REQ now ends with a shorter record. `advance` stops asking it for `## Triage`, `## Plan` and `## Orientation`, and it accepts the `review_at` stamp as proof that the review ran.

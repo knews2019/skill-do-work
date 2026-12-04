@@ -1,7 +1,7 @@
 ---
 id: REQ-804
 title: 'Addendum: report gallery sample designs collapse like the month groups'
-status: claimed
+status: completed
 created_at: 2026-12-04T18:13:09Z
 user_request: UR-216
 addendum_to: REQ-797
@@ -25,6 +25,14 @@ estimate:
 claimed_at: 2026-12-04T18:16:02Z
 dispatch_at: 2026-12-04T18:16:27Z
 builder_handback_at: 2026-12-04T19:49:35Z
+integration_at: 2026-12-04T19:49:51Z
+review_at: 2026-12-04T20:08:52Z
+heavy_verified_at: 2026-12-04T20:08:52Z
+heavy_verified_revision: 43fc6f45ee866c9ac29b8f8105ec3ff5af6b3e67
+kb_status: pending
+commit: 43fc6f45ee866c9ac29b8f8105ec3ff5af6b3e67
+completed_at: 2026-12-04T20:09:17Z
+release_at: 2026-12-04T20:09:17Z
 ---
 # Addendum: Report Gallery Sample Designs Collapse Like the Month Groups
 ## What
@@ -107,9 +115,9 @@ Every citation in the source was written against 0.335.31 and re-checked at capt
 See `do-work/user-requests/UR-216/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Route B, from the hand-back: wrap the sample grid in one details group reusing the month-row styles (D-01, D-02), keep the plain section without samples (D-03), emit the reset CSS whenever reports or samples exist (D-04), narrow the search to month groups (D-05), add one unguarded link handler (D-06); tests named in D-07.
+- [x] **[APPLY]:** RED b5b5fb00 (two test files only), GREEN f7c16352: the four Scope files and no others (hand-back: Scope changes none).
+- [x] **[UNIFY]:** Builder ran gofmt -l and go vet (clean), DO_WORK_HEAVY_TESTS=1 go test ./internal/toolboxcommands/... ok, go test ./internal/suiteinstall/... ok, and a headless Chrome screenshot of a scratch gallery; integrator re-read the full diff 8d6bd67d..f4e61ace: four files, no debug artifacts.
 *Source: do-work/inbox/2026-12-04_do-work-upstream-suggestion-gallery-sample-designs-collapse.md ("sample designs are not collapsible, it should be right?")*
 
 ## Triage
@@ -187,3 +195,130 @@ Checked at main HEAD `7906c9fb`; the template is unchanged since `f2326eb1` (REQ
 **Dependencies:** ✓ None added
 
 *Checked by work action (plan-and-build agent)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go` (modified)
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modified)
+
+**What was done:** The gallery template wraps the sample grid in one `<details class="report-month sample-group">` with a "Sample designs · N designs" summary, closed after the repository reports and open without them; the month-group reset CSS now renders whenever reports or samples exist, the search selects `.report-month[data-month]` only, and a new unguarded `openLinkTarget` script block opens the group that holds an in-page link's target at load, on `hashchange` and on a click of a link to the current hash. A no-browser markup test and a heavy browser test pin it, and the report guide gains one sentence (from the builder hand-back).
+
+## Discovered Tasks
+
+(from the builder hand-back)
+- None.
+
+## Qualification
+
+Passed. `advance REQ-804 --diff-range 8d6bd67d..f4e61ace`: the `qualify` and `scope-drift` gate records are both satisfied with no findings. The merge touches exactly the four `## Scope` files (+175 -10), no debug artifacts, and no `CHANGELOG.md` or `VERSION` hunks.
+
+Requirement trace against `report_gallery_page.gohtml` at `f4e61ace`:
+1. **One collapsible group:** the `sample-designs` template renders `<details class="report-month sample-group">` with `<summary><h2 id="samples-title">Sample designs</h2> <span class="month-count">· N design(s)</span></summary>`; N is `len .Samples`, singular for one. The `summary h2` joins the month-row heading rule (D-01).
+2. **Open/closed rule:** `{{if not .Reports}} open{{end}}` in the template. The call without reports renders it open; the call after the reports renders it closed (D-02). Reports with no samples keep the plain "No samples yet." section (D-03).
+3. **Links open their group:** the unguarded `openLinkTarget` block opens every closed `details` that holds the hash target and a `.sample-group` directly inside it (the `#samples` section), at load, on `hashchange`, and on a click of a link to the current hash (D-06). Covered by the heavy test `TestAIReportGalleryInPageLinksOpenTheirGroup`.
+4. **Shipped prose:** `ai-report-guide.md` § Report Gallery gains the closed/open sentence and the link sentence.
+
+Constraints: the sample card markup, copy-name buttons, preview dialog and "Use this design" starters are unchanged in the diff; the search changed only its selector to `.report-month[data-month]` (D-05); the month-group reset CSS now renders whenever reports or samples exist (D-04). Without JavaScript every group still opens by click. Scope: declared four files, touched the same four. The review-fix re-merge `43fc6f45` (cumulative range `8d6bd67d..43fc6f45`) touched only two of the same files: the template and the browser test.
+
+## Testing
+
+**Tests run:** `bash _dev/tests/maintainer-verify.sh` at merge `f4e61ace` (run in the run's detached checkout); the GREEN probe `do-work/runs/work-2026-12-04-180923/REQ-804-probe.sh` through `advance` (runs the three gallery tests with `DO_WORK_HEAVY_TESTS=1` and requires a PASS line for each).
+**Result:** ✓ Repository gate exit 0 (180 s, first run, load 3.3 at start); probe passed: 3 tests, the heavy browser test PASS, not SKIP.
+
+**Re-merge after review fix F1:** merge 2 `43fc6f45` (cumulative range `8d6bd67d..43fc6f45`): repository gate exit 0 (187 s), green record re-written with `record-green-gate`, probe passed (3 tests, heavy test PASS). The F1 check (load `#%E0%A4%A`, require the search to be visible) failed on `f7c16352` before the fix and passes after.
+
+**Red-green validation:** (integrator re-run on an export of RED `b5b5fb00`, `DO_WORK_HEAVY_TESTS=1`)
+- `TestAIReportGallerySampleDesignsCollapseLikeMonthGroups` (`report_gallery_test.go`): ✗ at RED (no closed group, no `[data-month]` selector, no `hashchange` handler, no open group and no reset on the page without reports) → ✓ at GREEN
+- `TestAIReportGalleryInPageLinksOpenTheirGroup` (`report_gallery_preview_test.go`): ✗ at RED (`TypeError` reading `.open` of null: no `.sample-group`) → ✓ at GREEN
+- `TestAIReportGallerySearchFiltersMonthGroups`: ✓ at RED and GREEN (its selector change keeps it on month groups only)
+- D-08: GREEN narrowed the RED no-samples check from the bare word `sample-group` to `class="report-month sample-group"`. It still fails at RED only on the markup, so it pins the same behaviour.
+
+**New tests added:**
+- `TestAIReportGallerySampleDesignsCollapseLikeMonthGroups` (no browser)
+- `TestAIReportGalleryInPageLinksOpenTheirGroup` (heavy browser; `history.replaceState` plus a dispatched `HashChangeEvent`, and a same-hash nav-link click for `#samples`)
+
+**Existing tests updated (cross-REQ impact):**
+- `report_gallery_preview_test.go` (from REQ-797): `TestAIReportGallerySearchFiltersMonthGroups` selects `.report-month[data-month]`, so it keeps reading month groups only now that the sample group also carries `report-month`.
+
+**Heavy verification plan:**
+- Range: `8d6bd67d7a5082febeabbbd5bc9bbae2b97e89e0..f4e61ace56292f662b1b12d5f8c67ad4c0cffcbe` (re-planned for `..43fc6f45ee866c9ac29b8f8105ec3ff5af6b3e67`: the same four lanes)
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — gallery template and tests matched subtree `skills/do-work/tools/do-work-cli`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — all four paths matched subtree `skills`
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — matched subtree `skills/do-work/tools/do-work-cli`
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — matched subtree `skills/do-work/tools/do-work-cli`
+
+*Verified by work action*
+
+## Review
+
+**Overall: 94%** | 2026-12-04T20:08:52Z | Approve. Reviewer: Gemini 4 Neon (high) through `delegate_task`, orchestrated mode, Route B standard review over `8d6bd67d..f4e61ace`; full report `do-work/runs/work-2026-12-04-180923/REQ-804-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 88% |
+| Test Adequacy | 90% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Important findings:**
+- F1 (`report_gallery_page.gohtml:205`): `decodeURIComponent(location.hash.slice(1))` ran unguarded at the top of the inline script, so a malformed percent escape in the URL hash (`#%E0%A4%A`) threw `URIError` at load and the search box and the preview dialog never initialised — impact-user-visible. The reviewer marked it report only; the integrator verified it in the code and fixed it, because this change adds the regression and the fix is two lines: commit `b4649faa` on the builder branch (the handler ignores a hash it cannot decode) plus a browser check in `TestAIReportGalleryInPageLinksOpenTheirGroup` that failed before the fix. Re-merged as `43fc6f45`; gate, probe and heavy lanes re-run green; the integrator re-reviewed the 17-line delta.
+
+**Minor findings:** None
+**Named checks:** (a) search filters month groups only — pass; (b) reset CSS on a samples-only page, nothing else changed with reports — pass; (c) link handler for `#samples`, `#sample-<name>`, report `#<name>`, unknown and empty hash — pass after F1; (d) closed/open/no-group rule — pass; (e) heavy test PASS, not SKIP, with `replaceState` plus a dispatched `hashchange` — pass.
+**Entry-path sweep:** both `sample-designs` template calls, the three gallery render paths (static command, the installed-layout refresh in `do-work update`, `--serve`), every in-page `#` target and JavaScript-off `details` behaviour — clean.
+**Anti-bloat:** 0 unrequested helpers, options, files or decorative tests.
+**Acceptance:** Pass — `DO_WORK_HEAVY_TESTS=1 go test -run Gallery ./internal/toolboxcommands/` 23/23 PASS, `suiteinstall` PASS, `go vet` clean.
+**Restatement sweep (UR-216, one member):** `git grep -n -i "sample design" skills/` at `f4e61ace` — no shipped prose says the samples are always open or not collapsible.
+**Suggested testing (report only):** open a regenerated gallery in Firefox and Safari (the suite finds only Chromium).
+**Follow-ups created:** None
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base: `8d6bd67d7a5082febeabbbd5bc9bbae2b97e89e0`
+- Target: `43fc6f45ee866c9ac29b8f8105ec3ff5af6b3e67`
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — gallery template and tests matched subtree `skills/do-work/tools/do-work-cli`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — all four paths matched subtree `skills`
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — matched subtree `skills/do-work/tools/do-work-cli`
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — matched subtree `skills/do-work/tools/do-work-cli`
+
+## Heavy Verification Result
+
+- Target: `43fc6f45ee866c9ac29b8f8105ec3ff5af6b3e67`; execution revision `43fc6f45ee866c9ac29b8f8105ec3ff5af6b3e67` (the run's detached checkout, `QUEUE_KANBAN_BROWSER` set)
+- `do-work-cli-integrations`: executed, exit 0, 95 s
+- `staged-skills`: executed, exit 0, 40 s
+- `updater`: executed, exit 0, 74 s
+- `installer`: executed, exit 0, 35 s
+- No lane skipped. The same four lanes also passed at merge 1 `f4e61ace` (99 s, 40 s, 85 s, 41 s).
+
+## Lessons Learned
+
+**What worked:** the capture named every trap (the search selector, the CSS guard, `#samples` outside the group, Chrome opening a closed `details` by itself), so the build matched the plan and the heavy test proved the handler with `history.replaceState` plus a dispatched `hashchange` instead of a plain fragment load.
+
+**What didn't:** the first GREEN decoded the hash unguarded at the top of the page script; a malformed percent escape stopped the search and preview dialog at load. Script that runs at page load before other setup must not throw on URL input.
+
+**Worth knowing:** an absence check that searches for a bare class word (`sample-group`) breaks as soon as a script names that class; search for the markup (`class="report-month sample-group"`). Added to the CLI lessons satellite.
+
+## Orientation
+
+The static report gallery is one Go template (`report_gallery_page.gohtml`) with one inline script; the sample designs now share the month groups' `details` styling, and one link handler serves every collapsible group.
+
+## Timing
+
+Observed 2026-12-04T18:16:27Z to 2026-12-04T20:08:52Z: 1h 52m 25s total, 2h 11m 04s attributed across 9 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 1h 38m 52s | 2 |
+| verification-gate | 15m 08s | 4 |
+| review | 13m 59s | 1 |
+| planning | 2m 51s | 1 |
+| handback-merge | 14s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 1h 33m 09s, outcome success.
