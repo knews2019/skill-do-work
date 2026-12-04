@@ -1,7 +1,7 @@
 ---
 id: REQ-795
 title: '[impact-rule-change] Addendum: feedback-triage remedy rule stated once, without "never the mechanism"'
-status: pending
+status: claimed
 created_at: 2026-12-04T13:49:22Z
 user_request: UR-211
 addendum_to: REQ-774
@@ -11,6 +11,7 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
+claimed_at: 2026-12-04T13:52:38Z
 ---
 # Addendum: Feedback-Triage Remedy Rule Stated Once
 
