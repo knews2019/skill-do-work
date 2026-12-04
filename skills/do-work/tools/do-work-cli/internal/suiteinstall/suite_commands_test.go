@@ -370,6 +370,8 @@ func TestVersionChangingUpdateRendersInstalledGalleryLayout(t *testing.T) {
 	skill := installSuiteForUpdate(t, projectRoot, fixtureSuiteVersion)
 	const reportPath = "ai-reports/2026-11-20_0900_upgrade-report/index.html"
 	writeTestFile(t, filepath.Join(projectRoot, reportPath), "<title>Upgrade report</title>")
+	// An existing preview keeps the gallery command from starting a browser to capture one.
+	writeTestFile(t, filepath.Join(projectRoot, "docs", "report-gallery", "previews", reportPath+".png"), "preview fixture")
 
 	// Build the calling version with a visibly different layout. Both invocations
 	// start at the installed launcher, just as they do in a consumer project.

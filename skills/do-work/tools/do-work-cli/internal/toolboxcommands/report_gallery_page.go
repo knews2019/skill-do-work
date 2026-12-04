@@ -6,15 +6,18 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
@@ -43,9 +46,19 @@ type reportGalleryStarter struct {
 
 type reportGalleryRepositoryCard struct {
 	Title, UseWhen, Report, Preview string
+	Kind                            string // the kind label shown on a placeholder cover
+	TextKicker                      string
+	TextPreview                     []string // paragraphs of a Markdown report's text cover
+	Search                          string   // lower-cased title, entry path and kind for the in-page search
 	Starter                         reportGalleryStarter
 	Review                          *reportGalleryReview
 	Worked                          *workedReportCard
+}
+
+// reportGalleryMonth is one collapsed group of repository reports.
+type reportGalleryMonth struct {
+	Key, Label string
+	Cards      []reportGalleryRepositoryCard
 }
 
 type reportGalleryKind struct {
@@ -58,6 +71,7 @@ type reportGalleryPageData struct {
 	Stylesheet       string
 	Samples          []reportGalleryCard
 	Reports          []reportGalleryRepositoryCard
+	ReportMonths     []reportGalleryMonth // Reports again, grouped by month in catalog order
 	HasWorkedReports bool
 	Kinds            []reportGalleryKind
 	Presets          []reportGalleryLink
@@ -121,7 +135,13 @@ func renderReportGalleryPage(layout *template.Template, repositoryRoot string, r
 		if card.Worked == nil {
 			card.Title = bundle.Title
 			card.Report = reportGalleryHref(bundle.Entry)
-			card.Preview = reportGalleryFileLink(repository, reportGalleryPreviewPath(bundle.Entry))
+			card.Kind = reportGalleryKindLabel(bundle.Kind)
+			if reportGalleryMarkdownEntry(bundle.Entry) {
+				// A Markdown report reads as text; a screenshot from an older backfill is ignored.
+				card.TextKicker, card.TextPreview = reportGalleryTextPreview(repository, bundle.Entry, bundle.Title)
+			} else {
+				card.Preview = reportGalleryFileLink(repository, reportGalleryPreviewPath(bundle.Entry))
+			}
 		}
 		if found {
 			if design, err := source.readDesign(repository); err == nil {
@@ -134,7 +154,20 @@ func renderReportGalleryPage(layout *template.Template, repositoryRoot string, r
 				card.Starter = newReportGalleryStarter(starterID, source.identity, design.borrow)
 			}
 		}
+		if card.Worked != nil {
+			card.Search = card.Worked.Name + " " + card.Worked.Subject + " " + bundle.Entry + " " + card.Worked.Kind
+		} else {
+			card.Search = card.Title + " " + bundle.Entry + " " + card.Kind
+		}
+		card.Search = strings.ToLower(card.Search)
 		page.Reports = append(page.Reports, card)
+		// Bundles arrive newest first with undated last, so each month is one run.
+		key, label := reportGalleryMonthOf(bundle.Date)
+		if months := page.ReportMonths; len(months) == 0 || months[len(months)-1].Key != key {
+			page.ReportMonths = append(page.ReportMonths, reportGalleryMonth{Key: key, Label: label})
+		}
+		month := &page.ReportMonths[len(page.ReportMonths)-1]
+		month.Cards = append(month.Cards, card)
 	}
 	copyNames := reportGalleryCopyNames(samples)
 	for _, sample := range samples {
@@ -222,29 +255,55 @@ func quoteDesignName(name string) string {
 	return `"` + escape.Replace(name) + `"`
 }
 
+// These are the report-producing routes with a creation command. The
+// catalog also accepts custom kind metadata, which is shown by its raw name.
+var reportGalleryKindRoutes = []struct{ name, label, command string }{
+	{"completed-work", "Completed work", "do-work-toolbox ai-report <REQ-NNN | UR-NNN>"},
+	{"proposal", "Proposal", "do-work-toolbox ai-report --kind proposal <topic | REQ-NNN | UR-NNN>"},
+	{"root-cause", "Root cause", "do-work-toolbox ai-report --kind root-cause <topic | REQ-NNN | UR-NNN>"},
+	{"architecture-report", "Architecture report", "do-work-toolbox architecture-report"},
+}
+
+func reportGalleryKindName(kind string) string {
+	if kind == "unknown" {
+		return "completed-work" // Pre-kind reports and the default ai-report form have no kind meta.
+	}
+	return kind
+}
+
+func reportGalleryKindLabel(kind string) string {
+	kind = reportGalleryKindName(kind)
+	for _, route := range reportGalleryKindRoutes {
+		if route.name == kind {
+			return route.label
+		}
+	}
+	return kind
+}
+
+// reportGalleryMonthOf groups by the YYYY-MM prefix of a catalog date.
+func reportGalleryMonthOf(date string) (key, label string) {
+	if len(date) >= 7 {
+		if month, err := time.Parse("2006-01", date[:7]); err == nil {
+			return date[:7], month.Format("January 2006")
+		}
+	}
+	return "undated", "Undated"
+}
+
 func reportGalleryKinds(bundles []reportBundle) []reportGalleryKind {
 	latest := map[string]reportGalleryLink{}
 	for _, bundle := range bundles { // The catalog walk has already sorted newest first.
 		if bundle.Entry == "" {
 			continue
 		}
-		kind := bundle.Kind
-		if kind == "unknown" {
-			kind = "completed-work" // Pre-kind reports and the default ai-report form have no kind meta.
-		}
+		kind := reportGalleryKindName(bundle.Kind)
 		if _, found := latest[kind]; !found {
 			latest[kind] = reportGalleryLink{bundle.Title, reportGalleryHref(bundle.Entry)}
 		}
 	}
-	// These are the report-producing routes with a creation command. The
-	// catalog also accepts custom kind metadata, which is included when present.
 	var kinds []reportGalleryKind
-	for _, kind := range []struct{ name, label, command string }{
-		{"completed-work", "Completed work", "do-work-toolbox ai-report <REQ-NNN | UR-NNN>"},
-		{"proposal", "Proposal", "do-work-toolbox ai-report --kind proposal <topic | REQ-NNN | UR-NNN>"},
-		{"root-cause", "Root cause", "do-work-toolbox ai-report --kind root-cause <topic | REQ-NNN | UR-NNN>"},
-		{"architecture-report", "Architecture report", "do-work-toolbox architecture-report"},
-	} {
+	for _, kind := range reportGalleryKindRoutes {
 		kinds = append(kinds, reportGalleryKind{Label: kind.label, Command: kind.command, Latest: latest[kind.name]})
 		delete(latest, kind.name)
 	}
@@ -257,6 +316,128 @@ func reportGalleryKinds(bundles []reportBundle) []reportGalleryKind {
 		kinds = append(kinds, reportGalleryKind{Label: name, Latest: latest[name]})
 	}
 	return kinds
+}
+
+const (
+	reportGalleryTextReadLimit = 4096 // bytes read from a Markdown report for its text cover
+	reportGalleryTextLimit     = 600  // characters shown before the cover fades out
+)
+
+var (
+	reportGalleryMarkdownImage = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
+	reportGalleryMarkdownLink  = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
+	reportGalleryListMarker    = regexp.MustCompile(`^(?:[-*+]|\d+[.)])\s+`)
+)
+
+// reportGalleryTextPreview reads the start of a Markdown report and returns a
+// kicker (its first heading, when that differs from the title) and plain-text
+// paragraphs. Markdown syntax is stripped with plain string operations; tables,
+// code blocks, HTML lines, images and later headings are left out.
+func reportGalleryTextPreview(repository *os.Root, entry, title string) (string, []string) {
+	file, err := repository.Open(filepath.FromSlash(entry))
+	if err != nil {
+		return "", nil
+	}
+	defer file.Close()
+	content, err := io.ReadAll(io.LimitReader(file, reportGalleryTextReadLimit))
+	if err != nil {
+		return "", nil
+	}
+	// The read limit can split a character; drop that partial tail.
+	text := strings.ToValidUTF8(strings.ReplaceAll(string(content), "\r\n", "\n"), "")
+	lines := strings.Split(text, "\n")
+	if len(lines) > 0 && strings.TrimSpace(lines[0]) == "---" {
+		for index := 1; index < len(lines); index++ {
+			if strings.TrimSpace(lines[index]) == "---" {
+				lines = lines[index+1:]
+				break
+			}
+		}
+	}
+	var kicker string
+	var paragraphs []string
+	var current []string
+	size := 0
+	headingSeen, inFence := false, false
+	flush := func() {
+		if len(current) > 0 {
+			paragraphs = append(paragraphs, strings.Join(current, " "))
+			current = nil
+		}
+	}
+	for _, line := range lines {
+		if size >= reportGalleryTextLimit {
+			break
+		}
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+			inFence = !inFence
+			flush()
+			continue
+		}
+		if inFence {
+			continue
+		}
+		if strings.HasPrefix(line, "#") {
+			flush()
+			if !headingSeen {
+				headingSeen = true
+				heading := reportGalleryPlainText(strings.TrimRight(strings.TrimLeft(line, "#"), "# \t"))
+				if !strings.EqualFold(heading, strings.TrimSpace(title)) {
+					kicker = heading
+				}
+			}
+			continue
+		}
+		if line == "" || strings.HasPrefix(line, "|") || strings.HasPrefix(line, "<") {
+			flush()
+			continue
+		}
+		marker := reportGalleryListMarker.FindString(line)
+		text := reportGalleryPlainText(line[len(marker):])
+		if text == "" {
+			continue
+		}
+		size += len(text) + 1
+		if marker != "" { // Each list item is its own paragraph.
+			flush()
+			paragraphs = append(paragraphs, "• "+text)
+			continue
+		}
+		current = append(current, text)
+	}
+	flush()
+	return kicker, reportGalleryTrimText(paragraphs)
+}
+
+func reportGalleryPlainText(line string) string {
+	line = strings.TrimSpace(strings.TrimLeft(line, "> "))
+	line = reportGalleryMarkdownImage.ReplaceAllString(line, "")
+	line = reportGalleryMarkdownLink.ReplaceAllString(line, "$1")
+	line = strings.NewReplacer("**", "", "__", "", "`", "").Replace(line)
+	return strings.TrimSpace(line)
+}
+
+// reportGalleryTrimText keeps whole paragraphs up to the character limit and
+// cuts the last one on a word boundary.
+func reportGalleryTrimText(paragraphs []string) []string {
+	remaining := reportGalleryTextLimit
+	for index, paragraph := range paragraphs {
+		if len(paragraph) <= remaining {
+			remaining -= len(paragraph)
+			continue
+		}
+		cut := paragraph[:remaining]
+		if space := strings.LastIndexByte(cut, ' '); space > 0 {
+			cut = cut[:space]
+		}
+		cut = strings.TrimSpace(strings.ToValidUTF8(cut, ""))
+		if cut == "" {
+			return paragraphs[:index]
+		}
+		return append(paragraphs[:index], cut+"…")
+	}
+	return paragraphs
 }
 
 func reportGalleryPresets(repository *os.Root, folder string) ([]reportGalleryLink, error) {

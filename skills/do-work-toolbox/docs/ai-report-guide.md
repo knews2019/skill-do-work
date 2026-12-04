@@ -112,7 +112,7 @@ The current month's reports sit directly under `ai-reports/`. A finished month's
 
 ## Report Gallery
 
-`ai-report gallery` regenerates `<project-root>/docs/report-gallery/index.html`. Repository reports appear newest first. Click a report preview to open the report. **Sample designs** follows the reports and appears first in a repository without reports. Click a sample image to enlarge it or choose **Open report** to open its example.
+`ai-report gallery` regenerates `<project-root>/docs/report-gallery/index.html`. Repository reports sit in closed month groups, newest month first, each with its report count. Type in **Search reports** to filter them by title, path or kind. Escape clears the search. Each card shows its report at one size: a screenshot for an HTML report, the opening text for a Markdown report, or the title and kind when no screenshot exists yet. Regenerating the gallery captures missing HTML screenshots when a Chromium browser is installed. Click a report cover to open the report. **Sample designs** follows the reports and appears first in a repository without reports. Click a sample image to enlarge it or choose **Open report** to open its example.
 
 Click a sample design name or a worked report name to copy it. Open **Use this design** for the starter prompt and design notes. Use **Permalink** on a sample or **#** on a worked report to link to its card. The gallery also links to second-opinion presets.
 

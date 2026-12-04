@@ -295,7 +295,7 @@ Run this on the final primary page. Pass its exact project-relative path, includ
 "<skill-root>/../do-work/tools/do-work-cli.sh" --repo-root "<project-root>" --format text ai-report-gallery --capture-previews "ai-reports/<folder>/index.html"
 ```
 
-The helper uses the judge's Chromium discovery to capture the top of the actual page in light mode. It prints the saved path, under `<project-root>/docs/report-gallery/previews/` with `.png` appended to the full report entry path. On failure, report the diagnostic and keep the report. Run the same command without a report path to backfill non-curated reports or refresh their previews after organizing them. Regenerate the static gallery or restart the live viewer to pick up the new images.
+The helper uses the judge's Chromium discovery to capture the top of the actual page in light mode. It prints the saved path, under `<project-root>/docs/report-gallery/previews/` with `.png` appended to the full report entry path. On failure, report the diagnostic and keep the report. Regenerating the static gallery captures any missing HTML report preview itself. Run the same command without a report path only to refresh existing previews, for example after organizing reports. Markdown reports get a text preview instead and are never captured. Restart the live viewer to pick up new images.
 
 ## Output Format
 

@@ -42,8 +42,18 @@ type reportGallerySample struct {
 	Borrow     []string
 }
 
+// handleAIReportGallery is the user-facing command. Without arguments it first
+// captures previews that are still missing, so the page it writes can show them;
+// RefreshReportGallery (the do-work update path) never starts a browser.
 func handleAIReportGallery(ctx commandruntime.ExecutionContext, args []string) resultmodel.CommandResult {
-	return runReportGallery(ctx.RepositoryRoot, args, false)
+	if len(args) != 0 {
+		return runReportGallery(ctx.RepositoryRoot, args, false)
+	}
+	captured, warnings := captureMissingReportGalleryPreviews(ctx.RepositoryRoot)
+	result := runReportGallery(ctx.RepositoryRoot, nil, false)
+	result.Changes = append(captured, result.Changes...)
+	result.Findings = append(warnings, result.Findings...)
+	return result
 }
 
 // RefreshReportGallery reads the installed layout only after a version-changing update.

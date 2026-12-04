@@ -26,14 +26,90 @@ func reportGalleryPreviewPath(entry string) string {
 	return reportGalleryFolder + "/previews/" + entry + ".png"
 }
 
+// reportGalleryBrowserDiscovery finds the Chromium used for previews. Tests
+// replace it so an ordinary go test never starts a browser.
+var reportGalleryBrowserDiscovery = discoverJudgeBrowser
+
 func captureReportGalleryPreviews(repositoryRoot string, repository *os.Root, args []string) resultmodel.CommandResult {
-	bundles, _, err := reportIndexWalk(repositoryRoot)
+	only := ""
+	if len(args) == 1 {
+		only = args[0]
+	}
+	entries, err := reportGalleryCaptureEntries(repositoryRoot, repository, only, false)
 	if err != nil {
 		return reportGalleryFailure(reportsFolder, err)
 	}
-	worked, err := readWorkedReports(repository)
+	if len(entries) == 0 {
+		if only != "" {
+			return reportGalleryFailure(only, fmt.Errorf("no non-curated HTML report has primary entry %q", only))
+		}
+		return exactOutputResult("", nil)
+	}
+	browser := reportGalleryBrowserDiscovery()
+	if browser == "" {
+		return reportGalleryFailure(reportGalleryFolder, errors.New("no Chromium browser was found for gallery preview capture"))
+	}
+	changes, findings, err := captureReportGalleryEntries(repositoryRoot, repository, browser, entries)
 	if err != nil {
 		return reportGalleryFailure(reportGalleryFolder, err)
+	}
+	var output strings.Builder
+	for _, change := range changes {
+		fmt.Fprintln(&output, change.Path)
+	}
+	result := exactOutputResult(output.String(), changes)
+	if len(findings) > 0 {
+		result.Outcome = resultmodel.OutcomeFailure
+		result.Findings = findings
+	}
+	return result
+}
+
+// captureMissingReportGalleryPreviews runs before the no-argument gallery
+// command writes its page. It captures only HTML entries that have no preview
+// yet, and nothing here may stop the page write: every problem is a warning.
+func captureMissingReportGalleryPreviews(repositoryRoot string) ([]resultmodel.RecordedChange, []resultmodel.CommandFinding) {
+	warn := func(err error) []resultmodel.CommandFinding {
+		finding := reportGalleryFailure(reportGalleryFolder, err).Findings[0]
+		finding.Severity = resultmodel.SeverityWarning
+		return []resultmodel.CommandFinding{finding}
+	}
+	repository, err := os.OpenRoot(repositoryRoot)
+	if err != nil {
+		return nil, warn(err)
+	}
+	defer repository.Close()
+	entries, err := reportGalleryCaptureEntries(repositoryRoot, repository, "", true)
+	if err != nil || len(entries) == 0 {
+		return nil, nil // The page write reads the same catalog and reports its own error.
+	}
+	browser := reportGalleryBrowserDiscovery()
+	if browser == "" {
+		return nil, []resultmodel.CommandFinding{toolboxFinding(CommandAIReportGallery, "AI-REPORT-GALLERY-PREVIEWS-MISSING", resultmodel.SeverityWarning,
+			[]string{reportGalleryFolder + "/previews"}, fmt.Sprintf("%d report previews are missing and no Chromium browser was found; their cards show a placeholder until a later regeneration finds one", len(entries)),
+			resultmodel.FixabilityManual, "install Chromium or a Chrome-family browser, then regenerate the gallery")}
+	}
+	changes, findings, err := captureReportGalleryEntries(repositoryRoot, repository, browser, entries)
+	if err != nil {
+		return changes, warn(err)
+	}
+	for index := range findings {
+		findings[index].Severity = resultmodel.SeverityWarning
+	}
+	return changes, findings
+}
+
+// reportGalleryCaptureEntries selects non-curated HTML entries, or only the
+// named one. Markdown entries get a text preview instead of a screenshot.
+// With onlyMissing, an entry whose preview file already exists is skipped.
+func reportGalleryCaptureEntries(repositoryRoot string, repository *os.Root, only string, onlyMissing bool) ([]string, error) {
+	bundles, _, err := reportIndexWalk(repositoryRoot)
+	if err != nil {
+		return nil, err
+	}
+	worked, err := readWorkedReports(repository)
+	if err != nil {
+		return nil, err
 	}
 	curated := make(map[string]bool, len(worked))
 	for _, card := range worked {
@@ -42,30 +118,27 @@ func captureReportGalleryPreviews(repositoryRoot string, repository *os.Root, ar
 	var entries []string
 	for _, source := range reportGalleryGeneratedSources(repository, bundles) {
 		entry := source.bundle.Entry
-		if !curated[entry] && (len(args) == 0 || entry == args[0]) {
-			entries = append(entries, entry)
+		if curated[entry] || reportGalleryMarkdownEntry(entry) || (only != "" && entry != only) ||
+			(onlyMissing && reportGalleryFileLink(repository, reportGalleryPreviewPath(entry)) != "") {
+			continue
 		}
+		entries = append(entries, entry)
 	}
-	if len(entries) == 0 {
-		if len(args) == 1 {
-			return reportGalleryFailure(args[0], fmt.Errorf("no non-curated report has primary entry %q", args[0]))
-		}
-		return exactOutputResult("", nil)
-	}
-	browser := discoverJudgeBrowser()
-	if browser == "" {
-		return reportGalleryFailure(reportGalleryFolder, errors.New("no Chromium browser was found for gallery preview capture"))
-	}
+	return entries, nil
+}
 
+func reportGalleryMarkdownEntry(entry string) bool {
+	return strings.EqualFold(path.Ext(entry), ".md")
+}
+
+// captureReportGalleryEntries screenshots each entry; a failed entry becomes
+// an error finding and the loop continues. The returned error is a setup failure.
+func captureReportGalleryEntries(repositoryRoot string, repository *os.Root, browser string, entries []string) ([]resultmodel.RecordedChange, []resultmodel.CommandFinding, error) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
-		return reportGalleryFailure(reportGalleryFolder, err)
+		return nil, nil, err
 	}
 	server := &http.Server{Handler: http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		// Render a Markdown-only legacy entry as the browser's plain-text page.
-		if strings.EqualFold(path.Ext(request.URL.Path), ".md") {
-			writer.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		}
 		serveReportGalleryAsset(writer, request, repositoryRoot, repository, "")
 	})}
 	defer server.Close()
@@ -74,13 +147,12 @@ func captureReportGalleryPreviews(repositoryRoot string, repository *os.Root, ar
 
 	session, err := startJudgeBrowser(browser)
 	if err != nil {
-		return reportGalleryFailure(reportGalleryFolder, err)
+		return nil, nil, err
 	}
 	defer session.stop()
 	if err := session.attachToPage(); err != nil {
-		return reportGalleryFailure(reportGalleryFolder, err)
+		return nil, nil, err
 	}
-	var output strings.Builder
 	var changes []resultmodel.RecordedChange
 	var findings []resultmodel.CommandFinding
 	for _, entry := range entries {
@@ -90,15 +162,9 @@ func captureReportGalleryPreviews(repositoryRoot string, repository *os.Root, ar
 			findings = append(findings, reportGalleryFailure(entry, fmt.Errorf("capture preview of %s: %w", entry, err)).Findings...)
 			continue
 		}
-		fmt.Fprintln(&output, change.Path)
 		changes = append(changes, change)
 	}
-	result := exactOutputResult(output.String(), changes)
-	if len(findings) > 0 {
-		result.Outcome = resultmodel.OutcomeFailure
-		result.Findings = findings
-	}
-	return result
+	return changes, findings, nil
 }
 
 func (session *judgeBrowserSession) captureReportGalleryPreview(repositoryRoot string, repository *os.Root, entry, pageURL string) (resultmodel.RecordedChange, error) {

@@ -6,7 +6,7 @@
 * { box-sizing: border-box; }
 :root {
   color-scheme: light dark;
-  --ground: #faf9f5; --panel: #fffefa; --text: #232b28; --subtle: #535d56;
+  --ground: #ffffff; --panel: #fbfbf9; --text: #232b28; --subtle: #535d56;
   --edge: #cccfc5; --accent: #285949; --wash: #e9eee7;
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --serif: "Iowan Old Style", "Baskerville", Georgia, serif;
@@ -32,13 +32,30 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
 .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8rem clamp(16px, 1.55vw, 32px); align-items: start; }
 .gallery-card { min-width: 0; scroll-margin-top: 1rem; }
 .gallery-card:target { outline: 2px solid var(--accent); outline-offset: 6px; }
-.sample-cover { display: block; position: relative; background: var(--panel); border: 1px solid var(--edge); border-radius: .4rem; overflow: hidden; }
+.sample-cover { display: block; position: relative; background: var(--panel); border: 1px solid var(--edge); border-radius: .4rem; overflow: hidden; text-decoration: none; }
 .sample-cover:hover { border-color: var(--accent); }
 .sample-cover span { position: absolute; bottom: .5rem; right: .5rem; border: 1px solid #c4c9c3; background: #fff; color: #20382c; padding: .25rem .55rem; border-radius: .25rem; font: 600 .78rem/1.4 var(--sans); }
 .sample-preview { display: block; width: 100%; height: auto; aspect-ratio: 1040 / 740; object-fit: cover; object-position: top; }
 .card-heading { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; margin: .55rem 0 .1rem; }
-.gallery .card-heading h3 { margin: 0; min-width: 0; font-size: clamp(1.5rem, 2vw, 2.15rem); letter-spacing: -.025em; }
+.gallery .card-heading h3 { margin: 0; min-width: 0; font-size: clamp(1.2rem, 1.4vw, 1.5rem); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 {{if .Reports}}.generated-design .card-heading h3 { overflow-wrap: anywhere; }
+.sample-text, .sample-placeholder { aspect-ratio: 1040 / 740; overflow: hidden; padding: 1.1rem 1.2rem; }
+.sample-text { font: .92rem/1.5 var(--sans); color: var(--text); -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.gallery-card .sample-text p { margin: 0 0 .6rem; color: inherit; max-width: none; line-height: inherit; }
+.gallery-card .sample-text .text-kicker { font: 700 .74rem/1.4 var(--sans); color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.sample-placeholder { display: flex; flex-direction: column; justify-content: center; gap: .45rem; color: var(--subtle); font-family: var(--sans); }
+.sample-placeholder strong { font: 600 1.05rem/1.35 var(--serif); color: var(--text); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sample-placeholder small { font-size: .82rem; }
+.gallery-search { margin: 0 0 1rem; max-width: 32rem; }
+.gallery-search input { width: 100%; padding: .6rem .75rem; font: 1rem var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--edge); border-radius: .4rem; }
+.gallery-search p { margin: .35rem 0 0; min-height: 1.4em; color: var(--subtle); font-size: .9rem; }
+.report-month { border-top: 1px solid var(--edge); }
+.report-month:last-child { border-bottom: 1px solid var(--edge); }
+.report-month > summary { display: list-item; padding: .75rem 0; cursor: pointer; }
+.gallery .report-month > summary h3 { display: inline; margin: 0 .35rem 0 0; font: 600 1.05rem/1.3 var(--sans); letter-spacing: 0; }
+.month-count { color: var(--subtle); font-size: .9rem; }
+.report-month[open] > summary { margin-bottom: .5rem; }
+.report-month > .gallery-grid { padding-bottom: 1.6rem; }
 {{end}}.name-copy { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; background: none; color: inherit; font: inherit; text-align: left; border: 0; padding: .15rem 0; cursor: copy; overflow-wrap: anywhere; }
 .name-copy:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .14em; }
 .name-copy:disabled { opacity: 1; cursor: text; }
@@ -106,9 +123,14 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
   </header>
 {{if .Reports}}  <section class="samples" id="{{.UnclaimedID "generated-designs"}}" aria-labelledby="{{.UnclaimedID "generated-designs-title"}}">
     <div class="section-note"{{if .HasWorkedReports}} id="{{.UnclaimedID "worked-reports"}}"{{end}}><h2 id="{{.UnclaimedID "generated-designs-title"}}">Repository reports</h2></div>
-    <div class="gallery-grid"{{if .Live}} id="{{.UnclaimedID "project-reports"}}"{{end}}>
-{{range .Reports}}{{if .Worked}}{{template "worked-report-card" .}}{{else}}{{template "generated-report-card" .}}{{end}}{{end}}
-    </div>
+    <div class="gallery-search" hidden><input type="search" id="{{.UnclaimedID "report-search"}}" placeholder="Search reports" aria-label="Search reports by title, path or kind" aria-describedby="{{.UnclaimedID "report-search-status"}}"><p id="{{.UnclaimedID "report-search-status"}}" role="status"></p></div>
+    <div class="report-months"{{if .Live}} id="{{.UnclaimedID "project-reports"}}"{{end}}>
+{{range .ReportMonths}}    <details class="report-month" data-month="{{.Key}}"><summary><h3>{{.Label}}</h3> <span class="month-count" data-total="{{len .Cards}}">{{len .Cards}} report{{if ne (len .Cards) 1}}s{{end}}</span></summary>
+      <div class="gallery-grid">
+{{range .Cards}}{{if .Worked}}{{template "worked-report-card" .}}{{else}}{{template "generated-report-card" .}}{{end}}{{end}}
+      </div>
+    </details>
+{{end}}    </div>
   </section>
 {{else}}{{template "sample-designs" .}}{{end}}
 {{if not .HasWorkedReports}}  <div class="gallery-tools">
@@ -174,7 +196,37 @@ for (const button of document.querySelectorAll('[data-copy]')) {
     announce(success ? message : 'Text selected. Use your keyboard to copy.');
   });
 }
-{{if .Samples}}const dialog = document.querySelector('.gallery-dialog');
+{{if .Reports}}{
+  // Filter the month groups by title, path and kind. Without JavaScript the
+  // box stays hidden and every group still opens by click.
+  const search = document.getElementById('{{.UnclaimedID "report-search"}}');
+  const searchStatus = document.getElementById('{{.UnclaimedID "report-search-status"}}');
+  const months = [...document.querySelectorAll('.report-month')];
+  const reportCount = count => count + (count === 1 ? ' report' : ' reports');
+  const filterReports = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let matches = 0;
+    for (const month of months) {
+      const cards = [...month.querySelectorAll('[data-search]')];
+      let shown = 0;
+      for (const card of cards) {
+        card.hidden = !words.every(word => card.dataset.search.includes(word));
+        if (!card.hidden) shown++;
+      }
+      matches += shown;
+      month.hidden = words.length > 0 && shown === 0;
+      month.open = words.length > 0 && shown > 0;
+      month.querySelector('.month-count').textContent = words.length ? shown + ' of ' + cards.length : reportCount(cards.length);
+    }
+    searchStatus.textContent = !words.length ? '' : matches === 0 ? 'No report matches' : matches === 1 ? '1 report matches' : matches + ' reports match';
+  };
+  search.addEventListener('input', filterReports);
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { search.value = ''; filterReports(); }
+  });
+  search.parentElement.hidden = false;
+}
+{{end}}{{if .Samples}}const dialog = document.querySelector('.gallery-dialog');
 if (typeof dialog.showModal === 'function') {
   const image = document.createElement('img');
   image.id = '{{.UnclaimedID "preview-image"}}';
@@ -237,7 +289,7 @@ if (typeof dialog.showModal === 'function') {
   </section>
 {{end -}}
 {{define "worked-report-card"}}{{with .Worked}}
-      <article class="gallery-card worked-report" data-gallery-card id="{{.Name}}">
+      <article class="gallery-card worked-report" data-gallery-card id="{{.Name}}" data-search="{{$.Search}}">
         <a class="sample-cover" data-gallery-preview href="{{.Report}}" aria-label="Open {{.Subject}}">
           <img class="sample-preview" src="{{.Image}}" loading="lazy" alt="" width="{{.Width}}" height="{{.Height}}" style="aspect-ratio: {{.Width}} / {{.Height}}">
         </a>
@@ -247,21 +299,23 @@ if (typeof dialog.showModal === 'function') {
         <p>{{.Subject}}</p>
         {{if $.Starter.Prompt}}<details><summary>Use this design</summary>
           {{template "starter-prompt" $.Starter}}
-        </details>{{else}}<p>Design unavailable.</p>{{end}}{{with $.Review}}{{template "galleryFeedbackReview" .}}{{end}}
+        </details>{{end}}{{with $.Review}}{{template "galleryFeedbackReview" .}}{{end}}
       </article>
 {{end}}{{end -}}
 {{define "generated-report-card"}}
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="{{.Search}}">
 {{if .Preview}}        <a class="sample-cover" href="{{.Report}}" aria-label="Open {{.Title}}">
           <img class="sample-preview" src="{{.Preview}}" loading="lazy" alt="" width="1040" height="740">
         </a>
-{{end}}        <div class="card-heading"><h3>{{.Title}}</h3>
+{{else if .TextPreview}}        <a class="sample-cover text-cover" href="{{.Report}}" aria-label="Open {{.Title}}"><div class="sample-text">{{with .TextKicker}}<p class="text-kicker">{{.}}</p>{{end}}{{range .TextPreview}}<p>{{.}}</p>{{end}}</div><span>Markdown</span></a>
+{{else}}        <a class="sample-cover placeholder-cover" href="{{.Report}}" aria-label="Open {{.Title}}"><div class="sample-placeholder"><strong>{{.Title}}</strong><small>{{.Kind}}</small></div></a>
+{{end}}        <div class="card-heading"><h3 title="{{.Title}}">{{.Title}}</h3>
           <a class="report-link" href="{{.Report}}" aria-label="Open report — {{.Title}}">Open report ↗</a></div>
 {{if .UseWhen}}        <p>{{.UseWhen}}</p>
 {{end -}}
         {{if .Starter.Prompt}}<details><summary>Use this design</summary>
           {{template "starter-prompt" .Starter}}
-        </details>{{else}}<p>Design unavailable.</p>{{end}}{{with .Review}}{{template "galleryFeedbackReview" .}}{{end}}
+        </details>{{end}}{{with .Review}}{{template "galleryFeedbackReview" .}}{{end}}
       </article>
 {{end -}}
 {{- define "galleryFeedbackStyles"}}
