@@ -25,6 +25,7 @@ estimate:
 claimed_at: 2026-12-04T18:09:23Z
 dispatch_at: 2026-12-04T18:09:40Z
 route: B
+builder_handback_at: 2026-12-04T19:19:42Z
 ---
 # Route A REQ Records Keep Only What, the GREEN Check and Decisions
 ## What
