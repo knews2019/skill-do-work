@@ -24,6 +24,7 @@ estimate:
     - 3-file write set
     - 6 acceptance criteria
 dispatch_at: 2026-12-04T12:00:57Z
+builder_handback_at: 2026-12-04T12:18:22Z
 ---
 # Stale-Run Sweep Deletes the Mixed Tracked and Untracked Runs That Cleanup Lists
 
