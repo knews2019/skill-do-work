@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // RetiredRecords holds the numeric IDs in the retired records file.
@@ -93,3 +94,21 @@ func (records RetiredRecords) HighestUserRequestNumber() int {
 func (snapshot *RepositorySnapshot) IsRetiredID(id string) bool {
 	return snapshot != nil && snapshot.RetiredReadError == "" && snapshot.Retired.HasID(id)
 }
+
+// RetiredLookup is a RED-commit stub.
+type RetiredLookup struct{ ID, Path, Commit string }
+
+// Lookup is a RED-commit stub.
+func (records RetiredRecords) Lookup(id string) (RetiredLookup, bool) { return RetiredLookup{}, false }
+
+// IDKeys is a RED-commit stub.
+func (records RetiredRecords) IDKeys() []string { return nil }
+
+// FormatRetiredBatchHeading is a RED-commit stub.
+func FormatRetiredBatchHeading(commit string, day time.Time) string { return "" }
+
+// FormatRetiredRequestLine is a RED-commit stub.
+func FormatRetiredRequestLine(id, title, path, whatSentence string) string { return "" }
+
+// FormatRetiredUserRequestLine is a RED-commit stub.
+func FormatRetiredUserRequestLine(id, title, folderPath string) string { return "" }
