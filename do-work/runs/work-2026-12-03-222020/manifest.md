@@ -1,10 +1,10 @@
 # Run work-2026-12-03-222020: UR-202, retire finished requests behind a product-requirements baseline
 
-Status: in-progress
+Status: complete (kept as the run record; not `consumed`, so cleanup Pass 4 keeps it)
 
 Serial targeted run (`do-work run UR-202`). The main session orchestrates and integrates; each REQ is built by one agent in its own worktree.
 
-continuation_argv: `do-work-cli --format json advance UR-202 UR-203 UR-201 UR-204 --continuous --active-ceiling 7 --run-member REQ-775 --run-member REQ-777 --run-member REQ-781 --run-member REQ-778 --run-member REQ-779 --run-member REQ-776 --run-member REQ-780 --run-member REQ-782 --run-member REQ-773 --run-member REQ-774 --run-member REQ-783`
+continuation_argv: empty. The final replay at 2026-12-04T02:41Z reported `stop_reason: done`, with nothing outside scope; `advance --checkpoint` written after it.
 
 Mid-run joins (2026-12-03T22:48Z): REQ-782 (UR-203, claim and the board use the shared rules) and REQ-773, REQ-774 (UR-201, cleanup addendum and triage remedy wording) were pending in the queue; the user asked for all REQs and new arrivals. REQ-782 and REQ-773 touch cleanup/claim code, so they run after REQ-781 (stale run sweep) lands.
 
@@ -26,4 +26,6 @@ REQ-778 released 0.335.10; REQ-776 (retire command) claimed and its pre-dispatch
 | REQ-776 | retire command removes old covered archived URs | Opus 5.5 (high) | worktree-agent-REQ-776-retire-command-removes-old-covered-archived-urs | REQ-776-handback.md | 2026-12-04T00:58:00Z | done, 0.335.14 (`139588c2`) |
 REQ-776 released 0.335.14. REQ-780 claimed (pre-dispatch Sonnet 5.5). New capture REQ-783 (UR-204, CLI test binaries remove their temp folder, captured 01:16Z by another session) joined and was claimed (pre-dispatch GPT-6.2 Sol).
 | REQ-780 | cleanup routes removing old requests to retire (prose, Route A) | Gemini 4 Neon (high) | worktree-agent-REQ-780-cleanup-routes-removing-old-requests-to-retire | REQ-780-handback.md | 2026-12-04T02:05:40Z | done, 0.335.15 (`1cee5ef5`), closed UR-202 |
-| REQ-783 | CLI test binaries remove the temp folder they build the CLI into (UR-204) | Sonnet 5.5 (high) | worktree-agent-REQ-783-test-binaries-remove-their-cli-temp-folder | REQ-783-handback.md | 2026-12-04T02:11:00Z | integrating (Opus 5.5) |
+| REQ-783 | CLI test binaries remove the temp folder they build the CLI into (UR-204) | Sonnet 5.5 (high) | worktree-agent-REQ-783-test-binaries-remove-their-cli-temp-folder | REQ-783-handback.md | 2026-12-04T02:11:00Z | done, 0.335.16 (`1687a6eb`), closed UR-204 |
+
+Run finished 2026-12-04T02:41Z: 11 REQs released as 0.335.6 to 0.335.16; UR-201, UR-202, UR-203 and UR-204 closed; nothing set aside.
