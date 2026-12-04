@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.37 — Update Guide Names Every File an Update Writes, and the Updater Prime Links Its Product Rules (2026-12-05)
+
+The version guide now lists everything an update writes. Before, it said an update changes nothing outside the skill folders, the Just section and the hook settings.
+
+- **Two missing writes named.** `actions/version.md` now says the update also refreshes the marked do-work section of `CLAUDE.md`, and regenerates the report gallery page after a verified install that changed files. A gallery failure is only a warning. Both behaviours already shipped, so nothing changes in what an update does.
+- **The updater prime points at its rules.** `tools/prime-do-work-update.md` no longer restates the update rules. Its scope sentence, its do-not-edit list and its Stakes lines link to the suite-update product rules in the repository, each with a reason and a named test.
+
 ## 0.335.36 — Handoff Shorthand Renamed to run-parallel-handoff So the AI Stops Reading It as a Typo (2026-12-05)
 
 The shorthand that stops a session and hands off to a fresh one is now `run-parallel-handoff`. The AI read the old name `phandoff` as a typo of "handoff" and never looked it up.
