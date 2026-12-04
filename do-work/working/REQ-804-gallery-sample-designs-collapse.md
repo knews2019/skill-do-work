@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go, skills/do-work-toolbox/docs/ai-report-guide.md]
 claimed_at: 2026-12-04T18:16:02Z
+dispatch_at: 2026-12-04T18:16:27Z
 ---
 # Addendum: Report Gallery Sample Designs Collapse Like the Month Groups
 ## What
