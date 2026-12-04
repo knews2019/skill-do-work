@@ -2,3 +2,6 @@
 2026-12-04T09:44:27Z verify-end contract scripts
 2026-12-04T09:44:37Z verify-start contract-regressions rerun
 2026-12-04T09:45:20Z verify-end contract-regressions rerun exit=0
+2026-12-04T10:06:47Z gate-start bash do-work/runs/work-2026-12-04-091316/helpers/gate.sh 43db2682bdece0c03aeb0b7865d3f51152ce7d28 (load 3.38)
+2026-12-04T10:09:22Z gate-end exit=0
+2026-12-04T10:12:36Z review-end Gemini 4 Neon (high) 98% Approve (started about 2026-12-04T10:06:45Z, right after the delegate call)

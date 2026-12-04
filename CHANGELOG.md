@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.19 — A Question Only the User Can Answer Never Holds a Claim (2026-12-04)
+
+A coordinator kept two REQs claimed for about 10 hours, waiting for the maintainer to answer a question. The rule it read said a blocking question becomes a `pending-answers` follow-up, but not what happens to the REQ itself. Now one rule says it: the REQ finishes on its default and the user confirms later.
+
+- **One home for the rule.** Work-selection Step 3.5 now covers every question only the user can answer, whether it comes from capture, the build or the integration. When the question has a defensible default, the REQ finishes on it, records it as an escalated decision with value and risk, and Step 8 opens a Confirm follow-up. A REQ never holds a claim while it waits for a person.
+- **The coordinator shape points to Step 3.5.** `actions/fan-out-reference.md` no longer restates the rule in a shorter form.
+- **Intent failure needs no defensible choice.** The Intent row in `actions/work-reference.md` Failure Classification applies only when no defensible choice exists, so failing and recapturing is not an option for a question that has a default.
+- **Step 3.5's skip line skips only the Open Questions scan.** A REQ with no Open Questions section still follows the step's first paragraph when a question comes up later.
+
 ## 0.335.18 — Closing a UR Rewrites Links to the Records It Moves, in the Same Commit (2026-12-04)
 
 Closing a UR moves its archived REQs into the UR's archive folder, and until now every link to the old paths broke: twice in one run, lesson links went dead and one released lessons file shipped with a broken link. Now the move rewrites those links in the same commit, or refuses and changes nothing.
