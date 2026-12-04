@@ -90,19 +90,12 @@ func TestAdvanceCommandPhaseMatrix(t *testing.T) {
 			wantMissing: advanceMissingEvidence{Kind: "field", Field: "route", Expected: "A, B, or C"},
 		},
 		{
-			name: "route A needs estimate", treeSection: "working", status: "claimed", frontmatter: "route: A\n",
-			body:      "## Triage\n\nRoute A.\n",
+			name: "route A needs estimate without a Triage section", treeSection: "working", status: "claimed", frontmatter: "route: A\n",
 			wantPhase: "estimate-p50", wantPhaseKind: "mechanical", wantNextCommand: "estimate-p50",
 			wantMissing: advanceMissingEvidence{Kind: "field", Field: "estimate.p50_active_minutes", Expected: "positive integer"},
 		},
 		{
-			name: "route A records planning skip", treeSection: "working", status: "claimed", frontmatter: "route: A\nestimate:\n  p50_active_minutes: 5\n",
-			body:      "## Triage\n\nRoute A.\n",
-			wantPhase: "agent judgment: record planning not required", wantPhaseKind: "agent_judgment",
-			wantMissing: advanceMissingEvidence{Kind: "section", Section: "Plan", Expected: "planning not required"},
-		},
-		{
-			name: "route A implementation", treeSection: "working", status: "claimed", frontmatter: "route: A\nestimate:\n  p50_active_minutes: 5\n",
+			name: "route A record with the old Triage and Plan sections", treeSection: "working", status: "claimed", frontmatter: "route: A\nestimate:\n  p50_active_minutes: 5\n",
 			body:      "## Triage\n\nRoute A.\n\n## Plan\n\nPlanning not required.\n",
 			wantPhase: "agent judgment: implementation and summary", wantPhaseKind: "agent_judgment",
 			wantMissing: advanceMissingEvidence{Kind: "section", Section: "Implementation Summary", Expected: "implemented file manifest"},

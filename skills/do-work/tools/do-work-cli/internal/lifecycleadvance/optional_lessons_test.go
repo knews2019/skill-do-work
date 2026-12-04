@@ -33,18 +33,12 @@ func TestAdvanceAllowsOnlyRouteAToOmitLessons(t *testing.T) {
 				if result.Outcome != "success" || result.Advance == nil {
 					t.Fatalf("valid route evidence refused: %+v", result)
 				}
-				if orientation {
+				if orientation || route == "A" {
 					if result.Advance.Phase != "finalize" {
-						t.Fatalf("Route A cannot finalize without lessons: %+v", result.Advance)
+						t.Fatalf("Route A cannot finalize without lessons and orientation: %+v", result.Advance)
 					}
-				} else {
-					want := "Lessons Learned"
-					if route == "A" {
-						want = "Orientation"
-					}
-					if len(result.Advance.MissingEvidence) != 1 || result.Advance.MissingEvidence[0].Section != want {
-						t.Fatalf("missing evidence=%+v, want %s", result.Advance.MissingEvidence, want)
-					}
+				} else if len(result.Advance.MissingEvidence) != 1 || result.Advance.MissingEvidence[0].Section != "Lessons Learned" {
+					t.Fatalf("missing evidence=%+v, want Lessons Learned", result.Advance.MissingEvidence)
 				}
 			})
 		}

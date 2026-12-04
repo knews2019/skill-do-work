@@ -437,3 +437,44 @@ func TestAdvanceFinalizesEarlyFailureWithoutAdmittingEarlyCompletion(t *testing.
 		})
 	}
 }
+
+// A Route A record authors only What, Red-Green Proof and Decisions; the other
+// sections are command-written or the Implementation Summary file list that
+// finalization reads. Pins the failure where advance stopped this record at
+// triage and then demanded Plan, Review and Orientation prose before finalize.
+func TestAdvanceWalksShortRouteARecordToFinalization(t *testing.T) {
+	repositoryRoot, requestPath, manifestPath, _ := seedAdvanceFinalization(t, "REQ-785", "completed", "primary_commit", true, false)
+	frontmatter := "route: A\nclaimed_at: 2026-09-04T11:00:00Z\nestimate:\n  p50_active_minutes: 5\ncommit:\n"
+	body := "## What\n\nChange one line.\n\n## Red-Green Proof\n\n**GREEN when:** the line reads after.\n\n"
+	for _, step := range []struct{ addFrontmatter, addBody, wantPhase string }{
+		{"", "", "agent judgment: implementation and summary"},
+		{"", "## Implementation Summary\n\n- `implementation.txt` (modified)\n\n", "qualify"},
+		{"", "## Qualification\n\nTyped qualification passed.\n\n", "test-gate"},
+		{"", "## Testing\n\nGate passed.\n\n", "agent judgment: review"},
+		{"review_at: 2026-09-04T12:30:00Z\n", "", "finalize"},
+	} {
+		frontmatter += step.addFrontmatter
+		body += step.addBody
+		writeAdvanceFile(t, repositoryRoot, requestPath, "---\nid: REQ-785\ntitle: Fixture REQ-785\nstatus: claimed\n"+frontmatter+"---\n\n"+body+"## Decisions\n\n- **D-01**: kept the change to one line.\n")
+		result, _ := runAdvanceJSON(t, repositoryRoot, "REQ-785")
+		if result.Outcome != "success" || result.Advance == nil || result.Advance.Phase != step.wantPhase {
+			t.Fatalf("after adding %q%q: want phase %q, got outcome=%q advance=%+v findings=%+v", step.addFrontmatter, step.addBody, step.wantPhase, result.Outcome, result.Advance, result.Findings)
+		}
+	}
+	runAdvanceGit(t, repositoryRoot, "add", requestPath)
+	runAdvanceGit(t, repositoryRoot, "commit", "-qm", "short Route A record")
+	var manifest advanceFinalizationManifest
+	manifestBytes, readError := os.ReadFile(manifestPath)
+	if readError != nil || json.Unmarshal(manifestBytes, &manifest) != nil {
+		t.Fatalf("manifest unreadable: %v", readError)
+	}
+	manifest.ExpectedRequestSHA256 = advanceFileDigest(t, repositoryRoot, requestPath)
+	writeAdvanceJSON(t, manifestPath, manifest)
+	result, status, output := runAdvanceFinalization(t, repositoryRoot, "json", "REQ-785", "--request-path", requestPath, "--finalization-manifest", manifestPath)
+	if status != 0 || result.Finalization == nil || result.Finalization.Phase != "cleanup_complete" || result.Finalization.TerminalStatus != "completed" {
+		t.Fatalf("short Route A record did not finalize: status=%d\n%s", status, output)
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, filepath.FromSlash(result.Finalization.ArchivePath))); err != nil {
+		t.Fatalf("archive missing: %v", err)
+	}
+}

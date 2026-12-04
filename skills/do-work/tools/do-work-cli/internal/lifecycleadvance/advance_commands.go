@@ -145,7 +145,10 @@ func classifyWorkingAdvance(target *repositorymodel.RequestFile, advance *result
 	if !record.RouteEvidence.IsRecognized || (record.RouteValue != "A" && record.RouteValue != "B" && record.RouteValue != "C") {
 		return advanceRefusal(advance.RequestID, []string{requestPath}, "ADVANCE-PHASE-UNKNOWN", "route is not A, B, or C", advance)
 	}
-	if !hasSection(sections, "Triage") {
+	// A Route A record authors only What, Red-Green Proof and Decisions: the
+	// route field is its triage record, it has no plan, and its review is the
+	// review_at stamp. Old records that still carry those sections stay valid.
+	if record.RouteValue != "A" && !hasSection(sections, "Triage") {
 		if hasAnySection(sections, requestmodel.SectionsAfter("Triage")...) {
 			return missingBeforeLaterRefusal(advance, "Triage")
 		}
@@ -174,7 +177,7 @@ func classifyWorkingAdvance(target *repositorymodel.RequestFile, advance *result
 	if record.RouteValue == "A" && hasAnySection(sections, "Exploration", "Scope", "Pre-Flight") {
 		return advanceRefusal(advance.RequestID, []string{requestPath}, "ADVANCE-PHASE-UNKNOWN", "Route A contains a Route B/C-only phase", advance)
 	}
-	if !hasSection(sections, "Plan") {
+	if record.RouteValue != "A" && !hasSection(sections, "Plan") {
 		if hasAnySection(sections, requestmodel.SectionsAfter("Plan")...) {
 			return missingBeforeLaterRefusal(advance, "Plan")
 		}
@@ -242,9 +245,14 @@ func classifyWorkingAdvance(target *repositorymodel.RequestFile, advance *result
 			advanceEvidence("section", requestPath, "", "Testing", "tests and gate evidence"),
 			[]string{"do-work-cli", "--format", "json", CommandAdvance, advance.RequestID, "--request-path", requestPath, "--gate-arg", "<canonical-gate-argv-token>", "--", "--probe-file", "<focused-test-probe>"})
 	}
-	if !hasSection(sections, "Review") {
+	routeAReviewed := record.RouteValue == "A" && strings.TrimSpace(record.FieldEvidenceByName["review_at"].ScalarValue) != ""
+	if !routeAReviewed && !hasSection(sections, "Review") {
 		if hasAnySection(sections, requestmodel.SectionsAfter("Review")...) {
 			return missingBeforeLaterRefusal(advance, "Review")
+		}
+		if record.RouteValue == "A" {
+			return advancePhase(advance, "agent judgment: review", resultmodel.AdvancePhaseAgentJudgment,
+				advanceEvidence("field", requestPath, "review_at", "", "first review result stamp"), nil)
 		}
 		return advancePhase(advance, "agent judgment: review", resultmodel.AdvancePhaseAgentJudgment,
 			advanceEvidence("section", requestPath, "", "Review", "independent review verdict"), nil)
@@ -256,7 +264,7 @@ func classifyWorkingAdvance(target *repositorymodel.RequestFile, advance *result
 		return advancePhase(advance, "agent judgment: lessons and orientation", resultmodel.AdvancePhaseAgentJudgment,
 			advanceEvidence("section", requestPath, "", "Lessons Learned", "captured lessons"), nil)
 	}
-	if !hasSection(sections, "Orientation") {
+	if record.RouteValue != "A" && !hasSection(sections, "Orientation") {
 		return advancePhase(advance, "agent judgment: lessons and orientation", resultmodel.AdvancePhaseAgentJudgment,
 			advanceEvidence("section", requestPath, "", "Orientation", "subsystem-level handback"), nil)
 	}
