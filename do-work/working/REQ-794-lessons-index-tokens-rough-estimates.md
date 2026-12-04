@@ -11,8 +11,19 @@ tdd: false
 maintenance: true
 impact: impact-rule-change
 effort_estimate: effort-substantive
+route: B
+estimate:
+  p50_active_minutes: 40
+  confidence: medium
+  calculated_at: 2026-12-04T13:48:20Z
+  basis:
+    - Route B
+    - 18-file write set
+    - 2 subsystems involved
+    - 7 acceptance criteria
 write_set: [skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go, skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go, skills/do-work/tools/do-work-cli/internal/publication/answer_test.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go, do-work/lessons-index.md, skills/do-work/actions/capture-reference.md, skills/do-work/actions/review-work.md, skills/do-work/crew-members/general.md, skills/do-work-toolbox/crew-members/general.md, skills/do-work-toolbox/actions/prime.md]
 claimed_at: 2026-12-04T13:45:11Z
+dispatch_at: 2026-12-04T13:52:11Z
 ---
 # Lessons-Index Tokens Become Rough Estimates; Link Refusal Retry Becomes Neutral
 
@@ -92,8 +103,105 @@ Certainty is high: capture verified every path and line in this file on 2026-12-
 
 See `do-work/user-requests/UR-210/input.md` for the complete verbatim input.
 
+---
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is fixed and the capture named every target, but the deletion crosses five Go packages and six prose files, and the test retargets need the real fixtures read first. No design choice is open beyond the D-XX records below.
+
+**Planning:** Not required
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Pre-Dispatch Decisions
+
+Verified against main HEAD `3c14b15d` on 2026-12-04. Every capture path, line and satellite size matched (sizes: 9155, 7615, 1097, 9341, 9315, 30204, 847). D-01 to D-07 stand unchanged.
+
+- **D-08 (capture verified, no disagreement)** — No `_dev/tests/*.sh`, `.py`, or Go code outside the five named packages reads a `Tokens` value or the index. A dirty linking document stays a rewrite target, so the auto-manifest draft (`finalization_auto_manifest.go:183`, commit_paths = `--extra-path` only) still refuses a dirty `docs/lessons.md` that is not listed. The retargeted "names" test therefore refuses for the same reason the index test did.
+- **D-09 (defer-gate test deletion is safe)** — `TestDeferGateLinkRefusalNamesTheDeferGateRetry` is deleted as the REQ says. Defer-gate link coverage stays in `TestDeferGateRewritesLinksToTheRequeuedParent` (`internal/publication/defer_gate_test.go:904`), and REQ-788 F1 ("no `transition`") stays pinned in the finalization count pin and in the two kept dirty-document tests, which keep their "no `transition`" check.
+- **D-10 (retire coverage)** — `TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks` (`retire_test.go:250`) repoints `docs/guide.md`. The rewrite logic does not treat lesson satellites differently, so it covers the satellite case. Delete the whole lessons-index block (`retire_test.go:720-880`) with its constants; drop the `strconv` import if nothing else uses it.
+- **D-11 (capture-reference wording)** — `capture-reference.md:78` says the targeted cost uses "the same formula the index uses". After D-01 the index rounds, so the builder rewrites that clause to say the index rounds the same count to a power of ten. The formula `ceil(bytes / 4)` stays (D-04), so `prime.md:297` stays valid.
+- **D-12 (REQ-793 lesson reversal)** — REQ-793's lesson said a shared planner that owns a refusal sentence must take the caller's name. A neutral sentence that names no command removes that need. The lesson stays as history (Constraints); the builder's proposed lesson may say so.
+- **D-13 (neutral sentence text)** — Use exactly: `a move would rewrite links in documents that have uncommitted changes; commit or restore them, then run the same command again`. It holds "commit or restore", not "finalize again" and not "transition", so REQ-789's count pin keeps exactly one matching line.
+- **D-14 (test names, fixed for the probe)** — Retargeted finalization tests: `TestClosingFinalizationAcceptsADirtyLinkingDocumentListedInCommitPaths` and `TestClosingFinalizationNamesADirtyLinkingDocumentNotInCommitPaths`. Kept unchanged by name: `TestURClosureRewritesLinksToMovedRecordsInTheSameCommit`, `TestURClosureRefusesWhenALinkingDocumentIsDirty`, `TestClarifyAnswerClosingURRewritesLinksToMovedRecords`, `TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty`, `TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks`, `TestDeferGateRewritesLinksToTheRequeuedParent`.
+
+- **D-15 (builder writes the lessons index)** — `do-work/lessons-index.md` is tracked project content and the subject of this REQ, not queue state, so the builder edits it on its branch as the one named exception to the no-`do-work/` builder rule. The integrator's run helper `add-lesson.py` already leaves Tokens alone, so its lesson append cannot undo the rounding.
+
+<!-- D-XX counter: last used D-15. Next decision: D-16. -->
+
+## Exploration
+
+Checked at main HEAD `3c14b15d`. Every capture pointer still holds; paths below are under `skills/do-work/tools/do-work-cli/` unless they start at the repository root.
+
+**Required lessons consult.** `_dev/primes/lessons-releases.md` (1,097 tokens) is the only entry that fits the 2,000 budget; read in full. Its `canonical-link-outlives-its-target` REQ-785 bullet describes the dirty-index refusal this REQ removes; it stays as history. No other index row matches under budget. The two drops in `## Required Lessons — Dropped for Budget` stand unchanged. Archived Lessons Learned read: REQ-792 (grep the lowest-level writer's callers, not the planner's, to check a stored-format rule), REQ-793 (a shared planner that owns a refusal sentence took the caller's name; this REQ removes the need, D-12), REQ-789 (its D-10 count pin couples the finalization test to wording; D-13 keeps the count at one).
+
+**Code to delete.**
+- `internal/markdownlinks/move_rewrites.go:19-20` `LessonsIndexPath`; `:87-93` the refresh call in `PlanMoveRewrites`; `:104-152` `RefreshLessonsIndexTokens`. The `bytes` and `strconv` imports (`:4`, `:11`) become unused. Doc comments to fix: `:22-23` (`DocumentRewrite`, "or the lessons-index row"), `:41-49` (refresh and `commandName` lines). `:50` signature drops `commandName`; `:99` becomes the D-13 sentence.
+- `internal/cleanup/retire_plan.go:127-129` the call and `:133-156` `planLessonsIndexRefresh`; `sort` stays used elsewhere (`:285`, `:478`). `internal/cleanup/retire_commands.go:123-126` the `refresh-lessons-tokens` branch (the loop body keeps `kind := "rewrite-links"` or inlines it); check whether `markdownlinks` stays imported there.
+- `internal/requeststate/state_plan.go:465-467` the index label; `:498-502` the `retryCommand` fallback, and the `PlanMoveRewrites` call at `:502` loses that argument. `internal/requeststate/state_types.go:66-67` `RetryCommand`; `:92` doc comment.
+- `internal/publication/publication_manifest.go:232` drops `string(plan.Operation)`.
+- `internal/finalization/finalization_prepare.go:146` and `internal/finalization/finalization_apply.go:275` drop `RetryCommand: "finalize"`. `finalization_prepare.go:148` (`commitPathPreimageDigests`) stays (Requirement 2).
+
+**Tests.**
+- `internal/cleanup/retire_test.go:720-880` (constants, `retireLessonsIndex`, `retireIndexRow`, `TestRetireRefreshesLessonsIndexTokensOfRewrittenSatellite`) is the file tail; delete it and the `strconv` import (only use at `:734`). D-10 covers retire link coverage.
+- `internal/requeststate/state_link_rewrite_test.go:33` fixture line, `:39-43` `lessonsIndexFixture`, `:68` the index path in the committed list, `:81-83` the tokens check, `:111` the retry half of the assertion (keep the "no `transition`" half). `strconv` becomes unused (`:42` only use).
+- `internal/publication/answer_test.go:1119` fixture line, `:1125-1128` `clarifyLessonsIndex`, `:1164` the index path, `:1176-1182` the tokens check, `:1206-1209` the retry half (keep "no `transition`"), `:1223-1247` `TestDeferGateLinkRefusalNamesTheDeferGateRetry`. `strconv` stays used (`:553` and others).
+- `internal/finalization/finalization_closure_links_test.go:148-273`: retarget per D-14. The fixture `seedClosureLinkFinalization(t, root, "docs/lessons.md", link)` (`:21`) already gives a committed linking document; dirty it with an appended line instead of an index row. The auto-manifest draft takes commit_paths from `--extra-path` only (`finalization_auto_manifest.go:183`), so an unlisted dirty `docs/lessons.md` still refuses `FINALIZATION-PREPARE-REFUSED` naming it (D-08). In `assertNamedLessonsIndexRefusal` (rename to fit), drop the `"the finalize command"` check (`:263-265`) and keep the "no `transition`" check and the count of one for both line kinds. `strconv` becomes unused (`:157` only use).
+- Coverage that stays: `TestDeferGateRewritesLinksToTheRequeuedParent` (`internal/publication/defer_gate_test.go:904`), `TestFinalizationCommitCarriesClosureLinkRewrites` (`finalization_closure_links_test.go:74`), `TestReleaseGuardIgnoresClosureLinkRewrites` (`:100`).
+
+**Prose.** `do-work/lessons-index.md:3` header and the seven Tokens cells (`:7-13`). `skills/do-work/actions/capture-reference.md:77` (bare cost: say it is a rough power-of-ten estimate) and `:78` (D-11). `skills/do-work/actions/review-work.md:329` (writer rule). `skills/do-work/crew-members/general.md:24` and `skills/do-work-toolbox/crew-members/general.md:22` (identical edit: "a rough order-of-magnitude size, changed only when the audit flags it"). `skills/do-work-toolbox/actions/prime.md:253` (D-02 rule, strip thousands separators, fix = rewrite to the D-01 value) and `:362` (example, for instance `indexed 1,000, recomputed 12,400 (10x or more)`). Confirmed unchanged: `skills/do-work/actions/work.md:80`, `skills/do-work-knowledge/actions/baseline.md:84`, `skills/do-work-toolbox/actions/prime.md:297`. No `_dev/tests` script, Python tool or doc under `skills/*/docs/` reads a Tokens value or quotes the retry sentence.
+
+*Generated by pre-dispatch agent (direct reads; no Explore subagent, per the run's no-subagent rule)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` (modify) — delete the refresh and the index path constant, drop the command-name parameter, neutral reason sentence
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modify) — delete the retire index refresh and its call
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (modify) — delete the refresh-lessons-tokens change kind
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify) — delete the lessons-index refresh test and helpers
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modify) — delete the index label and the retry fallback
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modify) — delete the retry-command option, fix the doc comment
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go` (modify) — drop the index fixture and the retry assertion
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go` (modify) — drop the operation-name argument
+- `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` (modify) — drop the index fixture and retry assertion, delete the defer-gate retry test
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go` (modify) — drop the retry literal
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go` (modify) — drop the retry literal
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go` (modify) — retarget the two dirty-document tests to the linking document
+- `do-work/lessons-index.md` (modify) — rounding-rule header and power-of-ten Tokens cells
+- `skills/do-work/actions/capture-reference.md` (modify) — bare cost is a rough estimate; targeted cost wording
+- `skills/do-work/actions/review-work.md` (modify) — writer rule: nearest power of ten, refreshed only on the audit
+- `skills/do-work/crew-members/general.md` (modify) — rough size, changed only when the audit flags it
+- `skills/do-work-toolbox/crew-members/general.md` (modify) — identical edit to the twin
+- `skills/do-work-toolbox/actions/prime.md` (modify) — order-of-magnitude drift threshold and report example
+
+**Files I will NOT touch:** `skills/do-work/actions/work.md`, `skills/do-work/actions/retire.md`, `skills/do-work-knowledge/actions/baseline.md`, `skills/do-work/tools/do-work-cli/internal/finalization/finalization_commands.go`, every `lessons-*.md` satellite, CHANGELOG history, archived REQs, `VERSION` and changelogs (integrator), run helpers under `do-work/runs/`.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] The deletion-surface grep (`RefreshLessonsIndexTokens`, `RETIRE-LESSONS-INDEX-BLOCKED`, `RetryCommand`, `refresh-lessons-tokens`, `lessons-index tokens refresh`) over the CLI `internal/` tree returns nothing.
+- [ ] Every `Tokens` cell in the lessons index is a power of ten (D-01), and the header states the rounding rule and "change it only when the prime audit flags `LESSONS-INDEX-ESTIMATE-DRIFT`".
+- [ ] The prime audit flags only a factor-of-ten miss (D-02); the budget stays 2000 (D-03); the targeted cost stays measured (D-04).
+- [ ] `PlanMoveRewrites` takes no command name, and `LINK-REWRITE-BLOCKED` reads the one neutral D-13 sentence.
+- [ ] `go test ./...` in the CLI module passes with the kept and retargeted tests; REQ-789's count pin still finds exactly one line holding "commit or restore" and "finalize again", and no line says "transition".
+- [ ] Both `general.md` copies carry the identical edit; old CHANGELOG entries and lesson bullets are unchanged.
+- [ ] The branch diff deletes more lines than it adds.
+
 ## AI Execution State (P-A-U Loop)
 - [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: UR-210 — O1 plus the follow-up message: make lessons-index Tokens rough order-of-magnitude estimates, delete the exact refresh, replace REQ-793's retry plumbing with a neutral sentence, drop F2-F4.*
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `3c14b15d` (main HEAD, the UR-210 claim and run-folder commits); only the claimed working file, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-134512/REQ-794-preflight-probe.sh`: 13 existing tests, about 5s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (168s) at `b7b7dab6` (REQ-793's merge, run by its integrator). Since that merge only release files, three prose lines from REQ-793's Restatement Sweep, one lesson and `do-work/` records changed; no code
+**Dependencies:** ✓ None added
+
+*Checked by work action (coordinator, before dispatch)*

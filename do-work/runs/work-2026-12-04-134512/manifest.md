@@ -8,3 +8,4 @@ continuation_argv: `advance UR-210 --continuous --active-ceiling 3 --run-member 
 
 | Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| REQ-794 | lessons-index Tokens become rough estimates; link refusal retry becomes neutral | Opus 5.5 (high) | worktree-agent-REQ-794-lessons-index-tokens-rough-estimates | REQ-794-handback.md | 2026-12-04T13:52:11Z | building |
