@@ -25,6 +25,7 @@ estimate:
     - 2 subsystems involved
     - 6 acceptance criteria
 dispatch_at: 2026-12-04T12:00:25Z
+builder_handback_at: 2026-12-04T12:05:29Z
 ---
 # Retire Refreshes Lessons-Index Tokens of Satellites It Rewrites
 
