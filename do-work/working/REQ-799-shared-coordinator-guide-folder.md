@@ -10,8 +10,17 @@ tdd: false
 maintenance: true
 impact: impact-rule-change
 effort_estimate: effort-substantive
+route: A
 related: [REQ-798, REQ-800]
 batch: retrospective-yagni-fixes
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-04T15:27:27Z
+  basis:
+    - Route A
+    - 13-file write set
+    - 5 acceptance criteria
 claimed_at: 2026-12-04T15:25:07Z
 dispatch_at: 2026-12-04T15:25:27Z
 ---
@@ -69,3 +78,34 @@ See `do-work/user-requests/UR-214/input.md` for complete verbatim input.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: (2) one shared coordinator guide and helper folder with no per-run copies*
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** The REQ names every file and every change: move three guides and nine helpers from the newest run folder to `_dev/coordinated-runs/`, strip the per-run values, and make `gate.sh` and `heavy.sh` take the run name. Nothing shipped changes, no Go code changes, and there is no test harness for maintainer run material, so exploration and pre-flight add nothing.
+
+**Planning:** Not required
+
+## Decisions
+
+The REQ has no Open Questions. Choices the capture left open, fixed by the plan-and-build agent:
+
+- **D-01 (DECIDE & STATE)** — Route A: no Exploration, Scope or pre-flight. The REQ names every file and every change, nothing shipped changes and no Go code changes. Value: no ceremony for moved prose. Risk: no scope-drift gate; the hand-back lists the 14 touched paths instead.
+- **D-02 (DECIDE & STATE)** — One commit, no tests-only RED commit: `tdd: false` and there is no test harness for maintainer run material. The red-green proof is `RUN/REQ-799-probe.sh`: it fails at base (the folder is missing) and passes at the branch tip (28 checks). Value: honest evidence without a decorative test. Risk: none.
+- **D-03 (DECIDE & STATE)** — `gate.sh` and `heavy.sh` take the run id as their first argument and derive the gate checkout `ROOT/.git/work-run-<run id>/drain-head`; a call without it exits 2 with a usage line. `dw.sh`, `gate.sh` and `heavy.sh` find ROOT from their own location (three folders up), not a hard-coded path. Value: no per-run edit, and an old-style call fails loudly. Risk: a helper run from a worktree copy points at that worktree and exits 97; the guides call it from ROOT.
+- **D-04 (DECIDE & STATE)** — Machine and session values leave the guides too: ROOT, the worktrees folder, the scratch folder and the commit trailer come from the brief, like the run id. The reviewer target (Gemini) and the Chrome path in `heavy.sh` stay: they are this machine's standing defaults, not per-run values.
+- **D-05 (DECIDE & STATE)** — Historical REQ-id cites are dropped (worktree prune, UR-closure links, the lessons Tokens rule in `add-lesson.py`); the rule text stays. The changelog insertion anchor `CHANGELOG-2026-04-07-up-to-v0.49.0.md` in `prep-payloads.py` and `make-manifests.py` stays: a repository constant, not a run version.
+- **D-06 (DECIDE & STATE)** — Integrator section 12 is split: its per-run bullets (members, builder model, drain-head path, scratch path) become brief fields listed in `DISPATCH-PROMPTS.md`; its standing bullets (quiet machine, gate checkout, known traps, entry-path sweep, anti-bloat, lessons map, questions) move into the step each applies to, and the rest stay as "Standing notes".
+- **D-07 (ESCALATE to the integrator)** — REQ-800 has not shipped, so the backtick trap note stays (`PREDISPATCH-GUIDE.md` step 6, `INTEGRATOR-GUIDE.md` section 4 "Traps"). REQ-800's branch cannot see this folder, so whichever of REQ-799 and REQ-800 integrates second deletes those two sentences once REQ-800's rule is on main.
+- **D-08 (DECIDE & STATE)** — `DISPATCH-PROMPTS.md` (17 lines) holds run setup (`mkdir`, the drain-head `git worktree add --detach`, one worktree per builder), the brief values the guides read, and the three prompt shapes. No README: each file's first lines say how it is used.
+- **D-09 (DECIDE & STATE)** — One pointer sentence in the maintainer `CLAUDE.md` Project Structure (the REQ allows it). Reason: old run folders still hold guide copies, and a coordinator copying the newest one would bring the drift back. Nothing under `skills/` points at the folder.
+- **D-10 (DECIDE & STATE)** — Seven helpers are byte-identical to the newest run copy except `add-lesson.py` (docstring drops "since REQ-794") and `make-manifests.py` (one whitespace-only line removed; `git diff --check` rejects it). Total 378 lines against 380 for one run's guides and helpers, with a fourth file added.
+
+<!-- D-XX counter: last used D-10. Next decision: D-11. -->
+
+## Plan
+
+**Planning not required** - Route A: Direct implementation
+
+*Skipped by work action*

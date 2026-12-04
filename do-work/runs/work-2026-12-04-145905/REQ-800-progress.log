@@ -1,0 +1,3 @@
+2026-12-04T15:31:08Z build go-test corehelpers+lifecycleadvance start
+2026-12-04T15:32:26Z build go-test corehelpers+lifecycleadvance pass; other packages start
+2026-12-04T15:34:09Z build focused suites pass, GREEN committed fe350cd4

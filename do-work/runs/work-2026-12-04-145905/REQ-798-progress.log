@@ -5,3 +5,5 @@
 2026-12-04T15:35:36Z heavy start helpers/heavy.sh staged-skills
 2026-12-04T15:36:17Z heavy end
 2026-12-04T15:36:57Z finalize start advance --finalization-manifest
+2026-12-04T15:37:09Z finalize end 662e3a36; worktree removed; contract-regressions start
+2026-12-04T15:37:31Z contract-regressions exit=0
