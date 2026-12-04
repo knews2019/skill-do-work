@@ -126,6 +126,9 @@ Builder: none (from the builder hand-back; D-01 to D-04 in Pre-Dispatch Notes co
 Integrator:
 - **D-05 (DECIDE & STATE):** the `builder-work` timing event is not recorded. The builder handed back at 02:08:02Z, before the integrator started, and `record-timing-event` ends a span at the moment it is called, so a late call would record a wrong end.
 
+- **D-06 (DECIDE & STATE, wave-end restatement fix):** `skills/do-work/actions/work-selection-reference.md` (the targeting-tokens rule and the `--skip-impact-negligible` comparison) and `skills/do-work/actions/run-simple-reqs.md` (the depends_on rationalization row) said an explicitly named REQ bypasses `depends_on`. Since REQ-771 (selection) and REQ-782 (claim, 0.335.13) a `gate_deferred: true` REQ still waits for its repair REQ when named. The rule now states that exception in a few words where it is stated, and the two restatements carry a short qualifier; the exception is not added anywhere else. Reason: REQ-782's review finding M1 left this report-only and the coordinator's brief assigns it to this wave-end integration. Commit `a9ad9b78` on the builder branch.
+- **D-07 (DECIDE & STATE):** `_dev/tests/instruction-reading-volume.py` replays every original `work.md` procedure line and failed on the two reworded lines. They were added to its dated `allowed` set, the same way 0.334.0 and 0.335.4 handled their rewordings (commit `e1780324`), rather than weakening the replay.
+
 ## Implementation Summary
 
 **Files changed:**
@@ -136,6 +139,20 @@ Integrator:
 
 Builder: Gemini 4 Neon (high), T3 delegate. One commit `083de298`, merged as `f496786a` (pre `5ca6a69a`). 2 files, +3/-3.
 
+Integrator additions (D-06, D-07), committed on the builder branch and re-merged as `51ea8d31` with the same pre: `skills/do-work/actions/work-selection-reference.md` (modified), `skills/do-work/actions/run-simple-reqs.md` (modified), `_dev/tests/instruction-reading-volume.py` (modified). Cumulative range `5ca6a69a..51ea8d31`: 5 files, +11/-6.
+
 ## Discovered Tasks
 
 none (from the builder hand-back)
+
+## Qualification
+
+**Gate records:** `advance --diff-range 5ca6a69a..f496786a` and again over the cumulative `5ca6a69a..51ea8d31` → `qualify` satisfied (no debug artifacts). Route A, so there is no declared scope list; the write set names `cleanup.md` and `SKILL.md`, and the three extra files are the integrator's D-06/D-07 additions. No `do-work/`, `CHANGELOG.md` or `VERSION` hunks in the project diff.
+
+**Requirement trace (read against the merged files):**
+- "Append to `cleanup.md:16` a pointer to `actions/retire.md`": the **Do NOT use when** delete bullet (`skills/do-work/actions/cleanup.md:16`) now ends "To remove old finished work items from the working tree, route to `actions/retire.md`; it is the one action that removes work items." REQ-781's `--sweep-stale-runs` text before it is unchanged. The phrase "working tree" matches `actions/retire.md`'s own When to Use.
+- "Route 'delete old requests' to `actions/retire.md` in `SKILL.md`": the retire row (`skills/do-work/SKILL.md:45`) lists `delete old requests` and `remove old requests`; the `cleanup` row (`:44`) is unchanged, and the retire row comes after it but `cleanup`'s triggers (`cleanup`, `organize archive`, `fix archive`) do not match "delete old finished requests", so first-match routing reaches retire.
+- "`cleanup.md:128` and `:288` stay as they are": the Pass 4 sentence ("still only ever moved, never deleted", now `:137`) is untouched; the does-NOT-do bullet (`:296`) keeps its claim and gains one pointer sentence (D-02).
+- Red-Green Proof: the GREEN probe asserts both `cleanup.md` sentences and the router phrase and runs the reading-volume, reference and contract scripts; it failed at base `519651a5` (`FAIL: cleanup.md delete bullet lacks: actions/retire.md`, from the hand-back) and passes at the builder tip `e1780324` (24 s, integrator run).
+
+**Scope:** builder touched exactly the two write-set files (+3/-3). The integrator's D-06 (stale explicit-REQ restatements) and D-07 (reading-volume allow-list) are recorded in `## Decisions`.
