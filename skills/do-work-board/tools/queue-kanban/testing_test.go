@@ -514,6 +514,45 @@ func TestTestingApiProfileAndStatusHappyPath(t *testing.T) {
 	}
 }
 
+// TestTestingApiCountsLimitsInCharacters pins that the tester-name limit (80)
+// and the feedback limit (10000) count characters, as the browser input and both
+// error messages do. The failure it guards: the server compared UTF-8 bytes, so a
+// 50-letter Cyrillic name (100 bytes) was refused with "must be at most 80
+// characters", which was false.
+func TestTestingApiCountsLimitsInCharacters(t *testing.T) {
+	repoRoot := createFixtureDoWorkTree(t)
+	doneReqPath := filepath.Join(repoRoot, "do-work", "queue", "REQ-0003-done.md")
+	if writeErr := os.WriteFile(doneReqPath, []byte(fixtureReqFileContent("REQ-0003", "completed")), 0o644); writeErr != nil {
+		t.Fatalf("write fixture REQ-0003: %v", writeErr)
+	}
+	baseUrl := testServerFor(t, repoRoot)
+
+	for _, nameCase := range []struct {
+		letterCount int
+		wantStatus  int
+	}{{50, http.StatusOK}, {80, http.StatusOK}, {81, http.StatusBadRequest}} {
+		statusCode, apiResponse := postTestingApiJson(t, baseUrl, "/api/testing/profile",
+			map[string]string{"name": strings.Repeat("Ж", nameCase.letterCount)})
+		if statusCode != nameCase.wantStatus {
+			t.Errorf("%d-letter Cyrillic tester name: status=%d (%s), want %d",
+				nameCase.letterCount, statusCode, apiResponse.Error, nameCase.wantStatus)
+		}
+	}
+
+	for _, feedbackCase := range []struct {
+		letterCount int
+		wantStatus  int
+	}{{10000, http.StatusOK}, {10001, http.StatusBadRequest}} {
+		statusCode, apiResponse := postTestingApiJson(t, baseUrl, "/api/testing/status", map[string]string{
+			"requestId": "REQ-0003", "testingStatus": "returned", "testedBy": "A",
+			"feedback": strings.Repeat("ж", feedbackCase.letterCount)})
+		if statusCode != feedbackCase.wantStatus {
+			t.Errorf("%d-letter Cyrillic feedback: status=%d (%s), want %d",
+				feedbackCase.letterCount, statusCode, apiResponse.Error, feedbackCase.wantStatus)
+		}
+	}
+}
+
 // TestTestingApiValidation asserts the write guards: unknown states, missing
 // tester, feedback-less returns, unknown REQ ids, non-POST methods, non-JSON
 // content types, and cross-origin requests are all rejected.
