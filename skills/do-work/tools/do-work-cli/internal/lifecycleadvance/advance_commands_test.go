@@ -21,8 +21,19 @@ import (
 var (
 	advanceCLIBinaryOnce sync.Once
 	advanceCLIBinaryPath string
+	advanceCLIBinaryDir  string
 	advanceCLIBinaryErr  error
 )
+
+// TestMain removes the shared CLI build folder once every test has run, whatever the status.
+// The binary is shared through advanceCLIBinaryOnce, so no single test's t.TempDir owns it.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if advanceCLIBinaryDir != "" {
+		_ = os.RemoveAll(advanceCLIBinaryDir)
+	}
+	os.Exit(code)
+}
 
 type advanceCommandResult struct {
 	Outcome  string                  `json:"outcome"`
@@ -386,6 +397,7 @@ func advanceCLIBinary(t *testing.T) string {
 			advanceCLIBinaryErr = err
 			return
 		}
+		advanceCLIBinaryDir = temporaryDirectory
 		advanceCLIBinaryPath = filepath.Join(temporaryDirectory, "do-work-cli")
 		command := exec.Command("go", "build", "-o", advanceCLIBinaryPath, "../../cmd/do-work-cli")
 		if output, buildError := command.CombinedOutput(); buildError != nil {

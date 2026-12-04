@@ -176,14 +176,33 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	code := m.Run()
-	if semanticLegacyTemplateRoot != "" {
-		_ = os.RemoveAll(semanticLegacyTemplateRoot)
-	}
-	if plannedFinalizationTemplateRoot != "" {
-		_ = os.RemoveAll(plannedFinalizationTemplateRoot)
+	for _, root := range lazyFinalizationTempRoots() {
+		_ = os.RemoveAll(root)
 	}
 	os.RemoveAll(templateRoot)
 	os.Exit(code)
+}
+
+// finalizationTempRoots lists the folders the lazy fixtures create after TestMain starts: the
+// shared CLI build folder and both repository templates. A root is registered right after
+// os.MkdirTemp returns, before any copy or seeding that can t.Fatal, so TestMain removes a
+// half-built folder too (REQ-783). The template path variables stay unset until seeding
+// succeeds, so tests never read a partial template.
+var (
+	finalizationTempRootsMutex sync.Mutex
+	finalizationTempRoots      []string
+)
+
+func registerFinalizationTempRoot(root string) {
+	finalizationTempRootsMutex.Lock()
+	defer finalizationTempRootsMutex.Unlock()
+	finalizationTempRoots = append(finalizationTempRoots, root)
+}
+
+func lazyFinalizationTempRoots() []string {
+	finalizationTempRootsMutex.Lock()
+	defer finalizationTempRootsMutex.Unlock()
+	return append([]string(nil), finalizationTempRoots...)
 }
 
 func initSemanticLegacyTemplate(t testing.TB) {
@@ -192,8 +211,8 @@ func initSemanticLegacyTemplate(t testing.TB) {
 		if err != nil {
 			t.Fatalf("create semantic legacy template dir: %v", err)
 		}
+		registerFinalizationTempRoot(root)
 		if err := os.CopyFS(root, os.DirFS(finalizationRepositoryTemplate)); err != nil {
-			_ = os.RemoveAll(root)
 			t.Fatalf("copy base repo template to semantic legacy template: %v", err)
 		}
 		fixture := buildSemanticLegacyFixture(t, root)
@@ -208,8 +227,8 @@ func initPlannedFinalizationTemplate(t testing.TB) {
 		if err != nil {
 			t.Fatalf("create planned finalization template dir: %v", err)
 		}
+		registerFinalizationTempRoot(root)
 		if err := os.CopyFS(root, os.DirFS(finalizationRepositoryTemplate)); err != nil {
-			_ = os.RemoveAll(root)
 			t.Fatalf("copy base repo template to planned finalization template: %v", err)
 		}
 		requestPath := "do-work/working/REQ-720.md"
