@@ -1,7 +1,7 @@
 ---
 id: REQ-792
 title: '[impact-rule-change] Retire refreshes lessons-index tokens of satellites it rewrites'
-status: pending
+status: claimed
 created_at: 2026-12-04T11:52:23Z
 user_request: UR-209
 related: [REQ-791, REQ-793]
@@ -13,6 +13,7 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+claimed_at: 2026-12-04T11:54:16Z
 ---
 # Retire Refreshes Lessons-Index Tokens of Satellites It Rewrites
 
