@@ -22,6 +22,7 @@ estimate:
     - 1-file write set
     - 4 acceptance criteria
 dispatch_at: 2026-12-04T13:56:46Z
+builder_handback_at: 2026-12-04T14:17:15Z
 ---
 # Addendum: Feedback-Triage Remedy Rule Stated Once
 
