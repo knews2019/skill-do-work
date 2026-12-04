@@ -137,4 +137,4 @@ The follow-up REQs for builder-decided questions are created during **Step 8 (Ar
 
 **`pending-answers` REQs:** These accumulate in the queue. When the user returns, they run `do-work clarify` to review all `pending-answers` REQs at once, answer the questions, and flip the status to `pending` so the next work run picks them up. The work loop skips `pending-answers` REQs — it only processes `pending` ones.
 
-If all `- [ ]` items are already `[x]` or `[~]`, or no Open Questions section exists, skip this step entirely.
+If all `- [ ]` items are already `[x]` or `[~]`, or no Open Questions section exists, skip the Open Questions scan; the first paragraph of this step still applies to a question that arises later.
