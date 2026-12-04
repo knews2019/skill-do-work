@@ -24,6 +24,7 @@ estimate:
     - 1 subsystem
 claimed_at: 2026-12-04T18:16:02Z
 dispatch_at: 2026-12-04T18:16:27Z
+builder_handback_at: 2026-12-04T19:49:35Z
 ---
 # Addendum: Report Gallery Sample Designs Collapse Like the Month Groups
 ## What
