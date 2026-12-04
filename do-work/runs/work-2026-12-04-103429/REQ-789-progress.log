@@ -1,2 +1,9 @@
 2026-12-04T11:11:16Z verify-start go test finalization requeststate lifecycleadvance
 2026-12-04T11:12:16Z verify-end go test finalization requeststate lifecycleadvance
+2026-12-04T11:15:08Z review started Gemini 4 Neon reviewer (async delegate)
+2026-12-04T11:18:34Z gate-start helpers/gate.sh e86f3dde
+2026-12-04T11:21:15Z gate-end exit=0
+2026-12-04T11:21:33Z heavy-start helpers/heavy.sh e86f3dde 4 lanes
+2026-12-04T11:22:27Z review-end Gemini 96% Approve
+2026-12-04T11:25:18Z heavy-end
+2026-12-04T11:26:13Z finalize-start advance --finalization-manifest

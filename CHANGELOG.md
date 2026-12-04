@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.21 — Closing Finalization Accepts a Listed Dirty Lessons Index and Names Refused Paths (2026-12-04)
+
+A closing finalization that had to rewrite a dirty linking document refused with a message that named no file, even when the manifest listed that document for the commit. The REQ's own lesson edit then had to go in by a separate commit after finalization, which the Step 9 contract does not allow. Now the lesson edit and the link rewrite land in the one finalization commit.
+
+- **A listed dirty document is accepted.** When a document the closure must rewrite has uncommitted changes and the manifest lists it in `commit_paths` (for example through `finalize --auto-manifest --extra-path`), prepare records its current bytes by digest and the finalization commit carries your edit plus the rewrite.
+- **A refusal names its paths.** Every finalization refusal from the lifecycle plan that carries paths now lists them in `affected_paths` and adds the next step: commit or restore each named path, or list it in `commit_paths`, then run finalize again. The refusal text itself is unchanged.
+- **An unlisted dirty document still refuses** and changes nothing.
+
 ## 0.335.20 — Clarify Answers and Gate Deferrals Rewrite Links to the Records They Move (2026-12-04)
 
 0.335.18 made request-state moves rewrite links to the records they move, but three other commands still moved records and left dead links: a clarify answer that archives a REQ, the same answer when it closes the UR, and a repository-gate deferral that returns a REQ to the queue. Now all of them rewrite those links in the same commit as the move, or refuse and change nothing.

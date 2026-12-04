@@ -1,7 +1,7 @@
 ---
 id: REQ-789
 title: 'A closing finalization names every dirty linking document and accepts the ones it commits'
-status: claimed
+status: completed
 created_at: 2026-12-04T10:30:02Z
 user_request: UR-207
 related: [REQ-788]
@@ -28,6 +28,14 @@ estimate:
     - 4 acceptance criteria
 dispatch_at: 2026-12-04T11:09:35Z
 builder_handback_at: 2026-12-04T11:14:20Z
+integration_at: 2026-12-04T11:14:40Z
+review_at: 2026-12-04T11:22:27Z
+heavy_verified_at: 2026-12-04T11:25:38Z
+heavy_verified_revision: e86f3dde96e6c0d17ad1f7918c4430c5c8920d50
+kb_status: pending
+commit: e86f3dde96e6c0d17ad1f7918c4430c5c8920d50
+completed_at: 2026-12-04T11:26:21Z
+release_at: 2026-12-04T11:26:21Z
 ---
 # A Closing Finalization Names Every Dirty Linking Document and Accepts the Ones It Commits
 
@@ -69,9 +77,9 @@ Verified at capture against `main` at `e34cd856`:
 See `do-work/user-requests/UR-207/input.md` for complete verbatim input. Source evidence: `do-work/runs/work-2026-12-04-091316/REQ-785-review.md` (F2) and `do-work/archive/UR-205/REQ-785-ur-closure-rewrites-links-to-moved-records.md` (`## Review` F2, `## Lessons Learned`).
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Follow D-01–D-04 exactly: digest commit_paths bytes into `AcceptedPreimageDigests` in prepare, return a typed refusal with unchanged text, project its paths through one helper at the four prepare call sites, and pass refusal paths on apply's lifecycle-plan failure. Tests first with the D-07 names.
+- [x] **[APPLY]:** RED commit with tests only, then the four production edits in one GREEN commit, `gofmt -w` on the touched files. No other file written.
+- [x] **[UNIFY]:** `git diff --stat main...HEAD` lists exactly the five Scope files (190 insertions, 6 deletions). `git status --short` is empty. `git diff --name-only main...HEAD` shows `state_plan.go`, `move_rewrites.go` and `finalization_journal.go` untouched. `grep 'PlanMoveRewrites('` in non-test finalization code finds nothing (probe check). No debug output in the diff.
 *Source: F2: a dirty document in `commit_paths` refuses a closing finalization, and prepare's error drops the paths.*
 
 ## Triage
@@ -94,7 +102,6 @@ No `## Open Questions` section was captured. Choices made during pre-dispatch ar
 - [~] REQ-788 review F2 (the publication dirt check compares the worktree with HEAD) → **D-06**: Pre-dispatch chose: leave it out, report only. Reasoning: F2 lives in publication's `classifyGatePreimages`; it cannot reach finalization, because prepare refuses a non-empty index before planning (`finalization_prepare.go:66-68`) and the request-state dirt rule uses `git status`, which sees index changes. Value: no change outside this REQ's subject. Risk: the publication gap stays until a later REQ.
 - [~] Test names → **D-07**: Pre-dispatch chose the exact names in `## Scope` and in the builder brief; the GREEN probe names them. Value: probe and code agree. Risk: none.
 
-<!-- D-XX counter: last used D-07. Next decision: D-08. -->
 
 ## Plan
 
@@ -159,3 +166,134 @@ All pointers are at main HEAD `7a282611` (REQ-788 released as 0.335.20), paths r
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Decisions
+
+*(from the builder hand-back, verbatim)*
+
+- **D-08 (DECIDE & STATE):** `withLifecycleRefusalPaths` also returns the result unchanged when it has no findings, besides the brief's "no typed refusal or no paths" rule. Value: no index panic if a future caller passes an empty result. Risk: none; all four current callers always build one finding.
+- **D-09 (DECIDE & STATE):** `commitPathPreimageDigests` skips a path that cleans to `.`, `..`, or starts with `../` or `/`, in addition to absolute paths. Value: never reads outside the repository. Risk: none; `normalizeRepositoryPaths` still refuses those paths later with its unchanged message.
+- **D-10 (DECIDE & STATE):** The refusal test asserts exactly one evidence line holding `LINK-REWRITE-BLOCKED` and exactly one holding both `commit or restore` and `finalize again`. The inner reason also says "commit or restore them, then run the transition again", so the second check needs both phrases to stay unambiguous. Value: the test pins the new line, not the old wording. Risk: if REQ-788 F1 later rewords the inner reason to say "finalize again", the count becomes 2 and this test must be updated.
+
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go` (modified)
+
+**What was done:** Prepare now digests the current bytes of every commit_paths entry that is a regular file inside the repository and passes them as accepted preimages, so a dirty linking document or lessons index listed in commit_paths is rewritten and committed instead of refused. A refused lifecycle plan becomes a typed error with the old text that keeps the refusal paths. One helper copies those paths into the finding's affected paths and adds the resolving step at the four prepare call sites (finalize, the bound finalize used by advance, and both auto-manifest dry runs). The apply-time lifecycle-plan failure also names the refusal paths.
+
+## Discovered Tasks
+
+*(from the builder hand-back)* none
+## Qualification
+
+**Gate records:** `advance --diff-range 1e6d3e05..e86f3dde` reached the qualify phase with no findings: no debug artifacts, and no scope drift (the five touched files are exactly the five Scope files).
+
+**RED re-check (integrator):** I exported RED `ad5de92a` and ran both named tests. Both failed on missing behavior with the package compiled: the accepted case refused `FINALIZATION-PREPARE-REFUSED` with LINK-REWRITE-BLOCKED, and the refusal case had empty affected paths.
+
+**Requirement trace (diff `1e6d3e05..e86f3dde`, 5 files, 190 insertions, 6 deletions):**
+- Typed finding with paths, inner code kept: prepare returns a typed refusal holding Code, Reason and Paths, and its text is the old `lifecycle plan refused: <CODE>: <reason>` format. The helper in `finalization_commands.go` sets affected paths from it at all four prepare call sites. It is keyed on "the refusal carries paths", not on one code. Met.
+- Next action named: the helper appends one evidence line, "commit or restore each named path, or list it in commit_paths (finalize --auto-manifest --extra-path), then run finalize again: <paths>". Met.
+- Dirty document listed in commit_paths accepted: prepare fills the existing accepted-preimage digests from the current bytes of every commit_paths regular file. No option or flag was added. The accepted test checks that the record-moving commit carries the caller's row and the refreshed Tokens cell, and that the tree is clean after. Met.
+- Dirty document not in commit_paths still refuses: the refusal test covers the auto-manifest dry run and a manual manifest, checks the named path, and checks that HEAD and the index bytes did not change. Standalone complete and cancel do not reach prepare, so they are unchanged. Met.
+
+**Scope:** declared five files, touched the same five. `state_plan.go`, `move_rewrites.go` and `finalization_journal.go` are untouched.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `e86f3dde96e6c0d17ad1f7918c4430c5c8920d50`, run in the shared detached checkout with stage reuse off: exit 0, 161 s, first run. The 1-minute load was 4.65 at the start.
+- GREEN probe `bash do-work/runs/work-2026-12-04-103429/REQ-789-probe.sh` (the two named tests plus the one-planner check), run by `advance` with the gate input: probe status 0. The green-gate record holds the merge revision.
+
+**Result:** ✓ All passing.
+
+**Red-green validation (tdd: true):** I re-ran both tests from a clean export of the RED commit `ad5de92a`. Both failed on missing behavior, and the package compiled:
+- TestClosingFinalizationAcceptsADirtyLessonsIndexListedInCommitPaths: before, `finalization_closure_links_test.go:186` the auto-manifest refused `FINALIZATION-PREPARE-REFUSED` with LINK-REWRITE-BLOCKED. After, it passes.
+- TestClosingFinalizationNamesADirtyLessonsIndexNotInCommitPaths: before, `finalization_closure_links_test.go:228` the refusal had empty affected paths. After, it passes.
+
+**New tests:** the two above, in `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go`. The REQ-785 and REQ-788 regressions pass unchanged (builder run, and inside the gate).
+
+**Heavy verification plan** (`1e6d3e05849668f9fed082b0eef046c6badba7d2..e86f3dde96e6c0d17ad1f7918c4430c5c8920d50`; no uncovered paths):
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. Reason: all five changed files sit under the do-work-cli subtree.
+- staged-skills: same argv with `--heavy-lane staged-skills`. Reason: the changed files sit under `skills/`.
+- updater: same argv with `--heavy-lane updater`. Reason: the do-work-cli subtree.
+- installer: same argv with `--heavy-lane installer`. Reason: the do-work-cli subtree.
+
+## Review
+
+**Overall: 96%** | 2026-12-04T11:22:27Z
+**Verdict:** Approve
+
+Reviewer: Gemini 4 Neon (high thought level), through the T3 delegate, read-only. Full report: `do-work/runs/work-2026-12-04-103429/REQ-789-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 95% |
+| Test Adequacy | 90% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Named checks:** (a) safety: pass. Only commit_paths entries get a digest, and apply rechecks the journal preimages and each rewrite's expected bytes before it writes. (b) An unlisted dirty document refuses before any write and names every path: pass. (c) Entry-path sweep: pass for `finalize --manifest`, both auto-manifest dry runs, `advance --finalization-manifest` through the bound finalize, and journal resume and recovery, including the apply-time lifecycle-plan line. (d) The prepare error text is byte-identical: pass. Anti-bloat: no unplanned file, flag, option, helper or decorative test. `finalization_auto_manifest.go` changes only the two wraps at lines 195 and 209.
+
+**Important findings:**
+- None
+
+**Minor findings:**
+- F1: the apply-time lifecycle-plan refusal (`finalization_apply.go:61-65`) has no dedicated test. D-04's trigger note is imprecise: an edit to an already-planned linking document hits the image-set check at line 53 first (FINALIZATION-LIFECYCLE-CONFLICT), so line 61 fires only when a different tracked Markdown file starts linking a moved record after prepare. I checked this against the code and it is correct. -> report only
+- F2: two narrow windows that existed before this REQ, for every lifecycle target: prepare re-reads files for the journal snapshot after planning, and apply does not re-check the lifecycle postimages before the prepared-diff hash. Not introduced here. -> report only
+- F3: the stale last sentence of the REQ-785 bullet in `_dev/primes/lessons-releases.md` (line 11). -> fixed in the lesson step of this finalization
+
+**Decision:**
+- **D-11** (DECIDE & STATE, integrator) **F1 and F2 stay report only; no re-merge.** Value: the apply line is a nil-safe pass-through into a failure builder that already carries paths elsewhere, and F2 predates this REQ. Risk: a later edit could drop the apply-line paths with no test to notice.
+
+<!-- D-XX counter: last used D-11. Next decision: D-12. -->
+
+## Heavy Verification Plan
+
+Base `1e6d3e05849668f9fed082b0eef046c6badba7d2`, target `e86f3dde96e6c0d17ad1f7918c4430c5c8920d50`, no uncovered paths. Each lane runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane-id>`.
+- do-work-cli-integrations: all five changed files sit under the do-work-cli subtree.
+- staged-skills: the changed files sit under `skills/`.
+- updater: the do-work-cli subtree.
+- installer: the do-work-cli subtree.
+
+## Heavy Verification Result
+
+Target `e86f3dde96e6c0d17ad1f7918c4430c5c8920d50`, execution revision `e86f3dde96e6c0d17ad1f7918c4430c5c8920d50` (shared detached checkout, browser variable set, no lane skipped):
+- do-work-cli-integrations: executed, exit 0, 83 s.
+- staged-skills: executed, exit 0, 38 s.
+- updater: executed, exit 0, 70 s.
+- installer: executed, exit 0, 30 s.
+
+## Lessons Learned
+
+**What worked:** The pre-dispatch prototype on a scratch copy proved that one digest map fixes the acceptance case before any build, so the builder only had to write the tests and the projection. The RED tests used the existing closing-UR fixture, so both failed on exactly the missing behavior.
+
+**What didn't:** D-04 guessed the trigger of the apply-time refusal wrong (review F1). An edit to a planned linking document hits the image-set check first, so the untested line fires only when a different document starts linking a moved record after prepare.
+
+**Worth knowing:** This REQ's own closing finalization of UR-207 carried its lesson edits and the lessons-index refresh as listed dirty paths, in one commit, which REQ-785 could not do. Builder D-10 couples the refusal test to wording: it counts one evidence line holding both "commit or restore" and "finalize again". If REQ-788 review F1 (the "transition" wording in the shared planner's refusal) is ever fixed to say "finalize again", that count becomes 2 and the test must change with it.
+
+## Orientation
+
+Finalization prepare (`skills/do-work/tools/do-work-cli/internal/finalization/`) now feeds request-state planning the digests of its commit_paths, and keeps request-state refusals typed until a caller builds the finding; the link-rewrite dirt rule itself still lives in request-state planning.
+
+## Timing
+
+Observed 2026-12-04T11:02:16Z to 2026-12-04T11:25:38Z: 23m 22s total, 25m 51s attributed across 8 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 7m 19s | 1 |
+| verification-gate | 6m 51s | 2 |
+| builder-work | 4m 50s | 1 |
+| planning | 4m 44s | 2 |
+| exploration-preflight | 1m 55s | 1 |
+| handback-merge | 12s | 1 |
+
+Slowest stage: review / Gemini review, 7m 19s, outcome success.
