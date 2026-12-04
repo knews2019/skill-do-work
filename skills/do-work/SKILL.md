@@ -42,7 +42,7 @@ Check these patterns in order; first match wins.
 | `clarify`, `questions`, `pending answers`, `blocked` | `./actions/clarify.md` |
 | `abandon`, `cancel`, `wont-do`, `won't do` with an optional REQ/UR target | `./actions/abandon.md` |
 | `cleanup`, `organize archive`, `fix archive` | `./actions/cleanup.md` |
-| `retire`, `retire old requests`, `show a retired REQ` | `./actions/retire.md` |
+| `retire`, `retire old requests`, `delete old requests`, `remove old requests`, `show a retired REQ` | `./actions/retire.md` |
 | `commit`, `commit changes`, `save changes` | `./actions/commit.md` |
 | `forensics`, `diagnose`, `health check` | `./actions/forensics.md` |
 | `roadmap`, `queue-status`, `where are we`, `what's left` | `./actions/roadmap.md` |
