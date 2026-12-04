@@ -332,6 +332,62 @@ func TestServeMtimeCacheRefreshesTimelineAgainstCurrentTime(t *testing.T) {
 	}
 }
 
+// TestServeCacheHitRebuildsRecentlyDoneAndFutureStampFlags pins the live-cache
+// rule that a tree fingerprint invalidates parsed inputs, not wall-clock outputs.
+// The failure it guards: with no do-work/ file changed, the second response kept
+// the first build's Recently done column and future-stamp flag and warning, so the
+// live board disagreed with a static build of the same tree for hours.
+func TestServeCacheHitRebuildsRecentlyDoneAndFutureStampFlags(t *testing.T) {
+	repoRoot := t.TempDir()
+	firstInstant := time.Date(2026, 8, 29, 10, 0, 0, 0, time.UTC)
+	writeFixtureRepoFile(t, repoRoot, "do-work/archive/REQ-0003-done.md",
+		"---\nid: REQ-0003\ntitle: Done fixture\nstatus: completed\ncompleted_at: "+
+			firstInstant.Add(-23*time.Hour).Format(time.RFC3339)+"\n---\n\n# REQ-0003\n")
+	futureClaim := firstInstant.Add(10 * time.Minute).Format(time.RFC3339)
+	writeFixtureRepoFile(t, repoRoot, "do-work/working/REQ-0004-claimed.md",
+		"---\nid: REQ-0004\ntitle: Claimed fixture\nstatus: claimed\nclaimed_at: "+futureClaim+"\n---\n\n# REQ-0004\n")
+
+	currentInstant := firstInstant
+	liveServer := newLiveBoardServer(repoRoot, 24*time.Hour)
+	liveServer.currentTime = func() time.Time { return currentInstant }
+	testServer := httptest.NewServer(liveServer)
+	defer testServer.Close()
+
+	hasFutureStampWarning := func(boardData generatedBoardData) bool {
+		for _, warningText := range boardData.Warnings {
+			if strings.Contains(warningText, "REQ-0004 has future-dated timestamp(s)") {
+				return true
+			}
+		}
+		return false
+	}
+
+	firstData := fetchServedBoardData(t, testServer.URL)
+	if !stringSliceContains(firstData.Columns.RecentlyDone, "REQ-0003") {
+		t.Fatalf("first response: REQ-0003 not in Recently done; recentlyDone=%v", firstData.Columns.RecentlyDone)
+	}
+	if len(firstData.Requests["REQ-0004"].FutureTimestampFields) == 0 || !hasFutureStampWarning(firstData) {
+		t.Fatalf("first response: REQ-0004 future stamp not flagged; fields=%v warnings=%v",
+			firstData.Requests["REQ-0004"].FutureTimestampFields, firstData.Warnings)
+	}
+
+	// No file changes, so the second request is a cache hit; only the clock moves.
+	currentInstant = firstInstant.Add(2 * time.Hour)
+	secondData := fetchServedBoardData(t, testServer.URL)
+	if secondData.GeneratedAt != formatTimestamp(currentInstant) {
+		t.Fatalf("second response generatedAt = %q, want %q (not the cache-hit path)", secondData.GeneratedAt, formatTimestamp(currentInstant))
+	}
+	if stringSliceContains(secondData.Columns.RecentlyDone, "REQ-0003") {
+		t.Errorf("second response: REQ-0003 still in Recently done 25h after completion; recentlyDone=%v", secondData.Columns.RecentlyDone)
+	}
+	if fields := secondData.Requests["REQ-0004"].FutureTimestampFields; len(fields) != 0 {
+		t.Errorf("second response: REQ-0004 still flagged future-dated: %v", fields)
+	}
+	if hasFutureStampWarning(secondData) {
+		t.Errorf("second response: future-stamp warning still present: %v", secondData.Warnings)
+	}
+}
+
 func TestServeLazyMarkdownEndpointReturnsExactSources(t *testing.T) {
 	repoRoot := createFixtureDoWorkTree(t)
 	liveServer := newLiveBoardServer(repoRoot, 7*24*time.Hour)
