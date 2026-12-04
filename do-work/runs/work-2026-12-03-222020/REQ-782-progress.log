@@ -1,0 +1,46 @@
+2026-12-03T23:12:52Z red-claim-start go test -count=1 -v -run '^TestClaimExplicitGateDeferredParentWaitsForRepair$' ./internal/requeststate/
+2026-12-03T23:12:52Z red-board-read-start go test -count=1 -v -run '^TestVerifyReportsUnreadableWorktreeIndexFlags$' .
+2026-12-03T23:12:52Z red-selection-control-start go test -count=1 -v -run '^TestFreshExplicitDeferredParentWaitsForItsRepair$' ./internal/lifecycleadvance/
+2026-12-03T23:12:52Z red-cleanup-control-start go test -count=1 -v -run '^TestWorktreeDirtyPathsMatchesHiddenFlagFixture$' ./internal/cleanup/
+2026-12-03T23:12:52Z red-board-parity-start go test -count=1 -v -run '^TestVerifyMatchesHiddenFlagFixture$' .
+2026-12-03T23:12:53Z red-claim-end go test -count=1 -v -run '^TestClaimExplicitGateDeferredParentWaitsForRepair$' ./internal/requeststate/ (exit 1)
+2026-12-03T23:12:54Z red-selection-control-end go test -count=1 -v -run '^TestFreshExplicitDeferredParentWaitsForItsRepair$' ./internal/lifecycleadvance/ (exit 0)
+2026-12-03T23:12:55Z red-cleanup-control-end go test -count=1 -v -run '^TestWorktreeDirtyPathsMatchesHiddenFlagFixture$' ./internal/cleanup/ (exit 0)
+2026-12-03T23:12:55Z red-board-read-end go test -count=1 -v -run '^TestVerifyReportsUnreadableWorktreeIndexFlags$' . (exit 1)
+2026-12-03T23:12:57Z red-board-parity-end go test -count=1 -v -run '^TestVerifyMatchesHiddenFlagFixture$' . (exit 1)
+2026-12-03T23:13:42Z green-probe-start bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-782-probe.sh
+2026-12-03T23:13:49Z green-probe-end bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-782-probe.sh (exit 0)
+2026-12-03T23:14:18Z green-cli-test-start go test -count=1 ./internal/requestmodel/... ./internal/nextselection/... ./internal/requeststate/... ./internal/cleanup/...
+2026-12-03T23:14:18Z green-selection-start go test -count=1 -run '^TestFreshExplicitDeferredParentWaitsForItsRepair$' ./internal/lifecycleadvance/
+2026-12-03T23:14:18Z green-cli-vet-start go vet ./internal/requestmodel/... ./internal/nextselection/... ./internal/requeststate/... ./internal/cleanup/...
+2026-12-03T23:14:18Z green-board-test-start go test -count=1 .
+2026-12-03T23:14:18Z green-board-vet-start go vet .
+2026-12-03T23:14:18Z green-quiet-grep-start bash _dev/tests/quiet-grep-pipeline-audit.sh
+2026-12-03T23:14:18Z green-contracts-start bash _dev/tests/contract-regressions.sh
+2026-12-03T23:14:18Z green-shipped-references-start bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-03T23:14:18Z green-gofmt-start gofmt -l skills/do-work/tools/do-work-cli/internal/{requestmodel/request_model.go,nextselection/next_selection.go,requeststate/state_plan.go,requeststate/state_plan_test.go,cleanup/worktree_dirty_parity_test.go} skills/do-work-board/tools/queue-kanban/{verify.go,verify_test.go}
+2026-12-03T23:14:18Z green-diff-check-start git diff --check && git diff --check 96acfe95..HEAD && git diff --stat 96acfe95..HEAD && git diff --name-status 96acfe95..HEAD && git status --short --branch
+2026-12-03T23:14:18Z green-gofmt-end gofmt -l skills/do-work/tools/do-work-cli/internal/{requestmodel/request_model.go,nextselection/next_selection.go,requeststate/state_plan.go,requeststate/state_plan_test.go,cleanup/worktree_dirty_parity_test.go} skills/do-work-board/tools/queue-kanban/{verify.go,verify_test.go} (exit 0)
+2026-12-03T23:14:18Z green-diff-check-end git diff --check && git diff --check 96acfe95..HEAD && git diff --stat 96acfe95..HEAD && git diff --name-status 96acfe95..HEAD && git status --short --branch (exit 0)
+2026-12-03T23:14:19Z green-cli-vet-end go vet ./internal/requestmodel/... ./internal/nextselection/... ./internal/requeststate/... ./internal/cleanup/... (exit 0)
+2026-12-03T23:14:20Z green-quiet-grep-end bash _dev/tests/quiet-grep-pipeline-audit.sh (exit 0)
+2026-12-03T23:14:20Z green-board-vet-end go vet . (exit 0)
+2026-12-03T23:14:26Z green-shipped-references-end bash _dev/tests/shipped-package-reference-contract.sh (exit 0)
+2026-12-03T23:14:26Z green-selection-end go test -count=1 -run '^TestFreshExplicitDeferredParentWaitsForItsRepair$' ./internal/lifecycleadvance/ (exit 0)
+2026-12-03T23:14:48Z green-cli-test-end go test -count=1 ./internal/requestmodel/... ./internal/nextselection/... ./internal/requeststate/... ./internal/cleanup/... (exit 0)
+2026-12-03T23:14:55Z green-contracts-end bash _dev/tests/contract-regressions.sh (exit 0)
+2026-12-03T23:15:34Z green-tip-probe-start bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-782-probe.sh
+2026-12-03T23:15:40Z green-tip-probe-end bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-782-probe.sh (exit 0)
+2026-12-03T23:15:54Z green-board-test-end go test -count=1 . (exit 0)
+2026-12-04T01:16:55Z gate start helpers/gate.sh 9ccc9ef5d389fc0f76edf4f5befcb97b036907b5 (load 4.17)
+2026-12-04T01:17:21Z review start Gemini 4 Neon (high) T3 delegate
+2026-12-04T01:19:46Z gate end exit=0 (162s)
+2026-12-04T01:20:56Z heavy start helpers/heavy.sh 9ccc9ef5d389fc0f76edf4f5befcb97b036907b5 queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills (load 4.71)
+2026-12-04T01:24:50Z heavy end
+2026-12-04T01:24:55Z review end (report written, 96%)
+2026-12-04T01:26:42Z gate start helpers/gate.sh c366ea2c76fd5695138f9b8dd92df36ce4a9d8cd (load 4.06)
+2026-12-04T01:29:26Z gate end exit=0
+2026-12-04T01:30:26Z heavy start helpers/heavy.sh c366ea2c76fd5695138f9b8dd92df36ce4a9d8cd six lanes (load 4.93)
+2026-12-04T01:35:35Z heavy end
+2026-12-04T01:36:36Z finalize advance --finalization-manifest
+2026-12-04T01:37:30Z finalize retry with implementation_hash 9ccc9ef5 (D-10)

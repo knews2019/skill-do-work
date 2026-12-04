@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.13 — Claim Waits for a Gate Repair, and the Board Sees Hidden Worktree Edits (2026-12-04)
+
+Two entry points kept their own copy of a rule that the run already shared, so they could disagree with it. Naming a gate-deferred REQ to `claim` no longer skips its repair, and the board no longer calls a builder worktree clean while cleanup would ask before removing it.
+
+- **An explicit claim of a gate-deferred REQ waits for its repair.** `claim REQ-NNN --provenance explicit-req` on a REQ that a red gate deferred behind a repair now refuses with `CLAIM-DEPENDENCY-FAILED` and leaves the REQ in the queue until the repair is done. An explicit claim of any other REQ still bypasses `depends_on`. Claim and run selection now call the same rule.
+- **The board's `verify` counts edits that Git hides.** A file flagged assume-unchanged or skip-worktree in a builder worktree is now reported as uncommitted work, the same as cleanup decides, so `verify` no longer offers that worktree as safe to remove. A skip-worktree file that is missing in a sparse checkout is still not counted.
+- **An unreadable index is reported as unknown.** When `verify` cannot read the worktree's index flags, it reports the worktree's state as unknown and asks for a manual check, never as clean.
+
 ## 0.335.12 — Closing a REQ That Changes a Rule Updates Its Requirements File (2026-12-04)
 
 A product-requirements baseline stays true only if every rule change reaches it. The Lessons-Capture Phase now tells the closing agent to edit a changed rule in its one home, so the baseline no longer lags behind the REQs that changed it.
