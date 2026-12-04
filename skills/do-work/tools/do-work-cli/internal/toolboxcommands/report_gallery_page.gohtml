@@ -202,7 +202,10 @@ for (const button of document.querySelectorAll('[data-copy]')) {
   // sample group inside the #samples section. Without JavaScript every group
   // still opens by click.
   const openLinkTarget = () => {
-    const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    let id;
+    // A malformed percent escape throws; ignore that hash instead of stopping the page script.
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = id && document.getElementById(id);
     if (!target) return;
     const groups = [];
     for (let group = target.closest('details'); group; group = group.parentElement.closest('details')) groups.push(group);

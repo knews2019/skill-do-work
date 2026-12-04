@@ -237,4 +237,17 @@ func TestAIReportGalleryInPageLinksOpenTheirGroup(t *testing.T) {
 	if !reflect.DeepEqual(states, want) {
 		t.Errorf("group states = %q; want %q", states, want)
 	}
+
+	// A malformed percent escape in the hash must not stop the page script at
+	// load: decodeURIComponent throws on it, and the search would stay hidden.
+	if err := session.loadCapturePage(server.URL+"/"+galleryFixturePage+"#%E0%A4%A", 1280, 900, "light", true); err != nil {
+		t.Fatal(err)
+	}
+	raw, err = session.evaluate(`!document.getElementById('report-search').parentElement.hidden`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != "true" {
+		t.Errorf("search visible after loading a malformed hash = %s; want true", raw)
+	}
 }
