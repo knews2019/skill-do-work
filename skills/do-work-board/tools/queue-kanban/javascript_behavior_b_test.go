@@ -411,7 +411,7 @@ process.stdout.write(JSON.stringify({
 				len(windowCase.window.PanelBBarCentres), windowCase.window.PanelCBars, windowCase.wantCount)
 		}
 		for _, surfaceCopy := range []string{windowCase.window.Summary, windowCase.window.AriaLabel} {
-			for _, requiredText := range []string{windowCase.name, windowCase.wantStartDate, windowCase.wantEndDate, "end exclusive", fmt.Sprintf("%d archived REQ", windowCase.wantCount)} {
+			for _, requiredText := range []string{windowCase.name, windowCase.wantStartDate, windowCase.wantEndDate, "end exclusive", fmt.Sprintf("%d completed REQ", windowCase.wantCount)} {
 				if !strings.Contains(surfaceCopy, requiredText) {
 					t.Errorf("%s accessibility copy %q is missing %q", windowCase.name, surfaceCopy, requiredText)
 				}

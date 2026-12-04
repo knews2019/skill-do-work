@@ -15,8 +15,9 @@ import (
 // a small set of placeholder frontmatter fields into the REQ file itself
 // (mirrored in actions/work-reference.md's Request File Schema), and tester
 // profiles live in do-work/testers.md as plain bullet lines. There is
-// deliberately no locking or concurrency control — every write lands in the
-// working tree where git provides the history, review, and rollback story.
+// deliberately no file locking against other programs (one server serializes
+// its own writes through testingWriteMutex) — every write lands in the working
+// tree where git provides the history, review, and rollback story.
 //
 //	testing_status: in-testing | tested | returned   # absent → not tested yet
 //	tested_by: "Alice"                               # tester profile (raw user text, always quoted)

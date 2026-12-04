@@ -49,7 +49,7 @@ const activityGapCeiling = 2 * time.Hour
 // client as text so the client never holds the ceiling as a number.
 var dayMedianExclusionRule = fmt.Sprintf("largest idle gap over %gh", activityGapCeiling.Hours())
 
-// DurationSample is one archived REQ's measured wall span.
+// DurationSample is one completed REQ's measured wall span.
 type DurationSample struct {
 	RequestId      string
 	Route          string    // normalized route ("A"/"B"/"C"), "" when the REQ predates routing

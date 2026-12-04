@@ -600,7 +600,7 @@
     if (allSamples.length === 0) {
       renderDurationsLongestSpans([], longestSpansList, longestSpansCount);
       summaryNode.textContent =
-        "No archived REQ carries both a claim and a completion stamp yet, so there is nothing to measure.";
+        "No completed REQ carries both a work stamp and a completion stamp yet, so there is nothing to measure.";
       return;
     }
 
@@ -659,7 +659,7 @@
       " UTC (end exclusive)" +
       " · " +
       samples.length +
-      " archived REQ" +
+      " completed REQ" +
       (samples.length === 1 ? "" : "s") +
       " with both stamps, across " +
       days.length +
@@ -689,14 +689,14 @@
       windowName +
         ", " +
         samples.length +
-        " archived REQ" +
+        " completed REQ" +
         (samples.length === 1 ? "" : "s") +
         ". Three stacked panels sharing a calendar axis from " +
         windowStartLabel +
         " to " +
         windowEndLabel +
         " UTC, end exclusive" +
-        ". Panel A plots each archived REQ's duration in minutes coloured by " +
+        ". Panel A plots each completed REQ's duration in minutes coloured by " +
         durationColourChannelName() +
         ", over a lane of brackets grouping its marks by user request. The adjacent ranked list names every span over " +
         DURATIONS_CEILING_MINUTES + " minutes. " +

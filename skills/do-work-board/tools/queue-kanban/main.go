@@ -48,15 +48,16 @@ import (
 // same reasoning keeps it off open-work, which shows only open work and so has no
 // recently-done section for a window to size.
 //
-// Write surfaces, in full: the board's testing view (serve; see testing.go)
+// Project-file writes, in full: the board's testing view (serve; see testing.go)
 // writes the testing-track frontmatter fields plus do-work/testers.md;
 // `next-version` writes one line in one version file; and `next-req` creates one
-// durable marker under do-work/.req-reservations/. Everything else here is
-// read-only, and no subcommand ever writes CHANGELOG.md, which stays an
-// owner-only, human-authored file.
+// durable marker under do-work/.req-reservations/. `generate --out` writes the
+// static board the user asked for, which is build output, not a project write.
+// Everything else here is read-only, and no subcommand ever writes CHANGELOG.md,
+// which stays an owner-only, human-authored file.
 //
-// `now` takes no --repo-root: it reads a clock, not a tree, so it is the one
-// subcommand that works outside a project entirely.
+// `now` and `frontmatter get` take no --repo-root: `now` reads a clock and
+// `frontmatter get` reads the one file it is given, so both work outside a project.
 func main() {
 	subcommand := ""
 	subcommandArgs := os.Args[1:]
