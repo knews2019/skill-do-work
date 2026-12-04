@@ -1,0 +1,12 @@
+# REQ-774 integration report (triage remedies state the condition they apply to and the safe outcome)
+
+- **Release:** 0.335.11. This REQ closes UR-201 (UR_CLOSES=1): REQ-773 was already archived flat as 0.335.9. Archive `do-work/archive/UR-201/REQ-774-triage-remedy-states-condition-and-safe-outcome.md`. The UR folder now also holds `input.md` and REQ-773's file, moved in from the flat archive. Finalization commit `55ef5c60`, phase `cleanup_complete`, no blocked paths.
+- **Merges:** pre `78b76478`. Merge 1 `1f07df2e` (builder `0e2a3b55`). Merge 2 `a53ad1c0` (review fixes `63092703`). Range: 1 file, `validate-feedback.md`, +6/-3.
+- **Gate:** exit 0 at `1f07df2e` (166 s, load 4.80). At `a53ad1c0` the first run failed after 46 s (load 4.62): 16 FAIL lines in `uncommitted-inventory.sh` secret tagging, which is outside this range, while free disk jumped from 4.9 to 18 GiB. One rerun passed: exit 0, 158 s, load 4.72 (D-08). It was recorded with `advance` plus the probe, 8/8 PASS.
+- **Heavy at `a53ad1c0`:** all 6 lanes ran, because my probe edit sits in the range and is an uncovered path. All exit 0, no skips: queue-kanban-javascript 7 s, queue-kanban-browser 86 s, do-work-cli-integrations 75 s, staged-skills 36 s, updater 74 s, installer 32 s.
+- **Review:** native Agent (Claude, general-purpose), not Gemini, scored 97%, Approve. F1 FIXED: "sibling modes" renamed to "other modes and configurations". F2 FIXED: the Step 6 Accept option now names the modes that share the condition, and the probe's Step 6 check follows (D-07). F3 report only: the example uses do-work terms, but it is marked illustrative and it is the real incident. The restatement sweep was clean, and anti-bloat found 0 extras.
+- **Timing:** recorded hand-back merge, review, both gate runs at `a53ad1c0`, and the heavy drain, each in the call that ended it. Not recorded: builder-work (D-05) and the merge-1 gate (D-08). Timing folded (7 events).
+- **Lesson:** the builder proposed none, so there is no new bullet. The UR close moved REQ-773's archive and broke its link in `lessons-do-work-cli.md:52`. Fixed in `a9c03529` (`[REQ-774] fix lesson link`), index tokens 28091. `contract-regressions.sh` passed after the fix.
+- **Cleanup:** `worktree cleanup REQ-774` removed the worktree and the branch. No prune.
+- **Left dirty, not mine:** the inbox suggestion, REQ-776's progress log, and the REQ-779 and REQ-782 hand-back and progress files. This report is untracked.
+- **Discovered tasks:** none. Report only: F3, and the D-08 inventory-check failure if it happens again.

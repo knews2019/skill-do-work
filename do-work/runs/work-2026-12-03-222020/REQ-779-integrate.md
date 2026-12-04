@@ -13,7 +13,7 @@
 - Route: A (no pre-flight; quick-scan review) · tdd: false · impact: impact-rule-change
 - Closes UR-202: NO (REQ-778, REQ-776 and REQ-780 remain). Archive flat at `do-work/archive/REQ-779-rule-change-edits-baseline-home-at-close.md`. UR_CLOSES=0.
 - Release: yes, patch. Re-read VERSION right before prep-payloads.
-- Members finalized before you: check the archive. Members building beside you may leave dirty files; leave them alone.
+- Members finalized before you: REQ-775 (0.335.6), REQ-777 (0.335.7), REQ-781 (0.335.8), REQ-773 (0.335.9), REQ-778 (0.335.10), REQ-774 (0.335.11, closed UR-201). REQ-776 (retire command) is building in its worktree beside you; its run files may be dirty; leave them alone. A gate run that fails in a file outside your range while the machine is busy is rerun once on a quiet machine (REQ-774 saw this in `uncommitted-inventory.sh`).
 - Last successful integration of the run: NO.
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
