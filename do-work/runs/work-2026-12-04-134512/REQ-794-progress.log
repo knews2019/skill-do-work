@@ -10,3 +10,6 @@
 2026-12-04T14:09:30Z heavy start helpers/heavy.sh 826d5b7d 4 lanes
 2026-12-04T14:14:01Z heavy end
 2026-12-04T14:15:33Z finalize start
+2026-12-04T14:15:39Z finalize end cleanup_complete
+2026-12-04T14:15:45Z contract-regressions start
+2026-12-04T14:16:07Z contract-regressions end
