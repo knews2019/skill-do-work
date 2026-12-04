@@ -1,7 +1,7 @@
 ---
 id: REQ-787
 title: '[impact-rule-change] Blocking-question rule points to Step 3.5 so a claim never waits on a person'
-status: pending
+status: claimed
 created_at: 2026-12-04T09:30:05Z
 user_request: UR-206
 domain: general
@@ -10,6 +10,7 @@ tdd: false
 maintenance: true
 impact: impact-rule-change
 effort_estimate: effort-mechanical
+claimed_at: 2026-12-04T09:36:41Z
 ---
 # Blocking-Question Rule Points to Step 3.5 So a Claim Never Waits on a Person
 ## What
