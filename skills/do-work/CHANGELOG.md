@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.12 — Closing a REQ That Changes a Rule Updates Its Requirements File (2026-12-04)
+
+A product-requirements baseline stays true only if every rule change reaches it. The Lessons-Capture Phase now tells the closing agent to edit a changed rule in its one home, so the baseline no longer lags behind the REQs that changed it.
+
+- **A changed rule is edited where it lives.** When a REQ changed a rule in force, the closing agent edits that rule in the area's requirements file under `docs/product-requirements/`, found through `areas.md`, in the same commit as the change.
+- **A missing area file is reported, not created.** If the feature area has no requirements file yet, the hand-back says so.
+- **A late rule edit is committed at finalization.** An edit made after the implementation commit goes into the finalization manifest with the lesson paths.
+- **Projects without a baseline see no change.** With no `docs/product-requirements/` folder, the step is skipped silently.
+
 ## 0.335.11 — Feedback Triage Remedies State Their Condition and Safe Outcome (2026-12-04)
 
 Three follow-up bugs from one earlier review came from remedies that prescribed a mechanism, or named only the mode the reviewer tried. `validate-feedback` now writes each accepted remedy as the condition it applies to and the safe outcome when that condition holds.

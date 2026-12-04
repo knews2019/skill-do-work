@@ -13,7 +13,6 @@ queue_state: [9 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 - REQ-782: claim holds a gate-deferred parent behind its repair, and the board reads hidden edits by the cleanup rule — claimed 2026-12-03T23:00:48Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 
-- REQ-779: [impact-rule-change] A REQ that changes a rule edits its baseline home at close — claimed 2026-12-03T23:08:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 
 - REQ-776: Retire command removes old covered archived URs — claimed 2026-12-04T00:44:06Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

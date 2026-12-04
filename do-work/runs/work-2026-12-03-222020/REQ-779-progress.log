@@ -1,0 +1,11 @@
+2026-12-03T23:13:50Z before bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-779-probe.sh
+2026-12-03T23:14:24Z after bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-779-probe.sh
+2026-12-03T23:14:29Z before bash _dev/tests/contract-regressions.sh
+2026-12-03T23:14:59Z after bash _dev/tests/contract-regressions.sh
+2026-12-04T01:06:36Z review start Gemini 4 Neon (high) T3 delegate
+2026-12-04T01:06:36Z gate start helpers/gate.sh 34ee5bd7118dd5c0e3ab403254c832aa239d74e6 (load 4.44)
+2026-12-04T01:09:18Z gate end exit=0
+2026-12-04T01:11:48Z heavy start helpers/heavy.sh 34ee5bd7118dd5c0e3ab403254c832aa239d74e6 staged-skills (load 4.83)
+2026-12-04T01:12:24Z heavy end
+2026-12-04T01:12:27Z review end (report written)
+2026-12-04T01:13:17Z finalize advance --finalization-manifest
