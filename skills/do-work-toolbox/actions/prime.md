@@ -250,7 +250,7 @@ For every source `lessons-*.md` satellite (using Step 1's build/dependency/scrat
 
 1. **Missing index row:** compare the repository-relative satellite path literally against the index's `Satellite` cells. No row is `LESSONS-INDEX-MISSING`.
 2. **Dead index path:** walk every index row and test its literal repository-relative path. A path that does not exist is `LESSONS-INDEX-DEAD-PATH`.
-3. **Estimate drift:** recompute `ceil(bytes / 4)` with `wc -c`. Let `indexed` be the row's token integer and `actual` the recomputed value; `abs(indexed - actual) * 4 > actual` is more than 25% drift and is `LESSONS-INDEX-ESTIMATE-DRIFT`.
+3. **Estimate drift:** recompute `actual` as `ceil(bytes / 4)` with `wc -c`. Let `indexed` be the row's `Tokens` cell with thousands separators removed. The cell is a rough power-of-ten estimate, so only a factor-of-ten miss counts: `actual >= 10 * indexed` or `actual * 10 <= indexed` is `LESSONS-INDEX-ESTIMATE-DRIFT`. The fix rewrites the cell to the nearest power of ten of `actual`, written with thousands separators.
 4. **Family-set drift:** collect and sort the unique slugs in literal `[family: <slug>]` markers on lesson bullets. Compare that set in both directions with the row's `Families` cell (the hook's canonical slug set; `none` means empty). Any difference is `LESSONS-INDEX-FAMILY-DRIFT`.
 5. **False full coverage:** when the row says `slugged: full`, every lesson bullet line beginning `- ` must carry at least one family marker. Any unmarked bullet is `LESSONS-INDEX-FALSE-FULL`.
 6. **Missed Trap promotion:** count occurrences of each literal family marker in the satellite. At two or more, the paired prime's `## Traps` must contain the same literal `[family: <slug>]`; absence is `LESSONS-TRAP-PROMOTION-MISSING`. Pre-slug bullets are not guessed into a family by this mechanical audit.
@@ -359,7 +359,7 @@ Report findings as a structured checklist:
 
 #### Lesson routing and index drift
 - [ ] `path/lessons-foo.md` — `LESSONS-TRAP-PROMOTION-MISSING`: family `rollback-boundary` appears 2 times but `path/prime-foo.md` has no matching Trap marker
-- [ ] `path/lessons-bar.md` — `LESSONS-INDEX-ESTIMATE-DRIFT`: indexed 400, recomputed 600 (>25%)
+- [ ] `path/lessons-bar.md` — `LESSONS-INDEX-ESTIMATE-DRIFT`: indexed 1,000, recomputed 12,400 (10x or more)
 - [ ] `do-work/lessons-index.md` — `LESSONS-INDEX-DEAD-PATH`: `path/lessons-removed.md` does not exist
 - [ ] ...
 
