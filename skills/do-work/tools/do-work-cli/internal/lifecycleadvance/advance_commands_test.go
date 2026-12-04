@@ -161,6 +161,14 @@ func TestAdvanceCommandPhaseMatrix(t *testing.T) {
 			wantMissing: advanceMissingEvidence{Kind: "section", Section: "Review", Expected: "independent review verdict"},
 		},
 		{
+			// Recovery keeps review_at and a re-claim writes status_changed_at: the
+			// old stamp must not let the re-claimed attempt skip its own review.
+			name: "route A review stamp older than the re-claim", treeSection: "working", status: "claimed", frontmatter: "route: A\nestimate:\n  p50_active_minutes: 5\nreview_at: 2026-09-04T12:30:00Z\nstatus_changed_at: 2026-09-04T12:45:00Z\n",
+			body:      "## Implementation Summary\n\n- `owned.go` (modified)\n\n## Qualification\n\nPASS.\n\n## Testing\n\nPASS.\n",
+			wantPhase: "agent judgment: review", wantPhaseKind: "agent_judgment",
+			wantMissing: advanceMissingEvidence{Kind: "field", Field: "review_at", Expected: "first review result stamp"},
+		},
+		{
 			name: "reviewed route C lessons", treeSection: "working", status: "claimed", frontmatter: "route: C\nplanning_at: 2026-09-04T12:00:00Z\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 30\n",
 			body:      routeCBodyThrough("Review"),
 			wantPhase: "agent judgment: lessons and orientation", wantPhaseKind: "agent_judgment",

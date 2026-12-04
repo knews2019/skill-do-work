@@ -161,7 +161,10 @@ allowed.add("If all `- [ ]` items are already `[x]` or `[~]`, or no Open Questio
 # REQ-802: a Route A record has no Triage, Plan or Orientation section, so these lines now name Routes B/C.
 allowed |= {line for line in original.splitlines() if line.startswith((
     'Read the request, apply the decision flow, update frontmatter with `route`.', '**Write the `## Orientation` block',
-    'When the run finishes or pauses, hand back with the **Decision Brief**', '- Forgetting Planning status note', '- No Triage section appended'))}
+    'When the run finishes or pauses, hand back with the **Decision Brief**', '- Forgetting Planning status note', '- No Triage section appended',
+    '- **Acceptance = Pass AND overall ≥ 75%**: Append the Review section'))}
+# REQ-803: the Restatement sweep paragraph became a pointer to review-work.md Step 6.
+allowed |= {line for line in original.splitlines() if line.startswith('**Restatement sweep (MUST).** If this REQ')}
 missing = [line for line in original.splitlines() if line.strip() and line not in corpus and line not in allowed]
 assert not missing, missing
 print('Preservation replay: all original non-checklist procedure lines accounted for.')

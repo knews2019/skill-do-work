@@ -245,7 +245,7 @@ func classifyWorkingAdvance(target *repositorymodel.RequestFile, advance *result
 			advanceEvidence("section", requestPath, "", "Testing", "tests and gate evidence"),
 			[]string{"do-work-cli", "--format", "json", CommandAdvance, advance.RequestID, "--request-path", requestPath, "--gate-arg", "<canonical-gate-argv-token>", "--", "--probe-file", "<focused-test-probe>"})
 	}
-	routeAReviewed := record.RouteValue == "A" && strings.TrimSpace(record.FieldEvidenceByName["review_at"].ScalarValue) != ""
+	routeAReviewed := record.RouteValue == "A" && reviewStampCoversCurrentClaim(record)
 	if !routeAReviewed && !hasSection(sections, "Review") {
 		if hasAnySection(sections, requestmodel.SectionsAfter("Review")...) {
 			return missingBeforeLaterRefusal(advance, "Review")
@@ -370,6 +370,25 @@ func advanceSections(body []byte) (map[string]sectionEvidence, string) {
 		}
 	}
 	return sections, ""
+}
+
+// reviewStampCoversCurrentClaim reports whether review_at records a review of
+// the current attempt. Recovery keeps every *_at stamp and a re-claim writes
+// status_changed_at, so a review_at older than that belongs to an earlier
+// attempt. review_at is append-only, so a re-claimed attempt proves its review
+// with a ## Review section instead.
+func reviewStampCoversCurrentClaim(record requestmodel.RequestRecord) bool {
+	reviewText := strings.TrimSpace(record.FieldEvidenceByName["review_at"].ScalarValue)
+	if reviewText == "" {
+		return false
+	}
+	reclaimText := strings.TrimSpace(record.FieldEvidenceByName["status_changed_at"].ScalarValue)
+	if reclaimText == "" {
+		return true
+	}
+	reviewedAt, reviewError := requestmodel.ParseTimestamp(reviewText)
+	reclaimedAt, reclaimError := requestmodel.ParseTimestamp(reclaimText)
+	return reviewError == nil && reclaimError == nil && !reviewedAt.Before(reclaimedAt)
 }
 
 func hasSection(sections map[string]sectionEvidence, name string) bool {

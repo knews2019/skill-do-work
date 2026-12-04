@@ -228,6 +228,8 @@ Queue-mode `advance` (no target, target tokens, or queue flags) selects from can
 | Tested | review → lessons/orientation → heavy hold when lanes were selected → `finalize` through advance | same | same |
 | Archive | missing terminal provenance → `recover-finalization --discover`; otherwise complete | same | same |
 
+Since 0.335.33 (REQ-802), a Route A record has no Triage, Plan or Orientation section and its review may be the `review_at` stamp: `skills/do-work/actions/work.md` → **Request Files as Living Logs**.
+
 Exact `##` sections are intermediate evidence. A clean preflight has no durable section, so the preflight phase remains current until `## Implementation Summary` exists. After orientation, advance requires one action-authored manifest, binds its ID/path during the finalizer's single decode, and returns the finalizer's ordered evidence unchanged. `ADVANCE-EVIDENCE-MISSING` refuses contradictory ordering or unusable identity; `ADVANCE-PHASE-UNKNOWN` refuses impossible tree/status/route combinations. Every gate or finalization record binds the exact discovered request ID and path. Queue-mode `advance` and the focused-test gate consume `nextselection`'s bounded blocked-probe evidence; `run-blocked-check` is not a second authority.
 
 ## Verify
