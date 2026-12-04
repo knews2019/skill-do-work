@@ -11,7 +11,14 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work-board/tools/queue-kanban/testing.go, skills/do-work-board/tools/queue-kanban/testing_api.go, skills/do-work-board/tools/queue-kanban/testing_api_test.go]
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-04T23:55:09Z
+  basis:
+    - trivial short-circuit
 claimed_at: 2026-12-04T23:55:02Z
+route: A
 ---
 # Testing API Counts Tester-Name and Feedback Limits in Characters
 ## What
