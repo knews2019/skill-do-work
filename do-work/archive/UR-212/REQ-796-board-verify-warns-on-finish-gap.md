@@ -1,7 +1,7 @@
 ---
 id: REQ-796
 title: 'Board verify warns when claims exist but nothing has finished, and reports a single claim only after about 8 hours'
-status: claimed
+status: completed
 created_at: 2026-12-04T14:57:37Z
 user_request: UR-212
 domain: backend
@@ -15,6 +15,10 @@ write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-bo
 claimed_at: 2026-12-04T14:59:05Z
 dispatch_at: 2026-12-04T14:59:28Z
 builder_handback_at: 2026-12-04T15:06:18Z
+review_at: 2026-12-04T15:14:57Z
+heavy_verified_at: 2026-12-04T15:14:32Z
+heavy_verified_revision: 166aaa2e4e9a6aae95998b2dae18447db2f2c62d
+integration_at: 2026-12-04T15:06:35Z
 estimate:
   p50_active_minutes: 20
   confidence: medium
@@ -23,6 +27,10 @@ estimate:
     - Route B
     - 4-file write set
     - 4 acceptance criteria
+kb_status: pending
+commit: 166aaa2e4e9a6aae95998b2dae18447db2f2c62d
+completed_at: 2026-12-04T15:15:38Z
+release_at: 2026-12-04T15:15:38Z
 ---
 # Board Verify Warns When Claims Exist but Nothing Has Finished, and Reports a Single Claim Only After About 8 Hours
 ## What
@@ -141,7 +149,9 @@ The REQ has no Open Questions. The choices the capture left to the builder are f
 
 - **D-09 (DECIDE & STATE, build)** — T1-T4 match the category by its wire string `"claims-without-recent-finish"` (a test-local constant), not the producer constant. Value: the RED commit compiles and fails on behavior, and the test pins the name that board payload readers match. Risk: renaming the category needs a test edit, which is intended.
 
-<!-- D-XX counter: last used D-09. Next decision: D-10. -->
+- **D-10 (DECIDE & STATE, integration)** — Reviewer finding F1 (a claim set whose stamps are all unusable falls back to the newest completion for the clock) stays report-only. Value: the case already raises one finding per broken stamp, and the extra run-level line only reports, which errs toward visible over silent (family unknown-reads-as-clean). Risk: one possibly early run-level line in a repo whose claim stamps are already broken.
+
+<!-- D-XX counter: last used D-10. Next decision: D-11. -->
 
 ## Plan
 
@@ -196,3 +206,117 @@ Checked at main HEAD `91537114` (code identical to `c465da5d`; only release file
 **Dependencies:** ✓ None added
 
 *Checked by work action (plan-and-build agent)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modified) — adds the claims-without-recent-finish category, a 2-hour finish-gap threshold and a probe called right after the per-claim probe; raises the stale-claim threshold from 3 to 8 hours and rewrites its comment so it no longer claims to mirror a Crash Recovery time
+- `skills/do-work-board/tools/queue-kanban/verify_test.go` (modified) — adds the four finish-gap tests T1 to T4 with three small fixture helpers; two claim tests now age their claim past the threshold constant plus one hour
+- `skills/do-work-board/tools/queue-kanban/generate_test.go` (modified) — the board-data claim test ages its claim past the threshold constant plus one hour
+- `skills/do-work/docs/status-guide.md` (modified) — the C7 row label reads "claim past threshold" without a number
+
+**What was done:** Verify now reports one run-level line when REQs are claimed and no REQ has completed for 2 hours (clock = the later of the newest completed ticket and the oldest usable claim; cancelled tickets do not reset it), and a single claim is reported only after 8 hours. Both findings only report. Built RED `7976f4c5`, GREEN `58d5a77e`; merged as `166aaa2e` (from the builder hand-back).
+
+## Discovered Tasks
+
+none (from the builder hand-back)
+
+## Qualification
+
+**Gate records:** `advance --diff-range 3a9b4164..166aaa2e` satisfied the qualify and scope-drift gates on the first call: no debug artifacts, 4 declared files = 4 touched files (+182/-10).
+
+**Requirement trace (against the diff and the merged files):**
+- C1: verify.go adds the claims-without-recent-finish category beside the claim category, a 2-hour finish-gap constant, and a probe called on the line after the per-claim probe. No claim → returns. Clock = the later of the newest CompletionTime among RecentlyDone tickets that pass the completed-status check (cancelled skipped) and the oldest parseable, non-future claimed_at. At or past 2 hours → exactly one finding, empty subject, not fixable, detail and remedy in the source's words (singular "request" at one claim, D-05).
+- C2: the stale-claim constant is 8 hours; the comment no longer says it mirrors a Crash Recovery threshold and keeps "NOT a liveness test … reports and never authorizes anything", so the two comments that point at it stay true.
+- C3: status-guide.md C7 row reads "claim past threshold"; `grep -n 'claim past 3 hours'` on it prints nothing.
+- Tests: T1 (13:50 state + a cancelled ticket 30 minutes old: 1 run-level + REQ-951/952 only, 3 findings total), T2 (no claim), T3 (morning case, no finding), T4 (healthy day, no finding). The three tests that pinned 3 hours now age by the constant plus one hour (D-06).
+- Unchanged: the missing/unparseable/future claim findings, the exit-code rule, open-work's stale_claim_threshold_minutes key (still derived from the constant), and every recovery path; nothing outside verify.go reads the new constant.
+
+**Scope:** declared = touched; no Scope change.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `166aaa2e` (detached drain-head checkout, stage reuse off): exit 0, 202 s, first run, 1-minute load 3.89 at start. No file over the 30 s budget; slowest were do-work-cli `internal/lifecycleadvance/run_scope_capacity_test.go` 29.99 s and queue-kanban `strict_behavior_regression_test.go` 28.61 s.
+- GREEN probe `do-work/runs/work-2026-12-04-145905/REQ-796-probe.sh` through `advance`: 4 of 4 named tests PASS, status-guide grep empty; `advance` recorded the green gate.
+- Acceptance states (scratch copy of the package plus a throwaway test file, not committed): the 09:47 state prints the REQ-991 (13h22m) and REQ-992 (10h30m) claim lines only, no run-level line; the 13:50 state prints 3 findings: the two claim lines (17h26m, 14h33m, threshold 8h0m) and "6 requests claimed, none finished for 2h24m (threshold 2h0m) — reported, not judged stalled".
+
+**Result:** pass.
+
+**Red-green validation (from the builder hand-back, checked at the merge):**
+- T1 TestVerifyFinishGapReportsOnceWhenClaimsWaitAndNothingFinishes: RED at `7976f4c5` ("got 0 finish-gap findings, want exactly 1", five claim lines at threshold 3h0m); PASS at `166aaa2e`.
+- T4 TestVerifyFinishGapAndClaimSilentOnAHealthyDay: RED at `7976f4c5` (the 3-hour claim was flagged); PASS at `166aaa2e`.
+- T2 and T3 guard silence, so they pass at base and at the merge by design.
+
+**New / updated tests:** 4 new (T1 to T4) in verify_test.go; 3 re-aged to the threshold constant plus one hour (TestVerifyFlagsStaleAndMalformedClaims, TestCollectVerifyFindingsSeesAClaimGoStaleWithoutAnyFileChanging, TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows).
+
+**Heavy verification plan:** range `3a9b4164..166aaa2e`. Selected lanes: queue-kanban-javascript, queue-kanban-browser (queue-kanban subtree changed), staged-skills (shipped skill file changed); argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>`.
+
+## Review
+
+**Overall: 97%** | 2026-12-04T15:14:57Z
+
+Reviewer: Gemini 4 Neon (high) via delegate_task, standard review (Route B), range `3a9b4164..166aaa2e`. Full report: `do-work/runs/work-2026-12-04-145905/REQ-796-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 92% |
+| Test Adequacy | 96% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Checks (a) to (g):** all pass. (a) the finish-gap rule matches the UR; (b) T1 to T4 exist, pass and pin the four UR cases plus the cancelled ticket; (c) 8-hour constant, corrected comment, the two pointer comments still true, three tests re-aged on purpose; (d) report only, exit codes unchanged, open-work JSON derives 480 from the constant, C7 follows it; (e) entry-path sweep: verify CLI, generate, serve (uncached), the VERIFY panel (empty subject renders as "claims without recent finish"), open-work and C7 all show the new behaviour, and the board's already-shown filter neither drops nor duplicates the category; (f) anti-bloat: no unlisted production symbol, flag, status class, JSON key or decorative test (one test constant and three fixture helpers); (g) Restatement Sweep: no stale prose.
+
+**Important findings:** None
+
+**Minor findings:** F1 (verify.go:846-864): when every claim stamp is missing, unparseable or future-dated, the clock falls back to the newest completion, so a fresh claim with a broken stamp plus an old completion adds a run-level line. Verified against the code. The broken stamp already has its own finding, and an extra report line authorizes nothing (D-10) — impact-user-visible → report only
+
+**Acceptance:** Pass — implementation and integration verified (gate, probe, both acceptance states); live board unassessed
+**Restatement sweep:** stale-claim threshold redefined (3h to 8h, comment); 0 stale non-exempt prose (reviewer and integrator greps agree)
+**Follow-ups created:** None (1 finding report only)
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+Base `3a9b41640389b23702fb06f18294505fd8b2bbf0`, target `166aaa2e4e9a6aae95998b2dae18447db2f2c62d`.
+- queue-kanban-javascript — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — queue-kanban subtree changed (verify.go, verify_test.go, generate_test.go)
+- queue-kanban-browser — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — queue-kanban subtree changed
+- staged-skills — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — skills/do-work/docs/status-guide.md changed
+
+## Heavy Verification Result
+
+Target `166aaa2e4e9a6aae95998b2dae18447db2f2c62d`, execution revision `166aaa2e4e9a6aae95998b2dae18447db2f2c62d` (detached drain-head checkout, browser variable set). All exit 0, no skips.
+- queue-kanban-javascript — executed, exit 0, 12 s
+- queue-kanban-browser — executed, exit 0, 115 s
+- staged-skills — executed, exit 0, 57 s
+
+## Lessons Learned
+
+**What worked:** the RED commit held only tests, and T1 failed on behaviour (zero run-level findings, five claim lines at 3h0m), so the GREEN change was proven, not assumed. Aging the re-pinned tests by the constant plus one hour means the next tune of the number breaks no test.
+
+**What didn't:** nothing in this integration; gate, probe, heavy lanes and review all passed on the first run.
+
+**Worth knowing:**
+- A threshold comment that says it "mirrors" another rule went unchecked for months: the 3-hour value mirrored nothing in Crash Recovery, which names no time. A comment that cites another rule should name that rule's file, so the next reader can check it.
+- A per-item age warning answers "is this item old", not "is the run moving". On a healthy slow day it floods the panel, and on a real stall it says nothing new; one run-level line keyed on the last completion answers the user's real question.
+
+## Orientation
+
+Board verify probes (skills/do-work-board/tools/queue-kanban/verify.go) now hold two report-only time thresholds: the per-claim one (8 hours, read by open-work JSON and do-work status C7) and the run-level finish gap (2 hours, read by nothing else).
+
+## Timing
+
+Observed 2026-12-04T14:59:28Z to 2026-12-04T15:14:57Z: 15m 29s total, 27m 02s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 10m 03s | 2 |
+| review | 7m 23s | 1 |
+| verification-gate | 7m 02s | 2 |
+| planning | 2m 12s | 1 |
+| handback-merge | 22s | 1 |
+
+Slowest stage: review / independent review, 7m 23s, outcome success.

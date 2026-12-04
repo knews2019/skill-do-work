@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.28 — Board Verify Says When Nothing Has Finished, and Flags a Single Claim Only After 8 Hours (2026-12-04)
+
+On a slow but healthy day the board's VERIFY panel showed one warning for every REQ claimed longer than 3 hours, and when the whole run stopped finishing it said nothing new. Now verify reports a stalled run once, and a single claim only when it is really old.
+
+- **One line when nothing finishes.** `do-work-board` verify and the board's VERIFY panel add one `claims-without-recent-finish` line when REQs are claimed and none has completed for 2 hours. The clock starts at the newest completed REQ or the oldest claim, whichever is later, so the first claim of the morning does not trip it. A cancelled REQ does not reset the clock.
+- **A single claim is reported after 8 hours, not 3.** The `claim-needs-attention` threshold is now 8 hours. Its code comment no longer says it mirrors a Crash Recovery time, because Crash Recovery names none. `open-work --format json` reports 480 in `stale_claim_threshold_minutes`, and `do-work status` class C7 follows it.
+- **Reports only.** Both lines authorize nothing: verify's exit code rule and recovery are unchanged.
+- **Status guide.** The C7 row reads "claim past threshold" instead of naming 3 hours.
+
 ## 0.335.27 — Feedback Triage States the Remedy Rule Once (2026-12-04)
 
 `validate-feedback` stated its Accept remedy rule in five places and forbade naming the mechanism, which the original rule never said. It now states the rule once, in the user's words, so a triage writer reads one instruction instead of five slightly different ones.

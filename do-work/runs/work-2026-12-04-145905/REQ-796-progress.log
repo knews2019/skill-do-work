@@ -1,0 +1,7 @@
+2026-12-04T15:07:09Z gate-start load=3.89 3.89 3.82 bash do-work/runs/work-2026-12-04-145905/helpers/gate.sh 166aaa2e4e9a6aae95998b2dae18447db2f2c62d <scratch>/gate.log
+2026-12-04T15:07:34Z review-start gemini-4-neon delegate_task
+2026-12-04T15:10:48Z gate-end GATE-EXIT=0 WALL=202s
+2026-12-04T15:11:09Z heavy-start load=14.40 10.96 6.99 helpers/heavy.sh 166aaa2e queue-kanban-javascript queue-kanban-browser staged-skills
+2026-12-04T15:14:32Z heavy-end HEAVY-EXIT=0 qk-js 12s qk-browser 115s staged-skills 57s
+2026-12-04T15:14:57Z review-end 97% Approve
+2026-12-04T15:15:38Z finalize-start advance --finalization-manifest
