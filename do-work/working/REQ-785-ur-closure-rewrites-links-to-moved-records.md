@@ -27,6 +27,7 @@ estimate:
     - 4 subsystems involved
     - 6 acceptance criteria
 dispatch_at: 2026-12-04T09:21:30Z
+builder_handback_at: 2026-12-04T09:50:22Z
 ---
 # Closing a UR Rewrites Links to the Moved Records in the Same Commit
 
