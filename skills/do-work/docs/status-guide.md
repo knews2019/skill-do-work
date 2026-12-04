@@ -27,7 +27,7 @@ First match wins, in this order:
 | **C4** needs operator | Needs input · Blocked on the board | `do-work clarify`; `do-work forensics` when the status is failed or a collision |
 | **C5** waiting on dependencies | Waits for the REQ it names | Nothing; it moves when that REQ is done |
 | **C6** earmarked | Reserved for another session, which a default run skips | `do-work run REQ-NNN` runs it by name |
-| **C7** claim past 3 hours | Claimed longer than the board's stale-claim threshold | Read `git log --full-history -- <REQ file>`. Use `do-work run-with-recovery REQ-NNN` only if you know the run that claimed it is gone: it requeues the claim and strips generated sections |
+| **C7** claim past threshold | Claimed longer than the board's stale-claim threshold | Read `git log --full-history -- <REQ file>`. Use `do-work run-with-recovery REQ-NNN` only if you know the run that claimed it is gone: it requeues the claim and strips generated sections |
 | **C2** quiet | No new stamp or commit for about 20 minutes | The action checks agents this session started |
 | **C1** progressing | Activity in the last 20 minutes | Nothing |
 
