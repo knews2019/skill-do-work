@@ -2,3 +2,8 @@
 2026-12-04T15:32:26Z build go-test corehelpers+lifecycleadvance pass; other packages start
 2026-12-04T15:34:09Z build focused suites pass, GREEN committed fe350cd4
 2026-12-04T15:50:43Z integrate start (builder_handback_at stamped)
+2026-12-04T15:51:54Z gate start helpers/gate.sh 9e99861d load=3.13
+2026-12-04T15:55:18Z gate end exit=0
+2026-12-04T15:55:55Z heavy start do-work-cli-integrations staged-skills updater installer
+2026-12-04T15:59:51Z heavy end
+2026-12-04T16:01:44Z finalize start (manifests built, closes UR-214)

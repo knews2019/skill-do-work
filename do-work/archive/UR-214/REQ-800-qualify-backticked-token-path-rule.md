@@ -1,7 +1,7 @@
 ---
 id: REQ-800
 title: '[impact-rule-change] The qualify and scope-drift checks read a backticked token as a path only when it looks like one'
-status: claimed
+status: completed
 created_at: 2026-12-04T15:22:53Z
 user_request: UR-214
 domain: backend
@@ -17,6 +17,11 @@ batch: retrospective-yagni-fixes
 claimed_at: 2026-12-04T15:25:07Z
 dispatch_at: 2026-12-04T15:25:27Z
 builder_handback_at: 2026-12-04T15:50:43Z
+integration_at: 2026-12-04T15:51:00Z
+kb_status: pending
+heavy_verified_at: 2026-12-04T16:01:02Z
+heavy_verified_revision: 9e99861dfa382e27b544e938935604667c268a39
+review_at: 2026-12-04T16:00:24Z
 estimate:
   p50_active_minutes: 15
   confidence: medium
@@ -25,6 +30,9 @@ estimate:
     - Route B
     - 3-file write set
     - 4 acceptance criteria
+commit: 9e99861dfa382e27b544e938935604667c268a39
+completed_at: 2026-12-04T16:01:44Z
+release_at: 2026-12-04T16:01:44Z
 ---
 # The Qualify and Scope-Drift Checks Read a Backticked Token as a Path Only When It Looks Like One
 ## What
@@ -101,7 +109,12 @@ See `do-work/user-requests/UR-214/input.md` for complete verbatim input.
 - **D-03 (DECIDE & STATE, plan)** — `firstBacktickedPaths` has no production caller; it is deleted with its two tests (`TestScopeParserUsesOnlyFirstBacktickedPath`, `TestScopeDriftReadsAnnotatedScopeAndEverySummaryPath`). Their prose tokens (`flex-wrap`, `prose-token`) are covered by the new tests through the production readers.
 - **D-04 (DECIDE & STATE, plan; amended at build)** — New test names (fixed for the probe): `TestBacktickedTokenIsPathOnlyWithSlashExtensionOrRootFile` (the D-01 accept and reject table run through qualify, including the REQ's mixed bullet with `renderThing` and `--dry-run`; pins `VERSION`, `os.Lstat`, `0.335.28`; each accepted row is accepted by exactly one rule) and `TestScopeDriftIgnoresBacktickedIdentifiersInScope` (REQ-792's archived Scope bullets, whose five Go identifiers and one finding code made the first scope-drift run refuse: no finding). The plan's third test, a separate qualify mixed-bullet case, was folded into the table test at build, because the table test already runs qualify on that bullet.
 
-<!-- D-XX counter: last used D-04. Next decision: D-05. -->
+- **D-05 (DECIDE & STATE, integration)** — The finalization package's own Implementation Summary reader (legacy ownership proof for archived REQs with no commit field) keeps its split loop. It is not one of the four readers the REQ names, it raises no qualify or scope finding, and an extra prose token in its list only fails to match a dirty path. Value: no change outside the reviewed write set. Risk: a second loop that splits on backticks exists; it decides ownership, not path-ness.
+
+- **D-06 (DECIDE & STATE, integration)** — The review's two root-file findings stay report only. On a case-insensitive disk a backticked lowercase version matches the root VERSION file, and a root link to a folder reads as a file. Value: no extra code for words that need an exact match against one of two extensionless root files. Risk: on macOS such a word yields a scope or qualify finding that Linux would not raise; the author sees it and drops the backticks.
+- **D-07 (DECIDE & STATE, integration)** — Brief point 4 and the Restatement Sweep: the two sentences that said every backticked token is read as a path were deleted from `_dev/coordinated-runs/PREDISPATCH-GUIDE.md` (step 6) and `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` (section 4), keeping the "backtick every path" trap. The same edit fixed REQ-799's two one-line nits: step 3 now gives the full helper path, and step 9 names the worktrees folder (ROOT plus "-worktrees", the folder the worktree command uses). Committed in the finalization commit. Value: the shared guides now match the shipped rule. Risk: none; maintainer prose only.
+
+<!-- D-XX counter: last used D-07. Next decision: D-08. -->
 
 ## Plan
 
@@ -151,3 +164,113 @@ Checked at main HEAD `447e6519`. Paths are under `skills/do-work/tools/do-work-c
 **Dependencies:** ✓ None added
 
 *Checked by work action (plan-and-build agent)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go` (modified)
+
+**What was done:** The qualify and scope-drift checks now read a backticked token on a Scope or Implementation Summary bullet as a path only when it contains a slash, ends in a lowercase-led file extension, or names an existing non-directory entry at the repository root (D-01). One predicate sits in the one line splitter, and the two Summary readers call that splitter instead of their own split loops, so all readers share one rule and one unmatched-backtick check (D-02). The three readers take the repository root, and the inventory association passes it. The first-token reader had no production caller and was deleted with its two tests (D-03). One table test runs the accept and reject rows through qualify, and one test runs REQ-792's archived Scope bullets through scope-drift (D-04). The checks file is 14 lines smaller, and every error text is unchanged. Builder commits d0e0fc88 (RED) and fe350cd4 (GREEN), merged as 9e99861d.
+
+## Discovered Tasks
+
+*(from the builder hand-back)*
+
+- The backtick trap note in the coordinator guides is stale once this ships. `_dev/coordinated-runs/` did not exist on the builder's base, so the builder left it alone. REQ-799 has since landed, so the integrator deletes the two sentences at finalization (brief point 4) → handled at integration.
+
+## Qualification
+
+Passed. The merge range 66dbb44b..9e99861d holds 3 files, 117 insertions and 71 deletions, all under `skills/do-work/tools/do-work-cli/internal/corehelpers/`. This matches the hand-back file manifest and the Scope list exactly.
+
+**Gate records:** the qualify gate and the scope-drift gate both reported satisfied with no findings on the first call (advance with the merge range). No debug output and no P-A-U finding.
+
+**Requirement trace (against the diff and the merged files):**
+- One predicate for every reader: backtickedTokenIsPath in checks.go is called only from the line splitter; the scope reader, the Summary reader and the qualify entry reader all call that splitter. A repository-wide search finds no other split loop in corehelpers.
+- A line whose tokens are all prose yields no path, so the existing "no backticked paths" results apply unchanged (the splitter returns an empty list and the callers' checks are untouched).
+- The unmatched-backtick refusals keep their exact texts (the callers still map the splitter error to the same messages).
+- Tests: the table test runs the REQ's mixed bullet (one path, one function name, one flag) and pins VERSION as accepted and the selector, the version number and a flag as rejected; the scope-drift test runs REQ-792's archived bullets. Both named tests pass in the GREEN probe.
+- Net smaller: checks.go is 36 insertions and 50 deletions.
+- Unchanged: headings read, the bullet prefix rule, the verb parsing, finding codes and severities.
+
+**Scope comparison (Route B):** declared 3 files, touched the same 3 files. The scope-drift gate agrees. Out of scope and found during qualification: the finalization package has its own Summary reader for legacy ownership proof. It is not one of the four readers the REQ names, it raises no finding, and a prose token in its list can never match a dirty path, so it stays as it is (D-05).
+
+## Testing
+
+**Tests run:** repository gate `bash _dev/tests/maintainer-verify.sh` at merge 9e99861d in the detached run checkout (stage reuse off), exit 0, 204 s, first run, 1-minute load 3.13 at start. Slowest test file per Go module: do-work-cli run_scope_capacity_test.go 26.49 s, queue-kanban strict_behavior_regression_test.go 28.18 s; none over the 30 s budget. The REQ probe `do-work/runs/work-2026-12-04-145905/REQ-800-probe.sh` passed through advance (exit 0), which recorded the green gate.
+**Result:** pass.
+**Red-green validation (tdd: true):** from the hand-back, checked at the merge. RED commit d0e0fc88 holds only the test file: the table test failed with 10 "was read as a path" lines (a function name, a flag, a selector, a version number, a call, a finding code, an absent root name and a root folder among them), and the scope-drift test failed with SCOPE-DECLARED-NOT-TOUCHED on REQ-792's identifiers. GREEN commit fe350cd4 and the merge pass both tests. The builder also disabled each of the three rules in turn and saw the table test fail on that rule's row.
+**New/updated tests:** TestBacktickedTokenIsPathOnlyWithSlashExtensionOrRootFile and TestScopeDriftIgnoresBacktickedIdentifiersInScope (new, in checks_test.go); the two tests of the deleted first-token reader were removed; one existing association test now passes a root.
+**Heavy verification plan:** range 66dbb44bb70b401440ddefa51a5680fe7a0722f4..9e99861dfa382e27b544e938935604667c268a39; four lanes selected, each with argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>`: do-work-cli-integrations, updater and installer (the three files match subtree skills/do-work/tools/do-work-cli), staged-skills (they match subtree skills).
+
+## Review
+
+**Overall: 96%** | 2026-12-04T16:00:24Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 90% |
+| Test Adequacy | 95% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+Reviewer: Gemini 4 Neon (high thought level), one Route B standard review through delegate_task; full report in `do-work/runs/work-2026-12-04-145905/REQ-800-review.md`. Checks (a) to (f), the entry-path sweep (qualify, scope-drift, the shell shims, the advance evidence gates, associate-files and protected inventory reach the predicate with the command's repository root; finalization, doctor and repair validation keep their own readers and raise no path finding) and anti-bloat (0 unrequested helpers, options, files or tests) passed. The integrator verified each finding against the code.
+
+**Important findings:**
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` and `_dev/coordinated-runs/PREDISPATCH-GUIDE.md`: each still says every backticked token is read as a path. Verified. Fixed at finalization by the integrator (D-07), so the Restatement Sweep ends clean — impact-rule-change → fixed in the finalization commit
+
+**Minor findings:**
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go`: the root-file test uses the file system's own name matching, so on a case-insensitive disk (the macOS default) a lowercase prose word such as version matches the root VERSION file. Verified on this machine. Only two root files lack an extension, so the hit needs that exact word in backticks — impact-user-visible → report only (D-06)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go`: the root-file test does not follow a symbolic link, so a root link to a folder (such as node_modules in a builder worktree) reads as a file — impact-user-visible → report only (D-06)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go`: a backticked shell command that holds a slash or ends in an extension still reads as a path; unchanged from before this REQ — impact-negligible → report only
+- (Nit) `skills/do-work/tools/do-work-cli/internal/finalization/finalization_discovery.go`: a second Summary reader splits on backticks for legacy recovery; it only matches against dirty paths (D-05) — impact-negligible → report only
+
+**Acceptance:** Pass — Implementation and Integration verified (all 30 Go packages, the probe, the core-checks contract, and a scan of 775 archived REQs that found 0 real paths dropped); Deployment and Live acceptance unassessed.
+**Restatement sweep:** UR-214 wave end (REQ-798 "fix none" default, REQ-799 shared coordinator folder, REQ-800 path rule). 0 stale sentences in skills/ and _dev/primes/; 2 stale sentences in _dev/coordinated-runs/, deleted at finalization (D-07).
+**Follow-ups created:** none (every finding report only or fixed at finalization)
+**Verdict:** Approve
+
+*Reviewed by review-work action (Gemini reviewer, integrator-verified)*
+
+## Heavy Verification Plan
+
+Base 66dbb44bb70b401440ddefa51a5680fe7a0722f4, target 9e99861dfa382e27b544e938935604667c268a39.
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — the three changed files match subtree skills/do-work/tools/do-work-cli
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — the three changed files match subtree skills
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — the three changed files match subtree skills/do-work/tools/do-work-cli
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — the three changed files match subtree skills/do-work/tools/do-work-cli
+
+## Heavy Verification Result
+
+Target 9e99861dfa382e27b544e938935604667c268a39, execution revision 9e99861dfa382e27b544e938935604667c268a39, no lane skipped.
+- do-work-cli-integrations: executed, exit 0, 99 s
+- staged-skills: executed, exit 0, 32 s
+- updater: executed, exit 0, 71 s
+- installer: executed, exit 0, 30 s
+
+## Lessons Learned
+
+**What worked:** testing each rule of the predicate with a row only that rule accepts, then disabling each rule once, proved all three rules matter. Running the archive's real Scope and Summary bullets through the rule (the reviewer scanned 775 records) showed no real path drops.
+**What didn't:** the plain "slash or extension" rule from the REQ would have counted Go selectors and version numbers as paths and dropped VERSION and justfile; the capture had to leave the definition open.
+**Worth knowing:** an "exists at the repository root" test inherits the disk's name matching, so on macOS a lowercase word can match an uppercase root file (D-06). The finalization package keeps its own Summary reader for legacy recovery (D-05).
+
+## Orientation
+
+The qualify and scope-drift checks in the do-work CLI's core helpers read Scope and Implementation Summary paths through one line splitter and one path rule; the advance evidence gates and the inventory association reach the same rule.
+
+## Timing
+
+Observed 2026-12-04T15:25:27Z to 2026-12-04T16:01:02Z: 35m 35s total, 52m 01s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 30m 09s | 2 |
+| review | 9m 24s | 1 |
+| verification-gate | 8m 56s | 2 |
+| planning | 3m 16s | 1 |
+| handback-merge | 16s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 25m 16s, outcome success.

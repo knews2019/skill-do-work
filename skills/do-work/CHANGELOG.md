@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.30 — Qualify and Scope Drift Ignore Function Names, Flags and Versions in Backticks (2026-12-04)
+
+A REQ that named a function, flag, finding code or version in backticks beside its file paths was refused by the qualify or scope-drift check, because every backticked token counted as a path. Now only tokens that look like paths count, so builders no longer have to keep identifiers out of backticks.
+
+- **One path rule.** On a `## Scope` "Files I will touch" bullet or an `## Implementation Summary` bullet, a backticked token is a path when it contains a slash, ends in a lowercase file extension such as `.go` or `.md`, or names an existing file at the repository root such as `VERSION` or `justfile`.
+- **What no longer raises a finding.** Tokens such as `renderThing`, `--dry-run`, `os.Lstat`, `0.335.28` and `RETIRE-LESSONS-INDEX-BLOCKED` no longer cause `QUALIFY-CLAIMED-PATH-MISSING`, `QUALIFY-PATH-NOT-IN-DIFF`, `SCOPE-UNDECLARED-TOUCH` or `SCOPE-DECLARED-NOT-TOUCHED`. The `advance` gates and file association use the same rule.
+- **Unchanged.** A bare path without backticks is still not read, and the unmatched-backtick refusals, finding codes and severities stay the same.
+- **Known limit.** On a case-insensitive disk such as the macOS default, a backticked lowercase `version` still matches the root `VERSION` file.
+
 ## 0.335.29 — Review Recommends "Fix None" for Report-Only Findings (2026-12-04)
 
 Fixes were being queued for findings nobody needed fixed, and one small rule kept spreading into new places with each fix. Now review-work recommends fixing nothing by default, and suggests deleting a spreading rule instead of patching it again.
