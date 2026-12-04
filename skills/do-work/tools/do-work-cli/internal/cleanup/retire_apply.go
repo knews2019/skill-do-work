@@ -1,0 +1,233 @@
+package cleanup
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/gittransaction"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+)
+
+// Test seams. Production leaves the two hooks nil.
+var (
+	// retireNow is the clock that ages every UR (D-04).
+	retireNow = time.Now
+	// beforeRetireDelete runs before each file deletion inside the transaction; an error
+	// rolls the whole run back.
+	beforeRetireDelete func(path string) error
+	// afterRetirePlan runs between the plan and the transaction, where a concurrent writer
+	// could change the repository.
+	afterRetirePlan func()
+)
+
+var errRetirePlanChanged = errors.New("the repository changed after the plan")
+
+// commitRetirePlan deletes, writes the lookup lines, rewrites links and commits in one
+// gittransaction (never ApplyPlan, whose groups apply independently). Any error inside the
+// mutation rolls every change back, so no line exists without its deletion and no deletion
+// without its line (D-10). The plan is checked again on a fresh read before the first change
+// (D-11).
+func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.CommandResult) resultmodel.CommandResult {
+	if afterRetirePlan != nil {
+		afterRetirePlan()
+	}
+	targetPaths := append(append(slices.Clone(plan.deletePaths), retiredListPath), plan.documentPaths...)
+	userRequestIDs := []string{}
+	for _, candidate := range plan.eligible {
+		userRequestIDs = append(userRequestIDs, candidate.userRequestID)
+	}
+	planChange := ""
+	transaction := gittransaction.ExecuteTransaction(ctx, gittransaction.TransactionOptions{
+		RepositoryRoot: plan.repositoryRoot, TargetPaths: targetPaths, Commit: true,
+		CommitMessage: fmt.Sprintf("do-work: retire %d archived user requests (%s)", len(userRequestIDs), strings.Join(userRequestIDs, ", ")),
+	}, func(recorder *gittransaction.MutationRecorder) error {
+		fresh, refusal := buildRetirePlan(ctx, plan.repositoryRoot, plan.now, plan.olderThanDays)
+		if refusal != nil {
+			planChange = refusal.Code + ": " + strings.Join(refusal.Evidence, "; ")
+			return errRetirePlanChanged
+		}
+		if planChange = plan.differenceFrom(fresh); planChange != "" {
+			return errRetirePlanChanged
+		}
+		if err := writeRetiredList(plan, recorder); err != nil {
+			return err
+		}
+		for _, deletePath := range plan.deletePaths {
+			if beforeRetireDelete != nil {
+				if err := beforeRetireDelete(deletePath); err != nil {
+					return err
+				}
+			}
+			if err := recorder.RecordTouched(deletePath); err != nil {
+				return err
+			}
+			if err := os.Remove(filepath.Join(plan.repositoryRoot, filepath.FromSlash(deletePath))); err != nil {
+				return err
+			}
+		}
+		for _, documentPath := range plan.documentPaths {
+			if err := recorder.RecordTouched(documentPath); err != nil {
+				return err
+			}
+			if err := atomicfile.ReplaceExisting(filepath.Join(plan.repositoryRoot, filepath.FromSlash(documentPath)), plan.documentRewrites[documentPath]); err != nil {
+				return err
+			}
+		}
+		return verifyRetiredList(plan)
+	})
+	result.Rollback = transaction.Rollback
+	if transaction.Outcome != resultmodel.OutcomeSuccess || transaction.CommitSHA == "" {
+		reason := "the transaction made no commit"
+		var failedPaths []string
+		if transaction.Failure != nil {
+			reason, failedPaths = transaction.Failure.Reason, transaction.Failure.Paths
+		}
+		finding := resultmodel.CommandFinding{Code: "RETIRE-TRANSACTION-FAILED", Severity: resultmodel.SeverityError, AffectedIDs: userRequestIDs,
+			AffectedPaths: failedPaths, Evidence: []string{reason}, Fixability: resultmodel.FixabilityManual,
+			AutomationStopReason: "retire changed nothing it could not roll back; read the reason, fix it, and plan again",
+			NextArgv:             []string{"git", "status", "--short"}, VerificationArgv: retireDryRunArgv}
+		result.Outcome = transaction.Outcome
+		if planChange != "" {
+			finding.Code, finding.Evidence = "RETIRE-PLAN-CHANGED", []string{planChange}
+			finding.AutomationStopReason = "the repository changed between the plan and the first deletion; nothing was changed"
+			if transaction.Outcome == resultmodel.OutcomeRolledBack {
+				result.Outcome = resultmodel.OutcomeRefused
+			}
+		}
+		if transaction.CommitSHA != "" {
+			finding.Evidence = append(finding.Evidence, "commit="+transaction.CommitSHA)
+		}
+		if result.Outcome == resultmodel.OutcomeSuccess {
+			result.Outcome = resultmodel.OutcomeFailure
+		}
+		result.Findings = append(result.Findings, finding)
+		return result
+	}
+	for _, candidate := range plan.eligible {
+		removeEmptyRetiredDirectories(filepath.Join(plan.repositoryRoot, filepath.FromSlash(candidate.folderPath)))
+	}
+	for index := range result.Changes {
+		result.Changes[index].Detail = "applied"
+	}
+	result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-COMMITTED", Severity: resultmodel.SeverityInfo,
+		AffectedIDs: userRequestIDs, AffectedPaths: []string{retiredListPath},
+		Evidence: []string{"commit=" + transaction.CommitSHA, "heading=" + repositorymodel.FormatRetiredBatchHeading(plan.batchCommit, plan.now),
+			"undo: git revert " + transaction.CommitSHA},
+		Fixability: resultmodel.FixabilityAutomatic, NextArgv: []string{"git", "show", "--stat", transaction.CommitSHA}, VerificationArgv: retireDryRunArgv})
+	return result
+}
+
+// differenceFrom names the first way a fresh plan differs from this one, or "" when the
+// commit, the eligible set, the inventories, the lookup text and every rewrite still match.
+func (plan *retirePlan) differenceFrom(fresh *retirePlan) string {
+	eligibleIDs := func(candidates []*retireCandidate) []string {
+		ids := []string{}
+		for _, candidate := range candidates {
+			ids = append(ids, candidate.userRequestID)
+		}
+		return ids
+	}
+	switch {
+	case fresh.batchCommit != plan.batchCommit:
+		return "HEAD moved from " + plan.batchCommit + " to " + fresh.batchCommit
+	case !slices.Equal(eligibleIDs(plan.eligible), eligibleIDs(fresh.eligible)):
+		return fmt.Sprintf("the eligible URs changed from %v to %v", eligibleIDs(plan.eligible), eligibleIDs(fresh.eligible))
+	case !slices.Equal(plan.deletePaths, fresh.deletePaths):
+		return "the file inventory of the eligible URs changed"
+	case !bytes.Equal(plan.retiredAfter, fresh.retiredAfter):
+		return retiredListPath + " changed"
+	case !slices.Equal(plan.documentPaths, fresh.documentPaths):
+		return "the documents whose links point into the URs changed"
+	}
+	for _, documentPath := range plan.documentPaths {
+		if !bytes.Equal(plan.documentRewrites[documentPath], fresh.documentRewrites[documentPath]) {
+			return documentPath + " changed"
+		}
+	}
+	return ""
+}
+
+func writeRetiredList(plan *retirePlan, recorder *gittransaction.MutationRecorder) error {
+	if plan.retiredExisted {
+		if err := recorder.RecordTouched(retiredListPath); err != nil {
+			return err
+		}
+		return atomicfile.ReplaceExisting(filepath.Join(plan.repositoryRoot, filepath.FromSlash(retiredListPath)), plan.retiredAfter)
+	}
+	if err := recorder.RecordCreationIntent(retiredListPath); err != nil {
+		return err
+	}
+	archiveRoot, err := os.OpenRoot(filepath.Join(plan.repositoryRoot, "do-work", "archive"))
+	if err != nil {
+		return err
+	}
+	defer archiveRoot.Close()
+	createdInfo, err := atomicfile.CreateExclusiveAt(archiveRoot, filepath.Base(retiredListPath), plan.retiredAfter, 0o644)
+	if err != nil {
+		return err
+	}
+	return recorder.RecordPublishedCreation(retiredListPath, createdInfo, plan.retiredAfter)
+}
+
+// verifyRetiredList reads the written list back through the shared parser: it must list
+// exactly the old ids plus the retired ones, and each retired id must look up to its planned
+// path and the batch commit. A writer that drifted from the grammar fails here, inside the
+// transaction, so the run rolls back.
+func verifyRetiredList(plan *retirePlan) error {
+	written, err := os.ReadFile(filepath.Join(plan.repositoryRoot, filepath.FromSlash(retiredListPath)))
+	if err != nil {
+		return err
+	}
+	records := repositorymodel.ParseRetiredRecords(string(written))
+	wantKeys := slices.Clone(plan.retiredKeys)
+	wantLookups := map[string]string{}
+	for _, candidate := range plan.eligible {
+		wantLookups[candidate.userRequestID] = candidate.folderPath + "/"
+		for _, member := range candidate.members {
+			wantLookups[retireRequestID(member)] = "do-work/" + member.RelativePath
+		}
+	}
+	for id, wantPath := range wantLookups {
+		kind, number, _ := retireIDNumber(id)
+		wantKeys = append(wantKeys, kind+"-"+strconv.Itoa(number))
+		lookup, found := records.Lookup(id)
+		if !found || lookup.Path != wantPath || lookup.Commit != plan.batchCommit {
+			return fmt.Errorf("%s reads back %s as %+v, want path %s and commit %s", retiredListPath, id, lookup, wantPath, plan.batchCommit)
+		}
+	}
+	gotKeys := records.IDKeys()
+	sort.Strings(gotKeys)
+	sort.Strings(wantKeys)
+	if !slices.Equal(gotKeys, slices.Compact(wantKeys)) {
+		return fmt.Errorf("%s reads back ids %v, want %v", retiredListPath, gotKeys, wantKeys)
+	}
+	return nil
+}
+
+// removeEmptyRetiredDirectories removes the directories the deletions left empty, deepest
+// first. A directory that still holds anything stays.
+func removeEmptyRetiredDirectories(folderPath string) {
+	directories := []string{}
+	_ = filepath.WalkDir(folderPath, func(walkedPath string, entry fs.DirEntry, entryError error) error {
+		if entryError == nil && entry.IsDir() {
+			directories = append(directories, walkedPath)
+		}
+		return nil
+	})
+	sort.Slice(directories, func(left, right int) bool { return len(directories[left]) > len(directories[right]) })
+	for _, directory := range directories {
+		_ = os.Remove(directory)
+	}
+}
