@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.39 — Live Board Drops Old Recently Done Cards and Stale Future-Stamp Warnings Without a File Change (2026-12-05)
+
+The live board (`do-work-board board serve`) now moves a REQ out of Recently done when its completion leaves the window, and drops a `⚠ future stamp` flag and its warning once the stamp is no longer ahead of the clock. Before, both stayed until some `do-work/` file changed, so the live board could disagree with a fresh static board for hours.
+
+- **What changes for an installed copy:** on a cached response the live board rebuilds Recently done and the future-stamp flags and warnings from the same instant as its generated-at time. The verify findings and request activity read the same fresh Recently done list. Parsing and Markdown rendering stay cached.
+- **Warning order:** future-stamp warnings now come last in the warning banner, sorted like the cards, on both the live and the static board.
+
 ## 0.335.38 — Board Guide, Board Action and Durations Page Text Match What the Board Does (2026-12-05)
 
 The board's user guide, its action file and the Durations page now describe what the board really does. Writing the board's product rules found ten places where the text had fallen behind the code. Board behaviour does not change.

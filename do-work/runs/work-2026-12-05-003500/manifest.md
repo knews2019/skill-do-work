@@ -6,4 +6,4 @@ Serial loop (`do-work run`, no arguments). The main session claims one REQ at a 
 
 | Request | What it is | Builder | Operative name | Status |
 | --- | --- | --- | --- | --- |
-| REQ-806 | live cache hit rebuilds time-based fields | main session (Opus 5.5) | worktree-agent-REQ-806-live-cache-hit-rebuilds-time-fields | building |
+| REQ-806 | live cache hit rebuilds time-based fields | main session (Opus 5.5) | worktree-agent-REQ-806-live-cache-hit-rebuilds-time-fields | done, 0.335.39; review 80% (Gemini 4 Neon), one review-fix re-merge; staged-skills red fixed by 00727316 |
