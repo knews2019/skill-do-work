@@ -7,11 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/gittransaction"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
@@ -47,10 +49,16 @@ type StaleRunEvaluation struct {
 	Reason       string
 	ByteCount    int64
 	inventory    []staleRunEntry
+	// The run's regular files split by Git, set once every other hold reason
+	// passed. Apply deletes tracked files in the Git transaction and untracked
+	// files (ignored or not) after it.
+	trackedFiles   []string
+	untrackedFiles []string
 }
 
 // EvaluateStaleRuns judges every run directory except exact-consumed runs,
-// which keep their existing sweep.
+// which keep their existing sweep. Its Git reads use context.Background(), as
+// every other cleanup Git call does.
 func EvaluateStaleRuns(snapshot *repositorymodel.RepositorySnapshot, now time.Time) []StaleRunEvaluation {
 	if snapshot == nil || snapshot.DoWorkRoot == "" {
 		return nil
@@ -75,12 +83,12 @@ func EvaluateStaleRuns(snapshot *repositorymodel.RepositorySnapshot, now time.Ti
 		if !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || strings.HasPrefix(entry.Name(), ".") || consumedRuns["runs/"+entry.Name()] {
 			continue
 		}
-		evaluations = append(evaluations, evaluateStaleRun(snapshot, doWorkHandle, entry.Name(), now))
+		evaluations = append(evaluations, evaluateStaleRun(context.Background(), snapshot, doWorkHandle, entry.Name(), now))
 	}
 	return evaluations
 }
 
-func evaluateStaleRun(snapshot *repositorymodel.RepositorySnapshot, doWorkHandle *os.Root, runName string, now time.Time) StaleRunEvaluation {
+func evaluateStaleRun(ctx context.Context, snapshot *repositorymodel.RepositorySnapshot, doWorkHandle *os.Root, runName string, now time.Time) StaleRunEvaluation {
 	evaluation := StaleRunEvaluation{RunDirectory: "do-work/runs/" + runName, EvaluatedAt: now}
 	inventory, newest, byteCount, inventoryError := inventoryRunTree(doWorkHandle, "runs/"+runName)
 	evaluation.inventory, evaluation.ByteCount = inventory, byteCount
@@ -98,6 +106,14 @@ func evaluateStaleRun(snapshot *repositorymodel.RepositorySnapshot, doWorkHandle
 	requestSummary, holdReason := staleRunHoldReason(snapshot, runName, inventory)
 	if holdReason != "" {
 		evaluation.Reason = "held: " + holdReason
+		return evaluation
+	}
+	// Last, because it spawns Git per tracked file: only a run that passed
+	// every other check pays for it.
+	var classifyReason string
+	evaluation.trackedFiles, evaluation.untrackedFiles, classifyReason = classifyStaleRunFiles(ctx, snapshot.RepositoryRoot, evaluation.RunDirectory, inventory)
+	if classifyReason != "" {
+		evaluation.Reason = "held: " + classifyReason
 		return evaluation
 	}
 	evaluation.Eligible = true
@@ -237,6 +253,37 @@ func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName st
 	return strings.Join(summaries, ", "), ""
 }
 
+// classifyStaleRunFiles splits the run's regular files into tracked and
+// untracked (ignored or not) and runs the sweep transaction's own preflight on
+// the tracked part. The listing, the plan and the final revalidation all call
+// it, so the listing cannot offer a run the sweep refuses at plan time. It
+// returns the hold reason, or "" when the sweep accepts the run. A tracked
+// file missing from disk or not a regular file fails the preflight too.
+func classifyStaleRunFiles(ctx context.Context, repositoryRoot, runDirectory string, inventory []staleRunEntry) ([]string, []string, string) {
+	listing, gitError := cleanupGit(ctx, repositoryRoot, "ls-files", "-z", "--", runDirectory)
+	if gitError != nil {
+		return nil, nil, "cannot classify the run's files with Git: " + gitError.Error()
+	}
+	trackedFiles := splitZero(listing)
+	tracked := map[string]bool{}
+	for _, path := range trackedFiles {
+		tracked[path] = true
+	}
+	var untrackedFiles []string
+	for _, entry := range inventory {
+		if !entry.isDirectory && !tracked[entry.relativePath] {
+			untrackedFiles = append(untrackedFiles, entry.relativePath)
+		}
+	}
+	if len(trackedFiles) == 0 {
+		return nil, untrackedFiles, ""
+	}
+	if preflight := gittransaction.PreflightTargets(ctx, repositoryRoot, trackedFiles, false); preflight.Failure != nil {
+		return trackedFiles, untrackedFiles, "the sweep's Git preflight refuses a tracked file: " + preflight.Failure.Reason
+	}
+	return trackedFiles, untrackedFiles, ""
+}
+
 // manifestRequestIDs returns each distinct whole REQ-<digits> id in the
 // manifest, normalized and sorted.
 func manifestRequestIDs(contents []byte) []string {
@@ -305,9 +352,9 @@ func AddStaleRunSweeps(plan *CleanupPlan, evaluations []StaleRunEvaluation) {
 }
 
 // revalidateStaleRun reruns the stale predicate on a fresh discovery at the
-// planned instant and proves the tree still matches the planned inventory. It
-// returns the refusal reason, or "" when deletion may start.
-func revalidateStaleRun(ctx context.Context, repositoryRoot string, planned *StaleRunEvaluation, requireUntracked bool) string {
+// planned instant and proves the tree and its tracked/untracked split still
+// match the plan. It returns the refusal reason, or "" when deletion may start.
+func revalidateStaleRun(ctx context.Context, repositoryRoot string, planned *StaleRunEvaluation) string {
 	snapshot, discoveryError := repositorymodel.DiscoverRepository(repositoryRoot)
 	if discoveryError != nil {
 		return "fresh discovery failed: " + discoveryError.Error()
@@ -321,23 +368,49 @@ func revalidateStaleRun(ctx context.Context, repositoryRoot string, planned *Sta
 	if statError != nil || !runInfo.IsDir() {
 		return "the run directory is no longer a real directory"
 	}
-	fresh := evaluateStaleRun(snapshot, doWorkHandle, filepath.Base(planned.RunDirectory), planned.EvaluatedAt)
+	fresh := evaluateStaleRun(ctx, snapshot, doWorkHandle, filepath.Base(planned.RunDirectory), planned.EvaluatedAt)
 	if !fresh.Eligible {
 		return "no longer stale: " + fresh.Reason
 	}
 	if difference := inventoryDifference(planned.inventory, fresh.inventory); difference != "" {
 		return difference
 	}
-	if requireUntracked {
-		trackedPaths, gitError := cleanupGit(ctx, repositoryRoot, "ls-files", "--", planned.RunDirectory)
-		if gitError != nil {
-			return "cannot classify the run with Git: " + gitError.Error()
-		}
-		if strings.TrimSpace(trackedPaths) != "" {
-			return "the run gained tracked paths after planning"
-		}
+	if !slices.Equal(planned.trackedFiles, fresh.trackedFiles) {
+		return "the run's tracked files changed after planning"
 	}
 	return ""
+}
+
+// staleRunRemainderDifference proves, immediately before a run's first
+// untracked removal, that the tree is the planned inventory minus the tracked
+// files the Git transaction just deleted. The full stale predicate is not
+// rerun here: it would read a deleted tracked manifest.md as missing.
+func staleRunRemainderDifference(repositoryHandle *os.Root, planned *StaleRunEvaluation) string {
+	doWorkHandle, rootError := repositoryHandle.OpenRoot("do-work")
+	if rootError != nil {
+		return "cannot open do-work: " + rootError.Error()
+	}
+	defer doWorkHandle.Close()
+	runRelativePath := strings.TrimPrefix(planned.RunDirectory, "do-work/")
+	runInfo, statError := doWorkHandle.Lstat(filepath.FromSlash(runRelativePath))
+	if statError != nil || !runInfo.IsDir() {
+		return "the run directory is no longer a real directory"
+	}
+	current, _, _, inventoryError := inventoryRunTree(doWorkHandle, runRelativePath)
+	if inventoryError != nil {
+		return "the file inventory cannot be read safely: " + inventoryError.Error()
+	}
+	deleted := map[string]bool{}
+	for _, path := range planned.trackedFiles {
+		deleted[path] = true
+	}
+	var expected []staleRunEntry
+	for _, entry := range planned.inventory {
+		if !deleted[entry.relativePath] {
+			expected = append(expected, entry)
+		}
+	}
+	return inventoryDifference(expected, current)
 }
 
 func inventoryDifference(planned, current []staleRunEntry) string {
@@ -363,12 +436,13 @@ func inventoryDifference(planned, current []staleRunEntry) string {
 	return ""
 }
 
-// applyStaleRunScratch deletes wholly untracked stale runs. Each group is
-// revalidated immediately before its first removal; a refused group keeps
-// every file and the next group still runs. An error after a removal started
-// stops the sweep and is returned so the caller reports risk. groupStates maps
-// each group code to the truthful change label.
-func applyStaleRunScratch(ctx context.Context, repositoryRoot string, groups []OperationGroup) ([]resultmodel.CommandFinding, map[string]string, error) {
+// applyStaleRunScratch deletes the untracked part of each stale run after the
+// Git transaction deleted its tracked part. Each run is checked against its
+// planned remainder immediately before its first removal; a refused run keeps
+// every untracked file and its directory, and the next run still runs. An
+// error after a removal started stops the sweep and is returned so the caller
+// reports risk. groupStates maps each group code to the truthful change label.
+func applyStaleRunScratch(repositoryRoot string, groups []OperationGroup) ([]resultmodel.CommandFinding, map[string]string, error) {
 	var refusals []resultmodel.CommandFinding
 	groupStates := map[string]string{}
 	for _, group := range groups {
@@ -380,8 +454,14 @@ func applyStaleRunScratch(ctx context.Context, repositoryRoot string, groups []O
 	}
 	defer repositoryHandle.Close()
 	for _, group := range groups {
-		if reason := revalidateStaleRun(ctx, repositoryRoot, group.StaleRun, true); reason != "" {
-			refusals = append(refusals, refusedGroupFinding(group, group.StaleRun.RunDirectory, reason))
+		if reason := staleRunRemainderDifference(repositoryHandle, group.StaleRun); reason != "" {
+			refusal := refusedGroupFinding(group, group.StaleRun.RunDirectory, reason)
+			if trackedCount := len(group.StaleRun.trackedFiles); trackedCount > 0 {
+				refusal.Evidence = append(refusal.Evidence, fmt.Sprintf(
+					"the Git transaction already deleted the run's %d tracked files; restore them with `git restore --source=HEAD --staged --worktree -- %s`",
+					trackedCount, group.StaleRun.RunDirectory))
+			}
+			refusals = append(refusals, refusal)
 			groupStates[group.Code] = "not applied: refused at final revalidation"
 			continue
 		}
@@ -401,7 +481,9 @@ func applyStaleRunScratch(ctx context.Context, repositoryRoot string, groups []O
 
 // removeTrackedStaleRunDirectories removes the empty directories a committed
 // transaction left behind, including leaf directories that held no file. A
-// directory that gained an entry stays.
+// directory that gained an entry stays. A run with untracked files is skipped:
+// applyStaleRunScratch removes its directories after its last file, and keeps
+// them when it refuses the run.
 func removeTrackedStaleRunDirectories(repositoryRoot string, groups []OperationGroup) {
 	if len(groups) == 0 {
 		return
@@ -412,7 +494,9 @@ func removeTrackedStaleRunDirectories(repositoryRoot string, groups []OperationG
 	}
 	defer repositoryHandle.Close()
 	for _, group := range groups {
-		_ = removeStaleRunDirectories(repositoryHandle, group.StaleRun)
+		if len(group.StaleRun.untrackedFiles) == 0 {
+			_ = removeStaleRunDirectories(repositoryHandle, group.StaleRun)
+		}
 	}
 }
 
