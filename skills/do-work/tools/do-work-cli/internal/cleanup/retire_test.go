@@ -379,6 +379,10 @@ func TestRetireHoldsURForEveryUnsafeCondition(t *testing.T) {
 		{name: "completed member in queue", code: "RETIRE-HELD-MEMBER-NOT-ARCHIVED", beforeCommit: func(t *testing.T, repositoryRoot string) {
 			writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-002-x.md", retireRequest("REQ-002", "completed", "UR-001", retireOldTime, retireAlphaPrime, ""))
 		}},
+		// HasID reads UR-1 as UR-001 once retired, so membership must match by number too.
+		{name: "queued member names the UR without padding", code: "RETIRE-HELD-MEMBER-NOT-ARCHIVED", beforeCommit: func(t *testing.T, repositoryRoot string) {
+			writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-002-x.md", retireRequest("REQ-002", "completed", "UR-1", retireOldTime, retireAlphaPrime, ""))
+		}},
 		{name: "failed member", code: "RETIRE-HELD-MEMBER-OPEN", beforeCommit: func(t *testing.T, repositoryRoot string) {
 			writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/REQ-002-x.md", retireRequest("REQ-002", "failed", "UR-001", retireOldTime, retireAlphaPrime, ""))
 		}},

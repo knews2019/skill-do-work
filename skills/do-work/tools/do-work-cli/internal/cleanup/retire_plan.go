@@ -346,7 +346,7 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 	}
 	for _, requestFile := range snapshot.RequestFiles {
 		inFolder := strings.HasPrefix(requestFile.RelativePath, snapshotFolder)
-		if inFolder || requestFile.TypedRecord.UserRequestID == userRequestID {
+		if inFolder || retireSameID(requestFile.TypedRecord.UserRequestID, userRequestID) {
 			candidate.members = append(candidate.members, requestFile)
 		}
 	}
@@ -359,7 +359,7 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 		record := member.TypedRecord
 		inFolder := strings.HasPrefix(member.RelativePath, snapshotFolder)
 		switch {
-		case inFolder && record.UserRequestID != userRequestID:
+		case inFolder && !retireSameID(record.UserRequestID, userRequestID):
 			named := record.UserRequestID
 			if named == "" {
 				named = "no UR"
