@@ -79,7 +79,7 @@ Disk-as-source-of-truth fixes that *regardless of why the session died*.
    The delete is a filesystem change that rides the normal commit flow; no action
    force-commits on its own. `consumed` is the bridge for the narrow window between
    promotion and deletion — if a run is abandoned there, `../../do-work/actions/cleanup.md` can
-   safely sweep it. It must never sweep `in-progress` or `synthesized` runs: the former
+   safely sweep it. On its own it never sweeps `in-progress` or `synthesized` runs: the former
    still needs work, and the latter may hold an assembled output the user never received.
 
 ## Local-ignore snippet (for genuinely-transient paths — NOT run dirs)
@@ -222,4 +222,4 @@ record one. Recovery is derived from the filesystem instead: re-spawn any row wh
 findings file is **absent on disk**, regardless of its label. The run-level
 `Status:` line is the lifecycle signal: `in-progress` while slices may still be
 missing, `synthesized` after the assembled output is saved, and `consumed` only after
-that output is delivered or promoted. Cleanup may delete only `consumed` runs.
+that output is delivered or promoted. Cleanup deletes only `consumed` runs on its own; any other run goes only when the user passes cleanup's `--sweep-stale-runs`.
