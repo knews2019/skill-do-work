@@ -49,6 +49,13 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 			result.Findings = append(result.Findings, refusedGroupFinding(group, "", "group code is duplicated in the cleanup plan"))
 			continue
 		}
+		if group.StaleRun != nil {
+			// A stale run is routed by its planned tracked/untracked split; the
+			// listing already ran this preflight on its tracked files, and the
+			// final revalidation reruns it.
+			directlyEligible[groupIndex] = true
+			continue
+		}
 		targetPaths := groupTargetPaths(group)
 		if collisionPath := existingDestination(plan.RepositoryRoot, group); collisionPath != "" {
 			result.Findings = append(result.Findings, refusedGroupFinding(group, collisionPath, "destination already exists; cleanup never overwrites"))
@@ -91,20 +98,31 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 			continue
 		}
 		switch {
-		case group.StaleRun != nil && scratchCandidates[groupIndex]:
-			// Untracked stale runs revalidate immediately before their own removal.
-			staleScratchGroups = append(staleScratchGroups, group)
 		case scratchCandidates[groupIndex]:
 			scratchGroups = append(scratchGroups, group)
 		case group.StaleRun != nil:
+			trackedPart, untrackedPart := splitStaleRunGroup(group)
+			if options.Commit && len(untrackedPart.Operations) > 0 {
+				result.Findings = append(result.Findings, refusedGroupFinding(group, group.StaleRun.RunDirectory, "--commit cannot include untracked stale-run files"))
+				continue
+			}
+			// Order: the full revalidation for every run before the transaction,
+			// so a refused run keeps every file; the transaction deletes tracked
+			// files; the untracked part is removed after it, each run checked
+			// against its planned remainder first.
 			if !options.DryRun {
-				if reason := revalidateStaleRun(ctx, plan.RepositoryRoot, group.StaleRun, false); reason != "" {
+				if reason := revalidateStaleRun(ctx, plan.RepositoryRoot, group.StaleRun); reason != "" {
 					result.Findings = append(result.Findings, refusedGroupFinding(group, group.StaleRun.RunDirectory, reason))
 					continue
 				}
 			}
-			staleTrackedGroups = append(staleTrackedGroups, group)
-			eligibleGroups = append(eligibleGroups, group)
+			if len(trackedPart.Operations) > 0 {
+				staleTrackedGroups = append(staleTrackedGroups, trackedPart)
+				eligibleGroups = append(eligibleGroups, trackedPart)
+			}
+			if len(untrackedPart.Operations) > 0 {
+				staleScratchGroups = append(staleScratchGroups, untrackedPart)
+			}
 		default:
 			eligibleGroups = append(eligibleGroups, group)
 		}
@@ -199,7 +217,7 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		}
 	}
 	if len(staleScratchGroups) > 0 && !options.DryRun {
-		refusals, groupStates, staleError := applyStaleRunScratch(ctx, plan.RepositoryRoot, staleScratchGroups)
+		refusals, groupStates, staleError := applyStaleRunScratch(plan.RepositoryRoot, staleScratchGroups)
 		result.Findings = append(result.Findings, refusals...)
 		for _, group := range staleScratchGroups {
 			markGroupChangeState(result.Changes, []OperationGroup{group}, groupStates[group.Code])
@@ -220,6 +238,25 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		result.Outcome = resultmodel.OutcomeFindings
 	}
 	return result
+}
+
+// splitStaleRunGroup divides a stale-run group by its planned split: tracked
+// deletions for the Git transaction, untracked ones for the removal after it.
+func splitStaleRunGroup(group OperationGroup) (OperationGroup, OperationGroup) {
+	tracked := map[string]bool{}
+	for _, path := range group.StaleRun.trackedFiles {
+		tracked[path] = true
+	}
+	trackedPart, untrackedPart := group, group
+	trackedPart.Operations, untrackedPart.Operations = nil, nil
+	for _, operation := range group.Operations {
+		if tracked[operation.SourcePath] {
+			trackedPart.Operations = append(trackedPart.Operations, operation)
+		} else {
+			untrackedPart.Operations = append(untrackedPart.Operations, operation)
+		}
+	}
+	return trackedPart, untrackedPart
 }
 
 func markConsumedScratchChanges(changes []resultmodel.RecordedChange, groups []OperationGroup, dryRun bool) {
