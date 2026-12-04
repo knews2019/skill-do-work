@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -1097,5 +1098,120 @@ func TestStakeholderReportLinkageKeepsGenuineHistoryEntriesLinked(t *testing.T) 
 				}
 			}
 		})
+	}
+}
+
+const clarifyClosureRequestPath = "do-work/queue/REQ-2-follow-up.md"
+
+// seedClarifyClosureLinkFixture commits a clarify REQ-2 whose answer finishes it and closes
+// its active UR-1, plus a tracked docs/notes.md that links both records and has a
+// lessons-index row. It returns the root and the seed commit.
+func seedClarifyClosureLinkFixture(t *testing.T) (string, string) {
+	t.Helper()
+	root := t.TempDir()
+	runGitFixture(t, root, "init", "-q")
+	runGitFixture(t, root, "config", "user.name", "Test")
+	runGitFixture(t, root, "config", "user.email", "test@example.com")
+	writeFixture(t, root, clarifyClosureRequestPath, []byte("---\nid: REQ-2\nstatus: pending-answers\nuser_request: UR-1\nbuilder_decided: true\n---\n## Open Questions\n\n- [ ] Keep default?\n"), 0o644)
+	writeFixture(t, root, "do-work/user-requests/UR-1/input.md", []byte("---\nid: UR-1\n---\nraw input\n"), 0o644)
+	notes := "# Notes\n\n- [UR-1](../do-work/user-requests/UR-1/input.md)\n- [REQ-2](../do-work/queue/REQ-2-follow-up.md#open-questions)\n"
+	writeFixture(t, root, "docs/notes.md", []byte(notes), 0o644)
+	writeFixture(t, root, "do-work/lessons-index.md", []byte(clarifyLessonsIndex(len(notes))), 0o644)
+	runGitFixture(t, root, "add", ".")
+	runGitFixture(t, root, "commit", "-qm", "seed")
+	return root, runGitOutputFixture(t, root, "rev-parse", "HEAD")
+}
+
+func clarifyLessonsIndex(notesBytes int) string {
+	return "# Lessons Index\n\n| Satellite | When it applies | Families | Tokens | Coverage |\n| --- | --- | --- | ---: | --- |\n" +
+		"| `docs/notes.md` | Notes work | none | " + strconv.Itoa((notesBytes+3)/4) + " | `slugged: full` |\n"
+}
+
+func clarifyClosureAnswerPlan(root string) PublicationPlan {
+	return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, CommitMessage: "answer REQ-2", Answer: &AnswerManifest{
+		RequestPath: clarifyClosureRequestPath, ExpectedStatus: "pending-answers", Mode: "clarify", CloseUserRequest: true,
+		ArchivePath: "do-work/archive/UR-1/REQ-2-follow-up.md", UserRequestPath: "do-work/user-requests/UR-1", ArchiveDirectory: "do-work/archive/UR-1",
+		Answers: []QuestionAnswer{{ExpectedLine: "- [ ] Keep default?", Outcome: "confirmed", Summary: "keep default"}},
+	}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
+}
+
+// Pins REQ-785 review F1: a clarify answer that archived the last REQ and closed its UR
+// moved both records without the link rewriter, so a tracked document outside do-work/
+// kept dead links to do-work/queue/ and do-work/user-requests/.
+func TestClarifyAnswerClosingURRewritesLinksToMovedRecords(t *testing.T) {
+	root, seedCommit := seedClarifyClosureLinkFixture(t)
+	plan := clarifyClosureAnswerPlan(root)
+	if plan.Refusal != nil {
+		t.Fatalf("plan refusal = %#v", plan.Refusal)
+	}
+	foundReplace := false
+	for _, mutation := range plan.Mutations {
+		if mutation.Path == "docs/notes.md" && mutation.Kind == MutationReplace {
+			foundReplace = true
+		}
+	}
+	if !foundReplace {
+		t.Fatalf("answer plan holds no replace mutation for docs/notes.md: %#v", plan.Mutations)
+	}
+	result := ApplyPlan(t.Context(), plan, false, true)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("apply result = %#v", result)
+	}
+	if parent := runGitOutputFixture(t, root, "rev-parse", "HEAD^"); parent != seedCommit {
+		t.Fatalf("answer made more than one commit: HEAD^ = %s, seed = %s", parent, seedCommit)
+	}
+	committed := " " + strings.Join(strings.Fields(runGitOutputFixture(t, root, "show", "--name-only", "--format=", "HEAD")), " ") + " "
+	for _, path := range []string{"do-work/archive/UR-1/REQ-2-follow-up.md", "do-work/archive/UR-1/input.md", "docs/notes.md", "do-work/lessons-index.md"} {
+		if !strings.Contains(committed, " "+path+" ") {
+			t.Errorf("answer commit does not carry %s; it carries%s", path, committed)
+		}
+	}
+	notes, err := os.ReadFile(filepath.Join(root, "docs/notes.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "# Notes\n\n- [UR-1](../do-work/archive/UR-1/input.md)\n- [REQ-2](../do-work/archive/UR-1/REQ-2-follow-up.md#open-questions)\n"; string(notes) != want {
+		t.Errorf("notes = %q, want %q", notes, want)
+	}
+	index, err := os.ReadFile(filepath.Join(root, "do-work/lessons-index.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(index) != clarifyLessonsIndex(len(notes)) {
+		t.Errorf("lessons index tokens not refreshed to ceil(%d/4):\n%s", len(notes), index)
+	}
+}
+
+// Control for the clarify rewrite: a linking document with uncommitted edits cannot be
+// rewritten safely, so the answer refuses LINK-REWRITE-BLOCKED naming it and changes
+// nothing, instead of shipping the move with a dead link.
+func TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty(t *testing.T) {
+	root, seedCommit := seedClarifyClosureLinkFixture(t)
+	notesPath := filepath.Join(root, "docs/notes.md")
+	committedNotes, err := os.ReadFile(notesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirtyNotes := append(committedNotes, "- An uncommitted note.\n"...)
+	if err := os.WriteFile(notesPath, dirtyNotes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result := ApplyPlan(t.Context(), clarifyClosureAnswerPlan(root), false, true)
+	if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) == 0 || result.Findings[0].Code != "LINK-REWRITE-BLOCKED" {
+		t.Fatalf("dirty linking document result = %#v", result)
+	}
+	if !slices.Contains(result.Findings[0].AffectedPaths, "docs/notes.md") {
+		t.Fatalf("refusal names %v, want docs/notes.md", result.Findings[0].AffectedPaths)
+	}
+	if head := runGitOutputFixture(t, root, "rev-parse", "HEAD"); head != seedCommit {
+		t.Fatalf("refused answer moved HEAD to %s", head)
+	}
+	for _, path := range []string{clarifyClosureRequestPath, "do-work/user-requests/UR-1/input.md"} {
+		if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(path))); err != nil {
+			t.Errorf("refused answer moved %s: %v", path, err)
+		}
+	}
+	if got, err := os.ReadFile(notesPath); err != nil || !bytes.Equal(got, dirtyNotes) {
+		t.Fatalf("refused answer changed the dirty document: %v %q", err, got)
 	}
 }
