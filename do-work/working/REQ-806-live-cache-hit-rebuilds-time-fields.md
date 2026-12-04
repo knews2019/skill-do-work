@@ -1,7 +1,7 @@
 ---
 id: REQ-806
 title: 'Live board cache hit rebuilds Recently done and future-stamp flags'
-status: pending
+status: claimed
 created_at: 2026-12-04T23:20:42Z
 user_request: UR-218
 domain: backend
@@ -10,6 +10,7 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+claimed_at: 2026-12-04T23:33:26Z
 ---
 # Live Board Cache Hit Rebuilds Recently Done and Future-Stamp Flags
 ## What
