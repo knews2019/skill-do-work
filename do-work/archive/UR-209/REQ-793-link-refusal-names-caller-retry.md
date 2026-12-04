@@ -1,7 +1,7 @@
 ---
 id: REQ-793
 title: '[impact-negligible] Link refusal names each caller''s retry, and stakeholder-answers says planned targets'
-status: claimed
+status: completed
 created_at: 2026-12-04T11:52:23Z
 user_request: UR-209
 related: [REQ-791, REQ-792]
@@ -27,6 +27,14 @@ estimate:
     - 3 subsystems involved
     - 4 acceptance criteria
 builder_handback_at: 2026-12-04T12:31:30Z
+integration_at: 2026-12-04T12:31:40Z
+review_at: 2026-12-04T12:43:47Z
+kb_status: pending
+heavy_verified_at: 2026-12-04T12:43:55Z
+heavy_verified_revision: b7b7dab604fe6f6402f264d1155746aa6ad30d1e
+commit: b7b7dab604fe6f6402f264d1155746aa6ad30d1e
+completed_at: 2026-12-04T12:44:39Z
+release_at: 2026-12-04T12:44:39Z
 ---
 # Link Refusal Names Each Caller's Retry, and Stakeholder-Answers Says Planned Targets
 
@@ -85,9 +93,9 @@ Sources: REQ-788 (clarify and defer gate rewrite links to moved records) review 
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Follow D-04 to D-08 exactly: the planner takes a command name, request-state passes RetryCommand or the transition, publication passes its operation, finalization sets finalize. Tests first, with the four names fixed by D-08.
+- [x] **[APPLY]:** RED commit 21f37ad5 holds only the three test files. GREEN commit 1ad0baa6 holds the six code files and the action file. No change to when the refusal fires, which paths block, or the finding code: the only changed expression is the Reason string, and the two other refusal reasons (cannot list, cannot read) are unchanged.
+- [x] **[UNIFY]:** git diff --stat main...HEAD lists exactly the ten Scope files (58 insertions, 11 deletions). git status --short in the worktree is clean. Every hunk read: no debug output; the only comment changes are the planner doc comment and the new field comment. Integrator confirmed the same ten files at merge b7b7dab6.
 
 ## Full Context
 
@@ -167,3 +175,129 @@ Done inline by the pre-dispatch agent at main HEAD `a3c27a21` (REQ-792 released 
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator; the builder was dispatched at 2026-12-04T12:23:37Z from `9247ac30`, and this record waited for REQ-791's integrator to leave the shared baseline file)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go` (modified)
+- `skills/do-work/actions/stakeholder-answers.md` (modified)
+
+**What was done:** The shared move-link planner PlanMoveRewrites takes the caller's command name as a new second parameter and builds the one dirty-document reason from it: "the <command> command moves a file these documents link to, and they have uncommitted changes; commit or restore them, then run the <command> command again". Request-state passes its new RetryCommand option, or the transition name when it is empty; publication passes its operation name (answer, defer-gate); both finalization paths set RetryCommand to finalize. The finding code, the blocked paths and the two other refusal reasons are unchanged. Two tests were extended, one helper gained two checks (REQ-789's count pin is unchanged, D-07), and one new defer-gate test was added. stakeholder-answers Step 7 now says "planned targets" instead of "declared paths".
+
+## Decisions (from the builder hand-back)
+
+- **D-10 (DECIDE & STATE)** — RetryCommand sits after RecordCommitHashOnly, in the struct's commented-field section, not second after Transition. A commented field right after Transition makes gofmt break the alignment block and rewrite the Transition line too. Value: a two-line diff that matches how the struct already documents fields. Risk: none; field order has no effect on keyed literals.
+- **D-11 (DECIDE & STATE)** — Call-site sweep after the change (grep PlanMoveRewrites( and StateOptions{ over the module, go vet ./... clean). PlanMoveRewrites has exactly two callers: requeststate/state_plan.go and publication/publication_manifest.go. StateOptions literals outside tests: finalization_prepare.go:145 and finalization_apply.go:275 set "finalize". These keep the default (the transition name): requeststate/state_commands.go:41 (the lifecycle commands themselves: claim, recover-claim, unblock, complete, fail, cancel), lifecycleadvance/queue_commands.go:160,216,234 (hold, unblock, claim through applyQueueState at line 690), lifecycleadvance/recovery_commands.go:125, repairvalidation/already_green.go:255. Test literals in requeststate/*_test.go keep the default. No caller outside the Exploration sweep. Value: every caller is accounted for. Risk: none found.
+
+## Discovered Tasks
+
+*(from the builder hand-back)*
+
+- Inherited from D-06: when advance (claim, unblock, hold) or recover reaches a dirty linking document, the refusal says "the claim command" or, for a hold, "the hold-archive-collision command", which is an internal transition name and not a CLI command. Whether a hold moves a file at all was not checked. One RetryCommand: "advance" line per lifecycleadvance literal would fix it if it matters. -> report only
+
+*(from the review, integrator-judged)*
+
+- Review F1 (narrows the builder item above): holds and unblock plan no move, so only advance claim, recover and recover-finalization can show this refusal, and they name the real inner commands claim, recover-claim and finalize rather than the outer command -> report only
+- Review F5: retire.md Step 4 does not say that retire refreshes the lessons-index Tokens cell of each satellite it rewrites (REQ-792) -> report only
+
+## Qualification
+
+**Gate records:** `advance --diff-range aec36e3a..b7b7dab6` returned success: qualify satisfied (P-A-U ticked, no debug artifacts) and scope-drift satisfied (declared and touched sets match).
+
+**Requirement trace (diff aec36e3a..b7b7dab6, 10 files, 58 insertions, 11 deletions):**
+- The planner keeps the code, the paths and "commit or restore them"; the retry comes from the caller: move_rewrites.go now takes a command name and formats it into the one blocked reason; the code constant and the Paths field are unchanged. Request-state passes RetryCommand or the transition name (state_plan.go), publication passes its operation name (publication_manifest.go), both finalization literals set finalize (finalization_prepare.go, finalization_apply.go). Met.
+- No clarify or defer-gate refusal says "transition": publication operations are capture-files, answer, release and defer-gate, none of which contains "transition"; the extended clarify test and the new defer-gate test assert it. Met.
+- stakeholder-answers Step 7 says "planned targets": the action-file hunk is that one word pair only. Met.
+- REQ-789's count pin: the inner line now says "run the finalize command again", which does not hold the substring "finalize again", so the count of one stays; the helper gained two checks and its two counts are unchanged (D-07). Met.
+- Wording only: the blocked branch condition, the blockingDirtyPaths callbacks and the two other refusal reasons are byte-identical. Met.
+
+**Scope comparison:** declared 10 files = touched 10 files. No file outside Scope. CHANGELOG and VERSION untouched by the branch.
+
+**RED re-check:** the RED commit 21f37ad5 touches only the three test files; the four named tests, run from a git archive export of that commit, all fail with "the transition moves a file … run the transition again" (integrator re-run 2026-12-04).
+
+## Testing
+
+**Tests run:** repository gate `bash _dev/tests/maintainer-verify.sh` at merge b7b7dab6 in the detached run checkout (stage reuse off), exit 0, 168 s, first run, 1-minute load 4.97 at start (slowest do-work-cli test file 20.50 s, under the 30 s budget). The REQ probe `do-work/runs/work-2026-12-04-115416/REQ-793-probe.sh` passed through `advance`, which recorded the green gate.
+**Result:** pass.
+**Red-green validation (tdd):** RED 21f37ad5 touches only the three test files. Integrator re-run from a git archive export of that commit: TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty, TestDeferGateLinkRefusalNamesTheDeferGateRetry, TestURClosureRefusesWhenALinkingDocumentIsDirty and TestClosingFinalizationNamesADirtyLessonsIndexNotInCommitPaths all fail with "the transition moves a file … run the transition again". All four pass at the merge (gate and probe).
+**New/updated tests:** one new test (the defer-gate refusal names the defer-gate retry, the defer gate's first dirty-document test), two extended tests, one helper with two added checks; REQ-789's count pin unchanged.
+**Heavy verification plan:** range aec36e3ad39481849f66b98627f69e3c9164842d..b7b7dab604fe6f6402f264d1155746aa6ad30d1e; lanes do-work-cli-integrations, staged-skills, updater, installer (each `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>`; reason: changed files under skills/do-work/tools/do-work-cli, and stakeholder-answers.md under skills for staged-skills).
+
+## Review
+
+Reviewer: Gemini 4 Neon (high), T3 delegate, read-only; full report `do-work/runs/work-2026-12-04-115416/REQ-793-review.md`.
+
+**Overall: 98%** | 2026-12-04T12:43:47Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 96% |
+| Test Adequacy | 96% |
+| Scope | 100% |
+| Risk | None |
+| Acceptance | Pass |
+
+Checks (a) to (h) passed: two production callers only, only the reason string changed, both finalization literals say finalize and REQ-789's pin holds (the composed evidence was traced), RED touched tests only, Step 7 is true, zero unrequested helpers, options, files or decorative tests. The entry-path sweep covered every caller: every shown command is a real CLI command; hold and unblock plan no move, so "the hold-archive-collision command" can never be shown.
+
+**Findings (each verified against the code by the integrator):**
+- F1: advance claim and recover show the inner commands claim and recover-claim, and recover-finalization shows finalize; all real commands, the outer wrapper is not named — impact-negligible → report only (supersedes the builder's hold concern, which the reviewer disproved).
+- F2: `skills/do-work/actions/cleanup.md` still said mixed stale runs are refused and that a changed run always stays whole (stale since REQ-791) — fixed by the integrator in the Restatement Sweep (D-12).
+- F3: `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` said only entirely untracked run scratch is non-rollback (stale since REQ-791) — fixed (D-12).
+- F4: `skills/do-work/docs/cleanup-guide.md` said "Mixed or durable dirty targets remain refused" without scoping it to consumed runs — fixed (D-12).
+- F5: `skills/do-work/actions/retire.md` Step 4 does not mention the lessons-index token refresh REQ-792 added; an omission, not a contradiction — report only.
+
+Nothing rejected. **Verdict:** Approve.
+
+## Decisions (integrator)
+
+- **D-12 (DECIDE & STATE, integration)** — The UR-209 Restatement Sweep fixes F2, F3 and F4 inside this finalization's commit: each restates the stale-run sweep as it was before REQ-791 and is now wrong, verified in cleanup_apply.go and cleanup_stale_runs.go. F5 is an omission and F1 names real commands, so both stay report only. Value: shipped cleanup prose matches the code in the same release. Risk: prose only; no behavior change.
+
+## Heavy Verification Plan
+
+Base aec36e3ad39481849f66b98627f69e3c9164842d, target b7b7dab604fe6f6402f264d1155746aa6ad30d1e.
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — changed files match subtree skills/do-work/tools/do-work-cli (9 reasons)
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — changed files match subtree skills (10 reasons)
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — changed files match subtree skills/do-work/tools/do-work-cli (9 reasons)
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — changed files match subtree skills/do-work/tools/do-work-cli (9 reasons)
+
+## Heavy Verification Result
+
+Target b7b7dab604fe6f6402f264d1155746aa6ad30d1e, execution revision b7b7dab604fe6f6402f264d1155746aa6ad30d1e, no lane skipped.
+- do-work-cli-integrations: executed, exit 0, 92 s
+- staged-skills: executed, exit 0, 38 s
+- updater: executed, exit 0, 75 s
+- installer: executed, exit 0, 33 s
+
+## Lessons Learned
+
+- **What worked:** the pre-dispatch decisions fixed the mechanism, the caller list and the count-pin reasoning, so the build was mechanical and the review found no defect in the change.
+- **What didn't:** the builder could not tell whether a hold moves a file and reported a possible bad command name; the reviewer settled it from the transition switch in state_plan.go (holds and unblock never move).
+- **Worth knowing:** a shared planner that owns a refusal sentence must take the caller's name; the wave-end Restatement Sweep found three REQ-791 prose copies that its own review did not.
+
+## Orientation
+
+The move-link planner in markdownlinks owns every dirty-document refusal sentence; callers (request-state lifecycle, publication answer and defer gate, finalization) pass the command name the user should run again.
+
+## Timing
+
+Observed 2026-12-04T12:18:13Z to 2026-12-04T12:43:48Z: 25m 35s total, 30m 34s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 10m 43s | 1 |
+| builder-work | 7m 53s | 1 |
+| verification-gate | 6m 58s | 2 |
+| exploration-preflight | 2m 33s | 1 |
+| planning | 2m 15s | 1 |
+| handback-merge | 12s | 1 |
+
+Slowest stage: review / code review, 10m 43s, outcome success.

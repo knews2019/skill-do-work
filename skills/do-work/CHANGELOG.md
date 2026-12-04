@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.25 — Link-Rewrite Refusals Name the Command to Run Again (2026-12-04)
+
+When a command moves a file and a document that links to it has uncommitted changes, the `LINK-REWRITE-BLOCKED` refusal told every caller to "run the transition again", a command that clarify, the defer gate and finalize do not have. Now the refusal names the command that refused.
+
+- **Each caller names its own retry.** The answer command, the defer-gate command, the lifecycle command (for example complete) and the finalize command each appear in their own refusal. When the refusal fires, which paths it names and its finding code are unchanged.
+- **Stakeholder answers wording.** `stakeholder-answers` Step 7 now says the answer command stages only its planned targets, which include link rewrites.
+- **Cleanup prose matches 0.335.24.** `cleanup.md`, the cleanup guide and one CLI lesson no longer say that mixed tracked and untracked stale runs are refused; they describe the split sweep and the `git restore` hint.
+
 ## 0.335.24 — Stale-Run Sweep Deletes the Mixed Tracked and Untracked Runs That Cleanup Lists (2026-12-04)
 
 `cleanup --dry-run` listed old run folders that hold both committed files and an untracked hand-back as stale, and `cleanup --sweep-stale-runs` then refused the same folders with `CLEANUP-GROUP-REFUSED`. Now the listing and the sweep run one check, so every run the listing offers is one the sweep deletes.

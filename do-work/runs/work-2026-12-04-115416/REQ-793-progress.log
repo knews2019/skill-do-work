@@ -7,3 +7,10 @@
 2026-12-04T12:27:07Z verify contract scripts end
 2026-12-04T12:27:48Z handback written, builder done (tip 1ad0baa6)
 2026-12-04T12:31:30Z merge start
+2026-12-04T12:32:31Z review start gemini
+2026-12-04T12:35:32Z gate start helpers/gate.sh b7b7dab604fe6f6402f264d1155746aa6ad30d1e load=4.97
+2026-12-04T12:38:21Z gate end exit=0
+2026-12-04T12:38:35Z heavy start helpers/heavy.sh b7b7dab6 4 lanes
+2026-12-04T12:42:36Z heavy end exit=0
+2026-12-04T12:43:47Z review end (Gemini 98% Approve)
+2026-12-04T12:44:39Z finalize advance --finalization-manifest
