@@ -3,6 +3,7 @@ package requeststate
 import (
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
@@ -87,12 +88,9 @@ type FileMove struct {
 
 // DocumentRewrite is a planned rewrite of a tracked file the transition does not move: a
 // document whose links name a moved file, or the lessons-index row of such a document.
-// ExpectedBytes are the bytes the plan read; the write refuses if they changed.
-type DocumentRewrite struct {
-	Path          string
-	ExpectedBytes []byte
-	Bytes         []byte
-}
+// ExpectedBytes are the bytes the plan read; the write refuses if they changed. The
+// shared move-link planner owns the type.
+type DocumentRewrite = markdownlinks.DocumentRewrite
 
 type StatePlan struct {
 	RepositoryRoot               string

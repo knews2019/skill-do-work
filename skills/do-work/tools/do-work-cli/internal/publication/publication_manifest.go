@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
@@ -141,6 +142,9 @@ func containedOutsideBytes(contents []byte, lineEnding string) []byte {
 }
 
 func finalizePlan(plan PublicationPlan) PublicationPlan {
+	if plan = appendMoveLinkRewrites(plan); plan.Refusal != nil {
+		return plan
+	}
 	sort.SliceStable(plan.Mutations, func(first, second int) bool {
 		if plan.Operation == OperationCaptureFiles {
 			firstRank := captureMutationRank(plan.Mutations[first])
@@ -201,6 +205,44 @@ func finalizePlan(plan PublicationPlan) PublicationPlan {
 		plan.Changes = append(plan.Changes, resultmodel.RecordedChange{Path: path, Kind: kind, Detail: "planned"})
 	}
 	sort.Slice(plan.Changes, func(i, j int) bool { return plan.Changes[i].Path < plan.Changes[j].Path })
+	return plan
+}
+
+// appendMoveLinkRewrites keys the link rewrite on the condition "the plan moves a file",
+// not on a list of commands: every move mutation feeds the shared move-link planner, and
+// each planned rewrite joins the plan as a replace mutation, so the publication commit
+// carries it beside the move. A dirty linking document blocks; a failed dirt check blocks
+// every document, because none of them is proven clean.
+func appendMoveLinkRewrites(plan PublicationPlan) PublicationPlan {
+	if plan.RepositoryRoot == "" {
+		return plan
+	}
+	moveMap := map[string]string{}
+	for _, mutation := range plan.Mutations {
+		if mutation.Kind != MutationMove {
+			continue
+		}
+		source, sourceError := containedPath(mutation.Path)
+		destination, destinationError := containedPath(mutation.DestinationPath)
+		if sourceError != nil || destinationError != nil {
+			return plan // finalizePlan refuses the unsafe path itself
+		}
+		moveMap[source] = destination
+	}
+	rewrites, refusal := markdownlinks.PlanMoveRewrites(plan.RepositoryRoot, moveMap, func(paths []string) []string {
+		dirty, _, classifyError := classifyGatePreimages(plan.RepositoryRoot, paths...)
+		if classifyError != nil {
+			return paths
+		}
+		return dirty
+	})
+	if refusal != nil {
+		return refusedPlan(plan, markdownlinks.LinkRewriteBlockedCode, refusal.Reason, nil, refusal.Paths...)
+	}
+	for _, rewrite := range rewrites {
+		plan.Mutations = append(plan.Mutations, PlannedMutation{Kind: MutationReplace, Path: rewrite.Path, ExpectedBytes: rewrite.ExpectedBytes, Contents: rewrite.Bytes,
+			AllowUntracked: !gitPathTracked(plan.RepositoryRoot, rewrite.Path)})
+	}
 	return plan
 }
 
