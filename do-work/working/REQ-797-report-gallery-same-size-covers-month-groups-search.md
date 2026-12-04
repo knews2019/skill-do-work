@@ -1,7 +1,7 @@
 ---
 id: REQ-797
 title: 'Report gallery: every card shows its report at one size, reports grouped by month with an in-page search'
-status: pending
+status: claimed
 created_at: 2026-12-04T15:20:09Z
 user_request: UR-213
 domain: frontend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
 write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go, skills/do-work-toolbox/actions/ai-report.md, skills/do-work-toolbox/docs/ai-report-guide.md]
+claimed_at: 2026-12-04T15:25:06Z
 ---
 # Report Gallery: Every Card Shows Its Report at One Size, Reports Grouped by Month with an In-Page Search
 ## What
