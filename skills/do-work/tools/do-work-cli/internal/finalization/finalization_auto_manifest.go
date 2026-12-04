@@ -188,6 +188,9 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 		manifest.ReleaseAt = completedAt
 	}
 
+	if err := validateProvenance(repositoryRoot, manifest); err != nil {
+		return autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-AUTO-INPUT", err.Error())
+	}
 	// Preflight (c): the draft runs the shared planner core dry to learn the
 	// required commit paths. Nil manifest bytes never match a journal digest.
 	_, _, requiredPaths, err := prepareManifestJournal(repositoryRoot, manifest, nil, true)

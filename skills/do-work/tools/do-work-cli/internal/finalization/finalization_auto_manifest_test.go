@@ -188,3 +188,41 @@ func TestFinalizeAutoManifestEmitsEarlierMergeHashes(t *testing.T) {
 		t.Fatalf("emitted earlier_merge_hashes = %v, want [%s]", emitted.EarlierMergeHashes, first)
 	}
 }
+
+// Pins review M1 of REQ-784: finalize --auto-manifest ran its dry run before the
+// provenance check, so in a maintainer checkout a bad --earlier-merge-hash (or an
+// earlier merge under primary_commit) was refused by the release guard as
+// FINALIZATION-PREPARE-REFUSED instead of as input naming earlier_merge_hashes.
+func TestFinalizeAutoManifestRefusesABadEarlierMergeBeforeTheDryRun(t *testing.T) {
+	for _, testCase := range []struct {
+		name, provenance, earlier, wantReason string
+	}{
+		{name: "non-hex earlier merge", provenance: ProvenanceSuppliedCommit, earlier: "not-a-hash", wantReason: "not a 7-40 lowercase hex"},
+		{name: "valid-hex earlier merge that names no commit", provenance: ProvenanceSuppliedCommit, earlier: strings.Repeat("deadbeef", 5), wantReason: "does not resolve to a commit"},
+		{name: "primary_commit provenance with an earlier merge", provenance: ProvenancePrimaryCommit, wantReason: "primary_commit provenance forbids earlier_merge_hashes"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			repositoryRoot, messagePath, releasePath, emitPath := autoManifestFixture(t)
+			seedMaintainerSuite(t, repositoryRoot)
+			first := commitTouching(t, repositoryRoot, "_dev/tests/first.sh")
+			last := commitTouching(t, repositoryRoot, "_dev/tests/last.sh")
+			arguments := []string{"--auto-manifest", "REQ-760", "--transition", "complete", "--terminal-status", "completed",
+				"--message-file", messagePath, "--provenance", testCase.provenance, "--release-manifest", releasePath, "--emit", emitPath}
+			earlier := testCase.earlier
+			if testCase.provenance == ProvenanceSuppliedCommit {
+				arguments = append(arguments, "--implementation-hash", last)
+			} else {
+				earlier = first
+			}
+			arguments = append(arguments, "--earlier-merge-hash", earlier)
+			result := runAutoManifest(repositoryRoot, arguments...)
+			if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-AUTO-INPUT" {
+				t.Fatalf("expected one FINALIZATION-AUTO-INPUT refusal, got %s", findingText(result))
+			}
+			if text := findingText(result); !strings.Contains(text, "earlier_merge_hashes") || !strings.Contains(text, testCase.wantReason) {
+				t.Fatalf("refusal does not name earlier_merge_hashes with %q: %s", testCase.wantReason, text)
+			}
+			assertNothingWritten(t, repositoryRoot, "REQ-760", emitPath)
+		})
+	}
+}

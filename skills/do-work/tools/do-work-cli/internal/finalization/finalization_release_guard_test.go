@@ -354,9 +354,10 @@ func TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine(t *testi
 	}
 
 	for _, testCase := range []struct {
-		name    string
-		earlier []string
-		primary bool
+		name       string
+		earlier    []string
+		primary    bool
+		wantReason string
 	}{
 		{name: "merged side-branch commit", earlier: []string{sideTip}},
 		{name: "commit not reachable from implementation_hash", earlier: []string{unreachable}},
@@ -364,6 +365,8 @@ func TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine(t *testi
 		{name: "duplicate entry", earlier: []string{firstMerge, firstMerge[:9]}},
 		{name: "non-hex entry", earlier: []string{"not-a-hash"}},
 		{name: "primary_commit provenance", earlier: []string{firstMerge}, primary: true},
+		// Review M2 of REQ-784: no test reached the unresolved-commit branch.
+		{name: "valid-hex entry that names no commit", earlier: []string{strings.Repeat("deadbeef", 5)}, wantReason: "does not resolve to a commit"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			manifest := valid()
@@ -375,6 +378,51 @@ func TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine(t *testi
 			err := validateManifest(repositoryRoot, manifest)
 			if err == nil || !strings.Contains(err.Error(), "earlier_merge_hashes") {
 				t.Fatalf("expected a refusal naming earlier_merge_hashes, got %v", err)
+			}
+			if !strings.Contains(err.Error(), testCase.wantReason) {
+				t.Fatalf("expected the refusal reason %q, got %v", testCase.wantReason, err)
+			}
+		})
+	}
+}
+
+// Pins review M2 of REQ-784: the version-only manifest rule was tested for one
+// commit, never for a listed earlier merge. A version-only package.json edit in the
+// earlier merge is release metadata; a dependency change is the functional control.
+func TestReleaseGuardRefusesAnEarlierMergeThatChangesOnlyReleaseMetadata(t *testing.T) {
+	before := `{"name":"demo","version":"1.0.0","dependencies":{"dep":"1.0.0"}}`
+	for _, testCase := range []struct {
+		name, after string
+		refused     bool
+	}{
+		{name: "version-only package.json edit", after: `{"name":"demo","version":"1.0.1","dependencies":{"dep":"1.0.0"}}`, refused: true},
+		{name: "dependency change in package.json", after: `{"name":"demo","version":"1.0.1","dependencies":{"dep":"2.0.0"}}`},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			repositoryRoot := newFinalizationRepository(t)
+			seedMaintainerSuite(t, repositoryRoot)
+			path := "skills/do-work/package.json"
+			writeFinalizationFile(t, repositoryRoot, path, before)
+			runFinalizationGit(t, repositoryRoot, "add", path)
+			runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed package.json")
+			mainBranch := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "--abbrev-ref", "HEAD"))
+			runFinalizationGit(t, repositoryRoot, "checkout", "-q", "-b", "req-first")
+			writeFinalizationFile(t, repositoryRoot, path, testCase.after)
+			runFinalizationGit(t, repositoryRoot, "commit", "-qam", "edit package.json")
+			runFinalizationGit(t, repositoryRoot, "checkout", "-q", mainBranch)
+			runFinalizationGit(t, repositoryRoot, "merge", "-q", "--no-ff", "-m", "merge req-first", "req-first")
+			firstMerge := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"))
+			lastMerge, _ := mergeBranchTouching(t, repositoryRoot, "req-again", "_dev/tests/last-merge.sh")
+
+			err := releaseShippedChangeError(repositoryRoot, Manifest{ProvenanceMode: ProvenanceSuppliedCommit, ImplementationHash: lastMerge, EarlierMergeHashes: []string{firstMerge}})
+			if !testCase.refused {
+				if err != nil {
+					t.Fatalf("an earlier merge with a functional package.json edit was refused: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), "RELEASE-WITHOUT-SHIPPED-CHANGE") {
+				t.Fatalf("expected RELEASE-WITHOUT-SHIPPED-CHANGE, got %v", err)
 			}
 		})
 	}

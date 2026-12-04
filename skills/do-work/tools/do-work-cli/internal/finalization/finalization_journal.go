@@ -72,6 +72,24 @@ func validateManifest(repositoryRoot string, manifest Manifest) error {
 	if strings.TrimSpace(manifest.CommitMessage) == "" || len(manifest.CommitPaths) == 0 {
 		return fmt.Errorf("commit_message and a non-empty commit_paths allowlist are required")
 	}
+	if err := validateProvenance(repositoryRoot, manifest); err != nil {
+		return err
+	}
+	if manifest.ReleaseManifestPath == "" && manifest.ReleaseAt != "" || manifest.ReleaseManifestPath != "" && manifest.ReleaseAt == "" {
+		return fmt.Errorf("release_manifest_path and release_at must be supplied together")
+	}
+	if manifest.ReleaseAt != "" {
+		if _, err := time.Parse(time.RFC3339, manifest.ReleaseAt); err != nil {
+			return fmt.Errorf("release_at requires RFC3339: %w", err)
+		}
+	}
+	return nil
+}
+
+// validateProvenance is the one check of provenance_mode, implementation_hash and
+// earlier_merge_hashes. validateManifest calls it, and finalize --auto-manifest calls
+// it before its dry run so a bad hash is refused as input, not by the release guard.
+func validateProvenance(repositoryRoot string, manifest Manifest) error {
 	switch manifest.ProvenanceMode {
 	case ProvenancePrimaryCommit:
 		if manifest.ImplementationHash != "" {
@@ -92,14 +110,6 @@ func validateManifest(repositoryRoot string, manifest Manifest) error {
 		}
 	default:
 		return fmt.Errorf("provenance_mode must be primary_commit or supplied_commit")
-	}
-	if manifest.ReleaseManifestPath == "" && manifest.ReleaseAt != "" || manifest.ReleaseManifestPath != "" && manifest.ReleaseAt == "" {
-		return fmt.Errorf("release_manifest_path and release_at must be supplied together")
-	}
-	if manifest.ReleaseAt != "" {
-		if _, err := time.Parse(time.RFC3339, manifest.ReleaseAt); err != nil {
-			return fmt.Errorf("release_at requires RFC3339: %w", err)
-		}
 	}
 	return nil
 }
