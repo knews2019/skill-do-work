@@ -12,8 +12,18 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go]
+estimate:
+  p50_active_minutes: 10
+  confidence: high
+  calculated_at: 2026-12-04T19:49:27Z
+  basis:
+    - Route A
+    - 2-file write set
+    - 3 acceptance criteria
 claimed_at: 2026-12-04T19:48:40Z
 dispatch_at: 2026-12-04T19:48:51Z
+route: A
+required_lessons: [skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md#paired-predicate-drift]
 ---
 # Addendum: Board Verify Finish-Gap Line Ignores a Future-Dated Completion Stamp
 ## What
@@ -47,10 +57,19 @@ REQ-796 shipped in 0.335.28 (merge commit `166aaa2e4e9a6aae95998b2dae18447db2f2c
 - No `depends_on` and no `priority`. The source asks for this "after the current integrations" and not to interrupt REQ-802 (completed in 0.335.33) or REQ-804 (report gallery sample designs, claimed). REQ-804 writes only report-gallery files, so it is not a prerequisite, and an edge would block this REQ if REQ-804 failed. A newly queued REQ does not interrupt a claimed one, so the queue order already honors the request.
 - `write_set` names the two files the source names; the release files come from the normal finalization step.
 - The source's "Reply-to" line (send the released version back to the consumer thread) is kept in the UR summary for the coordinator; it is not a build step.
-## Required Lessons — Dropped for Budget
-- `skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md` — cost 10,000 tokens (bare only: `slugged: partial`); matches "Changing queue-kanban model, parser, UI …"; relevant family `paired-predicate-drift` (the claim loop and the completion loop are two readers of one skew rule, and only one carried the guard).
 ## AI Execution State (P-A-U Loop)
 - [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: see `do-work/user-requests/UR-217/input.md` (consumer-repo follow-up on REQ-796: a future-dated completion stamp hides the run-level line).*
+
+## Decisions
+The REQ has no open questions. The choices the capture left open are fixed here so the GREEN probe can name the exact test.
+
+- **D-01 (DECIDE & STATE, triage)** — Route A: the REQ names both files, the one condition and the test fixture, and capture reproduced RED and GREEN in a scratch copy. No pre-flight (Route A records none). Value: no exploration for a located one-line fix. Risk: none; triage is advisory.
+- **D-02 (DECIDE & STATE, lessons)** — `required_lessons` narrows the bare `lessons-do-kanban.md` match that capture dropped for budget to its matching family, `lessons-do-kanban.md#paired-predicate-drift`, and the dropped-for-budget section goes. The six family bullets were read. Their point for this REQ: two readers of one rule drift because each passes its own tests, so T5 drives the completion loop through the full `runVerifyProbes` board build with a future stamp, the input the two loops used to treat differently. Value: the lesson is read, not dropped. Risk: none.
+- **D-03 (DECIDE & STATE, plan)** — The fix is one condition in the completion loop of `appendFinishGapFinding` (`skills/do-work-board/tools/queue-kanban/verify.go`): `isCompletedStatus(doneTicket.Status) && !doneTicket.CompletionTime.After(skewHorizon) && doneTicket.CompletionTime.After(clockStart)`, reusing `skewHorizon`. No new constant, no shared helper. The function's doc comment gains one clause saying a future-dated completion is skipped too, so the comment stays true. Value: smallest change; the claim and completion loops now apply one skew rule. Risk: none; a stamp more than 2 minutes ahead is already treated as skew by the board strip.
+- **D-04 (DECIDE & STATE, plan)** — The lock-in test is `TestVerifyFinishGapIgnoresAFutureDatedCompletion` in `verify_test.go`, after T4, with REQ numbers 991 (claim, 6h old), 992 (completed 3h ago) and 993 (completed, stamped 4h ahead), now 2026-12-04 13:50Z. It asserts exactly one `claims-without-recent-finish` finding with the full detail `1 request claimed, none finished for 3h0m (threshold 2h0m) — reported, not judged stalled`, the same exact-equality style as T1. It does not assert the total finding count, so a later finding for the future stamp itself (out of scope) would not break it. Value: pins the hidden-line failure with the exact text. Risk: none.
+- **D-05 (DECIDE & STATE, plan)** — Prime rules that apply: versioning is a normal skill patch release written by the integrator (no tool changelog); no parser, `model.go`, `testing.go` or `web/board-core.js` edit; the binary and `build/` stay uncommitted; no new write surface. The GREEN probe is `RUN/REQ-805-probe.sh`: it runs T1-T5 by name and asserts a PASS line for each.
+
+<!-- D-XX counter: last used D-05. Next decision: D-06. -->
