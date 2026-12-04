@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.20 — Clarify Answers and Gate Deferrals Rewrite Links to the Records They Move (2026-12-04)
+
+0.335.18 made request-state moves rewrite links to the records they move, but three other commands still moved records and left dead links: a clarify answer that archives a REQ, the same answer when it closes the UR, and a repository-gate deferral that returns a REQ to the queue. Now all of them rewrite those links in the same commit as the move, or refuse and change nothing.
+
+- **Every publication plan that moves a file plans the rewrite.** The plan finalizer reads the plan's moves and repoints links in tracked Markdown outside `do-work/`, so no command needs its own code. The lessons-index Tokens cell of each rewritten document is refreshed in the same commit.
+- **A dirty linking document refuses first.** If a document that needs the rewrite has uncommitted changes, the command refuses `LINK-REWRITE-BLOCKED` before any write and names that document.
+- **One move-link planner.** Request-state transitions and publication commands now call one shared planner. Each caller keeps its own rule for which uncommitted changes it accepts.
+
 ## 0.335.19 — A Question Only the User Can Answer Never Holds a Claim (2026-12-04)
 
 A coordinator kept two REQs claimed for about 10 hours, waiting for the maintainer to answer a question. The rule it read said a blocking question becomes a `pending-answers` follow-up, but not what happens to the REQ itself. Now one rule says it: the REQ finishes on its default and the user confirms later.

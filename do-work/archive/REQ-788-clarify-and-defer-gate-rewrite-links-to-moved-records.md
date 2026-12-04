@@ -1,7 +1,7 @@
 ---
 id: REQ-788
 title: 'Clarify answers and the defer gate rewrite links to the records they move'
-status: claimed
+status: completed
 created_at: 2026-12-04T10:30:02Z
 user_request: UR-207
 related: [REQ-789]
@@ -28,6 +28,14 @@ estimate:
     - 5 acceptance criteria
 dispatch_at: 2026-12-04T10:42:13Z
 builder_handback_at: 2026-12-04T10:49:19Z
+integration_at: 2026-12-04T10:49:34Z
+review_at: 2026-12-04T10:59:54Z
+heavy_verified_at: 2026-12-04T11:00:09Z
+heavy_verified_revision: 2d7254c1050bc19cc50f72ae0e682d48055d033e
+kb_status: pending
+commit: 2d7254c1050bc19cc50f72ae0e682d48055d033e
+completed_at: 2026-12-04T11:00:39Z
+release_at: 2026-12-04T11:00:39Z
 ---
 # Clarify Answers and the Defer Gate Rewrite Links to the Records They Move
 
@@ -72,9 +80,9 @@ Verified at capture against `main` at `e34cd856`:
 See `do-work/user-requests/UR-207/input.md` for complete verbatim input. Source evidence: `do-work/runs/work-2026-12-04-091316/REQ-785-review.md` (F1) and `do-work/archive/UR-205/REQ-785-ur-closure-rewrites-links-to-moved-records.md` (`## Review`, F1).
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Follow the brief's Design (D-01 to D-04). Lift the scan and the index refresh into `markdownlinks/move_rewrites.go` behind a caller-supplied dirt closure. Rewire requeststate with a type alias. Hook publication at the single `finalizePlan` chokepoint. Write the RED tests first, on the existing fixtures (a git-init clarify fixture, and the defer-gate template plus one two-call commit).
+- [x] **[APPLY]:** The RED commit holds only the tests. The GREEN commit holds the planner, the requeststate rewiring and the publication hook. No other file changed.
+- [x] **[UNIFY]:** `git diff --stat main...HEAD` lists exactly the six Scope files (366 insertions, 127 deletions). `git status --short` in the worktree is empty after both commits. I read the branch diff: it has no debug output, no stray files and no edits under `do-work/`. The mover search (Discovered Tasks) found no other record mover that bypasses the planner.
 *Source: F1: clarify's UR closure and defer-gate (`internal/publication/answer.go:400,988`, `defer_gate.go:200`) move records without the rewriter.*
 
 ---
@@ -166,3 +174,142 @@ All pointers are at main HEAD `8bb3b002`, paths relative to `skills/do-work/tool
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Decisions
+
+*(from the builder hand-back, verbatim)*
+
+- **D-07** (DECIDE & STATE) **The requeststate dirt policy is an inline closure inside `planLinkRewrites`, not a new named helper.** Value: one place for REQ-789 to widen, and no new name. Risk: low. If REQ-789 grows the policy past about 15 lines, it can lift the closure into a named function then.
+- **D-08** (DECIDE & STATE) **The planner keeps the refusal reason byte-identical, including the words "the transition … run the transition again", for publication refusals too.** Value: the REQ-785 tests and any callers that match on the reason keep working, as the brief requires. Risk: a clarify-answer or defer-gate user reads "transition" for their command. The finding code `LINK-REWRITE-BLOCKED` and the named paths carry the actionable part. A wording pass can make the noun a parameter later.
+- **D-09** (DECIDE & STATE) **`appendMoveLinkRewrites` passes moves through `containedPath`, and on an unsafe move path it plans no rewrite and returns the plan unchanged.** `finalizePlan`'s existing loop then refuses `PUBLICATION-PATH-UNSAFE`. Value: no new refusal code, and the planner never sees a non-canonical path. Risk: none known.
+- **D-10** (DECIDE & STATE) **`PlanMoveRewrites` keeps the exact signature the brief proposed.** Value: the probe and REQ-789 can rely on it. Risk: none.
+
+- **D-11** (DECIDE & STATE, integrator) **Review findings F1-F3 stay report only, and builder D-08's "transition" wording is accepted.** Value: no re-merge for wording or a negligible cost. Risk: a clarify user reads "transition"; the finding code and named paths still say what to do.
+- **D-12** (DECIDE & STATE, integrator) **The lesson goes to the guard-on-one-entry-path family in the do-work-cli lessons satellite, beside the REQ-784 bullet, with a blob link like its siblings.** The integrate brief named the releases family; the coordinator's message and the builder named this one, and the lesson is about where a rule hooks, not about links. Value: the bullet sits with the lessons it extends. Risk: none.
+
+<!-- D-XX counter: last used D-12. Next decision: D-13. -->
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` (new)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go` (modified)
+
+**What was done:** The request-state link-rewrite scan, the lessons-index Tokens refresh and the refusal moved unchanged into one shared planner in the markdownlinks package, which takes a caller-supplied dirt check. Request-state planning now calls it with its journal-proven dirt rule, and the publication plan finalizer calls it for every plan that holds a move, so clarify answers, UR closure and the defer gate commit the link rewrites beside the move or refuse LINK-REWRITE-BLOCKED before any write.
+
+## Discovered Tasks
+
+*(from the builder hand-back, verbatim)*
+
+- Mover search (`MutationMove`, `os.Rename`, `git mv`, `rootedfs.Rename` outside tests): the record movers are `answer.go:400` and `answer.go:988`, `defer_gate.go:200` (all now covered through `finalizePlan`) and `state_apply.go:66,81` (covered by `planLinkRewrites`). `finalization_prepare.go:296` only images publication move mutations (release plans hold none). The remaining `os.Rename` and `rootedfs.Rename` calls are atomic temp-file replaces, quarantine renames or toolbox staging. The exception is `toolboxcommands/report_organize.go:657`, which moves reports inside `ai-reports/` and already rewrites links with its own report-link rules. It does not move `do-work/` records, so it is out of scope. It is a second link model, though, and a candidate for a later consolidation REQ if the maintainer wants one model. No new task is filed. The cleanup package's documentation-link enrichment stays out of scope, as the brief says.
+
+## Qualification
+
+**Gate records:** `advance --diff-range 01bb42a0..2d7254c1` reached the qualify phase with one warning, QUALIFY-NEW-FILE-UNWIRED on `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go`. Judged a false positive: it is a Go file inside an existing package, and Go wires it by package, not by path. Its one exported planner is called from `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (line 498) and `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go` (line 232).
+
+**Requirement trace (diff `01bb42a0..2d7254c1`, 6 files, 366 insertions, 127 deletions):**
+- Keyed on the condition: the publication finalizer builds its move map from every move mutation of any plan and calls the planner, so the answer (clarify and stakeholder), UR closure and defer-gate plans are covered with no per-command code. Plans without moves return early with no I/O. Met.
+- One planner: the scan, the rewrite, the index refresh and the refusal live only in the new markdownlinks file. The old request-state body is deleted, and a search for a second plan-rewrite function finds only the request-state wrapper that calls the shared planner. Met.
+- Replace mutations with expected bytes: each rewrite joins the publication plan as a replace mutation carrying the read bytes and the new bytes. The clarify test checks that the one answer commit carries the archived REQ, the archived UR input, the rewritten document and the refreshed index. Met.
+- Refusal before any write: the dirty-document test sees LINK-REWRITE-BLOCKED with the document in affected paths, HEAD unchanged, both records unmoved and the dirty bytes kept. Met.
+- Record bodies never edited: the planner lists only tracked Markdown with an exclusion for do-work/. The lessons index is the one do-work/ file it may rewrite, which matches REQ-785. Met.
+
+**Scope:** declared six files, touched the same six. `answer.go`, `defer_gate.go` and `state_apply.go` are untouched, as Scope said. No debug output, no `VERSION` or CHANGELOG hunk, nothing under `do-work/` in the builder range.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `2d7254c1050bc19cc50f72ae0e682d48055d033e`, run in the shared detached checkout with stage reuse off: exit 0, 178 s, first run. 1-minute load was 2.96 at the start. The do-work-cli fast tests ran 1109 tests in 87 s, and no file went over the 30 s budget.
+- GREEN probe `bash do-work/runs/work-2026-12-04-103429/REQ-788-probe.sh`, run by `advance` with the gate input: probe status 0. The green-gate record holds the merge revision.
+
+**Result:** ✓ All passing.
+
+**Red-green validation (tdd: true):** I re-ran the three tests from a clean export of the RED commit `72ea2cc3`. All three failed on missing behavior, and the package compiled:
+- TestClarifyAnswerClosingURRewritesLinksToMovedRecords: before, `answer_test.go:1154` the plan held only moves and no replace for the linking document. After, it passes.
+- TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty: before, `answer_test.go:1201` the answer succeeded where a refusal belongs. After, it passes.
+- TestDeferGateRewritesLinksToTheRequeuedParent: before, `defer_gate_test.go:920` the defer-gate plan held no replace for the linking document. After, it passes.
+
+**New tests:** the three above, in `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` and `skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go`. The REQ-785 request-state link tests pass unchanged (builder run, and inside the gate).
+
+**Heavy verification plan** (`01bb42a08fc66cb58b1b17ca644f918603760648..2d7254c1050bc19cc50f72ae0e682d48055d033e`; no uncovered paths):
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. Reason: all six changed files sit under the do-work-cli subtree.
+- staged-skills: same argv with `--heavy-lane staged-skills`. Reason: the changed files sit under `skills/`.
+- updater: same argv with `--heavy-lane updater`. Reason: the do-work-cli subtree.
+- installer: same argv with `--heavy-lane installer`. Reason: the do-work-cli subtree.
+
+## Review
+
+**Overall: 96%** | 2026-12-04T10:59:54Z | **Verdict:** Approve
+
+Reviewer: Gemini 4 Neon (high thought level), a T3 delegate, standard Route B review. Full report: `do-work/runs/work-2026-12-04-103429/REQ-788-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 92% |
+| Test Adequacy | 92% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Entry-path sweep:** every record mover reaches the shared planner. The answer archive move, the UR-closure moves and the defer-gate move pass the publication plan finalizer. Request-state transitions and finalization pass the request-state planner. Cleanup and retire call the rewriter directly, as before. One planner only, plus its request-state wrapper.
+
+**Important findings:** None
+
+**Minor findings:**
+- F1: the refusal text says "the transition ... run the transition again" on clarify and defer-gate refusals (builder D-08). Awkward, not misleading: the finding code, the named paths and "commit or restore them" carry the action. Verified. -> report only
+- F2: the publication dirt check compares the worktree with HEAD, so a linking document that is staged and then reverted passes the plan-time check. The Git transaction still refuses it before any write. Verified against `skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go` (the classifier runs a diff against HEAD). -> report only
+- F3 (nit): the publication hook drops the classifier's untracked list and asks Git again per rewrite whether the path is tracked. Negligible cost. -> report only
+
+**Integrator checks:** (c) verified: the defer gate returns on the finalizer's refusal before its own dirty-input acceptance runs, and that acceptance covers only do-work/ preimages, so it cannot admit a dirty linking document. (e) accepted: plans without moves do no I/O, and a moving plan adds a few Git calls. Anti-bloat: one unlisted production helper (the finalizer's hook function) and four shared test helpers, no unrequested files, options or tests.
+
+**Acceptance:** Pass
+**Restatement sweep:** not run (not the wave's last integration)
+**Follow-ups created:** None (3 findings report only)
+
+## Heavy Verification Plan
+
+Base `01bb42a08fc66cb58b1b17ca644f918603760648`, target `2d7254c1050bc19cc50f72ae0e682d48055d033e`. No uncovered paths.
+
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. Reason: the six changed files match the do-work-cli subtree.
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`. Reason: the changed files match the skills subtree.
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`. Reason: the do-work-cli subtree.
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`. Reason: the do-work-cli subtree.
+
+## Heavy Verification Result
+
+Target `2d7254c1050bc19cc50f72ae0e682d48055d033e`, execution revision `2d7254c1050bc19cc50f72ae0e682d48055d033e` (shared detached checkout, browser variable set). Run exit 0, no findings, no lane skipped.
+
+- do-work-cli-integrations: executed, exit 0, 111 s
+- staged-skills: executed, exit 0, 49 s
+- updater: executed, exit 0, 77 s
+- installer: executed, exit 0, 44 s
+
+## Lessons Learned
+
+**What worked:** keying the rewrite on the one function every publication plan passes, the plan finalizer, covered three movers with no per-command code. Lifting the request-state body unchanged behind a caller-supplied dirt check kept the REQ-785 tests and refusal strings byte-identical.
+
+**What didn't:** nothing failed in integration. The defer-gate side has no dirty-document test of its own. The reviewer confirmed by reading that the defer gate returns on the finalizer's refusal before its own dirty-input step.
+
+**Worth knowing:** a cross-cutting rule belongs on the chokepoint every plan passes, keyed on a condition ("the plan holds a move"), not on the commands known today. REQ-789 widens the request-state dirt rule at the closure inside the request-state link-rewrite step, about `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` lines 498-511.
+
+## Orientation
+
+Move-link planning now lives in the markdownlinks package and is shared by request-state transitions and every publication plan that moves a file. Each caller supplies only its own rule for which uncommitted changes block.
+
+## Timing
+
+Observed 2026-12-04T10:42:13Z to 2026-12-04T10:59:55Z: 17m 42s total, 24m 37s attributed across 5 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 9m 15s | 1 |
+| verification-gate | 8m 03s | 2 |
+| builder-work | 7m 06s | 1 |
+| handback-merge | 13s | 1 |
+
+Slowest stage: review / independent review (Gemini delegate), 9m 15s, outcome success.

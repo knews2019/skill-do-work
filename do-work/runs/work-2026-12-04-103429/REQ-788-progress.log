@@ -2,3 +2,7 @@
 2026-12-04T10:44:03Z RED-baseline end
 2026-12-04T10:45:26Z GREEN-verify start go test -count=1 markdownlinks requeststate publication finalization
 2026-12-04T10:46:23Z GREEN-verify end
+2026-12-04T10:50:20Z gate start bash do-work/runs/work-2026-12-04-103429/helpers/gate.sh 2d7254c1050bc19cc50f72ae0e682d48055d033e (load 2.96)
+2026-12-04T10:53:35Z gate end GATE-EXIT=0 WALL=178s
+2026-12-04T10:54:47Z heavy start helpers/heavy.sh 4 lanes (load 4.77)
+2026-12-04T10:59:30Z heavy end
