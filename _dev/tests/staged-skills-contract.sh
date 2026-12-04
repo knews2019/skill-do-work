@@ -70,10 +70,10 @@ for cutover_export_path in VERSION suite skills; do
 done
 
 # The maintainer's own knowledge base, ADR log (REQ-714), dated changelog archives (REQ-715)
-# and run prompts for other sessions (REQ-732) live under /docs. Their export-ignore lines are
+# run prompts for other sessions (REQ-732) and product rules (the baseline action) live under /docs. Their export-ignore lines are
 # the only thing keeping those files out of every consumer install, and a root docs/ that ships
 # would also read as the retired legacy runtime below.
-maintainer_docs_paths=(docs/kb docs/decisions docs/changelog docs/run-prompts docs/report-gallery)
+maintainer_docs_paths=(docs/kb docs/decisions docs/changelog docs/run-prompts docs/report-gallery docs/product-requirements)
 maintainer_docs_exclusions=()
 for maintainer_docs_path in "${maintainer_docs_paths[@]}"; do
   maintainer_docs_exclusions+=(! -path "$repo_root/$maintainer_docs_path/*")

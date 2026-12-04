@@ -33,6 +33,10 @@
 # with a .gitattributes edit that gets forgotten. Tarball installs read the archives on
 # GitHub; the live CHANGELOG.md ships.
 #
+# /docs/product-requirements holds the maintainer's product rules per feature area, written by
+# `do-work-knowledge baseline`. Shipped primes link them by their GitHub URL, so consumers read
+# them on GitHub and an install does not carry them.
+#
 # /docs/run-prompts holds the dated prompts the maintainer writes for another session to run
 # (<date>-<slug>.md). They are history of how work was handed off, never read at runtime by
 # any action, so consumers don't need them.
@@ -56,6 +60,7 @@
 /_dev            export-ignore
 /docs/decisions  export-ignore
 /docs/run-prompts export-ignore
+/docs/product-requirements export-ignore
 /.gitignore      export-ignore
 /.gitattributes  export-ignore
 /CLAUDE.md       export-ignore
