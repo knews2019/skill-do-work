@@ -1,20 +1,34 @@
 package nextselection
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 var (
 	cliBinaryOnce sync.Once
 	cliBinaryPath string
+	cliBinaryDir  string
 	cliBinaryErr  error
 )
+
+// TestMain removes the shared CLI build folder once every test has run, whatever the status.
+// The binary is shared through cliBinaryOnce, so no single test's t.TempDir owns it.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if cliBinaryDir != "" {
+		_ = os.RemoveAll(cliBinaryDir)
+	}
+	os.Exit(code)
+}
 
 func testCLIBinary(t *testing.T) string {
 	t.Helper()
@@ -24,6 +38,7 @@ func testCLIBinary(t *testing.T) string {
 			cliBinaryErr = err
 			return
 		}
+		cliBinaryDir = dir
 		bin := filepath.Join(dir, "do-work-cli")
 		cmd := exec.Command("go", "build", "-o", bin, "../../cmd/do-work-cli")
 		if output, buildErr := cmd.CombinedOutput(); buildErr != nil {
@@ -224,4 +239,98 @@ func equalStrings(left, right []string) bool {
 		}
 	}
 	return true
+}
+
+// nextTempCleanupChildVariable names the row a re-executed test binary plays for
+// TestNextSelectionCLIBinaryTempDirCleanup. Unset means the process is an ordinary test run.
+const nextTempCleanupChildVariable = "REQ783_NEXT_CLI_CLEANUP_ROW"
+
+// TestNextSelectionCLIBinaryTempDirCleanup catches the leak where testCLIBinary builds the
+// CLI into a do-work-cli-test-* folder under the temp root and nothing removes it when the
+// test binary exits (REQ-783). It re-runs this package's test binary against a private temp
+// root, once passing and once failing on purpose, and requires the root to be empty after
+// the child exits. The CLI build is heavy, so the parent keeps the package's opt-in.
+func TestNextSelectionCLIBinaryTempDirCleanup(t *testing.T) {
+	if row := os.Getenv(nextTempCleanupChildVariable); row != "" {
+		runNextTempCleanupChild(t, row)
+		return
+	}
+	if testing.Short() || os.Getenv("DO_WORK_HEAVY_TESTS") != "1" {
+		t.Skip("go-run integration is heavy-only")
+	}
+	rows := []struct {
+		name       string
+		wantStatus int
+		wantOutput []string
+	}{
+		{"pass", 0, []string{"REQ783-NEXT-BUILD-COMPLETE row=pass", "--- PASS: TestNextSelectionCLIBinaryTempDirCleanup"}},
+		{"fail", 1, []string{"REQ783-NEXT-BUILD-COMPLETE row=fail", "REQ783-NEXT-INTENTIONAL-FAILURE", "--- FAIL: TestNextSelectionCLIBinaryTempDirCleanup"}},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			privateRoot := t.TempDir()
+			runContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer cancel()
+			executable, err := os.Executable()
+			if err != nil {
+				t.Fatalf("locate test binary: %v", err)
+			}
+			command := exec.CommandContext(runContext, executable, "-test.run=^TestNextSelectionCLIBinaryTempDirCleanup$", "-test.v")
+			command.Env = append(os.Environ(), "TMPDIR="+privateRoot, nextTempCleanupChildVariable+"="+row.name)
+			output, runError := command.CombinedOutput()
+			status := 0
+			if runError != nil {
+				exitError, isExit := runError.(*exec.ExitError)
+				if !isExit {
+					t.Fatalf("launch child: %v\n%s", runError, output)
+				}
+				status = exitError.ExitCode()
+			}
+			if status != row.wantStatus {
+				t.Fatalf("child exit status = %d, want %d\n%s", status, row.wantStatus, output)
+			}
+			for _, marker := range row.wantOutput {
+				if !strings.Contains(string(output), marker) {
+					t.Fatalf("child output lacks %q\n%s", marker, output)
+				}
+			}
+			entries, readError := os.ReadDir(privateRoot)
+			if readError != nil {
+				t.Fatalf("read private temp root: %v", readError)
+			}
+			if len(entries) != 0 {
+				names := make([]string, len(entries))
+				for index, entry := range entries {
+					names[index] = entry.Name()
+				}
+				t.Fatalf("temp entries left after the test binary exited with status %d: %v", status, names)
+			}
+		})
+	}
+}
+
+// runNextTempCleanupChild is the body the re-executed binary runs: build the real CLI,
+// prove it landed under the private temp root, then pass or fail on purpose.
+func runNextTempCleanupChild(t *testing.T, row string) {
+	privateRoot := os.Getenv("TMPDIR")
+	if privateRoot == "" {
+		t.Fatal("child mode needs the parent's private TMPDIR")
+	}
+	binary := testCLIBinary(t)
+	if _, err := os.Stat(binary); err != nil {
+		t.Fatalf("built CLI binary missing: %v", err)
+	}
+	wantRoot, rootError := filepath.EvalSymlinks(privateRoot)
+	gotRoot, binaryError := filepath.EvalSymlinks(filepath.Dir(filepath.Dir(binary)))
+	if rootError != nil || binaryError != nil || wantRoot != gotRoot {
+		t.Fatalf("CLI binary %s is not in a folder directly under private root %s (%v, %v)", binary, privateRoot, rootError, binaryError)
+	}
+	fmt.Printf("REQ783-NEXT-BUILD-COMPLETE row=%s\n", row)
+	switch row {
+	case "pass":
+	case "fail":
+		t.Fatal("REQ783-NEXT-INTENTIONAL-FAILURE")
+	default:
+		t.Fatalf("unknown child row %q", row)
+	}
 }

@@ -32,6 +32,7 @@ func testCLIBinary(t *testing.T) string {
 			cliBinaryErr = err
 			return
 		}
+		registerFinalizationTempRoot(dir)
 		bin := filepath.Join(dir, "do-work-cli")
 		cmd := exec.Command("go", "build", "-o", bin, "../../cmd/do-work-cli")
 		if output, buildErr := cmd.CombinedOutput(); buildErr != nil {

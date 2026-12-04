@@ -1,6 +1,7 @@
 package lifecycleadvance
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,13 +15,25 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 var (
 	advanceCLIBinaryOnce sync.Once
 	advanceCLIBinaryPath string
+	advanceCLIBinaryDir  string
 	advanceCLIBinaryErr  error
 )
+
+// TestMain removes the shared CLI build folder once every test has run, whatever the status.
+// The binary is shared through advanceCLIBinaryOnce, so no single test's t.TempDir owns it.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if advanceCLIBinaryDir != "" {
+		_ = os.RemoveAll(advanceCLIBinaryDir)
+	}
+	os.Exit(code)
+}
 
 type advanceCommandResult struct {
 	Outcome  string                  `json:"outcome"`
@@ -384,6 +397,7 @@ func advanceCLIBinary(t *testing.T) string {
 			advanceCLIBinaryErr = err
 			return
 		}
+		advanceCLIBinaryDir = temporaryDirectory
 		advanceCLIBinaryPath = filepath.Join(temporaryDirectory, "do-work-cli")
 		command := exec.Command("go", "build", "-o", advanceCLIBinaryPath, "../../cmd/do-work-cli")
 		if output, buildError := command.CombinedOutput(); buildError != nil {
@@ -477,4 +491,95 @@ func advanceTreeDigest(t *testing.T, repositoryRoot string) string {
 		digest.Write([]byte{0})
 	}
 	return hex.EncodeToString(digest.Sum(nil))
+}
+
+// advanceTempCleanupChildVariable names the row a re-executed test binary plays for
+// TestAdvanceCLIBinaryTempDirCleanup. Unset means the process is an ordinary test run.
+const advanceTempCleanupChildVariable = "REQ783_ADVANCE_CLI_CLEANUP_ROW"
+
+// TestAdvanceCLIBinaryTempDirCleanup catches the leak where advanceCLIBinary builds the CLI
+// into an advance-cli-test-* folder under the temp root and nothing removes it when the test
+// binary exits (REQ-783). It re-runs this package's test binary against a private temp root,
+// once with a passing test and once with a deliberately failing one, and requires the root
+// to be empty after the child process exits in both cases.
+func TestAdvanceCLIBinaryTempDirCleanup(t *testing.T) {
+	if row := os.Getenv(advanceTempCleanupChildVariable); row != "" {
+		runAdvanceTempCleanupChild(t, row)
+		return
+	}
+	rows := []struct {
+		name       string
+		wantStatus int
+		wantOutput []string
+	}{
+		{"pass", 0, []string{"REQ783-ADVANCE-BUILD-COMPLETE row=pass", "--- PASS: TestAdvanceCLIBinaryTempDirCleanup"}},
+		{"fail", 1, []string{"REQ783-ADVANCE-BUILD-COMPLETE row=fail", "REQ783-ADVANCE-INTENTIONAL-FAILURE", "--- FAIL: TestAdvanceCLIBinaryTempDirCleanup"}},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			privateRoot := t.TempDir()
+			runContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer cancel()
+			executable, err := os.Executable()
+			if err != nil {
+				t.Fatalf("locate test binary: %v", err)
+			}
+			command := exec.CommandContext(runContext, executable, "-test.run=^TestAdvanceCLIBinaryTempDirCleanup$", "-test.v")
+			command.Env = append(os.Environ(), "TMPDIR="+privateRoot, advanceTempCleanupChildVariable+"="+row.name)
+			output, runError := command.CombinedOutput()
+			status := 0
+			if runError != nil {
+				exitError, isExit := runError.(*exec.ExitError)
+				if !isExit {
+					t.Fatalf("launch child: %v\n%s", runError, output)
+				}
+				status = exitError.ExitCode()
+			}
+			if status != row.wantStatus {
+				t.Fatalf("child exit status = %d, want %d\n%s", status, row.wantStatus, output)
+			}
+			for _, marker := range row.wantOutput {
+				if !strings.Contains(string(output), marker) {
+					t.Fatalf("child output lacks %q\n%s", marker, output)
+				}
+			}
+			entries, readError := os.ReadDir(privateRoot)
+			if readError != nil {
+				t.Fatalf("read private temp root: %v", readError)
+			}
+			if len(entries) != 0 {
+				names := make([]string, len(entries))
+				for index, entry := range entries {
+					names[index] = entry.Name()
+				}
+				t.Fatalf("temp entries left after the test binary exited with status %d: %v", status, names)
+			}
+		})
+	}
+}
+
+// runAdvanceTempCleanupChild is the body the re-executed binary runs: build the real CLI,
+// prove it landed under the private temp root, then pass or fail on purpose.
+func runAdvanceTempCleanupChild(t *testing.T, row string) {
+	privateRoot := os.Getenv("TMPDIR")
+	if privateRoot == "" {
+		t.Fatal("child mode needs the parent's private TMPDIR")
+	}
+	binary := advanceCLIBinary(t)
+	if _, err := os.Stat(binary); err != nil {
+		t.Fatalf("built CLI binary missing: %v", err)
+	}
+	wantRoot, rootError := filepath.EvalSymlinks(privateRoot)
+	gotRoot, binaryError := filepath.EvalSymlinks(filepath.Dir(filepath.Dir(binary)))
+	if rootError != nil || binaryError != nil || wantRoot != gotRoot {
+		t.Fatalf("CLI binary %s is not in a folder directly under private root %s (%v, %v)", binary, privateRoot, rootError, binaryError)
+	}
+	fmt.Printf("REQ783-ADVANCE-BUILD-COMPLETE row=%s\n", row)
+	switch row {
+	case "pass":
+	case "fail":
+		t.Fatal("REQ783-ADVANCE-INTENTIONAL-FAILURE")
+	default:
+		t.Fatalf("unknown child row %q", row)
+	}
 }

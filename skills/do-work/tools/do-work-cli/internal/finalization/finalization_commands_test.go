@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
@@ -175,14 +176,33 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	code := m.Run()
-	if semanticLegacyTemplateRoot != "" {
-		_ = os.RemoveAll(semanticLegacyTemplateRoot)
-	}
-	if plannedFinalizationTemplateRoot != "" {
-		_ = os.RemoveAll(plannedFinalizationTemplateRoot)
+	for _, root := range lazyFinalizationTempRoots() {
+		_ = os.RemoveAll(root)
 	}
 	os.RemoveAll(templateRoot)
 	os.Exit(code)
+}
+
+// finalizationTempRoots lists the folders the lazy fixtures create after TestMain starts: the
+// shared CLI build folder and both repository templates. A root is registered right after
+// os.MkdirTemp returns, before any copy or seeding that can t.Fatal, so TestMain removes a
+// half-built folder too (REQ-783). The template path variables stay unset until seeding
+// succeeds, so tests never read a partial template.
+var (
+	finalizationTempRootsMutex sync.Mutex
+	finalizationTempRoots      []string
+)
+
+func registerFinalizationTempRoot(root string) {
+	finalizationTempRootsMutex.Lock()
+	defer finalizationTempRootsMutex.Unlock()
+	finalizationTempRoots = append(finalizationTempRoots, root)
+}
+
+func lazyFinalizationTempRoots() []string {
+	finalizationTempRootsMutex.Lock()
+	defer finalizationTempRootsMutex.Unlock()
+	return append([]string(nil), finalizationTempRoots...)
 }
 
 func initSemanticLegacyTemplate(t testing.TB) {
@@ -191,8 +211,8 @@ func initSemanticLegacyTemplate(t testing.TB) {
 		if err != nil {
 			t.Fatalf("create semantic legacy template dir: %v", err)
 		}
+		registerFinalizationTempRoot(root)
 		if err := os.CopyFS(root, os.DirFS(finalizationRepositoryTemplate)); err != nil {
-			_ = os.RemoveAll(root)
 			t.Fatalf("copy base repo template to semantic legacy template: %v", err)
 		}
 		fixture := buildSemanticLegacyFixture(t, root)
@@ -207,8 +227,8 @@ func initPlannedFinalizationTemplate(t testing.TB) {
 		if err != nil {
 			t.Fatalf("create planned finalization template dir: %v", err)
 		}
+		registerFinalizationTempRoot(root)
 		if err := os.CopyFS(root, os.DirFS(finalizationRepositoryTemplate)); err != nil {
-			_ = os.RemoveAll(root)
 			t.Fatalf("copy base repo template to planned finalization template: %v", err)
 		}
 		requestPath := "do-work/working/REQ-720.md"
@@ -274,4 +294,123 @@ func digestFile(t testing.TB, root, path string) string {
 		t.Fatal(err)
 	}
 	return digestBytes(contents)
+}
+
+// finalizationTempCleanupChildVariable names the row a re-executed test binary plays for
+// TestFinalizationSharedTempDirCleanup. Unset means the process is an ordinary test run.
+const finalizationTempCleanupChildVariable = "REQ783_FINALIZATION_CLEANUP_ROW"
+
+// TestFinalizationSharedTempDirCleanup catches three leaks in this package's shared temp
+// folders (REQ-783): testCLIBinary's do-work-cli-test-* folder, which TestMain never removed,
+// and the two lazy repository templates, whose paths were recorded only after seeding, so a
+// failing `git add` left a half-built template behind. Each row re-runs this package's test
+// binary against a private temp root and requires the root to be empty after it exits. The
+// setup-fail rows break git with GIT_CONFIG_COUNT=invalid after TestMain built its template.
+func TestFinalizationSharedTempDirCleanup(t *testing.T) {
+	if row := os.Getenv(finalizationTempCleanupChildVariable); row != "" {
+		runFinalizationTempCleanupChild(t, row)
+		return
+	}
+	if testing.Short() || os.Getenv("DO_WORK_HEAVY_TESTS") != "1" {
+		t.Skip("go-run integration is heavy-only")
+	}
+	setupFailureMarkers := []string{"git [add .]", "GIT_CONFIG_COUNT", "--- FAIL: TestFinalizationSharedTempDirCleanup"}
+	rows := []struct {
+		name       string
+		wantStatus int
+		wantOutput []string
+	}{
+		{"pass", 0, []string{"REQ783-FINALIZATION-BUILD-COMPLETE row=pass", "REQ783-FINALIZATION-TEMPLATES-READY row=pass", "--- PASS: TestFinalizationSharedTempDirCleanup"}},
+		{"fail", 1, []string{"REQ783-FINALIZATION-BUILD-COMPLETE row=fail", "REQ783-FINALIZATION-INTENTIONAL-FAILURE", "--- FAIL: TestFinalizationSharedTempDirCleanup"}},
+		{"semantic-setup-fail", 1, setupFailureMarkers},
+		{"planned-setup-fail", 1, setupFailureMarkers},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			privateRoot := t.TempDir()
+			runContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer cancel()
+			executable, err := os.Executable()
+			if err != nil {
+				t.Fatalf("locate test binary: %v", err)
+			}
+			command := exec.CommandContext(runContext, executable, "-test.run=^TestFinalizationSharedTempDirCleanup$", "-test.v")
+			command.Env = append(os.Environ(), "TMPDIR="+privateRoot, "DO_WORK_HEAVY_TESTS=1", finalizationTempCleanupChildVariable+"="+row.name)
+			output, runError := command.CombinedOutput()
+			status := 0
+			if runError != nil {
+				exitError, isExit := runError.(*exec.ExitError)
+				if !isExit {
+					t.Fatalf("launch child: %v\n%s", runError, output)
+				}
+				status = exitError.ExitCode()
+			}
+			if status != row.wantStatus {
+				t.Fatalf("child exit status = %d, want %d\n%s", status, row.wantStatus, output)
+			}
+			for _, marker := range row.wantOutput {
+				if !strings.Contains(string(output), marker) {
+					t.Fatalf("child output lacks %q\n%s", marker, output)
+				}
+			}
+			entries, readError := os.ReadDir(privateRoot)
+			if readError != nil {
+				t.Fatalf("read private temp root: %v", readError)
+			}
+			if len(entries) != 0 {
+				names := make([]string, len(entries))
+				for index, entry := range entries {
+					names[index] = entry.Name()
+				}
+				t.Fatalf("temp entries left after the test binary exited with status %d: %v", status, names)
+			}
+		})
+	}
+}
+
+// requireUnderPrivateRoot fails the child unless path sits in a folder directly under the
+// parent's private TMPDIR, so a child that built elsewhere cannot pass by leaving no residue.
+func requireUnderPrivateRoot(t *testing.T, privateRoot, path string) {
+	t.Helper()
+	wantRoot, rootError := filepath.EvalSymlinks(privateRoot)
+	gotRoot, pathError := filepath.EvalSymlinks(filepath.Dir(filepath.Dir(path)))
+	if rootError != nil || pathError != nil || wantRoot != gotRoot {
+		t.Fatalf("%s is not in a folder directly under private root %s (%v, %v)", path, privateRoot, rootError, pathError)
+	}
+}
+
+// runFinalizationTempCleanupChild is the body the re-executed binary runs. TestMain has
+// already created the primary template inside the private root by the time it starts.
+func runFinalizationTempCleanupChild(t *testing.T, row string) {
+	privateRoot := os.Getenv("TMPDIR")
+	if privateRoot == "" {
+		t.Fatal("child mode needs the parent's private TMPDIR")
+	}
+	switch row {
+	case "pass", "fail":
+		binary := testCLIBinary(t)
+		if _, err := os.Stat(binary); err != nil {
+			t.Fatalf("built CLI binary missing: %v", err)
+		}
+		requireUnderPrivateRoot(t, privateRoot, binary)
+		fmt.Printf("REQ783-FINALIZATION-BUILD-COMPLETE row=%s\n", row)
+		if row == "fail" {
+			t.Fatal("REQ783-FINALIZATION-INTENTIONAL-FAILURE")
+		}
+		initSemanticLegacyTemplate(t)
+		initPlannedFinalizationTemplate(t)
+		requireUnderPrivateRoot(t, privateRoot, filepath.Join(semanticLegacyTemplateRoot, "x"))
+		requireUnderPrivateRoot(t, privateRoot, filepath.Join(plannedFinalizationTemplateRoot, "x"))
+		fmt.Printf("REQ783-FINALIZATION-TEMPLATES-READY row=%s\n", row)
+	case "semantic-setup-fail":
+		t.Setenv("GIT_CONFIG_COUNT", "invalid")
+		initSemanticLegacyTemplate(t)
+		t.Fatal("semantic template setup returned although git add must fail")
+	case "planned-setup-fail":
+		t.Setenv("GIT_CONFIG_COUNT", "invalid")
+		initPlannedFinalizationTemplate(t)
+		t.Fatal("planned template setup returned although git add must fail")
+	default:
+		t.Fatalf("unknown child row %q", row)
+	}
 }
