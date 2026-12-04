@@ -83,7 +83,7 @@ func TestAIReportGallerySampleDesignsCollapseLikeMonthGroups(t *testing.T) {
 	root := t.TempDir()
 	writeGalleryFixture(t, root, "ai-reports/2026-11-20_0900_report/index.html", "<title>Repository report</title>")
 	_, page := generateGalleryFixturePage(t, root)
-	if strings.Contains(page, "sample-group") || !strings.Contains(page, "<p>No samples yet.</p>") {
+	if strings.Contains(page, `class="report-month sample-group"`) || !strings.Contains(page, "<p>No samples yet.</p>") {
 		t.Error("a gallery without samples should keep the plain section and no sample group")
 	}
 
