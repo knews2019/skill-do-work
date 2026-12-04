@@ -12,7 +12,7 @@
 
 - Context is running out, or the session is ending with work still in the queue.
 - A fresh session should pick up with different parallelism than this one ran with.
-- The user types the `phandoff` shorthand (`crew-members/communication-style.md` → Aliases).
+- The user types the `run-parallel-handoff` shorthand, or its old name `phandoff` (`crew-members/communication-style.md` → Aliases).
 - In a `--coordinate` run, the harness reports context usage above a threshold: the coordinator follows this action on its own. The harness supplies the reading; with no reading there is no automatic trigger. This automatic handoff waits for the next writing gap (no integrator running), runs once per run, skips Step 0 and the WIP commits in Step 3 (its agents keep running), writes and commits the handoff only, and does not end the session. In that turn the coordinator's turn-status line comes just before the two announcement lines, which still end the message (Step 6).
 
 **Do NOT use when:**
