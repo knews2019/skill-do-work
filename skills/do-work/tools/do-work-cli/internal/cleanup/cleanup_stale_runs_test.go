@@ -225,24 +225,6 @@ func TestCleanupSweepsStaleRunsOnlyWithExplicitConsent(t *testing.T) {
 			t.Errorf("tracked deletion not visible to Git: %q", status)
 		}
 	})
-	t.Run("mixed tracked and untracked run is refused intact", func(t *testing.T) {
-		fixture := newStaleRunFixture(t)
-		runCleanupGit(t, fixture.repositoryRoot, "add", "--", "do-work/runs/run-a/manifest.md")
-		runCleanupGit(t, fixture.repositoryRoot, "commit", "-q", "-m", "track part of run-a")
-		exitCode, result := runCleanupCommand(t, fixture.repositoryRoot, "--sweep-stale-runs")
-		if exitCode == 0 {
-			t.Errorf("mixed run sweep reported success: %#v", result)
-		}
-		refused := false
-		for _, finding := range result.Findings {
-			refused = refused || (finding.Code == "CLEANUP-GROUP-REFUSED" && strings.Contains(strings.Join(finding.Evidence, " "), "run-a"))
-		}
-		if !refused {
-			t.Errorf("mixed run refusal missing: %#v", result.Findings)
-		}
-		assertRunIntact(t, fixture.repositoryRoot, "run-a", fixture.runFiles["run-a"])
-		assertRunGone(t, fixture.repositoryRoot, "run-c")
-	})
 	t.Run("commit with flag is refused before any mutation", func(t *testing.T) {
 		fixture := newStaleRunFixture(t)
 		exitCode, result := runCleanupCommand(t, fixture.repositoryRoot, "--commit", "--sweep-stale-runs")
@@ -329,6 +311,151 @@ func TestCleanupRevalidatesStaleRunsBeforeDeletion(t *testing.T) {
 		assertRunIntact(t, fixture.repositoryRoot, "run-a", fixture.runFiles["run-a"])
 		assertRunGone(t, fixture.repositoryRoot, "run-c")
 	})
+}
+
+const mixedRunHandback = "REQ-101-handback.md"
+
+// newMixedStaleRunFixture gives run-a the shape of the real runs REQ-791
+// names: a committed manifest.md, an untracked hand-back ignored through the
+// fixture repository's own .git/info/exclude, and the untracked files that are
+// not ignored (.hidden-scratch, lanes/...). run-c stays wholly untracked.
+func newMixedStaleRunFixture(t *testing.T) staleRunFixture {
+	t.Helper()
+	fixture := newStaleRunFixture(t)
+	root := fixture.repositoryRoot
+	handbackPath := "do-work/runs/run-a/" + mixedRunHandback
+	fixture.runFiles["run-a"][mixedRunHandback] = "builder hand-back\n"
+	writeCleanupFile(t, root, handbackPath, fixture.runFiles["run-a"][mixedRunHandback])
+	excludePath := filepath.Join(root, ".git", "info", "exclude")
+	if err := os.MkdirAll(filepath.Dir(excludePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	excludeFile, err := os.OpenFile(excludePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := excludeFile.WriteString("/" + handbackPath + "\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := excludeFile.Close(); err != nil {
+		t.Fatal(err)
+	}
+	runCleanupGit(t, root, "check-ignore", "-q", "--", handbackPath)
+	runCleanupGit(t, root, "add", "--", "do-work/runs/run-a/manifest.md")
+	runCleanupGit(t, root, "commit", "-q", "-m", "track run-a manifest")
+	ageRunTree(t, root, "do-work/runs/run-a", staleFixtureAge)
+	return fixture
+}
+
+func changeDetails(result resultmodel.CommandResult) map[string]string {
+	details := map[string]string{}
+	for _, change := range result.Changes {
+		details[change.Path] = change.Detail
+	}
+	return details
+}
+
+// TestCleanupSweepsMixedTrackedAndUntrackedStaleRun catches the REQ-791
+// contradiction: the dry run listed a run holding a committed manifest and
+// untracked files as CLEANUP-STALE-RUN, and the consented sweep then refused
+// it with CLEANUP-GROUP-REFUSED (dirty target) and deleted nothing.
+func TestCleanupSweepsMixedTrackedAndUntrackedStaleRun(t *testing.T) {
+	fixture := newMixedStaleRunFixture(t)
+	root := fixture.repositoryRoot
+	_, listing := runCleanupCommand(t, root, "--dry-run")
+	if _, found := staleFindingFor(listing, "CLEANUP-STALE-RUN", "do-work/runs/run-a"); !found {
+		t.Fatalf("dry run did not list the mixed run as stale: %#v", listing.Findings)
+	}
+	exitCode, result := runCleanupCommand(t, root, "--sweep-stale-runs")
+	for _, finding := range result.Findings {
+		if finding.Code == "CLEANUP-GROUP-REFUSED" {
+			t.Errorf("sweep refused a run the listing offered: %#v", finding)
+		}
+	}
+	if exitCode != 0 || result.Outcome != resultmodel.OutcomeSuccess {
+		t.Errorf("mixed sweep exit=%d outcome=%s findings=%#v", exitCode, result.Outcome, result.Findings)
+	}
+	assertRunGone(t, root, "run-a")
+	assertRunGone(t, root, "run-c")
+	if status := runCleanupGit(t, root, "status", "--short", "--", "do-work/runs/run-a/manifest.md"); !strings.Contains(status, "D") {
+		t.Errorf("tracked manifest deletion not visible to Git: %q", status)
+	}
+	// Each path's label names how it can be recovered: tracked through Git,
+	// untracked (ignored or not) never.
+	details := changeDetails(result)
+	for path, want := range map[string]string{
+		"do-work/runs/run-a/manifest.md":         "applied stale-run deletion",
+		"do-work/runs/run-a/" + mixedRunHandback: "applied non-rollback stale-run deletion",
+		"do-work/runs/run-a/.hidden-scratch":     "applied non-rollback stale-run deletion",
+	} {
+		if details[path] != want {
+			t.Errorf("change for %s = %q, want %q", path, details[path], want)
+		}
+	}
+}
+
+// TestCleanupMixedStaleRunRefusesLateUntrackedChange catches a sweep that
+// deletes any file of a mixed run, its tracked manifest included, after an
+// untracked hand-back changed between planning and apply. The refusal must
+// not stop an independent stale run.
+func TestCleanupMixedStaleRunRefusesLateUntrackedChange(t *testing.T) {
+	fixture := newMixedStaleRunFixture(t)
+	root := fixture.repositoryRoot
+	plan := planStaleSweep(t, root)
+	fixture.runFiles["run-a"][mixedRunHandback] = "rewritten hand-back with more bytes\n"
+	writeCleanupFile(t, root, "do-work/runs/run-a/"+mixedRunHandback, fixture.runFiles["run-a"][mixedRunHandback])
+	ageRunTree(t, root, "do-work/runs/run-a", staleFixtureAge)
+	result := ApplyPlan(context.Background(), plan, ApplyOptions{})
+	assertStaleRefusal(t, result, "do-work/runs/run-a")
+	assertRunIntact(t, root, "run-a", fixture.runFiles["run-a"])
+	if status := runCleanupGit(t, root, "status", "--short", "--", "do-work/runs/run-a"); strings.Contains(status, "D") {
+		t.Errorf("refused run has a deletion in Git: %q", status)
+	}
+	assertRunGone(t, root, "run-c")
+}
+
+// TestCleanupListsStaleRunOnlyWhenTheSweepAcceptsIt catches the listing and
+// the sweep using two predicates: a stale run whose committed file carries an
+// uncommitted edit was listed as CLEANUP-STALE-RUN although the sweep's
+// dirty-target preflight refuses it. Every listed run must sweep cleanly.
+func TestCleanupListsStaleRunOnlyWhenTheSweepAcceptsIt(t *testing.T) {
+	fixture := newStaleRunFixture(t)
+	root := fixture.repositoryRoot
+	editedPath := "do-work/runs/run-a/lanes/one/output.log"
+	runCleanupGit(t, root, "add", "--", "do-work/runs/run-a", "do-work/runs/run-c/manifest.md")
+	runCleanupGit(t, root, "commit", "-q", "-m", "track run-a and run-c's manifest")
+	fixture.runFiles["run-a"]["lanes/one/output.log"] = "uncommitted edit\n"
+	writeCleanupFile(t, root, editedPath, fixture.runFiles["run-a"]["lanes/one/output.log"])
+	ageRunTree(t, root, "do-work/runs/run-a", staleFixtureAge)
+
+	_, listing := runCleanupCommand(t, root, "--dry-run")
+	if finding, found := staleFindingFor(listing, "CLEANUP-STALE-RUN", "do-work/runs/run-a"); found {
+		t.Errorf("run with an uncommitted tracked edit listed as stale: %#v", finding)
+	}
+	held, found := staleFindingFor(listing, "CLEANUP-STALE-RUN-HELD", "do-work/runs/run-a")
+	if !found || !strings.Contains(strings.Join(held.Evidence, "\n"), editedPath) {
+		t.Errorf("held finding for run-a = %#v (found=%v); want a reason naming %s", held, found, editedPath)
+	}
+	var listed []string
+	for _, finding := range listing.Findings {
+		if finding.Code == "CLEANUP-STALE-RUN" {
+			listed = append(listed, finding.AffectedPaths[0])
+		}
+	}
+	if len(listed) == 0 {
+		t.Fatalf("no stale run listed; the fixture's run-c (mixed) should be: %#v", listing.Findings)
+	}
+
+	_, sweep := runCleanupCommand(t, root, "--sweep-stale-runs")
+	for _, finding := range sweep.Findings {
+		if finding.Code == "CLEANUP-GROUP-REFUSED" {
+			t.Errorf("sweep refused a run: %#v", finding)
+		}
+	}
+	assertRunIntact(t, root, "run-a", fixture.runFiles["run-a"])
+	for _, runPath := range listed {
+		assertRunGone(t, root, filepath.Base(runPath))
+	}
 }
 
 func planStaleSweep(t *testing.T, repositoryRoot string) CleanupPlan {
