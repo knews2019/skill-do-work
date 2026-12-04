@@ -1,7 +1,7 @@
 ---
 id: REQ-807
 title: 'Testing API counts tester-name and feedback limits in characters'
-status: pending
+status: claimed
 created_at: 2026-12-04T23:20:42Z
 user_request: UR-218
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work-board/tools/queue-kanban/testing.go, skills/do-work-board/tools/queue-kanban/testing_api.go, skills/do-work-board/tools/queue-kanban/testing_api_test.go]
+claimed_at: 2026-12-04T23:55:02Z
 ---
 # Testing API Counts Tester-Name and Feedback Limits in Characters
 ## What
