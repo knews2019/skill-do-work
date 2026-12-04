@@ -1,6 +1,6 @@
 # Run work-2026-12-04-180923: UR-215, prose reduction from the run-5 retrospective
 
-Status: in progress
+Status: complete (2026-12-04; continuation replay returned stop_reason done)
 
 Coordinated run (`do-work run UR-215 --coordinate --fan-out 3 --continuous`), the first that reads its guides, helpers and prompts from `_dev/coordinated-runs/`. Per REQ: one plan-and-build agent in its own worktree, then one integrator. The last member to integrate closes UR-215.
 
@@ -14,4 +14,4 @@ Members (no depends_on): REQ-801 coordinated runs finalize through auto-manifest
 | REQ-802 | Route A records keep only the sections the code reads | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-802-route-a-records-keep-what-green-decisions | REQ-802-handback.md | 2026-12-04T18:09:40Z | done, 0.335.33, closed UR-215 (finalization f826dccb) |
 | REQ-803 | a restated rule found in review is deleted to a pointer | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-803-restated-rule-deleted-to-pointer | REQ-803-handback.md | 2026-12-04T18:09:40Z | done, 0.335.32 (finalization 3183eb2f) |
 | REQ-804 | report gallery sample designs collapse like the month groups (UR-216) | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-804-gallery-sample-designs-collapse | REQ-804-handback.md | 2026-12-04T18:16:27Z | done, 0.335.34, closed UR-216 (finalization de6fa727) |
-| REQ-805 | board verify finish-gap line ignores a future-dated completion stamp (UR-217) | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-805-finish-gap-ignores-future-completion | REQ-805-handback.md | 2026-12-04T19:48:51Z | integrating |
+| REQ-805 | board verify finish-gap line ignores a future-dated completion stamp (UR-217) | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-805-finish-gap-ignores-future-completion | REQ-805-handback.md | 2026-12-04T19:48:51Z | done, 0.335.35, closed UR-217 (finalization cc4a6b25) |
