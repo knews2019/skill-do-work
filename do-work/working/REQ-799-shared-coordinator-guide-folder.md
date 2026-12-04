@@ -23,6 +23,7 @@ estimate:
     - 5 acceptance criteria
 claimed_at: 2026-12-04T15:25:07Z
 dispatch_at: 2026-12-04T15:25:27Z
+builder_handback_at: 2026-12-04T15:38:42Z
 ---
 # One Shared Coordinator Guide and Helper Folder, with No Per-Run Copies
 ## What
