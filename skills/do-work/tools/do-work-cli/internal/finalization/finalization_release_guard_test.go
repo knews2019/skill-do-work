@@ -262,3 +262,120 @@ func TestReleaseGuardKeepsCommentedTOMLSectionsDistinct(t *testing.T) {
 		}
 	}
 }
+
+// mergeBranchTouching commits the paths on a new branch cut from HEAD and merges it
+// back with --no-ff, the way an integrator lands a REQ. It returns the merge and the
+// merged branch's tip.
+func mergeBranchTouching(t *testing.T, repositoryRoot, branch string, paths ...string) (merge, branchTip string) {
+	t.Helper()
+	mainBranch := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "--abbrev-ref", "HEAD"))
+	runFinalizationGit(t, repositoryRoot, "checkout", "-q", "-b", branch)
+	branchTip = commitTouching(t, repositoryRoot, paths...)
+	runFinalizationGit(t, repositoryRoot, "checkout", "-q", mainBranch)
+	runFinalizationGit(t, repositoryRoot, "merge", "-q", "--no-ff", "-m", "merge "+branch, branch)
+	return strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD")), branchTip
+}
+
+// The failure this pins: REQ-782 reached main in two merges. The first merge
+// 9ccc9ef5 carried every shipped change and the re-merge c366ea2c added only a
+// _dev/ test, so the guard refused the last merge and the integrator had to archive
+// 9ccc9ef5 instead of the revision the heavy lanes verified. Each listed merge is
+// read by its own first-parent diff, so other work between the merges never counts.
+func TestReleaseGuardCountsEveryListedMergeOfTheRequest(t *testing.T) {
+	for _, testCase := range []struct {
+		name                         string
+		firstMerge, between, lastAdd string
+		listEarlier, refused         bool
+	}{
+		{name: "shipped-first-merge-then-maintainer-only", firstMerge: "skills/do-work/actions/first-merge.md", between: "_dev/tests/other-work.md", lastAdd: "_dev/tests/last-merge.sh", listEarlier: true},
+		{name: "all-merges-maintainer-only", firstMerge: "_dev/tests/first-merge.sh", between: "_dev/tests/other-work.md", lastAdd: "_dev/tests/last-merge.sh", listEarlier: true, refused: true},
+		{name: "other-work-shipped-between-merges", firstMerge: "_dev/tests/first-merge.sh", between: "skills/do-work/actions/other-work.md", lastAdd: "_dev/tests/last-merge.sh", listEarlier: true, refused: true},
+		{name: "single-merge-unchanged", firstMerge: "skills/do-work/actions/first-merge.md", between: "_dev/tests/other-work.md", lastAdd: "_dev/tests/last-merge.sh", refused: true},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			repositoryRoot := newFinalizationRepository(t)
+			seedMaintainerSuite(t, repositoryRoot)
+			firstMerge, _ := mergeBranchTouching(t, repositoryRoot, "req-first", testCase.firstMerge)
+			commitTouching(t, repositoryRoot, testCase.between)
+			lastMerge, _ := mergeBranchTouching(t, repositoryRoot, "req-again", testCase.lastAdd)
+
+			manifest := Manifest{ProvenanceMode: ProvenanceSuppliedCommit, ImplementationHash: lastMerge}
+			if testCase.listEarlier {
+				manifest.EarlierMergeHashes = []string{firstMerge}
+			}
+			err := releaseShippedChangeError(repositoryRoot, manifest)
+			if !testCase.refused {
+				if err != nil {
+					t.Fatalf("the REQ's first merge shipped a change, but the release was refused: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), "RELEASE-WITHOUT-SHIPPED-CHANGE") {
+				t.Fatalf("expected RELEASE-WITHOUT-SHIPPED-CHANGE, got %v", err)
+			}
+			// D-06: the refusal is where an integrator with a twice-merged REQ looks.
+			if !strings.Contains(err.Error(), "earlier_merge_hashes") {
+				t.Fatalf("refusal does not name earlier_merge_hashes: %v", err)
+			}
+		})
+	}
+}
+
+// The failure this pins: an earlier-merge list is a judged input, so without a
+// topology check an integrator could credit a REQ with a side-branch commit or an
+// unrelated commit and pass a maintainer-only release (REQ-782's re-merge is the
+// case the field exists for; its first merge 9ccc9ef5 sits on c366ea2c's
+// first-parent line).
+func TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine(t *testing.T) {
+	repositoryRoot := newFinalizationRepository(t)
+	writeFinalizationFile(t, repositoryRoot, "seed.txt", "seed\n")
+	runFinalizationGit(t, repositoryRoot, "add", ".")
+	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
+	mainBranch := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "--abbrev-ref", "HEAD"))
+	runFinalizationGit(t, repositoryRoot, "checkout", "-q", "-b", "never-merged")
+	unreachable := commitTouching(t, repositoryRoot, "src/never-merged.txt")
+	runFinalizationGit(t, repositoryRoot, "checkout", "-q", mainBranch)
+	firstMerge, sideTip := mergeBranchTouching(t, repositoryRoot, "req-first", "src/first.txt")
+	commitTouching(t, repositoryRoot, "src/other-work.txt")
+	lastMerge, _ := mergeBranchTouching(t, repositoryRoot, "req-again", "src/again.txt")
+
+	valid := func() Manifest {
+		return Manifest{
+			RequestID: "REQ-701", RequestPath: "do-work/working/REQ-701.md", WriterLabel: "writer", Transition: "complete",
+			TerminalStatus: "completed", CompletedAt: "2026-09-02T09:00:00Z", ExpectedRequestSHA256: strings.Repeat("a", 64),
+			ExpectedCheckpointSHA256: strings.Repeat("b", 64), CommitPaths: []string{"seed.txt"}, CommitMessage: "fixture",
+			ProvenanceMode: ProvenanceSuppliedCommit, ImplementationHash: lastMerge,
+		}
+	}
+	accepted := valid()
+	accepted.EarlierMergeHashes = []string{firstMerge}
+	if err := validateManifest(repositoryRoot, accepted); err != nil {
+		t.Fatalf("an earlier merge on the first-parent line was refused: %v", err)
+	}
+
+	for _, testCase := range []struct {
+		name    string
+		earlier []string
+		primary bool
+	}{
+		{name: "merged side-branch commit", earlier: []string{sideTip}},
+		{name: "commit not reachable from implementation_hash", earlier: []string{unreachable}},
+		{name: "same commit as implementation_hash", earlier: []string{lastMerge[:12]}},
+		{name: "duplicate entry", earlier: []string{firstMerge, firstMerge[:9]}},
+		{name: "non-hex entry", earlier: []string{"not-a-hash"}},
+		{name: "primary_commit provenance", earlier: []string{firstMerge}, primary: true},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			manifest := valid()
+			manifest.EarlierMergeHashes = testCase.earlier
+			if testCase.primary {
+				manifest.ProvenanceMode = ProvenancePrimaryCommit
+				manifest.ImplementationHash = ""
+			}
+			err := validateManifest(repositoryRoot, manifest)
+			if err == nil || !strings.Contains(err.Error(), "earlier_merge_hashes") {
+				t.Fatalf("expected a refusal naming earlier_merge_hashes, got %v", err)
+			}
+		})
+	}
+}
