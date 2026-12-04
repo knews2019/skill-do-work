@@ -1,7 +1,7 @@
 ---
 id: REQ-796
 title: 'Board verify warns when claims exist but nothing has finished, and reports a single claim only after about 8 hours'
-status: pending
+status: claimed
 created_at: 2026-12-04T14:57:37Z
 user_request: UR-212
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
 write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work/docs/status-guide.md]
+claimed_at: 2026-12-04T14:59:05Z
 ---
 # Board Verify Warns When Claims Exist but Nothing Has Finished, and Reports a Single Claim Only After About 8 Hours
 ## What
