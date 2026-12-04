@@ -14,6 +14,7 @@ effort_estimate: effort-substantive
 write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work/docs/status-guide.md]
 claimed_at: 2026-12-04T14:59:05Z
 dispatch_at: 2026-12-04T14:59:28Z
+builder_handback_at: 2026-12-04T15:06:18Z
 estimate:
   p50_active_minutes: 20
   confidence: medium
