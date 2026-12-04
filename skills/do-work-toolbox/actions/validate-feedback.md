@@ -92,7 +92,7 @@ Assign exactly one verdict to each finding:
 - **Push back** — the current approach is better, or the finding is wrong/misguided. Give the technical rationale and evidence (a documented decision, a `file:line` that disproves the premise, a compensating control already present).
 - **Discuss** — has merit but the right path isn't clear-cut, or it's partially valid (e.g., a real concern already mitigated, where only an enhancement remains). Frame the trade-off.
 
-**Accept also checks the sibling modes.** The reviewer tried one mode or configuration. When there is reason to think another mode or configuration shares the remedy's condition, check it and name it on the Remedy line. (Illustrative: a flaw found on a replayed run, where the condition is "membership is fixed", also holds on every other run with fixed membership.)
+**Accept also checks other modes and configurations.** The reviewer tried one mode or configuration. When there is reason to think another mode or configuration shares the remedy's condition, check it and name it on the Remedy line. (Illustrative: a flaw found on a replayed run, where the condition is "membership is fixed", also holds on every other run with fixed membership.)
 
 For a surface-adding remedy, **Accept** additionally requires a named incident/replay case, evidence that the added layer is cheaper than the risk it covers, and a test plan. A remedy that cannot clear that bar **must not receive a plain Accept**: use **Push back** when the defense is speculative or a simpler remedy wins, and **Discuss** when the incident is real but the surface-cost trade-off remains unresolved. State that rubric result as the verdict reasoning; this is cost discipline, not permission to push back merely to reduce work.
 
@@ -102,7 +102,7 @@ Carry each item's original severity through to its verdict so the user can prior
 
 Print the finding blocks, Summary and Suggested reply from the Output Format now, without its `To act on the accepted findings` block, so the user sees the evidence. Then ask one question per **Discuss** item; never ask about Already done, Accept or Push back items. With no Discuss items, ask nothing and print no line for this step. Load `crew-members/clear-questions.md`, restate the finding in one plain sentence, and offer these options with the one Step 5's reasoning favours first, marked recommended:
 
-- **Accept: capture as a REQ with remedy <one line: condition and safe outcome>** — Value: the work is queued now with its evidence. Risk: the open trade-off is built as written.
+- **Accept: capture as a REQ with remedy <one line: condition, safe outcome, and each other mode or configuration that shares the condition>** — Value: the work is queued now with its evidence. Risk: the open trade-off is built as written.
 - **Park: `do-work-toolbox note` it for later** — Value: the idea stays visible without queue work. Risk: a note is not a task; nothing builds it until someone captures it.
 - **Drop: no work** — Value: no queue or note noise. Risk: if the concern is real, only this report remembers it.
 
