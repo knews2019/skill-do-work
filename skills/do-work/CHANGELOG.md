@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.26 — Lessons-Index Token Counts Become Rough Estimates, and Link Refusals Stop Naming a Command (2026-12-04)
+
+The `Tokens` value in `do-work/lessons-index.md` is now a rough order-of-magnitude estimate, so no command has to keep it exact after a lesson edit. Every new writer of a lesson satellite had to refresh an exact count, and each one that forgot it left a stale value.
+
+- **Tokens is the nearest power of ten.** The value is the nearest power of ten of `ceil(bytes / 4)`, written as `100`, `1,000` or `10,000`. It is written when the row is created and changed only when the prime audit flags it. The required-lessons budget stays 2,000 tokens and selects the same satellites.
+- **The prime audit flags only a factor-of-ten miss.** `LESSONS-INDEX-ESTIMATE-DRIFT` now fires when a satellite's measured size is at least ten times the indexed value, or at most a tenth of it. Old exact counts in a project stay inside that range, so they need no migration.
+- **The refresh is gone.** Moves, retire and finalization no longer rewrite the index. The `RETIRE-LESSONS-INDEX-BLOCKED` refusal and retire's `refresh-lessons-tokens` change kind are removed.
+- **One neutral link refusal.** `LINK-REWRITE-BLOCKED` now says "commit or restore them, then run the same command again" for every caller, instead of naming a command per caller. Finalize still adds its own "run finalize again" line.
+- **Baseline wording.** `baseline` Step 7 now says a removed lesson bullet refreshes the row's families and coverage, not its size.
+
 ## 0.335.25 — Link-Rewrite Refusals Name the Command to Run Again (2026-12-04)
 
 When a command moves a file and a document that links to it has uncommitted changes, the `LINK-REWRITE-BLOCKED` refusal told every caller to "run the transition again", a command that clarify, the defer gate and finalize do not have. Now the refusal names the command that refused.

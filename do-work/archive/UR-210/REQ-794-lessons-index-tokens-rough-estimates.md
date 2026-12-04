@@ -1,7 +1,7 @@
 ---
 id: REQ-794
 title: '[impact-rule-change] Lessons-index Tokens become rough estimates; link refusal retry becomes neutral'
-status: claimed
+status: completed
 created_at: 2026-12-04T13:43:28Z
 user_request: UR-210
 domain: backend
@@ -25,6 +25,14 @@ write_set: [skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrite
 claimed_at: 2026-12-04T13:45:11Z
 dispatch_at: 2026-12-04T13:52:11Z
 builder_handback_at: 2026-12-04T14:00:39Z
+integration_at: 2026-12-04T14:00:58Z
+commit: 826d5b7dbe4b88d74011e135b1536d8f9f54af0f
+review_at: 2026-12-04T14:15:00Z
+heavy_verified_at: 2026-12-04T14:15:00Z
+heavy_verified_revision: 826d5b7dbe4b88d74011e135b1536d8f9f54af0f
+kb_status: pending
+completed_at: 2026-12-04T14:15:33Z
+release_at: 2026-12-04T14:15:33Z
 ---
 # Lessons-Index Tokens Become Rough Estimates; Link Refusal Retry Becomes Neutral
 
@@ -194,9 +202,9 @@ Checked at main HEAD `3c14b15d`. Every capture pointer still holds; paths below 
 - [ ] The branch diff deletes more lines than it adds.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Delete before rewording. Tests first (RED commit 06b15574), then the production deletions, then six prose files and the index. Re-find each target by name; re-run the Tokens reader search.
+- [x] **[APPLY]:** Done as planned. The Tokens reader search over skills and _dev found only the Scope files plus prime.md line 297 (kept). No Go, _dev/tests or Python reader of a Tokens value. The deletion-surface grep over the CLI internal tree returns nothing after GREEN 89c5561e; outside it only lesson-bullet and CHANGELOG history remain.
+- [x] **[UNIFY]:** git diff --stat main...HEAD lists exactly the 18 Scope files: 87 insertions, 422 deletions (net -335). Whole branch diff read; no debug artifacts, no stray files. Integrator confirmed the same 18 files at merge 826d5b7d.
 *Source: UR-210 — O1 plus the follow-up message: make lessons-index Tokens rough order-of-magnitude estimates, delete the exact refresh, replace REQ-793's retry plumbing with a neutral sentence, drop F2-F4.*
 
 ## Pre-Flight
@@ -206,3 +214,138 @@ Checked at main HEAD `3c14b15d`. Every capture pointer still holds; paths below 
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go` (modified)
+- `do-work/lessons-index.md` (modified)
+- `skills/do-work/actions/capture-reference.md` (modified)
+- `skills/do-work/actions/review-work.md` (modified)
+- `skills/do-work/crew-members/general.md` (modified)
+- `skills/do-work-toolbox/crew-members/general.md` (modified)
+- `skills/do-work-toolbox/actions/prime.md` (modified)
+
+**What was done:** The exact lessons-index Tokens refresh is deleted: the markdownlinks refresh function and its index-path constant, the call in the shared move-link planner, retire's index refresh with its RETIRE-LESSONS-INDEX-BLOCKED refusal, the refresh-lessons-tokens change kind, and the request-state change label. REQ-793's caller-named retry plumbing is gone: the planner takes no command name, the RetryCommand option and its fallback are deleted, and publication and both finalization paths stop passing a name. LINK-REWRITE-BLOCKED now carries the one D-13 sentence. REQ-789's dirty-document acceptance code stays; its two tests are retargeted to the linking document docs/lessons.md (D-14), the lessons-index fixtures and caller-name assertions are removed, and the defer-gate retry test and the retire refresh test are deleted. The index header states the D-01 rounding rule and its seven Tokens cells are powers of ten; capture-reference, review-work, both general.md copies and the prime audit (factor-of-ten drift, D-02) now treat Tokens as a rough estimate. Net 87 insertions, 422 deletions.
+
+## Decisions (from the builder hand-back)
+
+- **D-16 (DECIDE & STATE) — drop the slices import in retire_test.go too.** Value: the brief named only strconv, but slices was used only by the deleted tail, and go vet failed on it. Risk: none; build and vet pass.
+- **D-17 (DECIDE & STATE) — the "accepts" test checks the whole tree is clean after finalize** (git status --porcelain with no path filter) instead of only the two named paths. Value: pins "the tree is clean after" as the brief says. Risk: a future fixture that leaves an unrelated untracked file would fail this test; today it passes.
+- **D-18 (DECIDE & STATE) — the index header lists the D-01 boundaries** (about 316, 3,162 and 31,623). Value: a writer can pick the cell without computing a logarithm. Risk: none; it restates D-01.
+- **D-19 (DECIDE & STATE) — amended the GREEN commit (unpushed, the builder's own) to rewrap two doc comments** that the deletion left over 100 characters. Value: one GREEN commit instead of a fix-up. Risk: none; the branch was never shared.
+
+## Discovered Tasks
+
+*(from the builder hand-back)*
+
+none
+
+## Qualification
+
+**Gate records:** `advance --diff-range 373080a7..826d5b7d` returned success: qualify satisfied (P-A-U ticked, no debug artifacts) and scope-drift satisfied (declared and touched sets match, 18 files).
+
+**Requirement trace (diff 373080a7..826d5b7d, 18 files, 87 insertions, 422 deletions):**
+- R1 refresh machinery deleted: the markdownlinks refresh function, its index-path constant and the planner call are gone from move_rewrites.go; retire_plan.go loses the index refresh and its refusal; retire_commands.go loses the refresh change kind; state_plan.go loses the index change label. The deletion-surface grep over the CLI internal tree finds 12 hits at RED 06b15574 and none at the merge. Doc comments in move_rewrites.go and state_types.go no longer mention the index row. Met.
+- R2 REQ-789 acceptance stays: finalization_prepare.go keeps the commit-path preimage digests; only the retry literal is dropped. Met.
+- R3 every Tokens reader: index header states D-01 and the audit-only change rule; capture-reference calls the bare cost a rough power-of-ten estimate, keeps the 2000 budget and the measured targeted cost (D-03, D-04, D-11); review-work's writer rule writes the nearest power of ten once; both general.md copies say "a rough order-of-magnitude size, changed only when the audit flags it"; prime.md's drift check fires only on a factor-of-ten miss with separators stripped (D-02) and the example reads "indexed 1,000, recomputed 12,400 (10x or more)". work.md, baseline.md and prime.md line 297 unchanged, as planned. Met.
+- R4 index values: the seven cells are 10,000, 10,000, 1,000, 10,000, 10,000, 10,000, 1,000, matching the builder's re-measure table. Met.
+- R5 retry plumbing: the planner takes no command name; the RetryCommand option, its fallback, the publication operation argument and both finalize literals are gone; the reason is the exact D-13 sentence. Met.
+- R6 tests: the retire refresh test and the defer-gate retry test are deleted; the two finalization tests are retargeted under the D-14 names; the lessons-index fixtures and caller-name assertions are removed; the "no transition" checks and the REQ-789 count pin stay. Met.
+- R7 and R8: F2 to F4 untouched; the release note is the integrator's (Step 8).
+
+**Scope comparison:** declared 18 files = touched 18 files. No file outside Scope. CHANGELOG and VERSION untouched by the branch.
+
+**RED re-check:** RED 06b15574 touches only the four test files. As a deletion REQ (D-07), its RED is the deletion surface: the grep finds 12 hits at RED and none at the merge.
+
+## Testing
+
+**Tests run:** repository gate `bash _dev/tests/maintainer-verify.sh` at merge 826d5b7d in the detached run checkout (stage reuse off), exit 0, 187 s, first run, 1-minute load 4.56 at start. Slowest test file per Go module: do-work-cli finalization_recovery_test.go 27.39 s, queue-kanban strict_behavior_regression_test.go 25.54 s; both under the 30 s budget, none over. The REQ probe `do-work/runs/work-2026-12-04-134512/REQ-794-probe.sh` passed through `advance` (about 4 s), which recorded the green gate.
+**Result:** pass.
+**Red-green validation (deletion REQ, tdd: false, D-07):** RED 06b15574 touches only the four test files. Its RED is the deletion surface: the probe's grep finds 12 hits for the deleted names in the CLI internal tree at RED and none at the merge. The seven named tests pass at RED (by design: they pin kept behavior) and at the merge.
+**New/updated tests:** no new test. Two finalization tests retargeted to the linking document under the D-14 names; two link-rewrite tests lose their lessons-index fixture and caller-name halves; the retire refresh test and the defer-gate retry test are deleted. REQ-789's count pin unchanged.
+**Heavy verification plan:** range 373080a796485c875388aa15ed875f7d2e5f937e..826d5b7dbe4b88d74011e135b1536d8f9f54af0f; lanes do-work-cli-integrations, staged-skills, updater, installer (each `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>`; reason: changed files under skills/do-work/tools/do-work-cli, and prose under skills for staged-skills).
+
+## Review
+
+**Overall: 99%** | 2026-12-04T14:15:00Z
+
+Reviewer: Gemini 4 Neon (high thought level) through a T3 delegate, standard review (Route B), read-only; full report in `do-work/runs/work-2026-12-04-134512/REQ-794-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 95% |
+| Code Quality | 100% |
+| Test Adequacy | 100% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Named checks:** (a) deletion complete, only CHANGELOG and lesson history hits; (b) every Tokens reader treats it as a rough power of ten, the 2000 budget selects the same rows, the targeted cost is measured at selection time; (c) no in-Scope prose asks for a refresh; (d) the D-13 sentence lives once in Go and REQ-789's count pin holds; (e) entry-path sweep: both planner callers (request-state for lifecycle moves, UR closure, advance, recover, finalization prepare and apply, already-green repair; publication for answer, defer gate, capture-files, release) build against the new signature, and the retire and cleanup link rewrites write no index row; (f) anti-bloat: no unrequested file, option, helper or decorative test, net -335; (g) go vet and go test pass on the five packages.
+
+**Important findings:**
+- F1: `skills/do-work-knowledge/actions/baseline.md` Step 7 still said a removed bullet changes the row's size, which contradicts the audit-only Tokens rule — impact-rule-change → fixed by the integrator in the Restatement Sweep (D-20), in the finalization commit.
+
+**Minor findings:** None
+**Rejected findings:** None. The integrator verified F1 against the file before acting.
+**Acceptance:** Pass. Deployment and live acceptance (a prime audit on a 10x-drifted satellite) unassessed.
+**Restatement sweep (UR-210):** the reviewer and the integrator each grepped shipped prose, primes, crew members and satellite headers; F1 was the only stale restatement. REQ-793's lesson bullet still gave the reversed advice; annotated (D-21).
+**Follow-ups created:** None
+**Verdict:** Approve
+
+## Decisions (integrator)
+
+- **D-20 (DECIDE & STATE) — fix the baseline.md Step 7 sentence in the Restatement Sweep.** It now says the row's families and coverage are refreshed because a removed bullet can change the family set, and the rough Tokens size changes only when the prime audit flags it. Value: the last shipped sentence that tied a size refresh to a bullet edit agrees with the new rule. Risk: none; prose only, outside the builder's Scope, landed in the finalization commit as REQ-793's sweep fixes did.
+- **D-21 (DECIDE & STATE) — annotate REQ-793's lesson bullet instead of deleting it.** D-12 and the Constraints keep lesson bullets as history, and the integrate brief asked that the bullet stop giving the old advice. One trailing sentence says REQ-794 reversed it, and REQ-794's bullet sits directly after it. Value: a reader of the family sees the reversal at the point of the old advice. Risk: none.
+
+## Heavy Verification Plan
+
+Base 373080a796485c875388aa15ed875f7d2e5f937e, target 826d5b7dbe4b88d74011e135b1536d8f9f54af0f.
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — changed files match subtree skills/do-work/tools/do-work-cli (12 reasons)
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — changed files match subtree skills (17 reasons)
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — changed files match subtree skills/do-work/tools/do-work-cli (12 reasons)
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — changed files match subtree skills/do-work/tools/do-work-cli (12 reasons)
+
+## Heavy Verification Result
+
+Target 826d5b7dbe4b88d74011e135b1536d8f9f54af0f, execution revision 826d5b7dbe4b88d74011e135b1536d8f9f54af0f, no lane skipped.
+- do-work-cli-integrations: executed, exit 0, 103 s
+- staged-skills: executed, exit 0, 54 s
+- updater: executed, exit 0, 76 s
+- installer: executed, exit 0, 34 s
+
+## Lessons Learned
+
+**What worked:** deleting the precision instead of adding a third writer. The REQ removed 422 lines and left no refresh duty anywhere, so the F1 class of bug (a new writer forgets the refresh) cannot come back. A neutral refusal sentence did the same for REQ-793's per-caller retry names.
+**What didn't:** the capture's reader list missed one sentence: `skills/do-work-knowledge/actions/baseline.md` Step 7 tied a row refresh to the satellite's size. The capture read line 84 (Step 10) and judged it still true, but the size clause sat three lines up. The reviewer's wider `lessons-index` grep found it.
+**Worth knowing:** when a REQ changes what a stored value means, grep for the file the value lives in, not only for the formula. Sentences that restate a duty often name the file and the effect ("refresh its row") without the formula.
+
+## Orientation
+
+The do-work-cli move-link planner (`internal/markdownlinks`) no longer touches `do-work/lessons-index.md`; Tokens is a rough power-of-ten estimate written once and corrected only by the prime audit, and LINK-REWRITE-BLOCKED names no command.
+
+## Timing
+
+Observed 2026-12-04T13:46:13Z to 2026-12-04T14:15:01Z: 28m 48s total, 35m 56s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 13m 33s | 1 |
+| verification-gate | 8m 46s | 2 |
+| builder-work | 8m 33s | 1 |
+| planning | 2m 23s | 1 |
+| exploration-preflight | 2m 14s | 1 |
+| handback-merge | 27s | 1 |
+
+Slowest stage: review / gemini review, 13m 33s, outcome success.
