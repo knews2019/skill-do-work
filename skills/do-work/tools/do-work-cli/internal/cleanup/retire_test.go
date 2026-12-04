@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -713,4 +715,166 @@ func TestRetireSecondCommitRollbackKeepsExistingRetiredList(t *testing.T) {
 		t.Errorf("HEAD moved to %s", head)
 	}
 	requireEmptyIndex(t, repositoryRoot)
+}
+
+const (
+	retireSatellitePath = "skills/x/lessons-x.md"
+	retireIndexPath     = "do-work/lessons-index.md"
+	retireSatelliteText = "# Lessons\n\n- Retired lesson. [REQ-001](../../do-work/archive/UR-001/REQ-001-x.md#lessons-learned)\n"
+)
+
+// retireLessonsIndex is a lessons index in the shape capture reads, with the given rows
+// under a header that has a Tokens column.
+func retireLessonsIndex(rows ...string) string {
+	return "# Lessons Index\n\n| Satellite | When it applies | Families | Tokens | Coverage |\n| --- | --- | --- | ---: | --- |\n" +
+		strings.Join(rows, "")
+}
+
+func retireIndexRow(path string, tokens int) string {
+	return "| `" + path + "` | Fixture work | none | " + strconv.Itoa(tokens) + " | `slugged: full` |\n"
+}
+
+// Pins the stale-cost bug: retire rewrites a lesson satellite's link to retired.md and left
+// its lessons-index Tokens cell at the old value, so capture's lesson budget read a wrong
+// cost. The refresh must land in the retire commit through the shared helper, change
+// nothing when there is no row to refresh, and refuse rather than write a misaligned row.
+func TestRetireRefreshesLessonsIndexTokensOfRewrittenSatellite(t *testing.T) {
+	committedPaths := func(t *testing.T, repositoryRoot string) string {
+		t.Helper()
+		return strings.Join(strings.Fields(runCleanupGit(t, repositoryRoot, "show", "--no-renames", "--pretty=format:", "--name-only", "HEAD")), ",")
+	}
+	readFile := func(t *testing.T, repositoryRoot, relativePath string) string {
+		t.Helper()
+		contents, err := os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(relativePath)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(contents)
+	}
+	// commitRetire runs retire --commit and requires exactly one new commit.
+	commitRetire := func(t *testing.T, repositoryRoot string) {
+		t.Helper()
+		headBefore := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+		result, _, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+		if count := runCleanupGit(t, repositoryRoot, "rev-list", "--count", headBefore+"..HEAD"); count != "1" {
+			t.Fatalf("commits made = %s, want 1; codes %v\n%s", count, retireCodes(result), output)
+		}
+		requireEmptyIndex(t, repositoryRoot)
+	}
+	const retiredSatellite = "# Lessons\n\n- Retired lesson. [REQ-001](../../do-work/archive/retired.md#req-001)\n"
+	const baseCommitted = "do-work/archive/UR-001/REQ-001-x.md,do-work/archive/UR-001/input.md,do-work/archive/retired.md,"
+
+	t.Run("refreshes-row-in-retire-commit", func(t *testing.T) {
+		repositoryRoot := retireBaseFixture(t)
+		writeCleanupFile(t, repositoryRoot, retireSatellitePath, retireSatelliteText)
+		otherRow := retireIndexRow("_dev/primes/other.md", 7)
+		tokensBefore := (len(retireSatelliteText) + 3) / 4
+		writeCleanupFile(t, repositoryRoot, retireIndexPath, retireLessonsIndex(otherRow, retireIndexRow(retireSatellitePath, tokensBefore)))
+		commitCleanupFixture(t, repositoryRoot)
+
+		result, _, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--dry-run")
+		kinds := map[string]string{}
+		for _, change := range result.Changes {
+			kinds[change.Path] = change.Kind
+		}
+		if kinds[retireIndexPath] != "refresh-lessons-tokens" || kinds[retireSatellitePath] != "rewrite-links" {
+			t.Errorf("dry-run change kinds = %v, want %s refresh-lessons-tokens and %s rewrite-links\n%s", kinds, retireIndexPath, retireSatellitePath, output)
+		}
+
+		commitRetire(t, repositoryRoot)
+		satellite := readFile(t, repositoryRoot, retireSatellitePath)
+		if satellite != retiredSatellite {
+			t.Errorf("satellite = %q, want the link repointed to retired.md#req-001", satellite)
+		}
+		tokensAfter := (len(satellite) + 3) / 4
+		if tokensAfter == tokensBefore {
+			t.Fatalf("fixture does not change the token count (%d); the test proves nothing", tokensAfter)
+		}
+		if index := readFile(t, repositoryRoot, retireIndexPath); index != retireLessonsIndex(otherRow, retireIndexRow(retireSatellitePath, tokensAfter)) {
+			t.Errorf("lessons index not refreshed to ceil(%d/4) = %d, or another byte changed:\n%s", len(satellite), tokensAfter, index)
+		}
+		if committed := committedPaths(t, repositoryRoot); committed != baseCommitted+retireIndexPath+","+retireSatellitePath {
+			t.Errorf("committed paths = %s, want the index and the satellite in the retire commit", committed)
+		}
+	})
+
+	t.Run("no-index-changes-nothing-else", func(t *testing.T) {
+		repositoryRoot := retireBaseFixture(t)
+		writeCleanupFile(t, repositoryRoot, retireSatellitePath, retireSatelliteText)
+		commitCleanupFixture(t, repositoryRoot)
+		commitRetire(t, repositoryRoot)
+		if !pathAbsent(t, repositoryRoot, retireIndexPath) {
+			t.Errorf("%s appeared", retireIndexPath)
+		}
+		if committed := committedPaths(t, repositoryRoot); committed != baseCommitted+retireSatellitePath {
+			t.Errorf("committed paths = %s", committed)
+		}
+	})
+
+	for _, unchanged := range []struct{ name, index string }{
+		{"no-tokens-header-leaves-index", "# Lessons Index\n\n| Satellite | When it applies |\n| --- | --- |\n| `" + retireSatellitePath + "` | Fixture work |\n"},
+		{"no-row-leaves-index", retireLessonsIndex(retireIndexRow("_dev/primes/other.md", 7))},
+	} {
+		t.Run(unchanged.name, func(t *testing.T) {
+			repositoryRoot := retireBaseFixture(t)
+			writeCleanupFile(t, repositoryRoot, retireSatellitePath, retireSatelliteText)
+			writeCleanupFile(t, repositoryRoot, retireIndexPath, unchanged.index)
+			commitCleanupFixture(t, repositoryRoot)
+			commitRetire(t, repositoryRoot)
+			if index := readFile(t, repositoryRoot, retireIndexPath); index != unchanged.index {
+				t.Errorf("lessons index changed:\n%s", index)
+			}
+			if committed := committedPaths(t, repositoryRoot); committed != baseCommitted+retireSatellitePath {
+				t.Errorf("committed paths = %s, want no index", committed)
+			}
+		})
+	}
+
+	t.Run("mismatched-row-refuses", func(t *testing.T) {
+		repositoryRoot := retireBaseFixture(t)
+		writeCleanupFile(t, repositoryRoot, retireSatellitePath, retireSatelliteText)
+		writeCleanupFile(t, repositoryRoot, retireIndexPath, retireLessonsIndex("| `"+retireSatellitePath+"` | Fixture work | none | 25 |\n"))
+		commitCleanupFixture(t, repositoryRoot)
+		headBefore := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+		treeBefore := retireTreeBytes(t, repositoryRoot)
+		for _, mode := range []string{"--dry-run", "--commit"} {
+			result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", "retire", mode)
+			blocked := retireFindingsFor(result, "RETIRE-LESSONS-INDEX-BLOCKED", "")
+			if len(blocked) != 1 || !slices.Equal(blocked[0].AffectedPaths, []string{retireIndexPath}) || exitCode == 0 {
+				t.Errorf("%s: blocked findings = %#v, exit %d; codes %v\n%s", mode, blocked, exitCode, retireCodes(result), output)
+			}
+		}
+		if head := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD"); head != headBefore {
+			t.Errorf("HEAD moved to %s", head)
+		}
+		requireSameTree(t, "mismatched row", treeBefore, retireTreeBytes(t, repositoryRoot))
+		requireEmptyIndex(t, repositoryRoot)
+	})
+
+	t.Run("dirty-index-refuses", func(t *testing.T) {
+		repositoryRoot := retireBaseFixture(t)
+		writeCleanupFile(t, repositoryRoot, retireSatellitePath, retireSatelliteText)
+		committedIndex := retireLessonsIndex(retireIndexRow(retireSatellitePath, (len(retireSatelliteText)+3)/4))
+		writeCleanupFile(t, repositoryRoot, retireIndexPath, committedIndex)
+		commitCleanupFixture(t, repositoryRoot)
+		dirtyIndex := committedIndex + "| `_dev/primes/uncommitted.md` | Draft | none | 3 | `slugged: full` |\n"
+		writeCleanupFile(t, repositoryRoot, retireIndexPath, dirtyIndex)
+		headBefore := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+
+		result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+		failed := retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")
+		if len(failed) != 1 || exitCode == 0 ||
+			!(slices.Contains(failed[0].AffectedPaths, retireIndexPath) || strings.Contains(strings.Join(failed[0].Evidence, " "), retireIndexPath)) {
+			t.Errorf("transaction-failed findings = %#v, exit %d; codes %v\n%s", failed, exitCode, retireCodes(result), output)
+		}
+		if head := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD"); head != headBefore {
+			t.Errorf("HEAD moved to %s", head)
+		}
+		if index := readFile(t, repositoryRoot, retireIndexPath); index != dirtyIndex {
+			t.Errorf("the dirty index bytes changed:\n%s", index)
+		}
+		if satellite := readFile(t, repositoryRoot, retireSatellitePath); satellite != retireSatelliteText {
+			t.Errorf("satellite changed: %q", satellite)
+		}
+	})
 }
