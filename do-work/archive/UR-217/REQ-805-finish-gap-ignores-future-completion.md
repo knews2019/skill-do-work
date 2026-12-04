@@ -1,7 +1,7 @@
 ---
 id: REQ-805
 title: 'Addendum: board verify finish-gap line ignores a future-dated completion stamp'
-status: claimed
+status: completed
 created_at: 2026-12-04T19:47:39Z
 user_request: UR-217
 addendum_to: REQ-796
@@ -25,6 +25,14 @@ dispatch_at: 2026-12-04T19:48:51Z
 route: A
 required_lessons: [skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md#paired-predicate-drift]
 builder_handback_at: 2026-12-04T20:11:04Z
+integration_at: 2026-12-04T20:11:20Z
+review_at: 2026-12-04T20:20:52Z
+kb_status: pending
+commit: 5908d8a08e412e94c547b367dc6c09487c34fb58
+heavy_verified_at: 2026-12-04T20:20:53Z
+heavy_verified_revision: 5908d8a08e412e94c547b367dc6c09487c34fb58
+completed_at: 2026-12-04T20:21:04Z
+release_at: 2026-12-04T20:21:04Z
 ---
 # Addendum: Board Verify Finish-Gap Line Ignores a Future-Dated Completion Stamp
 ## What
@@ -59,9 +67,9 @@ REQ-796 shipped in 0.335.28 (merge commit `166aaa2e4e9a6aae95998b2dae18447db2f2c
 - `write_set` names the two files the source names; the release files come from the normal finalization step.
 - The source's "Reply-to" line (send the released version back to the consumer thread) is kept in the UR summary for the coordinator; it is not a build step.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** One condition in the completion loop reusing `skewHorizon`, plus T5 beside T1-T4 (D-03, D-04). (from the builder hand-back)
+- [x] **[APPLY]:** Exactly that, in the two `write_set` files. (from the builder hand-back)
+- [x] **[UNIFY]:** `git diff --stat cc4b8f1c HEAD` shows only the two files; both reviewed; gofmt and go vet clean; no debug output. (from the builder hand-back)
 *Source: see `do-work/user-requests/UR-217/input.md` (consumer-repo follow-up on REQ-796: a future-dated completion stamp hides the run-level line).*
 
 ## Decisions
@@ -74,3 +82,80 @@ The REQ has no open questions. The choices the capture left open are fixed here 
 - **D-05 (DECIDE & STATE, plan)** — Prime rules that apply: versioning is a normal skill patch release written by the integrator (no tool changelog); no parser, `model.go`, `testing.go` or `web/board-core.js` edit; the binary and `build/` stay uncommitted; no new write surface. The GREEN probe is `RUN/REQ-805-probe.sh`: it runs T1-T5 by name and asserts a PASS line for each.
 
 <!-- D-XX counter: last used D-05. Next decision: D-06. -->
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/verify_test.go` (modified)
+
+**What was done:** The completion loop of `appendFinishGapFinding` now skips a completed ticket whose `CompletionTime` is after `skewHorizon`, the same horizon and comparison the claim loop uses, and the function's doc comment says so in one sentence. T5 `TestVerifyFinishGapIgnoresAFutureDatedCompletion` pins the exact detail `1 request claimed, none finished for 3h0m (threshold 2h0m) — reported, not judged stalled` with a completion stamped 4 hours ahead (from the builder hand-back).
+
+## Discovered Tasks
+
+(from the builder hand-back)
+- None.
+
+## Qualification
+
+**Gate records:** `advance REQ-805 --diff-range ae7794f4..5908d8a0` recorded the `qualify` gate as satisfied (provenance `merged_range`) with no findings: no debug artifacts, no scope drift.
+
+**Requirement trace against `git diff ae7794f4..5908d8a0` (2 files, 25+ / 2-):**
+- Fix (one condition): `verify.go` completion loop is now `isCompletedStatus(doneTicket.Status) && !doneTicket.CompletionTime.After(skewHorizon) && doneTicket.CompletionTime.After(clockStart)`. It reuses `skewHorizon := now.Add(futureTimestampSkewAllowance)`, which the claim loop also uses with `.After(skewHorizon)`, so both loops skip exactly the same instants. No new constant. The doc comment gains one sentence that keeps it true (D-03).
+- Lock-in test T5: `TestVerifyFinishGapIgnoresAFutureDatedCompletion` sits after T4, uses `runFinishGapFixture`, `finishGapClaimFixture` and `finishGapResolvedFixture`, with now 2026-12-04 13:50Z, a claim 6h old, a completion 3h ago and a completion 4h ahead. It expects exactly one `claims-without-recent-finish` finding with the full detail `1 request claimed, none finished for 3h0m (threshold 2h0m) — reported, not judged stalled` (D-04). Its comment names the failure it pins.
+- T1-T4 unchanged: the diff adds lines only after T4 and touches no T1-T4 line.
+- RED re-checked by the integrator: on an export of `18fb4725`, `go test -run TestVerifyFinishGap` fails T5 with `verify_test.go:485: got 0 finish-gap findings, want exactly 1` and `OK: no findings`, the stated reason.
+
+**Scope:** Route A has no `## Scope`; the `write_set` names `verify.go` and `verify_test.go`, and the diff touches exactly those two files. No `model.go`, `testing.go`, `web/board-core.js`, binary or `build/` change (D-05).
+
+## Testing
+
+**Tests run:** `bash _dev/tests/maintainer-verify.sh` at merge `5908d8a0` (run in the run's detached checkout); the GREEN probe `do-work/runs/work-2026-12-04-180923/REQ-805-probe.sh` through `advance` (runs T1-T5 by name and requires a PASS line for each).
+**Result:** ✓ Repository gate exit 0 (152 s, first run, load 4.3 at start); probe passed (5 tests); `green-gate` and `run-blocked-check` records satisfied.
+
+**Red-green validation:** (integrator re-run on an export of RED `18fb4725`)
+- `TestVerifyFinishGapIgnoresAFutureDatedCompletion` (`verify_test.go`): ✗ at RED (`verify_test.go:485: got 0 finish-gap findings, want exactly 1`, report `OK: no findings`) → ✓ at GREEN `f6ddeef7` and at the merge
+- T1-T4 (`TestVerifyFinishGapReportsOnceWhenClaimsWaitAndNothingFinishes`, `TestVerifyFinishGapSilentWithoutClaims`, `TestVerifyFinishGapSilentForTheFirstClaimAfterAQuietNight`, `TestVerifyFinishGapAndClaimSilentOnAHealthyDay`): ✓ at RED and GREEN, unchanged
+
+**New tests added:**
+- `TestVerifyFinishGapIgnoresAFutureDatedCompletion` (T5)
+
+**Existing tests updated (cross-REQ impact):** none.
+
+**Heavy verification plan:**
+- Range: `ae7794f4b50938593766e6e3968cceb99cfadf26..5908d8a08e412e94c547b367dc6c09487c34fb58`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — both paths matched subtree `skills/do-work-board/tools/queue-kanban`
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — both paths matched subtree `skills/do-work-board/tools/queue-kanban`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — both paths matched subtree `skills`
+
+*Verified by work action*
+
+## Heavy Verification Plan
+
+- Base: `ae7794f4b50938593766e6e3968cceb99cfadf26`
+- Target: `5908d8a08e412e94c547b367dc6c09487c34fb58`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — both paths matched subtree `skills/do-work-board/tools/queue-kanban`
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — both paths matched subtree `skills/do-work-board/tools/queue-kanban`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — both paths matched subtree `skills`
+
+## Heavy Verification Result
+
+- Target: `5908d8a08e412e94c547b367dc6c09487c34fb58`; execution revision `5908d8a08e412e94c547b367dc6c09487c34fb58` (run's detached checkout, `QUEUE_KANBAN_BROWSER` set)
+- `queue-kanban-javascript`: executed, exit 0, 8 s
+- `queue-kanban-browser`: executed, exit 0, 89 s (no skip)
+- `staged-skills`: executed, exit 0, 37 s
+
+## Timing
+
+Observed 2026-12-04T19:48:51Z to 2026-12-04T20:20:52Z: 32m 01s total, 40m 43s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 29m 30s | 2 |
+| verification-gate | 5m 14s | 2 |
+| review | 4m 18s | 1 |
+| planning | 1m 10s | 1 |
+| handback-merge | 31s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 22m 14s, outcome success.
+Slowest command: verification-gate / repository gate, 2m 53s, exit 0, .

@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.35 — Board Verify Finish-Gap Line Ignores a Completion Stamp Dated in the Future (2026-12-04)
+
+The board's `verify` command (the VERIFY panel) no longer hides its "claimed, none finished" line because of one completion stamp dated in the future. Before, a `completed_at` written in local time with a `Z` suffix could hide the line for hours.
+
+- **Same skew rule for both stamps.** When `verify` decides how long claims have waited without a finish, it now skips a `completed_at` more than 2 minutes ahead of the clock, the same way it already skipped a future `claimed_at`.
+- **A new test pins it.** A board with a claim 6 hours old, a completion 3 hours ago and a completion stamped 4 hours ahead reports `none finished for 3h0m`.
+
 ## 0.335.34 — Report Gallery Sample Designs Collapse Like the Month Groups (2026-12-04)
 
 The static report gallery now puts its sample designs in one "Sample designs · N designs" group styled like a month row. After 0.335.31 closed every month of repository reports, the always-open sample grid had become the longest part of the page.
