@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 related: [REQ-801, REQ-803]
 batch: run-5-prose-reduction
 claimed_at: 2026-12-04T18:09:23Z
+dispatch_at: 2026-12-04T18:09:40Z
 ---
 # Route A REQ Records Keep Only What, the GREEN Check and Decisions
 ## What

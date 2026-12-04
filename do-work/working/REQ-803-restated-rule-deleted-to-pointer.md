@@ -13,6 +13,7 @@ effort_estimate: effort-mechanical
 related: [REQ-801, REQ-802]
 batch: run-5-prose-reduction
 claimed_at: 2026-12-04T18:09:23Z
+dispatch_at: 2026-12-04T18:09:40Z
 ---
 # A Restated Rule Found in Review Is Deleted to a Pointer, Never Reworded
 ## What

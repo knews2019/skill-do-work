@@ -1,0 +1,15 @@
+# Run work-2026-12-04-180923: UR-215, prose reduction from the run-5 retrospective
+
+Status: in progress
+
+Coordinated run (`do-work run UR-215 --coordinate --fan-out 3 --continuous`), the first that reads its guides, helpers and prompts from `_dev/coordinated-runs/`. Per REQ: one plan-and-build agent in its own worktree, then one integrator. The last member to integrate closes UR-215.
+
+continuation_argv: `advance UR-215 --continuous --active-ceiling 3 --run-member REQ-801 --run-member REQ-802 --run-member REQ-803` (first claim 2026-12-04T18:09Z: REQ-801, REQ-802, REQ-803).
+
+Members (no depends_on): REQ-801 coordinated runs finalize through auto-manifest (`_dev/coordinated-runs/`); REQ-802 shorter Route A records (`advance` Route A section rule, work prose); REQ-803 a restated rule found in review becomes a pointer (`review-work.md` Step 6). REQ-801 and REQ-802 may both edit `_dev/coordinated-runs/INTEGRATOR-GUIDE.md`.
+
+| Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| REQ-801 | coordinated runs finalize through auto-manifest; make-manifests.py goes | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-801-coordinated-runs-finalize-auto-manifest | REQ-801-handback.md | 2026-12-04T18:09:40Z | planning and building |
+| REQ-802 | Route A records keep only the sections the code reads | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-802-route-a-records-keep-what-green-decisions | REQ-802-handback.md | 2026-12-04T18:09:40Z | planning and building |
+| REQ-803 | a restated rule found in review is deleted to a pointer | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-803-restated-rule-deleted-to-pointer | REQ-803-handback.md | 2026-12-04T18:09:40Z | planning and building |

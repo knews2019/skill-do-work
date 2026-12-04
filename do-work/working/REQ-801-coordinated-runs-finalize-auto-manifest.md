@@ -15,6 +15,7 @@ write_set: [_dev/coordinated-runs/helpers/make-manifests.py, _dev/coordinated-ru
 related: [REQ-802, REQ-803]
 batch: run-5-prose-reduction
 claimed_at: 2026-12-04T18:09:22Z
+dispatch_at: 2026-12-04T18:09:40Z
 ---
 # Coordinated Runs Use finalize --auto-manifest and Delete make-manifests.py
 ## What
