@@ -17,6 +17,14 @@ import (
 
 const galleryFixturePage = "docs/report-gallery/index.html"
 
+// TestMain keeps every ordinary test away from a real browser: regenerating a
+// gallery captures missing previews, and discovery finds any installed
+// Chromium. The heavy-only browser tests put the real discovery back.
+func TestMain(m *testing.M) {
+	reportGalleryBrowserDiscovery = func() string { return "" }
+	os.Exit(m.Run())
+}
+
 func TestAIReportGalleryOpensOnRepositoryReportsBeforeSamples(t *testing.T) {
 	root := t.TempDir()
 	writeGalleryFixture(t, root, "skills/do-work-toolbox/docs/report-gallery/two-measures/sample.md",
@@ -417,7 +425,7 @@ func TestAIReportGalleryDiscoversGeneratedAndLegacyPreviews(t *testing.T) {
 	}
 	_, reports, hasReports := strings.Cut(string(page), `<section class="samples" id="generated-designs"`)
 	reports, _, _ = strings.Cut(reports, "</section>")
-	if !hasReports || strings.Count(reports, `<article class="gallery-card generated-design">`) != 3 {
+	if !hasReports || strings.Count(reports, `<article class="gallery-card generated-design" `) != 3 {
 		t.Fatal("expected the generated report and both legacy reports in the repository report grid")
 	}
 	for _, report := range []string{"ai-reports/shared%20name/index.html"} {
