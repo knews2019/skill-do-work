@@ -10,6 +10,17 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.18 — Closing a UR Rewrites Links to the Records It Moves, in the Same Commit (2026-12-04)
+
+Closing a UR moves its archived REQs into the UR's archive folder, and until now every link to the old paths broke: twice in one run, lesson links went dead and one released lessons file shipped with a broken link. Now the move rewrites those links in the same commit, or refuses and changes nothing.
+
+- **Every lifecycle move repoints its links.** When claim, complete, cancel or another transition moves a tracked record, links to the old path in tracked Markdown outside `do-work/` are rewritten to the new path in the commit that moves the record. Each link keeps its form and its `#fragment`.
+- **Blob URLs are covered.** A link written as this repository's own GitHub blob URL is rewritten as a blob URL. Owner and repository come from the `origin` remote; with no GitHub origin, only relative links are rewritten.
+- **The lessons index stays exact.** When a rewritten file is a lesson satellite, its row in `do-work/lessons-index.md` gets the new token count in the same commit.
+- **Unsafe rewrites refuse.** A dirty or unreadable linking document stops the transition with `LINK-REWRITE-BLOCKED`, before any file changes. Commit or restore the document, then run the transition again.
+- **One link rewriter.** `cleanup`, `retire` and lifecycle moves now share one link model, so `cleanup` and `retire` also repoint first-party blob URLs. `actions/cleanup.md` and `actions/retire.md` say so.
+- **Hand-written finalization manifests list the rewritten documents.** They belong in `commit_paths`; prepare names any that are missing, and `finalize --auto-manifest` adds them itself.
+
 ## 0.335.17 — Finalizing a REQ That Reached Main in Two Merges Counts Both Merges (2026-12-04)
 
 When a REQ reached main in two merges and the last one added only maintainer files, the release guard refused the release, so the integrator had to archive the older merge instead of the revision the heavy lanes verified. The integrator can now name the REQ's earlier merges, and the guard counts each of them without counting other work that landed in between.

@@ -16,3 +16,10 @@
 2026-12-04T09:32:25Z verify start bash _dev/tests/quiet-grep-pipeline-audit.sh
 2026-12-04T09:32:25Z verify end quiet-grep-pipeline-audit.sh exit=0
 2026-12-04T09:34:14Z handback written; branch tip 3467f6f1
+2026-12-04T09:51:05Z review start (Gemini 4 Neon, async)
+2026-12-04T09:52:32Z gate start helpers/gate.sh 41b75a3bc3a55f1c8e795f81c5627fa1e5750216 (load 4.55 8.53 10.40)
+2026-12-04T09:55:43Z gate end
+2026-12-04T09:56:02Z heavy start helpers/heavy.sh 4 lanes
+2026-12-04T10:00:01Z heavy end
+2026-12-04T10:01:34Z review end (report read)
+2026-12-04T10:02:23Z finalization prepare start

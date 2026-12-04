@@ -10,7 +10,7 @@ A commit that changes shipped files under `skills/` or `suite/` is a release, an
 
 ## Traps
 
-- [family: canonical-link-outlives-its-target] Closing a UR moves archived REQ paths → sweep canonical history links in the same change; a valid URL prefix does not prove its target exists.
+- [family: canonical-link-outlives-its-target] Since 0.335.18 a lifecycle move (closing a UR included) rewrites relative and own-blob-URL links to the moved records in its own commit; any other move of a linked file → sweep canonical history links in the same change; a valid URL prefix does not prove its target exists.
 
 ## Stakes
 

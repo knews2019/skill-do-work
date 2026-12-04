@@ -1,7 +1,7 @@
 ---
 id: REQ-785
 title: 'Closing a UR rewrites links to the moved records in the same commit'
-status: claimed
+status: completed
 created_at: 2026-12-04T09:01:00Z
 user_request: UR-205
 related: [REQ-784, REQ-786]
@@ -28,6 +28,14 @@ estimate:
     - 6 acceptance criteria
 dispatch_at: 2026-12-04T09:21:30Z
 builder_handback_at: 2026-12-04T09:50:22Z
+integration_at: 2026-12-04T09:50:40Z
+review_at: 2026-12-04T10:01:34Z
+heavy_verified_at: 2026-12-04T10:01:57Z
+heavy_verified_revision: 41b75a3bc3a55f1c8e795f81c5627fa1e5750216
+kb_status: pending
+commit: 41b75a3bc3a55f1c8e795f81c5627fa1e5750216
+completed_at: 2026-12-04T10:02:38Z
+release_at: 2026-12-04T10:02:38Z
 ---
 # Closing a UR Rewrites Links to the Moved Records in the Same Commit
 
@@ -86,9 +94,9 @@ See `do-work/user-requests/UR-205/input.md` for complete verbatim input.
 - `_dev/primes/lessons-shell-commands.md` — 9341 tokens, `slugged: partial`. Matches `moved-prose-loses-its-anchor`.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Follow the brief's Design: one leaf package for the link model, cleanup and retire on it, lifecycle plan data DocumentRewrites declared as transaction targets, apply guarded by expected bytes, postimages and post-commit verification extended.
+- [x] **[APPLY]:** Two commits, RED (b2b2fe6c) then GREEN (3467f6f1), exactly as planned, plus D-08 (non-Git folder) found by the package run; integrator added the D-10 retire.md sentence (0c66427a).
+- [x] **[UNIFY]:** git diff --stat main...HEAD listed the 12 Scope files only (765 insertions, 86 deletions); git status clean; every changed file reviewed; no debug output or leftover TODO; go vet and gofmt clean on the four packages.
 
 *Source: F2 (closing a UR broke lesson links twice, fixed by hand each time), quoted in UR-205*
 
@@ -114,7 +122,19 @@ No `## Open Questions` section was captured. Choices made during pre-dispatch ar
 - [~] What form a rewritten link takes → **D-06**: Builder chose: a link keeps its form. A relative link is rewritten to the relative path from the linking document to the new location; a first-party blob URL is rewritten to the same blob prefix plus the new repository path. A destination with its own `#fragment` (retire's lookup anchors) still replaces the link's fragment; otherwise the link's fragment is kept. Reasoning: shipped satellites must keep the canonical blob form (shipped-package reference contract), and maintainer satellites stay relative. Value: both existing checks (`_dev/tests/audit-lockins.sh` REQ-602 block, `_dev/tests/shipped-package-reference-contract.sh`) stay green with no hand edit. Risk: low.
 - [~] Test names and file placement → **D-07**: Builder chose: the exact test names in `## Scope` below and in the builder brief; the finalization pin goes in a new file so it cannot conflict with REQ-784 (release guard reads every merge of a REQ), which edits `finalization_release_guard.go` and its test file. Reasoning: the run's GREEN probe names these tests. Value: the probe and the code agree. Risk: none.
 
-<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+<!-- D-XX counter: last used D-14. Next decision: D-15. -->
+
+## Decisions
+
+(from the builder hand-back; D-01 to D-07 are in Open Questions above)
+
+- **D-08** (DECIDE & STATE) **A folder that is not a Git work tree has nothing to rewrite.** When `git ls-files` fails, the planner checks `git rev-parse --is-inside-work-tree`. Outside a work tree it plans no rewrites. Inside one it refuses `LINK-REWRITE-BLOCKED`, as D-03 says. Value: plan-only callers on plain folders keep working, and 12 existing tests stay green. Risk: low, because the transaction itself needs Git.
+- **D-09** (DECIDE & STATE) **Cleanup's apply step reads the blob prefix from `origin` at apply time.** It does not carry the prefix in the cleanup operation type, because that type lives in `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan.go`, which is outside the write set. Value: the diff stays in scope. Risk: an `origin` changed between plan and apply gives a different prefix. This is negligible because cleanup plans and applies in one command.
+- **D-10** (ESCALATE, accepted by the coordinator) **`skills/do-work/actions/retire.md` line 38 was stale.** It said absolute URL links are not rewritten. Retire now also rewrites this repository's own blob URLs. Resolution: the integrator committed the builder's replacement sentence on the builder branch (`0c66427a`) before the merge.
+- **D-11** (ESCALATE) **Under `primary_commit` provenance, a dirty linking document refuses the closure.** If the implementation edits a satellite (uncommitted, as `primary_commit` allows) that also links a record the closure moves, finalize refuses `LINK-REWRITE-BLOCKED` naming the satellite, as D-03 requires. Workaround: commit the implementation and finalize with `supplied_commit`, the integrator's normal path. Value: the rewrite never runs over bytes the plan did not prove. Risk: an occasional refusal on the `primary_commit` path. Integrator judgment: keep; a later change could accept a dirty document that is in `commit_paths` (report only).
+- **D-12** (DECIDE & STATE) **Every transition that moves a file scans for links, claim and recover included (D-05).** In this repository that reads about 844 tracked Markdown files per claim or close. Value: links to queue and working paths follow the record too. Risk: a dirty document linking a queued REQ now refuses its claim; rare, and the refusal names the document.
+- **D-13** (DECIDE & STATE, integrator) **Go identifiers and the finding code stay out of backticks in Scope and Implementation Summary,** (backticks removed only, nothing else changed; retire.md added to Scope for D-10) because the qualify classifier reads backticked words there as paths (trap found by the REQ-784 and REQ-786 integrators).
+- **D-14** (DECIDE & STATE, integrator) **The lesson bullet and the lessons-index refresh are committed in a plain commit right after finalization, not in its commit_paths.** Reason: review F2. The UR-205 closure rewrites `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` and `do-work/lessons-index.md`; a dirty index at prepare refuses LINK-REWRITE-BLOCKED. Value: the first real closure under the new rewriter runs on clean documents, and the new bullet's UR-205 link resolves in every commit. Risk: one extra commit; none to queue state.
 
 ## Plan
 
@@ -160,16 +180,17 @@ All pointers are at main HEAD `f692b31f`, paths relative to `skills/do-work/tool
 **Files I will touch:**
 - `skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links.go` (new) — the shared link tokenizer, resolver (relative and first-party blob URL) and rewriter, plus the blob-prefix reader from the origin remote (D-01, D-02, D-06)
 - `skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links_test.go` (new) — rewriter and blob-prefix tests
-- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modify) — delete `rewriteMarkdownTargets`; `EnrichDocumentationLinks` calls the shared rewriter with the blob prefix
-- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modify) — the `OperationRewriteLinks` apply step calls the shared rewriter
-- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modify) — `retireMarkdownReferences` resolves link targets through the shared resolver (blob URLs included) and `planChanges` calls the shared rewriter
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modify) — delete rewriteMarkdownTargets; EnrichDocumentationLinks calls the shared rewriter with the blob prefix
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modify) — the OperationRewriteLinks apply step calls the shared rewriter
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modify) — retireMarkdownReferences resolves link targets through the shared resolver (blob URLs included) and planChanges calls the shared rewriter
 - `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modify) — cleanup repoints a blob-URL link
-- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modify) — `StatePlan` gains the planned document rewrites (link rewrites and the lessons-index row refresh)
-- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modify) — plan the rewrites from every planned move; typed refusal `LINK-REWRITE-BLOCKED` for a dirty or unreadable linking document (D-03); declare the rewritten paths as targets
-- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply.go` (modify) — write the rewrites inside the transaction with a preimage check, project them in `PlannedPostimages`, verify them in `verifyAppliedState`
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modify) — StatePlan gains the planned document rewrites (link rewrites and the lessons-index row refresh)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modify) — plan the rewrites from every planned move; typed refusal LINK-REWRITE-BLOCKED for a dirty or unreadable linking document (D-03); declare the rewritten paths as targets
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply.go` (modify) — write the rewrites inside the transaction with a preimage check, project them in PlannedPostimages, verify them in verifyAppliedState
 - `skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go` (new) — the RED-GREEN case and its dirty-document control
 - `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go` (new) — finalization commits the rewrite and the release guard does not count it
 - `skills/do-work/actions/cleanup.md` (modify) — Repoint Documentation Links step 3: a first-party blob URL is rewritten in blob form
+- `skills/do-work/actions/retire.md` (modify, added by the integrator for builder D-10) — the commit step says this repository's own blob URLs are rewritten too
 
 **Files I will NOT touch:** `internal/finalization/finalization_release_guard.go` and `finalization_release_guard_test.go` (REQ-784 owns them; the bookkeeping rule holds because the guard runs before the rewrite), `internal/cleanup/retire_test.go` (REQ-786), any archived record body under `do-work/`, `VERSION`, `skills/do-work/CHANGELOG.md`, lesson satellites (no link is broken at HEAD).
 
@@ -194,3 +215,139 @@ All pointers are at main HEAD `f692b31f`, paths relative to `skills/do-work/tool
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links.go` (added) — new leaf package, standard library only: resolves a raw link target to a repository path (relative or first-party blob URL), scans every resolvable link with byte offsets, rewrites targets through a move map while keeping each link's form and fragment, and reads the blob prefix from the origin remote (GitHub https or ssh only, otherwise none)
+- `skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links_test.go` (added) — rewriter test for relative and blob links, origin-prefix test
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git.go` (modified) — the private rewriter is deleted; documentation-link enrichment reads the blob prefix once and calls the shared rewriter
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modified) — the rewrite-links apply step calls the shared rewriter with the origin's blob prefix (D-09)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modified) — retire's reference scan takes link targets from the shared scanner (one predicate with the rewriter, blob URLs included) and its change planner calls the shared rewriter
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modified) — cleanup repoints a blob-URL link
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modified) — the state plan gains a list of document rewrites (path, expected bytes, new bytes)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modified) — every plan that moves files builds a move map, rewrites tracked Markdown outside do-work/ from current bytes, plans the lessons-index Tokens refresh for a rewritten satellite, refuses LINK-REWRITE-BLOCKED for a dirty or unreadable linking document, plans nothing outside a Git work tree (D-08), and declares the rewritten paths as transaction targets
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply.go` (modified) — inside the transaction, after the moves, each rewrite checks its expected bytes, records the touch and replaces the file; planned postimages and post-commit verification cover the rewrites
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go` (added) — the UR-closure RED-GREEN case and its dirty-document control
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go` (added) — finalization commits the rewrite (auto-manifest names it in commit_paths) and the release guard does not count it
+- `skills/do-work/actions/cleanup.md` (modified) — Repoint Documentation Links step 3: this repository's own blob URL stays a blob URL with the new path
+- `skills/do-work/actions/retire.md` (modified, integrator, D-10) — the commit step says retire also repoints this repository's own blob URLs; other absolute URLs are not rewritten
+
+**What was done:** Any lifecycle transition that moves a tracked record (closing a UR is the main case) now rewrites relative and first-party blob-URL links to the moved records in tracked Markdown outside do-work/, keeps fragments, and refreshes the satellite's lessons-index Tokens cell, all in the same commit as the move; a dirty or unreadable linking document refuses the transition with LINK-REWRITE-BLOCKED and changes nothing. Cleanup, retire and lifecycle moves share one link model.
+
+Merged at `41b75a3b` (range `b41f5b01..41b75a3b`) from branch `worktree-agent-REQ-785-ur-closure-rewrites-links-to-moved-records`, builder tip `3467f6f1` (RED `b2b2fe6c`) plus the integrator's retire.md commit `0c66427a`.
+
+## Discovered Tasks
+
+(from the builder hand-back)
+
+- **Lifecycle rewrite against release payloads.** The lifecycle phase runs before the release phase. If a release-managed changelog linked a record the closure moves, the lifecycle would rewrite the changelog and the release phase's expected-payload check could fail mid-finalization. Today `skills/do-work/CHANGELOG.md` names record paths only in prose, so this does not fire. → report only
+- **Retire leaves lessons-index tokens stale (pre-existing, D-04).** When retire rewrites a satellite's links, its `do-work/lessons-index.md` Tokens cell is not refreshed. → report only
+- **Other movers.** No other code moves a tracked `do-work/` record. `ai-report-organize` moves `ai-reports/` files with its own link rewriter; it is not a record mover. → report only
+
+## Qualification
+
+**Gate records:** `advance REQ-785 --diff-range b41f5b01..41b75a3b` reported `qualify` satisfied and `scope-drift` satisfied after D-13 (backticks removed from Go names in Scope; retire.md declared for D-10). The first pass listed nine Go names as declared-not-touched paths and retire.md as an undeclared touch; both were classifier reads, not drift.
+
+**Diff:** `git diff b41f5b01..41b75a3b --stat`: 13 files, 766 insertions, 87 deletions. The 12 write-set files plus `skills/do-work/actions/retire.md` (one sentence, D-10). No CHANGELOG.md or VERSION hunk, no debug output, no file under `do-work/`.
+
+**Requirement trace (read against the merged files):**
+- Every move is rewritten in the same commit: the request-state plan builds its move map from the target's own move and every additional move, and plans the rewrites before the targets are declared (`skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go`, link-rewrite planner). The apply step writes them inside the same transaction after the moves (`state_apply.go`). Keyed on "the plan moves a file", not on UR closure (D-05).
+- Both link forms, fragment kept: the shared resolver accepts relative targets and targets starting with the origin blob prefix; the rewriter keeps each form and the link's fragment (`internal/markdownlinks/markdown_links.go`). Pinned by the markdownlinks rewriter test and the cleanup blob-URL test.
+- Refuse and change nothing: a dirty or unreadable linking document refuses LINK-REWRITE-BLOCKED at plan time, before any write; the apply step also rechecks expected bytes. Pinned by the dirty-document control test.
+- Lessons-index tokens: the planner rewrites the Tokens cell of each rewritten satellite's row to (bytes+3)/4 in the same plan. Pinned by the UR-closure test, which checks the index in the commit.
+- Release guard: the guard runs at prepare, before any lifecycle write, and reads only the listed merges, so a rewrite never enters it. Pinned by the finalization guard test; REQ-784's per-merge reading is on main at the merge.
+- One rewriter: the private cleanup rewriter is deleted; cleanup, cleanup apply, retire's scan and retire's planner and the lifecycle planner all call the shared package. Archived bodies are never edited (the document list excludes `do-work/`).
+
+**Scope comparison:** declared 12 files, touched the same 12 plus retire.md (integrator, D-10, declared in Scope). Matches.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `41b75a3bc3a55f1c8e795f81c5627fa1e5750216`, stage reuse off, in the run's detached checkout: exit 0, 191 s, first run (1-minute load 4.55 at start).
+- GREEN probe `do-work/runs/work-2026-12-04-091316/REQ-785-probe.sh` (7 named tests plus the one-rewriter check), run by `advance` with the gate record: PASS; green gate recorded.
+
+**Result:** ✓ All passing.
+
+**Red-green validation (tdd: true):** the integrator checked out RED `b2b2fe6c` in the builder worktree and ran each new test:
+- markdownlinks rewriter and origin-prefix tests: build failed (rewriter and prefix reader undefined).
+- cleanup blob-URL test: failed, "blob-URL link operation missing" (only the move was planned).
+- UR-closure test: failed, the closure commit carried the moves but neither satellite nor the index, and both links still named the flat path.
+- dirty-document control: failed, the complete returned success (`STATE-APPLIED`) instead of `LINK-REWRITE-BLOCKED`.
+- finalization tests: failed, auto-manifest and hand-made `commit_paths` did not name the rewritten satellite.
+All seven pass at GREEN `3467f6f1` and at the merge. The worktree was returned to `0c66427a`, clean.
+
+**New/updated tests:** 7 new tests in four packages (`skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links_test.go`, `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go`, `skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go`, `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go`).
+
+**Heavy verification plan:** range `b41f5b01..41b75a3b`; selected lanes `do-work-cli-integrations`, `staged-skills`, `updater`, `installer` (argv and reasons in `## Heavy Verification Plan`).
+
+## Review
+
+**Overall: 93%** | 2026-12-04T10:01:34Z
+
+**Reviewer:** Gemini 4 Neon (high thought level), T3 delegate, standard review (Route B). Full report: `do-work/runs/work-2026-12-04-091316/REQ-785-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 95% |
+| Code Quality | 88% |
+| Test Adequacy | 88% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Verdict:** Approve. All six requirements delivered. Entry-path sweep: claim, recover, complete, fail and cancel reach the link-rewrite planner; cleanup and retire reach the shared rewriter; one rewriter only. D-12 cost measured on a live UR-205 dry run over 844 files: 0.5 to 1.5 s, acceptable. RED reproduced by the reviewer and by the integrator. Anti-bloat: one leaf package, two unexported helpers, no new flag, no decorative test.
+
+**Findings, verified by the integrator against the code:**
+- **F1** (accepted, report only): `skills/do-work/tools/do-work-cli/internal/publication/answer.go` (clarify closes a UR and moves its records, lines 400 and 988) and `internal/publication/defer_gate.go` line 200 move do-work/ files through their own mutation planner and never call the shared rewriter. A document linking a record that clarify moves keeps a dead link. Same failure class as before this REQ, caught by the link checks. impact-user-visible → report only (follow-up candidate).
+- **F2** (accepted, worked around): a hand-built supplied_commit finalization that edits `do-work/lessons-index.md` or a linking satellite before finalizing refuses LINK-REWRITE-BLOCKED, and prepare's error keeps only code and reason, so the refusal does not name the dirty file. This would have refused this very finalization; D-14 commits the lesson edits after finalization. impact-user-visible → report only (follow-up candidate: accept a dirty document that is in commit_paths, and name the paths).
+- **F3** (accepted, report only): prepare has no check for a lifecycle-rewritten document that is also a release target; the reviewer reproduced a mid-transaction failure in a scratch repo. Cannot fire today (the changelog links only `docs/changelog/`). → report only.
+- **F4** (partly accepted): `_dev/primes/prime-releases.md` line 13 still prescribes a hand sweep on every UR closure: fixed in the finalization commit. `_dev/primes/lessons-releases.md` line 9 is a dated history bullet and stays as written; the new REQ-785 bullet beside it records the change.
+- **M1** (report only): no dedicated tests for the unreadable-document refusal, the malformed index row, or retire's blob-URL hold; the reviewer covered them by mutation overlay.
+- **M2** (rejected): `skills/do-work/actions/cleanup.md` guard 2 is about path occurrences versus bare mentions; step 3 already states the blob-URL rule one line above.
+- **M3** (report only): the CLI lessons file's package routing list does not name the new markdownlinks package.
+
+**Restatement sweep (UR-205 wave end: REQ-784, REQ-786, REQ-785):** one stale maintainer line (`_dev/primes/prime-releases.md` line 13), fixed at finalization. No stale shipped prose for REQ-784 (release guard) or REQ-786 (retire append). `_dev/tests/instruction-reading-volume.py` anchor updated for REQ-784's reworded finalization step 5 (`8585b74f`).
+
+## Heavy Verification Plan
+
+Base `b41f5b01d31a3359908fbfdf3c8a228504c51205`, target `41b75a3bc3a55f1c8e795f81c5627fa1e5750216` (`plan-heavy-verification`, manifest `_dev/tests/heavy-lanes.json`, no uncovered paths).
+
+- `do-work-cli-integrations` — argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — reason: CLI Go files matched subtree `skills/do-work/tools/do-work-cli` (11 paths)
+- `staged-skills` — argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reason: changed paths matched subtree `skills` (13 paths)
+- `updater` — argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — reason: CLI Go files matched subtree `skills/do-work/tools/do-work-cli` (11 paths)
+- `installer` — argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — reason: CLI Go files matched subtree `skills/do-work/tools/do-work-cli` (11 paths)
+
+## Heavy Verification Result
+
+Target `41b75a3bc3a55f1c8e795f81c5627fa1e5750216`, execution revision `41b75a3bc3a55f1c8e795f81c5627fa1e5750216` (detached drain checkout, `QUEUE_KANBAN_BROWSER` set), run 2026-12-04T10:01:57Z:
+
+- `do-work-cli-integrations` — executed, exit 0, 93 s
+- `staged-skills` — executed, exit 0, 35 s
+- `updater` — executed, exit 0, 76 s
+- `installer` — executed, exit 0, 33 s
+
+## Lessons Learned
+
+**What worked:** one leaf package for the link model removed the hand-copied tokenizer in retire, so "held as unrewritable" and "rewritten" now come from one scan. Declaring the rewritten documents as transaction targets made finalization's existing commit_paths check carry them with no finalization code.
+
+**What didn't:** the builder's first package run found 12 plan-only tests on plain folders refused (D-08); the whole-module run is what caught it, not the RED tests.
+
+**Worth knowing:** a dirty-document refusal also fires on the integrator's own bookkeeping. A finalization that edits `do-work/lessons-index.md` before a UR-closing finalize is refused LINK-REWRITE-BLOCKED (review F2), so lesson edits for a closing REQ go in after finalization until prepare accepts dirt it will commit. Clarify's UR closure in the publication package still moves records without the rewriter (review F1).
+
+## Orientation
+
+Request-state planning now owns link rewrites for every lifecycle move, through the shared markdownlinks package that cleanup and retire also use; a closing finalization's commit_paths include every rewritten document and the lessons index.
+
+## Timing
+
+Observed 2026-12-04T09:21:30Z to 2026-12-04T10:01:34Z: 40m 04s total, 47m 01s attributed across 5 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 28m 52s | 1 |
+| review | 10m 29s | 1 |
+| verification-gate | 7m 21s | 2 |
+| handback-merge | 19s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 28m 52s, outcome success.
