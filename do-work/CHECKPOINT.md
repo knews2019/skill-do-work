@@ -17,4 +17,3 @@ queue_state: [9 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 - REQ-774: [impact-rule-change] Triage remedies state the condition they apply to and the safe outcome — claimed 2026-12-03T23:08:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
-- REQ-778: [impact-rule-change] Archive readers treat a retired id as resolved — claimed 2026-12-03T23:37:28Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

@@ -1,0 +1,26 @@
+2026-12-03T23:56:44Z GREEN-start bash _dev/tests/quiet-grep-pipeline-audit.sh
+2026-12-03T23:56:44Z GREEN-start bash _dev/tests/contract-regressions.sh
+2026-12-03T23:56:44Z GREEN-start python3 _dev/tests/instruction-reading-volume.py
+2026-12-03T23:56:44Z GREEN-start go test -count=1 .
+2026-12-03T23:56:44Z GREEN-start bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-03T23:56:46Z GREEN-exit-0 bash _dev/tests/quiet-grep-pipeline-audit.sh
+2026-12-03T23:56:47Z GREEN-exit-0 python3 _dev/tests/instruction-reading-volume.py
+2026-12-03T23:56:47Z GREEN-exit-0 bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-03T23:57:15Z GREEN-exit-0 bash _dev/tests/contract-regressions.sh
+2026-12-03T23:58:10Z GREEN-exit-0 go test -count=1 .
+2026-12-03T23:59:07Z GREEN-start bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-778-probe.sh
+2026-12-03T23:59:07Z GREEN-start go test -count=1 .
+2026-12-03T23:59:09Z GREEN-exit-0 bash /Users/t2/Desktop/e1-experimental-repos/skill-do-work2/do-work/runs/work-2026-12-03-222020/REQ-778-probe.sh
+2026-12-04T00:00:25Z GREEN-exit-0 go test -count=1 .
+2026-12-04T00:00:25Z GREEN-start env QUEUE_KANBAN_JAVASCRIPT_PROBES=on go test -count=1 -run JavaScriptBehavior|TicketMention|Retired .
+2026-12-04T00:00:37Z GREEN-exit-0 env QUEUE_KANBAN_JAVASCRIPT_PROBES=on go test -count=1 -run JavaScriptBehavior|TicketMention|Retired .
+2026-12-04T00:20:20Z review start gemini-4-neon delegate
+2026-12-04T00:20:26Z gate start helpers/gate.sh 835ac687a99a642c2f518f5536b4e706d922a7e2 (load 2.44)
+2026-12-04T00:23:02Z gate end exit=0
+2026-12-04T00:23:57Z heavy start helpers/heavy.sh 835ac687a99a642c2f518f5536b4e706d922a7e2 queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.39)
+2026-12-04T00:29:17Z heavy end
+2026-12-04T00:33:13Z gate start helpers/gate.sh 6f65b3d737709ea9504198e82c3449fa0c2c9eb9 (load 4.59)
+2026-12-04T00:35:51Z gate end exit=0
+2026-12-04T00:36:39Z heavy start helpers/heavy.sh 6f65b3d737709ea9504198e82c3449fa0c2c9eb9 queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.15)
+2026-12-04T00:42:09Z heavy end
+2026-12-04T00:42:59Z finalize advance --finalization-manifest

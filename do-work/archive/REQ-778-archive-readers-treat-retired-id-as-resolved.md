@@ -1,7 +1,7 @@
 ---
 id: REQ-778
 title: '[impact-rule-change] Archive readers treat a retired id as resolved'
-status: claimed
+status: completed
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
 related: [REQ-775, REQ-776, REQ-777, REQ-779, REQ-780, REQ-781]
@@ -27,6 +27,14 @@ estimate:
 claimed_at: 2026-12-03T23:37:28Z
 dispatch_at: 2026-12-03T23:50:10Z
 builder_handback_at: 2026-12-04T00:01:45Z
+integration_at: 2026-12-04T00:18:18Z
+review_at: 2026-12-04T00:36:59Z
+heavy_verified_at: 2026-12-04T00:42:24Z
+heavy_verified_revision: 6f65b3d737709ea9504198e82c3449fa0c2c9eb9
+kb_status: pending
+commit: 6f65b3d737709ea9504198e82c3449fa0c2c9eb9
+completed_at: 2026-12-04T00:42:54Z
+release_at: 2026-12-04T00:42:54Z
 ---
 # Archive Readers Treat a Retired Id as Resolved
 
@@ -97,9 +105,9 @@ Finding 4, source: `do-work/inbox/2026-12-03_do-work-upstream-suggestion-retire-
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Use REQ-777's parsers and resolve at the missing-record branch of each reader. Pin both Go modules and the board client to the same token inputs. (builder hand-back)
+- [x] **[APPLY]:** Commit the assertions before the implementation. Add the retired lookup at the graph, cleanup, board and verify reader boundaries, and carry the reader result to the board client. (builder hand-back)
+- [x] **[UNIFY]:** Reviewed all 26 paths in `git diff --stat main...HEAD`. The four scope additions cover the live cache and the existing extracted JavaScript probes. `git diff --check main...HEAD` passed and the worktree is clean. (builder hand-back)
 
 ## Full Context
 
@@ -176,6 +184,11 @@ Pointers are at main HEAD `c00156cc` (REQ-777 released as 0.335.7, REQ-781's mer
 - `skills/do-work-board/tools/queue-kanban/retired_readers_test.go` (new) — board model, verify, generated data, template and client tests
 - `skills/do-work/actions/cleanup.md` (modify) — Pass 1 step 5 skips an id listed in the retired file
 - `skills/do-work/actions/work-reference.md` (modify) — one sentence under the dependency-source-ready set
+- `skills/do-work-board/tools/queue-kanban/serve.go` (modify, added at integration per D-22) — the live board cache fingerprints the retired list file
+- `skills/do-work-board/tools/queue-kanban/citations_test.go` (modify, added at integration per D-22) — two isolated client probes load the retired predicate
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_a_test.go` (modify, added at integration per D-22) — the existing Copy probe loads the retired predicate
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_c_test.go` (modify, added at integration per D-22) — the existing drawer and Copy probes load the retired predicate
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs.go` (modify, added at integration per D-23) — cleanup Pass 4 counts a retired manifest REQ as stopped (review F1)
 
 **Files I will NOT touch:** the readers left unchanged in ## Exploration (doctor source, internal/cleanup/cleanup_git.go, internal/cleanup/cleanup_linked_worktrees.go, internal/cleanup/worktree_lifecycle.go, internal/nextselection/next_selection.go, internal/requestmodel/request_model.go, internal/requeststate/state_plan.go, citations.go); the retired grammar itself (ParseRetiredRecords, the retired-grammar-fixture blocks); VERSION and every changelog (the integrator writes the release).
 
@@ -206,7 +219,16 @@ Pointers are at main HEAD `c00156cc` (REQ-777 released as 0.335.7, REQ-781's mer
 - **D-14** (DECIDE & STATE) **New test names (the builder uses exactly these).** CLI: `TestRetiredRecordsHasIDMatchesWholeIDTokensOnly`, `TestSnapshotIsRetiredIDFailsClosedWhenRetiredFileUnreadable` (`internal/repositorymodel/retired_records_test.go`); `TestBuildGraphResolvesRetiredDependency`, `TestBuildGraphKeepsRetiredDependencyMissingWhenRetiredFileUnreadable`, `TestBuildGraphJudgesLiveRecordBeforeRetiredLine` (`internal/dependencygraph/retired_dependency_test.go`); `TestSelectionSelectsRequestWhoseOnlyDependencyIsRetired` (`internal/nextselection/retired_selection_test.go`); `TestClaimAcceptsRequestWhoseOnlyDependencyIsRetired` (`internal/requeststate/retired_claim_test.go`); `TestCleanupPlanStaysSilentForRetiredCaptureID`, `TestCleanupPlanStaysSilentForLooseRequestOfRetiredUserRequest` (`internal/cleanup/retired_cleanup_test.go`); `TestDoctorStaysSilentForRetiredIDs` (`internal/doctor/retired_doctor_test.go`, green at base by design, D-08). Board: `TestRetiredRecordsHasIDMatchesWholeIDTokensOnly` (`retired_records_test.go`); `TestBuildBoardTreatsRetiredDependencyAsMetWithoutWarning`, `TestBuildBoardKeepsRetiredDependencyUnmetAndWarnsWhenRetiredFileUnreadable`, `TestVerifyStaysSilentForRetiredCheckpointAndCalibrationIDs`, `TestClassifyRequestPipelineStateTreatsRetiredIDAsSettled`, `TestGeneratedBoardDataCarriesRetiredNumbers`, `TestTemplateStatesRetentionWindowInHistoryViews`, `TestJavaScriptBehaviorRetiredIDRendersWithoutMissingWarning` (all in `retired_readers_test.go`). New test files keep this REQ's tests out of the test files REQ-781, REQ-773 and REQ-782 edit.
 - **D-15** (DECIDE & STATE) **Write set is 22 files, one more than the estimate basis (21):** `web/board.js` joined after the estimate, because the board data's top-level fields are read there. The estimate stays as recorded; it is informational.
 - **D-16** (DECIDE & STATE, coordinator) **D-04 accepted.** It is reversible (edit `depends_on`), and its risk is closed at the writer: REQ-776 (retire command) must hold a UR whose `cancelled` member is named in a live REQ's `depends_on`. The coordinator carries that rule into REQ-776's pre-dispatch.
-<!-- D-XX counter: last used D-15. Next decision: D-16. -->
+The next four decisions are copied verbatim from the builder hand-back (from the builder hand-back):
+
+- **D-17 (DECIDE & STATE)** — Keep By UR grouping for live REQs with an absent parent, as specified by Exploration's unchanged-reader list. The retired list itself creates no REQ or UR ticket.
+- **D-18 (DECIDE & STATE)** — Key the live board cache on retired.md metadata and rebuild whenever its read failed. The cache regression changes only retired.md and checks both readiness and the unreadable-list warning.
+- **D-19 (DECIDE & STATE)** — Existing JavaScript probes that execute extracted drawer or Copy functions load the real retired predicate with empty arrays. Their assertions and resolver parity coverage still exercise the same cases.
+- **D-20 (ESCALATE)** — D-11 prescribes numeric JSON arrays and JavaScript `parseInt`. Keep that format for this change. Value of widening it later would be exact display for the full Go `int` range. Risk of the current format is that distinct IDs above JavaScript's safe integer limit can round together in board labels and Copy. Go keeps exact values for readiness, cleanup and verify. Any exact browser representation for that range needs a payload contract decision. **Coordinator ruling: accepted as report only; ids that large do not occur.**
+- **D-21** (DECIDE & STATE, integrator) **No builder-work timing event.** `record-timing-event` ends a span at the moment it is called, so recording the builder span at integration time would stretch it from the hand-back (00:01:45Z) to my entry (00:18Z). Skipped; `dispatch_at` and `builder_handback_at` in frontmatter carry the real builder span. For the same reason the first gate (`835ac687`, 156 s), the first heavy drain (`835ac687`) and the review span are not recorded: each ended in a call that did not record it. The re-merge gate and heavy drain at `6f65b3d7` are recorded in the call that ended them.
+- **D-22** (DECIDE & STATE, integrator) **Accept the builder's four scope additions.** `serve.go` is needed: without the fingerprint a warm live board keeps stale readiness when only `retired.md` changes (pinned by `TestGeneratedBoardDataCarriesRetiredNumbers/live_cache`, RED before the fix). The three test files extract `describeRequestStatus`, which now calls `isRetiredTicketId`; without loading it the existing probes throw. Each change is one line or one small block; no assertion changed. Added to `## Scope` with a marker so scope-drift compares honestly.
+- **D-23** (DECIDE & STATE, integrator) **Fix review F1 in this REQ, not as a follow-up.** Cleanup Pass 4's stale-run check is an archive reader that resolves a manifest REQ id; missing it is the exact failure this REQ exists to prevent, and REQ-776 (retire command) would make every old run naming a retired REQ unsweepable. The fix is one `case` in `cleanup_stale_runs.go`, one sentence in `cleanup.md`, one test; added to `## Scope`. A checkpoint claim still holds the run, and an unreadable list resolves nothing (D-03).
+<!-- D-XX counter: last used D-23. Next decision: D-24. -->
 
 ## Pre-Flight
 
@@ -215,3 +237,171 @@ Pointers are at main HEAD `c00156cc` (REQ-777 released as 0.335.7, REQ-781's mer
 **Dependencies:** ✓ None added
 
 *Checked by work action (orchestrator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/dependencygraph/dependency_graph.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/dependencygraph/retired_dependency_test.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/retired_selection_test.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/retired_claim_test.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs.go` (modified, review fix F1)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retired_cleanup_test.go` (added)
+- `skills/do-work/tools/do-work-cli/internal/doctor/retired_doctor_test.go` (added)
+- `skills/do-work-board/tools/queue-kanban/retired_records.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/retired_records_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/model.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/serve.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-core.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-detail.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-clipboard.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/template.html` (modified)
+- `skills/do-work-board/tools/queue-kanban/retired_readers_test.go` (added)
+- `skills/do-work-board/tools/queue-kanban/citations_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_a_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_c_test.go` (modified)
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+
+**What was done:** Both modules gained a whole-token `HasID` on the retired records; the CLI adds `RepositorySnapshot.IsRetiredID`, which is false whenever the retired list could not be read (D-03). Each reader consults it only at its "no such record" branch (D-01): the CLI dependency graph keeps the edge but no longer marks a retired target missing or unmet and skips it in depth (so next-selection, claim and queue-mode advance follow, D-05/D-06); cleanup Pass 1 and Pass 2 stay silent for a retired capture id or UR (D-07). The board reads `retired.md` once per build (an unreadable file adds one warning and resolves nothing), treats a retired dependency as met, and its verify skips retired ids in the checkpoint, worktree-leftover and calibration probes (D-10). The generated data carries sorted retired REQ and UR numbers; the client shows `retired` instead of "not in tree" / "Not found in this queue" (D-11), and Calendar, Durations and Timeline state the retention limit (D-12). The live board cache now fingerprints `retired.md` (D-18). Prose: one clause each in `cleanup.md` Pass 1/Pass 2 and one sentence in `work-reference.md` (D-13).
+
+Builder: GPT-6.2 Sol (high), T3 delegate. RED commit `47ab4c25`, GREEN commit `8e30cbb9`, merged as `835ac687` (pre `b9ce73cd`).
+
+**Review fix F1 (integrator, on the builder branch `98dd5f21`, re-merged as `6f65b3d7` with the same pre):** cleanup Pass 4's stale-run check (`staleRunHoldReason`, REQ-781) called a manifest REQ with no file "not found" and held its run forever; a REQ with a line in a readable `retired.md` now counts as stopped (`REQ-NNN retired`) after the same checkpoint-claim check. `cleanup.md` Pass 4 condition 1 gets one sentence; `retired_cleanup_test.go` gains `TestCleanupReportsRunOfRetiredRequestAsStale` (readable list: stale; unreadable list: never offered). The test fails on `8e30cbb9` code and passes after the fix.
+
+## Discovered Tasks
+
+(from the builder hand-back)
+
+- `impact-rule-change` Live board data stayed stale when retired.md changed on its own. Fixed in `serve.go` and pinned in `TestGeneratedBoardDataCarriesRetiredNumbers/live_cache`. (fixed in this REQ; no follow-up)
+- `impact-negligible` JavaScript numeric IDs above `Number.MAX_SAFE_INTEGER` can lose precision under D-11's payload contract. See D-20. → report only
+
+## Qualification
+
+**Gate records:** `advance --diff-range b9ce73cd..835ac687` → `qualify` satisfied; `scope-drift` first named four undeclared touches (`serve.go` and three existing board test files, the builder's declared scope changes). I accepted them (D-22) and added them to `## Scope`; the rerun is satisfied. `git diff --stat b9ce73cd..835ac687`: 26 files, +770/-26; no `do-work/`, `CHANGELOG.md` or `VERSION` hunks.
+
+**Requirement trace (read against the merged files):**
+- `depends_on` naming a retired id counts as resolved: CLI graph `dependency_graph.go:131-132` (no missing target, no unmet entry, no warning; edge kept) and `:267` (depth skips it); board `model.go:1894`. `related` / `addendum_to` have no CLI resolver (Exploration); the board resolves them through the client mention path, now `retired` (`board-core.js:303-318`, `board-detail.js:189`, `board-clipboard.js:219`).
+- Next-selection and claim select / accept a REQ whose only dependency is retired, through the graph only (D-06): `TestSelectionSelectsRequestWhoseOnlyDependencyIsRetired`, `TestClaimAcceptsRequestWhoseOnlyDependencyIsRetired`.
+- Cleanup Pass 1 silent for a retired capture id, still fires for an unknown one: `cleanup_plan.go:93`; Pass 2 retired UR: `:124`. Prose `cleanup.md:72`, `:85`.
+- Doctor silent: lock-in `TestDoctorStaysSilentForRetiredIDs` (no code change, D-08).
+- Board: no warning for a retired dependency, warning + unmet when the list is unreadable (`model.go:549-556`, `isRetiredId` at `:440` is fail-closed); verify checkpoint `verify.go:739`, worktree leftover `:1076`, calibration `:1698`; retention note in Calendar, Durations and Timeline (`template.html:323`, `:336`, `:394`).
+- REQ-777's parser is the only parser: both `HasID` twins reuse the records built by `ParseRetiredRecords` / `parseRetiredRecords`; the retired-id fixture block is byte-identical across modules (probe check 2).
+- D-01 (file on disk wins): the retired lookup sits after the record lookup in every reader; `TestBuildGraphJudgesLiveRecordBeforeRetiredLine`. D-03 (unreadable resolves nothing): `IsRetiredID` and `isRetiredId` both require an empty read error.
+- Terminal-resolved status set unchanged; `work-reference.md:279` adds a source, not a status.
+- RED re-checked: I ran the new tests on an export of RED commit `47ab4c25`. CLI `repositorymodel` and the board package fail to build (`IsRetiredID` / `HasID` undefined); the graph, selection, claim and both cleanup tests fail with the missing-target and `CLEANUP-UR-NOT-FOUND` evidence; the doctor test passes, by design (D-08).
+
+**Scope:** declared write set (22) + 4 accepted additions (D-22) = touched set (26).
+
+**Re-merge (review fix F1):** builder branch `98dd5f21`, re-merged as `6f65b3d7` with the same `pre` `b9ce73cd`. Cumulative range `b9ce73cd..6f65b3d7`: 27 files, +806/-27, still no `do-work/`, `CHANGELOG.md` or `VERSION` hunks. After the review phase `advance --diff-range` refuses gate input, so I ran `scope-drift --request-path` directly (satisfied, with `cleanup_stale_runs.go` added to `## Scope` per D-23) and qualified the delta by reading it: one `case` in `staleRunHoldReason` (`cleanup_stale_runs.go`), one sentence in `cleanup.md` Pass 4 condition 1, one test. `gofmt` and `go vet ./internal/cleanup/` are clean.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `835ac687` via `helpers/gate.sh` in the shared detached checkout (stage reuse off): exit 0, wall 156 s, 1-minute load 2.44 at start. queue-kanban 438 tests (49 s, slowest file 21.91 s), do-work-cli 1077 tests (78 s, slowest file 20.82 s); every file under its 30 s budget.
+- Green gate recorded with `advance --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- --probe-file do-work/runs/work-2026-12-03-222020/REQ-778-probe.sh` → `green-gate` satisfied, `scope-drift` satisfied; the probe (10 CLI tests, 8 board tests with `QUEUE_KANBAN_JAVASCRIPT_PROBES=on`, both fixture blocks byte-identical) passed.
+
+**Result:** ✓ All passing at `835ac687`.
+
+**Red-green validation (tdd: true):** RED commit `47ab4c25` holds only the 8 test files. I re-ran the new tests on an export of `47ab4c25`:
+- `TestRetiredRecordsHasIDMatchesWholeIDTokensOnly`, `TestSnapshotIsRetiredIDFailsClosedWhenRetiredFileUnreadable` (CLI) and every board test in `retired_readers_test.go` / `retired_records_test.go`: build failure (`IsRetiredID` / `HasID` undefined).
+- `TestBuildGraphResolvesRetiredDependency`: FAIL, `MissingTargets:[REQ-010]`, depth -1, warning "depends on missing target REQ-010".
+- `TestSelectionSelectsRequestWhoseOnlyDependencyIsRetired`: FAIL, wave 0 selection `[]`.
+- `TestClaimAcceptsRequestWhoseOnlyDependencyIsRetired`: FAIL, `CLAIM-DEPENDENCY-FAILED unmet=[REQ-010] missing=[REQ-010]`.
+- `TestCleanupPlanStaysSilentForRetiredCaptureID`: FAIL, missing capture ids `[REQ-010 REQ-030]`; `TestCleanupPlanStaysSilentForLooseRequestOfRetiredUserRequest`: FAIL, `CLEANUP-UR-NOT-FOUND` for UR-020.
+- `TestDoctorStaysSilentForRetiredIDs`: passes at RED, by design (D-08 lock-in).
+- The builder reports the board RED evidence with temporary stubs (dependency "not in the do-work tree", no retired-read warning, verify findings, absent arrays, retention note count 0, JavaScript `not in tree`) and the live-cache RED before the `serve.go` fix. All pass at GREEN `8e30cbb9` and at the merge.
+
+**New / updated tests:** CLI: `retired_records_test.go` (+2 tests, `retired-id-fixture` block), new `retired_dependency_test.go` (3), `retired_selection_test.go` (1), `retired_claim_test.go` (1), `retired_cleanup_test.go` (2), `retired_doctor_test.go` (1). Board: `retired_records_test.go` (+1, same fixture block), new `retired_readers_test.go` (7, including the `live_cache` subtest); `citations_test.go`, `javascript_behavior_a_test.go`, `javascript_behavior_c_test.go` load the retired predicate in existing probes (D-19).
+
+**Re-gate at merge 2 (`6f65b3d7`, review fix F1):** repository gate exit 0, wall 158 s, 1-minute load 4.59 at start; queue-kanban 438 tests (49 s), do-work-cli 1078 tests (79 s, slowest file 18.47 s). Recorded with `record-green-gate --gate-exit-status 0 -- bash _dev/tests/maintainer-verify.sh` (revision `6f65b3d7`); the probe passes at `6f65b3d7`. New test `TestCleanupReportsRunOfRetiredRequestAsStale` (`internal/cleanup/retired_cleanup_test.go`): the readable subtest FAILS with the `8e30cbb9` version of `cleanup_stale_runs.go` and passes with the fix; the whole `internal/cleanup` package passes.
+
+**Heavy verification plan:** `plan-heavy-verification --base-revision b9ce73cd31e4a6be0915d4077b336ecf5e01a358 --target-revision 835ac687a99a642c2f518f5536b4e706d922a7e2` selected 6 lanes (no uncovered paths): `queue-kanban-javascript`, `queue-kanban-browser` (15 board paths each), `do-work-cli-integrations`, `updater`, `installer` (9 CLI paths each), `staged-skills` (all 26 paths under `skills/`). Each argv is `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane-id>`.
+
+## Review
+
+**Overall: 80%** (Approve with follow-ups) | 2026-12-04T00:36:59Z
+
+Reviewer: Gemini 4 Neon (thought level high), T3 delegate, standard Route B review of `b9ce73cd..835ac687`; full report `do-work/runs/work-2026-12-03-222020/REQ-778-review.md`. Not the wave's last successful integration, so no Restatement Sweep.
+
+| Dimension | Score |
+| --- | --- |
+| Requirements | 85% |
+| Code Quality | 92% |
+| Test Adequacy | 88% |
+| Scope | 95% |
+| Risk | Low |
+| Acceptance | Partial at `835ac687` (F1); met after the F1 fix at `6f65b3d7` |
+
+**Named checks:** (a) entry-path sweep: R1-R9 and `serve.go` changed and tested; the reviewer's own search found two more readers (F1, F2) and confirmed the rest. (b) An unreadable `retired.md` resolves nothing in CLI `IsRetiredID`, board `isRetiredId`, `generate.go`, the `serve.go` cache and the client. (c) A file on disk wins at every changed reader, ambiguous ids included (F3 is the edge). (d) The six named-file commands still answer "not found". (e) Anti-bloat: 0 new options, 0 decorative tests, 4 justified scope additions (D-22), 2 small production helpers (`isRetiredId`, `makeRetiredTicketMention`), 4 small test helpers, 1 justified `live_cache` subtest.
+
+**Findings and what I did (each verified against the code):**
+- F1 (important, impact-user-visible): `cleanup_stale_runs.go` `staleRunHoldReason` held every run whose manifest names a retired REQ as "not found", forever, once REQ-776 retires anything. Confirmed. **Fixed** (D-23) on the builder branch `98dd5f21`, re-merged as `6f65b3d7`; new test `TestCleanupReportsRunOfRetiredRequestAsStale` fails without the fix. I reviewed the delta myself: one `case` that keeps the checkpoint-claim hold, one `cleanup.md` sentence, one test; gate and heavy re-run at `6f65b3d7`.
+- F2 (noncritical, impact-user-visible): `periodic_check.go:641-706` `periodicRequestStatus` does not read `retired.md`, so a persisting periodic-check finding whose repair REQ was retired gets `defer` instead of `verify-resolution`. Confirmed; it fails safe (the finding stays deferred, nothing is called resolved) → report only.
+- F3 (noncritical, impact-negligible): on-disk maps key on the exact id string while `HasID` compares numbers, so a live `REQ-010` file plus an unpadded `depends_on: [REQ-10]` plus a stale `- REQ-010` retired line would resolve. Confirmed; it needs a retired line beside a live file, which the retire command never writes (it removes the file it lists) → report only.
+
+**Acceptance:** met at `6f65b3d7` for Implementation and Integration (probe, gate, six heavy lanes); Deployment and Live not assessed.
+**Follow-ups created:** none (F2 and F3 report only).
+
+*Reviewed by review-work action (Gemini reviewer); findings verified and handled by the integrator*
+
+## Heavy Verification Plan
+
+Base `b9ce73cd31e4a6be0915d4077b336ecf5e01a358`, target `6f65b3d737709ea9504198e82c3449fa0c2c9eb9` (`plan-heavy-verification`, 27 changed paths, no uncovered paths). Every lane's argv is `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane-id>`.
+
+- `queue-kanban-javascript` — 15 changed paths under `skills/do-work-board/tools/queue-kanban`.
+- `queue-kanban-browser` — the same 15 board paths.
+- `do-work-cli-integrations` — 10 changed paths under `skills/do-work/tools/do-work-cli`.
+- `staged-skills` — all 27 changed paths under `skills/`.
+- `updater` — the same 10 CLI paths.
+- `installer` — the same 10 CLI paths.
+
+## Heavy Verification Result
+
+Target `6f65b3d737709ea9504198e82c3449fa0c2c9eb9`, execution revision `6f65b3d737709ea9504198e82c3449fa0c2c9eb9` (`helpers/heavy.sh` in the shared detached checkout, `QUEUE_KANBAN_BROWSER` set, 1-minute load 4.15 at start). No `HEAVY-RUN-LANE-SKIPPED`.
+
+- `queue-kanban-javascript` — executed, exit 0, 7 s.
+- `queue-kanban-browser` — executed, exit 0, 82 s.
+- `do-work-cli-integrations` — executed, exit 0, 88 s.
+- `staged-skills` — executed, exit 0, 40 s.
+- `updater` — executed, exit 0, 75 s.
+- `installer` — executed, exit 0, 34 s.
+
+The same six lanes were also green at merge 1 (`835ac687`): 7, 86, 76, 38, 74 and 35 s.
+
+## Lessons Learned
+
+**What worked:**
+- Finding readers by the condition ("code that turns a REQ or UR id into exists / resolved / missing") instead of the REQ's list found nine readers, two of which the REQ did not name.
+- One fail-closed predicate per module (`IsRetiredID`, `isRetiredId`) called only at each reader's "no record" branch kept D-01 and D-03 true everywhere with one line per reader.
+- The builder's live-cache subtest caught a real staleness bug the reader table did not predict: a new board input must join the cache fingerprint.
+
+**What didn't:**
+- The pre-dispatch sweep still missed a reader that shipped the same day: cleanup Pass 4's stale-run check (REQ-781) resolves manifest REQ ids against the tree. The independent review found it (F1). A reader sweep must be re-run against main at integration time when sibling REQs land new readers mid-run.
+
+**Worth knowing:**
+- With an unreadable `retired.md`, `cleanup` stops at its discovery warning before Pass 4, so a stale run is never offered; the F1 test pins that.
+- F2 (`periodic_check.go` repair-request status) and F3 (exact-string maps beside numeric `HasID`) are known, report-only edges.
+
+## Orientation
+
+Retirement is a separate source of "resolved" in the CLI dependency graph (`internal/dependencygraph`), cleanup Passes 1, 2 and 4, and the board model, verify and client; each consults the retired list only after the record lookup fails.
+
+## Timing
+
+Observed 2026-12-03T23:37:49Z to 2026-12-04T00:42:10Z: 1h 04m 21s total, 19m 35s attributed across 5 events, 44m 46s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| verification-gate | 8m 10s | 2 |
+| exploration-preflight | 6m 16s | 1 |
+| planning | 4m 55s | 1 |
+| handback-merge | 14s | 1 |
+
+Slowest stage: exploration-preflight / reader inventory, scope, decisions, probes, brief, 6m 16s, outcome success.

@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.10 — Archive Readers Treat a Retired Id as Resolved (2026-12-04)
+
+The coming retire command removes finished request files and lists their ids in `do-work/archive/retired.md`. Without this release, a REQ that depends on a retired id would never become ready, and cleanup and the board would report the id as missing.
+
+- **A retired dependency is met.** A `depends_on` id with no request file and a line in `retired.md` counts as met in next-selection, claim, queue-mode advance and the board. A request file on disk is always judged by its own status, even if `retired.md` also lists its id.
+- **Cleanup stays quiet about retired ids.** Pass 1 no longer reports a retired id in a UR's `requests:` array as "found nowhere". Pass 2 leaves a loose archived REQ of a retired UR in place without a warning. Pass 4 counts a retired REQ named in a run manifest as finished, so that run can become stale.
+- **The board knows retired ids.** Its verify checks skip retired ids in the checkpoint, worktree-leftover and calibration checks. Cards, the drawer and Copy say "retired" instead of "not found". Calendar, Durations and Timeline say they cover only request files still on disk, and the live board refreshes when only `retired.md` changes.
+- **An unreadable `retired.md` resolves nothing.** Every reader then treats the id as missing, as before, and the board shows one warning that names the file.
+- **Commands that act on one named request still answer "not found"** for a retired id, because there is no file to act on.
+
 ## 0.335.9 — Cleanup Leaves an Unreadable Missing Worktree Untouched, and Worktree Cleanup Removes Only Its Own Record (2026-12-04)
 
 One linked worktree whose folder was missing and whose Git records cleanup could not match, for example a moved worktree created with `git worktree add --relative-paths`, stopped cleanup Pass 5 with `WORKTREE-ENUMERATION-FAILED`, so no other worktree was cleaned. Separately, `do-work-cli worktree cleanup` ran a repository-wide `git worktree prune`, which also deleted the records of unrelated missing worktrees, for example one on an unmounted disk.
