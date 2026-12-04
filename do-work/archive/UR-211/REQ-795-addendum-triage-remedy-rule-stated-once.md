@@ -1,7 +1,7 @@
 ---
 id: REQ-795
 title: '[impact-rule-change] Addendum: feedback-triage remedy rule stated once, without "never the mechanism"'
-status: claimed
+status: completed
 created_at: 2026-12-04T13:49:22Z
 user_request: UR-211
 addendum_to: REQ-774
@@ -23,6 +23,14 @@ estimate:
     - 4 acceptance criteria
 dispatch_at: 2026-12-04T13:56:46Z
 builder_handback_at: 2026-12-04T14:17:15Z
+integration_at: 2026-12-04T14:17:29Z
+commit: c465da5d4676b3f1086a1e371db674eaf1094ee4
+review_at: 2026-12-04T14:22:33Z
+kb_status: pending
+heavy_verified_at: 2026-12-04T14:22:33Z
+heavy_verified_revision: c465da5d4676b3f1086a1e371db674eaf1094ee4
+completed_at: 2026-12-04T14:22:53Z
+release_at: 2026-12-04T14:22:53Z
 ---
 # Addendum: Feedback-Triage Remedy Rule Stated Once
 
@@ -81,9 +89,9 @@ Claim-time consult (2026-12-04, pre-dispatch): the index row is unchanged (9155 
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Apply the brief's five table rows (D-01..D-05) in one prose commit; nothing else. (from the builder hand-back)
+- [x] **[APPLY]:** One Python replace pass, each old string asserted to occur exactly once, then committed by exact path. (from the builder hand-back)
+- [x] **[UNIFY]:** `git diff --stat main...HEAD` showed one file, `skills/do-work-toolbox/actions/validate-feedback.md`, 3 insertions and 6 deletions. The diff was read line by line against D-01..D-05; Step 7 "plus the remedy", the Rules section and the REQ-773 cleanup tests are untouched. The deleted paragraph's only rule survives in the D-01 bullet. (from the builder hand-back)
 
 ## Full Context
 
@@ -122,3 +130,101 @@ The REQ has no Open Questions. The builder's choices the capturer left open are 
 **Planning not required** - Route A: Direct implementation
 
 *Skipped by work action*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-toolbox/actions/validate-feedback.md` (modified)
+
+**What was done:** The remedy rule is stated once, in the user's words, on the Step 5 Accept bullet: describe the condition and the safe outcome, and check and name another mode or configuration only when there is reason to think it shares the condition. "never the mechanism" is gone. The separate other-modes paragraph and its fixed-membership example are deleted, and so is the Verification Checklist item that restated the rule. The Step 6 Accept option now points back to Step 5, and the Output Format Remedy line keeps a short reminder. The file goes from 199 to 196 lines (3 insertions, 6 deletions). Builder commit 89b4abda, merged as c465da5d.
+
+## Decisions (from the builder hand-back)
+
+none (D-01..D-07 from pre-dispatch were applied as written; no open choice arose).
+
+## Discovered Tasks
+
+*(from the builder hand-back)*
+
+none
+
+## Qualification
+
+**Gate records:** `advance --diff-range 89219b05..c465da5d` returned success: qualify satisfied (P-A-U ticked, no debug artifacts). Route A, so there is no declared Scope to compare.
+
+**Requirement trace (diff 89219b05..c465da5d, 1 file, 3 insertions, 6 deletions):**
+- R1 the rule is stated once: the Step 5 Accept bullet carries the user's sentence (condition, safe outcome, conditional check of another mode or configuration). Met.
+- R2 "never the mechanism" is gone: `git grep -i "never the mechanism"` over `skills/` at the merge finds nothing. Met.
+- R3 other copies removed or cut to a short reminder: the other-modes paragraph and the checklist item are deleted; the Step 6 option points back to Step 5; the Output Format Remedy line keeps a short reminder. Met.
+- R4 nothing requires naming other modes without a reason: the only other-mode wording left is the conditional Step 5 clause and the Output Format's "found to share it". Met.
+- Constraints: the file is shorter (199 to 196 lines); the REQ-773 cleanup tests are untouched (the range names only `skills/do-work-toolbox/actions/validate-feedback.md`); the version and changelog come at finalization.
+
+**Scope comparison:** Route A, no Scope list. The brief's write set was `skills/do-work-toolbox/actions/validate-feedback.md` only, and the range touches only that file. CHANGELOG and VERSION untouched by the branch.
+
+## Testing
+
+**Tests run:** repository gate `bash _dev/tests/maintainer-verify.sh` at merge c465da5d in the detached run checkout (stage reuse off), exit 0, 171 s, first run, 1-minute load 3.55 at start. Slowest test file per Go module: do-work-cli report_second_opinion_test.go 21.97 s, queue-kanban strict_behavior_regression_test.go 23.63 s; none over the 30 s budget. The REQ probe `do-work/runs/work-2026-12-04-134512/REQ-795-probe.sh` (13 grep checks) passed through `advance`, which recorded the green gate.
+**Result:** pass.
+**Red-green validation (tdd: false, prose REQ):** from the hand-back, the probe at base 7e583656 exited 1 with 11 FAIL lines (the two D-07 test-function checks passed by design); at the builder tip 89b4abda and at the merge it passes 13/13.
+**New/updated tests:** none. The REQ-773 cleanup tests are untouched (D-07).
+**Heavy verification plan:** range 89219b0589070f16ede304d9ab90e2b05fcf74bd..c465da5d4676b3f1086a1e371db674eaf1094ee4; one lane, staged-skills (`env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`; reason: validate-feedback.md matched subtree skills).
+
+## Review
+
+**Overall: 100%** | 2026-12-04T14:22:33Z
+
+Reviewer: Gemini 4 Neon (high thought level) through a T3 delegate, Route A quick scan, read-only; full report in `do-work/runs/work-2026-12-04-134512/REQ-795-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 100% |
+| Test Adequacy | N/A (prose only; 13/13 grep probe) |
+| Scope | 100% |
+| Risk | None |
+| Acceptance | Pass |
+
+**Named checks:** (a) the rule is stated once, on the Step 5 Accept bullet, in the user's words; "never the mechanism" has no live hit under skills/, only CHANGELOG history; (b) the paragraph, example and checklist item are deleted, the Step 6 option points to Step 5 and the Output Format keeps a short conditional reminder, none contradicts the rule; (c) all remaining other-mode wording is conditional; (d) the file is shorter (199 to 196) and the entry-path sweep over skills/ finds no other action restating REQ-774's rule; (e) anti-bloat: no unrequested helper, option, file or test; (f) the REQ-773 cleanup tests are byte-identical across the range.
+
+**Important findings:** None
+**Minor findings:** None
+**Rejected findings:** None
+**Acceptance:** Pass. Deployment and live acceptance (a real triage of a finding with no shared mode) unassessed.
+**Restatement sweep (UR-211):** the reviewer and the integrator each grepped the whole tree outside do-work/ and CHANGELOG files for "safe outcome", "never the mechanism", "other mode or configuration", "condition it applies to" and "each other mode", plus remedy mentions in _dev/primes/, toolbox docs and docs/. The only hits are validate-feedback.md lines 91 and 136, both correct. No stale restatement.
+**Follow-ups created:** None
+**Verdict:** Approve
+
+## Heavy Verification Plan
+
+Base 89219b0589070f16ede304d9ab90e2b05fcf74bd, target c465da5d4676b3f1086a1e371db674eaf1094ee4.
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — skills/do-work-toolbox/actions/validate-feedback.md matched subtree skills
+
+## Heavy Verification Result
+
+Target c465da5d4676b3f1086a1e371db674eaf1094ee4, execution revision c465da5d4676b3f1086a1e371db674eaf1094ee4, no lane skipped.
+- staged-skills: executed, exit 0, 37 s
+
+## Lessons Learned
+
+**What worked:** pre-dispatch fixed the exact replacement text for all five places (D-01..D-05), so the build was one mechanical pass and the probe could check exact lines.
+**What didn't:** nothing; none beyond the hand-back, which proposed no lesson.
+**Worth knowing:** a rule that was stated five times collapsed to one statement plus two short pointers with no meaning lost; the deleted paragraph's only rule already lived in the user's sentence.
+
+## Orientation
+
+`skills/do-work-toolbox/actions/validate-feedback.md` states the Accept remedy rule once, on the Step 5 Accept bullet; Step 6 and the Output Format point back to it.
+
+## Timing
+
+Observed 2026-12-04T13:54:53Z to 2026-12-04T14:22:09Z: 27m 16s total, 29m 17s attributed across 6 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 20m 31s | 1 |
+| verification-gate | 3m 54s | 2 |
+| review | 3m 19s | 1 |
+| planning | 1m 25s | 1 |
+| handback-merge | 8s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 20m 31s, outcome success.
+Slowest command: verification-gate / repository gate, 3m 12s, exit 0, .

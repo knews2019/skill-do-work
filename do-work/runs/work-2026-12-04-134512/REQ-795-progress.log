@@ -2,3 +2,8 @@
 2026-12-04T13:58:54Z verify end contract-regressions.sh
 2026-12-04T13:59:02Z verify start contract-regressions.sh (rerun)
 2026-12-04T13:59:31Z verify end contract-regressions.sh (rerun)
+2026-12-04T14:18:15Z gate start helpers/gate.sh c465da5d4676b3f1086a1e371db674eaf1094ee4
+2026-12-04T14:21:06Z gate end exit=0
+2026-12-04T14:21:27Z heavy start staged-skills
+2026-12-04T14:22:05Z heavy end exit=0
+2026-12-04T14:22:53Z finalize start advance --finalization-manifest

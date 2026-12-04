@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.27 — Feedback Triage States the Remedy Rule Once (2026-12-04)
+
+`validate-feedback` stated its Accept remedy rule in five places and forbade naming the mechanism, which the original rule never said. It now states the rule once, in the user's words, so a triage writer reads one instruction instead of five slightly different ones.
+
+- **One statement.** The Step 5 Accept verdict asks for the remedy in one line: the condition it applies to and the safe outcome. When there is reason to think another mode or configuration shares the condition, the triage checks it and names it.
+- **"Never the mechanism" is removed.** A remedy may name the mechanism when that helps.
+- **Short reminders only.** The Step 6 Accept option points back to Step 5, and the Output Format's `Remedy (if Accept)` line keeps a one-line reminder. The separate other-modes paragraph, its example and the Verification Checklist item are deleted.
+
 ## 0.335.26 — Lessons-Index Token Counts Become Rough Estimates, and Link Refusals Stop Naming a Command (2026-12-04)
 
 The `Tokens` value in `do-work/lessons-index.md` is now a rough order-of-magnitude estimate, so no command has to keep it exact after a lesson edit. Every new writer of a lesson satellite had to refresh an exact count, and each one that forgot it left a stale value.
