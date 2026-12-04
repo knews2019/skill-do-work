@@ -14,6 +14,7 @@ write_set: [skills/do-work/actions/review-work.md]
 related: [REQ-799, REQ-800]
 batch: retrospective-yagni-fixes
 claimed_at: 2026-12-04T15:25:07Z
+dispatch_at: 2026-12-04T15:25:27Z
 ---
 # Report-Only Findings Default to "Fix None"; Offer "Remove the Rule" When One Rule Keeps Spreading
 ## What

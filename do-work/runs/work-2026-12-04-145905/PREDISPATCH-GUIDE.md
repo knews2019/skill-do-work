@@ -22,7 +22,7 @@ Follow `ROOT/skills/do-work/actions/work.md` from Step 3 (Triage) through **Pre-
    - Operative name / branch: `worktree-agent-<REQ file basename without .md>` (that is the name `worktree new` creates; for example `worktree-agent-REQ-796-board-verify-warns-on-finish-gap`). Worktree path: `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/<operative name>`. The coordinator creates it from main HEAD right before dispatch; the builder must not create it.
    - Hand-back file: `RUN/REQ-NNN-handback.md` by its absolute main-tree path (the one main-tree file a builder may write; never staged or committed by the builder).
    - Progress log: the builder appends `<UTC> <phase> <command>` lines to `RUN/REQ-NNN-progress.log` (absolute main-tree path) before and after any command expected to take over a minute.
-   - One builder runs (REQ-796 is the only member). The builder runs focused Go suites for the packages it touched (`go test ./internal/<pkg>/...` from `skills/do-work/tools/do-work-cli`) and the contract scripts the REQ names, and **never** the repository gate `_dev/tests/maintainer-verify.sh` (the integrator runs it). A 30-second per-file budget that fails once under load is rerun once and both runs are recorded.
+   - Up to four plan-and-build agents run in parallel. The builder runs focused Go suites for the packages it touched (`go test ./internal/<pkg>/...` from `skills/do-work/tools/do-work-cli`) and the contract scripts the REQ names, and **never** the repository gate `_dev/tests/maintainer-verify.sh` (the integrator runs it). A 30-second per-file budget that fails once under load is rerun once and both runs are recorded.
    - The builder may be a non-Claude model (OpenAI Codex or Gemini). Write the brief so it needs no Claude-specific tool: plain shell, git and file edits.
    - Commit trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (keep it even for another model; the integrator may reword). Commit subjects start with `[REQ-NNN]`. RED commit (tests only, failing) first, then GREEN.
    - A builder never edits `CHANGELOG.md`, `VERSION` or any `do-work/` path except its hand-back and progress log; nothing under `/Users/t2/.claude/` is ever edited.
@@ -40,11 +40,15 @@ Follow `ROOT/skills/do-work/actions/work.md` from Step 3 (Triage) through **Pre-
 
 ## This run's members
 
-The run is `do-work run UR-212 --coordinate --fan-out 3 --continuous`. REQ-796 is the only member; it closes UR-212. One plan-and-build agent (see `PLAN-AND-BUILD-GUIDE.md`, which overrides this guide where they differ).
+The run is `do-work run UR-212 --coordinate --fan-out 3 --continuous`. REQ-796 closed UR-212. UR-213 (REQ-797, closes it) and UR-214 (REQ-798 to REQ-800; the last to integrate closes it) joined mid-run; the four share no file except the release files the integrators write. One plan-and-build agent (see `PLAN-AND-BUILD-GUIDE.md`, which overrides this guide where they differ).
 
 | REQ | What | Code area | Depends on |
 | --- | --- | --- | --- |
 | REQ-796 | board verify adds one run-level finding when claims exist and nothing finished for about 2 hours; staleClaimThreshold 3h -> about 8h with a corrected comment; status guide label drops the number | `skills/do-work-board/tools/queue-kanban/` (verify.go, tests), `skills/do-work/docs/status-guide.md` | — |
+| REQ-797 | report gallery: same-size covers, month groups, in-page search | see the REQ's write_set | — |
+| REQ-798 | report-only findings default to fix none; offer remove the rule | see the REQ's write_set | — |
+| REQ-799 | one shared coordinator guide and helper folder | see the REQ's write_set | — |
+| REQ-800 | qualify treats a backticked token as a path only with a slash or file extension | see the REQ's write_set | — |
 
 The REQ releases on its own (VERSION is 0.335.27 at run start). Builders never write release files.
 

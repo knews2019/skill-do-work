@@ -14,6 +14,7 @@ write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go, ski
 related: [REQ-798, REQ-799]
 batch: retrospective-yagni-fixes
 claimed_at: 2026-12-04T15:25:07Z
+dispatch_at: 2026-12-04T15:25:27Z
 ---
 # The Qualify and Scope-Drift Checks Read a Backticked Token as a Path Only When It Looks Like One
 ## What
