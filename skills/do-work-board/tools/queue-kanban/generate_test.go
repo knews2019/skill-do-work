@@ -3078,7 +3078,7 @@ func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadySho
 		{"do-work/queue/REQ-823-missing-user-request.md",
 			"---\nid: REQ-823\ntitle: fixture\nstatus: pending\n---\n"},
 	})
-	moment := claimedAt.Add(4 * time.Hour)
+	moment := claimedAt.Add(staleClaimThreshold + time.Hour)
 
 	board, buildError := buildBoard(repoRoot, moment, defaultRecentWindow, lookupGitCommitDate)
 	if buildError != nil {
