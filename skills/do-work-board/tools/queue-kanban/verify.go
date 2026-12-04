@@ -36,6 +36,7 @@ const (
 	verifyCategoryWorktreeCommittedQueueState    = "worktree-committed-queue-state"
 	verifyCategoryCheckpointGhostRequest         = "checkpoint-names-missing-req"
 	verifyCategoryClaimNeedsAttention            = "claim-needs-attention"
+	verifyCategoryClaimsWithoutRecentFinish      = "claims-without-recent-finish"
 	verifyCategoryStrandedFinishedRequest        = "stranded-finished-req"
 	verifyCategoryStrayRequestFile               = "stray-req-file"
 	verifyCategoryAssignedElsewhereClaimedHere   = "assigned-elsewhere-claimed-here"
@@ -72,12 +73,18 @@ func joinCappedItemList(items []string) string {
 }
 
 // staleClaimThreshold is how long a `claimed` REQ may sit before verify reports
-// it. It mirrors the takeover threshold in actions/work-reference.md → Crash
-// Recovery (Step 1), and carries the same meaning there: it bounds how long a
-// dead claim goes unnoticed. It is NOT a liveness test — a Route C REQ with a
-// remediation loop can legitimately run longer — so this probe reports and never
+// it on its own line. It bounds how long a dead claim goes unnoticed while other
+// REQs keep finishing; the finish-gap finding covers the case where nothing
+// finishes. It is NOT a liveness test — a REQ with two reviews and a remediation
+// loop can legitimately run for hours — so this probe reports and never
 // authorizes anything.
-const staleClaimThreshold = 3 * time.Hour
+const staleClaimThreshold = 8 * time.Hour
+
+// finishGapThreshold is how long the queue may hold claims with no REQ completed
+// before verify reports it once for the whole run. Like staleClaimThreshold it
+// reports and never authorizes anything: nothing in recovery, cleanup or
+// takeover may read it.
+const finishGapThreshold = 2 * time.Hour
 
 // worktreeAgentNamePrefix is the naming convention worktree dispatch mode uses
 // for a builder's worktree directory and branch (both share the string). Only
@@ -203,6 +210,7 @@ func collectVerifyFindingsFromGitState(repoRoot string, board *Board, now time.T
 	appendCalibrationLogFindings(&report, repoRoot, board)
 	appendCheckpointGhostFindings(&report, repoRoot, board)
 	appendClaimFindings(&report, board, now)
+	appendFinishGapFinding(&report, board, now)
 	appendStrandedFinishedFindings(&report, board)
 	appendStrayRequestFileFindings(&report, board)
 	appendAssignedElsewhereFindings(&report, board)
@@ -821,6 +829,53 @@ func appendClaimFindings(report *VerifyReport, board *Board, now time.Time) {
 			})
 		}
 	}
+}
+
+// appendFinishGapFinding reports, once for the run, that REQs are claimed and
+// none has completed for finishGapThreshold. The clock starts at the later of
+// the newest completion and the oldest usable claim, so the first claim after a
+// quiet night does not trip it. Cancelled REQs release a claim but finish no
+// work, so only completed ones reset the clock. A claim stamp that is missing,
+// unparseable or future-dated is skipped here: appendClaimFindings already
+// reports each one.
+func appendFinishGapFinding(report *VerifyReport, board *Board, now time.Time) {
+	claimedCount := len(board.Columns.Claimed)
+	if claimedCount == 0 {
+		return
+	}
+	var clockStart time.Time
+	skewHorizon := now.Add(futureTimestampSkewAllowance)
+	for _, claimedTicket := range board.Columns.Claimed {
+		claimInstant, parsedOk := parseTimestamp(strings.TrimSpace(claimedTicket.ClaimedAt))
+		if !parsedOk || claimInstant.After(skewHorizon) {
+			continue
+		}
+		if clockStart.IsZero() || claimInstant.Before(clockStart) {
+			clockStart = claimInstant
+		}
+	}
+	for _, doneTicket := range board.Columns.RecentlyDone {
+		if isCompletedStatus(doneTicket.Status) && doneTicket.CompletionTime.After(clockStart) {
+			clockStart = doneTicket.CompletionTime
+		}
+	}
+	if clockStart.IsZero() {
+		return
+	}
+	finishGap := now.Sub(clockStart)
+	if finishGap < finishGapThreshold {
+		return
+	}
+	claimedNoun := "requests"
+	if claimedCount == 1 {
+		claimedNoun = "request"
+	}
+	report.Findings = append(report.Findings, VerifyFinding{
+		Category: verifyCategoryClaimsWithoutRecentFinish,
+		Detail: fmt.Sprintf("%d %s claimed, none finished for %s (threshold %s) — reported, not judged stalled",
+			claimedCount, claimedNoun, formatApproximateDuration(finishGap), formatApproximateDuration(finishGapThreshold)),
+		Remedy: "run `do-work status` to see what each claim waits on; a long gate or a full merge line can legitimately exceed this",
+	})
 }
 
 // appendStrandedFinishedFindings reports a REQ with a terminal status still

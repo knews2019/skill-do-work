@@ -317,7 +317,7 @@ last_completed: REQ-070
 
 func TestVerifyFlagsStaleAndMalformedClaims(t *testing.T) {
 	fixedNow := time.Date(2026, 8, 3, 12, 0, 0, 0, time.UTC)
-	staleStamp := fixedNow.Add(-5 * time.Hour).Format(time.RFC3339)
+	staleStamp := fixedNow.Add(-(staleClaimThreshold + time.Hour)).Format(time.RFC3339)
 	freshStamp := fixedNow.Add(-20 * time.Minute).Format(time.RFC3339)
 	futureStamp := fixedNow.Add(3 * time.Hour).Format(time.RFC3339)
 
@@ -348,6 +348,123 @@ func TestVerifyFlagsStaleAndMalformedClaims(t *testing.T) {
 	}
 	if flaggedIds["REQ-102"] {
 		t.Error("REQ-102 was claimed 20 minutes ago and is inside the threshold — it must not be flagged")
+	}
+}
+
+// finishGapCategory is the wire name of the run-level finish-gap finding. The
+// tests spell it out instead of reading the producer constant, because callers
+// (the board payload, scripts reading verify) match this string.
+const finishGapCategory = "claims-without-recent-finish"
+
+// finishGapClaimFixture is a claimed REQ in working/ claimed at the given instant.
+func finishGapClaimFixture(requestNumber int, claimedAt time.Time) verifyFixtureFile {
+	return verifyFixtureFile{
+		fmt.Sprintf("do-work/working/REQ-%d-claimed.md", requestNumber),
+		fmt.Sprintf("---\nid: REQ-%d\ntitle: fixture\nstatus: claimed\nuser_request: UR-950\nclaimed_at: %s\n---\n",
+			requestNumber, claimedAt.Format(time.RFC3339)),
+	}
+}
+
+// finishGapResolvedFixture is an archived REQ with the given terminal status,
+// claimed an hour before it resolved.
+func finishGapResolvedFixture(requestNumber int, status string, resolvedAt time.Time) verifyFixtureFile {
+	return verifyFixtureFile{
+		fmt.Sprintf("do-work/archive/REQ-%d-%s.md", requestNumber, status),
+		fmt.Sprintf("---\nid: REQ-%d\ntitle: fixture\nstatus: %s\nuser_request: UR-950\nclaimed_at: %s\ncompleted_at: %s\n---\n",
+			requestNumber, status, resolvedAt.Add(-time.Hour).Format(time.RFC3339), resolvedAt.Format(time.RFC3339)),
+	}
+}
+
+func runFinishGapFixture(t *testing.T, now time.Time, queueFiles ...verifyFixtureFile) VerifyReport {
+	t.Helper()
+	repoRoot := writeVerifyFixture(t, append([]verifyFixtureFile{
+		{"actions/version.md", cleanVersionFile},
+		{"CHANGELOG.md", cleanChangelog},
+	}, queueFiles...))
+	report, verifyError := runVerifyProbes(repoRoot, now)
+	if verifyError != nil {
+		t.Fatalf("runVerifyProbes: %v", verifyError)
+	}
+	return report
+}
+
+// T1, the consumer run's 13:50 state: six claims, nothing completed for 2h24m.
+// The panel must say that once for the run, and name only the two claims past
+// the per-claim threshold (A and B), not all five past 3 hours. A cancelled REQ
+// 30 minutes ago released a claim but finished no work, so it must not reset
+// the clock.
+func TestVerifyFinishGapReportsOnceWhenClaimsWaitAndNothingFinishes(t *testing.T) {
+	now := time.Date(2026, 12, 4, 13, 50, 0, 0, time.UTC)
+	report := runFinishGapFixture(t, now,
+		finishGapClaimFixture(951, now.Add(-(17*time.Hour+26*time.Minute))),
+		finishGapClaimFixture(952, now.Add(-(14*time.Hour+33*time.Minute))),
+		finishGapClaimFixture(953, now.Add(-(7*time.Hour+14*time.Minute))),
+		finishGapClaimFixture(954, now.Add(-(5*time.Hour+6*time.Minute))),
+		finishGapClaimFixture(955, now.Add(-(3*time.Hour+40*time.Minute))),
+		finishGapClaimFixture(956, now.Add(-(1*time.Hour+10*time.Minute))),
+		finishGapResolvedFixture(957, "completed", now.Add(-(2*time.Hour+24*time.Minute))),
+		finishGapResolvedFixture(958, "completed", now.Add(-(5*time.Hour))),
+		finishGapResolvedFixture(959, "cancelled", now.Add(-30*time.Minute)),
+	)
+
+	gapFindings := findingsMentioning(report, finishGapCategory)
+	if len(gapFindings) != 1 {
+		t.Fatalf("got %d finish-gap findings, want exactly 1:\n%s", len(gapFindings), renderVerifyReport(report))
+	}
+	wantDetail := "6 requests claimed, none finished for 2h24m (threshold 2h0m) — reported, not judged stalled"
+	if gapFindings[0].Detail != wantDetail {
+		t.Errorf("finish-gap detail = %q, want %q", gapFindings[0].Detail, wantDetail)
+	}
+	if gapFindings[0].Fixable || gapFindings[0].Subject != "" || gapFindings[0].Remedy == "" {
+		t.Errorf("finish-gap finding must be unfixable, subjectless and carry a remedy: %+v", gapFindings[0])
+	}
+
+	flaggedClaims := map[string]bool{}
+	for _, finding := range findingsMentioning(report, verifyCategoryClaimNeedsAttention) {
+		flaggedClaims[finding.Subject] = true
+	}
+	if len(flaggedClaims) != 2 || !flaggedClaims["REQ-951"] || !flaggedClaims["REQ-952"] {
+		t.Errorf("claim findings name %v, want exactly REQ-951 and REQ-952:\n%s", flaggedClaims, renderVerifyReport(report))
+	}
+	if len(report.Findings) != 3 {
+		t.Errorf("got %d findings, want 3 (the run-level line plus A and B):\n%s", len(report.Findings), renderVerifyReport(report))
+	}
+}
+
+// T2: with no claim there is nothing waiting, however old the last completion.
+func TestVerifyFinishGapSilentWithoutClaims(t *testing.T) {
+	now := time.Date(2026, 12, 4, 13, 50, 0, 0, time.UTC)
+	report := runFinishGapFixture(t, now,
+		finishGapResolvedFixture(961, "completed", now.Add(-72*time.Hour)),
+	)
+	if gapFindings := findingsMentioning(report, finishGapCategory); len(gapFindings) != 0 {
+		t.Errorf("no REQ is claimed, yet verify reports a finish gap:\n%s", renderVerifyReport(report))
+	}
+}
+
+// T3, the morning after a quiet night: the last completion is 14 hours old, but
+// the only claim is 30 minutes old, so the clock starts at the claim.
+func TestVerifyFinishGapSilentForTheFirstClaimAfterAQuietNight(t *testing.T) {
+	now := time.Date(2026, 12, 4, 7, 0, 0, 0, time.UTC)
+	report := runFinishGapFixture(t, now,
+		finishGapClaimFixture(971, now.Add(-30*time.Minute)),
+		finishGapResolvedFixture(972, "completed", now.Add(-14*time.Hour)),
+	)
+	if len(report.Findings) != 0 {
+		t.Errorf("the first claim of the morning raised findings:\n%s", renderVerifyReport(report))
+	}
+}
+
+// T4, a healthy day: a 3-hour claim while REQs keep finishing is normal and
+// must raise no finding at all.
+func TestVerifyFinishGapAndClaimSilentOnAHealthyDay(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	report := runFinishGapFixture(t, now,
+		finishGapClaimFixture(981, now.Add(-3*time.Hour)),
+		finishGapResolvedFixture(982, "completed", now.Add(-20*time.Minute)),
+	)
+	if len(report.Findings) != 0 {
+		t.Errorf("a healthy day raised findings:\n%s", renderVerifyReport(report))
 	}
 }
 
@@ -2103,9 +2220,9 @@ func TestCollectVerifyFindingsSeesAClaimGoStaleWithoutAnyFileChanging(t *testing
 		t.Fatalf("a one-minute-old claim already needs attention: %s", renderVerifyReport(fresh))
 	}
 
-	stale := collectVerifyFindings(repoRoot, board, claimedAt.Add(4*time.Hour))
+	stale := collectVerifyFindings(repoRoot, board, claimedAt.Add(staleClaimThreshold+time.Hour))
 	if claimFindings := findingsMentioning(stale, verifyCategoryClaimNeedsAttention); len(claimFindings) != 1 {
-		t.Fatalf("got %d claim findings after advancing now by 4h, want 1 — the same board must age:\n%s",
+		t.Fatalf("got %d claim findings after advancing now past the threshold, want 1 — the same board must age:\n%s",
 			len(claimFindings), renderVerifyReport(stale))
 	}
 }
