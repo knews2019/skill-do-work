@@ -3,3 +3,10 @@
 2026-12-04T18:12:21Z verify start bash _dev/tests/contract-regressions.sh
 2026-12-04T18:12:49Z verify end bash _dev/tests/contract-regressions.sh exit=0 28s
 2026-12-04T18:17:08Z enter integrator REQ-803
+2026-12-04T18:18:22Z gate wait-quiet
+2026-12-04T18:21:42Z gate start
+2026-12-04T18:24:28Z gate end rc=0
+2026-12-04T18:25:11Z review start (gemini-4-neon via delegate_task)
+2026-12-04T18:25:11Z heavy drain start staged-skills
+2026-12-04T18:25:54Z heavy drain end rc=0
+2026-12-04T18:29:11Z review end

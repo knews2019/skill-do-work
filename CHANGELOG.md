@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.32 — A Stale Restatement Found in Review Is Deleted to a Pointer, Never Reworded (2026-12-04)
+
+A review that finds a stale copy of a rule now has one fix: delete the copy down to a pointer to the rule's home. Before, review-work.md said such a copy was a finding but not how to fix it, so fixes reworded the copy and it could drift again.
+
+- **The remedy lives in one place.** review-work.md Step 6, Restatement Sweep item 3, now says the fix deletes the stale copy to a pointer, widens the home when the pointer's case is missing there, and never rewords the copy. A lesson bullet is history, so it is annotated instead.
+- **Two callers point instead of restating.** work-review-reference.md (**Restatement sweep (MUST)**) and fan-out-reference.md (**Restatement sweep and wave-end set-aside**) are now one pointer sentence each to Step 6. The fan-out section also drops a wrong citation of work.md Step 7.
+- **Shorter files.** The three action files lose 169 words and gain 62.
+
 ## 0.335.31 — Report Gallery Cards Share One Size, Grouped by Month with a Search Box (2026-12-04)
 
 In a repository with hundreds of reports, the gallery was one long grid of bare titles, and Markdown reports showed unreadable screenshots of raw text. Now every card shows its report at one size, and reports sit in closed month groups with a search box.

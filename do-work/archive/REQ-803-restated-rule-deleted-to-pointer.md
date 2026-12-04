@@ -1,7 +1,7 @@
 ---
 id: REQ-803
 title: '[impact-rule-change] A restated rule found in review is deleted to a pointer, never reworded'
-status: claimed
+status: completed
 created_at: 2026-12-04T18:07:51Z
 user_request: UR-215
 domain: general
@@ -24,6 +24,14 @@ estimate:
 claimed_at: 2026-12-04T18:09:23Z
 dispatch_at: 2026-12-04T18:09:40Z
 builder_handback_at: 2026-12-04T18:17:08Z
+integration_at: 2026-12-04T18:17:23Z
+commit: a0116a9d7f49c773a243adbda32858cc52d2104d
+review_at: 2026-12-04T18:29:11Z
+kb_status: pending
+heavy_verified_at: 2026-12-04T18:29:22Z
+heavy_verified_revision: a0116a9d7f49c773a243adbda32858cc52d2104d
+completed_at: 2026-12-04T18:29:37Z
+release_at: 2026-12-04T18:29:37Z
 ---
 # A Restated Rule Found in Review Is Deleted to a Pointer, Never Reworded
 ## What
@@ -40,9 +48,9 @@ Verified on 2026-12-04:
 **GREEN when:** `review-work.md` Step 6 item 3 states the remedy (delete the restatement to a pointer; widen the home if the pointer's case is missing there; never reword), `git grep -n -i 'never reword' -- skills` finds it in one place, and the two caller files point to Step 6 rather than restate it. The diff deletes more lines than it adds.
 **Validation:** Inferred during capture
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Route A, no plan section. Put the remedy in review-work.md Step 6 item 3 (D-01, D-02) and cut the two caller paragraphs to pointers (D-03, D-04); grep-only GREEN probe (D-05); write set is the three action files (D-06).
+- [x] **[APPLY]:** Commit 5dad4f78 changes the three planned files only, one line each: 169 words removed, 62 added.
+- [x] **[UNIFY]:** Probe RED at base a67a3d44 (found 0), GREEN at 5dad4f78; shipped-package-reference-contract.sh PASS; contract-regressions.sh PASS (28 s); diff numstat 1/1 per file, no debug artifacts.
 *Source: (A3) a restated rule found in review is deleted to a pointer, never reworded*
 ## Required Lessons — Dropped for Budget
 - `_dev/primes/lessons-action-files.md` — 10,000 tokens, `slugged: partial` so the targeted `#restated-mechanism-unchecked` form is not allowed — matched on that family by name. The REQ-787 bullet it needs is quoted in Capture Decisions above.
@@ -75,3 +83,99 @@ The REQ has no open questions. The choices the capturer left open are fixed here
 *Skipped by work action*
 
 **Required-Lessons consult:** the one required family, `restated-mechanism-unchecked` in `_dev/primes/lessons-action-files.md`, was read in full (lines 62-65). REQ-787's bullet is the rule this REQ extends (D-01); REQ-639's "read the command before restating it" is met by citing Step 10 instead of restating it (D-02). Also read `alternate-writer-contract-drift` REQ-640/641 (grep the restated phrase, not only the cited line): the Triage sweep greps each cut sentence.
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/actions/review-work.md` (modified) — Step 6 Restatement Sweep item 3 now names the remedy: delete the stale restatement to a pointer to the rule's one home, widen the home when needed, never reword the copy; lesson bullets are annotated instead; routing points to Step 10.
+- `skills/do-work/actions/work-review-reference.md` (modified) — **Restatement sweep (MUST)** cut to a one-sentence pointer to review-work.md Step 6.
+- `skills/do-work/actions/fan-out-reference.md` (modified) — **Restatement sweep and wave-end set-aside** opening cut to one pointer sentence, which also drops the wrong citation of work.md Step 7.
+
+**What was done:** The fix rule for a stale restatement now lives once, in review-work.md Step 6 item 3, extending the REQ-787 lesson's "pointer plus widen the home" rule; the two caller files point to Step 6 instead of restating its trigger and routing (169 words removed, 62 added).
+
+## Discovered Tasks
+
+None (from the builder hand-back).
+
+## Qualification
+
+Passed. `advance REQ-803 --diff-range 4ad829a2..a0116a9d` returned `success` with no findings (one earlier `QUALIFY-CLAIMED-PATH-MISSING` came from my own summary naming `actions/work.md` in backticks; I reworded that bullet, no code change).
+
+Requirement trace against `git diff 4ad829a2..a0116a9d` (3 files, 1 line each) and the merged files:
+- **Remedy stated in the one home:** `skills/do-work/actions/review-work.md:139` (Step 6 item 3) now says the fix deletes the restatement to a pointer to the rule's one home, widens the home when needed, never rewords the copy, and annotates lesson bullets instead. This extends the existing item and the REQ-787 lesson rule; no second rule or new section was added.
+- **Stated once:** `git grep -n -i 'never reword' -- skills ':!**/CHANGELOG.md'` finds only `review-work.md:139`.
+- **Callers point, not restate:** `work-review-reference.md` **Restatement sweep (MUST)** is one pointer sentence to Step 6; `fan-out-reference.md` **Restatement sweep and wave-end set-aside** opens with one pointer sentence. `actions/work.md` has no "Restatement sweep" text, so the dropped Step 7 citation was wrong (D-04 holds).
+- **Routing not lost:** item 3's removed "report only" sentence is owned by review-work.md Step 10 (**The impact judgment routes; it never re-scores**, line 347), which item 3 now cites.
+- **Net deletion:** 169 words removed, 62 added (hand-back numstat, matched by `git diff --numstat`).
+- GREEN probe `RUN/REQ-803-probe.sh` passes at the merge.
+
+Scope: declared write set = the three action files; touched = the same three. No scope drift, no debug artifacts, no `CHANGELOG.md` or `VERSION` hunks.
+
+## Testing
+
+**Tests run:** `bash _dev/tests/maintainer-verify.sh` (repository gate, run by the coordinated-run helper in the run's detached checkout at merge `a0116a9d7f49c773a243adbda32858cc52d2104d`); GREEN probe `bash do-work/runs/work-2026-12-04-180923/REQ-803-probe.sh` (run by `advance`).
+**Result:** ✓ Gate exit 0 in 165 s on the first run (load 4.75 at start). Probe exit 0: `PASS: REQ-803 remedy stated once; callers point to Step 6`.
+
+**Red-green validation:**
+- `REQ-803-probe.sh`: ✗ at base `a67a3d44` (`'never reword' must appear exactly once ... found 0`, exit 1) → ✓ at builder tip `5dad4f78` and at merge `a0116a9d` (exit 0). Prose-only REQ (`tdd: false`), so no RED commit; the probe is the red-green check.
+
+**New/updated tests:** None. The probe is a run artifact, not a shipped test.
+
+**Heavy verification plan:** range `4ad829a26062ea70b22c2a3074680936ab5a7465..a0116a9d7f49c773a243adbda32858cc52d2104d`; one lane selected: `staged-skills` — argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reason: the three changed action files match subtree `skills`.
+
+## Review
+
+**Overall: 100%** | 2026-12-04T18:29:11Z
+
+Reviewer: Gemini 4 Neon (thought level high), started through `delegate_task` as a different model family from the Claude builder; full report in `do-work/runs/work-2026-12-04-180923/REQ-803-review.md`. Route A quick scan plus the brief's checks (a) to (e), an entry-path sweep (10 callers of review-work.md Step 6) and an anti-bloat count (0).
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 100% |
+| Test Adequacy | N/A |
+| Scope | 100% |
+| Risk | None |
+| Acceptance | Pass |
+
+**Important findings (each with its recorded impact token — this is the durable audit record the judgment mandates):**
+- None
+
+**Minor findings:** None
+**Acceptance:** Pass — `REQ-803-probe.sh` and `shipped-package-reference-contract.sh` exit 0 at `a0116a9d`; base had 0 hits for `never reword`.
+**Restatement sweep:** redefined the stale-restatement fix remedy (`review-work.md` Step 6 item 3); swept `skills/` for `reword` and `restatement`: 0 stale restatements.
+**Integrator check:** I verified the reviewer's key claims against the files: `work.md` has no "Restatement sweep" text (D-04 holds), Step 10 line 347 owns the report-only routing, and `never reword` occurs once under `skills/` outside `CHANGELOG.md`. One wording slip in the report (it glosses REQ-787 as a "blocking-question pointer rule") is not a finding on the change.
+**Suggested testing:** 1 item (live acceptance on the next real stale-restatement review) — unassessed.
+**Follow-ups created:** None (0 findings report only)
+
+## Heavy Verification Plan
+
+Base `4ad829a26062ea70b22c2a3074680936ab5a7465`, target `a0116a9d7f49c773a243adbda32858cc52d2104d` (`plan-heavy-verification`, not forced, not uncertain, no uncovered paths).
+- `staged-skills` — argv `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: the three changed action files match subtree `skills`.
+
+## Heavy Verification Result
+
+Target `a0116a9d7f49c773a243adbda32858cc52d2104d`, execution revision `a0116a9d7f49c773a243adbda32858cc52d2104d` (run's detached checkout).
+- `staged-skills` — executed, exit 0, 43 s wall.
+
+## Lessons Learned
+
+None beyond the hand-back. What worked: a grep-only probe that counts the one phrase (`never reword`) proved "stated once" in under a second. Worth knowing: the qualifier reads every backticked path in an Implementation Summary bullet, including paths named only in its description, so name unchanged files without backticks there.
+
+## Orientation
+
+Review prose: the Restatement Sweep (review-work.md Step 6) now owns both the trigger and the fix for a stale restatement; work-review-reference.md and fan-out-reference.md only point to it.
+
+## Timing
+
+Observed 2026-12-04T18:09:40Z to 2026-12-04T18:29:12Z: 19m 32s total, 18m 11s attributed across 7 events, 1m 21s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 8m 49s | 2 |
+| review | 4m 01s | 1 |
+| verification-gate | 3m 42s | 2 |
+| planning | 1m 29s | 1 |
+| handback-merge | 10s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 7m 30s, outcome success.
