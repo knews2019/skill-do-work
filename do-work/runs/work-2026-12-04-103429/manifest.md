@@ -8,4 +8,4 @@ continuation_argv: `advance UR-207 UR-208 --continuous --active-ceiling 3 --run-
 
 | Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| REQ-788 | clarify answers and the defer gate rewrite links to the records they move | Opus 5.5 (high) | worktree-agent-REQ-788-clarify-and-defer-gate-rewrite-links-to-moved-records | REQ-788-handback.md | 2026-12-04T10:42:13Z | building |
+| REQ-788 | clarify answers and the defer gate rewrite links to the records they move | Opus 5.5 (high) | worktree-agent-REQ-788-clarify-and-defer-gate-rewrite-links-to-moved-records | REQ-788-handback.md | 2026-12-04T10:42:13Z | done, 0.335.20 (`169e7f80`); gate 1, stall restarts 0 |
