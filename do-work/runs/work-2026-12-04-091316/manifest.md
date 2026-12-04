@@ -1,0 +1,13 @@
+# Run work-2026-12-04-091316: UR-205, follow-ups from the UR-202 run
+
+Status: in progress
+
+Coordinated run (`do-work run UR-205 --coordinate --fan-out 3 --continuous`). The main session coordinates; per REQ a pre-dispatch agent, a builder in its own worktree, and an integrator run in series. Integrators run one at a time.
+
+continuation_argv: `advance UR-205 --fan-out 3 --continuous` (claimed 2026-12-04T09:13:10Z; frozen members REQ-784, REQ-785, REQ-786).
+
+| Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| REQ-784 | release guard judges every merge of a REQ | Opus 5.5 (high) | worktree-agent-REQ-784-release-guard-judges-every-merge-of-a-req | REQ-784-handback.md | 2026-12-04T09:19:44Z | building |
+| REQ-785 | closing a UR rewrites links to moved records | Opus 5.5 (high) | worktree-agent-REQ-785-ur-closure-rewrites-links-to-moved-records | REQ-785-handback.md | 2026-12-04T09:21:30Z | building |
+| REQ-786 | test pins a second retire run appends to retired.md | Opus 5.5 (high) | worktree-agent-REQ-786-retire-second-run-append-test | REQ-786-handback.md | 2026-12-04T09:20:15Z | building (no release expected) |

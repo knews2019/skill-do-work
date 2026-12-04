@@ -14,6 +14,16 @@ effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
 claimed_at: 2026-12-04T09:13:10Z
+route: B
+estimate:
+  p50_active_minutes: 15
+  confidence: medium
+  calculated_at: 2026-12-04T09:15:32Z
+  basis:
+    - Route B
+    - 1-file write set
+    - 6 acceptance criteria
+dispatch_at: 2026-12-04T09:20:15Z
 ---
 # Test Pins That a Second Retire Run Appends to retired.md
 
@@ -64,6 +74,75 @@ None.
 
 See `do-work/user-requests/UR-205/input.md` for complete verbatim input.
 
+---
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is clear and the REQ names the one test file, but the fixture for a second run and the delete-failure hook had to be found in `retire_test.go` and `retire_apply.go`, and a failing assertion would move the fix into `retire_plan.go` or `retire_apply.go`. Route B gives that possible spread a declared scope and a pre-flight baseline (D-01).
+
+**Planning:** Not required
+
+## Open Questions
+
+- [~] Route A (names one file) or Route B? → **D-01**: Builder chose: Route B. Reasoning: the decision flow reads "names specific files" as Route A, but the REQ allows a production fix if an assertion fails, so the scope fence and the pre-flight baseline are worth the small cost. Value: scope drift into production code is measured at review. Risk: a few minutes of extra evidence; fully reversible.
+- [~] One test with subtests, or two tests? → **D-02**: Builder chose: two top-level tests sharing one fixture helper: `TestRetireSecondCommitAppendsBatchAndKeepsEarlierBytes` and `TestRetireSecondCommitRollbackKeepsExistingRetiredList`. Reasoning: each pins a different failure (a writer that rewrites earlier bytes; a rollback that loses the earlier file), and separate names let the probe assert a PASS line for each. Value: a failure names its own case. Risk: none; the names are fixed for the builder and the probe.
+- [~] Which mutation proves the prefix assertion is not decorative? → **D-03**: Builder chose: put the new batch before the earlier bytes (prepend) in `planChanges`. Reasoning: dropping the earlier bytes is already caught inside the transaction by `verifyRetiredList` (the run rolls back), so that mutation proves nothing about the new test; a reorder keeps every id and lookup and passes `verifyRetiredList`, so only the byte-prefix assertion catches it. The builder runs both mutations, records both failures, and reverts. Value: the proof targets the assertion this REQ adds. Risk: none; the mutation is never committed.
+- [~] Release? → **D-04**: Builder chose: test-only change, so REQ-786 is a no-release member unless the builder fixes a production defect. Reasoning: an installed copy changes only when shipped code changes. Value: no empty patch version. Risk: if a defect fix lands, the integrator must release it; the hand-back says which case happened.
+- [~] Is the rollback check vacuous if the failure happens before the list is written? → **D-05**: Builder chose: the delete hook records, at the failing delete, that `retired.md` on disk is already longer than the first run's bytes, and the test asserts it. Reasoning: without it, a failure that fires before `writeRetiredList` would leave the file untouched and the byte check would pass for the wrong reason. Value: the rollback assertion proves a real undo. Risk: none; one boolean.
+- [~] RED commit first? → **D-06**: Builder chose: one commit holding both tests, because `tdd: false` and the tests pass on current code; a failing RED commit would need a committed mutation. The red evidence is the three mutation runs (prepend, drop earlier bytes, skip the tracked restore), each failing its own test, recorded in the hand-back and reverted before commit. Value: no broken production code in history. Risk: none.
+
+<!-- D-XX counter: last used D-06. Next decision: D-07. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+Code at main HEAD `f692b31f` (paths under `skills/do-work/tools/do-work-cli/`):
+
+- `internal/cleanup/retire_plan.go:629-645` (`planChanges`): reads the existing list, sets `plan.retiredExisted`, copies the earlier bytes, adds a missing final newline, then appends `"\n" + FormatRetiredBatchHeading(batchCommit, now) + "\n\n"` and the new lines. An empty or missing file starts from `retiredListHeader` (`retire_plan.go:31`).
+- `internal/cleanup/retire_apply.go:162-182` (`writeRetiredList`): the append branch calls `recorder.RecordTouched` and `atomicfile.ReplaceExisting`; the create branch uses `CreateExclusiveAt`.
+- `internal/cleanup/retire_apply.go:189-216` (`verifyRetiredList`): inside the transaction it parses the written list and requires exactly the old ids plus the new ones, each new id with its path and this batch's commit. So a writer that drops the earlier bytes already rolls back; only a writer that keeps every id but reorders or rewrites earlier bytes would commit. That is why D-03 picks the prepend mutation.
+- `internal/cleanup/retire_apply.go:27-32`: test hooks `beforeRetireDelete` (fail a chosen delete) and `afterRetirePlan`.
+- `internal/cleanup/retire_commands.go:116-120`: the change kind for the list is `append` when `plan.retiredExisted`, else `create`.
+- `internal/repositorymodel/retired_records.go:45-90` (`ParseRetiredRecords`): each id's lookup commit is the commit token of the nearest `## ` heading above its line; `FormatRetiredBatchHeading` at `:134`.
+- `internal/gittransaction/git_transaction.go:1221` (`restoreTrackedFromHead`): rollback restores a tracked target from HEAD. That is what keeps the earlier list byte for byte on a failed second run.
+- Test helpers to reuse, `internal/cleanup/retire_test.go`: `retireBaseFixture` (:60, one eligible UR-001), `runRetireCLI` (:97), `retireFindingsFor` (:112), `retireCodes` (:126), `retireTreeBytes` (:146), `requireSameTree` (:172), `requireEmptyIndex` (:188); shared helpers in `cleanup_plan_test.go:228-262` (`cleanupRepository`, `writeCleanupFile`, `commitCleanupFixture`, `runCleanupGit`). The rollback pattern to copy is `TestRetireCommitRollsBackWhenAnyDeleteFails` (`retire_test.go:520`).
+
+Prototype (pre-dispatch, through `go test -overlay`, no repository write): the two tests named in D-02 pass at HEAD in about 0.8 s each. Mutation checks, each applied alone:
+- prepend the new batch before the earlier bytes (`retire_plan.go:644`): only `TestRetireSecondCommitAppendsBatchAndKeepsEarlierBytes` fails ("earlier bytes are not a prefix"); every existing retire test passes.
+- start from `retiredListHeader` instead of the earlier bytes (`retire_plan.go:640`): the append test fails (the transaction rolls back through `verifyRetiredList`).
+- skip the rollback restore of a tracked `retired.md` (`git_transaction.go:1221`): only `TestRetireSecondCommitRollbackKeepsExistingRetiredList` fails; the existing rollback test passes.
+
+So no defect was found, and the change stays test-only (D-04). The rollback test also asserts inside the hook that the list already holds the new batch when the delete fails (D-05), so its final byte check is not vacuous.
+
+Seam: REQ-785 (one shared link rewriter, moved out of `internal/cleanup/`) moves `rewriteMarkdownTargets`, which `planChanges` calls. These tests write no document links and call no rewriter directly, so they do not depend on its location.
+
+Lessons read: `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` families `assertion-passes-when-feature-is-dead` (REQ-770: mutation-check each rule; REQ-776: retire hold table) and `smoke-vs-characterization` (REQ-583: keep the mutation applied while writing the test). The satellite is `slugged: partial` and over budget, so `required_lessons` stays empty and the drop below stands.
+
+*Generated by pre-dispatch agent (exploration done inline; no subagents in this run)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify) — add `retireSecondRunFixture` and the two tests named in D-02
+
+**Files I will NOT touch:** `retire_plan.go`, `retire_apply.go`, `retire_commands.go`, `internal/repositorymodel/`, `internal/gittransaction/` (no defect found; a production fix becomes a scope change recorded in the hand-back), `cleanup_git.go` (REQ-785 moves the link rewriter), release files.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] A test runs `retire --commit` against a repository whose `do-work/archive/retired.md` already holds an earlier batch.
+- [ ] After the second run, the earlier file bytes are an exact prefix of the new file.
+- [ ] Exactly one new batch heading is appended, followed by the new run's lines.
+- [ ] `ParseRetiredRecords` returns every earlier and every new id, and each id's lookup carries the commit of its own batch.
+- [ ] The command reports the change kind `append` for `retired.md`.
+- [ ] When a second run fails after planning (a delete fails), the pre-existing `retired.md` stays byte for byte.
+- [ ] A mutation that drops or reorders the earlier bytes makes the new test fail; the tests are named in the REQ.
+
 ## Required Lessons — Dropped for Budget
 
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — 28513 tokens, `slugged: partial`. Matches `assertion-passes-when-feature-is-dead` and `smoke-vs-characterization`.
@@ -74,3 +153,11 @@ See `do-work/user-requests/UR-205/input.md` for complete verbatim input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: F4 (no test covers a second retire run appending to retired.md), quoted in UR-205*
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `f692b31f` (main HEAD, the UR-205 claim commit); only the three claimed working files, `baseline.json`, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-091316/REQ-786-preflight-probe.sh`: 5 existing retire tests, 4.5s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (183s) at `f692b31f`, run by the coordinator from `.git/work-run-2026-12-04-091316/drain-head`, stage reuse off
+**Dependencies:** ✓ None added
+
+*Checked by work action (coordinator, before dispatch)*

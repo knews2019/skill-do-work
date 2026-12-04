@@ -15,6 +15,18 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 claimed_at: 2026-12-04T09:13:09Z
+write_set: [skills/do-work/tools/do-work-cli/internal/finalization/finalization_types.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard_test.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-finalization-reference.md]
+route: B
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  basis:
+  - Route B
+  - 8-file write set
+  - 2 subsystems involved
+  - 6 acceptance criteria
+  calculated_at: 2026-12-04T09:16:20Z
+dispatch_at: 2026-12-04T09:19:44Z
 ---
 # Release Guard Judges Every Merge of a REQ, Not Only the Last One
 
@@ -62,6 +74,82 @@ None. REQ-785 (closing a UR rewrites links to moved records) also touches finali
 - If a manifest field is added, document it where the finalization manifest is described for integrators.
 - Existing pins live in `internal/finalization/finalization_release_guard_test.go`.
 
+---
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is clear and the code area is known (`internal/finalization/`), but how finalization learns the REQ's earlier merges is an open design choice that touches the manifest, its validation, the auto-manifest flags and the integrator docs. One subsystem, no architecture change, so exploration without a separate plan.
+
+**Planning:** Not required
+
+## Decisions
+
+- D-01 (DECIDE & STATE): finalization learns the earlier merges from a new optional manifest field `earlier_merge_hashes` (a list of commit hashes), not from a base commit. A base alone cannot tell the REQ's merges apart from other work that landed between them (here `899b36e7` and `3901cc9a`), so a base would bring back the plain-range problem capture's D-1 rejected. Value: the guard counts exactly the commits the integrator names, so other work in the range never counts. Risk: the integrator must list the earlier merges; leaving one out gives today's refusal, which is safe and reversible.
+- D-02 (DECIDE & STATE): the guard reads each listed merge exactly as it reads the supplied hash today, by its own first-parent diff, and allows the release when any of those diffs (or the supplied hash's diff) changes a shipped path. The release-metadata check for `package.json` / `Cargo.toml` / `pyproject.toml` compares that path across the same commit that changed it (`commit^1` against `commit`). Value: one guard, one shipped-root rule, the same per-commit reading the existing pins cover. Risk: none beyond today's per-commit rule.
+- D-03 (DECIDE & STATE): the manifest validator refuses `earlier_merge_hashes` unless every entry is 7 to 40 lowercase hex, resolves to a commit, is a different commit from `implementation_hash`, appears once, and lies on the first-parent line of `implementation_hash` (`git rev-list --first-parent <implementation_hash>` contains it). The field is refused under `primary_commit` provenance. Value: a commit from a merged side branch, or a commit that is not an ancestor, cannot be smuggled in; the builder guidance asked for this check. Risk: an integrator who merged a REQ twice by some other topology must finalize as today.
+- D-04 (DECIDE & STATE): no check that a listed merge "belongs" to the REQ by its commit subject. The `[REQ-NNN]` subject prefix is a prose rule, and the standing ruling is no stamp code. The integrator's judgment names the merges; the first-parent check bounds the input. Value: no new parsing contract. Risk: an integrator could list another REQ's shipped merge; that is a judged-input error of the same kind as naming the wrong `implementation_hash` today.
+- D-05 (DECIDE & STATE): `finalize --auto-manifest` gains a repeatable `--earlier-merge-hash <hash>` flag (one hash per flag, like `--extra-path`) that fills the field. Without it the field is reachable only by hand-built manifests, and integrators use `--auto-manifest`. Value: the fix is usable on the path integrators actually take. Risk: one more flag on a command that already has eleven.
+- D-06 (DECIDE & STATE): the `RELEASE-WITHOUT-SHIPPED-CHANGE` message gains one clause telling an integrator whose REQ landed in more than one merge to name the earlier merges in `earlier_merge_hashes`. The refusal is where the REQ-782 integrator hit the problem. Value: the next integrator finds the field from the refusal. Risk: a longer message; no test matches the full text.
+- D-07 (DECIDE & STATE): the integrator-facing documentation is `skills/do-work/actions/work-reference.md` (Commit & Metadata-Commit Procedure, the authoritative manifest description) plus the flag list in `skills/do-work/actions/work-finalization-reference.md` step 5. No other doc names the manifest fields.
+- D-08 (DECIDE & STATE): the RED commit may add only the `EarlierMergeHashes` field declaration to `Manifest` (no behavior), so the new tests compile and fail on assertions rather than on a build error (lesson from REQ-625: take RED against a compiling stub).
+- D-09 (DECIDE & STATE): new test names are fixed for the probe: `TestReleaseGuardCountsEveryListedMergeOfTheRequest` and `TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine` in `finalization_release_guard_test.go`, and `TestFinalizeAutoManifestEmitsEarlierMergeHashes` in `finalization_auto_manifest_test.go`.
+
+<!-- D-XX counter: last used D-09. Next decision: D-10. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+**Required-lessons consult:** read `_dev/primes/lessons-releases.md` in full (both families: `canonical-link-outlives-its-target`, `manifest-ownership-vs-edit-content`). Consulted `do-work/lessons-index.md`: the only further matching row is `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (28513 tokens, `slugged: partial`, so it can only be taken bare and is over the 2000-token budget); its drop stays recorded below. Its two matching families were read by targeted grep anyway: `guard-on-one-entry-path` (0.305.31: a check on the payload is not a check on the cause; REQ-772: give the same answer as the other entry path by calling its helper) and `declared-module-is-shipped` (0.305.60: every declared module source is shipped). `_dev/primes/lessons-shell-commands.md` also carries `guard-on-one-entry-path` but its trigger is shipped shell, not Go; not selected. Archived REQs on the same files: REQ-617 (exact Git paths: whitespace is path identity, pin exact bytes), REQ-638 (call the base reader once), REQ-625 (RED against a compiling stub; probes name only the REQ's tests; backtick only real paths in Scope), REQ-658 (auto-manifest validates through the same `prepareManifestJournal` core; `--emit` stays required).
+
+**Key code at main HEAD (`f692b31f`), all under `skills/do-work/tools/do-work-cli/internal/finalization/`:**
+
+- `finalization_release_guard.go:28-71` `releaseShippedChangeError`: computes the shipped roots once (lines 29-48), then calls `implementationPathsForRelease` (line 50) and returns nil on the first path under a root, skipping release-metadata-only manifests (lines 54-68). The refusal text is line 70.
+- `finalization_release_guard.go:78-119` `implementationPathsForRelease`: `primary_commit` reads pending changes filtered by `commit_paths` (79-100); `supplied_commit` runs `git diff-tree <hash>^1 <hash>` (101-107), or the root diff for an initial commit. This is the one place that reads only the last merge.
+- `finalization_release_guard.go:123-150` `implementationIsReleaseMetadataOnly`: under `supplied_commit` it compares `ImplementationHash^1` with `ImplementationHash` (lines 132-138). For a path changed by an earlier merge it must compare that merge's own parent and tree, so it needs the commit as a parameter (D-02).
+- `finalization_types.go:32-49` `Manifest`: `ImplementationHash` at line 46. The new field goes beside it as `EarlierMergeHashes []string` with JSON key `earlier_merge_hashes,omitempty` (omitempty keeps every existing manifest and journal byte-identical). Manifests decode with `DisallowUnknownFields` (`finalization_journal.go:32`, `:172`), so the field must exist before any manifest can carry it.
+- `finalization_journal.go:46` `validateManifest`; the provenance switch is lines 75-89 (`primary_commit` forbids `implementation_hash` at 77-79; `supplied_commit` checks shape and calls `validateSuppliedCommit` at 81-86). `validateSuppliedCommit` (269-277) checks the hash resolves and is an ancestor of HEAD. The D-03 checks for `earlier_merge_hashes` belong in this switch.
+- `finalization_prepare.go:154` is the only caller of `releaseShippedChangeError` (runs only when `release_manifest_path` is set).
+- `finalization_auto_manifest.go:22-35` options struct, `:37-63` `parseAutoManifestArguments` (single-value map plus the repeatable `--extra-path` special case, which is the pattern for `--earlier-merge-hash`), `:76-99` `judgedInputProblem`, `:174-179` builds the `Manifest`.
+- Tests: `finalization_release_guard_test.go:22` `commitTouching` (writes files and commits on the current branch), `:135` `TestReleaseGuardReadsAMergeByItsFirstParent` (the branch-and-merge fixture shape to copy). `finalization_auto_manifest_test.go:18` `autoManifestFixture`, `:37` `runAutoManifest`, `:69` the emit test to model on. Helpers `newFinalizationRepository` and `runFinalizationGit` are in `finalization_commands_test.go:251`, `:260`.
+- Docs for integrators: `skills/do-work/actions/work-reference.md:730` (Commit & Metadata-Commit Procedure, names provenance and the auto-manifest inputs) and `skills/do-work/actions/work-finalization-reference.md:15` (the auto-manifest flag list).
+
+**Real-world shape (REQ-782):** `git log --first-parent --format=%h c366ea2c -4` gives `c366ea2c 3901cc9a 899b36e7 9ccc9ef5`, so the first merge is on the last merge's first-parent line and the two intervening commits are other work. Listing `9ccc9ef5` and diffing each listed merge by its first parent counts REQ-782's shipped files and never `899b36e7` / `3901cc9a`.
+
+**Seam with REQ-785 (link rewrites on lifecycle moves):** a transition's link rewrite is written by finalization itself, after the merges, into the finalization commit. Under `supplied_commit` the guard reads only committed merge diffs, so those rewrites never reach it; under `primary_commit` this REQ changes nothing. REQ-785 owns keeping its rewrites out of the `primary_commit` reading.
+
+**Concerns:** none blocking. `finalization_release_guard.go` has no other caller of `implementationPathsForRelease` than the guard and `TestReleaseGuardPreservesExactSuppliedCommitPaths` (line 114), which calls it with a single-hash manifest and expects exactly one path; keep that call valid.
+
+*Generated by pre-dispatch agent (exploration done inline; no subagent per the run guide)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_types.go` (modify) — add `EarlierMergeHashes` to `Manifest`
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard.go` (modify) — judge each listed merge and the supplied hash by its own first-parent diff; per-commit metadata check; refusal names the new field
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go` (modify) — validate the new field (shape, resolves, distinct, on the first-parent line of the supplied hash, refused under primary provenance)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` (modify) — repeatable earlier-merge-hash flag fills the field
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard_test.go` (modify) — guard and validation tests
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go` (modify) — auto-manifest emits the field
+- `skills/do-work/actions/work-reference.md` (modify) — document the field in the Commit & Metadata-Commit Procedure
+- `skills/do-work/actions/work-finalization-reference.md` (modify) — add the flag to the step 5 flag list
+
+**Files I will NOT touch:** `finalization_prepare.go` (the call site stays as is), `finalization_apply.go` and `internal/requeststate/` (the archived `commit:` is already the supplied hash; REQ-785 edits `finalization_apply.go`), `internal/releaseownership/` (the shipped-root rule is unchanged), `CHANGELOG.md`, `VERSION` and every `do-work/` path (the integrator writes the release).
+
+**Acceptance criteria (restated from REQ):**
+- [ ] When a REQ's implementation spans more than one merge, the release guard counts the changes of every merge that belongs to this REQ, up to the supplied last merge.
+- [ ] The release is allowed when any of those merges changes a path under a shipped root (other than release metadata), by the same shipped-root rule as today.
+- [ ] The release is still refused with `RELEASE-WITHOUT-SHIPPED-CHANGE` when none of the REQ's merges changes a shipped path.
+- [ ] Commits from other work that landed on main between the REQ's merges never count; a maintainer-only REQ with another work's shipped commit inside its range is still refused.
+- [ ] The archived `commit:` can be the last merge, the revision the heavy lanes verified.
+- [ ] A single-merge REQ and `primary_commit` provenance behave exactly as today; an earlier merge that is not on the first-parent line of the supplied hash is refused.
+
 ## Full Context
 
 See `do-work/user-requests/UR-205/input.md` for complete verbatim input.
@@ -76,3 +164,11 @@ See `do-work/user-requests/UR-205/input.md` for complete verbatim input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: F1 (the release guard refuses a REQ whose last merge adds only maintainer files), quoted in UR-205*
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `f692b31f` (main HEAD, the UR-205 claim commit); only the three claimed working files, `baseline.json`, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-091316/REQ-784-preflight-probe.sh`: 12 existing release-guard and finalization tests, 6.9s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (183s) at `f692b31f`, run by the coordinator from `.git/work-run-2026-12-04-091316/drain-head`, stage reuse off
+**Dependencies:** ✓ None added
+
+*Checked by work action (coordinator, before dispatch)*
