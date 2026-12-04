@@ -192,7 +192,7 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 	// required commit paths. Nil manifest bytes never match a journal digest.
 	_, _, requiredPaths, err := prepareManifestJournal(repositoryRoot, manifest, nil, true)
 	if requiredPaths == nil {
-		return autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error())
+		return withLifecycleRefusalPaths(autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error()), err)
 	}
 	if manifest.CommitPaths, err = normalizeRepositoryPaths(append(requiredPaths, options.ExtraPaths...)); err != nil {
 		return autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-AUTO-INPUT", "--extra-path: "+err.Error())
@@ -206,7 +206,7 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 	}
 
 	if _, _, _, err := prepareManifestJournal(repositoryRoot, manifest, manifestBytes, true); err != nil {
-		return autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error())
+		return withLifecycleRefusalPaths(autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error()), err)
 	}
 	emitPath, err := containedOrAbsolute(repositoryRoot, options.EmitPath)
 	if err == nil {

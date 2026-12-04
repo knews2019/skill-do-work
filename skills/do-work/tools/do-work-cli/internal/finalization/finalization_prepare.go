@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -30,6 +31,46 @@ type requestBindingError struct {
 
 func (err requestBindingError) Error() string {
 	return err.reason
+}
+
+// lifecycleRefusalError keeps a refused request-state plan's paths for the callers
+// that project it into a finding; its text is the original pathless message.
+type lifecycleRefusalError struct {
+	Code, Reason string
+	Paths        []string
+}
+
+func (err lifecycleRefusalError) Error() string {
+	return fmt.Sprintf("lifecycle plan refused: %s: %s", err.Code, err.Reason)
+}
+
+// commitPathPreimageDigests digests the current bytes of every commit_paths entry that is
+// an existing regular file inside the repository. The caller already vouches for those
+// bytes by committing them, so a dirty document the closure must rewrite is accepted
+// when it is listed. Anything else is skipped here; normalizeRepositoryPaths refuses a
+// bad path later with its own message.
+func commitPathPreimageDigests(repositoryRoot string, commitPaths []string) map[string]string {
+	digests := map[string]string{}
+	for _, commitPath := range commitPaths {
+		if commitPath == "" || filepath.IsAbs(commitPath) {
+			continue
+		}
+		cleaned := path.Clean(filepath.ToSlash(commitPath))
+		if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
+			continue
+		}
+		absolutePath := filepath.Join(repositoryRoot, filepath.FromSlash(cleaned))
+		info, err := os.Lstat(absolutePath)
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		contents, err := os.ReadFile(absolutePath)
+		if err != nil {
+			continue
+		}
+		digests[cleaned] = digestBytes(contents)
+	}
+	return digests
 }
 
 func prepareJournal(ctx context.Context, repositoryRoot, manifestPath string) (*Journal, bool, error) {
@@ -104,6 +145,7 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 	stateOptions := requeststate.StateOptions{
 		RequestID: manifest.RequestID, RequestPath: manifest.RequestPath, WriterLabel: manifest.WriterLabel,
 		Now: completedAt, ImplementationHash: manifest.ImplementationHash,
+		AcceptedPreimageDigests: commitPathPreimageDigests(repositoryRoot, manifest.CommitPaths),
 	}
 	if manifest.Transition == "complete" {
 		stateOptions.Transition = requeststate.TransitionComplete
@@ -116,7 +158,7 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 	statePlan := requeststate.BuildPlan(snapshot, dependencygraph.BuildGraph(snapshot), stateOptions)
 	if !statePlan.Runnable() {
 		if statePlan.Refusal != nil {
-			return nil, false, nil, fmt.Errorf("lifecycle plan refused: %s: %s", statePlan.Refusal.Code, statePlan.Refusal.Reason)
+			return nil, false, nil, lifecycleRefusalError{Code: statePlan.Refusal.Code, Reason: statePlan.Refusal.Reason, Paths: statePlan.Refusal.Paths}
 		}
 		return nil, false, nil, fmt.Errorf("lifecycle plan is not runnable")
 	}

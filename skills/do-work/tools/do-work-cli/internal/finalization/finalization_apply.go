@@ -58,7 +58,11 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 		case "pre":
 			plan, planError := lifecyclePlan(repositoryRoot, journal.Manifest, journal.LifecyclePreimages)
 			if planError != nil {
-				return finalizationFailure(journal, resumed, "FINALIZATION-LIFECYCLE-PLAN", planError.Error(), nil)
+				var refusalPaths []string
+				if plan.Refusal != nil {
+					refusalPaths = plan.Refusal.Paths
+				}
+				return finalizationFailure(journal, resumed, "FINALIZATION-LIFECYCLE-PLAN", planError.Error(), refusalPaths)
 			}
 			applied := requeststate.ApplyPlan(ctx, plan)
 			if applied.Outcome != resultmodel.OutcomeSuccess {
