@@ -1,0 +1,7 @@
+2026-12-04T12:01:00Z start read-brief
+2026-12-04T12:05:20Z verify-start go test -count=1 ./internal/cleanup/...
+2026-12-04T12:05:48Z verify-end go test rc=0
+2026-12-04T12:07:00Z verify-start go test full package (run 2)
+2026-12-04T12:07:33Z verify-end go test full package
+2026-12-04T12:08:41Z handback-write
+2026-12-04T12:09:33Z done handback written, tip d04afa41
