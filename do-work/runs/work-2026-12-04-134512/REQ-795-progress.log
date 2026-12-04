@@ -7,3 +7,5 @@
 2026-12-04T14:21:27Z heavy start staged-skills
 2026-12-04T14:22:05Z heavy end exit=0
 2026-12-04T14:22:53Z finalize start advance --finalization-manifest
+2026-12-04T14:23:04Z contract-regressions start
+2026-12-04T14:23:24Z contract-regressions end exit=0
