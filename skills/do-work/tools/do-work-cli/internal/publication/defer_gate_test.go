@@ -897,3 +897,36 @@ func runGitOutputFixture(t *testing.T, root string, arguments ...string) string 
 	}
 	return strings.TrimSpace(string(output))
 }
+
+// Pins REQ-785 review F1: the defer gate moved the parent from do-work/working/ back to
+// do-work/queue/ without the link rewriter, so a tracked document linking the claimed
+// parent kept a dead link.
+func TestDeferGateRewritesLinksToTheRequeuedParent(t *testing.T) {
+	root := newDeferGateRepository(t, false)
+	writeFixture(t, root, "docs/notes.md", []byte("# Notes\n\n- [REQ-101](../do-work/working/REQ-101-parent.md)\n"), 0o644)
+	runGitFixture(t, root, "add", "docs/notes.md")
+	runGitFixture(t, root, "commit", "-qm", "notes", "--", "docs/notes.md")
+	plan := BuildDeferGatePlan(root, deferGateManifest(root, "REQ-101", "REQ-901", "do-work/working/REQ-101-parent.md", nil))
+	if plan.Refusal != nil {
+		t.Fatalf("plan refusal = %#v", plan.Refusal)
+	}
+	foundReplace := false
+	for _, mutation := range plan.Mutations {
+		if mutation.Path == "docs/notes.md" && mutation.Kind == MutationReplace {
+			foundReplace = true
+		}
+	}
+	if !foundReplace {
+		t.Fatalf("defer-gate plan holds no replace mutation for docs/notes.md: %#v", plan.Mutations)
+	}
+	if result := ApplyPlan(t.Context(), plan, false, false); result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("result = %#v", result)
+	}
+	notes, err := os.ReadFile(filepath.Join(root, "docs/notes.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "# Notes\n\n- [REQ-101](../do-work/queue/REQ-101-parent.md)\n"; string(notes) != want {
+		t.Fatalf("notes = %q, want %q", notes, want)
+	}
+}
