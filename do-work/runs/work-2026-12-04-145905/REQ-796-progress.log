@@ -5,3 +5,5 @@
 2026-12-04T15:14:32Z heavy-end HEAVY-EXIT=0 qk-js 12s qk-browser 115s staged-skills 57s
 2026-12-04T15:14:57Z review-end 97% Approve
 2026-12-04T15:15:38Z finalize-start advance --finalization-manifest
+2026-12-04T15:15:46Z finalize-end aae490ce cleanup done; contract-regressions start
+2026-12-04T15:16:14Z contract-regressions end
