@@ -9,19 +9,9 @@ import (
 	"testing"
 )
 
-func TestScopeParserUsesOnlyFirstBacktickedPath(t *testing.T) {
-	contents := "## Scope\n- `source.go` (modified) — keeps `flex-wrap` behavior\n\n## Implementation Summary\n- `source.go` (modified)\n"
-	declared, found, err := firstBacktickedPaths(contents, "Scope", true)
-	if err != nil || !found {
-		t.Fatalf("parse: %v found=%v", err, found)
-	}
-	if len(declared) != 1 || declared[0] != "source.go" {
-		t.Fatalf("declared=%q", declared)
-	}
-}
 func TestAssociationParserRetainsEveryClosedToken(t *testing.T) {
 	contents := "## Implementation Summary\n- `one.go` and `two.go` (modified)\n"
-	paths, _, err := allBacktickedPaths(contents, "Implementation Summary")
+	paths, _, err := allBacktickedPaths(t.TempDir(), contents, "Implementation Summary")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,15 +20,85 @@ func TestAssociationParserRetainsEveryClosedToken(t *testing.T) {
 	}
 }
 
-func TestScopeDriftReadsAnnotatedScopeAndEverySummaryPath(t *testing.T) {
-	contents := "## Scope (Files I will touch)\n- `one.go` — keeps `prose-token`\n- `two.go`\n\n## Implementation Summary\n- `one.go` and `two.go` (modified)\n"
-	declared, found, err := firstBacktickedPaths(contents, "Scope", true)
-	if err != nil || !found || len(declared) != 2 {
-		t.Fatalf("declared=%q found=%v err=%v", declared, found, err)
+// Before REQ-800 every backticked token on a Summary bullet was a claimed path, so
+// a Go identifier or flag beside the real path raised QUALIFY-CLAIMED-PATH-MISSING.
+// Each accepted row below is accepted by exactly one rule of backtickedTokenIsPath:
+// docs/NOTES only by the slash, missing.go only by the extension, VERSION only by
+// existing at the root, so disabling any one rule fails this test.
+func TestBacktickedTokenIsPathOnlyWithSlashExtensionOrRootFile(t *testing.T) {
+	repository := newGitFixture(t)
+	for _, existing := range []string{"VERSION", "justfile", "CHANGELOG.md", ".gitattributes", "skills/x/y.go"} {
+		absolute := filepath.Join(repository, filepath.FromSlash(existing))
+		if err := os.MkdirAll(filepath.Dir(absolute), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(absolute, []byte("fixture\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	implemented, found, err := allBacktickedPaths(contents, "Implementation Summary")
-	if err != nil || !found || len(implemented) != 2 {
-		t.Fatalf("implemented=%q found=%v err=%v", implemented, found, err)
+	if err := os.Mkdir(filepath.Join(repository, "build"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runFixtureGitCommand(t, repository, "add", ".")
+	runFixtureGitCommand(t, repository, "commit", "-qm", "path rule fixture")
+	accepted := []string{".gitattributes", "CHANGELOG.md", "VERSION", "docs/NOTES", "justfile", "missing.go", "skills/x/y.go"}
+	rejected := []string{"RetryCommand", "renderThing", "--dry-run", "os.Lstat", "path.Match", "0.335.28", "x.Run()", "RETIRE-LESSONS-INDEX-BLOCKED", "LICENSE", "build"}
+	requestPath := writeQualificationRequest(t, repository, append(append([]string{}, accepted...), rejected...))
+	// The REQ's own example: one path and two prose tokens on a single bullet.
+	absoluteRequest := filepath.Join(repository, filepath.FromSlash(requestPath))
+	contents, err := os.ReadFile(absoluteRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	contents = append(contents, "- `skills/x/y.go` (modified): adds `renderThing` and the `--dry-run` flag\n"...)
+	if err := os.WriteFile(absoluteRequest, contents, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result := handleQualify(testContext(repository), []string{"--request-path", requestPath})
+	claimed := map[string]bool{}
+	for _, finding := range result.Findings {
+		switch finding.Code {
+		case "QUALIFY-CLAIMED-PATH-MISSING", "QUALIFY-PATH-NOT-IN-DIFF":
+			claimed[finding.AffectedPaths[0]] = true
+		case "QUALIFY-SUMMARY-MALFORMED", "QUALIFY-SUMMARY-MISSING":
+			t.Fatalf("summary refused: %#v", finding)
+		}
+	}
+	for _, token := range accepted {
+		if !claimed[token] {
+			t.Errorf("%q was not read as a path", token)
+		}
+	}
+	for _, token := range rejected {
+		if claimed[token] {
+			t.Errorf("%q was read as a path", token)
+		}
+	}
+}
+
+// REQ-792's archived Scope bullets (commit 9313114f) held five Go identifiers and
+// one finding code in backticks, and its first scope-drift run refused on them.
+func TestScopeDriftIgnoresBacktickedIdentifiersInScope(t *testing.T) {
+	repository := t.TempDir()
+	requestPath := "do-work/working/REQ-999-scope-identifiers.md"
+	absolute := filepath.Join(repository, filepath.FromSlash(requestPath))
+	if err := os.MkdirAll(filepath.Dir(absolute), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	contents := "---\nid: REQ-999\nstatus: claimed\n---\n\n## Scope\n\n**Files I will touch:**\n" +
+		"- `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` (modify) — rename and export `lessonsIndexRefresh` as `RefreshLessonsIndexTokens`, update its doc comment and the one call in `PlanMoveRewrites`; nothing else\n" +
+		"- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modify) — map a helper refusal to `RETIRE-LESSONS-INDEX-BLOCKED`\n" +
+		"- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify) — new test `TestRetireRefreshesLessonsIndexTokensOfRewrittenSatellite` with six subtests\n\n" +
+		"## Implementation Summary\n\n" +
+		"- `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` (modified)\n" +
+		"- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modified) — calls `planLessonsIndexRefresh` after `planChanges`\n" +
+		"- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modified)\n"
+	if err := os.WriteFile(absolute, []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result := handleScopeDrift(testContext(repository), []string{"--request-path", requestPath})
+	if result.Outcome != "success" || len(result.Findings) != 0 {
+		t.Fatalf("result=%#v", result)
 	}
 }
 

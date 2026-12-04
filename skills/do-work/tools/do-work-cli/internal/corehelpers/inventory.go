@@ -309,7 +309,7 @@ func AssociateProjectPaths(repositoryRoot string, candidates []string) (map[stri
 			if !walkedRoot.active && !terminalSuccessStatus(status) {
 				return nil
 			}
-			paths, found, parseErr := allBacktickedPaths(string(contents), "Implementation Summary")
+			paths, found, parseErr := allBacktickedPaths(repositoryRoot, string(contents), "Implementation Summary")
 			if parseErr != nil {
 				relativePath, relError := filepath.Rel(repositoryRoot, path)
 				if relError != nil {
