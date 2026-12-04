@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.38 — Board Guide, Board Action and Durations Page Text Match What the Board Does (2026-12-05)
+
+The board's user guide, its action file and the Durations page now describe what the board really does. Writing the board's product rules found ten places where the text had fallen behind the code. Board behaviour does not change.
+
+- **Board guide.** A done card's span is labelled `wall time …` and starts at the REQ's earliest work stamp, not at `claimed_at`. `last activity` no longer claims credit for builder commits inside a merge. Copy keeps code exact, while plain quoted prose gains titles like other prose.
+- **Board action.** A `depends_on` id recorded in `do-work/archive/retired.md` counts as met with no warning. The Blocked drawer rows appear on any card that has `blocked_by`.
+- **Testing writes.** One board makes its testing writes one at a time. There is still no file locking against other programs.
+- **Durations page.** Its summary and empty-state text say "completed REQ", because a sample can come from any completed REQ with a work stamp and a completion stamp, archived or not.
+- **Board prime.** The prime states that `generate` output is build output, not one of the three places the tool writes project files, and that `frontmatter get` also needs no project. Its Stakes lines link to the board's product rules in the repository.
+
 ## 0.335.37 — Update Guide Names Every File an Update Writes, and the Updater Prime Links Its Product Rules (2026-12-05)
 
 The version guide now lists everything an update writes. Before, it said an update changes nothing outside the skill folders, the Just section and the hook settings.
