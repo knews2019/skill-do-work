@@ -80,9 +80,16 @@ func rewriteMarkdownTargets(contents []byte, documentPath string, moveMap map[st
 		if pathToken != "" && strings.Contains(pathToken, "/") {
 			resolved := filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(filepath.FromSlash(documentPath)), filepath.FromSlash(pathToken))))
 			if destination, moved := moveMap[resolved]; moved {
-				relativeDestination, err := filepath.Rel(filepath.Dir(filepath.FromSlash(documentPath)), filepath.FromSlash(destination))
+				// A destination with its own "#fragment" (retire's lookup anchors) replaces the
+				// link's fragment; cleanup's destinations have none, so the link keeps its own.
+				destinationPath, destinationFragment, hasFragment := strings.Cut(destination, "#")
+				linkFragment := fragment
+				if hasFragment {
+					linkFragment = "#" + destinationFragment
+				}
+				relativeDestination, err := filepath.Rel(filepath.Dir(filepath.FromSlash(documentPath)), filepath.FromSlash(destinationPath))
 				if err == nil {
-					replacement := filepath.ToSlash(relativeDestination) + fragment
+					replacement := filepath.ToSlash(relativeDestination) + linkFragment
 					updated = append(updated[:targetStart], append([]byte(replacement), updated[targetStart+len(pathToken)+len(fragment):]...)...)
 					targetEnd += len(replacement) - len(pathToken) - len(fragment)
 					replacements++

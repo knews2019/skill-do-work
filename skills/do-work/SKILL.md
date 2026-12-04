@@ -1,7 +1,7 @@
 ---
 name: do-work
 description: Core request capture, queue orchestration, verification, review, and maintenance for the modular do-work suite
-argument-hint: "capture-request: <task> | run [REQ|UR] [--fan-out [N]] [--continuous] [--coordinate] [--review-mode sol-loop|council [--jester]] | run-with-recovery [REQ|UR] | run-simple-reqs | verify-requests [REQ|UR|--against source] | review-work [REQ|UR] | clarify | stakeholder-answers [REQ] | abandon [REQ|UR] | cleanup | commit | forensics | status [REQ] [--watch] | roadmap | trace <url|image|text|UR-NNN> | handoff | version | update | recap | help"
+argument-hint: "capture-request: <task> | run [REQ|UR] [--fan-out [N]] [--continuous] [--coordinate] [--review-mode sol-loop|council [--jester]] | run-with-recovery [REQ|UR] | run-simple-reqs | verify-requests [REQ|UR|--against source] | review-work [REQ|UR] | clarify | stakeholder-answers [REQ] | abandon [REQ|UR] | cleanup | retire [--older-than Nd] | commit | forensics | status [REQ] [--watch] | roadmap | trace <url|image|text|UR-NNN> | handoff | version | update | recap | help"
 ---
 
 # Do-Work Core Skill
@@ -42,6 +42,7 @@ Check these patterns in order; first match wins.
 | `clarify`, `questions`, `pending answers`, `blocked` | `./actions/clarify.md` |
 | `abandon`, `cancel`, `wont-do`, `won't do` with an optional REQ/UR target | `./actions/abandon.md` |
 | `cleanup`, `organize archive`, `fix archive` | `./actions/cleanup.md` |
+| `retire`, `retire old requests`, `show a retired REQ` | `./actions/retire.md` |
 | `commit`, `commit changes`, `save changes` | `./actions/commit.md` |
 | `forensics`, `diagnose`, `health check` | `./actions/forensics.md` |
 | `roadmap`, `queue-status`, `where are we`, `what's left` | `./actions/roadmap.md` |

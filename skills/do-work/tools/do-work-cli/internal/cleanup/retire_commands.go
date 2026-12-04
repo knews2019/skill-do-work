@@ -1,0 +1,208 @@
+package cleanup
+
+import (
+	"context"
+	"fmt"
+	"path"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+)
+
+// retireDefaultOlderThanDays is the age limit when --older-than is not given (D-04).
+const retireDefaultOlderThanDays = 30
+
+var retireAgePattern = regexp.MustCompile(`^[0-9]+d$`)
+var showIDPattern = regexp.MustCompile(`^(?:REQ|UR)-[0-9]+$`)
+
+type retireOptions struct {
+	commit        bool
+	olderThanDays int
+}
+
+// handleRetire plans by default; only --commit deletes, and it commits once (D-05).
+func handleRetire(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
+	options, parseError := parseRetireOptions(arguments)
+	if parseError != nil {
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{*retireRefusal("RETIRE-USAGE",
+			[]string{"do-work-cli", "help"}, parseError.Error(), "usage: do-work-cli retire [--older-than <N>d] [--dry-run | --commit]")}}
+	}
+	ctx := context.Background()
+	plan, refusal := buildRetirePlan(ctx, executionContext.RepositoryRoot, retireNow(), options.olderThanDays)
+	if refusal != nil {
+		outcome := resultmodel.OutcomeRefused
+		if refusal.Code == "RETIRE-DISCOVERY-FAILED" {
+			outcome = resultmodel.OutcomeFailure
+		}
+		return resultmodel.CommandResult{Outcome: outcome, Findings: []resultmodel.CommandFinding{*refusal}}
+	}
+	result := plan.planResult(options.commit)
+	if !options.commit || len(plan.eligible) == 0 {
+		return result
+	}
+	return commitRetirePlan(ctx, plan, result)
+}
+
+func parseRetireOptions(arguments []string) (retireOptions, error) {
+	options := retireOptions{olderThanDays: retireDefaultOlderThanDays}
+	dryRun, ageGiven := false, false
+	for index := 0; index < len(arguments); index++ {
+		switch arguments[index] {
+		case "--dry-run":
+			dryRun = true
+		case "--commit":
+			options.commit = true
+		case "--older-than":
+			index++
+			if ageGiven || index >= len(arguments) {
+				return options, fmt.Errorf("--older-than takes one value such as 30d, given once")
+			}
+			ageGiven = true
+			days, err := strconv.Atoi(strings.TrimSuffix(arguments[index], "d"))
+			if !retireAgePattern.MatchString(arguments[index]) || err != nil || days <= 0 {
+				return options, fmt.Errorf("--older-than %q is not a positive whole number of days such as 30d", arguments[index])
+			}
+			options.olderThanDays = days
+		default:
+			return options, fmt.Errorf("unknown retire argument %q", arguments[index])
+		}
+	}
+	if dryRun && options.commit {
+		return options, fmt.Errorf("--dry-run and --commit cannot be combined")
+	}
+	return options, nil
+}
+
+// planResult reports one RETIRE-ELIGIBLE finding per eligible UR and one RETIRE-HELD-*
+// finding per (UR, reason), plus the planned changes (D-13). No finding's next_argv deletes.
+func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
+	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: []resultmodel.CommandFinding{}, Changes: []resultmodel.RecordedChange{}}
+	for _, candidate := range plan.candidates {
+		if len(candidate.holds) > 0 {
+			result.Outcome = resultmodel.OutcomeFindings
+			codes := make([]string, 0, len(candidate.holds))
+			for code := range candidate.holds {
+				codes = append(codes, code)
+			}
+			sort.Strings(codes)
+			for _, code := range codes {
+				result.Findings = append(result.Findings, *candidate.holds[code])
+			}
+			continue
+		}
+		ids := []string{candidate.userRequestID}
+		for _, member := range candidate.members {
+			ids = append(ids, retireRequestID(member))
+		}
+		sort.SliceStable(ids[1:], func(left, right int) bool { return retireIDLess(ids[1+left], ids[1+right]) })
+		ageDays := int(plan.now.Sub(candidate.newestDone).Hours() / 24)
+		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-ELIGIBLE", Severity: resultmodel.SeverityInfo,
+			AffectedIDs: ids, AffectedPaths: candidate.inventory,
+			Evidence: []string{"newest_completed_at=" + candidate.newestDone.UTC().Format("2006-01-02T15:04:05Z"), "age_days=" + strconv.Itoa(ageDays),
+				"areas=" + strings.Join(candidate.areaNames, ","), "files=" + strconv.Itoa(len(candidate.inventory))},
+			Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv})
+	}
+	if len(plan.eligible) == 0 {
+		return result
+	}
+	for _, deletePath := range plan.deletePaths {
+		result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: deletePath, Kind: "delete", Detail: "planned"})
+	}
+	listKind := "create"
+	if plan.retiredExisted {
+		listKind = "append"
+	}
+	result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: retiredListPath, Kind: listKind, Detail: "planned"})
+	for _, documentPath := range plan.documentPaths {
+		result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: documentPath, Kind: "rewrite-links", Detail: "planned"})
+	}
+	if !commit {
+		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-PLAN", Severity: resultmodel.SeverityInfo,
+			Evidence:   []string{fmt.Sprintf("%d user requests, %d files, batch commit %s", len(plan.eligible), len(plan.deletePaths), plan.batchCommit)},
+			Fixability: resultmodel.FixabilityManual,
+			AutomationStopReason: fmt.Sprintf("%d user requests are eligible; `do-work-cli retire --commit` deletes these tracked files and commits; ask the user first",
+				len(plan.eligible)),
+			NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv})
+	}
+	return result
+}
+
+// handleShow prints one REQ or UR record: from disk when exactly one record has the id, else
+// from Git at the batch commit its retired line names (D-08).
+func handleShow(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
+	showFailure := func(outcome resultmodel.CommandOutcome, code string, evidence ...string) resultmodel.CommandResult {
+		return resultmodel.CommandResult{Outcome: outcome, Findings: []resultmodel.CommandFinding{{Code: code, Severity: resultmodel.SeverityError,
+			AffectedIDs: arguments, Evidence: evidence, Fixability: resultmodel.FixabilityManual,
+			AutomationStopReason: "show prints one record by its exact REQ-<n> or UR-<n> id", NextArgv: []string{"git", "status", "--short"}}}}
+	}
+	if len(arguments) != 1 || !showIDPattern.MatchString(arguments[0]) {
+		return showFailure(resultmodel.OutcomeFailure, "SHOW-USAGE", "usage: do-work-cli show <REQ-N|UR-N>")
+	}
+	id := arguments[0]
+	snapshot, discoveryError := repositorymodel.DiscoverRepository(executionContext.RepositoryRoot)
+	if discoveryError != nil {
+		return showFailure(resultmodel.OutcomeFailure, "SHOW-DISCOVERY-FAILED", discoveryError.Error())
+	}
+	type diskRecord struct {
+		relativePath string
+		contents     []byte
+	}
+	records := []diskRecord{}
+	if strings.HasPrefix(id, "REQ-") {
+		for _, requestFile := range snapshot.RequestFiles {
+			if retireSameID(retireRequestID(requestFile), id) || retireSameID(requestFile.FilenameID, id) {
+				records = append(records, diskRecord{"do-work/" + requestFile.RelativePath, requestFile.ContentBytes})
+			}
+		}
+	} else {
+		for _, userRequest := range snapshot.UserRequestFiles {
+			if retireSameID(userRequest.TypedRecord.RequestID, id) || retireSameID(path.Base(path.Dir(userRequest.RelativePath)), id) {
+				records = append(records, diskRecord{"do-work/" + userRequest.RelativePath, userRequest.ContentBytes})
+			}
+		}
+	}
+	source, recordPath, commit := "disk", "", ""
+	var contents []byte
+	switch {
+	case len(records) > 1:
+		paths := []string{}
+		for _, record := range records {
+			paths = append(paths, record.relativePath)
+		}
+		return showFailure(resultmodel.OutcomeRefused, "SHOW-AMBIGUOUS", "more than one record has this id: "+strings.Join(paths, ", "))
+	case len(records) == 1:
+		if records[0].contents == nil {
+			return showFailure(resultmodel.OutcomeRefused, "SHOW-NOT-FOUND", records[0].relativePath+" cannot be read")
+		}
+		recordPath, contents = records[0].relativePath, records[0].contents
+	case snapshot.IsRetiredID(id):
+		lookup, _ := snapshot.Retired.Lookup(id)
+		if lookup.Path == "" || lookup.Commit == "" {
+			return showFailure(resultmodel.OutcomeRefused, "SHOW-NOT-FOUND", id+" is retired, but its line in "+retiredListPath+" has no path or no batch commit")
+		}
+		source, recordPath, commit = "git", lookup.Path, lookup.Commit
+		if strings.HasPrefix(id, "UR-") {
+			recordPath = strings.TrimSuffix(recordPath, "/") + "/input.md"
+		}
+		blob, gitError := cleanupGitBytes(context.Background(), snapshot.RepositoryRoot, "cat-file", "blob", commit+":"+recordPath)
+		if gitError != nil {
+			return showFailure(resultmodel.OutcomeFailure, "SHOW-GIT-READ-FAILED", gitError.Error())
+		}
+		contents = blob
+	default:
+		evidence := []string{"no record on disk and no readable retired line has " + id}
+		return showFailure(resultmodel.OutcomeRefused, "SHOW-NOT-FOUND", append(evidence, snapshot.WarningMessages...)...)
+	}
+	text := string(contents)
+	finding := resultmodel.CommandFinding{Code: "SHOW-RESOLVED", Severity: resultmodel.SeverityInfo, AffectedIDs: []string{id}, AffectedPaths: []string{recordPath},
+		Evidence: []string{"source=" + source, "path=" + recordPath, "commit=" + commit}, Fixability: resultmodel.FixabilityAutomatic}
+	if source == "git" {
+		finding.NextArgv = []string{"git", "cat-file", "blob", commit + ":" + recordPath}
+	}
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: []resultmodel.CommandFinding{finding}, ExactTextOutput: &text}
+}

@@ -445,8 +445,15 @@ func TestRetireHoldsURForEveryUnsafeCondition(t *testing.T) {
 				holdCase.afterCommit(t, repositoryRoot)
 			}
 			result, _, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--dry-run")
-			if len(retireFindingsFor(result, holdCase.code, "UR-001")) == 0 {
-				t.Errorf("no %s finding for UR-001; codes %v\n%s", holdCase.code, retireCodes(result), output)
+			heldBy := []string{}
+			for _, finding := range result.Findings {
+				if strings.HasPrefix(finding.Code, "RETIRE-HELD-") && finding.AffectedIDs[0] == "UR-001" {
+					heldBy = append(heldBy, finding.Code)
+				}
+			}
+			// Only this condition may hold UR-001, or the subtest proves another reason's code.
+			if strings.Join(heldBy, ",") != holdCase.code {
+				t.Errorf("UR-001 holds = %v, want only %s; codes %v\n%s", heldBy, holdCase.code, retireCodes(result), output)
 			}
 			if len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "UR-001")) != 0 {
 				t.Errorf("UR-001 is eligible despite %s", holdCase.name)

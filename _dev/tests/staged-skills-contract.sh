@@ -35,6 +35,7 @@ core_files=(
   skills/do-work/actions/clarify.md
   skills/do-work/actions/abandon.md
   skills/do-work/actions/cleanup.md
+  skills/do-work/actions/retire.md
   skills/do-work/actions/commit.md
   skills/do-work/actions/roadmap.md
   skills/do-work/actions/forensics.md

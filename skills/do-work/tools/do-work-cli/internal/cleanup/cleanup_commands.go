@@ -22,7 +22,7 @@ type commandOptions struct {
 }
 
 func Handlers() map[string]commandruntime.CommandHandler {
-	return map[string]commandruntime.CommandHandler{"cleanup": handleCleanup, "worktree": handleWorktree}
+	return map[string]commandruntime.CommandHandler{"cleanup": handleCleanup, "worktree": handleWorktree, "retire": handleRetire, "show": handleShow}
 }
 
 func handleCleanup(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {

@@ -16,7 +16,7 @@ func TestParseAreaMapReadsBothTablesByTheParseContract(t *testing.T) {
 		"|   Area   | Requirements |  Prime | Archived prime names | State   |\n" +
 		"| --- | --- | --- | --- | --- |\n" +
 		"| checkout | `docs/product-requirements/checkout.md` | `src/checkout/prime-checkout.md` | `src/checkout/prime-checkout.md`, `src/cart/prime-cart.md` | covered |\n" +
-		"| billing | none | none | ` billing/prime-invoices.md `,`old/prime-pay.md` | not covered |\n" +
+		"| billing | none | none |  `billing/prime-invoices.md` ,`old/prime-pay.md` | not covered |\n" +
 		"| `search` | none | `src/search/prime-search.md` | none | covered |\n" +
 		"Prose after the table ends it.\n\n" +
 		requestMapHeader +
@@ -39,7 +39,7 @@ func TestParseAreaMapReadsBothTablesByTheParseContract(t *testing.T) {
 	}{
 		{"prime column", "REQ-001", []string{"src/checkout/prime-checkout.md"}, []string{"checkout"}},
 		{"archived column after comma split", "REQ-002", []string{"src/cart/prime-cart.md"}, []string{"checkout"}},
-		{"archived item trimmed inside backticks", "REQ-003", []string{"billing/prime-invoices.md"}, []string{"billing"}},
+		{"archived item trimmed around backticks", "REQ-003", []string{"billing/prime-invoices.md"}, []string{"billing"}},
 		{"archived item without space after comma", "REQ-004", []string{"old/prime-pay.md"}, []string{"billing"}},
 		{"backticked area name", "REQ-005", []string{"src/search/prime-search.md"}, []string{"search"}},
 		{"request table assignment", "REQ-042", nil, []string{"billing"}},

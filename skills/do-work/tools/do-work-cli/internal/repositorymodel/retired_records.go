@@ -1,20 +1,33 @@
 package repositorymodel
 
 import (
+	pathpkg "path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// RetiredRecords holds the numeric IDs in the retired records file.
+// RetiredRecords holds the numeric IDs in the retired records file, and for each id the path
+// and batch commit that show needs to print the removed file.
 type RetiredRecords struct {
 	requestNumbers     map[int]bool
 	userRequestNumbers map[int]bool
+	lookups            map[string]RetiredLookup
 }
+
+// RetiredLookup is where one retired id's file lives in Git: Path is the repo-relative path
+// field of its line (a UR's folder ends in "/"), and Commit is the full hex commit named by
+// the nearest "## " heading above the line. Either is empty when the line does not carry it.
+type RetiredLookup struct{ ID, Path, Commit string }
 
 var retiredRecordPattern = regexp.MustCompile(`^- (REQ|UR)-([0-9]+)(?:[ \t]|$)`)
 var retiredIDPattern = regexp.MustCompile(`^(REQ|UR)-([0-9]+)$`)
+var retiredCommitPattern = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
+
+// retiredFieldSeparator separates the fields of a record line; writers keep it out of titles.
+const retiredFieldSeparator = " — "
 
 // ParseRetiredRecords reads only IDs from retired.md. A record line starts with
 // "- " at column 0, immediately followed by an uppercase REQ- or UR- and
@@ -23,13 +36,32 @@ var retiredIDPattern = regexp.MustCompile(`^(REQ|UR)-([0-9]+)$`)
 // A trailing '\r' is stripped. All other lines are ignored, including batch
 // headings, prose, nested bullets, and mentions outside the first token. Code
 // fences do not affect parsing.
+//
+// For Lookup it also keeps, per id, the third " — "-separated field with one pair of
+// backticks stripped (the path), and the commit of the nearest "## " heading above the line:
+// that heading's first whitespace-separated token of 40 or 64 lowercase hex digits. A
+// heading without such a token clears the commit for the lines below it. The first line of
+// an id wins.
 func ParseRetiredRecords(text string) RetiredRecords {
 	records := RetiredRecords{
 		requestNumbers:     make(map[int]bool),
 		userRequestNumbers: make(map[int]bool),
+		lookups:            make(map[string]RetiredLookup),
 	}
+	batchCommit := ""
 	for line := range strings.SplitSeq(text, "\n") {
-		match := retiredRecordPattern.FindStringSubmatch(strings.TrimSuffix(line, "\r"))
+		line = strings.TrimSuffix(line, "\r")
+		if strings.HasPrefix(line, "## ") {
+			batchCommit = ""
+			for _, token := range strings.Fields(line[3:]) {
+				if retiredCommitPattern.MatchString(token) {
+					batchCommit = token
+					break
+				}
+			}
+			continue
+		}
+		match := retiredRecordPattern.FindStringSubmatch(line)
 		if match == nil {
 			continue
 		}
@@ -42,8 +74,98 @@ func ParseRetiredRecords(text string) RetiredRecords {
 		} else {
 			records.userRequestNumbers[number] = true
 		}
+		key := retiredLookupKey(match[1], number)
+		if _, seen := records.lookups[key]; seen {
+			continue
+		}
+		lookup := RetiredLookup{ID: match[1] + "-" + match[2], Commit: batchCommit}
+		if fields := strings.Split(line, retiredFieldSeparator); len(fields) >= 3 {
+			lookup.Path = strings.TrimSpace(fields[2])
+			if len(lookup.Path) >= 2 && strings.HasPrefix(lookup.Path, "`") && strings.HasSuffix(lookup.Path, "`") {
+				lookup.Path = lookup.Path[1 : len(lookup.Path)-1]
+			}
+		}
+		records.lookups[key] = lookup
 	}
 	return records
+}
+
+func retiredLookupKey(kind string, number int) string {
+	return kind + "-" + strconv.Itoa(number)
+}
+
+// Lookup returns the path and batch commit of a retired id, by HasID's whole-token rule.
+// A line written by hand may have neither; such an id is retired but not showable.
+func (records RetiredRecords) Lookup(id string) (RetiredLookup, bool) {
+	match := retiredIDPattern.FindStringSubmatch(strings.TrimSpace(id))
+	if match == nil {
+		return RetiredLookup{}, false
+	}
+	number, err := strconv.Atoi(match[2])
+	if err != nil {
+		return RetiredLookup{}, false
+	}
+	lookup, found := records.lookups[retiredLookupKey(match[1], number)]
+	return lookup, found
+}
+
+// IDKeys lists every retired id once as REQ-<n> or UR-<n> without leading zeros: REQs then
+// URs, each ascending by number.
+func (records RetiredRecords) IDKeys() []string {
+	keys := []string{}
+	for _, kind := range []struct {
+		prefix  string
+		numbers map[int]bool
+	}{{"REQ", records.requestNumbers}, {"UR", records.userRequestNumbers}} {
+		numbers := make([]int, 0, len(kind.numbers))
+		for number := range kind.numbers {
+			numbers = append(numbers, number)
+		}
+		slices.Sort(numbers)
+		for _, number := range numbers {
+			keys = append(keys, retiredLookupKey(kind.prefix, number))
+		}
+	}
+	return keys
+}
+
+// FormatRetiredBatchHeading writes the heading above one retire run's lines. The commit is
+// the one that still holds every listed path; the date is the run's UTC day.
+func FormatRetiredBatchHeading(commit string, day time.Time) string {
+	return "## Retired " + day.UTC().Format("2006-01-02") + " from commit " + commit
+}
+
+// FormatRetiredRequestLine writes one REQ line in REQ-777's grammar:
+// "- REQ-123 <a id="req-123"></a> — <title> — `<path>` — <sentence>". The sentence is copied
+// from the REQ, never rewritten; without one the line ends after the path.
+func FormatRetiredRequestLine(id, title, path, whatSentence string) string {
+	line := formatRetiredLine(id, retiredTitle(title, path), path)
+	if sentence := strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(whatSentence)); sentence != "" {
+		line += retiredFieldSeparator + sentence
+	}
+	return line
+}
+
+// FormatRetiredUserRequestLine writes one UR line; the path is the UR folder with a trailing "/".
+func FormatRetiredUserRequestLine(id, title, folderPath string) string {
+	folderPath = strings.TrimSuffix(folderPath, "/")
+	return formatRetiredLine(id, retiredTitle(title, folderPath), folderPath+"/")
+}
+
+func formatRetiredLine(id, title, path string) string {
+	return "- " + id + ` <a id="` + strings.ToLower(id) + `"></a>` + retiredFieldSeparator + title + retiredFieldSeparator + "`" + path + "`"
+}
+
+// retiredTitle keeps the fields separable: line breaks become spaces, backticks become "'",
+// and every em dash becomes "-", so " — " reads " - " and a title that ends in a dash cannot
+// merge with the separator after it. An empty title falls back to the path's basename.
+func retiredTitle(title, path string) string {
+	cleaned := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "`", "'", "—", "-").Replace(title)
+	cleaned = strings.TrimSpace(cleaned)
+	if cleaned == "" {
+		return pathpkg.Base(path)
+	}
+	return cleaned
 }
 
 // HasRequest reports whether the REQ number has a retired record.
@@ -94,21 +216,3 @@ func (records RetiredRecords) HighestUserRequestNumber() int {
 func (snapshot *RepositorySnapshot) IsRetiredID(id string) bool {
 	return snapshot != nil && snapshot.RetiredReadError == "" && snapshot.Retired.HasID(id)
 }
-
-// RetiredLookup is a RED-commit stub.
-type RetiredLookup struct{ ID, Path, Commit string }
-
-// Lookup is a RED-commit stub.
-func (records RetiredRecords) Lookup(id string) (RetiredLookup, bool) { return RetiredLookup{}, false }
-
-// IDKeys is a RED-commit stub.
-func (records RetiredRecords) IDKeys() []string { return nil }
-
-// FormatRetiredBatchHeading is a RED-commit stub.
-func FormatRetiredBatchHeading(commit string, day time.Time) string { return "" }
-
-// FormatRetiredRequestLine is a RED-commit stub.
-func FormatRetiredRequestLine(id, title, path, whatSentence string) string { return "" }
-
-// FormatRetiredUserRequestLine is a RED-commit stub.
-func FormatRetiredUserRequestLine(id, title, folderPath string) string { return "" }
