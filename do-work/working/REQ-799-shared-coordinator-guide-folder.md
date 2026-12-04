@@ -1,7 +1,7 @@
 ---
 id: REQ-799
 title: '[impact-rule-change] One shared coordinator guide and helper folder, with no per-run copies'
-status: pending
+status: claimed
 created_at: 2026-12-04T15:22:53Z
 user_request: UR-214
 domain: general
@@ -12,6 +12,7 @@ impact: impact-rule-change
 effort_estimate: effort-substantive
 related: [REQ-798, REQ-800]
 batch: retrospective-yagni-fixes
+claimed_at: 2026-12-04T15:25:07Z
 ---
 # One Shared Coordinator Guide and Helper Folder, with No Per-Run Copies
 ## What
