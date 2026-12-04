@@ -25,6 +25,7 @@ estimate:
     - 4 acceptance criteria
 claimed_at: 2026-12-04T18:09:22Z
 dispatch_at: 2026-12-04T18:09:40Z
+builder_handback_at: 2026-12-04T18:31:13Z
 ---
 # Coordinated Runs Use finalize --auto-manifest and Delete make-manifests.py
 ## What
