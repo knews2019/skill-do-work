@@ -837,7 +837,8 @@ func appendClaimFindings(report *VerifyReport, board *Board, now time.Time) {
 // quiet night does not trip it. Cancelled REQs release a claim but finish no
 // work, so only completed ones reset the clock. A claim stamp that is missing,
 // unparseable or future-dated is skipped here: appendClaimFindings already
-// reports each one.
+// reports each one. A future-dated completion is skipped too, so it cannot
+// become the clock start and hide the line.
 func appendFinishGapFinding(report *VerifyReport, board *Board, now time.Time) {
 	claimedCount := len(board.Columns.Claimed)
 	if claimedCount == 0 {
@@ -855,7 +856,7 @@ func appendFinishGapFinding(report *VerifyReport, board *Board, now time.Time) {
 		}
 	}
 	for _, doneTicket := range board.Columns.RecentlyDone {
-		if isCompletedStatus(doneTicket.Status) && doneTicket.CompletionTime.After(clockStart) {
+		if isCompletedStatus(doneTicket.Status) && !doneTicket.CompletionTime.After(skewHorizon) && doneTicket.CompletionTime.After(clockStart) {
 			clockStart = doneTicket.CompletionTime
 		}
 	}

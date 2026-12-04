@@ -468,6 +468,28 @@ func TestVerifyFinishGapAndClaimSilentOnAHealthyDay(t *testing.T) {
 	}
 }
 
+// T5 pins the failure a consumer hit: a completed_at written in local
+// wall-clock time with a Z suffix lands hours in the future, became the clock
+// start, and hid the run-level line until the stamp was 2 hours in the past.
+// The completion loop must skip it, as the claim loop skips a future claim.
+func TestVerifyFinishGapIgnoresAFutureDatedCompletion(t *testing.T) {
+	now := time.Date(2026, 12, 4, 13, 50, 0, 0, time.UTC)
+	report := runFinishGapFixture(t, now,
+		finishGapClaimFixture(991, now.Add(-6*time.Hour)),
+		finishGapResolvedFixture(992, "completed", now.Add(-3*time.Hour)),
+		finishGapResolvedFixture(993, "completed", now.Add(4*time.Hour)),
+	)
+
+	gapFindings := findingsMentioning(report, finishGapCategory)
+	if len(gapFindings) != 1 {
+		t.Fatalf("got %d finish-gap findings, want exactly 1:\n%s", len(gapFindings), renderVerifyReport(report))
+	}
+	wantDetail := "1 request claimed, none finished for 3h0m (threshold 2h0m) — reported, not judged stalled"
+	if gapFindings[0].Detail != wantDetail {
+		t.Errorf("finish-gap detail = %q, want %q", gapFindings[0].Detail, wantDetail)
+	}
+}
+
 func TestVerifyFlagsStrandedFinishedRequests(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
 		{"actions/version.md", cleanVersionFile},
