@@ -14,8 +14,19 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/publication/answer.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go, skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links.go, skills/do-work/tools/do-work-cli/internal/publication/answer_test.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go]
+write_set: [skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go, skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go, skills/do-work/tools/do-work-cli/internal/publication/answer_test.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go]
 claimed_at: 2026-12-04T10:34:29Z
+route: B
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-04T10:38:17Z
+  basis:
+    - Route B
+    - 6-file write set
+    - 3 subsystems involved
+    - 5 acceptance criteria
+dispatch_at: 2026-12-04T10:42:13Z
 ---
 # Clarify Answers and the Defer Gate Rewrite Links to the Records They Move
 
@@ -64,3 +75,93 @@ See `do-work/user-requests/UR-207/input.md` for complete verbatim input. Source 
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: F1: clarify's UR closure and defer-gate (`internal/publication/answer.go:400,988`, `defer_gate.go:200`) move records without the rewriter.*
+
+---
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is fully specified (publication plans that move records carry the same link rewrite as request-state moves, through one planner, or refuse LINK-REWRITE-BLOCKED), and REQ-785 already built the planner and the rewriter. What needed discovery is where the shared planner lives, how the publication package expresses dirt and untracked targets, and which single publication chokepoint keys the rule on "the plan holds a move". Exploration below settles that, so no separate plan agent is needed.
+
+**Planning:** Not required
+
+## Open Questions
+
+No `## Open Questions` section was captured. Choices made during pre-dispatch are recorded as decisions:
+
+- [~] Where the one shared planner lives → **D-01**: Pre-dispatch chose: a new file `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` in the existing leaf package, exporting one function named PlanMoveRewrites (the GREEN probe searches for this name in both callers). It holds the document scan (tracked Markdown outside do-work/), the RewriteTargets call per document, the lessons-index Tokens refresh (moved from requeststate), the dirty check and the refusal, plus the DocumentRewrite type and the LINK-REWRITE-BLOCKED code constant. requeststate keeps DocumentRewrite as a type alias, so state_apply.go is not edited. Reasoning: markdownlinks already imports only the standard library and is imported by both requeststate and cleanup; publication can import it with no cycle. Value: one planner, one code string. Risk: low; a package-internal move pinned by the two REQ-785 requeststate tests.
+- [~] How each caller's dirt policy reaches the shared planner → **D-02**: Pre-dispatch chose: the planner takes one caller function that returns, from the documents it wants to rewrite, the ones that block (dirty and not accepted). requeststate passes its existing existingDirtyTrackedPaths minus preimageProvenDirtyPaths (journal-proven dirt stays accepted, as today); publication passes the paths classifyGatePreimages reports dirty against HEAD, and an error from it blocks every path. The planner owns the refusal and its wording. Reasoning: acceptance legitimately differs per caller (finalization resume accepts journal-proven bytes; REQ-789 will widen acceptance to documents listed in commit_paths), while the scan, rewrite, index refresh and refusal stay in one place. Moving the git-status parser itself would also move its unit test (`TestBatchedExistingUntrackedAndDirtyTrackedPaths`), outside this REQ. Value: one planner, no second git-status parser, and the seam REQ-789 needs. Risk: low; a caller that passes a lister which under-reports dirt would rewrite over uncommitted bytes, but the transaction's own dirty-target guard still refuses that at apply time.
+- [~] Where publication calls the planner → **D-03**: Pre-dispatch chose: inside `finalizePlan` (`internal/publication/publication_manifest.go`), before targets are computed, whenever the plan has a repository root and at least one move mutation. The move map is every move mutation's Path to DestinationPath. Each rewrite becomes a replace mutation with ExpectedBytes and Contents. answer.go and defer_gate.go are not edited. Reasoning: finalizePlan is the one function every publication plan passes through, so the rule is keyed on the condition "the plan moves a tracked file" and covers clarify, stakeholder answers, UR closure, the defer gate and any future mover. Value: no per-command list. Risk: low; plans without moves (capture, release) take an early return and do no I/O; plain-folder unit tests take the not-a-work-tree path (REQ-785 D-08) and plan nothing.
+- [~] An untracked lessons index in publication → **D-04**: Pre-dispatch chose: a rewrite whose path is not tracked (only `do-work/lessons-index.md` can be, in a project that does not track do-work/) gets AllowUntracked on its replace mutation, using the existing gitPathTracked helper. Reasoning: publication refuses an untracked target unless the mutation allows it; requeststate handles the same case through its untracked-target list. Value: consumer projects keep working. Risk: none known.
+- [~] A rewrite target that another mutation already plans → **D-05**: Pre-dispatch chose: no special handling; finalizePlan's existing PUBLICATION-DUPLICATE-TARGET refusal stops it. Reasoning: today no publication plan both moves a record and edits a tracked document outside do-work/ (reports are created, not replaced; release plans have no moves). Value: no new code. Risk: a future operation that does both would refuse instead of composing; the refusal names the path.
+- [~] Test names → **D-06**: Pre-dispatch chose the exact names in `## Scope` and in the builder brief; the GREEN probe names them. Value: probe and code agree. Risk: none.
+
+<!-- D-XX counter: last used D-06. Next decision: D-07. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+All pointers are at main HEAD `8bb3b002`, paths relative to `skills/do-work/tools/do-work-cli/`. Done by the pre-dispatch agent directly (the run forbids nested subagents).
+
+**Required-lessons consult.** Read `_dev/primes/lessons-releases.md#canonical-link-outlives-its-target` (4 bullets, lines 5-11): closing a UR is a link-breaking event (0.303.1), and the 0.335.18 REQ-785 bullet records that one shared link model now covers lifecycle moves. No new index match fits the budget: `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (28933 tokens) and `_dev/primes/lessons-shell-commands.md` (9341) stay dropped, as the existing dropped-for-budget section says. Read anyway by grep in `lessons-do-work-cli.md`: line 9 and line 79 (`guard-on-one-entry-path`: call the shared helper, never re-derive; a rule on one entry path is not a rule), line 114 and 116 (`publication-target-topology-classification`: classify every target of a multi-path publication plan before admitting it), line 166 (`fixture-cost-is-subprocess-spawning`: defer-gate fixtures copy a template built once in TestMain). REQ-785 Lessons Learned: declaring the rewritten documents as transaction targets let finalization carry them with no extra code; a whole-package test run caught 12 plain-folder tests the RED tests did not (its D-08).
+
+**The planner to lift (REQ-785).**
+- `internal/requeststate/state_plan.go:96` calls `planLinkRewrites(&plan)` after the closure-collision checks.
+- `state_plan.go:488-567` `planLinkRewrites`: builds the move map from SourcePath→DestinationPath and every AdditionalMoves entry; lists tracked Markdown with `git ls-files -z -- '*.md' ':(exclude)do-work/**'`; outside a work tree plans nothing (D-08 of REQ-785), inside one a listing error refuses; reads the blob prefix (`markdownlinks.BlobPrefixFromOrigin`); skips deleted files and non-regular files; refuses an unreadable document; calls `markdownlinks.RewriteTargets`; adds the lessons-index refresh; refuses dirty documents not proven by `preimageProvenDirtyPaths`; sets `plan.DocumentRewrites`.
+- `state_plan.go:569-615` `lessonsIndexRefresh` and `state_plan.go:486` `lessonsIndexPath` (also read by `planTargets` at line 466 for the change detail).
+- `state_plan.go:617-660` `existingDirtyTrackedPaths` (also used at 479 and 481 by `planTargets`, and unit-tested by `TestBatchedExistingUntrackedAndDirtyTrackedPaths`, `state_plan_test.go:219`) and `state_plan.go:662-683` `preimageProvenDirtyPaths` (also used at 481). Both stay in requeststate (D-02).
+- `internal/requeststate/state_types.go:88-95` `DocumentRewrite{Path, ExpectedBytes, Bytes}`; read by `state_apply.go:108, 221, 767`. A type alias to the markdownlinks type keeps state_apply.go untouched (D-01).
+- `internal/requeststate/state_targets.go:50` `refuse(code, reason, paths...)`.
+- `internal/markdownlinks/markdown_links.go`: standard library only; `ResolveTarget` (44), `ScanLinks` (68), `RewriteTargets` (99), `BlobPrefixFromOrigin` (134). The new planner goes in a sibling file of this package (D-01).
+
+**The publication movers.**
+- `internal/publication/answer.go:400`: a terminal clarify or stakeholder answer plans `MutationMove` request path → `do-work/archive/[UR-NNN/]<file>`; `answer.go:419-423` appends `appendUserRequestClosure` (`answer.go:946-992`, every file of the UR folder, moves at 988); `answer.go:424` calls `finalizePlan`.
+- `internal/publication/defer_gate.go:198-202`: the defer gate plans the move `do-work/working/REQ-NNN-*.md` → `do-work/queue/...` plus the checkpoint replace; `defer_gate.go:210` calls `finalizePlan`; 215-222 classify the parent, checkpoint and repair preimages and overwrite `ExistingDirtyTargetPaths` with the accepted dirty inputs.
+- `internal/publication/publication_manifest.go:143-205` `finalizePlan`: sorts mutations, refuses `PUBLICATION-PATH-UNSAFE` and `PUBLICATION-DUPLICATE-TARGET`, computes `TargetPaths`, `ExistingUntrackedTargetPaths` (from `AllowUntracked`) and `Changes`. Every publication plan passes through it (`answer.go:424`, `defer_gate.go:210`, `capture_files.go:160`, `release.go:124`), so it is the one place to key the rule on "the plan holds a move" (D-03). `refusedPlan` is at 239.
+- `internal/publication/defer_gate.go:513-536` `classifyGatePreimages` (dirty = differs from HEAD, staged included; untracked listed apart; returns an error otherwise) and `defer_gate.go:551` `gitPathTracked`: the publication dirt lister (D-02) and tracked check (D-04).
+- Apply needs nothing new: `publication_commands.go:185-191` writes a `MutationReplace` with an ExpectedBytes check and `RecordTouched`; `publication_commands.go:418-436` `verifyPublicationPlan` re-reads every mutation's Contents; `publication_commands.go:453-458` `refusalResult` copies `Refusal.Paths` into the finding's `affected_paths`.
+- Import graph: publication imports neither requeststate nor cleanup; markdownlinks imports only the standard library, so publication → markdownlinks has no cycle. finalization imports publication only for release plans (`finalization_prepare.go:158`, `finalization_apply.go:86`), so no finalization journal ever replays an answer or defer-gate plan: publication passes no accepted-preimage set.
+
+**Test fixtures to reuse.**
+- Answer: `internal/publication/answer_test.go:16-32` (clarify `builder_decided: true` REQ in `do-work/queue/`, `CloseUserRequest`, archive paths) and `answer_test.go:193-219` (active UR folder closure); `writeFixture` is at `capture_files_test.go:477`. Answer tests use a plain `t.TempDir()`, so the new tests must `git init`, configure a user and commit (pattern: `requeststate/state_link_rewrite_test.go:22-37`).
+- Defer gate: `defer_gate_test.go:840` `newDeferGateRepository` copies a git template built once in `TestMain` (`publication_commands_test.go:355`) and leaves the claimed parent dirty; `defer_gate_test.go:880` `deferGateManifest`; `defer_gate_test.go:891` `runGitOutputFixture`. Commit only the new linking document by exact path.
+
+*Generated by pre-dispatch agent (no Explore agent: nested subagents are not allowed in this run)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go` (new) — the one move-link planner: tracked-Markdown scan outside do-work/, rewrite per document, lessons-index Tokens refresh, caller-supplied dirt check and the LINK-REWRITE-BLOCKED refusal (D-01, D-02)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modify) — the link-rewrite step builds its move map and calls the shared planner with its dirt policy; the scan and the lessons-index refresh are deleted here
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go` (modify) — the document-rewrite type becomes an alias of the shared type
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go` (modify) — the plan finalizer plans the link rewrite for every plan holding a move and adds each rewrite as a replace mutation, or refuses LINK-REWRITE-BLOCKED (D-03, D-04)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` (modify) — clarify UR-closure rewrite case and the dirty-document control
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go` (modify) — defer-gate rewrite case
+
+**Files I will NOT touch:** `skills/do-work/tools/do-work-cli/internal/publication/answer.go` and `skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go` (the finalizer covers both, D-03), `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply.go` (the alias keeps it compiling), `skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links.go` (the rewriter is unchanged), the cleanup package (its documentation-link enrichment is a separate apply-time planner, out of scope), retire's lessons-index tokens (REQ-785 builder D-04, excluded by Constraints), any archived record body under `do-work/`, `VERSION`, `skills/do-work/CHANGELOG.md`.
+
+**New tests (exact names, D-06):**
+- TestClarifyAnswerClosingURRewritesLinksToMovedRecords in `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go`
+- TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty in `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go`
+- TestDeferGateRewritesLinksToTheRequeuedParent in `skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go`
+
+**Acceptance criteria (restated from REQ):**
+- [ ] Any publication plan that holds a move plans the link rewrite from its moves, keyed on the condition, not on a list of commands.
+- [ ] One planner: the scan, rewrite, lessons-index refresh and dirty check live in one shared function called from request-state planning and from publication planning; no copy of the scan in the publication package.
+- [ ] Each rewritten document and the refreshed index join the publication plan as replace mutations with expected bytes, so the answer or defer-gate commit carries them with the move.
+- [ ] A dirty or unreadable document that needs the rewrite refuses LINK-REWRITE-BLOCKED before any write, naming each such path in affected_paths.
+- [ ] Record bodies under do-work/ are never edited.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `8bb3b002` (main HEAD, the REQ-788 claim commit); only the claimed working file, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-103429/REQ-788-preflight-probe.sh`: 11 existing tests, 5s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (181s) at `8bb3b002`, run by the coordinator from `.git/work-run-2026-12-04-103429/drain-head`, stage reuse off
+**Dependencies:** ✓ None added
+
+*Checked by work action (coordinator, before dispatch)*
