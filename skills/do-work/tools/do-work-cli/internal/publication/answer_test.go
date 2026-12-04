@@ -1203,6 +1203,10 @@ func TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty(t *testing.T) {
 	if !slices.Contains(result.Findings[0].AffectedPaths, "docs/notes.md") {
 		t.Fatalf("refusal names %v, want docs/notes.md", result.Findings[0].AffectedPaths)
 	}
+	evidence := strings.Join(result.Findings[0].Evidence, "\n")
+	if !strings.Contains(evidence, "run the answer command again") || strings.Contains(evidence, "transition") {
+		t.Fatalf("refusal evidence %q: want the answer command's retry and no \"transition\"", evidence)
+	}
 	if head := runGitOutputFixture(t, root, "rev-parse", "HEAD"); head != seedCommit {
 		t.Fatalf("refused answer moved HEAD to %s", head)
 	}
@@ -1213,5 +1217,31 @@ func TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty(t *testing.T) {
 	}
 	if got, err := os.ReadFile(notesPath); err != nil || !bytes.Equal(got, dirtyNotes) {
 		t.Fatalf("refused answer changed the dirty document: %v %q", err, got)
+	}
+}
+
+// Pins REQ-788 review F1: the defer gate's link refusal said "run the transition again",
+// a command the defer gate does not have. The refusal must name the defer-gate retry.
+func TestDeferGateLinkRefusalNamesTheDeferGateRetry(t *testing.T) {
+	root, _ := seedClarifyClosureLinkFixture(t)
+	notesPath := filepath.Join(root, "docs/notes.md")
+	committedNotes, err := os.ReadFile(notesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(notesPath, append(committedNotes, "- An uncommitted note.\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plan := appendMoveLinkRewrites(PublicationPlan{Operation: OperationDeferGate, RepositoryRoot: root, Mutations: []PlannedMutation{
+		{Kind: MutationMove, Path: clarifyClosureRequestPath, DestinationPath: "do-work/working/REQ-2-follow-up.md"},
+	}})
+	if plan.Refusal == nil || plan.Refusal.Code != "LINK-REWRITE-BLOCKED" {
+		t.Fatalf("defer-gate plan refusal = %#v, want LINK-REWRITE-BLOCKED", plan.Refusal)
+	}
+	if !slices.Contains(plan.Refusal.Paths, "docs/notes.md") {
+		t.Fatalf("refusal names %v, want docs/notes.md", plan.Refusal.Paths)
+	}
+	if !strings.Contains(plan.Refusal.Reason, "run the defer-gate command again") || strings.Contains(plan.Refusal.Reason, "transition") {
+		t.Fatalf("refusal reason %q: want the defer-gate command's retry and no \"transition\"", plan.Refusal.Reason)
 	}
 }

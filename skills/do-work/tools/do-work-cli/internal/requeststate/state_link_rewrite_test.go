@@ -108,6 +108,9 @@ func TestURClosureRefusesWhenALinkingDocumentIsDirty(t *testing.T) {
 	if !reflect.DeepEqual(result.Findings[0].AffectedPaths, []string{"_dev/primes/lessons-x.md"}) {
 		t.Fatalf("refusal names %v, want the dirty document", result.Findings[0].AffectedPaths)
 	}
+	if evidence := strings.Join(result.Findings[0].Evidence, "\n"); !strings.Contains(evidence, "run the complete command again") || strings.Contains(evidence, "transition") {
+		t.Fatalf("refusal evidence %q: want the complete command's retry and no \"transition\"", evidence)
+	}
 	if after := linkFixtureTreeBytes(t, root); !reflect.DeepEqual(before, after) {
 		t.Fatalf("refused closure changed files:\nbefore %v\nafter  %v", before, after)
 	}
