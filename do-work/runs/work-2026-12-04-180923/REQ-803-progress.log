@@ -1,0 +1,4 @@
+2026-12-04T18:12:20Z verify start bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-04T18:12:21Z verify end bash _dev/tests/shipped-package-reference-contract.sh exit=0 1s
+2026-12-04T18:12:21Z verify start bash _dev/tests/contract-regressions.sh
+2026-12-04T18:12:49Z verify end bash _dev/tests/contract-regressions.sh exit=0 28s

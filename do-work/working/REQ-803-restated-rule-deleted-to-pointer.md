@@ -10,8 +10,17 @@ tdd: false
 maintenance: false
 impact: impact-rule-change
 effort_estimate: effort-mechanical
+route: A
 related: [REQ-801, REQ-802]
 batch: run-5-prose-reduction
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-04T18:11:32Z
+  basis:
+    - Route A
+    - 3-file write set
+    - 4 acceptance criteria
 claimed_at: 2026-12-04T18:09:23Z
 dispatch_at: 2026-12-04T18:09:40Z
 ---
@@ -38,3 +47,30 @@ Verified on 2026-12-04:
 - `_dev/primes/lessons-action-files.md` — 10,000 tokens, `slugged: partial` so the targeted `#restated-mechanism-unchecked` form is not allowed — matched on that family by name. The REQ-787 bullet it needs is quoted in Capture Decisions above.
 ## Full Context
 See `do-work/user-requests/UR-215/input.md`.
+## Triage
+**Route: A** - Simple
+
+**Reasoning:** Prose only. One rule home, `skills/do-work/actions/review-work.md` Step 6 item 3, gets the remedy, and two caller paragraphs (`actions/work-review-reference.md` line 15, `actions/fan-out-reference.md` line 210) shrink to pointers. No code, no test, no new section. The parent rule's REQ-787 and the similar REQ-795 took Route A for the same kind of change.
+
+**Planning:** Not required
+
+**Restatement sweep:** `git grep -n -i 'never reword'` over `skills` (outside `CHANGELOG.md`) finds nothing today. `git grep -F` for the sentences to cut (`Every stale restatement`, `including ones in files outside`, `routes through Step 10's Fold-First`, `how the orchestrator knows the second condition`, `no queue or prose-backlog destination is mutated`) finds only the three planned lines; no test, prime or tool pins them (main `a67a3d44`). `actions/work.md` and `actions/work-reference.md` do not describe the sweep at all; `work.md` Step 7 only links `work-review-reference.md`. The `restated-mechanism-unchecked` lesson for REQ-787 (`_dev/primes/lessons-action-files.md:65`) is history and stays as it is.
+
+## Decisions
+The REQ has no open questions. The choices the capturer left open are fixed here so the GREEN probe can check exact text.
+
+- **D-01 (DECIDE & STATE, plan)** — The one home is `review-work.md` Step 6 item 3. Its bold label becomes `**Every stale restatement is a finding, and its fix deletes it to a pointer.**` and it gains two sentences: `The pointer names the rule's one home, widening the home when the pointer's case is not covered there; never reword the copy. A lesson bullet is history: annotate it instead.` Value: the remedy sits where every reviewer already reads, with the REQ-787 "widen the home" case. Risk: none; prose, reversible.
+- **D-02 (DECIDE & STATE, plan)** — Item 3 stays the same length or shorter: the undeclared-file sentence becomes `A file the REQ never declared still counts, and is not the builder's scope drift.`, and the routing sentence becomes `It routes like any other finding (Step 10).` Step 10 (**Create Follow-up REQs**, its paragraph **The impact judgment routes; it never re-scores**) already owns "only `impact-critical` auto-queues, every other line ends `→ report only`", so item 3's copy of it was itself a restatement. Value: net deletion. Risk: a reader of item 3 must open Step 10 for routing; it is the same file.
+- **D-03 (DECIDE & STATE, plan)** — `work-review-reference.md` **Restatement sweep (MUST)** becomes a pointer: `**Restatement sweep (MUST).** The review runs `actions/review-work.md` Step 6 (**Restatement Sweep**) whenever its trigger holds.` The wave-end hand-off stays only in the next paragraph (**How to run it:**), which already says to pass that fact. The example list, the "every stale restatement ... outside Scope" clause and the Fold-First routing sentence go: Step 6 and Step 10 own them. Value: no second definition of the trigger. Risk: an orchestrator no longer sees the trigger examples here; Step 6 item 1 holds them.
+- **D-04 (DECIDE & STATE, plan)** — `fan-out-reference.md` line 210 becomes one sentence: `This section is how the orchestrator knows the wave-end trigger of `actions/review-work.md` Step 6 (**Restatement Sweep**) and passes it on.` This also drops the citation `actions/work.md` Step 7's **Restatement sweep (MUST)**, which lives in `work-review-reference.md`, not `work.md`. Value: one pointer, one fewer wrong citation. Risk: none.
+- **D-05 (DECIDE & STATE, plan)** — The GREEN probe `RUN/REQ-803-probe.sh` is grep-only (under 1 s). It checks: `never reword` appears exactly once under `skills` outside `CHANGELOG.md` files, in `review-work.md`; item 3 carries `pointer` and `widening the home`; the work-review-reference line names Step 6 and no longer carries `contract token`; the fan-out line no longer carries `Restatement sweep (MUST)`. It excludes `CHANGELOG.md` because the integrator's release entry may quote the phrase. Net deletion is shown by `git diff --numstat` in the hand-back, not by the probe, because the probe runs on any tree and has no fixed base.
+- **D-06 (DECIDE & STATE, plan)** — Write set: the three action files only. No `_dev/primes/prime-action-files.md` change: its Cross-Referencing section covers path spelling, not this remedy (capture decision).
+
+<!-- D-XX counter: last used D-06. Next decision: D-07. -->
+
+## Plan
+**Planning not required** - Route A: Direct implementation
+
+*Skipped by work action*
+
+**Required-Lessons consult:** the one required family, `restated-mechanism-unchecked` in `_dev/primes/lessons-action-files.md`, was read in full (lines 62-65). REQ-787's bullet is the rule this REQ extends (D-01); REQ-639's "read the command before restating it" is met by citing Step 10 instead of restating it (D-02). Also read `alternate-writer-contract-drift` REQ-640/641 (grep the restated phrase, not only the cited line): the Triage sweep greps each cut sentence.
