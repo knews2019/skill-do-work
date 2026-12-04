@@ -10,7 +10,16 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+estimate:
+  p50_active_minutes: 15
+  confidence: medium
+  calculated_at: 2026-12-04T23:35:15Z
+  basis:
+    - Route A
+    - 4-file write set
+    - 4 acceptance criteria
 claimed_at: 2026-12-04T23:33:26Z
+route: A
 ---
 # Live Board Cache Hit Rebuilds Recently Done and Future-Stamp Flags
 ## What
