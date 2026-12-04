@@ -11,6 +11,16 @@ maintenance: true
 impact: impact-rule-change
 effort_estimate: effort-mechanical
 claimed_at: 2026-12-04T09:36:41Z
+route: A
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-04T09:39:11Z
+  basis:
+    - Route A
+    - 3-file write set
+    - 3 acceptance criteria
+dispatch_at: 2026-12-04T09:42:31Z
 ---
 # Blocking-Question Rule Points to Step 3.5 So a Claim Never Waits on a Person
 ## What
@@ -41,3 +51,31 @@ In a consumer project, the coordinator kept REQ-2930 and REQ-2942 claimed for ab
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: see `do-work/user-requests/UR-206/input.md` (F2, source: pasted text, consumer run report)*
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** The REQ names the three action files, the exact sentences and the remedy. It is a wording change with no code, so exploration and planning add nothing.
+
+**Planning:** Not required
+
+## Decisions
+
+Pre-dispatch decisions (coordinator run `work-2026-12-04-091316`, unattended). The builder continues from D-07.
+
+- **D-01 — DECIDE & STATE.** Route A, `tdd: false`. The proof is the GREEN grep probe `do-work/runs/work-2026-12-04-091316/REQ-787-probe.sh`, which fails 11 of its 15 checks at base `ca059dfd` and passes all 15 on a scratch copy with the D-02 to D-04 text applied.
+- **D-02 — DECIDE & STATE.** Step 3.5 does not yet cover the case that caused the incident. It is worded around capture's `## Open Questions`. Build-time questions reach Step 8 through Step 6's ESCALATE D-XX entries, but a question met by an integrator or coordinator after the build is covered nowhere, and no text says "never hold a claim". So the builder widens Step 3.5 itself (one home): one short paragraph right after the heading. It covers any question only the user can answer, from capture, the build or the integration. It says that when a defensible default exists, the REQ finishes on that default, recorded as an ESCALATE D-XX with Value and Risk, Step 8 opens the Confirm follow-up (`actions/work-reference.md` → **Builder-Decided Follow-up Template (Step 8)**), and no claim is ever held to wait for a person. Only when no defensible choice exists does the REQ fail as Intent (`actions/work-reference.md` → **Failure Classification (Step 8)**). The heading text stays unchanged because it is the anchor other text cites.
+  Exact paragraph (the probe pins its phrases; wording may only change where the probe's fixed strings survive):
+
+  > **Any question only the user can answer follows this step**, whether it comes from capture's Open Questions or arises during the build or the integration. When the question has a defensible default, the REQ finishes on that default: record it as an ESCALATE D-XX with Value and Risk, and Step 8 opens the Confirm follow-up (`actions/work-reference.md` → **Builder-Decided Follow-up Template (Step 8)**). A REQ never holds a claim while it waits for a person. Only when no defensible choice exists does the REQ fail as Intent (`actions/work-reference.md` → **Failure Classification (Step 8)**).
+- **D-03 — DECIDE & STATE.** In `skills/do-work/actions/fan-out-reference.md`, the coordinator-shape paragraph (the one that starts "Under `--coordinate` this shape is mandatory.") replaces "A blocking question becomes a `pending-answers` follow-up, never a wait." with one pointer sentence: "A question only the user can answer never holds a claim: `actions/work-selection-reference.md` Step 3.5." The words "never a wait" leave the file.
+- **D-04 — DECIDE & STATE.** In `skills/do-work/actions/work-reference.md`, the Failure Classification row that starts `| **Intent** |` changes only its Symptoms cell to: "Requirements are ambiguous or contradictory and no defensible choice exists, so the builder couldn't determine what to build. A question with a defensible default is not an Intent failure (`actions/work-selection-reference.md` Step 3.5)." The Recovery cell stays byte for byte. Find the row by its text: REQ-784 edits the same file, so its line number (705 at base `ca059dfd`) can move.
+- **D-05 — DECIDE & STATE.** The three-attempt stop in `work-reference.md` ("use `pending-answers` only when progress genuinely requires a user decision") stays unchanged. It already means the no-defensible-choice case, which the new Intent condition makes explicit. Editing it would restate the rule a third time.
+- **D-06 — DECIDE & STATE.** `_dev/primes/lessons-action-files.md` stays dropped from `required_lessons`: 9024 tokens against a 2000-token budget, and a `slugged: partial` satellite cannot use the targeted form. The brief points the builder at the two bullets that apply by family name (`restated-mechanism-unchecked` for REQ-689, the source of the line-136 sentence, and `condition-preserving-prose-extraction` for REQ-653). This is guidance, not a listed lesson.
+
+## Plan
+
+**Planning not required** - Route A: Direct implementation
+
+*Skipped by work action*
