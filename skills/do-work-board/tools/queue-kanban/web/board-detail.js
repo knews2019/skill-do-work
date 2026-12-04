@@ -66,6 +66,12 @@
     return missingMention;
   }
 
+  function makeRetiredTicketMention(mentionText) {
+    var retiredMention = createElement("span", "ticket-retired", mentionText);
+    retiredMention.title = "Retired: its record is in git history (see do-work/archive/retired.md)";
+    return retiredMention;
+  }
+
   function makeExternalUrlLink(urlText) {
     var urlLink = createElement("a", "external-url-link", urlText);
     urlLink.href = urlText;
@@ -180,7 +186,9 @@
         } else if (!insideAuthoredAnchor && !insideFencedBlock && !isAmbiguousTicketMention(mentionText)) {
           // Ambiguous is not missing: the board holds records that match and
           // refuses to pick one, so flagging it would be a false alarm.
-          linkNode = makeMissingTicketMention(mentionText);
+          linkNode = isRetiredTicketId(mentionText)
+            ? makeRetiredTicketMention(mentionText)
+            : makeMissingTicketMention(mentionText);
         }
       }
       if (!linkNode) {
@@ -241,7 +249,7 @@
       if (!parentElement) {
         return;
       }
-      var ownedElement = parentElement.closest(".ticket-link, .ticket-missing, .repo-file-link, .repo-file-missing, .external-url-link");
+      var ownedElement = parentElement.closest(".ticket-link, .ticket-missing, .ticket-retired, .repo-file-link, .repo-file-missing, .external-url-link");
       if (ownedElement) {
         // Replay only the original id, once per owned subtree. Never scan an
         // inserted title, and retain first-mention/glossary order on a repeat

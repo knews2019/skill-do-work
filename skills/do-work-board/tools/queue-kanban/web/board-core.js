@@ -300,8 +300,22 @@
     });
   }
 
+  function isRetiredTicketId(ticketId) {
+    var match = /^(REQ|UR)-([0-9]+)$/.exec(ticketId.trim());
+    if (!match) {
+      return false;
+    }
+    var number = parseInt(match[2], 10);
+    var retiredNumbers = match[1] === "REQ" ? retiredRequestNumbers : retiredUserRequestNumbers;
+    return retiredNumbers.indexOf(number) !== -1;
+  }
+
   function describeRequestStatus(requestId) {
     var request = requestsById[requestId];
+    if (!request && isRetiredTicketId(requestId) &&
+      !resolveTicketMention(requestId) && !isAmbiguousTicketMention(requestId)) {
+      return "retired";
+    }
     return request && request.status ? request.status : "not in tree";
   }
 

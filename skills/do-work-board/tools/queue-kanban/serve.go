@@ -44,7 +44,8 @@ type liveBoardServer struct {
 	liveGitRunner gitCommandRunner
 
 	cacheMu             sync.Mutex
-	cachedFileMtimes    map[string]time.Time        // absPath → last-seen mtime
+	cachedFileMtimes    map[string]time.Time // absPath → last-seen mtime
+	cachedRetiredMode   os.FileMode
 	cachedBoardData     *generatedBoardData         // nil until the first request
 	cachedBoardMarkdown *generatedBoardMarkdownData // rebuilt with cachedBoardData, served lazily
 	// The parsed board behind cachedBoardData. Held so the per-request verify
@@ -351,8 +352,18 @@ func (liveServer *liveBoardServer) refreshBoardData() (*generatedBoardData, erro
 	}
 
 	currentFileMtimes := buildTreeMtimeFingerprint(discovered)
+	// Retired records affect readiness even when none of the request files change.
+	retiredPath := filepath.Join(liveServer.repoRoot, "do-work", "archive", "retired.md")
+	retiredInfo, retiredStatErr := os.Lstat(retiredPath)
+	var retiredMode os.FileMode
+	if retiredStatErr == nil {
+		currentFileMtimes[retiredPath] = retiredInfo.ModTime()
+		retiredMode = retiredInfo.Mode()
+	}
 
-	if liveServer.cachedBoardData != nil && treeMtimeFingerprintsEqual(liveServer.cachedFileMtimes, currentFileMtimes) {
+	if liveServer.cachedBoardData != nil && liveServer.cachedBoard.RetiredReadError == "" &&
+		(retiredStatErr == nil || os.IsNotExist(retiredStatErr)) && liveServer.cachedRetiredMode == retiredMode &&
+		treeMtimeFingerprintsEqual(liveServer.cachedFileMtimes, currentFileMtimes) {
 		// The parsed tree is unchanged but time has moved on. Rebuild the Timeline
 		// from that cached model so its open spans, now-line and forecast share the
 		// fresh GeneratedAt without paying to parse or render Markdown again.
@@ -382,6 +393,7 @@ func (liveServer *liveBoardServer) refreshBoardData() (*generatedBoardData, erro
 	}
 
 	liveServer.cachedFileMtimes = currentFileMtimes
+	liveServer.cachedRetiredMode = retiredMode
 	liveServer.cachedBoardData = &boardData
 	liveServer.cachedBoard = board
 	boardMarkdownData := mentionAnalysis.MarkdownData

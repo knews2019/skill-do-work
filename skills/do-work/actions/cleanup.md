@@ -69,7 +69,7 @@ For each UR folder in `do-work/user-requests/`:
 4. If **NOT all** collected REQs are terminally resolved:
    - Leave the UR folder in `user-requests/` — it's not ready yet
    - Report: `UR-NNN still open (X/Y REQs complete)`. When the only unresolved members are `failed` REQs, also name them and the exit: cancel each with `do-work abandon REQ-NNN` (`actions/abandon.md`), which flips it to `cancelled` in place so the UR closes on the next cleanup. This is the one transition out of `failed` — a completed follow-up REQ does the recovery work but never resolves the original, so the failed REQ must be cancelled either way. Without this line a UR held open by a failure looks stuck with no stated way out.
-5. **Report-only cross-check against the array.** Any REQ id listed in the UR's `requests:` array that the scan in step 1 found in none of the four locations is a missing file, not an open REQ: report `⚠ REQ-NNN listed in UR-NNN's requests: array but found nowhere`. It must never hold the UR open — a stale array entry that wedges closure is the failure this pass was rewritten to avoid.
+5. **Report-only cross-check against the array.** Any REQ id listed in the UR's `requests:` array that the scan in step 1 found in none of the four locations is a missing file, not an open REQ: report `⚠ REQ-NNN listed in UR-NNN's requests: array but found nowhere`. Skip ids with a `- REQ-N` record line in `do-work/archive/retired.md`. It must never hold the UR open — a stale array entry that wedges closure is the failure this pass was rewritten to avoid.
 
 ### Pass 2: Consolidate Loose REQ Files in Archive
 
@@ -82,7 +82,7 @@ For each loose `REQ-*.md` file directly in `do-work/archive/` (not inside a subf
    - Check if `do-work/archive/UR-NNN/` exists
    - If yes: move the REQ file into that UR folder
    - If no: check if `do-work/user-requests/UR-NNN/` exists (UR still open — leave the REQ in archive root for now; it will be consolidated when the UR is fully complete and archived by Pass 1)
-   - If the UR folder doesn't exist anywhere: report a warning — `REQ-XXX references UR-NNN but no UR folder found`
+   - If the UR folder doesn't exist anywhere: report a warning — `REQ-XXX references UR-NNN but no UR folder found`. If `do-work/archive/retired.md` lists the UR, leave the REQ in place and report nothing.
 3. **If it has NO `user_request` field (legacy/standalone):**
    - Move it to `do-work/archive/legacy/` (create the folder if needed)
    - Report: `Moved REQ-XXX to archive/legacy/ (no UR reference)`

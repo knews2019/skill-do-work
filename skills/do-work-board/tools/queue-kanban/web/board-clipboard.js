@@ -216,7 +216,9 @@
 
   function describeReferencedTicket(referencedTicket) {
     if (!referencedTicket.kind) {
-      return "not found in this queue";
+      return isRetiredTicketId(referencedTicket.id)
+        ? "retired: its record is in git history (do-work/archive/retired.md)"
+        : "not found in this queue";
     }
     var describedTitle = describeTicketTitle(referencedTicket.kind, referencedTicket.id).text;
     if (!describedTitle) {

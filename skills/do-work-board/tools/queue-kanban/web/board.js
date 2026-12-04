@@ -16,6 +16,8 @@
   }
 
   var requestsById = boardData.requests || {};
+  var retiredRequestNumbers = boardData.retiredRequestNumbers || [];
+  var retiredUserRequestNumbers = boardData.retiredUserRequestNumbers || [];
   var userRequestsById = boardData.userRequests || {};
   var generatedAtMs = Date.parse(boardData.generatedAt);
   if (isNaN(generatedAtMs)) {
