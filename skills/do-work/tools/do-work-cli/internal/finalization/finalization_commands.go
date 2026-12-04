@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -40,7 +41,7 @@ func handleFinalize(executionContext commandruntime.ExecutionContext, arguments 
 	}
 	journal, resumed, err := prepareJournal(context.Background(), executionContext.RepositoryRoot, manifestPath)
 	if err != nil {
-		return commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error())
+		return withLifecycleRefusalPaths(commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error()), err)
 	}
 	return advanceJournal(context.Background(), executionContext.RepositoryRoot, journal, resumed)
 }
@@ -55,7 +56,7 @@ func FinalizeBound(executionContext commandruntime.ExecutionContext, manifestPat
 	if err != nil {
 		var bindingError requestBindingError
 		if !errors.As(err, &bindingError) {
-			return commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error())
+			return withLifecycleRefusalPaths(commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error()), err)
 		}
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, RepositoryRoot: executionContext.RepositoryRoot, Findings: []resultmodel.CommandFinding{{
 			Code: "FINALIZATION-REQUEST-MISMATCH", Severity: resultmodel.SeverityError,
@@ -335,6 +336,20 @@ func parseFinalizeArguments(arguments []string) (string, error) {
 		return "", fmt.Errorf("--manifest requires one JSON file")
 	}
 	return manifestPath, nil
+}
+
+// withLifecycleRefusalPaths names the paths a refused lifecycle plan carries in the
+// finding's affected paths and adds the step that resolves them. Any other error, or a
+// refusal without paths, leaves the result unchanged.
+func withLifecycleRefusalPaths(result resultmodel.CommandResult, err error) resultmodel.CommandResult {
+	var refusal lifecycleRefusalError
+	if !errors.As(err, &refusal) || len(refusal.Paths) == 0 || len(result.Findings) == 0 {
+		return result
+	}
+	result.Findings[0].AffectedPaths = append([]string(nil), refusal.Paths...)
+	result.Findings[0].Evidence = append(result.Findings[0].Evidence,
+		"commit or restore each named path, or list it in commit_paths (finalize --auto-manifest --extra-path), then run finalize again: "+strings.Join(refusal.Paths, ", "))
+	return result
 }
 
 func commandFailure(repositoryRoot, command, code, reason string) resultmodel.CommandResult {
