@@ -22,7 +22,7 @@ expect "Step 5 Accept asks for condition and safe outcome" "State the remedy in 
 expect "Step 5 asks for the sibling-mode check" "another mode or configuration shares the remedy's condition"
 expect "Step 5 marks its example illustrative" "Illustrative:"
 expect "Output Format remedy line" "**Remedy (if Accept):** [one line: the condition it applies to and the safe outcome"
-expect "Step 6 Accept option" "remedy <one line: condition and safe outcome>"
+expect "Step 6 Accept option" "remedy <one line: condition, safe outcome, and each other mode or configuration that shares the condition>"
 expect "Verification Checklist item" "states its condition and safe outcome"
 
 # The old wording must be gone, not left beside the new one.

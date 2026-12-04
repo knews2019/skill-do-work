@@ -25,6 +25,7 @@ estimate:
     - Route A
     - 1-file write set
     - 3 acceptance criteria
+integration_at: 2026-12-04T00:45:15Z
 ---
 # Triage Remedies State Their Condition and Safe Outcome
 
@@ -92,7 +93,13 @@ Verbatim rule from the user:
 - [~] Should the sibling-mode check also cover Already done / Push back verdicts? → **D-03**: Pre-dispatch chose: no, Accept only. Reasoning: the user's rule is about describing a remedy; only Accept (and Discuss answered Accept) carries one. Reversible, DECIDE & STATE.
 - [~] Should the GREEN probe also run `_dev/tests/contract-regressions.sh`? → **D-04**: Pre-dispatch chose: no. Reasoning: it took 22 s on a loaded machine, too close to the 30 s probe limit, and a probe that fails only under load would stall the integrator for nothing. The probe is grep-only (under 1 s, eight checks); the builder runs `contract-regressions.sh` as a verification step and the integrator's gate runs it anyway. Reversible, DECIDE & STATE.
 
-<!-- D-XX counter: last used D-04. Next decision: D-05. -->
+## Decisions
+
+D-01 to D-04 are recorded under `## Open Questions` above. The builder hand-back records no decisions (from the builder hand-back).
+
+- **D-05 (DECIDE & STATE, integrator)** — No `builder-work` timing event. The builder's span ended at the hand-back (`builder_handback_at` 2026-12-03T23:15:35Z); `record-timing-event` ends a span when it is called, so recording it at integration (00:45Z) would add about 90 minutes of queue wait. Value: honest timing. Risk: the builder's wall time shows only in the frontmatter stamps.
+
+<!-- D-XX counter: last used D-05. Next decision: D-06. -->
 
 ## Plan
 
@@ -102,12 +109,37 @@ Verbatim rule from the user:
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Read `CLAUDE.md`, `skills/do-work/crew-members/{general,coding-guardrails,communication-style}.md`, `_dev/primes/prime-action-files.md`, `do-work/user-requests/UR-201/input.md`, the REQ-774 contract, and `skills/do-work-toolbox/actions/validate-feedback.md`. Planned 5 targeted edits in `validate-feedback.md` only, preserving one-line remedy length and D-01 through D-03 boundaries. Ran RED probe at base (8 FAIL). (from the builder hand-back)
+- [x] **[APPLY]:** Applied the 5 prose edits to `skills/do-work-toolbox/actions/validate-feedback.md` in the assigned worktree, removing `[one-line fix]` rather than appending beside it. (from the builder hand-back)
+- [x] **[UNIFY]:** Checked `git diff --stat` (1 file changed, 6 insertions(+), 3 deletions(-)), `git diff`, `git diff --check`, GREEN probe (8 PASS), `grep -n "safe outcome"` (4 matches), full reread of `validate-feedback.md`, and `_dev/tests/contract-regressions.sh` (exit 0). No unintended files or debug artifacts. Committed by exact path as `0e2a3b55`. (from the builder hand-back)
 
 ## Full Context
 
 See `do-work/user-requests/UR-201/input.md` for complete verbatim input.
 
 *Source: do-work capture-request (line 2 of the input)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-toolbox/actions/validate-feedback.md` (modified)
+
+**What was done:** Five places in `validate-feedback.md` now ask for a remedy as its condition and safe outcome. Step 5's Accept bullet asks for "the condition it applies to and the safe outcome when that condition holds, never the mechanism". A new short Step 5 paragraph tells Accept to check other modes or configurations that share the condition and name them on the Remedy line, with one example marked `Illustrative:`. The Step 6 Discuss option's `remedy <one line>` now reads `<one line: condition and safe outcome>` (D-02). The Output Format replaces `[one-line fix]` with the condition, safe outcome and sharing modes. The Verification Checklist gains one item for the same rule.
+
+Builder: Gemini 4 Neon (high), T3 delegate. One commit `0e2a3b55`, merged as `1f07df2e`.
+
+## Discovered Tasks
+
+none (from the builder hand-back)
+
+## Qualification
+
+**Gate records:** `advance --diff-range 78b76478..1f07df2e` → `qualify` satisfied, no findings (no debug artifacts; Route A has no declared `## Scope`). `git diff --stat 78b76478..1f07df2e`: the one write-set file, `skills/do-work-toolbox/actions/validate-feedback.md`, +6/-3; no `do-work/`, `CHANGELOG.md` or `VERSION` hunks.
+
+**Requirement trace (read against the merged file):**
+- Accept verdict and Output Format ask for the condition and the safe outcome: Step 5 Accept bullet (`validate-feedback.md:91`) and the `Remedy (if Accept)` line (`:138`). `grep -n "safe outcome"` finds both, plus the Step 6 option (`:105`) and the checklist item (`:198`).
+- The same step asks for the check of other modes or configurations that may share the condition, "when there is reason to think" so, and names them on the Remedy line (`:95`). The Output Format line carries them (`:138`).
+- Written as a condition, with the one example marked `Illustrative:` (`:95`).
+- Constraints: the old Accept sentence is sharpened in place and `[one-line fix]` is replaced, not kept beside the new text. The remedy stays one line. Step 7's capture payload (`:115`) carries the remedy unchanged, so it inherits the rule. D-01 (generators untouched) and D-03 (Accept only) hold in the diff; D-02 is applied at `:105`.
+
+**Scope:** declared write set = touched set (1 file).
