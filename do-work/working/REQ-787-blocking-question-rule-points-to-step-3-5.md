@@ -21,6 +21,7 @@ estimate:
     - 3-file write set
     - 3 acceptance criteria
 dispatch_at: 2026-12-04T09:42:31Z
+builder_handback_at: 2026-12-04T10:05:12Z
 ---
 # Blocking-Question Rule Points to Step 3.5 So a Claim Never Waits on a Person
 ## What
