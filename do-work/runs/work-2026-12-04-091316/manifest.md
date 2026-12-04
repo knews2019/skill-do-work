@@ -8,6 +8,8 @@ continuation_argv: `advance UR-205 --fan-out 3 --continuous` (claimed 2026-12-04
 
 | Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| REQ-784 | release guard judges every merge of a REQ | Opus 5.5 (high) | worktree-agent-REQ-784-release-guard-judges-every-merge-of-a-req | REQ-784-handback.md | 2026-12-04T09:19:44Z | building |
-| REQ-785 | closing a UR rewrites links to moved records | Opus 5.5 (high) | worktree-agent-REQ-785-ur-closure-rewrites-links-to-moved-records | REQ-785-handback.md | 2026-12-04T09:21:30Z | building |
-| REQ-786 | test pins a second retire run appends to retired.md | Opus 5.5 (high) | worktree-agent-REQ-786-retire-second-run-append-test | REQ-786-handback.md | 2026-12-04T09:20:15Z | building (no release expected) |
+| REQ-784 | release guard judges every merge of a REQ | Opus 5.5 (high) | worktree-agent-REQ-784-release-guard-judges-every-merge-of-a-req | REQ-784-handback.md | 2026-12-04T09:19:44Z | handed back (tip `7a042b7c`); integrating |
+| REQ-785 | closing a UR rewrites links to moved records | Opus 5.5 (high) | worktree-agent-REQ-785-ur-closure-rewrites-links-to-moved-records | REQ-785-handback.md | 2026-12-04T09:21:30Z | handed back (tip `3467f6f1`); waiting for integration |
+| REQ-786 | test pins a second retire run appends to retired.md | Opus 5.5 (high) | worktree-agent-REQ-786-retire-second-run-append-test | REQ-786-handback.md | 2026-12-04T09:20:15Z | done, no release (`c3ea1a14`); gate 1, stall restarts 0 |
+
+Mid-run join (2026-12-04T09:3xZ): REQ-787 (UR-206, the blocking-question rule points to Step 3.5 so a claim never waits on a person; prose, maintenance) was captured by another session and joins the run.

@@ -1,0 +1,18 @@
+2026-12-04T09:23:15Z start reading brief and code
+2026-12-04T09:27:44Z green-probe start
+2026-12-04T09:27:56Z green-probe end PASS
+2026-12-04T09:27:56Z verify start go test -count=1 ./internal/{markdownlinks,cleanup,requeststate,finalization}/...
+2026-12-04T09:29:15Z verify end
+2026-12-04T09:29:24Z verify start go test requeststate rerun after D-08
+2026-12-04T09:29:35Z verify end
+2026-12-04T09:29:45Z verify start go test -count=1 ./... (whole CLI module, callers of BuildPlan)
+2026-12-04T09:31:33Z verify end
+2026-12-04T09:31:54Z verify start bash _dev/tests/audit-lockins.sh
+2026-12-04T09:31:57Z verify end audit-lockins.sh exit=0
+2026-12-04T09:31:57Z verify start bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-04T09:31:59Z verify end shipped-package-reference-contract.sh exit=0
+2026-12-04T09:31:59Z verify start bash _dev/tests/contract-regressions.sh
+2026-12-04T09:32:25Z verify end contract-regressions.sh exit=0
+2026-12-04T09:32:25Z verify start bash _dev/tests/quiet-grep-pipeline-audit.sh
+2026-12-04T09:32:25Z verify end quiet-grep-pipeline-audit.sh exit=0
+2026-12-04T09:34:14Z handback written; branch tip 3467f6f1

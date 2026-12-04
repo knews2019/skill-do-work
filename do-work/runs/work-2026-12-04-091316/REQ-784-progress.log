@@ -1,0 +1,8 @@
+2026-12-04T09:22:16Z verify-start go test -count=1 ./internal/finalization/...
+2026-12-04T09:23:10Z verify-end go test -count=1 ./internal/finalization/... (exit 0)
+2026-12-04T09:23:35Z verify-start bash _dev/tests/contract-regressions.sh
+2026-12-04T09:24:03Z verify-end bash _dev/tests/contract-regressions.sh exit 0 28s
+2026-12-04T09:24:03Z verify-start bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-04T09:24:04Z verify-end bash _dev/tests/shipped-package-reference-contract.sh exit 0 1s
+2026-12-04T09:24:04Z verify-start bash _dev/tests/quiet-grep-pipeline-audit.sh
+2026-12-04T09:24:05Z verify-end bash _dev/tests/quiet-grep-pipeline-audit.sh exit 0 1s
