@@ -207,7 +207,7 @@ A user message can arrive at any step. It never stops the run: route it, keep th
 
 ## Restatement sweep and wave-end set-aside
 
-`actions/work.md` Step 7's **Restatement sweep (MUST)** runs `actions/review-work.md` Step 6 (**Restatement Sweep**) when this REQ's diff redefines something other text restates, or when this REQ is its wave's last successful integration. This section is how the orchestrator knows the second condition and passes it on.
+This section is how the orchestrator knows the wave-end trigger of `actions/review-work.md` Step 6 (**Restatement Sweep**) and passes it on.
 
 - **Deciding "last successful integration".** It holds when every other member of this REQ's wave is already archived or set aside. The run manifest's rows name the wave's members but do not track who is done: decide from the archive, which shows which members finalized, plus the set-aside list the orchestrator holds. Under delegated integration that list is the one the integrator brief carries (*Delegated integration — the coordinator shape*). A run with no manifest has no wave.
 - **Passing it.** When it holds, pass the review agent that this is the wave's last successful integration and those members' REQ ids, alongside the merge range `<pre>..<merge_hash>`.
