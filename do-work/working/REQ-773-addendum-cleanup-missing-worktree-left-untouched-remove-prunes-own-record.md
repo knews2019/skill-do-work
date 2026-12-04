@@ -26,6 +26,7 @@ estimate:
     - Route B
     - 6-file write set
     - 5 acceptance criteria
+integration_at: 2026-12-03T23:58:33Z
 ---
 # Addendum: Cleanup Leaves a Missing Worktree It Cannot Read Untouched
 
@@ -108,9 +109,9 @@ None in frontmatter. REQ-772 is in progress in `internal/cleanup/`, but its writ
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** followed D-01 to D-06 (builder hand-back).
+- [x] **[APPLY]:** RED tests first (`5ddb9988`), then the two Go edits and two prose edits (`2c60999f`) (builder hand-back).
+- [x] **[UNIFY]:** checked the diff stat (6 files, 260+/12-), no debug leftovers, no REQ-781/782 file touched; gofmt, go vet and `go test ./internal/cleanup/...` clean (builder hand-back).
 
 ## Full Context
 
@@ -137,7 +138,20 @@ See `do-work/user-requests/UR-201/input.md` for complete verbatim input.
 - [~] What are the exact new test names for the GREEN probe? → **D-05**: Builder chose: `TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers` (with subtests `relative-paths` and `unmatched-gitdir`) in `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go`, and `TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord` in `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go`. Reasoning: fixing the exact names before build lets the GREEN probe assert PASS lines for every named test and subtest, pinning both the `--relative-paths` RED case, the condition-keyed unmatched-`gitdir` case, and both missing-folder and existing-folder `worktree cleanup` paths. Value: deterministic probe and complete RED-to-GREEN proof. Risk: none.
 - [~] How should tests handle Git versions that lack `git worktree add --relative-paths`? → **D-06**: Builder chose: the `relative-paths` subtest checks `git worktree add -h` for `--relative-paths` and calls `t.Skip` with a clear message only when Git lacks the flag (added in Git 2.48; Git 2.50.1 is installed here). The `unmatched-gitdir` subtest and `TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord` do not use `--relative-paths` and never skip. The GREEN probe asserts PASS lines for both top-level tests AND the `relative-paths` subtest so a skip on this machine is never mistaken for a pass. Reasoning: keeps tests portable on older Git installations while guaranteeing the real `--relative-paths` RED case executes on this machine without network or user git config. Value: portable test suite with an honest non-skip probe. Risk: none.
 
-<!-- D-XX counter: last used D-06. Next decision: D-07. -->
+
+## Decisions
+
+D-01 to D-06 are recorded under `## Open Questions` above.
+
+*D-07 to D-09 copied from the builder hand-back:*
+
+- **D-07 (DECIDE & STATE)** — The brief's "`git worktree add -h` check" must run inside a repository (outside one it prints a "not a git repository" error and the test would skip falsely). The subtest runs it with `Dir` set to the fixture repo and looks for `relative-paths`.
+- **D-08 (DECIDE & STATE)** — The lifecycle test gives each subtest (`missing-builder-folder`, `existing-builder-folder`) its own repository with its own `feature/other-missing`, so a prune in one cannot hide a failure in the other. Subtests are named `missing-builder-folder` and `existing-builder-folder`; the probe asserts only the top-level name.
+- **D-09 (DECIDE & STATE)** — The unmatched-gitdir fixture writes `<path>/./.git` as a string concat, because `filepath.Join` would clean the `./` away and the records would match.
+
+- **D-10 (DECIDE & STATE, integrator)** — No `builder-work` timing event. The builder's span ended at the hand-back (`builder_handback_at` 2026-12-03T23:14:02Z); `record-timing-event` ends a span when it is called, so recording it at integration (23:58Z) would add 44 minutes of queue wait. Value: honest timing. Risk: the builder's wall time shows only in the frontmatter stamps.
+
+<!-- D-XX counter: last used D-10. Next decision: D-11. -->
 
 ## Plan
 
@@ -196,3 +210,35 @@ All file and line pointers below were verified at main HEAD `07599cda` (Git 2.50
 **Dependencies:** ✓ None added
 
 *Checked by work action (orchestrator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle_test.go` (modified)
+- `skills/do-work/actions/fan-out-reference.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+
+**What was done:** `cleanupCandidates` no longer limits the missing-folder skip to locked worktrees: any linked worktree whose folder is missing and whose Git records cannot be matched is skipped during marker reading, keeps its branch counted as attached, and is retained by the existing `safeCheckout` path (`WORKTREE-RETAINED`, or `WORKTREE-REQUIRES-CONSENT` for an unlocked `worktree-agent-*` lane). `worktree cleanup` now runs `git worktree remove -- <path>` (present or missing folder) and then `git branch -d`, with no repository-wide `git worktree prune`; the two action files drop the trailing prune.
+
+Builder: Claude Sonnet 5.5 (high), T3 delegate. RED commit `5ddb9988`, GREEN commit `2c60999f`, merged as `94378b3c`.
+
+## Discovered Tasks
+
+none (from the builder hand-back)
+
+## Qualification
+
+**Gate records:** `advance --diff-range 9b6a0e7a..94378b3c` → `qualify` satisfied, `scope-drift` satisfied (no debug artifacts, no undeclared paths). `git diff --stat 9b6a0e7a..94378b3c`: the 6 declared write-set files, +260/-12; no `do-work/`, `CHANGELOG.md` or `VERSION` hunks.
+
+**Requirement trace (read against the merged files):**
+- Missing folder + unmatched records is retained, locked or not, and the other candidates are planned: `cleanupCandidates` now skips any `gitDir` error whose folder is missing (`cleanup_linked_worktrees.go:31-38`) instead of returning it, so `ApplyWorktreeRepairs` no longer reaches `WORKTREE-ENUMERATION-FAILED` (`cleanup_git.go:244`). The tree stays a candidate; `safeCheckout` fails on the same `gitDir` error (`cleanup_linked_worktrees.go:194-201`), so the retain branch (`cleanup_git.go:274-284`) reports `WORKTREE-RETAINED` (non-builder or locked) or `WORKTREE-REQUIRES-CONSENT` (unlocked `worktree-agent-*`). A present folder with a `gitDir` error still returns the error, unchanged.
+- Branch protected: `attached[tree.Name]++` runs before `gitDir` (`:26-28`), so the unattached-branch scan (`:64`) never offers it; the test checks the `t3/rel-missing` branch, which that scan would otherwise pick up.
+- `--discard-worktree` keeps its meaning: removal needs `force := legacy && discard[name]` (`cleanup_git.go:257`), and `tree.Locked` retains first (`:274`). The test discards only the named builder lane and checks the other two stay listed.
+- `worktree cleanup` removes only its own record: `steps` is `worktree remove -- <path>` (whenever a path is known) then `branch -d` (`worktree_lifecycle.go:407-413`); no `worktree prune` remains in the package except the read-only `--dry-run` hints in `corehelpers/commands.go:421` and `corehelpers/handoff.go:89`.
+- Each outcome has a Go test that fails before the fix: I re-ran both new tests on an export of RED commit `5ddb9988`: both top-level tests and all four subtests FAIL; at the merge the probe passes (see Testing).
+- Prose: `fan-out-reference.md:101` and `work-reference.md:362` no longer run `git worktree prune` after removing one worktree; `git grep "worktree prune" -- skills/` finds no other instruction.
+
+**Scope:** declared write set = touched set (6 files). The REQ-693 lesson bullet (`lessons-do-work-cli.md:52`) is updated at finalization, as D-04 planned.
