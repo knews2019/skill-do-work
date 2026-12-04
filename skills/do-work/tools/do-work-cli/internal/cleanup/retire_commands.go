@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
@@ -119,7 +120,11 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 	}
 	result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: retiredListPath, Kind: listKind, Detail: "planned"})
 	for _, documentPath := range plan.documentPaths {
-		result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: documentPath, Kind: "rewrite-links", Detail: "planned"})
+		kind := "rewrite-links"
+		if documentPath == markdownlinks.LessonsIndexPath {
+			kind = "refresh-lessons-tokens"
+		}
+		result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: documentPath, Kind: kind, Detail: "planned"})
 	}
 	if !commit {
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-PLAN", Severity: resultmodel.SeverityInfo,

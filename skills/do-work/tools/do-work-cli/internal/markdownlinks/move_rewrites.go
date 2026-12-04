@@ -82,7 +82,7 @@ func PlanMoveRewrites(repositoryRoot string, moveMap map[string]string, blocking
 	if len(rewrites) == 0 {
 		return nil, nil
 	}
-	indexRewrite, indexRefusal := lessonsIndexRefresh(repositoryRoot, rewrites)
+	indexRewrite, indexRefusal := RefreshLessonsIndexTokens(repositoryRoot, rewrites)
 	if indexRefusal != nil {
 		return nil, indexRefusal
 	}
@@ -99,11 +99,13 @@ func PlanMoveRewrites(repositoryRoot string, moveMap map[string]string, blocking
 	return rewrites, nil
 }
 
-// lessonsIndexRefresh plans the do-work/lessons-index.md rewrite that keeps each rewritten
-// satellite's Tokens cell at ceil(bytes / 4). No index, no Tokens header or no row for a
-// rewritten document means nothing to refresh. A matching row whose cells do not line up
-// with the header refuses, because the row cannot be updated safely.
-func lessonsIndexRefresh(repositoryRoot string, rewrites []DocumentRewrite) (*DocumentRewrite, *RewriteRefusal) {
+// RefreshLessonsIndexTokens plans the do-work/lessons-index.md rewrite that keeps each
+// rewritten satellite's Tokens cell at ceil(bytes / 4). Every command that rewrites a lesson
+// satellite calls it (PlanMoveRewrites and retire), so the rule and the table parsing have
+// one copy. Only Path and Bytes of each rewrite are read. No index, no Tokens header or no
+// row for a rewritten document means nothing to refresh. A matching row whose cells do not
+// line up with the header refuses, because the row cannot be updated safely.
+func RefreshLessonsIndexTokens(repositoryRoot string, rewrites []DocumentRewrite) (*DocumentRewrite, *RewriteRefusal) {
 	indexBytes, readError := os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(LessonsIndexPath)))
 	if os.IsNotExist(readError) {
 		return nil, nil
