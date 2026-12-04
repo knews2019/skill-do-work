@@ -3,6 +3,7 @@ package toolboxcommands
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -117,7 +118,7 @@ func TestAIReportGallerySearchFiltersMonthGroups(t *testing.T) {
 		const state = () => ({
 			visible: !search.parentElement.hidden,
 			status: document.getElementById('report-search-status').textContent,
-			months: [...document.querySelectorAll('.report-month')].map(month =>
+			months: [...document.querySelectorAll('.report-month[data-month]')].map(month =>
 				[month.dataset.month, month.open, month.hidden, month.querySelector('.month-count').textContent].join('|')),
 		});
 		const initial = state();
@@ -146,5 +147,94 @@ func TestAIReportGallerySearchFiltersMonthGroups(t *testing.T) {
 	filtered := searchState{Visible: true, Status: "1 report matches", Months: []string{"2026-12|false|true|0 of 2", "2026-11|true|false|1 of 1"}}
 	if !reflect.DeepEqual(states.Typed, filtered) {
 		t.Errorf("page while searching = %+v; want %+v", states.Typed, filtered)
+	}
+}
+
+// In a browser, an in-page link opens the closed group that holds its target:
+// the nav link to #samples, a sample permalink and a worked report permalink.
+// Headless Chrome opens a closed details on a real fragment navigation by
+// itself, so the hashes change with history.replaceState and a dispatched
+// hashchange, and the #samples case is a click on a link whose hash is
+// already current (no hashchange fires). The search and Escape leave the
+// sample group alone.
+func TestAIReportGalleryInPageLinksOpenTheirGroup(t *testing.T) {
+	requireJudgeBrowser(t)
+	root := t.TempDir()
+	// A preview manifest needs ten worked reports in a spread of kinds;
+	// #worked-one is the target.
+	kinds := []string{"Completed work", "Proposal", "Root cause", "Architecture"}
+	var cards []string
+	for index, number := range strings.Fields("one two three four five six seven eight nine ten") {
+		name := "worked-" + number
+		report := fmt.Sprintf("ai-reports/2026-11-%02d_0900_%s/index.html", index+1, name)
+		image := "docs/report-gallery/previews/" + name + ".png"
+		writeGalleryFixture(t, root, report, `<title>Worked report</title>`)
+		writeGalleryFixture(t, root, image, "screenshot fixture")
+		cards = append(cards, fmt.Sprintf(`{"name":%q,"kind":%q,"subject":"Worked","report":%q,"image":%q}`, name, kinds[index%len(kinds)], report, image))
+	}
+	writeGalleryFixture(t, root, "docs/report-gallery/preview-manifest.json", `{"width":900,"height":560,"cards":[`+strings.Join(cards, ",")+`]}`)
+	writeGalleryFixture(t, root, "skills/do-work-toolbox/docs/report-gallery/two-measures/sample.md",
+		galleryFixtureSample("Two measures", "Compare a rate and a level.", "shipped", "", "2026-11-18"))
+	if result := runGalleryFixture(t, root); result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("generation failed: %+v", result)
+	}
+	server := httptest.NewServer(http.FileServer(http.Dir(root)))
+	t.Cleanup(server.Close)
+	session, err := startJudgeBrowser(discoverJudgeBrowser())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(session.stop)
+	if err := session.attachToPage(); err != nil {
+		t.Fatal(err)
+	}
+	if err := session.loadCapturePage(server.URL+"/"+galleryFixturePage, 1280, 900, "light", true); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := session.evaluate(`(() => {
+		const samples = document.querySelector('.sample-group');
+		const month = document.getElementById('worked-one').closest('details');
+		const state = () => [samples.open, samples.hidden, month.open].join('|');
+		const closeAll = () => { samples.open = false; month.open = false; };
+		const viaHashChange = hash => {
+			closeAll();
+			history.replaceState(null, '', hash);
+			window.dispatchEvent(new HashChangeEvent('hashchange'));
+			return state();
+		};
+		const initial = state();
+		closeAll();
+		history.replaceState(null, '', '#samples');
+		document.querySelector('.gallery-nav a[href="#samples"]').click();
+		const navSameHash = state();
+		const sample = viaHashChange('#sample-two-measures');
+		const report = viaHashChange('#worked-one');
+		closeAll();
+		samples.open = true;
+		const search = document.getElementById('report-search');
+		search.value = 'no such report';
+		search.dispatchEvent(new Event('input'));
+		const typed = state();
+		search.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+		return [initial, navSameHash, sample, report, typed, state()];
+	})()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var states []string
+	if err := json.Unmarshal(raw, &states); err != nil {
+		t.Fatal(err)
+	}
+	// Each state is "sample group open|sample group hidden|month open".
+	want := []string{
+		"false|false|false", // page load: every group closed
+		"true|false|false",  // nav link to #samples on the current hash
+		"true|false|false",  // #sample-two-measures
+		"false|false|true",  // #worked-one inside its closed month
+		"true|false|false",  // search typed: the open sample group stays
+		"true|false|false",  // Escape: the open sample group stays
+	}
+	if !reflect.DeepEqual(states, want) {
+		t.Errorf("group states = %q; want %q", states, want)
 	}
 }

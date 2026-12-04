@@ -75,6 +75,55 @@ func TestAIReportGalleryOpensOnRepositoryReportsBeforeSamples(t *testing.T) {
 	}
 }
 
+// The sample grid is one group styled like a month row: closed after the
+// repository reports, open when the page has none, and absent without samples.
+// The search script must not treat it as a month, and in-page links must be
+// able to open it.
+func TestAIReportGallerySampleDesignsCollapseLikeMonthGroups(t *testing.T) {
+	root := t.TempDir()
+	writeGalleryFixture(t, root, "ai-reports/2026-11-20_0900_report/index.html", "<title>Repository report</title>")
+	_, page := generateGalleryFixturePage(t, root)
+	if strings.Contains(page, `class="report-month sample-group"`) || !strings.Contains(page, "<p>No samples yet.</p>") {
+		t.Error("a gallery without samples should keep the plain section and no sample group")
+	}
+
+	writeGalleryFixture(t, root, "skills/do-work-toolbox/docs/report-gallery/two-measures/sample.md",
+		galleryFixtureSample("Two measures", "Compare a rate and a level.", "shipped", "", "2026-11-18"))
+	_, page = generateGalleryFixturePage(t, root)
+	closed := `<details class="report-month sample-group"><summary><h2 id="samples-title">Sample designs</h2> <span class="month-count">· 1 design</span></summary>`
+	_, afterGroup, found := strings.Cut(page, closed)
+	if !found || !strings.Contains(afterGroup, `id="sample-two-measures"`) {
+		t.Errorf("with repository reports the samples should sit in one closed group reading \"Sample designs · 1 design\"")
+	}
+	for _, want := range []string{
+		`document.querySelectorAll('.report-month[data-month]')`,
+		`addEventListener('hashchange'`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("gallery script is missing %q", want)
+		}
+	}
+	if strings.Contains(page, `querySelectorAll('.report-month')`) {
+		t.Error("the search must select month groups only, never the sample group")
+	}
+
+	writeGalleryFixture(t, root, "skills/do-work-toolbox/docs/report-gallery/three-levels/sample.md",
+		galleryFixtureSample("Three levels", "Compare three levels.", "shipped", "", "2026-11-19"))
+	if err := os.RemoveAll(filepath.Join(root, "ai-reports")); err != nil {
+		t.Fatal(err)
+	}
+	_, page = generateGalleryFixturePage(t, root)
+	for _, want := range []string{
+		`<details class="report-month sample-group" open><summary><h2 id="samples-title">Sample designs</h2> <span class="month-count">· 2 designs</span></summary>`,
+		// Without the reset the kit's bare details style frames the open group.
+		`.report-month { background: none; border: 0;`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("gallery without repository reports is missing %q", want)
+		}
+	}
+}
+
 func TestUnusableInstalledLayoutPreservesGeneratedGallery(t *testing.T) {
 	const templateFolder = ".claude/skills/do-work/tools/do-work-cli/internal/toolboxcommands"
 	const filename = "report_gallery_page.gohtml"
