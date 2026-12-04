@@ -27,6 +27,7 @@ estimate:
     - 3 subsystems involved
     - 5 acceptance criteria
 dispatch_at: 2026-12-04T10:42:13Z
+builder_handback_at: 2026-12-04T10:49:19Z
 ---
 # Clarify Answers and the Defer Gate Rewrite Links to the Records They Move
 
