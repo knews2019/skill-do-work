@@ -1,7 +1,7 @@
 ---
 id: REQ-788
 title: 'Clarify answers and the defer gate rewrite links to the records they move'
-status: pending
+status: claimed
 created_at: 2026-12-04T10:30:02Z
 user_request: UR-207
 related: [REQ-789]
@@ -15,6 +15,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/publication/answer.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go, skills/do-work/tools/do-work-cli/internal/markdownlinks/markdown_links.go, skills/do-work/tools/do-work-cli/internal/publication/answer_test.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go]
+claimed_at: 2026-12-04T10:34:29Z
 ---
 # Clarify Answers and the Defer Gate Rewrite Links to the Records They Move
 
