@@ -1647,14 +1647,6 @@ func isPlausibleCommitHash(text string) bool {
 	return true
 }
 
-// detectFutureTimestampFields checks every timestamp the frontmatter can carry
-// against the board's `now` and returns a "<field> <raw value>" entry for each
-// one that parses to later than now + futureTimestampSkewAllowance. A future
-// stamp is bookkeeping damage worth surfacing wherever the ticket renders (see
-// futureStampCauseClause for how it happens): elapsed-time math — queue wait,
-// claim stopwatch — is silently wrong for as long as the stamp stands.
-// Unparseable and absent values are not this check's concern — other paths
-// (completion anomalies) own those.
 // detectFutureTimestamps runs detectFutureTimestampFields over every ticket
 // against one instant without writing to any ticket, so a live cache hit can
 // re-derive the flags from shared cached tickets. It returns the flagged fields
@@ -1675,6 +1667,14 @@ func detectFutureTimestamps(tickets []*RequestTicket, now time.Time) (map[string
 	return futureFieldsByRequestId, futureWarnings
 }
 
+// detectFutureTimestampFields checks every timestamp the frontmatter can carry
+// against the board's `now` and returns a "<field> <raw value>" entry for each
+// one that parses to later than now + futureTimestampSkewAllowance. A future
+// stamp is bookkeeping damage worth surfacing wherever the ticket renders (see
+// futureStampCauseClause for how it happens): elapsed-time math — queue wait,
+// claim stopwatch — is silently wrong for as long as the stamp stands.
+// Unparseable and absent values are not this check's concern — other paths
+// (completion anomalies) own those.
 func detectFutureTimestampFields(ticket *RequestTicket, now time.Time) []string {
 	skewHorizon := now.Add(futureTimestampSkewAllowance)
 	var futureFieldEntries []string

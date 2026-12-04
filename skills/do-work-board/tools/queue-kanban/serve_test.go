@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -346,6 +347,10 @@ func TestServeCacheHitRebuildsRecentlyDoneAndFutureStampFlags(t *testing.T) {
 	futureClaim := firstInstant.Add(10 * time.Minute).Format(time.RFC3339)
 	writeFixtureRepoFile(t, repoRoot, "do-work/working/REQ-0004-claimed.md",
 		"---\nid: REQ-0004\ntitle: Claimed fixture\nstatus: claimed\nclaimed_at: "+futureClaim+"\n---\n\n# REQ-0004\n")
+	// An unrecognized status raises a warning that does not depend on the clock,
+	// so a cache hit must keep it while it replaces the future-stamp warning.
+	writeFixtureRepoFile(t, repoRoot, "do-work/queue/REQ-0005-odd.md",
+		"---\nid: REQ-0005\ntitle: Odd status fixture\nstatus: bogus\n---\n\n# REQ-0005\n")
 
 	currentInstant := firstInstant
 	liveServer := newLiveBoardServer(repoRoot, 24*time.Hour)
@@ -353,13 +358,16 @@ func TestServeCacheHitRebuildsRecentlyDoneAndFutureStampFlags(t *testing.T) {
 	testServer := httptest.NewServer(liveServer)
 	defer testServer.Close()
 
-	hasFutureStampWarning := func(boardData generatedBoardData) bool {
+	hasWarning := func(boardData generatedBoardData, warningPrefix string) bool {
 		for _, warningText := range boardData.Warnings {
-			if strings.Contains(warningText, "REQ-0004 has future-dated timestamp(s)") {
+			if strings.HasPrefix(warningText, warningPrefix) {
 				return true
 			}
 		}
 		return false
+	}
+	hasFutureStampWarning := func(boardData generatedBoardData) bool {
+		return hasWarning(boardData, "REQ-0004 has future-dated timestamp(s)")
 	}
 
 	firstData := fetchServedBoardData(t, testServer.URL)
@@ -385,6 +393,14 @@ func TestServeCacheHitRebuildsRecentlyDoneAndFutureStampFlags(t *testing.T) {
 	}
 	if hasFutureStampWarning(secondData) {
 		t.Errorf("second response: future-stamp warning still present: %v", secondData.Warnings)
+	}
+	if !hasWarning(secondData, "REQ-0005 has unrecognized status") {
+		t.Errorf("second response: the clock-independent warning was dropped: %v", secondData.Warnings)
+	}
+	// The verify probes and request activity read the served board, not the
+	// payload, so its Recently done list must move with the clock too.
+	if servedBoard := liveServer.currentBoard(); servedBoard == nil || slices.Contains(requestIdsOf(servedBoard.Columns.RecentlyDone), "REQ-0003") {
+		t.Errorf("second response: the board behind the verify probes still lists REQ-0003 in Recently done")
 	}
 }
 
