@@ -7,3 +7,5 @@
 2026-12-04T15:55:55Z heavy start do-work-cli-integrations staged-skills updater installer
 2026-12-04T15:59:51Z heavy end
 2026-12-04T16:01:44Z finalize start (manifests built, closes UR-214)
+2026-12-04T16:01:55Z cleanup done; contract-regressions start
+2026-12-04T16:02:17Z contract-regressions exit=0
