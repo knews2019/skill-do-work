@@ -14,7 +14,7 @@
 - Closes UR-202: NO (REQ-776 and REQ-780 remain). Archive flat at `do-work/archive/REQ-778-archive-readers-treat-retired-id-as-resolved.md`. UR_CLOSES=0.
 - Release: yes, patch. Re-read VERSION right before prep-payloads.
 - Integration order: you integrate right after REQ-773, ahead of REQ-774, REQ-779 and REQ-782, because REQ-776 (retire command) cannot be claimed until you are archived. REQ-782 (claim and board shared rules) merges after you and also edits the board's `verify.go`; your line ranges in the hand-back let its integrator resolve a conflict.
-- Members finalized before you: check the archive (expected REQ-775 0.335.6, REQ-777 0.335.7, REQ-781 0.335.8, REQ-773). Members waiting beside you may leave dirty hand-back files; leave them alone.
+- Members finalized before you: REQ-775 (0.335.6), REQ-777 (0.335.7), REQ-781 (0.335.8), REQ-773 (0.335.9 at `0b1ad1be`; UR-201 stays open until REQ-774). Members waiting beside you may leave dirty hand-back files; leave them alone.
 - Last successful integration of the run: NO.
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
