@@ -27,6 +27,7 @@ estimate:
     - 4-file write set
     - 4 acceptance criteria
 dispatch_at: 2026-12-04T11:33:26Z
+builder_handback_at: 2026-12-04T11:37:36Z
 ---
 # Auto-Manifest Checks Provenance and Earlier Merges Before Its Dry Run
 
