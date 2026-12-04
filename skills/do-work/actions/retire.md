@@ -35,7 +35,7 @@ Load `crew-members/clear-questions.md`, then ask with the ask-user tool whether 
 
 ### Step 4: Commit
 
-On a yes, run the same command with `--commit` in place of `--dry-run`, from the integration branch, because the commit lands on the checked-out branch. It rechecks the plan right before the first change and refuses with `RETIRE-PLAN-CHANGED` if anything moved. Report the `RETIRE-COMMITTED` commit and the batch heading. Relative links in tracked Markdown outside `do-work/` now point at each id's line in `retired.md`; absolute URL links are not rewritten.
+On a yes, run the same command with `--commit` in place of `--dry-run`, from the integration branch, because the commit lands on the checked-out branch. It rechecks the plan right before the first change and refuses with `RETIRE-PLAN-CHANGED` if anything moved. Report the `RETIRE-COMMITTED` commit and the batch heading. Relative links, and links written as this repository's own GitHub blob URL, in tracked Markdown outside `do-work/` now point at each id's line in `retired.md`; other absolute URLs are not rewritten.
 
 ### Step 5: Read a retired file
 
