@@ -229,7 +229,7 @@ func appendMoveLinkRewrites(plan PublicationPlan) PublicationPlan {
 		}
 		moveMap[source] = destination
 	}
-	rewrites, refusal := markdownlinks.PlanMoveRewrites(plan.RepositoryRoot, moveMap, func(paths []string) []string {
+	rewrites, refusal := markdownlinks.PlanMoveRewrites(plan.RepositoryRoot, string(plan.Operation), moveMap, func(paths []string) []string {
 		dirty, _, classifyError := classifyGatePreimages(plan.RepositoryRoot, paths...)
 		if classifyError != nil {
 			return paths

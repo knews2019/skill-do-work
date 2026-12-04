@@ -495,7 +495,11 @@ func planLinkRewrites(plan *StatePlan) {
 	}
 	// The dirt policy: a dirty tracked document blocks unless a journal's preimage digest
 	// proves its bytes.
-	rewrites, refusal := markdownlinks.PlanMoveRewrites(plan.RepositoryRoot, moveMap, func(paths []string) []string {
+	retryCommand := plan.Options.RetryCommand
+	if retryCommand == "" {
+		retryCommand = string(plan.Options.Transition)
+	}
+	rewrites, refusal := markdownlinks.PlanMoveRewrites(plan.RepositoryRoot, retryCommand, moveMap, func(paths []string) []string {
 		dirtyPaths := existingDirtyTrackedPaths(plan.RepositoryRoot, paths)
 		proven := map[string]bool{}
 		for _, path := range preimageProvenDirtyPaths(plan.RepositoryRoot, dirtyPaths, plan.Options.AcceptedPreimageDigests) {

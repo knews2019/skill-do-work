@@ -255,8 +255,14 @@ func assertNamedLessonsIndexRefusal(t *testing.T, finding resultmodel.CommandFin
 	}
 	innerCode, nextStep := 0, 0
 	for _, line := range finding.Evidence {
+		if strings.Contains(line, "transition") {
+			t.Errorf("evidence line %q says \"transition\"; the retry is the finalize command", line)
+		}
 		if strings.Contains(line, "LINK-REWRITE-BLOCKED") {
 			innerCode++
+			if !strings.Contains(line, "the finalize command") {
+				t.Errorf("evidence line %q does not name the finalize command as its retry", line)
+			}
 		}
 		if strings.Contains(line, "commit or restore") && strings.Contains(line, "finalize again") {
 			nextStep++
