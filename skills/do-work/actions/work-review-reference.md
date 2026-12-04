@@ -18,7 +18,7 @@ The review reads the REQ (in `do-work/working/`), the original UR, and the curre
 
 **For ordinary review, what happens next depends on the review result:**
 
-- **Acceptance = Pass AND overall ≥ 75%**: Append the Review section to the REQ and continue to archive as `completed`. Minor findings go in the report only.
+- **Acceptance = Pass AND overall ≥ 75%**: Append the Review section to the REQ (Route A: `actions/work.md` → **Request Files as Living Logs**) and continue to archive as `completed`. Minor findings go in the report only.
 - **Acceptance = Partial OR overall 50-74%**: Append Review and continue to archive as `completed`. Every finding is impact-stamped per `actions/review-work.md` Step 10. Only `impact-critical` findings create automatic follow-up work; every noncritical line ends `→ report only` and stays in the Review section.
 - **Acceptance = Fail OR overall < 50%**: **Do NOT archive as completed.** Instead:
   1. Append the Review section to the REQ.

@@ -4,7 +4,7 @@ Your dispatch prompt is your brief: it names ROOT (the main checkout), the run i
 
 ## Part 1: plan (in ROOT)
 Follow `ROOT/_dev/coordinated-runs/PREDISPATCH-GUIDE.md` steps 1 to 9 for your REQ, with these changes:
-- Keep it proportional: Triage, the estimate, the Plan skip note, Exploration with file:line pointers, Scope. No extra sections.
+- Keep it proportional: only the sections PREDISPATCH-GUIDE steps 2 to 6 name for your route. No extra sections.
 - Step 7 (Routes B/C; Route A records no pre-flight): you record pre-flight yourself. It rewrites the shared `do-work/working/baseline.json`, so a sibling agent must not record at the same moment: run the advance below inside one Bash call that first takes the lock with `until mkdir RUN/preflight.lock 2>/dev/null; do sleep 5; done` and removes it with `rmdir RUN/preflight.lock` afterwards, even when the advance fails. Write `RUN/REQ-NNN-preflight-probe.sh`, run it once, then run
   `bash skills/do-work/tools/do-work-cli.sh --repo-root ROOT --format json advance REQ-NNN --request-path <P> --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- bash RUN/REQ-NNN-preflight-probe.sh`
   The gate evidence is the repository gate run your brief names (revision, exit 0, wall time). Check that only release files, lessons and `do-work/` records changed since that revision with `git diff --stat <that revision> HEAD -- . ':!do-work'`; if code changed, stop and report. Then append `## Pre-Flight` with `req append-section REQ-NNN --section Pre-Flight --from <file>` in the shape of earlier runs' sections (Git / Tests baseline / Dependencies lines, citing that gate), checked by "work action (plan-and-build agent)".
