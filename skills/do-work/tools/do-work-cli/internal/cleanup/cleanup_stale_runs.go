@@ -207,6 +207,13 @@ func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName st
 		switch {
 		case collidingIDs[requestID] || len(files) > 1:
 			return "", requestID + " has more than one record"
+		case len(files) == 0 && snapshot.IsRetiredID(requestID):
+			// A retired REQ is terminally resolved; only a live claim still holds its run.
+			if claims := snapshot.CheckpointClaimsByID[requestID]; len(claims) > 0 {
+				return "", fmt.Sprintf("%s has a checkpoint claim (do-work/%s line %d)", requestID, claims[0].RelativePath, claims[0].SourceLine)
+			}
+			summaries = append(summaries, requestID+" retired")
+			continue
 		case len(files) == 0:
 			return "", requestID + " was not found in queue, working or archive"
 		}

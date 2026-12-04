@@ -2,6 +2,7 @@ package cleanup
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
@@ -49,5 +50,32 @@ func TestCleanupPlanStaysSilentForLooseRequestOfRetiredUserRequest(t *testing.T)
 				t.Errorf("loose member of a retired UR would move: %+v", operation)
 			}
 		}
+	}
+}
+
+// Pass 4: a run whose manifest names only a retired REQ is stale. With an
+// unreadable retired list (D-03) the id resolves nothing, so the run is never offered.
+func TestCleanupReportsRunOfRetiredRequestAsStale(t *testing.T) {
+	for _, readable := range []bool{true, false} {
+		t.Run(map[bool]string{true: "readable retired list", false: "unreadable retired list"}[readable], func(t *testing.T) {
+			root := cleanupRepository(t)
+			writeCleanupFile(t, root, "README.md", "tracked\n")
+			if readable {
+				writeCleanupFile(t, root, "do-work/archive/retired.md", "- REQ-201 <a id=\"req-201\"></a> — Old work — `do-work/archive/UR-005/REQ-201-old.md` — It did a thing.\n")
+			} else {
+				writeCleanupFile(t, root, "do-work/archive/retired.md/placeholder", "a directory where the retired list belongs\n")
+			}
+			commitCleanupFixture(t, root)
+			writeCleanupFile(t, root, "do-work/runs/run-r/manifest.md", "Status: synthesized\nRequests: REQ-201\n")
+			ageRunTree(t, root, "do-work/runs/run-r", staleFixtureAge)
+			_, result := runCleanupCommand(t, root, "--dry-run")
+			finding, stale := staleFindingFor(result, "CLEANUP-STALE-RUN", "do-work/runs/run-r")
+			if readable && (!stale || !strings.Contains(strings.Join(finding.Evidence, "\n"), "REQ-201 retired")) {
+				t.Fatalf("run of retired REQ-201 not reported stale: %#v", result.Findings)
+			}
+			if !readable && stale {
+				t.Fatalf("unreadable retired list made run-r stale: %#v", finding)
+			}
+		})
 	}
 }
