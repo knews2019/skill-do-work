@@ -1,7 +1,7 @@
 ---
 id: REQ-801
 title: '[impact-rule-change] Coordinated runs build the finalization manifest with finalize --auto-manifest and delete make-manifests.py'
-status: pending
+status: claimed
 created_at: 2026-12-04T18:07:51Z
 user_request: UR-215
 domain: general
@@ -14,6 +14,7 @@ required_lessons: [_dev/primes/lessons-releases.md]
 write_set: [_dev/coordinated-runs/helpers/make-manifests.py, _dev/coordinated-runs/helpers/prep-payloads.py, _dev/coordinated-runs/INTEGRATOR-GUIDE.md]
 related: [REQ-802, REQ-803]
 batch: run-5-prose-reduction
+claimed_at: 2026-12-04T18:09:22Z
 ---
 # Coordinated Runs Use finalize --auto-manifest and Delete make-manifests.py
 ## What

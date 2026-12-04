@@ -7,6 +7,4 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
-
-
-
+- REQ-801: [impact-rule-change] Coordinated runs build the finalization manifest with finalize --auto-manifest and delete make-manifests.py — claimed 2026-12-04T18:09:22Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
