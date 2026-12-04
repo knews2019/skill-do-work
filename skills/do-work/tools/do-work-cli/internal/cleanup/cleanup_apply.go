@@ -13,6 +13,7 @@ import (
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/gittransaction"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
@@ -282,7 +283,8 @@ func applyOperation(repositoryRoot string, recorder *gittransaction.MutationReco
 		if err != nil {
 			return fmt.Errorf("read documentation for link rewrite: %w", err)
 		}
-		updated, _ := rewriteMarkdownTargets(contents, operation.SourcePath, operation.LinkMoveTargets)
+		// Composed from current bytes, so an earlier group's rewrite of the same document stays.
+		updated, _ := markdownlinks.RewriteTargets(contents, operation.SourcePath, operation.LinkMoveTargets, markdownlinks.BlobPrefixFromOrigin(context.Background(), repositoryRoot))
 		if err := recorder.RecordTouched(operation.SourcePath); err != nil {
 			return err
 		}

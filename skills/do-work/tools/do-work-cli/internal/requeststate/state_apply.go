@@ -105,6 +105,19 @@ func ApplyPlan(ctx context.Context, plan StatePlan) resultmodel.CommandResult {
 				return fmt.Errorf("active UR directory was not empty after planned closure: %s: %w", directory, removeError)
 			}
 		}
+		for _, rewrite := range plan.DocumentRewrites {
+			absolutePath := filepath.Join(plan.RepositoryRoot, filepath.FromSlash(rewrite.Path))
+			currentDocumentBytes, documentReadError := os.ReadFile(absolutePath)
+			if documentReadError != nil || !bytes.Equal(currentDocumentBytes, rewrite.ExpectedBytes) {
+				return fmt.Errorf("document changed before its link rewrite: %s", rewrite.Path)
+			}
+			if recordError := recorder.RecordTouched(rewrite.Path); recordError != nil {
+				return recordError
+			}
+			if replaceError := atomicfile.ReplaceExisting(absolutePath, rewrite.Bytes); replaceError != nil {
+				return replaceError
+			}
+		}
 		if verifyError := verifyArchivedCalibrationEvidence(plan); verifyError != nil {
 			return verifyError
 		}
@@ -204,6 +217,9 @@ func PlannedPostimages(plan StatePlan) ([]PlannedFileImage, error) {
 			}
 		}
 		put(plan.CalibrationPath, exists, plan.CalibrationBytes, mode)
+	}
+	for _, rewrite := range plan.DocumentRewrites {
+		put(rewrite.Path, true, rewrite.Bytes, sourceMode(rewrite.Path, 0o644))
 	}
 	declaredPaths := append([]string(nil), plan.TargetPaths...)
 	sort.Strings(declaredPaths)
@@ -746,6 +762,12 @@ func verifyAppliedState(plan StatePlan) error {
 		actual, coupledError := os.ReadFile(filepath.Join(plan.RepositoryRoot, filepath.FromSlash(path)))
 		if coupledError != nil || !bytes.Equal(actual, expected) {
 			return fmt.Errorf("post-transaction coupled file does not match: %s", path)
+		}
+	}
+	for _, rewrite := range plan.DocumentRewrites {
+		actual, rewriteError := os.ReadFile(filepath.Join(plan.RepositoryRoot, filepath.FromSlash(rewrite.Path)))
+		if rewriteError != nil || !bytes.Equal(actual, rewrite.Bytes) {
+			return fmt.Errorf("post-transaction link rewrite does not match: %s", rewrite.Path)
 		}
 	}
 	status := document.TypedRecord().RequestStatus

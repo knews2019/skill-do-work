@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -28,6 +29,7 @@ func EnrichDocumentationLinks(ctx context.Context, plan *CleanupPlan) {
 	}
 	output := string(outputBytes)
 	trackedPaths := splitZero(output)
+	blobPrefix := markdownlinks.BlobPrefixFromOrigin(ctx, plan.RepositoryRoot)
 	for groupIndex := range plan.Groups {
 		moveMap := map[string]string{}
 		for _, operation := range plan.Groups[groupIndex].Operations {
@@ -44,61 +46,12 @@ func EnrichDocumentationLinks(ctx context.Context, plan *CleanupPlan) {
 			if readError != nil {
 				continue
 			}
-			_, replacements := rewriteMarkdownTargets(contents, documentPath, moveMap)
+			_, replacements := markdownlinks.RewriteTargets(contents, documentPath, moveMap, blobPrefix)
 			if replacements > 0 {
 				plan.Groups[groupIndex].Operations = append(plan.Groups[groupIndex].Operations, CleanupOperation{Kind: OperationRewriteLinks, SourcePath: documentPath, LinkMoveTargets: moveMap})
 			}
 		}
 	}
-}
-
-func rewriteMarkdownTargets(contents []byte, documentPath string, moveMap map[string]string) ([]byte, int) {
-	updated := append([]byte(nil), contents...)
-	replacements := 0
-	searchOffset := 0
-	for {
-		openingRelative := bytes.Index(updated[searchOffset:], []byte("]("))
-		if openingRelative < 0 {
-			break
-		}
-		targetStart := searchOffset + openingRelative + 2
-		closingRelative := bytes.IndexByte(updated[targetStart:], ')')
-		if closingRelative < 0 {
-			break
-		}
-		targetEnd := targetStart + closingRelative
-		wholeTarget := string(updated[targetStart:targetEnd])
-		pathToken := wholeTarget
-		if whitespace := strings.IndexAny(pathToken, " \t"); whitespace >= 0 {
-			pathToken = pathToken[:whitespace]
-		}
-		fragment := ""
-		if hash := strings.Index(pathToken, "#"); hash >= 0 {
-			fragment = pathToken[hash:]
-			pathToken = pathToken[:hash]
-		}
-		if pathToken != "" && strings.Contains(pathToken, "/") {
-			resolved := filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(filepath.FromSlash(documentPath)), filepath.FromSlash(pathToken))))
-			if destination, moved := moveMap[resolved]; moved {
-				// A destination with its own "#fragment" (retire's lookup anchors) replaces the
-				// link's fragment; cleanup's destinations have none, so the link keeps its own.
-				destinationPath, destinationFragment, hasFragment := strings.Cut(destination, "#")
-				linkFragment := fragment
-				if hasFragment {
-					linkFragment = "#" + destinationFragment
-				}
-				relativeDestination, err := filepath.Rel(filepath.Dir(filepath.FromSlash(documentPath)), filepath.FromSlash(destinationPath))
-				if err == nil {
-					replacement := filepath.ToSlash(relativeDestination) + linkFragment
-					updated = append(updated[:targetStart], append([]byte(replacement), updated[targetStart+len(pathToken)+len(fragment):]...)...)
-					targetEnd += len(replacement) - len(pathToken) - len(fragment)
-					replacements++
-				}
-			}
-		}
-		searchOffset = targetEnd + 1
-	}
-	return updated, replacements
 }
 
 func AddBlankedRepairs(ctx context.Context, plan *CleanupPlan, restoreTargets []string) {

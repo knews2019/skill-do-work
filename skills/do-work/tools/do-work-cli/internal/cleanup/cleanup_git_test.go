@@ -35,6 +35,34 @@ func TestDocumentationLinkRewritePreservesAnchorAndBareMention(t *testing.T) {
 	}
 }
 
+// Pins the gap behind the UR-201 and UR-202 closures that broke 6 lesson links (fixed by
+// hand in a9c03529 and 7b8c388b): shipped satellites link records by first-party blob URL,
+// and cleanup's relative-only link pass left those URLs naming the old path.
+func TestDocumentationLinkRewriteRepointsBlobURL(t *testing.T) {
+	repositoryRoot := cleanupRepository(t)
+	runCleanupGit(t, repositoryRoot, "remote", "add", "origin", "git@github.com:example-owner/example-repo.git")
+	blobPrefix := "https://github.com/example-owner/example-repo/blob/main/"
+	writeCleanupFile(t, repositoryRoot, "skills/x/lessons-x.md", "[lesson]("+blobPrefix+"do-work/queue/REQ-106-done.md#lessons-learned)\n")
+	writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-106-done.md", cleanupRequest("REQ-106", "done", ""))
+	commitCleanupFixture(t, repositoryRoot)
+	plan := CleanupPlan{RepositoryRoot: repositoryRoot, Groups: []OperationGroup{{Code: "move", Operations: []CleanupOperation{{Kind: OperationMove, SourcePath: "do-work/queue/REQ-106-done.md", DestinationPath: "do-work/archive/REQ-106-done.md"}}}}}
+	EnrichDocumentationLinks(context.Background(), &plan)
+	if len(plan.Groups[0].Operations) != 2 || plan.Groups[0].Operations[1].Kind != OperationRewriteLinks {
+		t.Fatalf("blob-URL link operation missing: %#v", plan.Groups[0].Operations)
+	}
+	result := ApplyPlan(context.Background(), plan, ApplyOptions{})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("outcome = %s; findings = %#v", result.Outcome, result.Findings)
+	}
+	updated, readError := os.ReadFile(filepath.Join(repositoryRoot, "skills/x/lessons-x.md"))
+	if readError != nil {
+		t.Fatal(readError)
+	}
+	if want := "[lesson](" + blobPrefix + "do-work/archive/REQ-106-done.md#lessons-learned)\n"; string(updated) != want {
+		t.Fatalf("rewritten doc = %q, want %q", updated, want)
+	}
+}
+
 func TestDocumentationRewritesComposeTwoMovesOnce(t *testing.T) {
 	testCases := []struct {
 		name            string
