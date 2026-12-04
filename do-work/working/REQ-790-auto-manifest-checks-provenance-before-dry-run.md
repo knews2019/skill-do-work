@@ -1,7 +1,7 @@
 ---
 id: REQ-790
 title: 'Auto-manifest checks provenance and earlier merges before its dry run'
-status: pending
+status: claimed
 created_at: 2026-12-04T10:36:00Z
 user_request: UR-208
 addendum_to: REQ-784
@@ -16,6 +16,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard_test.go]
+claimed_at: 2026-12-04T11:27:28Z
 ---
 # Auto-Manifest Checks Provenance and Earlier Merges Before Its Dry Run
 
