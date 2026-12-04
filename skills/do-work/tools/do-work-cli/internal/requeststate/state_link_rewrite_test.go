@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -17,8 +16,7 @@ const linkFixtureBlobPrefix = "https://github.com/example-owner/example-repo/blo
 
 // seedClosureLinkFixture commits an open UR-020 whose last member REQ-021 is claimed and
 // whose other member REQ-020 sits flat in the archive. Two tracked satellites outside
-// do-work/ link REQ-020: one relatively, one by first-party blob URL, both with a fragment;
-// the lessons index has a row for the blob-linking satellite.
+// do-work/ link REQ-020: one relatively, one by first-party blob URL, both with a fragment.
 func seedClosureLinkFixture(t *testing.T) (root, seedCommit string) {
 	t.Helper()
 	root = newStateRepository(t)
@@ -30,16 +28,9 @@ func seedClosureLinkFixture(t *testing.T) (root, seedCommit string) {
 	writeLinkFixtureFile(t, root, "_dev/primes/lessons-x.md", "# Lessons\n\n- Relative lesson. [REQ-020](../../do-work/archive/REQ-020-x.md#lessons-learned)\n")
 	satellite := "# Lessons\n\n- Shipped lesson. [REQ-020](" + linkFixtureBlobPrefix + "do-work/archive/REQ-020-x.md#lessons-learned)\n"
 	writeLinkFixtureFile(t, root, "skills/x/lessons-x.md", satellite)
-	writeLinkFixtureFile(t, root, "do-work/lessons-index.md", lessonsIndexFixture(len(satellite)))
 	runStateGit(t, root, "add", ".")
 	runStateGit(t, root, "commit", "-qm", "fixture")
 	return root, strings.TrimSpace(runStateGit(t, root, "rev-parse", "HEAD"))
-}
-
-func lessonsIndexFixture(satelliteBytes int) string {
-	return "# Lessons Index\n\n| Satellite | When it applies | Families | Tokens | Coverage |\n| --- | --- | --- | ---: | --- |\n" +
-		"| `_dev/primes/other.md` | Other work | none | 7 | `slugged: full` |\n" +
-		"| `skills/x/lessons-x.md` | Fixture work | none | " + strconv.Itoa((satelliteBytes+3)/4) + " | `slugged: full` |\n"
 }
 
 func writeLinkFixtureFile(t *testing.T, root, relativePath, contents string) {
@@ -65,7 +56,7 @@ func TestURClosureRewritesLinksToMovedRecordsInTheSameCommit(t *testing.T) {
 		t.Fatalf("closure made more than one commit: HEAD^ = %s, seed = %s", parent, seedCommit)
 	}
 	committed := strings.Fields(runStateGit(t, root, "diff-tree", "--no-commit-id", "-r", "--name-only", "HEAD"))
-	for _, path := range []string{"do-work/archive/REQ-020-x.md", "do-work/archive/UR-020/REQ-020-x.md", "_dev/primes/lessons-x.md", "skills/x/lessons-x.md", "do-work/lessons-index.md"} {
+	for _, path := range []string{"do-work/archive/REQ-020-x.md", "do-work/archive/UR-020/REQ-020-x.md", "_dev/primes/lessons-x.md", "skills/x/lessons-x.md"} {
 		if !strings.Contains(" "+strings.Join(committed, " ")+" ", " "+path+" ") {
 			t.Errorf("closure commit does not carry %s; it carries %v", path, committed)
 		}
@@ -77,9 +68,6 @@ func TestURClosureRewritesLinksToMovedRecordsInTheSameCommit(t *testing.T) {
 	satellite := readStateFile(t, root, "skills/x/lessons-x.md")
 	if want := "# Lessons\n\n- Shipped lesson. [REQ-020](" + linkFixtureBlobPrefix + "do-work/archive/UR-020/REQ-020-x.md#lessons-learned)\n"; satellite != want {
 		t.Errorf("blob link = %q, want %q", satellite, want)
-	}
-	if index := readStateFile(t, root, "do-work/lessons-index.md"); index != lessonsIndexFixture(len(satellite)) {
-		t.Errorf("lessons index tokens not refreshed to ceil(%d/4):\n%s", len(satellite), index)
 	}
 	if status := runStateGit(t, root, "status", "--porcelain"); status != "" {
 		t.Fatalf("closure left a dirty tree: %q", status)
@@ -108,8 +96,8 @@ func TestURClosureRefusesWhenALinkingDocumentIsDirty(t *testing.T) {
 	if !reflect.DeepEqual(result.Findings[0].AffectedPaths, []string{"_dev/primes/lessons-x.md"}) {
 		t.Fatalf("refusal names %v, want the dirty document", result.Findings[0].AffectedPaths)
 	}
-	if evidence := strings.Join(result.Findings[0].Evidence, "\n"); !strings.Contains(evidence, "run the complete command again") || strings.Contains(evidence, "transition") {
-		t.Fatalf("refusal evidence %q: want the complete command's retry and no \"transition\"", evidence)
+	if evidence := strings.Join(result.Findings[0].Evidence, "\n"); strings.Contains(evidence, "transition") {
+		t.Fatalf("refusal evidence %q names \"transition\", a command the caller does not have", evidence)
 	}
 	if after := linkFixtureTreeBytes(t, root); !reflect.DeepEqual(before, after) {
 		t.Fatalf("refused closure changed files:\nbefore %v\nafter  %v", before, after)

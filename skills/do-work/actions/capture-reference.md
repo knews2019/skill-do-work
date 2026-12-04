@@ -74,8 +74,8 @@ This boundary governs what the minting flows *create*, never what already exists
 
 Each `required_lessons` entry has exactly one of these forms:
 
-- `path` — read the whole lesson satellite. Its cost is the `tokens` estimate on that satellite's `do-work/lessons-index.md` row.
-- `path#family-slug` — read only bullets carrying `[family: family-slug]`. This targeted form is legal only when that row says `slugged: full`; find the matching bullet lines with fixed-string `grep`, count their bytes with `wc -c`, and charge `ceil(bytes / 4)` tokens, the same formula the index uses. A `slugged: partial` satellite is selected bare or not selected.
+- `path` — read the whole lesson satellite. Its cost is the `tokens` value on that satellite's `do-work/lessons-index.md` row, a rough power-of-ten estimate.
+- `path#family-slug` — read only bullets carrying `[family: family-slug]`. This targeted form is legal only when that row says `slugged: full`; find the matching bullet lines with fixed-string `grep`, count their bytes with `wc -c`, and charge `ceil(bytes / 4)` tokens, the count the index rounds to a power of ten. A `slugged: partial` satellite is selected bare or not selected.
 
 Capture sums the selected entries' costs and never exceeds the budget. It first narrows an over-budget bare match to an eligible targeted entry, then drops the lowest-ranked candidates until the set fits. Any dropped candidate is recorded in the REQ body under the exact heading `## Required Lessons — Dropped for Budget`, with its candidate entry, cost, and matching reason. When nothing matches the index, omit both `required_lessons` and the dropped-candidates heading.
 

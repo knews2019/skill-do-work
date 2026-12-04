@@ -124,35 +124,7 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 	if planError := plan.planChanges(references); planError != nil {
 		return nil, retireRefusal("RETIRE-INPUT-UNREADABLE", nil, planError.Error())
 	}
-	if indexRefusal := plan.planLessonsIndexRefresh(); indexRefusal != nil {
-		return nil, indexRefusal
-	}
 	return plan, nil
-}
-
-// planLessonsIndexRefresh adds the lessons-index Tokens refresh of the rewritten satellites to
-// the planned documents, through the helper the lifecycle moves use, so the index change gets
-// the same plan check, transaction target, rollback and commit as every rewritten document.
-func (plan *retirePlan) planLessonsIndexRefresh() *resultmodel.CommandFinding {
-	if len(plan.documentPaths) == 0 {
-		return nil
-	}
-	rewrites := make([]markdownlinks.DocumentRewrite, 0, len(plan.documentPaths))
-	for _, documentPath := range plan.documentPaths {
-		rewrites = append(rewrites, markdownlinks.DocumentRewrite{Path: documentPath, Bytes: plan.documentRewrites[documentPath]})
-	}
-	indexRewrite, refusal := markdownlinks.RefreshLessonsIndexTokens(plan.repositoryRoot, rewrites)
-	if refusal != nil {
-		finding := retireRefusal("RETIRE-LESSONS-INDEX-BLOCKED", nil, refusal.Reason)
-		finding.AffectedPaths = refusal.Paths
-		return finding
-	}
-	if indexRewrite != nil {
-		plan.documentRewrites[markdownlinks.LessonsIndexPath] = indexRewrite.Bytes
-		plan.documentPaths = append(plan.documentPaths, markdownlinks.LessonsIndexPath)
-		sort.Strings(plan.documentPaths)
-	}
-	return nil
 }
 
 func retireRefusal(code string, nextArgv []string, evidence ...string) *resultmodel.CommandFinding {

@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -146,46 +145,36 @@ func TestReleaseGuardIgnoresClosureLinkRewrites(t *testing.T) {
 }
 
 const (
-	lessonsIndexLinkText  = "[REQ-030](../do-work/archive/REQ-030-x.md#lessons-learned)"
-	lessonsIndexHeader    = "| Path | Tokens |\n| --- | --- |\n"
-	lessonsIndexCallerRow = "| `docs/other.md` | 5 |\n"
+	closureLessonLinkText   = "[REQ-030](../do-work/archive/REQ-030-x.md#lessons-learned)"
+	closureCallerLessonLine = "- A caller lesson.\n"
 )
 
-// lessonsIndexRow is the lessons-index row of docs/lessons.md holding the ceil(bytes / 4)
-// token count of the satellite bytes given.
-func lessonsIndexRow(satellite string) string {
-	return "| `docs/lessons.md` | " + strconv.Itoa((len(satellite)+3)/4) + " |\n"
-}
-
-// seedLessonsIndexClosure seeds the closing UR-030 fixture with docs/lessons.md linking
-// REQ-030 and a committed do-work/lessons-index.md whose docs/lessons.md row holds the
-// pre-rewrite token count, so the closure must refresh the index.
-func seedLessonsIndexClosure(t *testing.T) string {
+// seedLinkingDocumentClosure seeds the closing UR-030 fixture with a committed docs/lessons.md
+// linking REQ-030, so the closure must rewrite that document's link.
+func seedLinkingDocumentClosure(t *testing.T) string {
 	t.Helper()
 	repositoryRoot := newFinalizationRepository(t)
-	satelliteBefore := "# Lessons\n\n- A lesson. " + lessonsIndexLinkText + "\n"
-	writeFinalizationFile(t, repositoryRoot, "do-work/lessons-index.md", lessonsIndexHeader+lessonsIndexRow(satelliteBefore))
-	seedClosureLinkFinalization(t, repositoryRoot, "docs/lessons.md", lessonsIndexLinkText)
+	seedClosureLinkFinalization(t, repositoryRoot, "docs/lessons.md", closureLessonLinkText)
 	return repositoryRoot
 }
 
-// dirtyLessonsIndex leaves the caller's own uncommitted lessons-index edit: one more row.
-func dirtyLessonsIndex(t *testing.T, repositoryRoot string) {
+// dirtyLinkingDocument leaves the caller's own uncommitted lesson edit in docs/lessons.md.
+func dirtyLinkingDocument(t *testing.T, repositoryRoot string) {
 	t.Helper()
-	writeFinalizationFile(t, repositoryRoot, "do-work/lessons-index.md", readFinalizationFile(t, repositoryRoot, "do-work/lessons-index.md")+lessonsIndexCallerRow)
+	writeFinalizationFile(t, repositoryRoot, "docs/lessons.md", readFinalizationFile(t, repositoryRoot, "docs/lessons.md")+closureCallerLessonLine)
 }
 
-// Pins the REQ-785 closing finalization that refused its own lesson edit: the integrator
-// passed the dirty lessons index through --extra-path, prepare refused LINK-REWRITE-BLOCKED,
-// and the lesson went in by a plain commit after finalization (REQ-785 D-14), which the Step 9
-// contract forbids. A dirty index listed in commit_paths must finalize in the one commit that
-// moves the records, carrying the caller's row and the refreshed Tokens cell.
-func TestClosingFinalizationAcceptsADirtyLessonsIndexListedInCommitPaths(t *testing.T) {
-	repositoryRoot := seedLessonsIndexClosure(t)
-	dirtyLessonsIndex(t, repositoryRoot)
-	emitted := emitClosureManifest(t, repositoryRoot, "--provenance", "primary_commit", "--extra-path", "do-work/lessons-index.md")
-	if !slices.Contains(emitted.CommitPaths, "do-work/lessons-index.md") {
-		t.Fatalf("auto-manifest commit_paths %v do not name the lessons index", emitted.CommitPaths)
+// Pins REQ-789's acceptance failure: prepare refused a dirty linking document listed in
+// commit_paths with LINK-REWRITE-BLOCKED, so REQ-785's closing lesson edit went in by a plain
+// commit after finalization (REQ-785 D-14). A dirty linking document listed in commit_paths
+// must finalize in the one commit that moves the records, carrying the caller's edit and the
+// rewritten link.
+func TestClosingFinalizationAcceptsADirtyLinkingDocumentListedInCommitPaths(t *testing.T) {
+	repositoryRoot := seedLinkingDocumentClosure(t)
+	dirtyLinkingDocument(t, repositoryRoot)
+	emitted := emitClosureManifest(t, repositoryRoot, "--provenance", "primary_commit", "--extra-path", "docs/lessons.md")
+	if !slices.Contains(emitted.CommitPaths, "docs/lessons.md") {
+		t.Fatalf("auto-manifest commit_paths %v do not name the linking document", emitted.CommitPaths)
 	}
 	finalized := runAutoManifest(repositoryRoot, "--manifest", writeClosureManifest(t, emitted))
 	if finalized.Outcome != resultmodel.OutcomeSuccess {
@@ -193,28 +182,27 @@ func TestClosingFinalizationAcceptsADirtyLessonsIndexListedInCommitPaths(t *test
 	}
 	movedCommit := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "log", "-1", "--format=%H", "--", "do-work/archive/UR-030/REQ-030-x.md"))
 	committed := strings.Fields(runFinalizationGit(t, repositoryRoot, "diff-tree", "--no-commit-id", "-r", "--name-only", movedCommit))
-	if !slices.Contains(committed, "do-work/lessons-index.md") || !slices.Contains(committed, "docs/lessons.md") {
-		t.Fatalf("finalization commit %s carries %v, want do-work/lessons-index.md and docs/lessons.md", movedCommit, committed)
+	if !slices.Contains(committed, "docs/lessons.md") {
+		t.Fatalf("finalization commit %s carries %v, want docs/lessons.md", movedCommit, committed)
 	}
-	satelliteAfter := "# Lessons\n\n- A lesson. [REQ-030](../do-work/archive/UR-030/REQ-030-x.md#lessons-learned)\n"
-	wantIndex := lessonsIndexHeader + lessonsIndexRow(satelliteAfter) + lessonsIndexCallerRow
-	if got := runFinalizationGit(t, repositoryRoot, "show", movedCommit+":do-work/lessons-index.md"); got != wantIndex {
-		t.Fatalf("committed lessons index = %q, want %q", got, wantIndex)
+	wantDocument := "# Lessons\n\n- A lesson. [REQ-030](../do-work/archive/UR-030/REQ-030-x.md#lessons-learned)\n" + closureCallerLessonLine
+	if got := runFinalizationGit(t, repositoryRoot, "show", movedCommit+":docs/lessons.md"); got != wantDocument {
+		t.Fatalf("committed linking document = %q, want %q", got, wantDocument)
 	}
-	if status := runFinalizationGit(t, repositoryRoot, "status", "--porcelain", "--", "do-work/lessons-index.md", "docs/lessons.md"); status != "" {
+	if status := runFinalizationGit(t, repositoryRoot, "status", "--porcelain"); status != "" {
 		t.Fatalf("finalization left %q uncommitted", status)
 	}
 }
 
-// Pins the pathless refusal REQ-785's integrator hit: prepare dropped the refusal's paths, so
-// the finding named no file to commit or restore and the lesson went in after finalization
-// (REQ-785 D-14). A dirty index outside commit_paths must still refuse, now naming it.
-func TestClosingFinalizationNamesADirtyLessonsIndexNotInCommitPaths(t *testing.T) {
-	wantPaths := []string{"do-work/lessons-index.md"}
+// Pins REQ-789's pathless refusal: prepare dropped the refusal's paths, so the finding named no
+// file to commit or restore and REQ-785's lesson went in after finalization (REQ-785 D-14). A
+// dirty linking document outside commit_paths must still refuse, now naming it.
+func TestClosingFinalizationNamesADirtyLinkingDocumentNotInCommitPaths(t *testing.T) {
+	wantPaths := []string{"docs/lessons.md"}
 
 	// finalize --auto-manifest: the draft dry run refuses.
-	repositoryRoot := seedLessonsIndexClosure(t)
-	dirtyLessonsIndex(t, repositoryRoot)
+	repositoryRoot := seedLinkingDocumentClosure(t)
+	dirtyLinkingDocument(t, repositoryRoot)
 	scratch := t.TempDir()
 	messagePath := filepath.Join(scratch, "message.txt")
 	if err := os.WriteFile(messagePath, []byte("[REQ-031] finalize closing member\n"), 0o600); err != nil {
@@ -225,30 +213,33 @@ func TestClosingFinalizationNamesADirtyLessonsIndexNotInCommitPaths(t *testing.T
 	if refused.Outcome != resultmodel.OutcomeRefused || len(refused.Findings) == 0 || refused.Findings[0].Code != "FINALIZATION-PREPARE-REFUSED" {
 		t.Fatalf("auto-manifest result = %#v", refused)
 	}
-	assertNamedLessonsIndexRefusal(t, refused.Findings[0], wantPaths)
+	assertNamedLinkingDocumentRefusal(t, refused.Findings[0], wantPaths)
 
-	// finalize --manifest: a manifest emitted while the index was clean, with the index
+	// finalize --manifest: a manifest emitted while the document was clean, with the document
 	// dropped from commit_paths, refuses before any write.
-	repositoryRoot = seedLessonsIndexClosure(t)
+	repositoryRoot = seedLinkingDocumentClosure(t)
 	emitted := emitClosureManifest(t, repositoryRoot, "--provenance", "primary_commit")
-	emitted.CommitPaths = slices.DeleteFunc(emitted.CommitPaths, func(path string) bool { return path == "do-work/lessons-index.md" })
-	dirtyLessonsIndex(t, repositoryRoot)
-	indexBefore := readFinalizationFile(t, repositoryRoot, "do-work/lessons-index.md")
+	emitted.CommitPaths = slices.DeleteFunc(emitted.CommitPaths, func(path string) bool { return path == "docs/lessons.md" })
+	dirtyLinkingDocument(t, repositoryRoot)
+	documentBefore := readFinalizationFile(t, repositoryRoot, "docs/lessons.md")
 	headBefore := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"))
 	failed := runAutoManifest(repositoryRoot, "--manifest", writeClosureManifest(t, emitted))
 	if failed.Outcome == resultmodel.OutcomeSuccess || len(failed.Findings) == 0 || failed.Findings[0].Code != "FINALIZATION-PREPARE" {
 		t.Fatalf("finalize result = %#v", failed)
 	}
-	assertNamedLessonsIndexRefusal(t, failed.Findings[0], wantPaths)
+	assertNamedLinkingDocumentRefusal(t, failed.Findings[0], wantPaths)
 	if head := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD")); head != headBefore {
 		t.Fatalf("refused finalization moved HEAD to %s", head)
 	}
-	if got := readFinalizationFile(t, repositoryRoot, "do-work/lessons-index.md"); got != indexBefore {
-		t.Fatalf("refused finalization changed the lessons index: %q", got)
+	if got := readFinalizationFile(t, repositoryRoot, "docs/lessons.md"); got != documentBefore {
+		t.Fatalf("refused finalization changed the linking document: %q", got)
 	}
 }
 
-func assertNamedLessonsIndexRefusal(t *testing.T, finding resultmodel.CommandFinding, wantPaths []string) {
+// assertNamedLinkingDocumentRefusal pins REQ-789's D-10 count (one LINK-REWRITE-BLOCKED line and
+// one line holding both "commit or restore" and "finalize again") and REQ-788 review F1: no
+// evidence line names "transition", a command finalize does not have.
+func assertNamedLinkingDocumentRefusal(t *testing.T, finding resultmodel.CommandFinding, wantPaths []string) {
 	t.Helper()
 	if !slices.Equal(finding.AffectedPaths, wantPaths) {
 		t.Fatalf("affected_paths = %v, want %v (finding %#v)", finding.AffectedPaths, wantPaths, finding)
@@ -260,9 +251,6 @@ func assertNamedLessonsIndexRefusal(t *testing.T, finding resultmodel.CommandFin
 		}
 		if strings.Contains(line, "LINK-REWRITE-BLOCKED") {
 			innerCode++
-			if !strings.Contains(line, "the finalize command") {
-				t.Errorf("evidence line %q does not name the finalize command as its retry", line)
-			}
 		}
 		if strings.Contains(line, "commit or restore") && strings.Contains(line, "finalize again") {
 			nextStep++

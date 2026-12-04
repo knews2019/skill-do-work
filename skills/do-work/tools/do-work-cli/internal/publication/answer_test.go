@@ -1104,8 +1104,8 @@ func TestStakeholderReportLinkageKeepsGenuineHistoryEntriesLinked(t *testing.T) 
 const clarifyClosureRequestPath = "do-work/queue/REQ-2-follow-up.md"
 
 // seedClarifyClosureLinkFixture commits a clarify REQ-2 whose answer finishes it and closes
-// its active UR-1, plus a tracked docs/notes.md that links both records and has a
-// lessons-index row. It returns the root and the seed commit.
+// its active UR-1, plus a tracked docs/notes.md that links both records. It returns the root
+// and the seed commit.
 func seedClarifyClosureLinkFixture(t *testing.T) (string, string) {
 	t.Helper()
 	root := t.TempDir()
@@ -1116,15 +1116,9 @@ func seedClarifyClosureLinkFixture(t *testing.T) (string, string) {
 	writeFixture(t, root, "do-work/user-requests/UR-1/input.md", []byte("---\nid: UR-1\n---\nraw input\n"), 0o644)
 	notes := "# Notes\n\n- [UR-1](../do-work/user-requests/UR-1/input.md)\n- [REQ-2](../do-work/queue/REQ-2-follow-up.md#open-questions)\n"
 	writeFixture(t, root, "docs/notes.md", []byte(notes), 0o644)
-	writeFixture(t, root, "do-work/lessons-index.md", []byte(clarifyLessonsIndex(len(notes))), 0o644)
 	runGitFixture(t, root, "add", ".")
 	runGitFixture(t, root, "commit", "-qm", "seed")
 	return root, runGitOutputFixture(t, root, "rev-parse", "HEAD")
-}
-
-func clarifyLessonsIndex(notesBytes int) string {
-	return "# Lessons Index\n\n| Satellite | When it applies | Families | Tokens | Coverage |\n| --- | --- | --- | ---: | --- |\n" +
-		"| `docs/notes.md` | Notes work | none | " + strconv.Itoa((notesBytes+3)/4) + " | `slugged: full` |\n"
 }
 
 func clarifyClosureAnswerPlan(root string) PublicationPlan {
@@ -1161,7 +1155,7 @@ func TestClarifyAnswerClosingURRewritesLinksToMovedRecords(t *testing.T) {
 		t.Fatalf("answer made more than one commit: HEAD^ = %s, seed = %s", parent, seedCommit)
 	}
 	committed := " " + strings.Join(strings.Fields(runGitOutputFixture(t, root, "show", "--name-only", "--format=", "HEAD")), " ") + " "
-	for _, path := range []string{"do-work/archive/UR-1/REQ-2-follow-up.md", "do-work/archive/UR-1/input.md", "docs/notes.md", "do-work/lessons-index.md"} {
+	for _, path := range []string{"do-work/archive/UR-1/REQ-2-follow-up.md", "do-work/archive/UR-1/input.md", "docs/notes.md"} {
 		if !strings.Contains(committed, " "+path+" ") {
 			t.Errorf("answer commit does not carry %s; it carries%s", path, committed)
 		}
@@ -1172,13 +1166,6 @@ func TestClarifyAnswerClosingURRewritesLinksToMovedRecords(t *testing.T) {
 	}
 	if want := "# Notes\n\n- [UR-1](../do-work/archive/UR-1/input.md)\n- [REQ-2](../do-work/archive/UR-1/REQ-2-follow-up.md#open-questions)\n"; string(notes) != want {
 		t.Errorf("notes = %q, want %q", notes, want)
-	}
-	index, err := os.ReadFile(filepath.Join(root, "do-work/lessons-index.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(index) != clarifyLessonsIndex(len(notes)) {
-		t.Errorf("lessons index tokens not refreshed to ceil(%d/4):\n%s", len(notes), index)
 	}
 }
 
@@ -1204,8 +1191,8 @@ func TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty(t *testing.T) {
 		t.Fatalf("refusal names %v, want docs/notes.md", result.Findings[0].AffectedPaths)
 	}
 	evidence := strings.Join(result.Findings[0].Evidence, "\n")
-	if !strings.Contains(evidence, "run the answer command again") || strings.Contains(evidence, "transition") {
-		t.Fatalf("refusal evidence %q: want the answer command's retry and no \"transition\"", evidence)
+	if strings.Contains(evidence, "transition") {
+		t.Fatalf("refusal evidence %q names \"transition\", a command the caller does not have", evidence)
 	}
 	if head := runGitOutputFixture(t, root, "rev-parse", "HEAD"); head != seedCommit {
 		t.Fatalf("refused answer moved HEAD to %s", head)
@@ -1217,31 +1204,5 @@ func TestClarifyAnswerRefusesWhenALinkingDocumentIsDirty(t *testing.T) {
 	}
 	if got, err := os.ReadFile(notesPath); err != nil || !bytes.Equal(got, dirtyNotes) {
 		t.Fatalf("refused answer changed the dirty document: %v %q", err, got)
-	}
-}
-
-// Pins REQ-788 review F1: the defer gate's link refusal said "run the transition again",
-// a command the defer gate does not have. The refusal must name the defer-gate retry.
-func TestDeferGateLinkRefusalNamesTheDeferGateRetry(t *testing.T) {
-	root, _ := seedClarifyClosureLinkFixture(t)
-	notesPath := filepath.Join(root, "docs/notes.md")
-	committedNotes, err := os.ReadFile(notesPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(notesPath, append(committedNotes, "- An uncommitted note.\n"...), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	plan := appendMoveLinkRewrites(PublicationPlan{Operation: OperationDeferGate, RepositoryRoot: root, Mutations: []PlannedMutation{
-		{Kind: MutationMove, Path: clarifyClosureRequestPath, DestinationPath: "do-work/working/REQ-2-follow-up.md"},
-	}})
-	if plan.Refusal == nil || plan.Refusal.Code != "LINK-REWRITE-BLOCKED" {
-		t.Fatalf("defer-gate plan refusal = %#v, want LINK-REWRITE-BLOCKED", plan.Refusal)
-	}
-	if !slices.Contains(plan.Refusal.Paths, "docs/notes.md") {
-		t.Fatalf("refusal names %v, want docs/notes.md", plan.Refusal.Paths)
-	}
-	if !strings.Contains(plan.Refusal.Reason, "run the defer-gate command again") || strings.Contains(plan.Refusal.Reason, "transition") {
-		t.Fatalf("refusal reason %q: want the defer-gate command's retry and no \"transition\"", plan.Refusal.Reason)
 	}
 }

@@ -63,8 +63,6 @@ type StateOptions struct {
 	DryRun                bool
 	Commit                bool
 	RecordCommitHashOnly  bool
-	// RetryCommand is the command a refusal tells the caller to run again; empty means the transition's own command.
-	RetryCommand string
 	// AcceptedPreimageDigests maps an exact target path to the hex SHA-256 of
 	// dirty tracked bytes a journal recorded as its own preimage. A dirty target
 	// whose current bytes hash to its entry is transaction input rather than a
@@ -89,9 +87,8 @@ type FileMove struct {
 }
 
 // DocumentRewrite is a planned rewrite of a tracked file the transition does not move: a
-// document whose links name a moved file, or the lessons-index row of such a document.
-// ExpectedBytes are the bytes the plan read; the write refuses if they changed. The
-// shared move-link planner owns the type.
+// document whose links name a moved file. ExpectedBytes are the bytes the plan read; the
+// write refuses if they changed. The shared move-link planner owns the type.
 type DocumentRewrite = markdownlinks.DocumentRewrite
 
 type StatePlan struct {
