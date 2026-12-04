@@ -5,12 +5,14 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	"net/netip"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -364,9 +366,10 @@ func (liveServer *liveBoardServer) refreshBoardData() (*generatedBoardData, erro
 	if liveServer.cachedBoardData != nil && liveServer.cachedBoard.RetiredReadError == "" &&
 		(retiredStatErr == nil || os.IsNotExist(retiredStatErr)) && liveServer.cachedRetiredMode == retiredMode &&
 		treeMtimeFingerprintsEqual(liveServer.cachedFileMtimes, currentFileMtimes) {
-		// The parsed tree is unchanged but time has moved on. Rebuild the Timeline
-		// from that cached model so its open spans, now-line and forecast share the
-		// fresh GeneratedAt without paying to parse or render Markdown again.
+		// The parsed tree is unchanged but time has moved on. Rebuild every
+		// time-derived field from that cached model against one fresh instant: the
+		// Timeline (open spans, now-line, forecast), Recently done membership, and
+		// the future-stamp flags and warnings. Parsing and Markdown stay cached.
 		generatedAt := liveServer.currentTime()
 		refreshedBoardData := *liveServer.cachedBoardData
 		refreshedBoardData.GeneratedAt = formatTimestamp(generatedAt)
@@ -375,6 +378,9 @@ func (liveServer *liveBoardServer) refreshBoardData() (*generatedBoardData, erro
 			buildDurationAggregate(liveServer.cachedBoard.AllRequests),
 			generatedAt,
 		)
+		refreshedBoardData.Columns.RecentlyDone = requestIdsOf(
+			recentlyDoneTickets(liveServer.cachedBoard.AllRequests, generatedAt, liveServer.recentWindow))
+		refreshFutureTimestampFlags(&refreshedBoardData, liveServer.cachedBoard, generatedAt)
 		return &refreshedBoardData, nil
 	}
 
@@ -414,6 +420,30 @@ func (liveServer *liveBoardServer) refreshBoardMarkdownData() (*generatedBoardMa
 		return nil, fmt.Errorf("raw Markdown cache was not built with board data")
 	}
 	return liveServer.cachedBoardMarkdown, nil
+}
+
+// refreshFutureTimestampFlags re-derives the future-stamp flags and warnings
+// against now. The Requests map and Warnings slice are shared with the cache, so
+// a changed entry goes into a fresh copy and the cached ones are never written.
+func refreshFutureTimestampFlags(boardData *generatedBoardData, cachedBoard *Board, now time.Time) {
+	futureFieldsByRequestId, futureWarnings := detectFutureTimestamps(cachedBoard.AllRequests, now)
+	keptWarnings := boardData.Warnings[:len(boardData.Warnings)-cachedBoard.FutureTimestampWarningCount]
+	boardData.Warnings = append(slices.Clip(keptWarnings), futureWarnings...)
+
+	requestsCopied := false
+	for _, ticket := range cachedBoard.AllRequests {
+		request, present := boardData.Requests[ticket.RequestId]
+		freshFields := futureFieldsByRequestId[ticket.RequestId]
+		if !present || slices.Equal(request.FutureTimestampFields, freshFields) {
+			continue
+		}
+		if !requestsCopied {
+			boardData.Requests = maps.Clone(boardData.Requests)
+			requestsCopied = true
+		}
+		request.FutureTimestampFields = freshFields
+		boardData.Requests[ticket.RequestId] = request
+	}
 }
 
 // buildTreeMtimeFingerprint stats every file discovered by enumerateDoWorkTree

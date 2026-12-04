@@ -2,7 +2,7 @@
 
 One row per feature area of the do-work suite. `covered` means the area's requirements file holds every rule of the area and has no open pending question. Written by `do-work-knowledge baseline` (`skills/do-work-knowledge/actions/baseline.md`). The suite-update area is the pilot.
 
-`kanban-board` holds every rule of its area, but stays `not covered` until REQ-806 (live board cache rebuilds time-based fields) and REQ-807 (Testing API counts limits in characters) close its two Known gaps. Each of those REQs sets the row to `covered` when it closes the last gap.
+`kanban-board` holds every rule of its area, but stays `not covered` until REQ-807 (Testing API counts limits in characters) closes its last Known gaps and sets the row to `covered`.
 
 Two primes stay out of every row because they serve many areas: `_dev/primes/prime-action-files.md` (named by 218 archived REQs) and `_dev/primes/prime-shell-commands.md` (named by 153). A REQ that names one of them is unmapped until the request table below assigns it an area, and `retire` holds its UR until then.
 

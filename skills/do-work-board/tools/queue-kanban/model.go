@@ -435,6 +435,10 @@ type Board struct {
 
 	StrayRequestFiles []strayRequestFile // walker-owned REQ paths outside queue/working/archive; never parsed as cards
 	Warnings          []string           // data-shape warnings (e.g. duplicate ids, unrecognized statuses, future-dated stamps) — surfaced, never silently dropped
+	// FutureTimestampWarningCount is the length of the trailing block of Warnings
+	// that detectFutureTimestamps wrote against GeneratedAt. A live cache hit
+	// replaces exactly that block when it re-derives the flags against a new instant.
+	FutureTimestampWarningCount int
 }
 
 func (board *Board) isRetiredId(requestOrUserRequestId string) bool {
@@ -520,12 +524,6 @@ retryRead:
 		} else {
 			ticket.CompletionTimeSource = CompletionUnresolved
 		}
-		ticket.FutureTimestampFields = detectFutureTimestampFields(ticket, now)
-		if len(ticket.FutureTimestampFields) > 0 {
-			board.Warnings = append(board.Warnings, fmt.Sprintf(
-				"%s has future-dated timestamp(s): %s — later than the board's generation time (2min clock-skew allowance); likely %s; fix: rewrite with the current UTC instant — YYYY-MM-DDTHH:MM:SSZ, per the Timestamp rule in actions/work-reference.md",
-				ticket.RequestId, strings.Join(ticket.FutureTimestampFields, ", "), futureStampCauseClause))
-		}
 		board.RequestsById[ticket.RequestId] = ticket
 	}
 	sortRequestTickets(board.AllRequests)
@@ -581,6 +579,16 @@ retryRead:
 	board.Calendar = buildCalendar(board.AllRequests)
 	board.Notes = loadQueueNotes(discovered.NotesFilePath)
 	board.TestingProfiles = loadTestingProfiles(discovered.TestersFilePath)
+
+	// Deliberately LAST: the future-stamp warnings are the trailing block of
+	// Warnings, so a live cache hit (serve.go) can replace exactly that block
+	// when the clock moves without any file changing.
+	futureFieldsByRequestId, futureWarnings := detectFutureTimestamps(board.AllRequests, now)
+	for _, ticket := range board.AllRequests {
+		ticket.FutureTimestampFields = futureFieldsByRequestId[ticket.RequestId]
+	}
+	board.Warnings = append(board.Warnings, futureWarnings...)
+	board.FutureTimestampWarningCount = len(futureWarnings)
 
 	return board, nil
 }
@@ -1647,6 +1655,26 @@ func isPlausibleCommitHash(text string) bool {
 // claim stopwatch — is silently wrong for as long as the stamp stands.
 // Unparseable and absent values are not this check's concern — other paths
 // (completion anomalies) own those.
+// detectFutureTimestamps runs detectFutureTimestampFields over every ticket
+// against one instant without writing to any ticket, so a live cache hit can
+// re-derive the flags from shared cached tickets. It returns the flagged fields
+// by request id and one warning per flagged ticket, in ticket order.
+func detectFutureTimestamps(tickets []*RequestTicket, now time.Time) (map[string][]string, []string) {
+	futureFieldsByRequestId := map[string][]string{}
+	var futureWarnings []string
+	for _, ticket := range tickets {
+		futureFields := detectFutureTimestampFields(ticket, now)
+		if len(futureFields) == 0 {
+			continue
+		}
+		futureFieldsByRequestId[ticket.RequestId] = futureFields
+		futureWarnings = append(futureWarnings, fmt.Sprintf(
+			"%s has future-dated timestamp(s): %s — later than the board's generation time (2min clock-skew allowance); likely %s; fix: rewrite with the current UTC instant — YYYY-MM-DDTHH:MM:SSZ, per the Timestamp rule in actions/work-reference.md",
+			ticket.RequestId, strings.Join(futureFields, ", "), futureStampCauseClause))
+	}
+	return futureFieldsByRequestId, futureWarnings
+}
+
 func detectFutureTimestampFields(ticket *RequestTicket, now time.Time) []string {
 	skewHorizon := now.Add(futureTimestampSkewAllowance)
 	var futureFieldEntries []string
@@ -1783,9 +1811,6 @@ func bucketColumns(tickets []*RequestTicket, now time.Time, recentWindow time.Du
 					"%s (status %s) has a completion anomaly: %s — shown under Completion anomalies; the reason above names the broken frontmatter field(s) and what to write instead",
 					ticket.RequestId, ticket.Status, ticket.CompletionAnomalyReason))
 			}
-			if isWithinRecentWindow(ticket.CompletionTime, now, recentWindow) {
-				columns.RecentlyDone = append(columns.RecentlyDone, ticket)
-			}
 		default:
 			ticket.StatusUnrecognized = true
 			ticket.PlacementReason = fmt.Sprintf("Needs input · Blocked: status %q is not in the Schema Read Contract, so it is parked here to stay visible.", ticket.OriginalStatus)
@@ -1795,9 +1820,7 @@ func bucketColumns(tickets []*RequestTicket, now time.Time, recentWindow time.Du
 				ticket.RequestId, ticket.OriginalStatus))
 		}
 	}
-	sort.SliceStable(columns.RecentlyDone, func(i, j int) bool {
-		return columns.RecentlyDone[i].CompletionTime.After(columns.RecentlyDone[j].CompletionTime)
-	})
+	columns.RecentlyDone = recentlyDoneTickets(tickets, now, recentWindow)
 	for _, pendingGroup := range [][]*RequestTicket{columns.PendingReady, columns.PendingWaiting, columns.PendingEarmarked} {
 		sort.SliceStable(pendingGroup, func(leftIndex, rightIndex int) bool {
 			return requestPriorityRank(pendingGroup[leftIndex].Priority) < requestPriorityRank(pendingGroup[rightIndex].Priority)
@@ -1805,6 +1828,22 @@ func bucketColumns(tickets []*RequestTicket, now time.Time, recentWindow time.Du
 	}
 	columns.Pending = append(append(append([]*RequestTicket(nil), columns.PendingReady...), columns.PendingWaiting...), columns.PendingEarmarked...)
 	return columns, statusWarnings
+}
+
+// recentlyDoneTickets returns the terminally resolved tickets whose completion
+// falls inside the window before now, newest first. It writes to no ticket, so
+// a live cache hit can re-run it on shared cached tickets as the clock moves.
+func recentlyDoneTickets(tickets []*RequestTicket, now time.Time, recentWindow time.Duration) []*RequestTicket {
+	var recentlyDone []*RequestTicket
+	for _, ticket := range tickets {
+		if isTerminalResolvedStatus(ticket.Status) && isWithinRecentWindow(ticket.CompletionTime, now, recentWindow) {
+			recentlyDone = append(recentlyDone, ticket)
+		}
+	}
+	sort.SliceStable(recentlyDone, func(i, j int) bool {
+		return recentlyDone[i].CompletionTime.After(recentlyDone[j].CompletionTime)
+	})
+	return recentlyDone
 }
 
 func requestPriorityRank(requestPriority string) int {
