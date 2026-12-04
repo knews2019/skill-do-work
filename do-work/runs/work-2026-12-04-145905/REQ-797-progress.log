@@ -1,0 +1,6 @@
+2026-12-04T15:35:13Z build go test ./internal/toolboxcommands/
+2026-12-04T15:36:13Z build go test done
+2026-12-04T15:37:14Z build go test ./internal/suiteinstall/
+2026-12-04T15:37:30Z build suiteinstall done
+2026-12-04T15:38:53Z verify go test ./internal/toolboxcommands/ at fde64eed
+2026-12-04T15:39:45Z verify done

@@ -8,11 +8,20 @@ domain: frontend
 prime_files: [_dev/primes/prime-releases.md, _dev/primes/prime-action-files.md]
 tdd: true
 maintenance: false
+route: B
 impact: impact-user-visible
 effort_estimate: effort-substantive
-write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go, skills/do-work-toolbox/actions/ai-report.md, skills/do-work-toolbox/docs/ai-report-guide.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go, skills/do-work-toolbox/actions/ai-report.md, skills/do-work-toolbox/docs/ai-report-guide.md]
 claimed_at: 2026-12-04T15:25:06Z
 dispatch_at: 2026-12-04T15:25:27Z
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-04T15:28:40Z
+  basis:
+    - Route B
+    - 8-file write set
+    - 9 acceptance criteria
 ---
 # Report Gallery: Every Card Shows Its Report at One Size, Reports Grouped by Month with an In-Page Search
 ## What
@@ -141,3 +150,96 @@ See `do-work/user-requests/UR-213/input.md` for complete verbatim input.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work/inbox/2026-12-04_do-work-upstream-suggestion-gallery-cards-show-every-report.md and do-work/inbox/2026-12-04_do-work-upstream-suggestion-gallery-month-groups-and-search.md plus the two maintainer approvals, verbatim in UR-213*
+
+## Triage
+
+**Route: B** - Exploration-guided
+
+**Reasoning:** The REQ names every change with exact CSS, markup shapes, file:line anchors and tests, all in one Go package plus two prose files. The open points are local reads (how warnings reach the user without changing stdout, where the update path enters, which existing assertions pin today's markup) and small choices the capture left to the builder, recorded as D-01 to D-09. No design question is open.
+
+**Planning:** Not required
+
+## Decisions
+
+The REQ has no Open Questions. The choices the capture left to the builder are fixed here.
+
+- **D-01 (DECIDE & STATE, plan)** — C3 runs only on the `ai-report-gallery` command with no arguments (`handleAIReportGallery`), never on `RefreshReportGallery` (the `do-work update` path). This is the capture's recommendation: a suite update must not start a headless Chromium. Value: update stays fast and browser-free. Risk: after an update, new HTML reports show the placeholder until the next `ai-report gallery`; `ai-report-guide.md:137` needs no new sentence.
+- **D-02 (DECIDE & STATE, plan)** — The no-Chromium count and any per-entry capture failure during regeneration are warning findings (`AI-REPORT-GALLERY-PREVIEWS-MISSING`, and the capture failure downgraded to a warning), not stdout lines. Text mode prints warnings to stderr as one line each (`commandruntime/command_runtime.go:95-103`), so stdout keeps its contract of exactly the page path (pinned by `report_gallery_test.go:207` and `:294`). Captured previews are listed in `changes` only. Value: no stdout contract change, nothing silent (family silent-skip-reads-as-red). Risk: none.
+- **D-03 (DECIDE & STATE, plan)** — Test seam: a package variable `reportGalleryBrowserDiscovery = discoverJudgeBrowser` in `report_gallery_preview.go`, used by both capture paths, and a `TestMain` in `report_gallery_test.go` that sets it to return `""` for the whole package. The two heavy tests put the real discovery back for their own run. Value: no ordinary `go test` can start a browser, whichever test regenerates a gallery. Risk: none; other browser users (`report_judge.go:136`, `report_second_opinion.go:1674`) keep calling `discoverJudgeBrowser` directly.
+- **D-04 (DECIDE & STATE, plan)** — Capture selection: an entry qualifies when it is a non-curated generated source, its extension is not `.md`, and (regeneration only) `previews/<entry>.png` is not a regular file. `--capture-previews` with no path now also skips `.md`; `--capture-previews <x.md>` fails with the existing "no non-curated report" message. Value: one shared selection. Risk: none.
+- **D-05 (DECIDE & STATE, plan)** — Text preview rules: read at most 4096 bytes; skip a leading `---` front-matter block; the first `#` heading becomes a kicker only when it differs from the card title (case-insensitive); later headings, table rows (`|`), fenced code, HTML lines and images are dropped; `[text](url)` becomes `text`; `**`, `__`, backticks and a leading `>` are removed; list items become their own paragraph with a `• ` prefix; consecutive lines join into one paragraph; stop near 600 characters on a word boundary with `…`. Rendered as a kicker plus `<p>` per paragraph inside `.sample-text`. A Markdown file with no text left gets the C2 placeholder.
+- **D-06 (DECIDE & STATE, plan)** — The placeholder shows the title (clamped to 4 lines) and the kind label in a quiet style on `--panel`. Kind label: the existing route labels ("Completed work", "Proposal", "Root cause", "Architecture report"), `unknown` reads as "Completed work" like `reportGalleryKinds`, any other kind as its raw value. The label list moves into one shared table used by both.
+- **D-07 (DECIDE & STATE, plan)** — `data-search` holds title, entry path and kind label, lower-cased. A worked card's title is its name plus its subject line (the subject is the readable title of a worked card); its kind is the manifest kind.
+- **D-08 (DECIDE & STATE, plan)** — `page.Reports` stays filled beside the new `ReportMonths`, because the template's `{{if .Reports}}` switches read it. The live id `project-reports` moves to one wrapping `<div class="report-months">`. The search ids go through `UnclaimedID` so a worked report named `report-search` cannot collide.
+- **D-09 (DECIDE & STATE, plan)** — Test names (fixed for the probe): `TestAIReportGalleryMarkdownCardShowsTextPreview` (C1), `TestAIReportGalleryHTMLCardWithoutPreviewShowsPlaceholder` (C2), `TestAIReportGalleryGroupsReportsByMonthNewestFirst` (G1, G2, G3 markup, C4, C5), `TestAIReportGalleryRegenerationReportsMissingPreviewsWithoutBrowser` (C3 no-Chromium path and the D-04 selection through its count). Heavy-only, in `report_gallery_preview_test.go`: `TestAIReportGalleryRegenerationCapturesMissingPreviews` and `TestAIReportGallerySearchFiltersMonthGroups`.
+
+- **D-10 (DECIDE & STATE, build)** — The RED commit holds the four browser-free tests and the moved pins only; `TestMain` and the two heavy tests land with GREEN because they name the new discovery variable. Value: RED compiles and fails on behavior. Risk: none.
+- **D-11 (DECIDE & STATE, build)** — `internal/suiteinstall/suite_commands_test.go` (`TestVersionChangingUpdateRendersInstalledGalleryLayout`) runs the real `ai-report-gallery` through the launcher, outside `TestMain`, and its fixture report had no preview, so it would start a real Chromium on any machine that has one. Its fixture now writes that preview first (one line, outside the planned write set). Value: no ordinary test starts a browser. Risk: none; the test checks layout, not capture.
+- **D-12 (DECIDE & STATE, build)** — `--capture-previews <x.md>` now fails with "no non-curated HTML report has primary entry", one word more than before, so the message says why a Markdown entry is refused.
+- **D-13 (DECIDE & STATE, build)** — Upgrade note for the integrator: `do-work update` renders the newly installed layout with the running, older CLI (`report_gallery.go:49-53`). An older CLI has no `ReportMonths` field, so the first update to this version keeps the previous gallery page and prints one gallery warning, the path `TestUnusableInstalledLayoutPreservesGeneratedGallery` ("incompatible field") already pins. Running `ai-report gallery` once regenerates it, as `ai-report-guide.md` already says after an updater change. Not fixable in this change: Go templates cannot test for a missing struct field.
+
+<!-- D-XX counter: last used D-13. Next decision: D-14. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+Checked at main HEAD `447e6519` (code identical to `166aaa2e`; only release files, one board lesson and `do-work/` records changed since). Paths are under `skills/do-work/tools/do-work-cli/internal/toolboxcommands/` unless they start at the repository root.
+
+**Required lessons consult.** The matching satellite `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` was dropped for budget at capture; its two named families still guide the build: `silent-skip-reads-as-red` (`lessons-do-work-cli.md:66`, `:140`: a skipped capture must announce itself, so the no-Chromium path raises a warning with the count, D-02, and a heavy test that skips is not a pass), and `catalog-tie-order` (`lessons-do-work-cli.md:54`: month groups keep the catalog's arrival order and never re-sort). Archived Lessons Learned: `git log` on the gallery files shows REQ-753, REQ-757 and REQ-763 as the last changes; their constraints (installed-layout refresh, repository reports before samples, the preview path rule) are kept.
+
+**Code.**
+- `report_gallery.go:45-47` `handleAIReportGallery`: the only entry of path 1; C3 runs here before `runReportGallery` when `len(args) == 0` (D-01). `report_gallery.go:51-53` `RefreshReportGallery` (path 2, `internal/suiteinstall/suite_commands.go:228`) stays capture-free.
+- `report_gallery.go:318-367` `writeReportGallery`: page write; unchanged apart from receiving the earlier capture's findings and changes through the caller.
+- `report_gallery_preview.go:29-102` `captureReportGalleryPreviews`: split into a selection step (D-04, lines 38-48 today) and a capture loop (lines 55-95) shared with regeneration; the `text/plain` branch at `:64-69` goes; `:55` reads the new `reportGalleryBrowserDiscovery` variable (D-03).
+- `report_judge.go:359-371` `discoverJudgeBrowser`: untouched; the variable defaults to it.
+- `report_gallery_page.go:44-49` `reportGalleryRepositoryCard`: add `Kind`, `TextKicker`, `TextPreview []string`, `Search`. `:57-66` page data: add `ReportMonths []reportGalleryMonth`. `:108-138` the reports loop: fill the new fields, skip the PNG for `.md` (C1), group by `bundle.Date[:7]` in arrival order (G1). `:225-260` `reportGalleryKinds`: its label list becomes the shared kind table (D-06).
+- `report_index.go:169-177` `sortReportBundles` (newest first, undated last) and `:179` `reportBundleDate` (`YYYY-MM-DD[THH:MM[:SS]]`): read only.
+- `report_gallery_page.gohtml:9` light tokens (C5); `:35-40` cover and `h3` rules (C1, C2, C4); `:107-112` the single grid becomes month groups with the search box (G1 to G3) and the live id moves to the wrapper (D-08); `:145-212` the inline script gains the search under `{{if .Reports}}`; `:239-266` both card templates: `data-search`, `title` on the generated `h3`, text and placeholder covers, and `Design unavailable` removed (`:250`, `:264`).
+- `commandruntime/command_runtime.go:95-103` (read only): text mode prints warning findings to stderr after exact stdout (D-02).
+
+**Tests.**
+- `report_gallery_test.go:20` `TestAIReportGalleryOpensOnRepositoryReportsBeforeSamples` (`:54`, `:64` pin `<div class="gallery-grid">`; still true inside a month group), `:168` `TestAIReportGalleryPageLinksLatestRealReportsAndAssets` (`:257` pins `<h3>Old proposal</h3>`, gains the `title` attribute; `:207` pins stdout), `:396` `TestAIReportGalleryDiscoversGeneratedAndLegacyPreviews` (`:429` pins an image cover on the legacy `.md` card, which becomes a text cover; its missing preview would start a browser without D-03), `:444` `TestAIReportGalleryShowsWorkedReportsAndKeepsProjectSamples` (`:481` worked cover, `:449` worked names `project-reports` and `generated-designs`, order checks at `:494-499`).
+- `report_gallery_preview_test.go:11` the existing heavy capture test and `report_judge_test.go:22-30` `requireJudgeBrowser`: the model for the two heavy tests.
+- No `TestMain` exists in the package today.
+
+**Prose.** `skills/do-work-toolbox/actions/ai-report.md:298` (backfill sentence) and `skills/do-work-toolbox/docs/ai-report-guide.md:115` ("Repository reports appear newest first."). `ai-report-guide.md:137` stays (D-01). No contract script in `_dev/tests/` covers the gallery.
+
+*Generated by plan-and-build agent (direct reads; no subagent)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go` (modify) — card kind, text preview, search value, month groups, shared kind labels
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml` (modify) — white light theme, clamped titles, text and placeholder covers, month groups, search box and script, no "Design unavailable"
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go` (modify) — discovery variable, shared selection without Markdown, missing-preview capture for regeneration, no text/plain branch
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go` (modify) — the no-argument command captures missing previews before the page write
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go` (modify) — TestMain browser stub, four new tests, updated markup pins
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go` (modify) — two heavy-only browser tests
+- `skills/do-work-toolbox/actions/ai-report.md` (modify) — backfill sentence
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modify) — month groups, search, text previews
+
+**Files I will NOT touch:** `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_judge.go`, `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands.go`, `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_feedback.go`, historical CHANGELOG text, `VERSION` and changelogs (integrator).
+
+**Acceptance criteria (restated from REQ):**
+- [ ] A Markdown card shows its first paragraph as text in the same-size box and no image (C1).
+- [ ] An HTML card without a PNG shows the same-size placeholder (C2).
+- [ ] Regeneration with no Chromium writes the page, succeeds, and names the missing-preview count; with Chromium it captures only missing HTML previews (C3).
+- [ ] Card titles clamp to three lines with the full title in `title`; no "Design unavailable" (C4).
+- [ ] Light `--ground` is `#ffffff`; dark tokens unchanged (C5).
+- [ ] One closed `<details class="report-month">` group per month, newest first, "Undated" last, each with its count (G1, G2).
+- [ ] A hidden-by-default search box filters by title, path and kind with "N of M" counters and a status line; Escape and clearing restore the page (G3).
+- [ ] `ai-report.md` and `ai-report-guide.md` no longer state the old backfill and "newest first" behavior.
+- [ ] `go test ./internal/toolboxcommands/` passes without a browser.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `447e6519` (main HEAD, the REQ-797 to REQ-800 claim and join commits); only the claimed working files, `do-work/working/baseline.json`, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-145905/REQ-797-preflight-probe.sh`: 6 existing gallery tests, about 1s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (202s) at `166aaa2e` (REQ-796's merge, run by its integrator). Since that merge only release files (`CHANGELOG.md`, `VERSION`, `skills/do-work/CHANGELOG.md`, `skills/do-work/VERSION`, `skills/do-work/actions/version.md`), one board lesson (`skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md`) and `do-work/` records changed; no code
+**Dependencies:** ✓ None added
+
+*Checked by work action (plan-and-build agent)*
