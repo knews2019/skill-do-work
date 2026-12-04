@@ -44,6 +44,7 @@ type Manifest struct {
 	CommitMessage            string   `json:"commit_message"`
 	ProvenanceMode           string   `json:"provenance_mode"`
 	ImplementationHash       string   `json:"implementation_hash,omitempty"`
+	EarlierMergeHashes       []string `json:"earlier_merge_hashes,omitempty"`
 	ReleaseManifestPath      string   `json:"release_manifest_path,omitempty"`
 	ReleaseAt                string   `json:"release_at,omitempty"`
 }

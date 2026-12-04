@@ -47,34 +47,59 @@ func releaseShippedChangeError(repositoryRoot string, manifest Manifest) error {
 	}
 	sort.Strings(roots)
 
-	implementationPaths, err := implementationPathsForRelease(repositoryRoot, manifest)
-	if err != nil {
-		return fmt.Errorf("RELEASE-SHIPPED-CHANGE-UNVERIFIABLE: %w", err)
-	}
-	for _, path := range implementationPaths {
-		if releaseownership.IsReleaseMetadataPath(path) {
-			metadataOnly, err := implementationIsReleaseMetadataOnly(repositoryRoot, manifest, path)
-			if err != nil {
-				return fmt.Errorf("RELEASE-SHIPPED-CHANGE-UNVERIFIABLE: %w", err)
+	for _, implementation := range releaseJudgedImplementations(manifest) {
+		implementationPaths, err := implementationPathsForRelease(repositoryRoot, implementation)
+		if err != nil {
+			return fmt.Errorf("RELEASE-SHIPPED-CHANGE-UNVERIFIABLE: %w", err)
+		}
+		for _, path := range implementationPaths {
+			if releaseownership.IsReleaseMetadataPath(path) {
+				metadataOnly, err := implementationIsReleaseMetadataOnly(repositoryRoot, implementation, path)
+				if err != nil {
+					return fmt.Errorf("RELEASE-SHIPPED-CHANGE-UNVERIFIABLE: %w", err)
+				}
+				if metadataOnly {
+					continue
+				}
 			}
-			if metadataOnly {
-				continue
+			for _, root := range roots {
+				if path == root || strings.HasPrefix(path, root+"/") {
+					return nil
+				}
 			}
 		}
-		for _, root := range roots {
-			if path == root || strings.HasPrefix(path, root+"/") {
-				return nil
-			}
-		}
 	}
-	return fmt.Errorf("RELEASE-WITHOUT-SHIPPED-CHANGE: the implementation changes no path under a shipped root (%s) other than release metadata; a maintainer-only change is not a release, so finalize without release_manifest_path", strings.Join(roots, ", "))
+	return fmt.Errorf("RELEASE-WITHOUT-SHIPPED-CHANGE: the implementation changes no path under a shipped root (%s) other than release metadata; a maintainer-only change is not a release, so finalize without release_manifest_path; if the REQ reached main in more than one merge, name its earlier merges in earlier_merge_hashes", strings.Join(roots, ", "))
 }
 
-// implementationPathsForRelease lists what the implementation changed. Under
-// supplied_commit provenance that is the named commit's first-parent diff: for a
-// merge, what the merge brought in; for a plain commit, its own change. Under
-// primary_commit provenance the finalization commit is the implementation, and its
-// pending changes must also belong to the manifest's commit_paths allowlist.
+// releaseJudgedImplementations splits a supplied_commit manifest into one
+// single-commit manifest per implementation commit: the REQ's earlier merges,
+// oldest first, then the supplied hash. The guard reads each by its own
+// first-parent diff, so other work that landed between the merges never counts,
+// as a plain <first-base>..<last> range would count it. primary_commit provenance
+// has only its pending change.
+func releaseJudgedImplementations(manifest Manifest) []Manifest {
+	judged := []Manifest{}
+	if manifest.ProvenanceMode == ProvenanceSuppliedCommit {
+		for _, hash := range manifest.EarlierMergeHashes {
+			earlier := manifest
+			earlier.ImplementationHash = hash
+			earlier.EarlierMergeHashes = nil
+			judged = append(judged, earlier)
+		}
+	}
+	last := manifest
+	last.EarlierMergeHashes = nil
+	return append(judged, last)
+}
+
+// implementationPathsForRelease lists what one implementation changed; the guard
+// calls it once per manifest from releaseJudgedImplementations, and it never reads
+// earlier_merge_hashes itself. Under supplied_commit provenance that is
+// implementation_hash's first-parent diff: for a merge, what the merge brought in;
+// for a plain commit, its own change. Under primary_commit provenance the
+// finalization commit is the implementation, and its pending changes must also
+// belong to the manifest's commit_paths allowlist.
 func implementationPathsForRelease(repositoryRoot string, manifest Manifest) ([]string, error) {
 	if manifest.ProvenanceMode != ProvenanceSuppliedCommit {
 		allowed := map[string]bool{}
@@ -119,7 +144,9 @@ func implementationPathsForRelease(repositoryRoot string, manifest Manifest) ([]
 }
 
 // Ownership asks whether a file carries metadata; this guard instead asks
-// whether the implementation changed anything besides its release version.
+// whether the implementation changed anything besides its release version. Under
+// supplied_commit it compares the path across implementation_hash and its first
+// parent, so each judged merge is compared across its own change.
 func implementationIsReleaseMetadataOnly(repositoryRoot string, manifest Manifest, path string) (bool, error) {
 	switch filepath.Base(path) {
 	case "package.json", "Cargo.toml", "pyproject.toml":

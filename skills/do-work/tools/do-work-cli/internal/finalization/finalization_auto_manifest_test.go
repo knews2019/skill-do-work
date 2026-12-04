@@ -162,3 +162,29 @@ func TestFinalizeAutoManifestRefusesAStaleReleaseVersionBeforeWriting(t *testing
 	}
 	assertNothingWritten(t, repositoryRoot, "REQ-760", emitPath)
 }
+
+// The failure this pins: REQ-782's integrator used finalize --auto-manifest, so a
+// manifest field reachable only by hand-built manifests would not have let them
+// finalize with the last merge c366ea2c and list the first merge 9ccc9ef5.
+func TestFinalizeAutoManifestEmitsEarlierMergeHashes(t *testing.T) {
+	repositoryRoot, messagePath, releasePath, emitPath := autoManifestFixture(t)
+	first := commitTouching(t, repositoryRoot, "src/first-merge.txt")
+	last := commitTouching(t, repositoryRoot, "src/last-merge.txt")
+	result := runAutoManifest(repositoryRoot, "--auto-manifest", "REQ-760", "--transition", "complete", "--terminal-status", "completed",
+		"--message-file", messagePath, "--provenance", "supplied_commit", "--implementation-hash", last, "--earlier-merge-hash", first,
+		"--release-manifest", releasePath, "--emit", emitPath)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("auto-manifest with --earlier-merge-hash result = %#v", result)
+	}
+	emittedBytes, err := os.ReadFile(emitPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var emitted Manifest
+	if err := json.Unmarshal(emittedBytes, &emitted); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(emitted.EarlierMergeHashes, []string{first}) {
+		t.Fatalf("emitted earlier_merge_hashes = %v, want [%s]", emitted.EarlierMergeHashes, first)
+	}
+}
