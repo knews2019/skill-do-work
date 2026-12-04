@@ -86,7 +86,7 @@ func captureMissingReportGalleryPreviews(repositoryRoot string) ([]resultmodel.R
 	browser := reportGalleryBrowserDiscovery()
 	if browser == "" {
 		return nil, []resultmodel.CommandFinding{toolboxFinding(CommandAIReportGallery, "AI-REPORT-GALLERY-PREVIEWS-MISSING", resultmodel.SeverityWarning,
-			[]string{reportGalleryFolder + "/previews"}, fmt.Sprintf("%d report previews are missing and no Chromium browser was found; their cards show a placeholder until a later regeneration finds one", len(entries)),
+			[]string{reportGalleryFolder + "/previews"}, reportGalleryMissingPreviewsMessage(len(entries)),
 			resultmodel.FixabilityManual, "install Chromium or a Chrome-family browser, then regenerate the gallery")}
 	}
 	changes, findings, err := captureReportGalleryEntries(repositoryRoot, repository, browser, entries)
@@ -220,4 +220,12 @@ func (session *judgeBrowserSession) captureReportGalleryPreview(repositoryRoot s
 		kind = "modified"
 	}
 	return resultmodel.RecordedChange{Path: preview, Kind: kind, Detail: "browser screenshot of " + entry}, nil
+}
+
+func reportGalleryMissingPreviewsMessage(count int) string {
+	subject := fmt.Sprintf("%d report previews are", count)
+	if count == 1 {
+		subject = "1 report preview is"
+	}
+	return subject + " missing and no Chromium browser was found; their cards show a placeholder until a later regeneration finds one"
 }
