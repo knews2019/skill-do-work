@@ -143,7 +143,7 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 	}
 	completedAt, _ := time.Parse(time.RFC3339, manifest.CompletedAt)
 	stateOptions := requeststate.StateOptions{
-		RequestID: manifest.RequestID, RequestPath: manifest.RequestPath, WriterLabel: manifest.WriterLabel,
+		RequestID: manifest.RequestID, RequestPath: manifest.RequestPath, WriterLabel: manifest.WriterLabel, RetryCommand: "finalize",
 		Now: completedAt, ImplementationHash: manifest.ImplementationHash,
 		AcceptedPreimageDigests: commitPathPreimageDigests(repositoryRoot, manifest.CommitPaths),
 	}

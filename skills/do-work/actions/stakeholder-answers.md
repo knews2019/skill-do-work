@@ -85,7 +85,7 @@ Answered / confirmed / overridden counts; change REQs minted (id plus one line e
 
 ### Step 7: Commit (Git repos only)
 
-Step 5's `answer --commit` invocation stages only its declared paths and commits with the manifest message `[UR-NNN] stakeholder answers for REQ-NNN: N answered, M overrides`. Verify the JSON target list; do not stage or commit a second time.
+Step 5's `answer --commit` invocation stages only its planned targets and commits with the manifest message `[UR-NNN] stakeholder answers for REQ-NNN: N answered, M overrides`. Verify the JSON target list; do not stage or commit a second time.
 
 ## Rules
 

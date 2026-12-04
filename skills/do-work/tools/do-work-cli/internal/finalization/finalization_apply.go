@@ -272,7 +272,7 @@ func lifecyclePlan(repositoryRoot string, manifest Manifest, preimages []FileIma
 		return requeststate.StatePlan{}, err
 	}
 	completedAt, _ := time.Parse(time.RFC3339, manifest.CompletedAt)
-	options := requeststate.StateOptions{RequestID: manifest.RequestID, RequestPath: manifest.RequestPath, WriterLabel: manifest.WriterLabel, Now: completedAt, ImplementationHash: manifest.ImplementationHash, AcceptedPreimageDigests: recordedPreimageDigests(preimages)}
+	options := requeststate.StateOptions{RequestID: manifest.RequestID, RequestPath: manifest.RequestPath, WriterLabel: manifest.WriterLabel, RetryCommand: "finalize", Now: completedAt, ImplementationHash: manifest.ImplementationHash, AcceptedPreimageDigests: recordedPreimageDigests(preimages)}
 	if manifest.Transition == "complete" {
 		options.Transition = requeststate.TransitionComplete
 		options.TerminalStatus = manifest.TerminalStatus

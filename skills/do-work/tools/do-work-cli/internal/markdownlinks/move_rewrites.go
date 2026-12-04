@@ -41,11 +41,13 @@ type RewriteRefusal struct {
 // repoints links in every tracked Markdown file outside do-work/ (record bodies are never
 // edited) and refreshes the lessons-index Tokens cell of each rewritten satellite.
 //
-// blockingDirtyPaths receives the paths the plan would rewrite and returns the ones that
-// must refuse: dirty and not accepted by the caller. Acceptance differs per caller (a
-// finalization resume accepts journal-proven bytes), so the caller owns it; the planner
-// owns the scan, the rewrite, the index refresh and the refusal wording.
-func PlanMoveRewrites(repositoryRoot string, moveMap map[string]string, blockingDirtyPaths func(paths []string) []string) ([]DocumentRewrite, *RewriteRefusal) {
+// commandName is the command the caller runs (answer, defer-gate, complete, finalize); a
+// dirty-document refusal names it as the retry. blockingDirtyPaths receives the paths the
+// plan would rewrite and returns the ones that must refuse: dirty and not accepted by the
+// caller. Acceptance differs per caller (a finalization resume accepts journal-proven
+// bytes), so the caller owns it and names its command; the planner owns the scan, the
+// rewrite, the index refresh and the refusal wording.
+func PlanMoveRewrites(repositoryRoot string, commandName string, moveMap map[string]string, blockingDirtyPaths func(paths []string) []string) ([]DocumentRewrite, *RewriteRefusal) {
 	if len(moveMap) == 0 {
 		return nil, nil
 	}
@@ -94,7 +96,7 @@ func PlanMoveRewrites(repositoryRoot string, moveMap map[string]string, blocking
 		rewritePaths = append(rewritePaths, rewrite.Path)
 	}
 	if blocked := blockingDirtyPaths(rewritePaths); len(blocked) > 0 {
-		return nil, &RewriteRefusal{Reason: "the transition moves a file these documents link to, and they have uncommitted changes; commit or restore them, then run the transition again", Paths: blocked}
+		return nil, &RewriteRefusal{Reason: fmt.Sprintf("the %s command moves a file these documents link to, and they have uncommitted changes; commit or restore them, then run the %s command again", commandName, commandName), Paths: blocked}
 	}
 	return rewrites, nil
 }
