@@ -1,7 +1,7 @@
 ---
 id: REQ-780
 title: 'Cleanup routes removing old requests to retire'
-status: pending
+status: claimed
 created_at: 2026-12-03T22:02:51Z
 user_request: UR-202
 related: [REQ-775, REQ-776, REQ-777, REQ-778, REQ-779, REQ-781]
@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
+claimed_at: 2026-12-04T02:01:49Z
 ---
 # Cleanup Routes Removing Old Requests to Retire
 
