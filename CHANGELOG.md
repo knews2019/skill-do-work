@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.29 — Review Recommends "Fix None" for Report-Only Findings (2026-12-04)
+
+Fixes were being queued for findings nobody needed fixed, and one small rule kept spreading into new places with each fix. Now review-work recommends fixing nothing by default, and suggests deleting a spreading rule instead of patching it again.
+
+- **"Fix none" is the recommended option.** When report-only findings are offered to the maintainer as a choice, `actions/review-work.md` Step 10 makes "fix none" the recommended option.
+- **"Remove the rule that causes it" is also offered** when the findings come from one small rule that has already spread into a third caller.
+- **Routing is unchanged.** Only `impact-critical` findings auto-queue, and every other finding still ends `→ report only` and creates no REQ. Actions that defer to Step 10, such as the toolbox `code-review`, inherit the new default.
+
 ## 0.335.28 — Board Verify Says When Nothing Has Finished, and Flags a Single Claim Only After 8 Hours (2026-12-04)
 
 On a slow but healthy day the board's VERIFY panel showed one warning for every REQ claimed longer than 3 hours, and when the whole run stopped finishing it said nothing new. Now verify reports a stalled run once, and a single claim only when it is really old.
