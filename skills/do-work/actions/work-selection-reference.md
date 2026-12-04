@@ -101,7 +101,7 @@ After a committed claim, restore or initialize its selected AI-Evaluation-Loop r
 
 ### Step 3: Triage
 
-Read the request, apply the decision flow, update frontmatter with `route`. If a `## Triage` section does not already exist, append to the request file:
+Read the request, apply the decision flow, update frontmatter with `route`. For Routes B and C, if a `## Triage` section does not already exist, append to the request file:
 
 (append per the **Triage Section Template (Step 3)** in `actions/work-reference.md`)
 

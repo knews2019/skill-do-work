@@ -43,14 +43,14 @@ Dominant factors: Route C, browser evidence matrix, performance gate, storage au
 
 As the request moves through the pipeline, sections are appended:
 
-- `## Triage` — route decision and reasoning
+- `## Triage` — route decision and reasoning (Routes B & C)
 - `estimate:` frontmatter block — P50 active-minutes forecast, frozen once execution begins
 - `## Plan` — implementation plan (Route C)
 - `## Exploration` — key files, patterns, gotchas (Routes B & C)
 - `## Scope` — declared files to touch and acceptance criteria (Routes B & C)
 - `## Implementation Summary` — manifest of files changed (mandatory)
 - `## Testing` — test results, red-green validation
-- `## Review` — scores, findings, acceptance result
+- `## Review` — scores, findings, acceptance result (Route A: only when a finding remains; otherwise the `review_at` stamp)
 - `## Decisions` — numbered implementation choices (D-01, D-02...)
 - `## Discovered Tasks` — out-of-scope issues found during work; only `impact-critical` items auto-queue, and every noncritical line ends `→ report only` in the archived REQ
 - `## Lessons Learned` — what worked, what didn't

@@ -117,7 +117,7 @@ Add `## Why` when the user supplied reasoning, `## Context` for relevant constra
 
 ### Complex REQ (additional sections)
 
-Complex requests use the same base format plus these sections:
+Complex requests use the same base format plus these sections; an `effort-mechanical` REQ never carries them:
 
 ```markdown
 ## Detailed Requirements

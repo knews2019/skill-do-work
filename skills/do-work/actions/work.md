@@ -28,6 +28,8 @@ The phase pointers replace the duplicate per-request checklist. They are require
 
 Each request file becomes a historical record. As you process a request, append sections documenting each phase: Triage, Plan, Exploration, Implementation Summary (mandatory file manifest), Testing, Review. This ensures full traceability — what was planned vs done, what files were touched, and whether triage was accurate. `<skill-root>/tools/do-work-cli.sh --format text req append-section REQ-NNN --section <name> --from <file>` writes one such section from a file holding only its body: it places the section in canonical order, refuses a second copy with a different body, and exits 0 with no change when the same body is already there; appending by hand in that order stays valid.
 
+**A Route A record is shorter.** The agent authors only What, Red-Green Proof and Decisions plus the Implementation Summary file list. `advance` writes Qualification and Testing, and the review is the `review_at` stamp, with a `## Review` section only when the review leaves a finding. Route A writes no Triage, Plan or Orientation section.
+
 This living log is also the **trail of intent**. The REQ starts as a validated statement of what the user wants (written by capture). As actions/work.md processes it, each appended section documents how intent was interpreted and realized: builder decisions (## Decisions) record where the builder exercised judgment beyond stated intent, scope declarations (## Scope) record what the builder committed to, and implementation summaries record what was actually built. The gap between captured intent and realized implementation is visible in a single file.
 
 ## Architecture
@@ -73,7 +75,7 @@ After triage, check if a specification template matches this REQ's domain or tas
 
 ### Step 4: Planning (Route C only)
 
-Route C: read [planning](./work-planning-reference.md). Routes A/B: append the **Plan Skip Note — Routes A/B (Step 4)** from `actions/work-reference.md` if absent; omit `planning_at`.
+Route C: read [planning](./work-planning-reference.md). Route B: append the **Plan Skip Note — Route B (Step 4)** from `actions/work-reference.md` if absent; omit `planning_at`. Route A writes no Plan.
 
 ### Step 5: Required-Lessons Consult (all routes) and Exploration (Routes B and C)
 
@@ -154,7 +156,7 @@ Keep the user informed with this format:
 
 (keep the user informed in the running per-REQ progress format shown in `actions/work-reference.md` → **Progress Reporting Example**)
 
-When the run finishes or pauses, hand back with the **Decision Brief** (`actions/work-reference.md` → **Decision Brief (hand-back format)**): lead with WHAT'S BEING BUILT (each REQ's `## Orientation`, at subsystem altitude), then DECISIONS FOR YOU (any escalated `pending-answers` follow-ups, each with value + risk), then WAITING ON OTHERS (stakeholder-routed questions, with each report's path to share), then a collapsed HANDLED list, unless the run manifest's hand-back emphasis note orders them otherwise (`actions/fan-out-reference.md` → **Mid-Run Messages (any step)**). For selected AI-Evaluation-Loop work, show approved or unresolved / not approved, current candidate, round/stall counts and remaining concerns. Never lead with review scores — they stay in the per-REQ progress lines, not in front of the hand-back.
+When the run finishes or pauses, hand back with the **Decision Brief** (`actions/work-reference.md` → **Decision Brief (hand-back format)**): lead with WHAT'S BEING BUILT (at subsystem altitude), then DECISIONS FOR YOU (any escalated `pending-answers` follow-ups, each with value + risk), then WAITING ON OTHERS (stakeholder-routed questions, with each report's path to share), then a collapsed HANDLED list, unless the run manifest's hand-back emphasis note orders them otherwise (`actions/fan-out-reference.md` → **Mid-Run Messages (any step)**). For selected AI-Evaluation-Loop work, show approved or unresolved / not approved, current candidate, round/stall counts and remaining concerns. Never lead with review scores — they stay in the per-REQ progress lines, not in front of the hand-back.
 
 
 ## Archived Request File Example
@@ -175,7 +177,6 @@ See [sample-archived-req.md](./sample-archived-req.md) for a complete example of
 - Letting spawned agents handle file management (only the orchestrator moves/archives files)
 - Reproducing a queue status transition by hand instead of consuming `advance` or finalization
 - Archiving a UR folder before all its REQs are complete
-- Forgetting Planning status note for Routes A/B ("Planning not required")
 - Committing without validating Implementation Summary file list against staged files
 - Implementation Summary that only lists `do-work/` paths (means the REQ wasn't actually implemented — exception: `domain: ui-design` design artifacts placed in project directories like `<project-root>/docs/design/`)
 - Creating follow-ups for every `- [~]` item instead of only UX-affecting decisions
@@ -204,7 +205,6 @@ Shared conditions live in [shared-principles.md](../crew-members/shared-principl
 
 - REQ in `do-work/working/` for >1 hour with no new git commits (builder may be stuck)
 - Implementation Summary lists files but `git diff` shows no changes in those files (hollow implementation)
-- No Triage section appended to the REQ after processing begins
 - Scope section declares 3 files but Implementation Summary lists 12 (scope creep)
 - Builder created files only inside `do-work/` and no source files changed (no real work done)
 

@@ -158,6 +158,10 @@ allowed |= {
 allowed.add("5. **Finalization intent:** author exactly one strict manifest. The action judges the terminal/failure values, commit message, release payload, extra follow-up/lesson/implementation paths, and provenance, and passes them to `finalize --auto-manifest REQ-NNN --emit <path>` (`--transition`, `--terminal-status` or `--failure-type` with `--failure-error-file`, `--message-file`, `--provenance` with `--implementation-hash` for `supplied_commit`, optional `--release-manifest`, one `--extra-path` each); the command fills the mechanical fields (request path, digests, timestamp, writer, planner-required commit paths) after the finalizer's checks, writes no journal, and never finalizes. A hand-built manifest stays valid. A merged isolated build uses its retained merge hash as `supplied_commit`; a finalization with no implementation commit to record uses `primary_commit`. Retain the operative worktree identity until typed finalization success.")
 # REQ-787: Step 3.5's skip line skips only the Open Questions scan; the any-question paragraph still applies.
 allowed.add("If all `- [ ]` items are already `[x]` or `[~]`, or no Open Questions section exists, skip this step entirely.")
+# REQ-802: a Route A record has no Triage, Plan or Orientation section, so these lines now name Routes B/C.
+allowed |= {line for line in original.splitlines() if line.startswith((
+    'Read the request, apply the decision flow, update frontmatter with `route`.', '**Write the `## Orientation` block',
+    'When the run finishes or pauses, hand back with the **Decision Brief**', '- Forgetting Planning status note', '- No Triage section appended'))}
 missing = [line for line in original.splitlines() if line.strip() and line not in corpus and line not in allowed]
 assert not missing, missing
 print('Preservation replay: all original non-checklist procedure lines accounted for.')
