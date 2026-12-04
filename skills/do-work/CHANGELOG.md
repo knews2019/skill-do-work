@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.24 — Stale-Run Sweep Deletes the Mixed Tracked and Untracked Runs That Cleanup Lists (2026-12-04)
+
+`cleanup --dry-run` listed old run folders that hold both committed files and an untracked hand-back as stale, and `cleanup --sweep-stale-runs` then refused the same folders with `CLEANUP-GROUP-REFUSED`. Now the listing and the sweep run one check, so every run the listing offers is one the sweep deletes.
+
+- **Mixed runs are swept whole.** Committed files are deleted through the guarded Git transaction and can be restored from Git. Untracked files, ignored or not, are deleted after that and have no Git recovery, as before.
+- **Dirty runs are held, not offered.** A run whose committed files carry uncommitted edits is listed as `CLEANUP-STALE-RUN-HELD` with a reason that names the file.
+- **Late changes still stop the sweep.** Every run is re-checked before the Git transaction, and its untracked part again before removal. A run that changed after planning is refused and keeps its files; a refusal after the transaction names the `git restore` command that brings the committed files back.
+
 ## 0.335.23 — Retire Refreshes the Lessons-Index Token Count of Satellites It Rewrites (2026-12-04)
 
 `retire` rewrote links inside lesson satellites but left their `Tokens` cell in `do-work/lessons-index.md` at the old value, so capture's lesson budget read a wrong size. Now retire refreshes that cell in the same commit, through the same helper lifecycle moves use.

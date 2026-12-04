@@ -1,7 +1,7 @@
 ---
 id: REQ-791
 title: 'Stale-run sweep deletes the mixed tracked and untracked runs that cleanup lists'
-status: claimed
+status: completed
 created_at: 2026-12-04T11:52:23Z
 user_request: UR-209
 related: [REQ-792, REQ-793]
@@ -25,6 +25,14 @@ estimate:
     - 6 acceptance criteria
 dispatch_at: 2026-12-04T12:00:57Z
 builder_handback_at: 2026-12-04T12:18:22Z
+integration_at: 2026-12-04T12:18:35Z
+review_at: 2026-12-04T12:28:59Z
+kb_status: pending
+heavy_verified_at: 2026-12-04T12:29:08Z
+heavy_verified_revision: 9247ac30d28297a59cacb564ca58c17253c097ed
+commit: 9247ac30d28297a59cacb564ca58c17253c097ed
+completed_at: 2026-12-04T12:29:29Z
+release_at: 2026-12-04T12:29:29Z
 ---
 # Stale-Run Sweep Deletes the Mixed Tracked and Untracked Runs That Cleanup Lists
 
@@ -120,7 +128,7 @@ All paths are under `skills/do-work/tools/do-work-cli/internal/cleanup/`, read a
 ## Scope
 
 **Files I will touch:**
-- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs.go` (modify) — the shared tracked/untracked classification inside `evaluateStaleRun`, the split carried on the evaluation, revalidation comparing splits, and the remainder check before untracked removal
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs.go` (modify) — the shared tracked/untracked classification inside evaluateStaleRun, the split carried on the evaluation, revalidation comparing splits, and the remainder check before untracked removal
 - `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modify) — stale-run groups bypass the generic per-group preflight and are routed by their planned split: tracked deletions into the Git transaction, untracked deletions into the revalidated removal after it
 - `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs_test.go` (modify) — the three new tests named in D-08, and removal of the subtest that pins the old refusal (D-07)
 
@@ -136,9 +144,9 @@ All paths are under `skills/do-work/tools/do-work-cli/internal/cleanup/`, read a
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (from the builder hand-back) Follow D-04 to D-06 and D-09. Use one helper for the listing, the plan and the final revalidation. Use one route in ApplyPlan for every stale run shape. Keep the order: full revalidation, then the transaction, then the remainder check, then untracked removal, then directories.
+- [x] **[APPLY]:** (from the builder hand-back) Done as planned in the two Scope source files; the tests are in the Scope test file. Additions: D-13 (refusal under Commit), D-14 (directory removal), D-15 (an extra subtest in a third commit).
+- [x] **[UNIFY]:** (from the builder hand-back) git diff --stat main...HEAD shows exactly the three Scope files (315 insertions, 50 deletions); none of the retire, markdownlinks, gittransaction or cleanup_commands files changed; no debug output; git diff --check, go vet and gofmt clean. Integrator re-check at merge 9247ac30: go vet and gofmt clean; the three new tests fail at RED 0c819bfd.
 
 ## Full Context
 
@@ -153,3 +161,147 @@ See `do-work/user-requests/UR-209/input.md` for complete verbatim input.
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs_test.go` (modified)
+
+**What was done:** The listing, the plan and the final revalidation now share one check, classifyStaleRunFiles: it splits a stale run's files into tracked and untracked with one git ls-files call and runs the sweep transaction's own PreflightTargets on the tracked part, so a run with a dirty tracked file is listed as CLEANUP-STALE-RUN-HELD instead of offered. In ApplyPlan every stale-run group skips the generic per-group preflight, is fully revalidated before the Git transaction (predicate, inventory and tracked split), and is split by splitStaleRunGroup: tracked deletions join the transaction, untracked ones (ignored or not) are removed after it once staleRunRemainderDifference proves the tree is the planned inventory minus the deleted tracked files; a refusal there names the git restore command. Commit mode refuses a stale run with untracked files (D-13). Three new tests (D-08) and one extra subtest (D-15) were added; the subtest that pinned the old mixed-run refusal was deleted (D-07).
+
+## Decisions (from the builder hand-back)
+
+- **D-11 (DECIDE & STATE).** Without `--commit`, the cleanup transaction deletes files with `os.Remove`. It stages nothing, because `git add` runs only in commit mode (`git_transaction.go` around line 684). So the deletions show in Git as ` D` (unstaged). The brief said "staged", so the step-3 refusal evidence avoids that word. It says: "the Git transaction already deleted the run's N tracked files; restore them with `git restore --source=HEAD --staged --worktree -- <run>`". That command works whether the deletion is staged or not.
+  - Value: the evidence is true.
+  - Risk: none known.
+- **D-12 (DECIDE & STATE).** `classifyStaleRunFiles` has no own check for a tracked file that is missing from disk or is not a regular file. `PreflightTargets` already refuses both: the first as dirty through `git status`, the second as "not a regular file" through `inspectTargets`.
+  - Value: no re-derived copy of the preflight (lesson `guard-on-one-entry-path`).
+  - Risk: none known.
+- **D-13 (DECIDE & STATE).** When `ApplyPlan` gets `Commit` and a stale group with untracked files, it refuses that run with `CLEANUP-GROUP-REFUSED`. The command already rejects `--commit --sweep-stale-runs`, so this only protects direct callers. Before this change, the same case was refused through `consumedScratchCommitRefusedFinding`.
+  - Value: untracked files are never deleted by a commit-mode run.
+  - Risk: none known.
+- **D-14 (DECIDE & STATE).** `removeTrackedStaleRunDirectories` skips runs that have untracked files. `applyStaleRunScratch` removes those directories after the last file, and keeps them when it refuses the run.
+  - Value: a run refused at step 3 keeps its planned directories, including empty leaf directories.
+  - Risk: the existing `removeEmptySourceDirectories(eligibleGroups)` still removes a leaf directory that the tracked deletions emptied, as it does for every tracked cleanup group. The run root stays.
+- **D-15 (DECIDE & STATE).** I added a third commit with the subtest "untracked file committed" under `TestCleanupMixedStaleRunRefusesLateUntrackedChange`. Mutation check M4 showed that no test reached the planned/fresh split comparison. A file committed after planning keeps its bytes and mtime, so only that comparison sees it. Without the comparison, the newly tracked file would be removed as untracked.
+  - Value: the comparison is pinned by a test.
+  - Risk: none known. The top-level test name the probe needs is unchanged.
+- **D-16 (DECIDE & STATE, follows D-06).** Before this change, a wholly untracked run reran the full stale predicate immediately before its removal. It now reruns it before the Git transaction, like every other stale run. Immediately before removal it gets only the step-3 inventory check.
+  - Value: one route and one order for every run shape.
+  - Risk: a checkpoint claim or queue edit that lands during the transaction is not seen for any run, wholly untracked runs included. That window lasts as long as the transaction, normally under a second, and is empty when no stale run has tracked files.
+- **D-17 (measurement).** The listing's added Git reads cost nothing measurable on the main checkout today: 1.25 s for both the old and the new binary with 2 stale runs. The cost grows by one `ls-files` per run that passed every other check, plus about 2 Git processes per tracked file of such a run.
+
+## Discovered Tasks
+
+*(from the builder hand-back)*
+
+- `do-work/runs/work-2026-09-05-170800` is no longer listed as `CLEANUP-STALE-RUN` by the old binary or the new one. The REQ text says that three runs are listed, and today only `-182000` and `-183500` are. The maintainer may want to read its hold reason with `cleanup --dry-run` before the post-release sweep. This needs no code. -> report only
+
+*(from the review, integrator-judged)*
+- Review F1: a wholly untracked stale run inside a nested Git repository skips the Git preflight root check (classifyStaleRunFiles returns early with no tracked files) -> report only
+- Review F2: add a direct test for the ApplyPlan Commit refusal of a stale run with untracked files (D-13) -> report only
+- Review F3 (pre-existing, REQ-409): a rolled-back transaction labels tracked stale-run paths with the generic consumed-scratch deletion label -> report only
+
+## Qualification
+
+Passed. `advance REQ-791 --diff-range 9a84e997..9247ac30` reports qualify satisfied and scope-drift satisfied (after removing the backticks around one Go identifier in Scope, nothing else changed). The diff touches exactly the three declared files (`git diff 9a84e997..9247ac30 --stat`: 3 files, 315 insertions, 50 deletions); the files declared not to touch (cleanup_commands.go, gittransaction, the REQ-792 retire files, `.git/info/exclude`, the real run folders, VERSION, changelogs) are unchanged. No debug output; go vet and gofmt clean at the merge. RED re-checked: the three D-08 tests fail at RED 0c819bfd (extracted with git archive into scratch, no worktree record).
+
+Requirement trace against the merged code:
+- Mixed run deleted whole: ApplyPlan routes every stale group through splitStaleRunGroup; the tracked part joins the Git transaction, the untracked part goes to applyStaleRunScratch after it, directories last. Pinned by TestCleanupSweepsMixedTrackedAndUntrackedStaleRun (run gone, Git shows D for manifest.md, per-path change labels).
+- Late change refuses and keeps files: revalidateStaleRun runs before the transaction for every stale run (predicate, inventory, tracked-split comparison); staleRunRemainderDifference re-checks the untracked remainder after it. Pinned by TestCleanupMixedStaleRunRefusesLateUntrackedChange (rewritten hand-back; file committed late), each keeping every file and leaving no staged deletion while an independent run is still swept.
+- Ignored and not-ignored untracked files treated the same: classifyStaleRunFiles counts every non-tracked regular file as untracked; the fixture holds an ignored hand-back and non-ignored scratch, both removed with the non-rollback label.
+- One predicate: classifyStaleRunFiles runs the transaction's PreflightTargets in evaluateStaleRun, which the listing, the plan and the revalidation all call. Pinned by TestCleanupListsStaleRunOnlyWhenTheSweepAcceptsIt (dirty tracked file listed as held, naming the file; every listed run swept without refusal).
+- Commit and dry-run unchanged: cleanup_commands.go is untouched (usage error for the commit flag with the sweep flag stays); ApplyPlan's revalidation and removals stay behind the DryRun check; commit mode refuses a stale run with untracked files (D-13).
+- Pass 4 consumed sweep and wholly untracked runs: isUntrackedConsumedScratch now serves only consumed scratch; the REQ-781 tests stay green per the hand-back and are re-run by the gate.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `9247ac30d28297a59cacb564ca58c17253c097ed`, run in the shared detached checkout with stage reuse off: exit 0, 161 s, first run. The 1-minute load was 4.89 before the start, and no other gate ran. Go per-file budget: the slowest do-work-cli file was finalization_recovery_test.go at 21.38 s (limit 30 s); the changed cleanup test file was not near the budget (3.8 s alone per the hand-back).
+- GREEN probe `bash do-work/runs/work-2026-12-04-115416/REQ-791-probe.sh` (the three D-08 tests), run by `advance` with the gate input: the probe passed and the green-gate record holds the merge revision.
+- Read-only `cleanup --dry-run` against the main checkout at the merge: 2 CLEANUP-STALE-RUN (work-2026-09-05-182000, -183500) and 7 CLEANUP-STALE-RUN-HELD. Run -170800 is held because this REQ's own working file names it; it becomes listable once REQ-791 is archived.
+
+**Result:** ✓ All passing.
+
+**Red-green validation (tdd: true):** I re-ran the three new tests from a clean export of the RED commit `0c819bfd` (git archive into scratch). The package compiled.
+- TestCleanupSweepsMixedTrackedAndUntrackedStaleRun: failed before (the sweep refused the listed mixed run with CLEANUP-GROUP-REFUSED, dirty target), passes after.
+- TestCleanupMixedStaleRunRefusesLateUntrackedChange: failed before (refused at plan time on the hand-back path, not at final revalidation on the run), passes after with both subtests.
+- TestCleanupListsStaleRunOnlyWhenTheSweepAcceptsIt: failed before (a run with a dirty tracked file listed as stale, then refused), passes after.
+
+**New tests:** the three tests above plus the D-15 subtest, in `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs_test.go`. The REQ-781 subtest that asserted the old mixed-run refusal is deleted (D-07); the four REQ-781 test functions pass unchanged inside the gate.
+
+**Heavy verification plan** (`9a84e99765309b6ea2f8fe92e2263c1568cdb6ae..9247ac30d28297a59cacb564ca58c17253c097ed`; no uncovered paths):
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. Reason: all three changed files sit under the do-work-cli subtree.
+- staged-skills: same argv with `--heavy-lane staged-skills`. Reason: the changed files sit under `skills/`.
+- updater: same argv with `--heavy-lane updater`. Reason: the do-work-cli subtree.
+- installer: same argv with `--heavy-lane installer`. Reason: the do-work-cli subtree.
+
+## Review
+
+**Overall: 97%** | 2026-12-04T12:28:59Z
+
+**Approve.** Reviewer: Gemini 4 Neon (high thought level), T3 delegate, read-only; full report in `do-work/runs/work-2026-12-04-115416/REQ-791-review.md`. Standard review (Route B) of `9a84e997..9247ac30`; no Restatement Sweep (not the wave's last integration).
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 94% |
+| Test Adequacy | 94% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Named checks:** (a) one shared check: pass; the listing and the sweep both reach evaluateStaleRun and classifyStaleRunFiles, and no tried run shape (symlink, empty directory, deleted or staged tracked file, non-Git repository, tracked-only, untracked-only, duplicate group code, skipped collision check) makes them disagree. (b) data safety: pass; the reviewer ran the restore command against an unstaged deletion in a temp repository (exit 0, files back, untracked files intact), and a transaction failure returns before any untracked removal. (c) entry-path sweep: pass; only the cleanup command reaches the changed code; the dry run, the sweep, the commit flag (usage error) and direct ApplyPlan with Commit (D-13 refusal) were each checked, and the dry-run labels stay truthful. (d) the deleted REQ-781 subtest pinned only the old refusal; the independent-run guarantee is covered by three tests, and the four REQ-781 tests plus the consumed-scratch commit test pass. (e) anti-bloat: no new files, flags or decorative tests; unnamed additions are two production helpers, two test helpers, one constant and the D-15 subtest, all used.
+
+**Findings (integrator-verified, all report only):**
+- F1 (minor): a wholly untracked stale run skips the Git preflight, so a run inside a nested Git repository is no longer refused by the root check. Verified in classifyStaleRunFiles; impact negligible -> report only.
+- F2 (minor): the D-13 refusal for direct ApplyPlan callers with Commit has no direct test; the command already rejects the flag pair. Verified -> report only.
+- F3 (nit, pre-existing since REQ-409): on a rolled-back transaction, tracked stale-run paths carry the generic "consumed scratch deletion" label from changeForOperation. Verified at cleanup_apply.go:616 -> report only.
+
+**Rejected findings:** none.
+**Follow-ups created:** none.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+Base `9a84e99765309b6ea2f8fe92e2263c1568cdb6ae`, target `9247ac30d28297a59cacb564ca58c17253c097ed`; no uncovered paths.
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. Reason: the changed files sit under the do-work-cli subtree.
+- staged-skills: same argv with `--heavy-lane staged-skills`. Reason: the changed files sit under `skills/`.
+- updater: same argv with `--heavy-lane updater`. Reason: the do-work-cli subtree.
+- installer: same argv with `--heavy-lane installer`. Reason: the do-work-cli subtree.
+
+## Heavy Verification Result
+
+Target `9247ac30d28297a59cacb564ca58c17253c097ed`, execution revision `9247ac30d28297a59cacb564ca58c17253c097ed` (shared detached checkout, browser variable set, 1-minute load 4.61 at start). No lane skipped.
+- do-work-cli-integrations: executed, exit 0, 79 s.
+- staged-skills: executed, exit 0, 33 s.
+- updater: executed, exit 0, 77 s.
+- installer: executed, exit 0, 30 s.
+
+## Lessons Learned
+
+**What worked:** Putting the sweep's own preflight inside the evaluation the listing already calls closed the contradiction with no second predicate. Mutating each guard on its own showed which comparisons no test reached (the builder's M2 and M4); M4 earned the D-15 subtest.
+
+**What didn't:** The first GREEN had no test reaching the tracked-split comparison; a late commit of an untracked file keeps its bytes and mtime, so only that comparison sees it.
+
+**Worth knowing:** Run `work-2026-09-05-170800` is held only because this REQ's own working file names it; it becomes listable once this REQ is archived. A refusal after the Git transaction leaves unstaged deletions (without the commit flag), and `git restore --source=HEAD --staged --worktree -- <run>` brings them back.
+
+## Orientation
+
+Cleanup stale-run deletion (`skills/do-work/tools/do-work-cli/internal/cleanup/`): one evaluation decides listing, plan and revalidation; ApplyPlan splits each stale run into a Git-transaction part and a later revalidated untracked removal.
+
+## Timing
+
+Observed 2026-12-04T12:00:57Z to 2026-12-04T12:29:08Z: 28m 11s total, 35m 04s attributed across 5 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 17m 25s | 1 |
+| review | 10m 03s | 1 |
+| verification-gate | 7m 22s | 2 |
+| handback-merge | 14s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 17m 25s, outcome success.

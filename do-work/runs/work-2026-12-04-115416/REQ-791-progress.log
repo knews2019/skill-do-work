@@ -6,3 +6,10 @@
 2026-12-04T12:08:41Z handback-write
 2026-12-04T12:09:33Z done handback written, tip d04afa41
 2026-12-04T12:18:22Z merge start
+2026-12-04T12:19:05Z review start gemini
+2026-12-04T12:20:19Z gate start helpers/gate.sh 9247ac30d28297a59cacb564ca58c17253c097ed
+2026-12-04T12:23:00Z gate end exit=0
+2026-12-04T12:24:40Z heavy start helpers/heavy.sh 9247ac30 4 lanes
+2026-12-04T12:28:21Z heavy end exit=0
+2026-12-04T12:28:59Z review end (Gemini 97% Approve)
+2026-12-04T12:29:33Z finalize advance --finalization-manifest
