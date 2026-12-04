@@ -13,7 +13,7 @@
 - Route: B · tdd: true · impact: impact-user-visible
 - Closes UR-203: YES (its only member). UR_CLOSES=1: use the guide's closing-UR archive path under `do-work/archive/UR-203/`.
 - Release: yes, patch. Re-read VERSION right before prep-payloads.
-- Members finalized before you: check the archive (expected REQ-775, REQ-777, REQ-781, REQ-773, REQ-774, REQ-779). Members building beside you may leave dirty files; leave them alone.
+- Members finalized before you: REQ-775 (0.335.6), REQ-777 (0.335.7), REQ-781 (0.335.8), REQ-773 (0.335.9), REQ-778 (0.335.10; it edited the board's `verify.go` and the dependency graph before you; expect a textual conflict in `verify.go` and keep both changes), REQ-774 (0.335.11), REQ-779 (0.335.12). REQ-776 (retire command) is building beside you; its run files may be dirty; leave them alone. A gate failure in a file outside your range while the machine is busy is rerun once on a quiet machine.
 - Last successful integration of the run: NO (REQ-778, REQ-776, REQ-780 follow).
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
