@@ -1,7 +1,7 @@
 ---
 id: REQ-800
 title: '[impact-rule-change] The qualify and scope-drift checks read a backticked token as a path only when it looks like one'
-status: pending
+status: claimed
 created_at: 2026-12-04T15:22:53Z
 user_request: UR-214
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go, skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go]
 related: [REQ-798, REQ-799]
 batch: retrospective-yagni-fixes
+claimed_at: 2026-12-04T15:25:07Z
 ---
 # The Qualify and Scope-Drift Checks Read a Backticked Token as a Path Only When It Looks Like One
 ## What
