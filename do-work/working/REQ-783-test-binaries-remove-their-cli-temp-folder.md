@@ -13,6 +13,7 @@ tdd: false
 maintenance: false
 claimed_at: 2026-12-04T02:02:00Z
 dispatch_at: 2026-12-04T02:11:00Z
+builder_handback_at: 2026-12-04T02:16:09Z
 route: B
 estimate:
   p50_active_minutes: 25
