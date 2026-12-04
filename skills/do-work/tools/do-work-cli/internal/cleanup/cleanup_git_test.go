@@ -784,12 +784,9 @@ func TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers(t *te
 			t.Skip("this Git has no `worktree add --relative-paths`; the unmatched-gitdir subtest covers the same condition")
 		}
 		parent := canonicalDir(t)
-		addRelative := func(name string, extra ...string) string {
+		addRelative := func(name string) string {
 			path := filepath.Join(parent, strings.ReplaceAll(name, "/", "-"))
 			runCleanupGit(t, root, "worktree", "add", "-q", "--relative-paths", "-b", name, path)
-			for _, arguments := range extra {
-				runCleanupGit(t, root, strings.Fields(arguments)...)
-			}
 			return path
 		}
 		moveAway := func(path string) {
