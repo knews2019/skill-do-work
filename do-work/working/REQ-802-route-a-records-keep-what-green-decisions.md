@@ -12,8 +12,19 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-801, REQ-803]
 batch: run-5-prose-reduction
+write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/optional_lessons_test.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/finalization_gate_test.go, skills/do-work/actions/work.md, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-selection-reference.md, skills/do-work/actions/work-review-reference.md, skills/do-work/actions/work-implementation-reference.md, skills/do-work/actions/capture-reference.md, skills/do-work/docs/work-guide.md, _dev/coordinated-runs/PREDISPATCH-GUIDE.md]
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-04T18:12:30Z
+  basis:
+    - Route B
+    - 11-file write set
+    - 2 subsystems involved
+    - 4 acceptance criteria
 claimed_at: 2026-12-04T18:09:23Z
 dispatch_at: 2026-12-04T18:09:40Z
+route: B
 ---
 # Route A REQ Records Keep Only What, the GREEN Check and Decisions
 ## What
@@ -43,3 +54,71 @@ The literal reading ("only these three sections") breaks the CLI today. Verified
 - `_dev/primes/lessons-action-files.md` — 10,000 tokens, `slugged: partial` — matched because the REQ changes pipeline sections and their downstream readers.
 ## Full Context
 See `do-work/user-requests/UR-215/input.md`.
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** One classifier branch in `advance` plus the Route A prose it enforces, spread over about ten files in two subsystems (the CLI lifecycle classifier and the work-action prose); the readers of each dropped section must be checked first, so exploration is needed but no plan agent.
+
+**Planning:** Not required
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+Required-lessons consult: no `required_lessons` entries; the two dropped satellites were read by family (`lifecycle-section-evidence`, `status-as-phase-marker`). REQ-503's lesson applies: a classifier change must keep route exceptions and must not let a later section stand in for a missing earlier one.
+
+Readers of each Route A section, at main `a67a3d44`:
+- `## Triage`: only `classifyWorkingAdvance` (`skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go:148`); the route itself is the `route:` field. Drop for Route A.
+- `## Plan` (skip note): only `advance_commands.go:177`. Drop for Route A.
+- `## Implementation Summary`: qualify (`internal/corehelpers/checks.go:289`), finalization (`internal/finalization/finalization_discovery.go:1585`), doctor (`internal/doctor/doctor_scan.go:509`). Keep.
+- `## Qualification` / `## Testing`: written by `advance`; `internal/repairvalidation/already_green.go:207` reads Qualification. Keep (command-written).
+- `## Review`: only `advance_commands.go:245`; the fact that review ran is already stamped as `review_at` (`actions/work-review-reference.md` Step 7). Route A moves that fact to frontmatter: `review_at` or a `## Review` section satisfies it.
+- `## Orientation`: only `advance_commands.go:259` and the Decision Brief prose (`actions/work-reference.md:788`). Drop for Route A; the brief uses the REQ title.
+- `## Lessons Learned`: already optional for Route A (`advance_commands.go:252`).
+- AI Execution State (P-A-U): qualify reads the checkboxes (`checks.go:356-363`, `QUALIFY-PAU-UNCHECKED` is an error). Keep the boxes; Route A ticks them without added text.
+- Board (`skills/do-work-board/tools/queue-kanban/durations.go:267`) reads frontmatter stamps only; takeover strip (`internal/requeststate/state_apply.go:1003`) removes absent headings as a no-op. Both work on short and full records.
+
+Tests that pin the old Route A rule: `advance_commands_test.go:99` (Route A planning skip) and `optional_lessons_test.go:44` (Route A wants Orientation).
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go` (modify) — Route A skips Triage, Plan and Orientation; review evidence is `review_at` or `## Review`
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands_test.go` (modify) — Route A matrix rows
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/optional_lessons_test.go` (modify) — Route A no longer waits for Orientation
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/finalization_gate_test.go` (modify) — short Route A record walks to finalize and finalizes
+- `skills/do-work/actions/work.md` (modify) — Route A record set stated once
+- `skills/do-work/actions/work-reference.md` (modify) — Triage, Plan skip and Decision Brief for Route A
+- `skills/do-work/actions/work-selection-reference.md` (modify) — Triage section Routes B/C
+- `skills/do-work/actions/work-review-reference.md` (modify) — Route A Review and Orientation
+- `skills/do-work/actions/work-implementation-reference.md` (modify) — Route A P-A-U boxes
+- `skills/do-work/actions/capture-reference.md` (modify) — `effort-mechanical` uses the Simple template
+- `skills/do-work/docs/work-guide.md` (modify) — section list
+- `_dev/coordinated-runs/PREDISPATCH-GUIDE.md` (modify) — Route A writes no Triage or Plan
+
+**Acceptance:**
+1. `TestAdvanceWalksShortRouteARecordToFinalization` passes: a Route A record with only What, Red-Green Proof, Decisions, Implementation Summary, Qualification, Testing and `review_at` reaches `finalize` and archives.
+2. Routes B and C keep every current requirement (existing matrix rows unchanged).
+3. `work.md` states the Route A record set once; other files point to it.
+4. Net deletion across the diff.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `dd03a70d` (main HEAD, the UR-215 claim and run-manifest commits); only the claimed working files, `do-work/working/baseline.json`, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-180923/REQ-802-preflight-probe.sh`: 4 existing lifecycleadvance tests, about 7s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (141s) at `4e2403a4` (REQ-797's review-fix re-merge, run by its integrator). Since then only release files (`CHANGELOG.md`, `VERSION`, `skills/do-work/CHANGELOG.md`, `skills/do-work/VERSION`, `skills/do-work/actions/version.md`), one CLI lesson and `do-work/` records changed; no code
+**Dependencies:** ✓ None added
+
+*Checked by work action (plan-and-build agent)*
+## Decisions
+- **D-01** (DECIDE & STATE): Route A drops the `## Triage`, `## Plan` and `## Orientation` requirements in `advance`; the `route:` field is the triage record and the Decision Brief uses the REQ title. Records that still carry these sections stay valid.
+- **D-02** (DECIDE & STATE): Route A review evidence is the `review_at` stamp or a `## Review` section. A clean pass writes only the stamp; a review with findings or a failed acceptance still writes `## Review`, because the findings must live somewhere.
+- **D-03** (DECIDE & STATE): The P-A-U checkboxes stay: qualify reads them (`QUALIFY-PAU-UNCHECKED` is an error). Route A ticks them without added text.
+- **D-04** (DECIDE & STATE): Capture shrinks for `effort-mechanical` only: such a REQ uses the Simple template. Capture cannot know the route, and `effort-mechanical` is its closest signal.
+- **D-05** (DECIDE & STATE): Test names fixed for the probe: new `TestAdvanceWalksShortRouteARecordToFinalization`; updated `TestAdvanceCommandPhaseMatrix` and `TestAdvanceAllowsOnlyRouteAToOmitLessons`.
+- **D-06** (DECIDE & STATE): Triage chose Route B (about ten files over the classifier and the work-action prose). Route B itself keeps Triage and the Plan skip note; shrinking Route B records is out of scope.

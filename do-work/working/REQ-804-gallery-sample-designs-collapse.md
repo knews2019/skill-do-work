@@ -11,7 +11,17 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
+route: B
 write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go, skills/do-work-toolbox/docs/ai-report-guide.md]
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-04T18:18:55Z
+  basis:
+    - Route B
+    - 4-file write set
+    - 4 acceptance criteria
+    - 1 subsystem
 claimed_at: 2026-12-04T18:16:02Z
 dispatch_at: 2026-12-04T18:16:27Z
 ---
@@ -100,3 +110,79 @@ See `do-work/user-requests/UR-216/input.md` for complete verbatim input.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work/inbox/2026-12-04_do-work-upstream-suggestion-gallery-sample-designs-collapse.md ("sample designs are not collapsible, it should be right?")*
+
+## Triage
+
+**Route: B** - Exploration-guided
+
+**Reasoning:** One shipped template (`report_gallery_page.gohtml`: the `sample-designs` block, one CSS guard, the search selector and one small script block), its two test files and one prose line. The capture names every line and every trap; the reads needed are the template, the two test files and the browser test helpers. No Go logic changes, so no Planning step.
+
+**Planning:** Not required
+
+## Decisions
+
+- **D-01 (DECIDE & STATE, plan)** — The sample group's `summary` holds the section heading: `<summary><h2 id="samples-title">Sample designs</h2> <span class="month-count">· N designs</span></summary>`. The hint "Select a page to preview it. Click a design name to copy it." moves inside the group, above the grid, in its existing `section-note` wrapper. Value: the closed row reads "Sample designs · N designs" once, with no second "Sample designs" heading above it, and the existing `samples-title` id and `aria-labelledby` stay. Risk: the heading now has the month-row size (1.05rem) instead of the h2 size; that is what "styled like a month row" asks for. The `.gallery .report-month > summary h3` rule gains `h2`.
+- **D-02 (DECIDE & STATE, plan)** — Open rule in one place: `{{if not .Reports}} open{{end}}` inside the `sample-designs` template. The call at `:136` runs only without reports and the call at `:153` only with reports, so the one condition gives both cases.
+- **D-03 (DECIDE & STATE, plan)** — No samples, no group (the capture's recommendation): the section keeps its plain `section-note` heading and "No samples yet.".
+- **D-04 (DECIDE & STATE, plan)** — The month-group CSS (`.report-month` reset, `.month-count`) moves out of `{{if .Reports}}` into its own `{{if or .Reports .Samples}}` block, so a page without reports still resets the kit's bare `details`/`summary` styles for the open sample group.
+- **D-05 (DECIDE & STATE, plan)** — The search script and the heavy search test select month groups only with `.report-month[data-month]`. The sample group has no `data-month`.
+- **D-06 (DECIDE & STATE, plan)** — One unguarded script block after the copy-button loop, `openLinkTarget()`: it finds the element the hash names, opens every closed `details` that holds it, opens a `.sample-group` inside it (the `#samples` section case), and scrolls to the target when it opened a group. It runs once at script time (before the browser's own fragment scroll), on `hashchange`, and on a click of an in-page `a[href^="#"]` whose hash already equals `location.hash` (no `hashchange` fires then). Unguarded because both the month groups and the sample group use it, and a page has at least the presets section.
+- **D-07 (DECIDE & STATE, plan)** — Test names, fixed for the builder and the probe: `TestAIReportGallerySampleDesignsCollapseLikeMonthGroups` (new, no browser: closed group and "· 1 design" on a page with reports; `open` on a page without; "· 2 designs" plural; no group without samples; reset CSS on a page without reports; search selector `.report-month[data-month]`; handler present), and `TestAIReportGalleryInPageLinksOpenTheirGroup` (new, heavy browser: `#samples` via a nav-link click on the same hash, `#sample-<name>` and a worked report `#<name>` via `history.replaceState` plus a dispatched `HashChangeEvent`, each opening its closed group; search and Escape leave the sample group alone). `TestAIReportGalleryOpensOnRepositoryReportsBeforeSamples` keeps its order checks unchanged.
+
+- **D-08 (DECIDE & STATE, build)** — The RED test's no-samples check looked for the bare word `sample-group`, which the GREEN script also contains (`.sample-group` selector). The GREEN commit narrows it to `class="report-month sample-group"`; the check still fails without the change only for the markup, which is what it pins.
+- **D-09 (DECIDE & STATE, build)** — The tracked `docs/report-gallery/index.html` is not regenerated, matching REQ-797, which changed the template without regenerating it.
+
+<!-- D-XX counter: last used D-09. Next decision: D-10. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+Checked at main HEAD `7906c9fb`; the template is unchanged since `f2326eb1` (REQ-797's review fix). Paths below are in `skills/do-work/tools/do-work-cli/internal/toolboxcommands/` unless named in full.
+
+**Required lessons consult.** REQ-797's capture dropped `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` for budget; the family that applies is `silent-skip-reads-as-red`: the heavy browser test skips without `DO_WORK_HEAVY_TESTS=1` and a Chromium browser, and a skip is not a pass, so the hand-back records the heavy run with the variable set and the PASS line. `_dev/primes/prime-releases.md`: a shipped template change is a release; the integrator writes it.
+
+**Template (`report_gallery_page.gohtml`).**
+- `:41` `{{if .Reports}}` opens a CSS block that `:60` closes; `:52-59` the month-group reset and `.month-count` sit inside it (D-04 moves them to their own `{{if or .Reports .Samples}}`). `:56` the `summary h3` rule gains `h2` (D-01).
+- `:120` nav link `#samples`; `:129` month group markup with `data-month`; `:136` and `:153` the two `sample-designs` calls (D-02).
+- `:190-199` unconditional copy loop; `:200-230` the search block; `:205` `querySelectorAll('.report-month')` (D-05); `:218-220` hide, open and `.month-count` writes that would hit a sample group.
+- `:274-291` the `sample-designs` block: `id="samples"` on the section `:274`, `section-note` with h2 and hint `:275-276`, grid `:277`, sample `Permalink` `#{{.AnchorID}}` `:287`, "No samples yet." `:290`.
+- `:299` worked-report permalink `href="#{{.Name}}"`; `:294` its card `id="{{.Name}}"` inside a month group.
+
+**Go and tests.**
+- `report_gallery_page.go:82-87` `UnclaimedID`; `:175` sample anchors `sample-<name>`. No Go change needed.
+- `report_gallery_test.go:28-76` `TestAIReportGalleryOpensOnRepositoryReportsBeforeSamples` builds both pages (with and without reports) and checks `<h2 id="samples-title">Sample designs</h2>` before `<div class="gallery-grid">`: still true under D-01. `:660` month regex `<details class="report-month"[^>]*>` matches only the exact class, count 3 unchanged. `:376` `galleryFixtureSample`, `:384` `writeGalleryFixture`, `:577` `generateGalleryFixturePage`.
+- `report_gallery_preview_test.go:93-149` the heavy search test; `:120` its `.report-month` selector (D-05). `report_judge_test.go:22-30` `requireJudgeBrowser`; `report_judge.go:520-522` `evaluate` awaits promises.
+- `report_gallery_test.go:456-490` shows how a worked report enters a fixture (`docs/report-gallery/preview-manifest.json` plus a preview image), used by the heavy test for the `#<name>` case.
+
+**Prose.** `skills/do-work-toolbox/docs/ai-report-guide.md:115` "**Sample designs** follows the reports and appears first in a repository without reports." gains the closed/open rule.
+
+*Generated by plan-and-build agent (direct reads; no subagent)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml` (modify) — sample group markup, CSS guard, search selector, link handler
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go` (modify) — new markup test `TestAIReportGallerySampleDesignsCollapseLikeMonthGroups`
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go` (modify) — new heavy test `TestAIReportGalleryInPageLinksOpenTheirGroup`; search test selector
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modify) — one sentence on the sample group
+
+**Files I will NOT touch:** `report_gallery_page.go` and the other gallery Go files (no data change), the Kanban board, `VERSION` and changelogs (the integrator writes the release).
+
+**Acceptance criteria (restated from REQ):**
+- [ ] With reports and samples, the page shows one closed "Sample designs · N designs" row styled like a month row; opening it shows the usual grid.
+- [ ] Without repository reports, the sample group renders open.
+- [ ] The nav link, a `#sample-<name>` URL and a worked report `#<name>` URL each open their closed group.
+- [ ] Sample cards, copy buttons, the preview dialog and the report search are unchanged.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `a0116a9d` (main HEAD); only the claimed working files, `do-work/working/baseline.json`, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-180923/REQ-804-preflight-probe.sh`: the 4 existing static gallery tests that render the sample section, the month groups and the search, about 1s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (141s) at `4e2403a4` (REQ-797's review-fix re-merge, the same gallery code). Since that revision only release files, one CLI lesson, `do-work/` records and four one-line action-prose edits (REQ-803 `5dad4f78`, REQ-797's release `ab4642e3`) changed; no code
+**Dependencies:** ✓ None added
+
+*Checked by work action (plan-and-build agent)*

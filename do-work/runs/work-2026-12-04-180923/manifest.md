@@ -10,7 +10,7 @@ Members (no depends_on): REQ-801 coordinated runs finalize through auto-manifest
 
 | Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| REQ-801 | coordinated runs finalize through auto-manifest; make-manifests.py goes | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-801-coordinated-runs-finalize-auto-manifest | REQ-801-handback.md | 2026-12-04T18:09:40Z | planning and building |
-| REQ-802 | Route A records keep only the sections the code reads | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-802-route-a-records-keep-what-green-decisions | REQ-802-handback.md | 2026-12-04T18:09:40Z | planning and building |
-| REQ-803 | a restated rule found in review is deleted to a pointer | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-803-restated-rule-deleted-to-pointer | REQ-803-handback.md | 2026-12-04T18:09:40Z | planning and building |
-| REQ-804 | report gallery sample designs collapse like the month groups (UR-216) | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-804-gallery-sample-designs-collapse | REQ-804-handback.md | 2026-12-04T18:16:27Z | planning and building |
+| REQ-801 | coordinated runs finalize through auto-manifest; make-manifests.py goes | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-801-coordinated-runs-finalize-auto-manifest | REQ-801-handback.md | 2026-12-04T18:09:40Z | handed back, waiting to integrate |
+| REQ-802 | Route A records keep only the sections the code reads | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-802-route-a-records-keep-what-green-decisions | REQ-802-handback.md | 2026-12-04T18:09:40Z | handed back, waiting to integrate |
+| REQ-803 | a restated rule found in review is deleted to a pointer | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-803-restated-rule-deleted-to-pointer | REQ-803-handback.md | 2026-12-04T18:09:40Z | done, 0.335.32 (finalization 3183eb2f) |
+| REQ-804 | report gallery sample designs collapse like the month groups (UR-216) | Opus 5.5 (high), plan-and-build | worktree-agent-REQ-804-gallery-sample-designs-collapse | REQ-804-handback.md | 2026-12-04T18:16:27Z | handed back, waiting to integrate |
