@@ -2,17 +2,21 @@ package requeststate
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/dependencygraph"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -88,6 +92,9 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygr
 			plan.Refusal = refuse("TARGET-INSPECTION-FAILED", statError.Error(), move.DestinationPath)
 			return plan
 		}
+	}
+	if planLinkRewrites(&plan); plan.Refusal != nil {
+		return plan
 	}
 	planCheckpoint(snapshot, &plan)
 	planCalibration(&plan)
@@ -455,6 +462,14 @@ func planTargets(plan *StatePlan) {
 		pathSet[plan.CalibrationPath] = true
 		plan.Changes = append(plan.Changes, resultmodel.RecordedChange{Path: plan.CalibrationPath, Kind: map[bool]string{true: "modified", false: "created"}[plan.CalibrationExisted], Detail: "planned calibration append"})
 	}
+	for _, rewrite := range plan.DocumentRewrites {
+		pathSet[rewrite.Path] = true
+		detail := "planned link rewrite to moved records"
+		if rewrite.Path == lessonsIndexPath {
+			detail = "planned lessons-index tokens refresh for rewritten satellites"
+		}
+		plan.Changes = append(plan.Changes, resultmodel.RecordedChange{Path: rewrite.Path, Kind: "modified", Detail: detail})
+	}
 	for path := range pathSet {
 		plan.TargetPaths = append(plan.TargetPaths, path)
 	}
@@ -466,6 +481,137 @@ func planTargets(plan *StatePlan) {
 		plan.ExistingDirtyTargetPaths = preimageProvenDirtyPaths(plan.RepositoryRoot, existingDirtyTrackedPaths(plan.RepositoryRoot, plan.TargetPaths), plan.Options.AcceptedPreimageDigests)
 	}
 	plan.CreatedDirectoryPaths = missingParentDirectories(plan.RepositoryRoot, plan.TargetPaths)
+}
+
+const lessonsIndexPath = "do-work/lessons-index.md"
+
+// planLinkRewrites repoints links to every file this plan moves (D-05), in each tracked
+// Markdown file outside do-work/, so the move and the rewrite land in one commit; archived
+// record bodies are never edited. It refuses LINK-REWRITE-BLOCKED, before any write, when a
+// document that needs the rewrite is dirty or unreadable (D-03). Dirt is accepted only where
+// a finalization journal's preimage digest proves the bytes.
+func planLinkRewrites(plan *StatePlan) {
+	moveMap := map[string]string{}
+	if plan.DestinationPath != plan.SourcePath {
+		moveMap[plan.SourcePath] = plan.DestinationPath
+	}
+	for _, move := range plan.AdditionalMoves {
+		moveMap[move.SourcePath] = move.DestinationPath
+	}
+	if len(moveMap) == 0 {
+		return
+	}
+	output, err := exec.Command("git", "-C", plan.RepositoryRoot, "ls-files", "-z", "--", "*.md", ":(exclude)do-work/**").Output()
+	if err != nil {
+		// A folder that is not a Git work tree tracks no documents, so nothing links there.
+		if exec.Command("git", "-C", plan.RepositoryRoot, "rev-parse", "--is-inside-work-tree").Run() != nil {
+			return
+		}
+		plan.Refusal = refuse("LINK-REWRITE-BLOCKED", "cannot list tracked Markdown to repoint links to moved files: "+err.Error())
+		return
+	}
+	blobPrefix := markdownlinks.BlobPrefixFromOrigin(context.Background(), plan.RepositoryRoot)
+	var rewrites []DocumentRewrite
+	for _, documentPath := range strings.Split(string(output), "\x00") {
+		if documentPath == "" {
+			continue
+		}
+		absolutePath := filepath.Join(plan.RepositoryRoot, filepath.FromSlash(documentPath))
+		info, statError := os.Lstat(absolutePath)
+		if os.IsNotExist(statError) {
+			continue // a tracked file deleted in the checkout links nothing
+		}
+		if statError == nil && !info.Mode().IsRegular() {
+			continue // a symlink's target is rewritten under its own tracked path, if any
+		}
+		contents, readError := os.ReadFile(absolutePath)
+		if statError != nil || readError != nil {
+			plan.Refusal = refuse("LINK-REWRITE-BLOCKED", fmt.Sprintf("cannot read %s to repoint links to moved files: %v", documentPath, errors.Join(statError, readError)), documentPath)
+			return
+		}
+		if updated, replacements := markdownlinks.RewriteTargets(contents, documentPath, moveMap, blobPrefix); replacements > 0 {
+			rewrites = append(rewrites, DocumentRewrite{Path: documentPath, ExpectedBytes: contents, Bytes: updated})
+		}
+	}
+	if len(rewrites) == 0 {
+		return
+	}
+	indexRewrite, indexRefusal := lessonsIndexRefresh(plan.RepositoryRoot, rewrites)
+	if indexRefusal != nil {
+		plan.Refusal = indexRefusal
+		return
+	}
+	if indexRewrite != nil {
+		rewrites = append(rewrites, *indexRewrite)
+	}
+	rewritePaths := make([]string, 0, len(rewrites))
+	for _, rewrite := range rewrites {
+		rewritePaths = append(rewritePaths, rewrite.Path)
+	}
+	dirtyPaths := existingDirtyTrackedPaths(plan.RepositoryRoot, rewritePaths)
+	proven := map[string]bool{}
+	for _, path := range preimageProvenDirtyPaths(plan.RepositoryRoot, dirtyPaths, plan.Options.AcceptedPreimageDigests) {
+		proven[path] = true
+	}
+	var blocked []string
+	for _, path := range dirtyPaths {
+		if !proven[path] {
+			blocked = append(blocked, path)
+		}
+	}
+	if len(blocked) > 0 {
+		plan.Refusal = refuse("LINK-REWRITE-BLOCKED", "the transition moves a file these documents link to, and they have uncommitted changes; commit or restore them, then run the transition again", blocked...)
+		return
+	}
+	plan.DocumentRewrites = rewrites
+}
+
+// lessonsIndexRefresh plans the do-work/lessons-index.md rewrite that keeps each rewritten
+// satellite's Tokens cell at ceil(bytes / 4) (D-04). No index, no Tokens header or no row
+// for a rewritten document means nothing to refresh. A matching row whose cells do not line
+// up with the header refuses, because the row cannot be updated safely.
+func lessonsIndexRefresh(repositoryRoot string, rewrites []DocumentRewrite) (*DocumentRewrite, *StateRefusal) {
+	indexBytes, readError := os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(lessonsIndexPath)))
+	if os.IsNotExist(readError) {
+		return nil, nil
+	}
+	if readError != nil {
+		return nil, refuse("LINK-REWRITE-BLOCKED", "cannot read the lessons index to refresh tokens: "+readError.Error(), lessonsIndexPath)
+	}
+	newTokens := map[string]string{}
+	for _, rewrite := range rewrites {
+		newTokens[rewrite.Path] = strconv.Itoa((len(rewrite.Bytes) + 3) / 4)
+	}
+	lines := strings.Split(string(indexBytes), "\n")
+	tokensColumn, headerCells := -1, 0
+	for lineIndex, line := range lines {
+		cells := strings.Split(line, "|")
+		if tokensColumn < 0 {
+			for cellIndex, cell := range cells {
+				if strings.EqualFold(strings.TrimSpace(cell), "Tokens") {
+					tokensColumn, headerCells = cellIndex, len(cells)
+				}
+			}
+			continue
+		}
+		if len(cells) < 3 || strings.TrimSpace(cells[0]) != "" {
+			continue
+		}
+		tokens, rewritten := newTokens[strings.Trim(strings.TrimSpace(cells[1]), "`")]
+		if !rewritten {
+			continue
+		}
+		if len(cells) != headerCells {
+			return nil, refuse("LINK-REWRITE-BLOCKED", "the lessons-index row of a rewritten satellite does not match the table header, so its tokens cannot be refreshed", lessonsIndexPath)
+		}
+		cells[tokensColumn] = " " + tokens + " "
+		lines[lineIndex] = strings.Join(cells, "|")
+	}
+	updated := []byte(strings.Join(lines, "\n"))
+	if bytes.Equal(updated, indexBytes) {
+		return nil, nil
+	}
+	return &DocumentRewrite{Path: lessonsIndexPath, ExpectedBytes: indexBytes, Bytes: updated}, nil
 }
 
 func existingDirtyTrackedPaths(repositoryRoot string, paths []string) []string {

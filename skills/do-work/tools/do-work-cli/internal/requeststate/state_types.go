@@ -85,6 +85,15 @@ type FileMove struct {
 	ExpectedBytes   []byte
 }
 
+// DocumentRewrite is a planned rewrite of a tracked file the transition does not move: a
+// document whose links name a moved file, or the lessons-index row of such a document.
+// ExpectedBytes are the bytes the plan read; the write refuses if they changed.
+type DocumentRewrite struct {
+	Path          string
+	ExpectedBytes []byte
+	Bytes         []byte
+}
+
 type StatePlan struct {
 	RepositoryRoot               string
 	Transition                   Transition
@@ -104,6 +113,7 @@ type StatePlan struct {
 	CalibrationPath              string
 	CalibrationBytes             []byte
 	CalibrationExisted           bool
+	DocumentRewrites             []DocumentRewrite
 	Changes                      []resultmodel.RecordedChange
 	SkippedWork                  []resultmodel.SkippedWork
 	Refusal                      *StateRefusal

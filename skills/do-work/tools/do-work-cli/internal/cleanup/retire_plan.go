@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -67,6 +68,7 @@ type retirePlan struct {
 	deletePaths      []string
 	documentRewrites map[string][]byte
 	documentPaths    []string
+	blobPrefix       string // first-party blob-URL prefix from the origin remote, or ""
 }
 
 // buildRetirePlan reads the snapshot, the area map and Git, and plans without writing.
@@ -94,7 +96,8 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 		return nil, retireRefusal("RETIRE-DISCOVERY-FAILED", nil, listError.Error())
 	}
 	plan := &retirePlan{repositoryRoot: snapshot.RepositoryRoot, batchCommit: gitState.head, candidates: candidates,
-		retiredKeys: snapshot.Retired.IDKeys(), documentRewrites: map[string][]byte{}}
+		retiredKeys: snapshot.Retired.IDKeys(), documentRewrites: map[string][]byte{},
+		blobPrefix: markdownlinks.BlobPrefixFromOrigin(ctx, snapshot.RepositoryRoot)}
 	cutoff := now.UTC().AddDate(0, 0, -olderThanDays)
 	archived := []*retireCandidate{}
 	for _, candidate := range candidates {
@@ -105,7 +108,7 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 		evaluateRetireCandidate(snapshot, areaMap, gitState, candidate, cutoff)
 		archived = append(archived, candidate)
 	}
-	references, scanError := scanRetireReferences(snapshot.RepositoryRoot, gitState.trackedPaths, archived)
+	references, scanError := scanRetireReferences(snapshot.RepositoryRoot, plan.blobPrefix, gitState.trackedPaths, archived)
 	if scanError != nil {
 		return nil, retireRefusal("RETIRE-REFERENCE-SCAN-FAILED", nil, scanError.Error())
 	}
@@ -474,8 +477,8 @@ func holdUncommittedCandidate(gitState retireGitState, candidate *retireCandidat
 	}
 }
 
-// retireMarkdownReference is one relative target in a tracked Markdown file outside do-work/,
-// resolved to a repo-relative path the same way rewriteMarkdownTargets resolves it.
+// retireMarkdownReference is one link target or src value in a tracked Markdown file outside
+// do-work/, resolved to a repo-relative path; link targets resolve through markdownlinks.
 type retireMarkdownReference struct {
 	documentPath, resolvedPath string
 	fromSourceAttribute        bool
@@ -484,7 +487,7 @@ type retireMarkdownReference struct {
 // scanRetireReferences reads every tracked file outside do-work/ once (D-09). Markdown
 // files yield their link targets and src values; any other file is searched as text for the
 // candidate's paths (D-03 CODE-REFERENCE). It returns the Markdown bytes for the link rewrite.
-func scanRetireReferences(repositoryRoot string, trackedPaths map[string]bool, candidates []*retireCandidate) (map[string][]byte, error) {
+func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[string]bool, candidates []*retireCandidate) (map[string][]byte, error) {
 	markdownContents := map[string][]byte{}
 	type codePatterns struct {
 		folderPattern *regexp.Regexp
@@ -525,7 +528,7 @@ func scanRetireReferences(repositoryRoot string, trackedPaths map[string]bool, c
 		}
 		if strings.HasSuffix(strings.ToLower(documentPath), ".md") {
 			markdownContents[documentPath] = contents
-			references := retireMarkdownReferences(contents, documentPath)
+			references := retireMarkdownReferences(contents, documentPath, blobPrefix)
 			for _, candidate := range candidates {
 				holdLinkedCandidate(candidate, references)
 			}
@@ -549,41 +552,23 @@ func scanRetireReferences(repositoryRoot string, trackedPaths map[string]bool, c
 	return markdownContents, nil
 }
 
-func retireMarkdownReferences(contents []byte, documentPath string) []retireMarkdownReference {
+func retireMarkdownReferences(contents []byte, documentPath, blobPrefix string) []retireMarkdownReference {
 	references := []retireMarkdownReference{}
-	resolve := func(target string, fromSource bool) {
-		resolved := filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(filepath.FromSlash(documentPath)), filepath.FromSlash(target))))
-		references = append(references, retireMarkdownReference{documentPath: documentPath, resolvedPath: resolved, fromSourceAttribute: fromSource})
+	// Link targets come from the rewriter's own scan, so a target the scan calls
+	// rewritable is one the rewriter rewrites, blob URLs included.
+	for _, link := range markdownlinks.ScanLinks(contents, documentPath, blobPrefix) {
+		references = append(references, retireMarkdownReference{documentPath: documentPath, resolvedPath: link.RepositoryPath})
 	}
-	// Link targets are tokenized exactly as rewriteMarkdownTargets reads them, so a target
-	// the scan calls rewritable is one the rewriter rewrites.
-	searchOffset := 0
-	for {
-		openingRelative := bytes.Index(contents[searchOffset:], []byte("]("))
-		if openingRelative < 0 {
-			break
-		}
-		targetStart := searchOffset + openingRelative + 2
-		closingRelative := bytes.IndexByte(contents[targetStart:], ')')
-		if closingRelative < 0 {
-			break
-		}
-		pathToken := string(contents[targetStart : targetStart+closingRelative])
-		if whitespace := strings.IndexAny(pathToken, " \t"); whitespace >= 0 {
-			pathToken = pathToken[:whitespace]
-		}
-		pathToken, _, _ = strings.Cut(pathToken, "#")
-		if pathToken != "" && strings.Contains(pathToken, "/") {
-			resolve(pathToken, false)
-		}
-		searchOffset = targetStart + closingRelative + 1
+	resolve := func(target string) {
+		resolved := filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(filepath.FromSlash(documentPath)), filepath.FromSlash(target))))
+		references = append(references, retireMarkdownReference{documentPath: documentPath, resolvedPath: resolved, fromSourceAttribute: true})
 	}
 	for _, match := range retireSourceAttributePattern.FindAllSubmatch(contents, -1) {
 		value := string(match[1]) + string(match[2])
 		value, _, _ = strings.Cut(value, "#")
 		value, _, _ = strings.Cut(value, "?")
 		if value != "" {
-			resolve(value, true)
+			resolve(value)
 		}
 	}
 	return references
@@ -649,7 +634,7 @@ func (plan *retirePlan) planChanges(markdownContents map[string][]byte) error {
 	}
 	sort.Strings(documentPaths)
 	for _, documentPath := range documentPaths {
-		if updated, replacements := rewriteMarkdownTargets(markdownContents[documentPath], documentPath, linkTargets); replacements > 0 {
+		if updated, replacements := markdownlinks.RewriteTargets(markdownContents[documentPath], documentPath, linkTargets, plan.blobPrefix); replacements > 0 {
 			plan.documentRewrites[documentPath] = updated
 			plan.documentPaths = append(plan.documentPaths, documentPath)
 		}
