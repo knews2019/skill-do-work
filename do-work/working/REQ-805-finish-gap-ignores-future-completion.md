@@ -24,6 +24,7 @@ claimed_at: 2026-12-04T19:48:40Z
 dispatch_at: 2026-12-04T19:48:51Z
 route: A
 required_lessons: [skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md#paired-predicate-drift]
+builder_handback_at: 2026-12-04T20:11:04Z
 ---
 # Addendum: Board Verify Finish-Gap Line Ignores a Future-Dated Completion Stamp
 ## What
