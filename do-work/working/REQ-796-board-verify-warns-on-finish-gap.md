@@ -8,11 +8,20 @@ domain: backend
 prime_files: [_dev/primes/prime-kanban-board.md, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, _dev/primes/prime-releases.md]
 tdd: true
 maintenance: false
+route: B
 impact: impact-user-visible
 effort_estimate: effort-substantive
 write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work/docs/status-guide.md]
 claimed_at: 2026-12-04T14:59:05Z
 dispatch_at: 2026-12-04T14:59:28Z
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-04T15:01:26Z
+  basis:
+    - Route B
+    - 4-file write set
+    - 4 acceptance criteria
 ---
 # Board Verify Warns When Claims Exist but Nothing Has Finished, and Reports a Single Claim Only After About 8 Hours
 ## What
@@ -103,7 +112,86 @@ Every citation in the source was written against 0.335.16 and was re-checked at 
 See `do-work/user-requests/UR-212/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Read `_dev/primes/prime-kanban-board.md` and the REQ's Builder Guidance. One new probe after `appendClaimFindings`, the constant and comment rewrite, the guide row, four tests and three re-aged tests; decisions D-01 to D-08 in `## Decisions`.
+- [x] **[APPLY]:** Built in the worktree `worktree-agent-REQ-796-board-verify-warns-on-finish-gap`: RED `7976f4c5` (tests only), GREEN `58d5a77e` (`verify.go`, `status-guide.md`). Scope matched `## Scope`; no other file changed.
+- [x] **[UNIFY]:** `git diff --stat 6a555526..58d5a77e` names the four Scope files only. `gofmt -l` and `go vet` clean on the package; no debug output, no build artifacts. Checked `verify.go` (category, two constants, comment, call site, probe), `verify_test.go` (T1-T4 and the re-aged claim tests), `generate_test.go` (re-aged moment), `status-guide.md` (C7 label).
 *Source: do-work/inbox/2026-12-04_do-work-upstream-suggestion-board-warns-on-finish-gap.md plus the maintainer decisions, verbatim in UR-212*
+
+## Triage
+
+**Route: B** - Exploration-guided
+
+**Reasoning:** The REQ names every change exactly (one new probe function, one constant and its comment, one guide row, four new tests and three existing tests to re-age), all in one Go package plus one doc row. The only unknowns are local reads: how a ticket's completion instant is resolved, how the board renders an empty-subject finding, and which tests count claim findings. No design choice is open beyond the D-XX decisions below.
+
+**Planning:** Not required
+
+## Decisions
+
+The REQ has no Open Questions. The choices the capture left to the builder are fixed here.
+
+- **D-01 (DECIDE & STATE, plan)** — The run-level finding has an empty `Subject`. The VERIFY panel names an unsubjected finding by its category words (`web/board-cards.js:715-720`), so it reads "claims without recent finish"; a made-up subject label would be fake. Value: no web change. Risk: none.
+- **D-02 (DECIDE & STATE, plan)** — Clock instant (b) uses only claimed_at stamps that parse and are not past the skew horizon; a missing, unparseable or future-dated stamp is skipped, because `appendClaimFindings` already reports each one. If no completed ticket is in the window and no claim stamp is usable, the probe reports nothing (each bad stamp already has its own line, so nothing is silent). Value: the new finding never guesses an age. Risk: none.
+- **D-03 (DECIDE & STATE, plan)** — Instant (a) is the newest `CompletionTime` among `RecentlyDone` tickets whose normalized status passes `isCompletedStatus` (`model.go:1072`). `CompletionTime` is the board's resolved instant (completed_at, then the commit date, `model.go:1496`). Cancelled tickets are skipped; `failed` never reaches `RecentlyDone`.
+- **D-04 (DECIDE & STATE, plan)** — The numbers are exactly the source's: `finishGapThreshold = 2 * time.Hour`, `staleClaimThreshold = 8 * time.Hour`. "About" leaves room to tune, and no data argues for another value.
+- **D-05 (DECIDE & STATE, plan)** — Detail text is the source's, with a singular form at one claim: `"1 request claimed, none finished for …"` / `"6 requests claimed, none finished for 2h24m (threshold 2h0m) — reported, not judged stalled"`. Remedy is the source's text verbatim. `Fixable: false`. Category `claims-without-recent-finish`.
+- **D-06 (DECIDE & STATE, plan)** — The three tests that pinned the 3-hour value (`verify_test.go:318`, `verify_test.go:2085`, `generate_test.go:3059`) now age their claim by `staleClaimThreshold + time.Hour` instead of a literal 5 h / 4 h. Value: the next tune of the constant does not break them again. Risk: none; each still proves "past the threshold is flagged".
+- **D-07 (DECIDE & STATE, plan)** — New test names (fixed for the probe): `TestVerifyFinishGapReportsOnceWhenClaimsWaitAndNothingFinishes` (T1, the 13:50 state, plus a cancelled ticket 30 minutes old that must not reset the clock), `TestVerifyFinishGapSilentWithoutClaims` (T2), `TestVerifyFinishGapSilentForTheFirstClaimAfterAQuietNight` (T3), `TestVerifyFinishGapAndClaimSilentOnAHealthyDay` (T4). T1-T4 run the full `runVerifyProbes` over a fixture tree, so they prove the board wiring and the cancelled rule end to end.
+- **D-08 (DECIDE & STATE, plan)** — The all-categories producer test (`verify_test.go:~2615`) is not extended: T1 already pins the new category, and the run-level finding has no subject for that test's subject check to read.
+
+- **D-09 (DECIDE & STATE, build)** — T1-T4 match the category by its wire string `"claims-without-recent-finish"` (a test-local constant), not the producer constant. Value: the RED commit compiles and fails on behavior, and the test pins the name that board payload readers match. Risk: renaming the category needs a test edit, which is intended.
+
+<!-- D-XX counter: last used D-09. Next decision: D-10. -->
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+*Skipped by work action*
+
+## Exploration
+
+Checked at main HEAD `91537114` (code identical to `c465da5d`; only release files and `do-work/` records changed since). Paths are under `skills/do-work-board/tools/queue-kanban/` unless they start at the repository root.
+
+**Required lessons consult.** Both matching satellites were dropped for budget at capture (see the section above); their named families still guide the build: `subject-not-restated-in-detail` (the new detail names no REQ id, and the subject is empty, D-01), `unknown-reads-as-clean` (an unusable claim stamp is never read as "no gap"; it is already its own finding, D-02), `unbounded-producer-text` (the detail is one fixed-shape line, no list). Archived Lessons Learned: `git log` on `verify.go` shows REQ-782 and REQ-778 as the last changes; neither touched the claim probe.
+
+**Code.**
+- `verify.go:19-48` category constants; add `verifyCategoryClaimsWithoutRecentFinish = "claims-without-recent-finish"` beside `verifyCategoryClaimNeedsAttention` (`:38`).
+- `verify.go:74-80` the `staleClaimThreshold` comment and value (C2); add `finishGapThreshold` with its own comment next to it.
+- `verify.go:205` call site; add `appendFinishGapFinding(&report, board, now)` right after it.
+- `verify.go:781-823` `appendClaimFindings`; the new function goes right after it and reuses `parseTimestamp`, `futureTimestampSkewAllowance` (`model.go:56`) and `formatApproximateDuration` (`verify.go:1610`).
+- `verify.go:984-986` and `verify.go:1200-1202` point at "staleClaimThreshold's own comment" as the source of "not a liveness test"; the new comment keeps that sentence, so both stay true unedited.
+- `model.go:397-400` `Claimed` and `RecentlyDone`; `model.go:1786` fills `RecentlyDone` from `isTerminalResolvedStatus`; `model.go:94` `Status` is normalized; `model.go:294` `CompletionTime` is resolved; `model.go:1072` `isCompletedStatus`.
+- `web/board-cards.js:715-720` renders an empty subject as its category words; no web change.
+
+**Tests.**
+- `verify_test.go:318` `TestVerifyFlagsStaleAndMalformedClaims` (5 h stamp), `verify_test.go:2085` `TestCollectVerifyFindingsSeesAClaimGoStaleWithoutAnyFileChanging` (advance 4 h), `generate_test.go:3059` `TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows` (moment 4 h): re-age per D-06. All three count only their own category, so the new finding does not disturb them.
+- `timestamp_test.go:148` and `timeline_test.go:752` read claim findings by content or subject; unaffected. `open_work_test.go:216` reads the constant; follows automatically.
+- `verify_test.go:72` `TestVerifyPassesOnACleanTree` has no claim, so C1 stays silent there.
+
+**Prose.** `skills/do-work/docs/status-guide.md:30` only (C3). Historical CHANGELOG text stays.
+
+*Generated by plan-and-build agent (direct reads; no subagent)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modify) — new category, finish-gap threshold and probe, stale-claim threshold 8 h with the corrected comment
+- `skills/do-work-board/tools/queue-kanban/verify_test.go` (modify) — four finish-gap tests, two claim tests re-aged past the constant
+- `skills/do-work-board/tools/queue-kanban/generate_test.go` (modify) — board-data claim test re-aged past the constant
+- `skills/do-work/docs/status-guide.md` (modify) — C7 row label names the threshold without a number
+
+**Files I will NOT touch:** `skills/do-work-board/tools/queue-kanban/open_work.go`, `skills/do-work-board/tools/queue-kanban/web/board-cards.js`, `skills/do-work/tools/do-work-cli/internal/runstatus/run_status.go`, `skills/do-work/actions/status.md`, historical CHANGELOG text, `VERSION` and changelogs (integrator).
+
+**Acceptance criteria (restated from REQ):**
+- [ ] The 13:50 state yields exactly one finish-gap finding and two claim findings (T1); a cancelled ticket newer than the last completion does not reset the clock.
+- [ ] No claim, the morning case and the healthy day raise no finish-gap finding (T2-T4); T4 raises no finding at all.
+- [ ] `grep -n 'claim past 3 hours' skills/do-work/docs/status-guide.md` prints nothing.
+- [ ] `go test ./...` in `skills/do-work-board/tools/queue-kanban` passes.
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `91537114` (main HEAD, the UR-212 claim and run-folder commits); only the claimed working file, `do-work/working/baseline.json`, the run directory and the untracked `do-work/inbox/` suggestion are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-04-145905/REQ-796-preflight-probe.sh`: 4 existing tests, about 1s); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (171s) at `c465da5d` (REQ-795's merge, run by its integrator). Since that merge only release files (`CHANGELOG.md`, `VERSION`, `skills/do-work/CHANGELOG.md`, `skills/do-work/VERSION`, `skills/do-work/actions/version.md`) and `do-work/` records changed; no code
+**Dependencies:** ✓ None added
+
+*Checked by work action (plan-and-build agent)*
