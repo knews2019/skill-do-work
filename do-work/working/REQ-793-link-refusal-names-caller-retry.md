@@ -26,6 +26,7 @@ estimate:
     - 10-file write set
     - 3 subsystems involved
     - 4 acceptance criteria
+builder_handback_at: 2026-12-04T12:31:30Z
 ---
 # Link Refusal Names Each Caller's Retry, and Stakeholder-Answers Says Planned Targets
 
