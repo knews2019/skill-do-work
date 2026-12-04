@@ -1,7 +1,7 @@
 ---
 id: REQ-783
 title: 'Test binaries remove the CLI temp folder they build into'
-status: pending
+status: claimed
 created_at: 2026-12-04T01:16:09Z
 user_request: UR-204
 domain: testing
@@ -11,6 +11,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
+claimed_at: 2026-12-04T02:02:00Z
 ---
 # Test Binaries Remove the CLI Temp Folder They Build Into
 
