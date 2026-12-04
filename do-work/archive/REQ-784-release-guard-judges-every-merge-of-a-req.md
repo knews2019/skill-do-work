@@ -1,7 +1,7 @@
 ---
 id: REQ-784
 title: 'Release guard judges every merge of a REQ, not only the last one'
-status: claimed
+status: completed
 created_at: 2026-12-04T09:01:00Z
 user_request: UR-205
 related: [REQ-785, REQ-786]
@@ -28,6 +28,14 @@ estimate:
   calculated_at: 2026-12-04T09:16:20Z
 dispatch_at: 2026-12-04T09:19:44Z
 builder_handback_at: 2026-12-04T09:37:24Z
+integration_at: 2026-12-04T09:37:37Z
+review_at: 2026-12-04T09:47:50Z
+heavy_verified_at: 2026-12-04T09:48:06Z
+heavy_verified_revision: 42198437504a590e3124e89f1dc855e85d71bd63
+kb_status: pending
+commit: 42198437504a590e3124e89f1dc855e85d71bd63
+completed_at: 2026-12-04T09:48:41Z
+release_at: 2026-12-04T09:48:41Z
 ---
 # Release Guard Judges Every Merge of a REQ, Not Only the Last One
 
@@ -97,7 +105,15 @@ None. REQ-785 (closing a UR rewrites links to moved records) also touches finali
 - D-08 (DECIDE & STATE): the RED commit may add only the `EarlierMergeHashes` field declaration to `Manifest` (no behavior), so the new tests compile and fail on assertions rather than on a build error (lesson from REQ-625: take RED against a compiling stub).
 - D-09 (DECIDE & STATE): new test names are fixed for the probe: `TestReleaseGuardCountsEveryListedMergeOfTheRequest` and `TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine` in `finalization_release_guard_test.go`, and `TestFinalizeAutoManifestEmitsEarlierMergeHashes` in `finalization_auto_manifest_test.go`.
 
-<!-- D-XX counter: last used D-09. Next decision: D-10. -->
+(D-10 to D-12 from the builder hand-back)
+
+- D-10 (DECIDE & STATE): the guard passes each listed merge to the existing readers as a single-commit copy of the manifest (`implementation_hash` = that merge, no list), instead of adding a commit parameter to the release-metadata reader. The brief allowed "the commit, or an equivalent shape". Value: zero change to the two readers and to the existing exact-paths pin; the release-metadata check compares each path across the commit that changed it, by construction. Risk: none found; the copy carries the same provenance, so `primary_commit` takes today's path untouched.
+- D-11 (DECIDE & STATE): the D-06 clause is pinned by the refused subtests of the new guard test (they assert the refusal contains `earlier_merge_hashes`). Value: the clause cannot be dropped silently. Risk: none; no other test matches the full refusal text.
+- D-12 (DECIDE & STATE): the brief says the auto-manifest validation runs "through the same prepareManifestJournal core". In the code the field is validated by validateManifest, which both the manifest reader (`skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go`) and the auto-manifest handler (its existing call after the dry planner) already run; prepareManifestJournal does not call it. No second check was added either way. Value: one validator for both entry paths. Risk: none.
+
+- D-13 (DECIDE & STATE, integrator): removed backticks around the field name, the flag and two Go type names in Scope and the Implementation Summary, because the qualify and scope-drift classifiers read backticked words as paths. Value: the gate passes without changing any claim. Risk: none.
+
+<!-- D-XX counter: last used D-13. Next decision: D-14. -->
 
 ## Plan
 
@@ -132,7 +148,7 @@ None. REQ-785 (closing a UR rewrites links to moved records) also touches finali
 ## Scope
 
 **Files I will touch:**
-- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_types.go` (modify) — add `EarlierMergeHashes` to `Manifest`
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_types.go` (modify) — add EarlierMergeHashes to Manifest
 - `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard.go` (modify) — judge each listed merge and the supplied hash by its own first-parent diff; per-commit metadata check; refusal names the new field
 - `skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go` (modify) — validate the new field (shape, resolves, distinct, on the first-parent line of the supplied hash, refused under primary provenance)
 - `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` (modify) — repeatable earlier-merge-hash flag fills the field
@@ -160,9 +176,9 @@ See `do-work/user-requests/UR-205/input.md` for complete verbatim input.
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — 28513 tokens, `slugged: partial`. Matches `guard-on-one-entry-path` and `declared-module-is-shipped` (both about this release guard).
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Give finalization the REQ's earlier merges as an explicit manifest list (D-01), read each by its first-parent diff through the existing single-commit reader (D-02), bound the list in the manifest validator (D-03), expose it on --auto-manifest (D-05), name it in the refusal (D-06), document it (D-07). (from the builder hand-back)
+- [x] **[APPLY]:** RED commit aebae4e4 with three tests plus the bare manifest field; GREEN commit 7a042b7c with the four Go files and two docs. The guard reuses the two existing single-commit readers unchanged by handing them a single-commit manifest per listed merge (D-10). (from the builder hand-back)
+- [x] **[UNIFY]:** Builder: git diff --stat main...HEAD lists exactly the eight Scope files (8 files, +256/-27); worktree status empty; git diff --check clean; go vet and gofmt clean; no debug output, no new dependencies. Integrator: re-read the full diff 7c9755f2..42198437, same eight files, no CHANGELOG or VERSION hunk. (from the builder hand-back, integrator re-check)
 
 *Source: F1 (the release guard refuses a REQ whose last merge adds only maintainer files), quoted in UR-205*
 
@@ -173,3 +189,143 @@ See `do-work/user-requests/UR-205/input.md` for complete verbatim input.
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_types.go` (modified) — the manifest gains the optional list earlier_merge_hashes (omitempty, so existing manifests and journals keep their bytes)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard.go` (modified) — the guard splits a supplied_commit manifest into one single-commit manifest per listed earlier merge plus the supplied hash and reads each by its own first-parent diff with the unchanged readers; the refusal text adds a clause naming earlier_merge_hashes
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go` (modified) — the manifest validator refuses the field under primary_commit and, under supplied_commit, refuses an entry that is not 7-40 lowercase hex, does not resolve, is the supplied hash itself, repeats, or is not on the supplied hash's first-parent line
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` (modified) — repeatable --earlier-merge-hash flag fills the field
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard_test.go` (modified) — added a merge-a-branch fixture helper, the four-case guard test and the six-case validation test
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go` (modified) — added the auto-manifest emission test
+- `skills/do-work/actions/work-reference.md` (modified) — Commit & Metadata-Commit Procedure names the field and the per-merge reading
+- `skills/do-work/actions/work-finalization-reference.md` (modified) — step 5 flag list names --earlier-merge-hash
+
+**What was done:** A REQ that reached main in more than one merge can now finalize with its last merge and a release: the integrator lists the REQ's earlier merges in earlier_merge_hashes, and the release guard reads each listed merge by its own first-parent diff, so other work that landed between the merges never counts. A single-merge manifest and primary_commit take the old path unchanged.
+
+Merged at `42198437` (range `7c9755f2..42198437`) from branch `worktree-agent-REQ-784-release-guard-judges-every-merge-of-a-req`, builder tip `7a042b7c` (RED `aebae4e4`).
+
+## Discovered Tasks
+
+(from the builder hand-back)
+
+none
+
+## Qualification
+
+**Gate records:** `advance REQ-784 --diff-range 7c9755f2..42198437` reports `qualify` satisfied and `scope-drift` satisfied. The first call refused (`QUALIFY-CLAIMED-PATH-MISSING`, `SCOPE-DECLARED-NOT-TOUCHED`, `SCOPE-UNDECLARED-TOUCH`) because the classifier read backticked identifiers (the field name, the flag and two Go type names) in Scope and the Implementation Summary as paths; I removed those backticks in those two sections and changed nothing else (D-13).
+
+**Requirement trace against the diff at `42198437`:**
+- Every merge of the REQ counts: the guard in `finalization_release_guard.go` loops over the listed earlier merges, oldest first, then the supplied hash, and reads each by its own first-parent diff with the unchanged path reader. Pinned by the subtest shipped-first-merge-then-maintainer-only.
+- Same shipped-root rule: the roots are computed once before the loop, and the metadata-only check runs per judged commit (D-02, D-10).
+- Still refused when no merge ships: subtest all-merges-maintainer-only; the refusal keeps its code word and adds a clause naming earlier_merge_hashes (D-06, D-11).
+- Other work never counts: only listed hashes are read, never a range; subtest other-work-shipped-between-merges puts a shipped commit between the merges and stays refused.
+- Archived commit can be the last merge: the manifest still records the supplied hash; the field only widens what the guard reads.
+- Single merge and primary_commit unchanged: with no list the guard gets the manifest itself (subtest single-merge-unchanged); the field is omitempty and primary_commit refuses it in `finalization_journal.go`. Off-line, unresolved, self, duplicate (short vs full form) and non-hex entries are refused by six validation subtests, each message naming the field.
+- RED proof: I checked out RED `aebae4e4` in the builder worktree and ran the three new tests: all three failed (4 + 6 subtests plus the auto-manifest flag), then returned the worktree to `7a042b7c`, status clean.
+
+**Scope:** declared the eight write-set files; touched exactly those eight (+256/-27). No debug output, no CHANGELOG or VERSION hunks. One fixture helper in the test file, named in the hand-back.
+
+*Qualified by integrator*
+
+## Testing
+
+**Tests run:** `bash _dev/tests/maintainer-verify.sh` at `42198437` in the detached drain-head checkout (stage reuse off, 1-minute load 3.17 at start); then `advance REQ-784 --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- --probe-file do-work/runs/work-2026-12-04-091316/REQ-784-probe.sh`
+**Result:** ✓ Gate exit 0 in 187 s, first run, no retry. The probe asserts PASS for the three new tests; `advance` recorded the green gate (`green-gate` satisfied).
+
+**Red-green validation:** *(tdd: true)*
+- TestReleaseGuardCountsEveryListedMergeOfTheRequest: ✗ at RED `aebae4e4` (re-run by the integrator in the builder worktree: all four subtests failed; shipped-first-merge-then-maintainer-only was refused with RELEASE-WITHOUT-SHIPPED-CHANGE, the three refused cases lacked the field clause) → ✓ at `42198437`
+- TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine: ✗ at RED (all six refusal subtests accepted the input) → ✓
+- TestFinalizeAutoManifestEmitsEarlierMergeHashes: ✗ at RED (unknown finalize option for the new flag) → ✓
+
+**New tests added:**
+- TestReleaseGuardCountsEveryListedMergeOfTheRequest and TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine, with the fixture helper mergeBranchTouching, in `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard_test.go`
+- TestFinalizeAutoManifestEmitsEarlierMergeHashes in `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go`
+
+**Heavy verification plan:**
+- Range: `7c9755f269f15c56f6ed29344cb6e59e07789ad2..42198437504a590e3124e89f1dc855e85d71bd63`
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — the six finalization Go files matched subtree `skills/do-work/tools/do-work-cli`
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — all eight changed files matched subtree `skills`
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — the six finalization Go files matched subtree `skills/do-work/tools/do-work-cli`
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — the six finalization Go files matched subtree `skills/do-work/tools/do-work-cli`
+
+*Verified by work action (integrator)*
+
+## Review
+
+**Overall: 96%** | 2026-12-04T09:47:50Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 93% |
+| Test Adequacy | 90% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Reviewer:** Gemini 4 Neon (thought level high) through a T3 delegate, read-only; full report at `do-work/runs/work-2026-12-04-091316/REQ-784-review.md`. Verdict Approve.
+
+**Important findings (each with its recorded impact token — this is the durable audit record the judgment mandates):**
+None
+
+**Minor findings:**
+- M1 (`skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go:193-202`): the auto-manifest handler runs the dry planner, and with it the release guard, before the manifest validator. An invalid earlier hash together with a release manifest therefore refuses with a release-guard code (UNVERIFIABLE or WITHOUT-SHIPPED-CHANGE) instead of FINALIZATION-AUTO-INPUT naming the field. Integrator check: confirmed in the code; it fails closed, because the validator still refuses before the emit and the manifest reader validates again before any guard run in `finalize --manifest`. The order predates this REQ. — impact-user-visible → report only
+- M2 (`finalization_auto_manifest_test.go:169-190`, `finalization_release_guard_test.go:359-378`): the auto-manifest test passes one flag in a repo without a declared module and no round-trip; the validation test has no valid-hex-but-unresolved subtest and no earlier-merge release-metadata subtest. The reviewer covered all three with overlay tests that passed. — impact-negligible → report only
+
+**Acceptance:** Pass — the reviewer ran the finalization package (ok, 66.9 s); a plain-range mutation overlay made the other-work-shipped-between-merges subtest fail (`expected RELEASE-WITHOUT-SHIPPED-CHANGE, got <nil>`), so that control is a real pin; an end-to-end overlay ran `finalize --auto-manifest` with two earlier hashes into `finalize --manifest` in a guarded repo and archived the last merge as `commit:`.
+**Entry-path sweep:** one caller of the release guard (`finalization_prepare.go:154`); three callers of the manifest validator (manifest file reader, journal reader, auto-manifest handler); one validation path (builder D-12 confirmed by reviewer and integrator); a journal written before this field decodes under DisallowUnknownFields because the field is omitempty and absent.
+**Anti-bloat:** 8/8 Scope files; 2 production helpers, 1 flag, 1 field, 1 test helper, 3 named tests; nothing the REQ did not name.
+**Docs sweep:** the two doc edits sit where integrators read the manifest shape; no other file under `skills/` restates the one-commit rule.
+**Integrator verification of the review:** I read the auto-manifest handler order for M1 and re-ran the RED commit myself (Qualification). Nothing rejected.
+**Restatement sweep:** not run (not the wave's last integration)
+**Suggested testing:** 2 items — the M2 subtests, and a real two-merge REQ finalized end to end → report only
+**Follow-ups created:** None
+
+*Reviewed by review-work action (Gemini reviewer), recorded by integrator*
+
+## Heavy Verification Plan
+
+- Base: `7c9755f269f15c56f6ed29344cb6e59e07789ad2`
+- Target: `42198437504a590e3124e89f1dc855e85d71bd63`
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — the six finalization Go files matched subtree `skills/do-work/tools/do-work-cli`
+- staged-skills: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — all eight changed files matched subtree `skills`
+- updater: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — the six finalization Go files matched subtree `skills/do-work/tools/do-work-cli`
+- installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — the six finalization Go files matched subtree `skills/do-work/tools/do-work-cli`
+
+## Heavy Verification Result
+
+- Target: `42198437504a590e3124e89f1dc855e85d71bd63`; execution revision `42198437504a590e3124e89f1dc855e85d71bd63` (detached drain-head checkout, `QUEUE_KANBAN_BROWSER` set by `heavy.sh`)
+- do-work-cli-integrations: executed, exit 0, 120 s
+- staged-skills: executed, exit 0, 53 s
+- updater: executed, exit 0, 72 s
+- installer: executed, exit 0, 36 s
+- No lane skipped; no findings.
+
+## Lessons Learned
+
+**What worked:** Naming the REQ's own merges, instead of a base commit or a range, kept the guard to one reading rule: each listed merge goes through the same single-commit reader, so the existing pins still cover it (D-01, D-10). The reviewer's plain-range mutation overlay proved the other-work control subtest fails without the fix.
+
+**What didn't:** The qualify and scope-drift classifiers again read backticked identifiers (a field name, a flag, Go type names) in Scope and the Implementation Summary as paths (D-13). The pre-dispatch Scope line should write identifiers without backticks.
+
+**Worth knowing:** A guard that reads one commit judges one merge, and a REQ can land in several; a `<base>..<last>` range would credit other work between the merges. The auto-manifest handler runs the dry planner (and the release guard) before the manifest validator, so a bad judged input can surface as a guard refusal there (review M1, fails closed). Bullet added to `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` under `guard-on-one-entry-path`.
+
+## Orientation
+
+`internal/finalization/finalization_release_guard.go`: under supplied_commit the release guard reads the supplied hash and each hash in the manifest's earlier-merges list, each by its own first-parent diff; `finalization_journal.go` validates that list against the supplied hash's first-parent line.
+
+## Timing
+
+Observed 2026-12-04T09:14:17Z to 2026-12-04T09:48:10Z: 33m 53s total, 40m 29s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 17m 40s | 1 |
+| review | 9m 46s | 1 |
+| verification-gate | 9m 03s | 2 |
+| planning | 2m 58s | 1 |
+| exploration-preflight | 41s | 1 |
+| handback-merge | 21s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 17m 40s, outcome success.

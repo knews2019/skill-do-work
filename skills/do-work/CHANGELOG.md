@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.17 — Finalizing a REQ That Reached Main in Two Merges Counts Both Merges (2026-12-04)
+
+When a REQ reached main in two merges and the last one added only maintainer files, the release guard refused the release, so the integrator had to archive the older merge instead of the revision the heavy lanes verified. The integrator can now name the REQ's earlier merges, and the guard counts each of them without counting other work that landed in between.
+
+- **New manifest field `earlier_merge_hashes`.** A finalization manifest with `supplied_commit` provenance can list the REQ's earlier merges, oldest first, next to the last merge in `implementation_hash`. `finalize --auto-manifest` fills it from one `--earlier-merge-hash` flag per merge.
+- **Each merge is read on its own.** The release guard reads every listed merge by its own first-parent diff with the same shipped-root rule as before, so a commit from other work between the merges never makes a maintainer-only REQ releasable.
+- **Bad lists are refused.** An entry that is not on the last merge's first-parent line, repeats, is the last merge itself, or is not a commit hash is refused, and so is the field under `primary_commit`. Each message names the field.
+- **The refusal points to the fix.** `RELEASE-WITHOUT-SHIPPED-CHANGE` now tells an integrator whose REQ reached main in more than one merge to list the earlier merges. `actions/work-reference.md` and `actions/work-finalization-reference.md` describe the field and the flag.
+
 ## 0.335.16 — do-work-cli Test Binaries Remove the CLI Temp Folders They Build (2026-12-04)
 
 Each run of the do-work-cli tests left a 19 MB CLI build folder in the temp directory, and one maintainer machine had 55 of them (about 1 GB) after three hours. The test binaries now remove those folders when they exit, pass or fail. Nothing in the skill's behavior changes.
