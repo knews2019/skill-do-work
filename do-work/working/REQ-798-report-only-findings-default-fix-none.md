@@ -10,11 +10,20 @@ tdd: false
 maintenance: false
 impact: impact-rule-change
 effort_estimate: effort-mechanical
+route: A
 write_set: [skills/do-work/actions/review-work.md]
 related: [REQ-799, REQ-800]
 batch: retrospective-yagni-fixes
 claimed_at: 2026-12-04T15:25:07Z
 dispatch_at: 2026-12-04T15:25:27Z
+estimate:
+  p50_active_minutes: 10
+  confidence: high
+  calculated_at: 2026-12-04T15:26:31Z
+  basis:
+    - Route A
+    - 1-file write set
+    - 2 acceptance criteria
 ---
 # Report-Only Findings Default to "Fix None"; Offer "Remove the Rule" When One Rule Keeps Spreading
 ## What
@@ -61,3 +70,24 @@ See `do-work/user-requests/UR-214/input.md` for complete verbatim input.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: (1) report-only findings default to "fix none" and offer "remove the rule" when one repeats*
+
+## Triage
+
+**Route: A** - Simple
+
+**Reasoning:** The REQ names one file and one paragraph (`skills/do-work/actions/review-work.md` Step 10, the report-only capture paragraph) and asks for one or two sentences of prose. Nothing needs discovering.
+
+**Planning:** Not required
+
+## Plan
+
+**Planning not required** - Route A: Direct implementation
+
+*Skipped by work action*
+
+## Decisions
+
+- **D-01 — home stays `review-work.md` Step 10 (DECIDE & STATE):** the two sentences open the existing report-only capture paragraph (line 349), so the file keeps 513 lines. `skills/do-work/crew-members/clear-questions.md` was not chosen: it is the general question contract and has no findings rule, and Step 10 is the place `skills/do-work-toolbox/actions/code-review.md` and `skills/do-work/actions/work-finalization-reference.md` already defer to.
+- **D-02 — no other file edited (DECIDE & STATE):** a sweep of every shipped "report only" / "promote" line found no restated default for offering findings. `skills/do-work/docs/review-work-guide.md` (Follow-ups) and `skills/do-work/actions/work-reference.md` (Discovered Tasks, the promotion-command sentence) describe routing and the capture command only, so they do not conflict and inherit the rule through Step 10, as the REQ asks.
+- **D-03 — wording:** "third caller" stays as a condition with no example chain, so no closed list can go stale. The existing sentence's "If a maintainer later decides" became "If the maintainer still decides", so it reads after the new default.
+- **D-04 — no RED commit:** `tdd: false` and the rule has no repository test; the RED evidence is the GREEN probe `do-work/runs/work-2026-12-04-145905/REQ-798-probe.sh` failing at base (0 matches) and passing after the edit.
