@@ -18,7 +18,8 @@ import (
 // autoManifestOptions are the inputs of finalize --auto-manifest. The judged
 // fields (transition, terminal status, message, provenance, release manifest,
 // failure fields) always come from the action; the command never invents them.
-// Writer and extra paths are mechanical overrides; --emit is required.
+// Writer and extra paths are mechanical overrides; --emit is required. Extra
+// paths and earlier merge hashes repeat, one value per flag.
 type autoManifestOptions struct {
 	RequestID          string
 	Transition         string
@@ -32,6 +33,7 @@ type autoManifestOptions struct {
 	Writer             string
 	EmitPath           string
 	ExtraPaths         []string
+	EarlierMergeHashes []string
 }
 
 func parseAutoManifestArguments(arguments []string) (autoManifestOptions, error) {
@@ -48,7 +50,7 @@ func parseAutoManifestArguments(arguments []string) (autoManifestOptions, error)
 		if flag == "--manifest" {
 			return autoManifestOptions{}, fmt.Errorf("--auto-manifest and --manifest are mutually exclusive")
 		}
-		if !known && flag != "--extra-path" {
+		if !known && flag != "--extra-path" && flag != "--earlier-merge-hash" {
 			return autoManifestOptions{}, fmt.Errorf("unknown finalize option %q", flag)
 		}
 		index++
@@ -57,6 +59,10 @@ func parseAutoManifestArguments(arguments []string) (autoManifestOptions, error)
 		}
 		if flag == "--extra-path" {
 			options.ExtraPaths = append(options.ExtraPaths, arguments[index])
+			continue
+		}
+		if flag == "--earlier-merge-hash" {
+			options.EarlierMergeHashes = append(options.EarlierMergeHashes, arguments[index])
 			continue
 		}
 		if *target != "" {
@@ -175,7 +181,8 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 		TerminalStatus: options.TerminalStatus, FailureError: failureError, FailureType: options.FailureType,
 		CompletedAt: completedAt, ExpectedRequestSHA256: digestBytes(requestBytes), ExpectedCheckpointSHA256: digestBytes(checkpointBytes),
 		CommitPaths: options.ExtraPaths, CommitMessage: commitMessage,
-		ProvenanceMode: options.Provenance, ImplementationHash: options.ImplementationHash, ReleaseManifestPath: options.ReleaseManifest,
+		ProvenanceMode: options.Provenance, ImplementationHash: options.ImplementationHash, EarlierMergeHashes: options.EarlierMergeHashes,
+		ReleaseManifestPath: options.ReleaseManifest,
 	}
 	if options.ReleaseManifest != "" {
 		manifest.ReleaseAt = completedAt

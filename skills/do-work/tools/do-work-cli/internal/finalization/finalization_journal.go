@@ -77,11 +77,17 @@ func validateManifest(repositoryRoot string, manifest Manifest) error {
 		if manifest.ImplementationHash != "" {
 			return fmt.Errorf("primary_commit provenance forbids implementation_hash")
 		}
+		if len(manifest.EarlierMergeHashes) > 0 {
+			return fmt.Errorf("primary_commit provenance forbids earlier_merge_hashes")
+		}
 	case ProvenanceSuppliedCommit:
 		if !regexp.MustCompile(`^[0-9a-f]{7,40}$`).MatchString(manifest.ImplementationHash) {
 			return fmt.Errorf("supplied_commit provenance requires a 7-40 lowercase hex implementation_hash")
 		}
 		if err := validateSuppliedCommit(repositoryRoot, manifest.ImplementationHash); err != nil {
+			return err
+		}
+		if err := validateEarlierMergeHashes(repositoryRoot, manifest.ImplementationHash, manifest.EarlierMergeHashes); err != nil {
 			return err
 		}
 	default:
@@ -272,6 +278,51 @@ func validateSuppliedCommit(repositoryRoot, commitHash string) error {
 	}
 	if err := exec.Command("git", "-C", repositoryRoot, "merge-base", "--is-ancestor", commitHash, "HEAD").Run(); err != nil {
 		return fmt.Errorf("supplied implementation_hash is not an ancestor of HEAD")
+	}
+	return nil
+}
+
+// validateEarlierMergeHashes bounds the judged list of a REQ's earlier merges.
+// Each entry must be a distinct commit, other than implementation_hash, on
+// implementation_hash's first-parent line, so neither a commit from a merged side
+// branch nor an unrelated commit can be credited to the REQ as a shipped change.
+func validateEarlierMergeHashes(repositoryRoot, implementationHash string, earlierMergeHashes []string) error {
+	if len(earlierMergeHashes) == 0 {
+		return nil
+	}
+	output, err := exec.Command("git", "-C", repositoryRoot, "rev-list", "--first-parent", implementationHash).Output()
+	if err != nil {
+		return fmt.Errorf("earlier_merge_hashes: list the first-parent line of implementation_hash: %w", err)
+	}
+	firstParentLine := strings.Fields(string(output))
+	if len(firstParentLine) == 0 {
+		return fmt.Errorf("earlier_merge_hashes: implementation_hash has an empty first-parent line")
+	}
+	// rev-list prints implementation_hash itself first, as a full hash.
+	implementationFull := firstParentLine[0]
+	onFirstParentLine := map[string]bool{}
+	for _, hash := range firstParentLine {
+		onFirstParentLine[hash] = true
+	}
+	listed := map[string]bool{}
+	for _, hash := range earlierMergeHashes {
+		if !regexp.MustCompile(`^[0-9a-f]{7,40}$`).MatchString(hash) {
+			return fmt.Errorf("earlier_merge_hashes entry %q is not a 7-40 lowercase hex commit hash", hash)
+		}
+		resolved, err := exec.Command("git", "-C", repositoryRoot, "rev-parse", "--verify", "--quiet", hash+"^{commit}").Output()
+		if err != nil {
+			return fmt.Errorf("earlier_merge_hashes entry %s does not resolve to a commit", hash)
+		}
+		full := strings.TrimSpace(string(resolved))
+		switch {
+		case full == implementationFull:
+			return fmt.Errorf("earlier_merge_hashes entry %s is implementation_hash itself", hash)
+		case listed[full]:
+			return fmt.Errorf("earlier_merge_hashes lists %s more than once", hash)
+		case !onFirstParentLine[full]:
+			return fmt.Errorf("earlier_merge_hashes entry %s is not on the first-parent line of implementation_hash", hash)
+		}
+		listed[full] = true
 	}
 	return nil
 }
