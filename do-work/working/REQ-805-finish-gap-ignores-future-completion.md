@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go]
 claimed_at: 2026-12-04T19:48:40Z
+dispatch_at: 2026-12-04T19:48:51Z
 ---
 # Addendum: Board Verify Finish-Gap Line Ignores a Future-Dated Completion Stamp
 ## What
