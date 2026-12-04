@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.22 — Auto-Manifest Refuses a Bad Earlier Merge as Input Before Its Dry Run (2026-12-04)
+
+`finalize --auto-manifest` checked provenance only after its dry run, so with a release manifest a bad `--earlier-merge-hash` was refused by the release guard with a message that did not name the bad field. Now it is refused first, as an input error that names `earlier_merge_hashes`, and nothing is written.
+
+- **Provenance is checked before the dry run.** An invalid or unresolved `--earlier-merge-hash`, or `--provenance primary_commit` with an earlier merge, now returns `FINALIZATION-AUTO-INPUT` with the validator's message instead of `FINALIZATION-PREPARE-REFUSED`. An unknown provenance mode or a bad `--implementation-hash` also gets this code now. Valid input behaves as before.
+- **One provenance check for every entry path.** The manual manifest, the auto-manifest and journal resume all call the same function, so the messages are identical.
+- **New tests** cover a valid-hex earlier merge that names no commit, and an earlier merge whose only shipped change is a version-only `package.json` edit (refused with `RELEASE-WITHOUT-SHIPPED-CHANGE`, with a dependency change as the accepted control).
+
 ## 0.335.21 — Closing Finalization Accepts a Listed Dirty Lessons Index and Names Refused Paths (2026-12-04)
 
 A closing finalization that had to rewrite a dirty linking document refused with a message that named no file, even when the manifest listed that document for the commit. The REQ's own lesson edit then had to go in by a separate commit after finalization, which the Step 9 contract does not allow. Now the lesson edit and the link rewrite land in the one finalization commit.

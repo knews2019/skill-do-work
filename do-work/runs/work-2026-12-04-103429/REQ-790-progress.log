@@ -1,3 +1,10 @@
 2026-12-04T11:34:17Z verify-start go test -count=1 ./internal/finalization/...
 2026-12-04T11:35:09Z verify-end go test -count=1 ./internal/finalization/... exit=0
 2026-12-04T11:37:36Z merge-start step0
+2026-12-04T11:38:37Z review started Gemini 4 Neon reviewer (async delegate)
+2026-12-04T11:38:59Z gate-start helpers/gate.sh dd364ee9 (load 2.33 3.04 4.04)
+2026-12-04T11:41:42Z gate-end exit=0
+2026-12-04T11:41:57Z heavy-start helpers/heavy.sh dd364ee9 4 lanes
+2026-12-04T11:45:27Z heavy-end
+2026-12-04T11:46:10Z review-end Gemini 98% Approve
+2026-12-04T11:47:07Z finalize-start advance --finalization-manifest

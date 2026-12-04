@@ -1,7 +1,7 @@
 ---
 id: REQ-790
 title: 'Auto-manifest checks provenance and earlier merges before its dry run'
-status: claimed
+status: completed
 created_at: 2026-12-04T10:36:00Z
 user_request: UR-208
 addendum_to: REQ-784
@@ -28,6 +28,14 @@ estimate:
     - 4 acceptance criteria
 dispatch_at: 2026-12-04T11:33:26Z
 builder_handback_at: 2026-12-04T11:37:36Z
+integration_at: 2026-12-04T11:37:51Z
+review_at: 2026-12-04T11:46:10Z
+kb_status: pending
+commit: dd364ee9c6c09692289d47cd03c7409a1b4d3374
+heavy_verified_at: 2026-12-04T11:46:38Z
+heavy_verified_revision: dd364ee9c6c09692289d47cd03c7409a1b4d3374
+completed_at: 2026-12-04T11:47:07Z
+release_at: 2026-12-04T11:47:07Z
 ---
 # Auto-Manifest Checks Provenance and Earlier Merges Before Its Dry Run
 
@@ -98,9 +106,9 @@ Pre-dispatch read the matching bullets of the first file by grep (lines 9-11, 72
 See `do-work/user-requests/UR-208/input.md` for complete verbatim input. Source evidence: `do-work/runs/work-2026-12-04-091316/REQ-784-review.md` findings M1 and M2.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Follow D-01 to D-07 as written. RED: append the two pre-dispatch draft tests into the Scope test files with M1/M2 comments, add the validator row with wantReason. GREEN: apply the pre-dispatch journal and auto-manifest diffs.
+- [x] **[APPLY]:** Done as planned in two commits (RED dc7a61dc, GREEN 291173bc). The switch body is unchanged; the new call sits at finalization_auto_manifest.go:191, above the first dry prepareManifestJournal; validateManifest stays at :203.
+- [x] **[UNIFY]:** git diff --stat main...HEAD lists only the four Scope files; git diff --check is clean; status empty; every hunk read; no debug prints or stray files; judgedInputProblem untouched.
 *Source: F3: M1 and M2 from the REQ-784 review: provenance is checked after the auto-manifest dry run, and three tests are missing.*
 
 ---
@@ -125,7 +133,7 @@ None at capture. Pre-dispatch choices are recorded below as DECIDE & STATE decis
 - [~] Precision of the new validator subtest → **D-06**: Builder chose: add an optional `wantReason string` field to the subtest table, set only on the new row to "does not resolve to a commit", and assert it when non-empty. Reasoning: the existing loop checks only the word earlier_merge_hashes, which the non-hex branch also prints, so without it the row would not prove it reaches the unresolved-commit branch (`finalization_journal.go:313-315`). Value: pins that exact branch. Risk: none.
 - [~] Optional round trip (`finalize --manifest` on the emitted file in the guarded fixture) → **D-07**: Builder chose: skip it. Reasoning: the new guarded fixture refuses before emitting, and a successful guarded emit needs a release manifest owned by the suite's module, which the REQ-760 fixture does not have; the REQ makes it optional ("only if it fits cheaply"). Value: no new fixture. Risk: low; `TestFinalizeAutoManifestEmitsAManifestFinalizeAccepts` already pins the unguarded round trip.
 
-<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+<!-- D-XX counter: last used D-10. Next decision: D-11. -->
 
 ## Plan
 
@@ -172,3 +180,142 @@ All paths are under `skills/do-work/tools/do-work-cli/internal/finalization/` at
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, before dispatch)*
+
+## Decisions
+
+*(from the builder hand-back, verbatim)*
+
+- **D-08 (DECIDE & STATE):** Used the pre-dispatch drafts verbatim instead of retyping them. Value: the tests and fix are exactly what pre-dispatch proved under `-overlay`. Risk: none; the RED and GREEN runs here reproduce that proof on real files.
+- **D-09 (DECIDE & STATE, integrator):** The behavior widening is intended. Because the whole provenance switch moved, an unknown provenance mode or a bad implementation hash on `finalize --auto-manifest` now also returns FINALIZATION-AUTO-INPUT before the dry run, where before some reached the release guard as FINALIZATION-PREPARE-REFUSED. The REQ asks for the provenance check before the dry run, and `git grep` finds no caller or document that depended on the old code for these inputs. The auto-manifest path now runs the check twice (early, then inside validateManifest after the dry run), which is the D-02 design: same function, same messages. Value: one refusal code for every provenance input problem. Risk: low; a few extra git calls on the auto-manifest path.
+- **D-10 (DECIDE & STATE, integrator):** Restatement Sweep results. Review F1 (`_dev/primes/prime-releases.md` trap bullet named only lifecycle moves as rewriting links) is fixed in the finalization commit, because the file is maintainer-only and needs no re-merge. Review F2 (stakeholder-answers Step 7 says the answer command stages "only its declared paths") is rejected: the command's JSON target list carries the rewrite targets and the same step tells the reader to verify it. Value: no shipped-file re-merge and no second gate for a sentence that is still true. Risk: low; the wording could be sharper, kept as a report-only discovered task.
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard_test.go` (modified)
+
+**What was done:** The provenance switch (provenance_mode, implementation_hash, earlier_merge_hashes) moved out of validateManifest, unchanged, into a new function validateProvenance. validateManifest calls it at the same spot, and handleAutoManifest calls it after the draft manifest is built and before the first dry run, refusing with FINALIZATION-AUTO-INPUT and the validator's message. New tests: a guarded auto-manifest test with three refusal cases, a release-guard test for a version-only package.json edit in an earlier merge with a functional control, and a validator subtest for a valid-hex earlier merge that names no commit.
+
+## Discovered Tasks
+
+*(from the builder hand-back)* none
+
+*(from the review, integrator-judged)*
+- Review F2: sharpen `skills/do-work/actions/stakeholder-answers.md` Step 7 to say the answer command stages its planned targets, which include link rewrites since 0.335.20 -> report only
+- Review F3: a guarded-fixture auto-manifest subtest for an unknown provenance mode and a bad implementation hash, the two inputs D-09 widened -> report only
+
+## Qualification
+
+**Gate records:** `advance --diff-range 6c3dc20e..dd364ee9` reached the qualify phase with both records satisfied: no debug artifacts, and no scope drift (the four touched files are exactly the four Scope files).
+
+**RED re-check (integrator):** I exported RED `dc7a61dc` and ran the three named tests. The package compiled. TestFinalizeAutoManifestRefusesABadEarlierMergeBeforeTheDryRun failed in all three subtests at `finalization_auto_manifest_test.go:220` with FINALIZATION-PREPARE-REFUSED instead of FINALIZATION-AUTO-INPUT. The validator subtest and the release-metadata test passed, as D-05 expects for coverage tests.
+
+**Requirement trace (diff `6c3dc20e..dd364ee9`, 4 files, 110 insertions, 11 deletions):**
+- One provenance function, two callers, no copy: validateProvenance in `skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go` holds the whole switch, byte-identical to the old body. validateManifest calls it after the commit_paths check. handleAutoManifest calls it at `finalization_auto_manifest.go:191`, before the first dry prepareManifestJournal. The string "primary_commit provenance forbids earlier_merge_hashes" exists once in production code. Met.
+- Early refusal code and text: the early call returns autoManifestRefusal with FINALIZATION-AUTO-INPUT and the validator's own message, so a bad earlier merge names earlier_merge_hashes and a primary_commit mismatch names the forbidden field. Met.
+- Validator subtest for a valid-hex earlier merge naming no commit: new table row with wantReason "does not resolve to a commit", which pins that exact branch. Met.
+- Release-guard test for a version-only package.json edit in an earlier merge: refused with RELEASE-WITHOUT-SHIPPED-CHANGE; the dependency-change control is accepted. Met.
+- Guarded auto-manifest test with suite/modules.tsv and a release manifest: three cases refuse with one FINALIZATION-AUTO-INPUT finding naming earlier_merge_hashes, and assertNothingWritten passes. Met.
+
+**Scope:** declared four files, touched the same four. judgedInputProblem, the release guard and the prepare code are untouched. REQ-789's two withLifecycleRefusalPaths wraps are unchanged (now at lines 198 and 212).
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at merge `dd364ee9c6c09692289d47cd03c7409a1b4d3374`, run in the shared detached checkout with stage reuse off: exit 0, 163 s, first run. The 1-minute load was 2.39 before the start, and no other gate ran.
+- GREEN probe `bash do-work/runs/work-2026-12-04-103429/REQ-790-probe.sh` (9 named PASS lines plus the one-validator check), run by `advance` with the gate input: the probe passed and the green-gate record holds the merge revision.
+
+**Result:** ✓ All passing.
+
+**Red-green validation (tdd: true):** I re-ran the three named tests from a clean export of the RED commit `dc7a61dc`. The package compiled.
+- TestFinalizeAutoManifestRefusesABadEarlierMergeBeforeTheDryRun: before, all three subtests failed at `finalization_auto_manifest_test.go:220` with FINALIZATION-PREPARE-REFUSED instead of FINALIZATION-AUTO-INPUT (the builder's RED log shows the inner RELEASE-SHIPPED-CHANGE-UNVERIFIABLE twice and RELEASE-WITHOUT-SHIPPED-CHANGE once). After, it passes.
+- The validator subtest "valid-hex entry that names no commit" and TestReleaseGuardRefusesAnEarlierMergeThatChangesOnlyReleaseMetadata passed before and after. They are coverage tests for behavior REQ-784 (release guard judges every merge of a REQ) already shipped, as D-05 records.
+
+**New tests:** the three above, in `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go` and `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard_test.go`. REQ-789's two closing-finalization tests pass unchanged inside the gate.
+
+**Heavy verification plan** (`6c3dc20eb32e3434f056e410c3d8b5cc4a36d8ed..dd364ee9c6c09692289d47cd03c7409a1b4d3374`; no uncovered paths):
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. Reason: all four changed files sit under the do-work-cli subtree.
+- staged-skills: same argv with `--heavy-lane staged-skills`. Reason: the changed files sit under `skills/`.
+- updater: same argv with `--heavy-lane updater`. Reason: the do-work-cli subtree.
+- installer: same argv with `--heavy-lane installer`. Reason: the do-work-cli subtree.
+
+## Review
+
+**Overall: 98%** | 2026-12-04T11:46:10Z | **Verdict:** Approve
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 98% |
+| Test Adequacy | 96% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Important findings:** None
+
+**Minor findings:**
+- F1 (`_dev/primes/prime-releases.md:13`): `canonical-link-outlives-its-target` trap bullet names only lifecycle moves (0.335.18) and omits publication moves (clarify/stakeholder answers and gate deferrals) covered since 0.335.20 by REQ-788 (clarify answers and the defer gate rewrite links to moved records) — `impact-negligible` -> report only
+- F2 (`skills/do-work/actions/stakeholder-answers.md:88`): Step 7 says `answer --commit` stages "only its declared paths" instead of "its planned targets" (planner-added link rewrites and `do-work/lessons-index.md` since 0.335.20, REQ-788: clarify answers and the defer gate rewrite links to moved records) — `impact-negligible` -> report only
+- F3 (`skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go:196-228`): `TestFinalizeAutoManifestRefusesABadEarlierMergeBeforeTheDryRun` does not directly assert unknown `--provenance` or bad `--implementation-hash` in the guarded fixture — `impact-negligible` -> report only
+
+**Acceptance:** Pass — Implementation and Integration verified (`go test -count=1 ./internal/finalization/...` ok in 69.886s, `go vet` clean, targeted tests and REQ-789 seam tests pass)
+**Restatement sweep:** redefined `finalize --auto-manifest` pre-dry-run provenance refusal (Topic 1 clean); unread for the sweep: REQ-788 (clarify and defer-gate link rewrites), REQ-789 (closing finalization dirty-doc acceptance) — wave-end sweep checked both: F1 and F2 found for REQ-788, REQ-789 clean
+**Suggested testing:** 2 items
+**Follow-ups created:** None (3 findings report only)
+
+**Reviewer:** Gemini 4 Neon (thought level high), T3 async delegate, report `do-work/runs/work-2026-12-04-103429/REQ-790-review.md`. Standard review (Route B), with the entry-path sweep and the run-wide Restatement Sweep.
+
+**Integrator verification of findings:**
+- F1: confirmed against the file. The trap bullet named only lifecycle moves, so a reader would sweep links by hand after a clarify answer or a gate deferral, which the tool now does. Fixed in the finalization commit (maintainer-only file `_dev/primes/prime-releases.md`, listed in commit_paths), see D-10.
+- F2: rejected as stale. The answer command's JSON target list carries the planner's rewrite targets, and the same Step 7 tells the reader to verify that list and not stage again, so "its declared paths" stays true. Report only, see D-10.
+- F3: agreed. The widened cases (unknown provenance mode, bad implementation hash) run through the same validateProvenance whose messages the manifest tests already pin; a guarded-fixture subtest for them is report only.
+- Entry paths: the reviewer checked manual finalize --manifest (decodeManifest), advance --finalization-manifest, journal resume (readJournal) and finalize --auto-manifest; all call the one function. I confirmed the grep: no caller or doc depended on FINALIZATION-PREPARE-REFUSED for these inputs.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+Base `6c3dc20eb32e3434f056e410c3d8b5cc4a36d8ed`, target `dd364ee9c6c09692289d47cd03c7409a1b4d3374` (`plan-heavy-verification`; no uncovered paths, not forced).
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. Reason: all four changed files sit under the do-work-cli subtree.
+- staged-skills: same argv with `--heavy-lane staged-skills`. Reason: the changed files sit under `skills/`.
+- updater: same argv with `--heavy-lane updater`. Reason: the do-work-cli subtree.
+- installer: same argv with `--heavy-lane installer`. Reason: the do-work-cli subtree.
+
+## Heavy Verification Result
+
+Target `dd364ee9c6c09692289d47cd03c7409a1b4d3374`, execution revision `dd364ee9c6c09692289d47cd03c7409a1b4d3374` (shared detached checkout, browser variable set, no HEAVY-RUN-LANE-SKIPPED line).
+- do-work-cli-integrations: executed, exit 0, 73 s
+- staged-skills: executed, exit 0, 33 s
+- updater: executed, exit 0, 71 s
+- installer: executed, exit 0, 30 s
+
+## Lessons Learned
+
+**What worked:** Pre-dispatch proved the RED and the GREEN with `go test -overlay` before the build, and the builder applied those drafts verbatim, so the build took minutes and the RED re-check matched the pre-dispatch evidence exactly. Asserting the finding code (not only the field name) is what made the primary_commit case RED, because the release-guard message already contains `earlier_merge_hashes`.
+
+**What didn't:** Nothing failed in this REQ. The run-wide Restatement Sweep found one stale trap bullet in a maintainer prime from REQ-788 (clarify answers and the defer gate rewrite links), which the REQ-788 integration did not sweep.
+
+**Worth knowing:** When a validator needs a value only the dry run produces, split off the input-only part and run it before the dry run from the same function; moving the whole switch also moves its other refusals to the early code (D-09), so say that in the changelog.
+
+## Orientation
+
+Finalization (do-work-cli `internal/finalization`): provenance and earlier-merge validation is one function, validateProvenance in `finalization_journal.go`, called by validateManifest and early by the auto-manifest handler before its dry run. No map change.
+
+## Timing
+
+Observed 2026-12-04T11:27:41Z to 2026-12-04T11:46:39Z: 18m 58s total, 23m 50s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 7m 34s | 1 |
+| verification-gate | 7m 31s | 2 |
+| builder-work | 4m 10s | 1 |
+| planning | 3m 04s | 1 |
+| exploration-preflight | 1m 15s | 1 |
+| handback-merge | 16s | 1 |
+
+Slowest stage: review / Gemini review, 7m 34s, outcome success.
