@@ -1,7 +1,7 @@
 ---
 id: REQ-793
 title: '[impact-negligible] Link refusal names each caller''s retry, and stakeholder-answers says planned targets'
-status: pending
+status: claimed
 created_at: 2026-12-04T11:52:23Z
 user_request: UR-209
 related: [REQ-791, REQ-792]
@@ -14,6 +14,7 @@ impact: impact-negligible
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+claimed_at: 2026-12-04T12:17:53Z
 ---
 # Link Refusal Names Each Caller's Retry, and Stakeholder-Answers Says Planned Targets
 
