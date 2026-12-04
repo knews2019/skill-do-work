@@ -23,8 +23,8 @@ Route B | `41b75a3b` (`b41f5b01..41b75a3b`)
   4. `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md:193,199` -> add `internal/markdownlinks/` to Package routing and note link rewrites on `internal/requeststate/`.
 
 ### Acceptance & Suggested Testing
-All 6 REQ criteria delivered (noting F1). `go test -count=1`: `markdownlinks` 0.45s, `requeststate` 9.38s, `cleanup` 39.24s, `finalization` 67.38s (PASS). Scratchpad mutations (disable blob prefix, skip index refresh, skip dirty check) all caught; `retire` blob-URL rewrite/hold, unreadable-doc refusal, and `supplied_commit` + `earlier_merge_hashes` pass.
-- **Suggested testing (2):** (1) Live acceptance (unassessed): after UR-205 closes, verify `lessons-do-work-cli.md` links to REQ-784/REQ-786 point to `archive/UR-205/` and `shipped-package-reference-contract.sh` passes; (2) add shipped tests for M1.
+All 6 criteria delivered (noting F1). `go test -count=1`: `markdownlinks` 0.45s, `requeststate` 9.38s, `cleanup` 39.24s, `finalization` 67.38s (PASS). Scratchpad mutations (blob prefix, index refresh, dirty check) caught; `retire` blob rewrite/hold, unreadable-doc refusal, and `supplied_commit` + `earlier_merge_hashes` pass.
+- **Suggested testing (2):** (1) Live acceptance (unassessed): after UR-205 closes, check `lessons-do-work-cli.md` links to REQ-784/786 point to `archive/UR-205/` and `shipped-package-reference-contract.sh` passes; (2) add shipped tests for M1.
 
 ## Review
 
@@ -39,19 +39,19 @@ All 6 REQ criteria delivered (noting F1). `go test -count=1`: `markdownlinks` 0.
 | Risk | Low |
 | Acceptance | Pass |
 
-**Important findings (each with its recorded impact token — this is the durable audit record the judgment mandates):**
-- **F1** (`internal/publication/answer.go:400,417-423,947-997`; `defer_gate.go:200`, Important): `answer` UR closure and `defer-gate` move `do-work/` files via `MutationMove` without `markdownlinks`; scenario: doc links `user-requests/UR-NNN/input.md` or working REQ, leaving a dead link — impact-user-visible -> report only
+**Important findings (with impact tokens):**
+- **F1** (`internal/publication/answer.go:400,417-423,947-997`; `defer_gate.go:200`, Important): `answer` UR closure and `defer-gate` move `do-work/` files via `MutationMove` without `markdownlinks`; scenario: doc links `user-requests/UR-NNN/input.md` or working REQ -> dead link — impact-user-visible -> report only
 - **F2** (`internal/requeststate/state_plan.go:545-565`; `finalization_prepare.go:119`, Important): dirty-doc `LINK-REWRITE-BLOCKED` blocks `supplied_commit` Step 8.4 `--extra-path` edits to `lessons-index.md`/satellites, and prepare drops `Refusal.Paths`; scenario: finalizing a closing REQ with a Step 8.4 lesson refuses without naming the dirty file — impact-user-visible -> report only
 - **F3** (`internal/finalization/finalization_prepare.go:116-200`; `finalization_apply.go:80,227-240`, Important): prepare allows lifecycle/release target overlap (cannot fire today); scenario: release-owned doc linking a moved record fails mid-transaction (`FINALIZATION-RELEASE-CONFLICT` + `FINALIZATION-ROLLBACK-INCOMPLETE`) — impact-user-visible -> report only
-- **F4** (`_dev/primes/prime-releases.md:13`; `_dev/primes/lessons-releases.md:9`, Important): Restatement Sweep — both prescribe manual canonical-link sweeps on every UR closure; scenario: agents act on pre-REQ-785 behavior — impact-rule-change -> report only
+- **F4** (`_dev/primes/prime-releases.md:13`; `_dev/primes/lessons-releases.md:9`, Important): Restatement Sweep — both prescribe manual canonical-link sweeps on UR closure; scenario: agents act on pre-REQ-785 behavior — impact-rule-change -> report only
 
 **Minor findings:**
-- **M1** (`state_link_rewrite_test.go`, `retire_test.go`, `finalization_closure_links_test.go`, Minor): no shipped tests for unreadable-doc refusal (`state_plan.go:529`), malformed index row (`state_plan.go:605`), `retire` blob-URL rewrite/hold (`retire_plan.go:559,637`), or `supplied_commit` + `earlier_merge_hashes`; scenario: regressions pass `go test` — impact-negligible -> report only
-- **M2** (`skills/do-work/actions/cleanup.md:195`, Minor): Restatement Sweep — bullet 2 still says `(any relative spelling of it)`; scenario: reader skips first-party blob URLs — impact-user-visible -> report only
+- **M1** (`state_link_rewrite_test.go`, `retire_test.go`, `finalization_closure_links_test.go`, Minor): no shipped tests for unreadable doc (`state_plan.go:529`), malformed index row (`state_plan.go:605`), `retire` blob-URL rewrite/hold (`retire_plan.go:559,637`), or `supplied_commit` + `earlier_merge_hashes`; scenario: regressions pass `go test` — impact-negligible -> report only
+- **M2** (`skills/do-work/actions/cleanup.md:195`, Minor): Restatement Sweep — bullet 2 still says `(any relative spelling of it)`; scenario: reader skips blob URLs — impact-user-visible -> report only
 - **M3** (`skills/do-work/tools/do-work-cli/lessons-do-work-cli.md:193,199`, Minor): Restatement Sweep — Package routing omits `internal/markdownlinks/`; scenario: builder checks `internal/cleanup/` first — impact-negligible -> report only
 
 **Acceptance:** Pass — Implementation & Integration verified (4 packages green, live UR-205 dry-run over 844 files in 0.50–1.50s, RED `b2b2fe6c` and 3 mutations confirmed); Deployment/Live unassessed.
-**Restatement sweep:** redefined lifecycle/cleanup/retire link-rewrite scope (relative + first-party `origin` blob URLs) and automatic UR-closure link rewriting; unread for the sweep: REQ-784, REQ-786 (wave topics swept directly).
+**Restatement sweep:** redefined lifecycle/cleanup/retire link-rewrite scope (relative + `origin` blob URLs) and automatic UR-closure rewrites; unread for the sweep: REQ-784, REQ-786 (wave topics swept directly).
 **Suggested testing:** 2 items
 **Follow-ups created:** None (7 findings report only)
 
