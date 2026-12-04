@@ -26,6 +26,7 @@ estimate:
     - 6 acceptance criteria
 claimed_at: 2026-12-03T23:37:28Z
 dispatch_at: 2026-12-03T23:50:10Z
+builder_handback_at: 2026-12-04T00:01:45Z
 ---
 # Archive Readers Treat a Retired Id as Resolved
 
