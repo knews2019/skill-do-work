@@ -127,7 +127,7 @@ func validateTransition(target *repositorymodel.RequestFile, graph *dependencygr
 		if options.Provenance != ProvenanceDefault && options.Provenance != ProvenanceExplicit && options.Provenance != ProvenanceURExpanded {
 			return refuse("CLAIM-PROVENANCE-INVALID", "claim provenance must be default, explicit-req, or ur-expanded", sourcePath)
 		}
-		if options.Provenance != ProvenanceExplicit {
+		if target.TypedRecord.DependenciesBinding(options.Provenance == ProvenanceExplicit) {
 			node := graph.NodesByID[target.TypedRecord.RequestID]
 			if node == nil || !node.DependenciesSatisfied {
 				reason := "dependencies are not satisfied"

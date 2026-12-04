@@ -1132,6 +1132,26 @@ func worktreeHasUncommittedWork(worktreePath string, mainWorktreePath string) (b
 			return true, nil
 		}
 	}
+
+	command = exec.Command("git", noOptionalLocksFlag, "-C", worktreePath, "ls-files", "-v", "-z")
+	listing, runError := command.Output()
+	if runError != nil {
+		return false, fmt.Errorf("`git ls-files` in %s failed, so whether it holds uncommitted work is unknown: %w", worktreePath, runError)
+	}
+	// Match cleanup.WorktreeDirtyPaths in skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go.
+	// TestVerifyMatchesHiddenFlagFixture pins parity across the two modules.
+	for record := range strings.SplitSeq(string(listing), "\x00") {
+		tag, path, _ := strings.Cut(record, " ")
+		switch tag {
+		case "h":
+			return true, nil // a missing assume-unchanged file can be a hidden deletion
+		case "S", "s":
+			// Only a confirmed absence is a sparse gap. An uncertain read counts as dirt.
+			if _, statError := os.Lstat(filepath.Join(worktreePath, filepath.FromSlash(path))); !errors.Is(statError, os.ErrNotExist) {
+				return true, nil
+			}
+		}
+	}
 	return false, nil
 }
 

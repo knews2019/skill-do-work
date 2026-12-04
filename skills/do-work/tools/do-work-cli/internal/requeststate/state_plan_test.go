@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/dependencygraph"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -74,6 +75,74 @@ func TestClaimPreservesExplicitDependencyBypassButGatesURExpansion(t *testing.T)
 	expanded := BuildPlan(snapshot, graph, StateOptions{Transition: TransitionClaim, RequestID: "REQ-201", Provenance: ProvenanceURExpanded})
 	if expanded.Refusal == nil || expanded.Refusal.Code != "CLAIM-DEPENDENCY-FAILED" {
 		t.Fatalf("UR-expanded dependency gate = %#v", expanded.Refusal)
+	}
+}
+
+func TestClaimExplicitGateDeferredParentWaitsForRepair(t *testing.T) {
+	const (
+		parentID       = "REQ-201"
+		queuedParent   = "do-work/queue/REQ-201.md"
+		workingParent  = "do-work/working/REQ-201.md"
+		checkpointPath = "do-work/CHECKPOINT.md"
+	)
+	for _, test := range []struct {
+		name                                           string
+		explicit, deferred, repairCompleted, wantClaim bool
+	}{
+		{name: "explicit deferred parent", explicit: true, deferred: true},
+		{name: "default deferred parent", deferred: true},
+		{name: "explicit ordinary parent", explicit: true, wantClaim: true},
+		{name: "explicit deferred parent after repair", explicit: true, deferred: true, repairCompleted: true, wantClaim: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := newStateRepository(t)
+			if test.repairCompleted {
+				writeStateRequest(t, root, "do-work/archive/REQ-202.md", "REQ-202", "completed", "")
+			} else {
+				writeStateRequest(t, root, "do-work/queue/REQ-202.md", "REQ-202", "pending", "")
+			}
+			parentFields := "depends_on: [REQ-202]\n"
+			if test.deferred {
+				parentFields += "gate_deferred: true\n"
+			}
+			writeStateRequest(t, root, queuedParent, parentID, "pending", parentFields)
+			writeStateCheckpoint(t, root, "- REQ-999: existing claim — writer: other:/repo\n")
+			parentBefore := readStateFile(t, root, queuedParent)
+			checkpointBefore := readStateFile(t, root, checkpointPath)
+
+			arguments := []string{parentID, "--writer", "host:/repo", "--at", "2026-08-31T21:00:00Z"}
+			if test.explicit {
+				arguments = append(arguments, "--provenance", "explicit-req")
+			}
+			result := Handlers()["claim"](commandruntime.ExecutionContext{RepositoryRoot: root}, arguments)
+
+			if test.wantClaim {
+				assertStateSuccess(t, result)
+				if _, err := os.Lstat(filepath.Join(root, queuedParent)); !os.IsNotExist(err) {
+					t.Errorf("queued parent still exists after claim: %v", err)
+				}
+				if contents := readStateFile(t, root, workingParent); !strings.Contains(contents, "status: claimed") {
+					t.Errorf("working parent was not claimed:\n%s", contents)
+				}
+				if checkpoint := readStateFile(t, root, checkpointPath); !strings.Contains(checkpoint, parentID) {
+					t.Errorf("checkpoint did not record the claim:\n%s", checkpoint)
+				}
+				return
+			}
+
+			if result.Outcome != resultmodel.OutcomeRefused || !hasStateFinding(result, "CLAIM-DEPENDENCY-FAILED") {
+				t.Errorf("claim outcome = %s, findings = %+v; want CLAIM-DEPENDENCY-FAILED", result.Outcome, result.Findings)
+			}
+			if queued, err := os.ReadFile(filepath.Join(root, queuedParent)); err != nil || string(queued) != parentBefore {
+				t.Errorf("queued parent bytes changed: %q, read error: %v", queued, err)
+			}
+			if _, err := os.Lstat(filepath.Join(root, workingParent)); !os.IsNotExist(err) {
+				t.Errorf("working parent must be absent after refusal: %v", err)
+			}
+			if checkpoint := readStateFile(t, root, checkpointPath); checkpoint != checkpointBefore {
+				t.Errorf("checkpoint changed after refusal:\n%s", checkpoint)
+			}
+		})
 	}
 }
 
