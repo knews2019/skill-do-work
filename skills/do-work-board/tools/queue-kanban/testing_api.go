@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Testing-view write API — the ONE part of the board that writes to the tree,
@@ -28,7 +29,8 @@ import (
 // separately (testingApiMaxFeedbackChars); this is the transport-level ceiling.
 const testingApiMaxBodyBytes = 64 * 1024
 
-// testingApiMaxFeedbackChars bounds the returned-with-feedback note. The
+// testingApiMaxFeedbackChars bounds the returned-with-feedback note, counted in
+// characters (runes), like the tester-name limit and the browser input. The
 // feedback lives on one frontmatter line (escaped), so "a review document"
 // belongs in the REQ body or a linked file, not here.
 const testingApiMaxFeedbackChars = 10000
@@ -183,7 +185,7 @@ func (liveServer *liveBoardServer) serveTestingStatusApi(responseWriter http.Res
 		writeTestingApiError(responseWriter, http.StatusBadRequest, "returned requires non-empty feedback")
 		return
 	}
-	if len(feedbackText) > testingApiMaxFeedbackChars {
+	if utf8.RuneCountInString(feedbackText) > testingApiMaxFeedbackChars {
 		writeTestingApiError(responseWriter, http.StatusBadRequest, fmt.Sprintf(
 			"feedback is longer than %d characters — put the full write-up in the REQ body or a linked file", testingApiMaxFeedbackChars))
 		return

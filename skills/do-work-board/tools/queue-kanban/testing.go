@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // Testing track — who tested a finished REQ, and where it stands.
@@ -135,7 +136,7 @@ func loadTestingProfiles(testersFilePath string) []string {
 }
 
 // validateTesterProfileName trims and validates a tester profile name coming
-// from the browser: non-empty, at most 80 characters, and free of control
+// from the browser: non-empty, at most 80 characters (runes, not bytes), and free of control
 // characters (which would break the one-bullet-per-line store and the one-line
 // frontmatter placeholder).
 func validateTesterProfileName(rawProfileName string) (string, error) {
@@ -143,7 +144,7 @@ func validateTesterProfileName(rawProfileName string) (string, error) {
 	if profileName == "" {
 		return "", fmt.Errorf("tester name must not be empty")
 	}
-	if len(profileName) > 80 {
+	if utf8.RuneCountInString(profileName) > 80 {
 		return "", fmt.Errorf("tester name must be at most 80 characters")
 	}
 	for _, character := range profileName {
