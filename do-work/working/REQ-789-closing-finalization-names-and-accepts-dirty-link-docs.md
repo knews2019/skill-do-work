@@ -1,7 +1,7 @@
 ---
 id: REQ-789
 title: 'A closing finalization names every dirty linking document and accepts the ones it commits'
-status: pending
+status: claimed
 created_at: 2026-12-04T10:30:02Z
 user_request: UR-207
 related: [REQ-788]
@@ -16,6 +16,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_commands.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go]
+claimed_at: 2026-12-04T11:01:59Z
 ---
 # A Closing Finalization Names Every Dirty Linking Document and Accepts the Ones It Commits
 
