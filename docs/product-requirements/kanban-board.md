@@ -4,7 +4,7 @@ The rules in force for the `do-work-board` package: the `queue-kanban` tool, its
 
 Every Go test named below lives in `skills/do-work-board/tools/queue-kanban/` (package `main`) unless a package path is given. A `TestJavaScriptBehavior…` test runs the shipped client in Node, and a `TestBrowserBehavior…` test drives a real Chromium. Shell case numbers refer to the numbered comments in `_dev/tests/contracts/queue-kanban.sh`.
 
-A **Known gap** line marks a rule the code does not meet yet, with the REQ that fixes it.
+A **Known gap** line marks a rule the code does not meet yet, with the REQ that fixes it. None is open.
 
 ---
 
@@ -723,8 +723,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ### Tester profiles
 - **Rule:** The tester picks a profile in the toolbar, and the browser remembers the choice. Adding a profile appends one `- Name` line to `do-work/testers.md`. The board creates that file, with a short header, on first use. A name that already exists, in any letter case, is not added again. Names are trimmed, must not be empty, must be at most 80 characters long (letters, not bytes) and must hold no control characters. The board reads `-`, `*` and `+` bullets in file order.
 - **Reason:** Profiles are plain, hand-editable Markdown, and duplicates would split one tester's history.
-- **Proof:** `TestTestingProfilesStoreRoundTrip` and `TestTestingApiProfileAndStatusHappyPath`.
-- **Known gap:** the server counts the 80 in bytes, so it refuses a 50-letter Cyrillic name. REQ-807 (Testing API counts tester-name and feedback limits in characters) fixes it.
+- **Proof:** `TestTestingProfilesStoreRoundTrip`, `TestTestingApiProfileAndStatusHappyPath` and `TestTestingApiCountsLimitsInCharacters`.
 
 ### Card actions per column
 - **Rule:** Ready to test offers Start testing. In testing offers Mark tested, Return with feedback and Clear. Returned offers Restart testing and Clear. Tested offers Re-test and Clear. Every action except Clear needs a selected tester, and the server refuses a non-clear change without one.
@@ -734,8 +733,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ### What each transition writes
 - **Rule:** `in-testing`, `tested` and `returned` set `testing_status`, `tested_by` and `testing_updated_at` (the server's UTC time). `returned` needs non-empty feedback of at most 10000 characters and writes it as `testing_feedback`. The other two remove any old feedback. `clear` removes all four fields. The tester name and the feedback are written as one-line escaped double-quoted strings, with newlines kept as `\n`.
 - **Reason:** Feedback belongs only to a returned record, and user text must never break the frontmatter.
-- **Proof:** `TestTestingApiProfileAndStatusHappyPath`, `TestTestingApiValidation` and `TestUpsertFrontmatterFieldsSurgicalEdit`.
-- **Known gap:** the server counts the 10000 in bytes. REQ-807 fixes it.
+- **Proof:** `TestTestingApiProfileAndStatusHappyPath`, `TestTestingApiValidation`, `TestTestingApiCountsLimitsInCharacters` and `TestUpsertFrontmatterFieldsSurgicalEdit`.
 
 ### Only finished work enters testing
 - **Rule:** A non-clear change is refused with 409 unless the REQ is `completed` or `completed-with-issues`, or already carries a testing record. `clear` is allowed on any REQ.
