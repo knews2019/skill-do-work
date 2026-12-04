@@ -11,4 +11,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 - REQ-785: Closing a UR rewrites links to the moved records in the same commit — claimed 2026-12-04T09:13:10Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
-- REQ-786: Test pins that a second retire run appends to retired.md — claimed 2026-12-04T09:13:10Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

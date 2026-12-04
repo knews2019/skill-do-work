@@ -1,0 +1,10 @@
+2026-12-04T09:20:41Z start build
+2026-12-04T09:21:56Z verify go test -count=1 ./internal/cleanup/...
+2026-12-04T09:22:27Z verify done go test
+2026-12-04T09:23:01Z done handback written, tip 47ef7cb7
+2026-12-04T09:24:00Z integrate start hand-back merge
+2026-12-04T09:26:54Z gate start helpers/gate.sh 2a7bb6ca831260d601a574291373a793651557ec (load 4.96)
+2026-12-04T09:29:56Z gate done exit=0
+2026-12-04T09:30:14Z heavy start helpers/heavy.sh 2a7bb6ca do-work-cli-integrations staged-skills updater installer
+2026-12-04T09:34:56Z heavy done
+2026-12-04T09:35:18Z finalize start
