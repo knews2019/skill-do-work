@@ -12,6 +12,7 @@ effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
 claimed_at: 2026-12-04T02:02:00Z
+dispatch_at: 2026-12-04T02:11:00Z
 route: B
 estimate:
   p50_active_minutes: 25
