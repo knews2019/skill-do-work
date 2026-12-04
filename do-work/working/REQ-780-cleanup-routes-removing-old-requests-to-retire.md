@@ -26,6 +26,7 @@ estimate:
   - 2-file write set
   - 3 acceptance criteria
   calculated_at: 2026-12-04T02:04:28Z
+integration_at: 2026-12-04T02:09:03Z
 ---
 # Cleanup Routes Removing Old Requests to Retire
 
@@ -100,9 +101,9 @@ Pre-dispatch (Route A, no pre-flight). The REQ's line numbers are stale; find ev
 
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Read CLAUDE.md, the crew-member rules (general, coding-guardrails, communication-style), `_dev/primes/prime-action-files.md`, `skills/do-work/actions/retire.md`, the `[family: alternate-writer-contract-drift]` bullets in `_dev/primes/lessons-action-files.md`, decisions D-01 to D-04, the builder brief and `REQ-780-probe.sh`. Confirmed the base probe fails and found the three target lines by text. (from the builder hand-back)
+- [x] **[APPLY]:** Made only the three planned one-line edits: `skills/do-work/actions/cleanup.md` (Do NOT use when delete bullet; What This Action Does NOT Do first bullet) and `skills/do-work/SKILL.md` (the retire routing row). (from the builder hand-back)
+- [x] **[UNIFY]:** Reviewed `git diff`, `git diff --stat` and `git diff --check`. REQ-781's `--sweep-stale-runs` text and the Pass 4 sentence are unchanged; the `cleanup` row and the argument hint are unchanged; the reference, reading-volume and contract scripts passed. No other files changed. (from the builder hand-back)
 
 ## Triage
 
@@ -117,3 +118,24 @@ Pre-dispatch (Route A, no pre-flight). The REQ's line numbers are stale; find ev
 See `do-work/user-requests/UR-202/input.md` for complete verbatim input.
 
 *Source: C7 of the upstream suggestion "retire finished request records behind a product-requirements baseline"*
+
+## Decisions
+
+Builder: none (from the builder hand-back; D-01 to D-04 in Pre-Dispatch Notes covered every choice, and `actions/retire.md` passed `shipped-package-reference-contract.sh`).
+
+Integrator:
+- **D-05 (DECIDE & STATE):** the `builder-work` timing event is not recorded. The builder handed back at 02:08:02Z, before the integrator started, and `record-timing-event` ends a span at the moment it is called, so a late call would record a wrong end.
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/SKILL.md` (modified)
+
+**What was done:** `cleanup.md`'s **Do NOT use when** delete bullet now ends with a pointer to `actions/retire.md` as the one action that removes work items, and its first "What This Action Does NOT Do" bullet names `actions/retire.md` as the separate action for removing old finished work items. REQ-781's `--sweep-stale-runs` wording on both lines is kept byte for byte. The `SKILL.md` retire routing row gained the trigger phrases `delete old requests` and `remove old requests`; no second row, and the `cleanup` row and argument hint are unchanged.
+
+Builder: Gemini 4 Neon (high), T3 delegate. One commit `083de298`, merged as `f496786a` (pre `5ca6a69a`). 2 files, +3/-3.
+
+## Discovered Tasks
+
+none (from the builder hand-back)
