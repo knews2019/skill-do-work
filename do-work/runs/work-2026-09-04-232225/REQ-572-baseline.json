@@ -1,5 +1,0 @@
-{
-  "test_command": "bash -c cd skills/do-work-board/tools/queue-kanban \u0026\u0026 go test -count=1 ./...",
-  "exit_status": 0,
-  "launched": true
-}
