@@ -111,6 +111,8 @@ Report the triage decision briefly to the user.
 
 ### Step 3.5: Open Questions — Best Judgment, Not a Gate
 
+**Any question only the user can answer follows this step**, whether it comes from capture's Open Questions or arises during the build or the integration. When the question has a defensible default, the REQ finishes on that default: record it as an ESCALATE D-XX with Value and Risk, and Step 8 opens the Confirm follow-up (`actions/work-reference.md` → **Builder-Decided Follow-up Template (Step 8)**). A REQ never holds a claim while it waits for a person. Only when no defensible choice exists does the REQ fail as Intent (`actions/work-reference.md` → **Failure Classification (Step 8)**).
+
 After triage, scan the REQ for a `## Open Questions` section with `- [ ]` items. Open Questions are **not a blocker** — the builder proceeds with its best judgment and completes the REQ.
 
 Open Questions use checkbox syntax:
@@ -135,4 +137,4 @@ The follow-up REQs for builder-decided questions are created during **Step 8 (Ar
 
 **`pending-answers` REQs:** These accumulate in the queue. When the user returns, they run `do-work clarify` to review all `pending-answers` REQs at once, answer the questions, and flip the status to `pending` so the next work run picks them up. The work loop skips `pending-answers` REQs — it only processes `pending` ones.
 
-If all `- [ ]` items are already `[x]` or `[~]`, or no Open Questions section exists, skip this step entirely.
+If all `- [ ]` items are already `[x]` or `[~]`, or no Open Questions section exists, skip the Open Questions scan; the first paragraph of this step still applies to a question that arises later.
