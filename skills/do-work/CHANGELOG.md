@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.31 — Report Gallery Cards Share One Size, Grouped by Month with a Search Box (2026-12-04)
+
+In a repository with hundreds of reports, the gallery was one long grid of bare titles, and Markdown reports showed unreadable screenshots of raw text. Now every card shows its report at one size, and reports sit in closed month groups with a search box.
+
+- **One cover size for every card.** An HTML report shows its screenshot. A Markdown report shows its opening text in the page font, and an older Markdown screenshot is ignored. A report with no screenshot yet shows a quiet placeholder with its title and kind.
+- **Missing screenshots are captured for you.** `ai-report gallery` now screenshots HTML reports that have no preview yet, and never re-captures an existing one. Without Chromium it still writes the page and prints one warning with the number of missing previews. `do-work update` never starts a browser, and `--capture-previews` now skips Markdown reports.
+- **Month groups and search.** Repository reports sit in one closed group per month, newest first, each with a report count, and undated reports come last. A search box filters cards by title, path and kind and shows "N of M" per month. Escape or an empty box restores the closed groups. Without JavaScript the box stays hidden and the groups still open by click.
+- **Cleaner cards.** Card titles stop at three lines, with the full title on hover. The light page is white, the "Design unavailable." line is gone, and the dark theme is unchanged.
+- **After updating an installed copy:** the first `do-work update` to this version keeps the old gallery page and prints one gallery warning. Run `ai-report gallery` once to regenerate it.
+
 ## 0.335.30 — Qualify and Scope Drift Ignore Function Names, Flags and Versions in Backticks (2026-12-04)
 
 A REQ that named a function, flag, finding code or version in backticks beside its file paths was refused by the qualify or scope-drift check, because every backticked token counted as a path. Now only tokens that look like paths count, so builders no longer have to keep identifiers out of backticks.

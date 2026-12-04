@@ -5,3 +5,14 @@
 2026-12-04T15:38:53Z verify go test ./internal/toolboxcommands/ at fde64eed
 2026-12-04T15:39:45Z verify done
 2026-12-04T16:03:44Z integrate start (builder_handback_at stamped)
+2026-12-04T16:04:15Z gate start helpers/gate.sh fc10725b load=4.18
+2026-12-04T16:04:38Z review start gemini-4-neon (async)
+2026-12-04T16:07:23Z gate end exit=0
+2026-12-04T16:07:39Z heavy start do-work-cli-integrations staged-skills updater installer
+2026-12-04T16:11:53Z heavy end
+2026-12-04T16:14:05Z gate start helpers/gate.sh 4e2403a4 load=3.60
+2026-12-04T16:14:31Z review end 94% Approve
+2026-12-04T16:16:26Z gate end exit=0
+2026-12-04T16:16:26Z heavy start (re-drain at 4e2403a4)
+2026-12-04T16:19:49Z heavy end
+2026-12-04T16:20:31Z finalize start (manifests built, closes UR-213)

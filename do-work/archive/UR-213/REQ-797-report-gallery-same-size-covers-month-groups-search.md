@@ -1,7 +1,7 @@
 ---
 id: REQ-797
 title: 'Report gallery: every card shows its report at one size, reports grouped by month with an in-page search'
-status: claimed
+status: completed
 created_at: 2026-12-04T15:20:09Z
 user_request: UR-213
 domain: frontend
@@ -15,6 +15,11 @@ write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gal
 claimed_at: 2026-12-04T15:25:06Z
 dispatch_at: 2026-12-04T15:25:27Z
 builder_handback_at: 2026-12-04T16:03:44Z
+integration_at: 2026-12-04T16:04:00Z
+review_at: 2026-12-04T16:14:31Z
+kb_status: pending
+heavy_verified_at: 2026-12-04T16:20:15Z
+heavy_verified_revision: 4e2403a430ddda8a3cc919ef0b60998f3a846676
 estimate:
   p50_active_minutes: 25
   confidence: medium
@@ -23,6 +28,9 @@ estimate:
     - Route B
     - 8-file write set
     - 9 acceptance criteria
+commit: 4e2403a430ddda8a3cc919ef0b60998f3a846676
+completed_at: 2026-12-04T16:20:27Z
+release_at: 2026-12-04T16:20:27Z
 ---
 # Report Gallery: Every Card Shows Its Report at One Size, Reports Grouped by Month with an In-Page Search
 ## What
@@ -147,9 +155,9 @@ Every citation in both source files was written against 0.335.16 and was re-chec
 See `do-work/user-requests/UR-213/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Text cover, placeholder cover and month groups in the page data and template; capture of missing HTML previews only in the no-argument gallery command, warnings only (D-01 to D-09).
+- [x] **[APPLY]:** RED d4b9539c, GREEN fde64eed on worktree-agent-REQ-797-report-gallery-same-size-covers-month-groups-search; the eight Scope files plus one suiteinstall fixture line (D-11).
+- [x] **[UNIFY]:** git diff --stat e725151d fde64eed: 9 files, 685+/64-. go test of toolboxcommands (51.0 s, no browser) and suiteinstall (16.2 s) pass; the heavy browser tests pass with a real Chrome; go vet and gofmt clean; no debug output.
 *Source: do-work/inbox/2026-12-04_do-work-upstream-suggestion-gallery-cards-show-every-report.md and do-work/inbox/2026-12-04_do-work-upstream-suggestion-gallery-month-groups-and-search.md plus the two maintainer approvals, verbatim in UR-213*
 
 ## Triage
@@ -179,7 +187,12 @@ The REQ has no Open Questions. The choices the capture left to the builder are f
 - **D-12 (DECIDE & STATE, build)** — `--capture-previews <x.md>` now fails with "no non-curated HTML report has primary entry", one word more than before, so the message says why a Markdown entry is refused.
 - **D-13 (DECIDE & STATE, build)** — Upgrade note for the integrator: `do-work update` renders the newly installed layout with the running, older CLI (`report_gallery.go:49-53`). An older CLI has no `ReportMonths` field, so the first update to this version keeps the previous gallery page and prints one gallery warning, the path `TestUnusableInstalledLayoutPreservesGeneratedGallery` ("incompatible field") already pins. Running `ai-report gallery` once regenerates it, as `ai-report-guide.md` already says after an updater change. Not fixable in this change: Go templates cannot test for a missing struct field.
 
-<!-- D-XX counter: last used D-13. Next decision: D-14. -->
+- **D-14 (DECIDE & STATE, integration)** — Scope-drift named `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands_test.go` as undeclared. It is D-11's one fixture line, recorded by the builder and needed so no ordinary test starts a browser, so the integrator added it to Scope as an accepted scope change instead of reverting it. Value: the record matches the diff. Risk: none.
+
+- **D-15 (DECIDE & STATE, integration)** — Review findings F1 (month groups inherit the report kit's boxed details style), F3 (a restored search query is not applied) and F5 (singular warning text) were fixed by the integrator on the builder branch (f2326eb1), re-merged with the same pre as 4e2403a4, re-gated and re-drained. Value: F1 would have shown boxed, bold month groups in every installed repository, where the gallery links presentation.css. Risk: none; the fix only resets styles and the existing tests pass.
+- **D-16 (DECIDE & STATE, integration)** — F2 (capture runs before a hand-made or linked gallery page refuses the write) stays report only: the refusal itself is unchanged, the screenshots land only in the previews folder, and moving capture after the page checks would split the write function's ownership check. Value: no new branch in the write path. Risk: a refused run on a hand-made page can still add preview files.
+
+<!-- D-XX counter: last used D-16. Next decision: D-17. -->
 
 ## Plan
 
@@ -221,6 +234,7 @@ Checked at main HEAD `447e6519` (code identical to `166aaa2e`; only release file
 - `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go` (modify) — the no-argument command captures missing previews before the page write
 - `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go` (modify) — TestMain browser stub, four new tests, updated markup pins
 - `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go` (modify) — two heavy-only browser tests
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands_test.go` (modify, added during build by D-11 and accepted at integration by D-14) — one fixture line so the real-CLI gallery test never starts a browser
 - `skills/do-work-toolbox/actions/ai-report.md` (modify) — backfill sentence
 - `skills/do-work-toolbox/docs/ai-report-guide.md` (modify) — month groups, search, text previews
 
@@ -244,3 +258,141 @@ Checked at main HEAD `447e6519` (code identical to `166aaa2e`; only release file
 **Dependencies:** ✓ None added
 
 *Checked by work action (plan-and-build agent)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands_test.go` (modified, D-11)
+- `skills/do-work-toolbox/actions/ai-report.md` (modified)
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modified)
+
+**What was done:** Every generated repository-report card now has a cover in the 1040/740 box: the preview screenshot of an HTML report, the opening text of a Markdown report (read at generation time, at most 4096 bytes, Markdown syntax stripped, about 600 characters, D-05; an old Markdown screenshot is ignored), or a quiet placeholder with the title and kind label (D-06). Card titles clamp to three lines and carry the full title in a title attribute; the "Design unavailable." line is gone from both card templates; the light ground is white and the dark tokens are unchanged. Repository reports sit in one closed details group per month in catalog order, newest first, with an "N reports" counter and an "Undated" group last; a search box, hidden until the script runs, filters cards by title, path and kind with "N of M" counters and a status line, and Escape or clearing restores the collapsed page (D-07, D-08). The gallery command with no arguments first captures only the HTML previews that are missing; without Chromium it raises one warning with the count and still writes the page, and do-work update's refresh never captures (D-01, D-02, D-04). Markdown entries are never captured, and the plain-text capture branch is gone. A package test hook stubs browser discovery so ordinary tests never start a browser (D-03), and one suiteinstall fixture writes its preview first (D-11). The two prose files describe the new gallery and drop the manual backfill advice. Builder commits d4b9539c (RED) and fde64eed (GREEN), merged as fc10725b. Review fixes by the integrator (D-15): month groups reset the report kit's details and summary styles, a restored search query is applied on load, and the missing-preview warning is singular for one; commit f2326eb1, re-merged as 4e2403a4.
+
+## Discovered Tasks
+
+*(from the builder hand-back)*
+
+none
+
+## Qualification
+
+**Gate records:** `advance --diff-range 61b3ff28..fc10725b` returned qualify satisfied on the first call. Scope-drift first named the D-11 fixture file as undeclared; after D-14 declared it in Scope, scope-drift was satisfied (9 declared, 9 touched, +685/-64).
+
+**Requirement trace against the diff:**
+- C1 (Markdown text cover): the page builder reads the Markdown entry and fills a kicker and paragraphs instead of the screenshot link; the template draws them inside the 1040/740 text box with a "Markdown" badge. A stale Markdown screenshot is never linked. Test: the Markdown card test (first paragraph present, no image).
+- C2 (placeholder): the template's last branch draws the same-size box with the title and kind label. Test: the HTML-without-preview test.
+- C3 (capture on regeneration): the no-argument gallery command captures missing HTML previews before the page write; Markdown and existing previews are skipped; no browser gives one warning with the count and the page is still written; per-entry failures become warnings; the update refresh path is unchanged (D-01). Test: the no-browser regeneration test (count 1, page written, stdout unchanged); heavy test for a real capture.
+- C4 (titles): the h3 rule matches the REQ's CSS, the generated h3 carries a title attribute, and both "Design unavailable." lines are gone.
+- C5 (white): light tokens are white and #fbfbf9; dark tokens untouched.
+- G1/G2 (month groups): one details group per month in catalog order, label "Month YYYY", counter "N reports" (singular for 1), "Undated" last, no open attribute. Test: the month-group test (3 groups, order, counts, no open).
+- G3 (search): hidden box with UnclaimedID ids; per-card search values; the script filters with all words, opens matching groups, writes "N of M" and the status line, and Escape or an empty box restores closed groups and full counts. Heavy test for the behavior in a real browser.
+- Prose: both sentences the REQ named are rewritten.
+
+**Scope comparison:** the eight declared files plus the D-11 fixture line; no VERSION or changelog hunks; no debug artifacts.
+
+## Testing
+
+**Tests run:** the repository gate `bash _dev/tests/maintainer-verify.sh` at merge fc10725b (via the run's gate helper, stage reuse off, load 4.18 at start): exit 0, 188 s, first run; slowest Go file 28.47 s (report_second_opinion_test.go), none over the 30 s budget. Then `advance` with the gate exit status and `--probe-file do-work/runs/work-2026-12-04-145905/REQ-797-probe.sh`: green-gate recorded, probe passed (4 tests).
+
+**Result:** ✓ All pass.
+
+**Re-gate after the review fixes:** the gate ran again at re-merge 4e2403a4 (load 3.60): exit 0, 141 s, slowest Go file 22.43 s; the green record was written with `record-green-gate`.
+
+**Red-green validation (tdd):** at RED d4b9539c the integrator re-ran the four probe tests from an exported copy of that commit: all four FAIL (Markdown text cover missing, placeholder missing, "month groups = 0; want 3", no missing-preview warning). At the merge the probe prints "REQ-797 GREEN probe: 4 tests passed".
+
+**New/updated tests:**
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go`: package TestMain browser stub; four new tests (Markdown text cover, HTML placeholder, month groups with search markup and C4/C5 CSS, regeneration without a browser); three pins moved to the new markup.
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go`: two heavy-only browser tests (real capture of a missing preview during regeneration; search filtering, "N of M", Escape).
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands_test.go`: one fixture line (D-11).
+
+**Heavy verification plan** (`plan-heavy-verification`, range 61b3ff283699810791a66da8b18581960cc74e78..fc10725b5330336e964068c5c09ce9eff46a9d72, no uncovered paths):
+- do-work-cli-integrations: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` (reason: changed files under the do-work-cli subtree; this lane runs the module with heavy tests on, including the two gallery browser tests)
+- staged-skills: `... --heavy-lane staged-skills` (reason: changed files under skills/)
+- updater: `... --heavy-lane updater` (reason: changed files under the do-work-cli subtree)
+- installer: `... --heavy-lane installer` (reason: changed files under the do-work-cli subtree)
+
+## Review
+
+**Overall: 94%** | 2026-12-04T16:14:22Z | Reviewer: Gemini 4 Neon (high), delegated, read-only; full report in `do-work/runs/work-2026-12-04-145905/REQ-797-review.md` (range 61b3ff28..fc10725b).
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 95% |
+| Code Quality | 88% |
+| Test Adequacy | 92% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Verdict:** Approve. Named checks (a) cards, (b) months and search, (c) capture, (d) entry-path sweep (static regeneration, live viewer, do-work update refresh, single-entry and no-path capture, non-rendering subcommands), (e) anti-bloat (0 new files, flags or decorative tests) and (f) Restatement Sweep all passed.
+
+**Important findings (each with its recorded impact token):**
+- F1 `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml:52-58` — month groups did not reset the report kit's bare details and summary rules (presentation.css:202-205), which the gallery links whenever the toolbox docs exist. Integrator verified in headless Chrome: 14px rounded 2px boxes, a dashed open line and weight 750 on the counter. — `impact-user-visible` → fixed by the integrator on the builder branch (f2326eb1, re-merged as 4e2403a4); after the fix the same probe shows 0px radius, no border, no dashed line, weight 400.
+
+**Minor findings:**
+- F2 `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go:48-57` — the no-argument command captures missing previews before the page write refuses a hand-made or linked gallery page. Verified; the PNGs land in the previews folder, not the page. — `impact-user-visible` → report only (D-16)
+- F3 `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml:223-227` — a query restored by the browser on reload was not applied. — `impact-user-visible` → fixed in f2326eb1 (one line: filter on load when the box holds text)
+- F4 `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go:164-170` — an impossible folder month such as 2026-13 sorts first and maps to a second Undated group. — `impact-negligible` → report only
+- F5 `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go:89` — "1 report previews are missing". — `impact-negligible` → fixed in f2326eb1
+
+**Integrator check (not a finding):** a worked report's # permalink now points into a closed month group. Headless Chrome opens the group on fragment navigation (checked with a scratch page); other browsers were not checked → report only.
+
+**Acceptance:** Pass — see the acceptance results under Testing and the integration report.
+**Restatement sweep:** `skills/do-work-toolbox/actions/ai-report.md:298` and `skills/do-work-toolbox/docs/ai-report-guide.md:115` are fixed; no other shipped prose in skills/, docs/ or _dev/primes/ describes a cream page, a flat newest-first grid, manual preview backfill or Markdown screenshots (reviewer and integrator grep).
+**Follow-ups created:** None (F2 and F4 report only; F1, F3, F5 fixed at integration).
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- **Base:** 61b3ff283699810791a66da8b18581960cc74e78
+- **Target:** 4e2403a430ddda8a3cc919ef0b60998f3a846676 (the re-merge with the review fixes; the first merge fc10725b selected the same four lanes)
+- **Uncovered paths:** none
+- do-work-cli-integrations — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — changed files under the do-work-cli subtree
+- staged-skills — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — changed files under skills/
+- updater — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — changed files under the do-work-cli subtree
+- installer — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — changed files under the do-work-cli subtree
+
+## Heavy Verification Result
+
+- **Target:** 4e2403a430ddda8a3cc919ef0b60998f3a846676; **execution revision:** 4e2403a430ddda8a3cc919ef0b60998f3a846676 (shared detached checkout, browser variable set)
+- do-work-cli-integrations — executed, exit 0, 70 s
+- staged-skills — executed, exit 0, 32 s
+- updater — executed, exit 0, 70 s
+- installer — executed, exit 0, 29 s
+- The first drain at fc10725b also passed (executed, exit 0: 100 s, 41 s, 74 s, 31 s). No lane skipped.
+
+## Lessons Learned
+
+**What worked:** a package test hook that stubs browser discovery kept every ordinary gallery test browser-free, and heavy-only tests covered the real capture and the search script.
+
+**What didn't:** the test hook did not cover a suiteinstall test that runs the real CLI through its launcher in another process; the builder found it by grepping (D-11). The month groups also inherited the report kit's bare details and summary rules, because the gallery links presentation.css and the new elements sat outside the card scope that already reset them (F1, fixed at integration).
+
+**Worth knowing:**
+- A test hook (TestMain stub) covers only tests in the same process. When a command gains a side effect such as starting a browser, grep every test that runs the command as a process. Lesson recorded in `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (family guard-on-one-entry-path).
+- The gallery page links `skills/do-work-toolbox/docs/ai-report-kit/presentation.css`, which styles bare elements. Any new details, summary or other bare element in the gallery template needs its own reset.
+
+## Orientation
+
+Report gallery (`skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go`, its gohtml template and `report_gallery_preview.go`): the no-argument gallery command now captures missing HTML previews before the shared page render; cards are grouped per month in the page data.
+
+## Timing
+
+Observed 2026-12-04T15:25:27Z to 2026-12-04T16:20:04Z: 54m 37s total, 1h 20m 04s attributed across 9 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 48m 28s | 2 |
+| verification-gate | 17m 40s | 4 |
+| review | 9m 53s | 1 |
+| planning | 3m 55s | 1 |
+| handback-merge | 8s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 38m 18s, outcome success.
+Slowest command: verification-gate / repository gate (re-merge), 5m 59s, exit 0, .
