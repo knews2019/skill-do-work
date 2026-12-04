@@ -1,0 +1,11 @@
+2026-12-04T00:46:06Z gate start helpers/gate.sh 1f07df2e29d50bb1fc7963b45d0049c05121eab8 (load 4.80)
+2026-12-04T00:46:09Z review start native Agent general-purpose
+2026-12-04T00:47:28Z review end (report written)
+2026-12-04T00:48:52Z gate end exit=0
+2026-12-04T00:50:24Z gate start helpers/gate.sh a53ad1c0e28fb4d91ad2080f2a46148693f2f7fb (load 4.62)
+2026-12-04T00:51:14Z gate end exit=1
+2026-12-04T00:53:30Z gate rerun start helpers/gate.sh a53ad1c0e28fb4d91ad2080f2a46148693f2f7fb (load 4.72)
+2026-12-04T00:56:09Z gate end exit=0
+2026-12-04T00:56:41Z heavy start helpers/heavy.sh a53ad1c0e28fb4d91ad2080f2a46148693f2f7fb queue-kanban-javascript queue-kanban-browser do-work-cli-integrations staged-skills updater installer (load 4.79)
+2026-12-04T01:01:55Z heavy end
+2026-12-04T01:02:25Z finalize advance --finalization-manifest

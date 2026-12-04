@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.11 — Feedback Triage Remedies State Their Condition and Safe Outcome (2026-12-04)
+
+Three follow-up bugs from one earlier review came from remedies that prescribed a mechanism, or named only the mode the reviewer tried. `validate-feedback` now writes each accepted remedy as the condition it applies to and the safe outcome when that condition holds.
+
+- **An Accept remedy names its condition and safe outcome, never the mechanism.** It still fits one line. The Output Format's `Remedy (if Accept)` line and the Verification Checklist ask for the same thing.
+- **Accept checks other modes and configurations.** When there is reason to think another mode or configuration shares the condition, the triage checks it and names it on the Remedy line.
+- **A Discuss item answered Accept follows the same rule.** The Step 6 Accept option asks for the condition, the safe outcome, and each mode or configuration that shares the condition.
+
 ## 0.335.10 — Archive Readers Treat a Retired Id as Resolved (2026-12-04)
 
 The coming retire command removes finished request files and lists their ids in `do-work/archive/retired.md`. Without this release, a REQ that depends on a retired id would never become ready, and cleanup and the board would report the id as missing.
