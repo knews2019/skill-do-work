@@ -1,4 +1,4 @@
-# Pre-dispatch guide — run work-2026-12-04-134512, UR-210 (lessons-index Tokens become rough order-of-magnitude estimates; link refusal retry becomes neutral)
+# Pre-dispatch guide — run work-2026-12-04-134512, UR-210 (lessons-index Tokens become rough estimates; link refusal retry becomes neutral) and UR-211 (feedback-triage remedy rule stated once)
 
 ROOT = /Users/t2/Desktop/e1-experimental-repos/skill-do-work2 (the main checkout; you work here, never in a worktree)
 RUN = ROOT/do-work/runs/work-2026-12-04-134512
@@ -10,7 +10,7 @@ You are the pre-dispatch agent for ONE REQ (named in your prompt). The coordinat
 
 Follow `ROOT/skills/do-work/actions/work.md` from Step 3 (Triage) through **Pre-Build Evidence Judgment**, for your REQ only, and read only the `work-reference.md` / `fan-out-reference.md` sections those steps name. Drive every step with the read-only `advance REQ-NNN --request-path do-work/working/<file>.md` classifier: it names the phase and the missing evidence.
 
-1. Read the REQ fully and its UR `input.md` (`do-work/user-requests/UR-210/input.md`; the archived records it cites live under `do-work/archive/UR-205/`, `UR-207/` and `UR-209/`, and the previous run is `do-work/runs/work-2026-12-04-115416/`). Use `git log --oneline -- <file>` to find archived REQs that touched the same files, and read their `## Lessons Learned`.
+1. Read the REQ fully and its UR `input.md` (`do-work/user-requests/UR-210/input.md` or `UR-211/input.md`; the archived records it cites live under `do-work/archive/UR-205/`, `UR-207/` and `UR-209/`, and the previous run is `do-work/runs/work-2026-12-04-115416/`). Use `git log --oneline -- <file>` to find archived REQs that touched the same files, and read their `## Lessons Learned`.
 2. Step 3 Triage: write `route:` in frontmatter and `## Triage`. Step 3.5: open questions get best judgment, never a question to the user; record each as a decision (D-01, ...) in the REQ.
 3. Estimate: `advance REQ-NNN --request-path P -- --route B --write-set 6 --subsystems 1 --acceptance 4` (integers: counts, not lists; use your own counts). Persist the returned `estimate:` block in frontmatter BEFORE writing `## Plan`, with a fresh `calculated_at`. `effort_estimate:` contains `estimate:`: match `\nestimate:` at line start.
 4. `## Plan` (Route C: Step 4 planning; Routes A/B: the short Plan skip note work.md asks for).
@@ -22,7 +22,7 @@ Follow `ROOT/skills/do-work/actions/work.md` from Step 3 (Triage) through **Pre-
    - Operative name / branch: `worktree-agent-<REQ file basename without .md>` (that is the name `worktree new` creates; for example `worktree-agent-REQ-794-lessons-index-tokens-rough-estimates`). Worktree path: `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2-worktrees/<operative name>`. The coordinator creates it from main HEAD right before dispatch; the builder must not create it.
    - Hand-back file: `RUN/REQ-NNN-handback.md` by its absolute main-tree path (the one main-tree file a builder may write; never staged or committed by the builder).
    - Progress log: the builder appends `<UTC> <phase> <command>` lines to `RUN/REQ-NNN-progress.log` (absolute main-tree path) before and after any command expected to take over a minute.
-   - One builder runs (REQ-794 is the only member). The builder runs focused Go suites for the packages it touched (`go test ./internal/<pkg>/...` from `skills/do-work/tools/do-work-cli`) and the contract scripts the REQ names, and **never** the repository gate `_dev/tests/maintainer-verify.sh` (the integrator runs it). A 30-second per-file budget that fails once under load is rerun once and both runs are recorded.
+   - Up to two builders run in parallel (REQ-794, REQ-795). The builder runs focused Go suites for the packages it touched (`go test ./internal/<pkg>/...` from `skills/do-work/tools/do-work-cli`) and the contract scripts the REQ names, and **never** the repository gate `_dev/tests/maintainer-verify.sh` (the integrator runs it). A 30-second per-file budget that fails once under load is rerun once and both runs are recorded.
    - The builder may be a non-Claude model (OpenAI Codex or Gemini). Write the brief so it needs no Claude-specific tool: plain shell, git and file edits.
    - Commit trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (keep it even for another model; the integrator may reword). Commit subjects start with `[REQ-NNN]`. RED commit (tests only, failing) first, then GREEN.
    - A builder never edits `CHANGELOG.md`, `VERSION` or any `do-work/` path except its hand-back and progress log; nothing under `/Users/t2/.claude/` is ever edited.
@@ -40,13 +40,14 @@ Follow `ROOT/skills/do-work/actions/work.md` from Step 3 (Triage) through **Pre-
 
 ## This run's members
 
-The run is `do-work run UR-210 --coordinate --fan-out 3 --continuous`. REQ-794 is the only member; it closes UR-210.
+The run is `do-work run UR-210 --coordinate --fan-out 3 --continuous`; UR-211 joined mid-run. REQ-794 closes UR-210, REQ-795 closes UR-211. They share no file except the release files the integrators write.
 
 | REQ | What | Code area | Depends on |
 | --- | --- | --- | --- |
 | REQ-794 | lessons-index Tokens become rough powers of ten (no refresh after edits; audit flags only an order-of-magnitude miss); the LINK-REWRITE-BLOCKED retry sentence becomes neutral (RetryCommand plumbing removed) | `internal/markdownlinks/`, `internal/cleanup/` retire, `internal/requeststate/`, `internal/finalization/`, `internal/publication/`, prose and `do-work/lessons-index.md` | — |
+| REQ-795 | addendum to the archived REQ-774: the feedback-triage remedy rule is stated once in `skills/do-work-toolbox/actions/validate-feedback.md`, without "never the mechanism"; repeats removed or cut to short reminders | `skills/do-work-toolbox/actions/validate-feedback.md` (prose only) | — |
 
-No sibling seams. The REQ releases on its own (VERSION is 0.335.25 at run start). Builders never write release files.
+No sibling seams. Each REQ releases on its own (VERSION is 0.335.25 at run start). Builders never write release files.
 
 Unattended run: never ask the user a question. An open choice becomes a D-XX decision in the REQ and one line in your final message.
 

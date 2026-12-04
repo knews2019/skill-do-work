@@ -65,7 +65,7 @@ Append `## Lessons Learned` (what worked / didn't / worth knowing; Route A may s
 Release version, archive path, merge hash and finalization commit, review score/verdict with findings handled, heavy lanes run (wall seconds), timing events recorded, anything left dirty under ROOT and why, and any report-only discovered task. Write the same text to `do-work/runs/work-2026-12-04-134512/REQ-NNN-integration-report.md` (leave it untracked; the coordinator commits it at checkpoint).
 
 ## 12. Run-specific notes (run work-2026-12-04-134512)
-- **Members.** This run has one member, REQ-794; it closes UR-210 and runs the Restatement Sweep (see your brief).
+- **Members.** REQ-794 (closes UR-210) and REQ-795 (joined mid-run, closes UR-211). Integrators run serially in hand-back order; each picks its own patch version at its own finalization and runs its own UR's Restatement Sweep (see your brief).
 - **Builders were Claude Opus 5.5.** Read the hand-back critically: confirm each claimed test exists and passes at the merge, and that RED commits really failed before GREEN.
 - **A builder never edited `CHANGELOG.md` or `VERSION`;** if its branch did, drop those hunks at the merge.
 - **Nothing under `/Users/t2/.claude/` is ever edited.**
