@@ -4,7 +4,7 @@ Status: in-progress
 
 Serial targeted run (`do-work run UR-202`). The main session orchestrates and integrates; each REQ is built by one agent in its own worktree.
 
-continuation_argv: `do-work-cli --format json advance UR-202 UR-203 UR-201 --continuous --active-ceiling 7 --run-member REQ-775 --run-member REQ-777 --run-member REQ-781 --run-member REQ-778 --run-member REQ-779 --run-member REQ-776 --run-member REQ-780 --run-member REQ-782 --run-member REQ-773 --run-member REQ-774`
+continuation_argv: `do-work-cli --format json advance UR-202 UR-203 UR-201 UR-204 --continuous --active-ceiling 7 --run-member REQ-775 --run-member REQ-777 --run-member REQ-781 --run-member REQ-778 --run-member REQ-779 --run-member REQ-776 --run-member REQ-780 --run-member REQ-782 --run-member REQ-773 --run-member REQ-774 --run-member REQ-783`
 
 Mid-run joins (2026-12-03T22:48Z): REQ-782 (UR-203, claim and the board use the shared rules) and REQ-773, REQ-774 (UR-201, cleanup addendum and triage remedy wording) were pending in the queue; the user asked for all REQs and new arrivals. REQ-782 and REQ-773 touch cleanup/claim code, so they run after REQ-781 (stale run sweep) lands.
 
@@ -24,3 +24,4 @@ REQ-777 released 0.335.7 at 2026-12-03T23:3xZ; REQ-781 integrator started (Opus 
 | REQ-778 | archive readers treat a retired id as resolved | GPT-6.2 Sol (high) | worktree-agent-REQ-778-archive-readers-treat-retired-id-as-resolved | REQ-778-handback.md | 2026-12-03T23:50:10Z | done, 0.335.10 (`6bd945fb`) |
 REQ-778 released 0.335.10; REQ-776 (retire command) claimed and its pre-dispatch started on Opus 5.5 with the REQ-778 seams; REQ-774 integrator started (closes UR-201).
 | REQ-776 | retire command removes old covered archived URs | Opus 5.5 (high) | worktree-agent-REQ-776-retire-command-removes-old-covered-archived-urs | REQ-776-handback.md | 2026-12-04T00:58:00Z | done, 0.335.14 (`139588c2`) |
+REQ-776 released 0.335.14. REQ-780 claimed (pre-dispatch Sonnet 5.5). New capture REQ-783 (UR-204, CLI test binaries remove their temp folder, captured 01:16Z by another session) joined and was claimed (pre-dispatch GPT-6.2 Sol).
