@@ -13,7 +13,7 @@
 - Route: A (no pre-flight; quick-scan review) · tdd: false · impact: impact-rule-change
 - Closes UR-201: check at entry. REQ-773 (UR-201's other member) integrates before you. If it is archived when you finalize, this REQ closes UR-201 (UR_CLOSES=1; the guide's closing-UR archive path under `do-work/archive/UR-201/`, which also moves REQ-773's flat archive file in). If REQ-773 was set aside, UR_CLOSES=0 and archive flat. Say which in the report.
 - Release: yes, patch. Re-read VERSION right before prep-payloads.
-- Members finalized before you: check the archive (expected REQ-775, REQ-777, REQ-781, REQ-773). Members building beside you may leave dirty files; leave them alone.
+- Members finalized before you: REQ-775 (0.335.6), REQ-777 (0.335.7), REQ-781 (0.335.8), REQ-773 (0.335.9, archived flat; UR-201 left open for you), REQ-778 (0.335.10). Members building beside you may leave dirty files; leave them alone.
 - Last successful integration of the run: NO.
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
