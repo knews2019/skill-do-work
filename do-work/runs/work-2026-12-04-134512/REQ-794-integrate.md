@@ -13,7 +13,7 @@
 - Route: B · tdd: false (deletion REQ; GREEN names the deletion surface and the kept tests, D-07) · impact: impact-rule-change · maintenance: true
 - Closes UR-210: YES (its only member). UR_CLOSES=1 with UR_ID=UR-210: archive path `do-work/archive/UR-210/REQ-794-lessons-index-tokens-rough-estimates.md`. List any documents the closure rewrites in `commit_paths` when prepare names them.
 - Release: yes, patch. Re-read VERSION right before prep-payloads. VERSION is 0.335.25 at run start; REQ-795 may release before you.
-- Members finalized before you: none in this run. Members still in flight: REQ-795 (UR-211, validate-feedback remedy rule; its builder runs in its own worktree and writes only REQ-795-handback.md and REQ-795-progress.log in ROOT; its integrator runs after you). Never stage their files.
+- Members finalized before you: none in this run. Members still in flight: REQ-795 (UR-211, validate-feedback remedy rule; handed back at tip 89b4abda in its own worktree, hand-back committed; its integrator runs after you, so nothing else writes in ROOT). Never stage their files.
 - Last successful integration of UR-210: YES. Run its Restatement Sweep (point 6).
 - Mid-run addendum text: none
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
