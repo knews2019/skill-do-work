@@ -1,0 +1,8 @@
+2026-12-04T12:23:40Z start builder REQ-793
+2026-12-04T12:24:17Z RED probe start
+2026-12-04T12:24:17Z RED probe end
+2026-12-04T12:24:57Z verify go-test start
+2026-12-04T12:26:10Z verify go-test end
+2026-12-04T12:26:37Z verify contract scripts start
+2026-12-04T12:27:07Z verify contract scripts end
+2026-12-04T12:27:48Z handback written, builder done (tip 1ad0baa6)
