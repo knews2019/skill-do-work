@@ -1,7 +1,7 @@
 ---
 id: REQ-791
 title: 'Stale-run sweep deletes the mixed tracked and untracked runs that cleanup lists'
-status: pending
+status: claimed
 created_at: 2026-12-04T11:52:23Z
 user_request: UR-209
 related: [REQ-792, REQ-793]
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-04T11:54:15Z
 ---
 # Stale-Run Sweep Deletes the Mixed Tracked and Untracked Runs That Cleanup Lists
 
