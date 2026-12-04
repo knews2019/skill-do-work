@@ -1,7 +1,7 @@
 ---
 id: REQ-805
 title: 'Addendum: board verify finish-gap line ignores a future-dated completion stamp'
-status: pending
+status: claimed
 created_at: 2026-12-04T19:47:39Z
 user_request: UR-217
 addendum_to: REQ-796
@@ -12,6 +12,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go]
+claimed_at: 2026-12-04T19:48:40Z
 ---
 # Addendum: Board Verify Finish-Gap Line Ignores a Future-Dated Completion Stamp
 ## What
