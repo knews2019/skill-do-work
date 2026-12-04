@@ -1,0 +1,10 @@
+2026-12-04T12:02:00Z verify-start go test -count=1 ./internal/markdownlinks/... ./internal/cleanup/... ./internal/requeststate/... ./internal/publication/...
+2026-12-04T12:02:00Z verify-end go test exit
+2026-12-04T12:02:05Z verify-start go test -count=1 markdownlinks cleanup requeststate publication
+2026-12-04T12:02:39Z verify-end go test
+2026-12-04T12:02:56Z start contract-regressions
+2026-12-04T12:03:19Z end contract-regressions
+2026-12-04T12:03:19Z start shipped-package-reference-contract
+2026-12-04T12:03:20Z end shipped-package-reference-contract
+2026-12-04T12:03:20Z start quiet-grep-pipeline-audit
+2026-12-04T12:03:20Z end quiet-grep-pipeline-audit

@@ -8,5 +8,5 @@ continuation_argv: `advance UR-209 --continuous --active-ceiling 3 --run-member 
 
 | Request | What it is | Builder | Operative name | Hand-back | Dispatch accepted (UTC) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| REQ-792 | retire refreshes the lessons-index tokens of satellites it rewrites | Opus 5.5 (high) | worktree-agent-REQ-792-retire-refreshes-lessons-index-tokens | REQ-792-handback.md | 2026-12-04T12:00:25Z | building |
+| REQ-792 | retire refreshes the lessons-index tokens of satellites it rewrites | Opus 5.5 (high) | worktree-agent-REQ-792-retire-refreshes-lessons-index-tokens | REQ-792-handback.md | 2026-12-04T12:00:25Z | handed back (tip `357c8ddb`); integrating |
 | REQ-791 | the stale-run sweep deletes the mixed runs that cleanup lists | Opus 5.5 (high) | worktree-agent-REQ-791-stale-run-sweep-deletes-mixed-runs | REQ-791-handback.md | 2026-12-04T12:00:57Z | building |
