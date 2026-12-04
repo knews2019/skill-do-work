@@ -1,7 +1,7 @@
 ---
 id: REQ-803
 title: '[impact-rule-change] A restated rule found in review is deleted to a pointer, never reworded'
-status: pending
+status: claimed
 created_at: 2026-12-04T18:07:51Z
 user_request: UR-215
 domain: general
@@ -12,6 +12,7 @@ impact: impact-rule-change
 effort_estimate: effort-mechanical
 related: [REQ-801, REQ-802]
 batch: run-5-prose-reduction
+claimed_at: 2026-12-04T18:09:23Z
 ---
 # A Restated Rule Found in Review Is Deleted to a Pointer, Never Reworded
 ## What
