@@ -254,7 +254,7 @@ func TestAIReportGalleryPageLinksLatestRealReportsAndAssets(t *testing.T) {
 	}
 	_, reports, hasReports := strings.Cut(page, `<section class="samples" id="generated-designs"`)
 	reports, _, _ = strings.Cut(reports, "</section>")
-	if !hasReports || !strings.Contains(reports, `<h3>Old proposal</h3>`) {
+	if !hasReports || !strings.Contains(reports, `<h3 title="Old proposal">Old proposal</h3>`) {
 		t.Error("older reports should be shown in the repository report grid")
 	}
 	for _, match := range regexp.MustCompile(`href="([^"#]+)"`).FindAllStringSubmatch(page, -1) {
@@ -401,7 +401,7 @@ func TestAIReportGalleryDiscoversGeneratedAndLegacyPreviews(t *testing.T) {
 	writeGalleryFixture(t, root, generated, `<title>Generated report</title>`)
 	writeGalleryFixture(t, root, "ai-reports/shared name/gallery-design.md",
 		galleryFixtureSample("Generated design", "Compare outcomes.", generated, "", "2026-11-19"))
-	writeGalleryFixture(t, root, legacy, "# Legacy report")
+	writeGalleryFixture(t, root, legacy, "# Legacy report\n\nThe legacy finding in plain words.\n")
 	writeGalleryFixture(t, root, missing, `<title>Without a preview</title>`)
 	for _, report := range []string{generated, legacy} {
 		writeGalleryFixture(t, root, "docs/report-gallery/previews/"+report+".png", "screenshot fixture")
@@ -420,10 +420,7 @@ func TestAIReportGalleryDiscoversGeneratedAndLegacyPreviews(t *testing.T) {
 	if !hasReports || strings.Count(reports, `<article class="gallery-card generated-design">`) != 3 {
 		t.Fatal("expected the generated report and both legacy reports in the repository report grid")
 	}
-	for _, report := range []string{
-		"ai-reports/shared%20name/index.html",
-		"ai-reports/2026-11_1-report/shared%20name/report.md",
-	} {
+	for _, report := range []string{"ai-reports/shared%20name/index.html"} {
 		href := "../../" + report
 		for _, fragment := range []string{
 			`class="sample-cover" href="` + href + `"`,
@@ -434,6 +431,13 @@ func TestAIReportGalleryDiscoversGeneratedAndLegacyPreviews(t *testing.T) {
 				t.Errorf("card for %s is missing %s", report, fragment)
 			}
 		}
+	}
+	// A Markdown card shows its own text; the older backfill's PNG is ignored.
+	const legacyHref = "../../ai-reports/2026-11_1-report/shared%20name/report.md"
+	if !strings.Contains(reports, `class="sample-cover text-cover" href="`+legacyHref+`"`) ||
+		!strings.Contains(reports, "The legacy finding in plain words.") ||
+		strings.Contains(reports, `src="previews/ai-reports/2026-11_1-report/shared%20name/report.md.png"`) {
+		t.Error("the legacy Markdown card should show a text preview instead of its old screenshot")
 	}
 	if !strings.Contains(reports, `href="../../`+missing+`"`) ||
 		strings.Contains(reports, `src="previews/`+missing+`.png"`) {
@@ -544,5 +548,193 @@ func TestAIReportGalleryShowsWorkedReportsAndKeepsProjectSamples(t *testing.T) {
 		!live.Targets[reportGalleryTarget{Kind: "figure", ReportPath: nestedReport, FigureID: "visual"}] ||
 		!bytes.Contains(livePage, []byte(`data-gallery-preview href="../../`+firstReport+`"`)) {
 		t.Fatal("live gallery should augment each curated card once and preserve the preview destination")
+	}
+}
+
+// galleryReportCard returns the repository card whose report link opens entry.
+func galleryReportCard(t *testing.T, page, entry string) string {
+	t.Helper()
+	link := strings.Index(page, `class="report-link" href="../../`+entry+`"`)
+	if link < 0 {
+		t.Fatalf("no repository card links %s", entry)
+	}
+	start := strings.LastIndex(page[:link], "<article")
+	end := strings.Index(page[link:], "</article>")
+	if start < 0 || end < 0 {
+		t.Fatalf("card for %s is not one article element", entry)
+	}
+	return page[start : link+end]
+}
+
+func generateGalleryFixturePage(t *testing.T, root string) (resultmodel.CommandResult, string) {
+	t.Helper()
+	result := runGalleryFixture(t, root)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("generation failed: %+v", result)
+	}
+	page, err := os.ReadFile(filepath.Join(root, galleryFixturePage))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result, string(page)
+}
+
+// C1: a Markdown report reads as text at card size; its raw Markdown never
+// reaches the card, and an old Markdown screenshot is ignored.
+func TestAIReportGalleryMarkdownCardShowsTextPreview(t *testing.T) {
+	root := t.TempDir()
+	const entry = "ai-reports/2026-11-20_0900_markdown-notes/report.md"
+	writeGalleryFixture(t, root, entry, "---\nstatus: draft\n---\n# Markdown notes\n\n"+
+		"The **first** paragraph keeps [its link text](https://example.test/target) and `code`.\nIt wraps onto a second line.\n\n"+
+		"| Column | Value |\n| --- | --- |\n| table-cell | row |\n\n- A list item\n\n```\nfenced-code\n```\n\n## Later heading\n")
+	writeGalleryFixture(t, root, "docs/report-gallery/previews/"+entry+".png", "old Markdown screenshot")
+
+	_, page := generateGalleryFixturePage(t, root)
+	card := galleryReportCard(t, page, entry)
+	for _, want := range []string{
+		`class="sample-cover text-cover" href="../../` + entry + `"`,
+		`<div class="sample-text">`,
+		"The first paragraph keeps its link text and code. It wraps onto a second line.",
+		"• A list item",
+		"<span>Markdown</span>",
+	} {
+		if !strings.Contains(card, want) {
+			t.Errorf("Markdown card is missing %q", want)
+		}
+	}
+	for _, absent := range []string{"<img", "**", "https://example.test", "table-cell", "Column", "fenced-code", "Later heading", "status: draft"} {
+		if strings.Contains(card, absent) {
+			t.Errorf("Markdown card unexpectedly contains %q", absent)
+		}
+	}
+}
+
+// C2: an HTML report without a captured preview keeps a same-size cover
+// holding its title and kind, so no card in the grid is imageless.
+func TestAIReportGalleryHTMLCardWithoutPreviewShowsPlaceholder(t *testing.T) {
+	root := t.TempDir()
+	const entry = "ai-reports/2026-11-20_0900_no-preview/index.html"
+	writeGalleryFixture(t, root, entry, `<title>Report without a preview</title><meta name="ai-report-kind" content="proposal">`)
+
+	_, page := generateGalleryFixturePage(t, root)
+	card := galleryReportCard(t, page, entry)
+	for _, want := range []string{
+		`class="sample-cover placeholder-cover" href="../../` + entry + `"`,
+		`<div class="sample-placeholder"><strong>Report without a preview</strong><small>Proposal</small></div>`,
+	} {
+		if !strings.Contains(card, want) {
+			t.Errorf("placeholder card is missing %q", want)
+		}
+	}
+	if strings.Contains(card, "<img") {
+		t.Error("a report without a preview must not render an image")
+	}
+}
+
+// G1-G3 markup plus C4 and C5: closed month groups newest first with counts,
+// undated last, a search box the script reveals, clamped titles, white page.
+func TestAIReportGalleryGroupsReportsByMonthNewestFirst(t *testing.T) {
+	root := t.TempDir()
+	const (
+		decemberFirst  = "ai-reports/2026-12-02_0900_first-december/index.html"
+		decemberSecond = "ai-reports/2026-12-01_0900_second-december/index.html"
+		november       = "ai-reports/2026-11-15_0900_november-report/index.html"
+		undated        = "ai-reports/notes-without-date/index.html"
+	)
+	writeGalleryFixture(t, root, decemberFirst, `<title>First December report</title>`)
+	writeGalleryFixture(t, root, decemberSecond, `<title>Second December report</title><meta name="ai-report-kind" content="root-cause">`)
+	writeGalleryFixture(t, root, november, `<title>November report</title>`)
+	// An unreadable design record leaves the card without a starter prompt.
+	writeGalleryFixture(t, root, "ai-reports/2026-11-15_0900_november-report/gallery-design.md", "---\ntitle: Incomplete design\n---\n")
+	writeGalleryFixture(t, root, undated, `<title>Undated notes</title>`)
+
+	_, page := generateGalleryFixturePage(t, root)
+	groups := regexp.MustCompile(`<details class="report-month"[^>]*>`).FindAllString(page, -1)
+	if len(groups) != 3 {
+		t.Fatalf("month groups = %d; want 3: %q", len(groups), groups)
+	}
+	for _, group := range groups {
+		if regexp.MustCompile(`\sopen\b`).MatchString(group) {
+			t.Errorf("month group renders open: %s", group)
+		}
+	}
+	remaining := page
+	for _, fragment := range []string{
+		`<details class="report-month" data-month="2026-12">`,
+		`<h3>December 2026</h3> <span class="month-count" data-total="2">2 reports</span>`,
+		`href="../../` + decemberFirst + `"`, `href="../../` + decemberSecond + `"`,
+		`<details class="report-month" data-month="2026-11">`,
+		`<h3>November 2026</h3> <span class="month-count" data-total="1">1 report</span>`,
+		`href="../../` + november + `"`,
+		`<details class="report-month" data-month="undated">`,
+		`<h3>Undated</h3> <span class="month-count" data-total="1">1 report</span>`,
+		`href="../../` + undated + `"`,
+	} {
+		_, rest, found := strings.Cut(remaining, fragment)
+		if !found {
+			t.Fatalf("gallery missing or out of order: %s", fragment)
+		}
+		remaining = rest
+	}
+	for _, want := range []string{
+		`<div class="gallery-search" hidden>`,
+		`<input type="search" id="report-search"`,
+		`<p id="report-search-status" role="status"></p>`,
+		`data-search="first december report ` + decemberFirst + ` completed work"`,
+		`data-search="second december report ` + decemberSecond + ` root cause"`,
+		`event.key === 'Escape'`,
+		`<h3 title="First December report">First December report</h3>`,
+		`-webkit-line-clamp: 3;`,
+		`--ground: #ffffff; --panel: #fbfbf9;`,
+		`--ground: #171c1a; --panel: #1e2522;`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("gallery is missing %q", want)
+		}
+	}
+	if strings.Contains(page, "Design unavailable") {
+		t.Error("a card without a starter should simply omit Use this design")
+	}
+}
+
+// C3 without a browser: the no-argument command still writes the page, keeps
+// stdout to the page path, and names how many HTML previews are missing.
+// Markdown and already-captured entries are not counted, and the
+// update-time refresh never looks for previews at all.
+func TestAIReportGalleryRegenerationReportsMissingPreviewsWithoutBrowser(t *testing.T) {
+	root := t.TempDir()
+	const captured = "ai-reports/2026-11-20_0900_captured/index.html"
+	writeGalleryFixture(t, root, captured, `<title>Captured</title>`)
+	writeGalleryFixture(t, root, "docs/report-gallery/previews/"+captured+".png", "existing screenshot")
+	writeGalleryFixture(t, root, "ai-reports/2026-11-19_0900_missing-one/index.html", `<title>Missing one</title>`)
+	writeGalleryFixture(t, root, "ai-reports/2026-11-18_0900_missing-two/index.html", `<title>Missing two</title>`)
+	writeGalleryFixture(t, root, "ai-reports/2026-11-17_0900_markdown/report.md", "# Markdown\n\nText only.\n")
+	before := snapshotReportTree(t, root)
+
+	result, _ := generateGalleryFixturePage(t, root)
+	if result.ExactTextOutput == nil || *result.ExactTextOutput != galleryFixturePage+"\n" || len(result.Changes) != 1 {
+		t.Fatalf("stdout and changes must name only the page: %+v", result)
+	}
+	var missing []resultmodel.CommandFinding
+	for _, finding := range result.Findings {
+		if finding.Code == "AI-REPORT-GALLERY-PREVIEWS-MISSING" {
+			missing = append(missing, finding)
+		}
+	}
+	if len(missing) != 1 || missing[0].Severity != resultmodel.SeverityWarning ||
+		!strings.HasPrefix(strings.Join(missing[0].Evidence, " "), "2 report previews are missing") {
+		t.Fatalf("expected one warning counting 2 missing previews, got %+v", result.Findings)
+	}
+	after := snapshotReportTree(t, root)
+	delete(after, filepath.Join(root, filepath.FromSlash(galleryFixturePage)))
+	if !reflect.DeepEqual(before, after) {
+		t.Error("regeneration without a browser wrote outside the gallery page")
+	}
+
+	refreshed := RefreshReportGallery(root, false)
+	for _, finding := range refreshed.Findings {
+		if finding.Code == "AI-REPORT-GALLERY-PREVIEWS-MISSING" {
+			t.Error("the update-time refresh must not look for missing previews")
+		}
 	}
 }
