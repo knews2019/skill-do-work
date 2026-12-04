@@ -1,7 +1,7 @@
 ---
 id: REQ-794
 title: '[impact-rule-change] Lessons-index Tokens become rough estimates; link refusal retry becomes neutral'
-status: pending
+status: claimed
 created_at: 2026-12-04T13:43:28Z
 user_request: UR-210
 domain: backend
@@ -12,6 +12,7 @@ maintenance: true
 impact: impact-rule-change
 effort_estimate: effort-substantive
 write_set: [skills/do-work/tools/do-work-cli/internal/markdownlinks/move_rewrites.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_types.go, skills/do-work/tools/do-work-cli/internal/requeststate/state_link_rewrite_test.go, skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go, skills/do-work/tools/do-work-cli/internal/publication/answer_test.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go, skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go, do-work/lessons-index.md, skills/do-work/actions/capture-reference.md, skills/do-work/actions/review-work.md, skills/do-work/crew-members/general.md, skills/do-work-toolbox/crew-members/general.md, skills/do-work-toolbox/actions/prime.md]
+claimed_at: 2026-12-04T13:45:11Z
 ---
 # Lessons-Index Tokens Become Rough Estimates; Link Refusal Retry Becomes Neutral
 

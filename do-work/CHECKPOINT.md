@@ -7,4 +7,4 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
-
+- REQ-794: [impact-rule-change] Lessons-index Tokens become rough estimates; link refusal retry becomes neutral — claimed 2026-12-04T13:45:11Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
