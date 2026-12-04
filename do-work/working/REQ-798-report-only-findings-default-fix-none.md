@@ -1,7 +1,7 @@
 ---
 id: REQ-798
 title: '[impact-rule-change] Report-only findings default to "fix none"; offer "remove the rule" when one rule keeps spreading'
-status: pending
+status: claimed
 created_at: 2026-12-04T15:22:53Z
 user_request: UR-214
 domain: general
@@ -13,6 +13,7 @@ effort_estimate: effort-mechanical
 write_set: [skills/do-work/actions/review-work.md]
 related: [REQ-799, REQ-800]
 batch: retrospective-yagni-fixes
+claimed_at: 2026-12-04T15:25:07Z
 ---
 # Report-Only Findings Default to "Fix None"; Offer "Remove the Rule" When One Rule Keeps Spreading
 ## What
