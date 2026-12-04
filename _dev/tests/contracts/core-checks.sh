@@ -884,5 +884,37 @@ then
   fail_count=$((fail_count + 1))
 fi
 
+# Twin fixtures (REQ-777, REQ-782): the CLI and board Go modules cannot share code, so a rule
+# both must apply keeps one test fixture copied between `// <name>-fixture:begin` and
+# `// <name>-fixture:end` in each module. A one-sided edit or a lost twin would let the two
+# rules drift while each module's own tests still pass, so every name must appear in at least
+# two files, with exactly one well-formed block per file, and all its blocks byte-identical.
+if ! python3 - "$repo_root/skills" <<'PY_TWIN_FIXTURES'
+import collections, os, re, sys
+blocks, errors = collections.defaultdict(list), []
+for folder, _, file_names in os.walk(sys.argv[1]):
+    for file_name in sorted(file_names):
+        if not file_name.endswith(".go"):
+            continue
+        path = os.path.join(folder, file_name)
+        text = open(path, encoding="utf-8").read()
+        begins = collections.Counter(re.findall(r"^// ([a-z0-9-]+)-fixture:begin$", text, re.M))
+        found = collections.Counter()
+        for match in re.finditer(r"^// ([a-z0-9-]+)-fixture:begin\n(.*?)^// \1-fixture:end$", text, re.M | re.S):
+            found[match.group(1)] += 1
+            blocks[match.group(1)].append((os.path.relpath(path, sys.argv[1]), match.group(2)))
+        errors += [f"{path}: {name}-fixture needs exactly one begin/end pair" for name in begins if begins[name] != 1 or found[name] != 1]
+for name, copies in sorted(blocks.items()):
+    if len(copies) < 2:
+        errors.append(f"{name}-fixture appears only in {copies[0][0]}; a twin fixture needs its other copy")
+    errors += [f"{name}-fixture in {path} differs from {copies[0][0]}" for path, body in copies[1:] if body != copies[0][1]]
+for error in errors:
+    print("FAIL: " + error, file=sys.stderr)
+sys.exit(1 if errors else 0)
+PY_TWIN_FIXTURES
+then
+  fail_count=$((fail_count + 1))
+fi
+
 [ "$fail_count" -eq 0 ] || exit 1
 printf 'core-checks contract probes passed.\n'
