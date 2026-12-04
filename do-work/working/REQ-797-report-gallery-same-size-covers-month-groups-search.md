@@ -14,6 +14,7 @@ effort_estimate: effort-substantive
 write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.gohtml, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_test.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview_test.go, skills/do-work-toolbox/actions/ai-report.md, skills/do-work-toolbox/docs/ai-report-guide.md]
 claimed_at: 2026-12-04T15:25:06Z
 dispatch_at: 2026-12-04T15:25:27Z
+builder_handback_at: 2026-12-04T16:03:44Z
 estimate:
   p50_active_minutes: 25
   confidence: medium
