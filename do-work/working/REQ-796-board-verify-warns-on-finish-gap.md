@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 write_set: [skills/do-work-board/tools/queue-kanban/verify.go, skills/do-work-board/tools/queue-kanban/verify_test.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work/docs/status-guide.md]
 claimed_at: 2026-12-04T14:59:05Z
+dispatch_at: 2026-12-04T14:59:28Z
 ---
 # Board Verify Warns When Claims Exist but Nothing Has Finished, and Reports a Single Claim Only After About 8 Hours
 ## What
