@@ -1,7 +1,7 @@
 ---
 id: REQ-773
 title: 'Addendum: cleanup leaves a missing worktree it cannot read untouched, and worktree remove prunes only its own record'
-status: claimed
+status: completed
 created_at: 2026-12-03T21:47:58Z
 user_request: UR-201
 addendum_to: REQ-772
@@ -27,6 +27,13 @@ estimate:
     - 6-file write set
     - 5 acceptance criteria
 integration_at: 2026-12-03T23:58:33Z
+review_at: 2026-12-04T00:08:55Z
+heavy_verified_at: 2026-12-04T00:16:05Z
+heavy_verified_revision: 670d3fadca77625b6717dae47b13bb158b0294eb
+kb_status: pending
+commit: 670d3fadca77625b6717dae47b13bb158b0294eb
+completed_at: 2026-12-04T00:16:32Z
+release_at: 2026-12-04T00:16:32Z
 ---
 # Addendum: Cleanup Leaves a Missing Worktree It Cannot Read Untouched
 
@@ -151,7 +158,13 @@ D-01 to D-06 are recorded under `## Open Questions` above.
 
 - **D-10 (DECIDE & STATE, integrator)** — No `builder-work` timing event. The builder's span ended at the hand-back (`builder_handback_at` 2026-12-03T23:14:02Z); `record-timing-event` ends a span when it is called, so recording it at integration (23:58Z) would add 44 minutes of queue wait. Value: honest timing. Risk: the builder's wall time shows only in the frontmatter stamps.
 
-<!-- D-XX counter: last used D-10. Next decision: D-11. -->
+- **D-11 (DECIDE & STATE, integrator)** — Review findings F2 (stale `/prune` in `fan-out-reference.md:25`) and F3 (unused `addRelative` parameter) are fixed on the builder branch (`fdb69af1`) and re-merged with the same `pre`, before the heavy drain at the final merge. Both are inside the write set and cost one more gate. Value: the shipped prose no longer names a prune step that no cleanup runs. Risk: none.
+- **D-12 (DECIDE & STATE, integrator)** — No timing events for the two gate runs or the review. Each span ended inside a background command or a delegate before an event could be recorded, and a later call would overstate it. The wall times (181 s, 164 s) are in `## Testing`. Value: honest timing. Risk: the timing summary undercounts verification and review.
+- **D-13 (DECIDE & STATE, integrator)** — Review F1 is handled by editing the existing REQ-693 bullet in `lessons-do-work-cli.md` (family `ignored-path-is-expendable` kept), not by a new bullet: its last sentence prescribed `git worktree prune` before `git branch -d`. It now says to remove the one record with `git worktree remove -- <path>` and names why prune is wrong, with a link to this REQ. Value: one home for the fact, no stale rule. Risk: none.
+
+- **D-14 (DECIDE & STATE, integrator)** — This REQ does not close UR-201: its other member, REQ-774 (triage remedies state a condition and a safe outcome), is still in `do-work/working/` at finalization. The REQ archives flat at `do-work/archive/REQ-773-addendum-cleanup-missing-worktree-left-untouched-remove-prunes-own-record.md`, and REQ-774's finalization closes UR-201. Value: the brief's rule, applied at finalization time. Risk: none.
+
+<!-- D-XX counter: last used D-14. Next decision: D-15. -->
 
 ## Plan
 
@@ -242,3 +255,97 @@ none (from the builder hand-back)
 - Prose: `fan-out-reference.md:101` and `work-reference.md:362` no longer run `git worktree prune` after removing one worktree; `git grep "worktree prune" -- skills/` finds no other instruction.
 
 **Scope:** declared write set = touched set (6 files). The REQ-693 lesson bullet (`lessons-do-work-cli.md:52`) is updated at finalization, as D-04 planned.
+
+**Re-merge (review fixes):** builder branch `fdb69af1`, re-merged as `670d3fad` with the same `pre` `9b6a0e7a`. Cumulative project range: the same 6 write-set files, +258/-13. After the review phase `advance --diff-range` cannot re-derive the qualify phase, so I qualified the delta by reading it: `fan-out-reference.md:25` drops `/prune`, and `addRelative` loses its unused parameter. `gofmt` and `go vet ./internal/cleanup/` are clean, and the probe passes 4/4.
+
+## Testing
+
+**Tests run:** `bash do-work/runs/work-2026-12-03-222020/helpers/gate.sh <merge> <log>` (runs `bash _dev/tests/maintainer-verify.sh` with stage reuse off in the detached checkout `.git/work-run-2026-12-03-222020/drain-head`), at both merges. At the first merge, `advance REQ-773 --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- --probe-file do-work/runs/work-2026-12-03-222020/REQ-773-probe.sh` recorded the green gate (probe `BLOCKED-PROBE-SUCCEEDED`). After the review phase `advance` takes no gate input, so `record-green-gate --gate-exit-status 0 -- bash _dev/tests/maintainer-verify.sh` recorded the second gate at HEAD `670d3fad`.
+**Result:** ✓ All passing.
+- First merge `94378b3c`: gate exit 0 in 181 s (1-minute load 4.71 at start); probe 4/4 PASS (the two top-level tests plus the `relative-paths` and `unmatched-gitdir` subtests; `relative-paths` ran, not skipped, on Git 2.50.1).
+- Final merge `670d3fad` (with review fixes `fdb69af1`): gate exit 0 in 164 s (load 3.88); probe 4/4 PASS.
+
+**Red-green validation (tdd: true, from the hand-back, re-checked by the integrator):**
+- RED commit `5ddb9988` holds only the two test files. Re-run on an export of that commit: `TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers` (subtests `relative-paths`, `unmatched-gitdir`) and `TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord` (subtests `missing-builder-folder`, `existing-builder-folder`) all FAIL. Hand-back evidence: `an unreadable missing worktree stopped enumeration: [could not locate Git metadata for ...]` and `unrelated missing worktree record was pruned`.
+- GREEN commit `2c60999f` and both merges: all pass.
+
+**New tests added:** `TestCleanupRetainsMissingWorktreeWithUnreadableRecordsAndCleansOthers` in `internal/cleanup/cleanup_git_test.go`; `TestWorktreeCleanupPrunesOnlyItsOwnMissingRecord` in `internal/cleanup/worktree_lifecycle_test.go` (D-05).
+
+**Existing tests updated (cross-REQ impact):** none.
+
+**Heavy verification plan:**
+- Range: `9b6a0e7acc79b8a9f67e475a1e238a9b89106c54..670d3fadca77625b6717dae47b13bb158b0294eb` (not uncertain, no uncovered paths).
+- do-work-cli-integrations, updater, installer: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane <lane>` — the CLI files matched subtree `skills/do-work/tools/do-work-cli`
+- staged-skills: the same argv — every `skills/` path matched subtree `skills`
+
+**Timing:** `handback-merge` and both heavy drains recorded, each in the call that ended it. Not recorded: `builder-work` (D-10), both gate spans and the review span (D-12).
+
+*Verified by work action*
+
+## Review
+
+**Overall: 97% (reviewer's score at `94378b3c`)** | 2026-12-04T00:08:55Z
+
+Reviewer: Gemini 4 Neon (high), T3 delegate, read-only. Full report: `do-work/runs/work-2026-12-03-222020/REQ-773-review.md`. Range `9b6a0e7a..94378b3c`, Route B standard review.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 95% |
+| Test Adequacy | 95% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Verdict:** Approve. Pass 5 retains an unreadable missing worktree and cleans its siblings; `worktree cleanup` removes only its own record.
+
+**Findings, each checked against the code by the integrator:**
+- **F1 (handled at finalization):** the REQ-693 bullet (`lessons-do-work-cli.md:52`) still says a missing-folder cleanup runs `git worktree prune` before `git branch -d`. True; D-04 planned this edit, and the finalization rewrites the bullet (D-13).
+- **F2 (fixed, `fdb69af1`):** `fan-out-reference.md:25` still listed `git worktree add`/`remove`/`prune` as the spawned-worktree mechanics. True after this change: no cleanup step prunes any more. Now `add`/`remove`.
+- **F3 (fixed, `fdb69af1`):** `addRelative` in `cleanup_git_test.go` had an unused `extra ...string` parameter and loop. True (no caller passes it); removed. The probe still passes 4/4.
+- Re-merged as `670d3fad` with the same `pre` `9b6a0e7a`; I read the delta myself (2 files, +2/-5).
+
+**Point 1 (consent):** confirmed by reading: an unlocked `worktree-agent-*` lane in this state gets `WORKTREE-REQUIRES-CONSENT`; removal needs `force := legacy && discard[name]` (`cleanup_git.go:257`), `tree.Locked` retains first (`:274`), and `attached[tree.Name]++` runs before `gitDir`, so its branch is never offered. **Point 2 (entry paths):** the paths that remove a worktree are `removeCleanupCandidate`, `removeBuilderWorktree` and the toolbox second-opinion scratch cleanup (its own detached worktree only); none runs a real `git worktree prune`. The only prune strings left are read-only `--dry-run` hints (`corehelpers/commands.go:421`, `corehelpers/handoff.go:89`, pre-existing). REQ-773 adds or changes no `next_argv`. **Point 3 (restatement sweep):** no other shipped file under `skills/` tells an agent to prune after removing one worktree; historical CHANGELOG entries stay. **Anti-bloat:** 0 new files, flags or production helpers; 0 decorative tests; the one dead test parameter (F3) is removed.
+
+**Suggested testing (report only):** a branch-only subtest (folder deleted and record already pruned) and a test on the oldest supported Git; the reviewer ran the branch-only case end to end and it passed.
+
+## Heavy Verification Plan
+
+- Base `9b6a0e7acc79b8a9f67e475a1e238a9b89106c54`, target `670d3fadca77625b6717dae47b13bb158b0294eb`. Not uncertain; no uncovered paths.
+- do-work-cli-integrations — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — the CLI files matched subtree `skills/do-work/tools/do-work-cli`
+- updater, installer — the same argv with that lane — the CLI files matched subtree `skills/do-work/tools/do-work-cli`
+- staged-skills — the same argv — every `skills/` path matched subtree `skills`
+
+## Heavy Verification Result
+
+- Target `670d3fadca77625b6717dae47b13bb158b0294eb`, execution revision `670d3fadca77625b6717dae47b13bb158b0294eb` (detached checkout `.git/work-run-2026-12-03-222020/drain-head`).
+- do-work-cli-integrations: executed, exit 0, 98 s
+- staged-skills: executed, exit 0, 35 s
+- updater: executed, exit 0, 78 s
+- installer: executed, exit 0, 32 s
+- The same four lanes were also green at the first merge `94378b3c` (87 s, 37 s, 71 s, 31 s).
+
+## Lessons Learned
+
+**What worked:** the smallest fix the REQ suggested held: dropping one guard in `cleanupCandidates` let the existing `safeCheckout` retain path do the rest, with no new finding code. Checking real Git 2.50.1 behaviour before the build (pre-dispatch exploration) settled that `git worktree remove -- <path>` works on a missing folder and frees the branch for `git branch -d`.
+
+**What didn't:** the builder's prose sweep caught the two cleanup sequences but missed a third mention of `prune` in a contrast bullet of the same file (`fan-out-reference.md:25`); the reviewer's grep found it.
+
+**Worth knowing:** `git worktree prune` is repository-wide. It deletes the record of every missing unlocked worktree, including one on an unmounted disk, so code that means to remove one worktree must run `git worktree remove -- <path>`. A `gitdir` file written by `--relative-paths`, or any spelling that differs from `<path>/.git`, never matches an absolute comparison; cleanup treats that as "records not found" and keeps the worktree.
+
+## Orientation
+
+`internal/cleanup/` Pass 5 retains any missing worktree whose records it cannot match, and `worktree cleanup` removes one worktree by its own record only (`prime-do-work-cli.md` subsystem: cleanup and worktree lifecycle). Map unchanged.
+
+## Timing
+
+Observed 2026-12-03T23:02:19Z to 2026-12-04T00:15:47Z: 1h 13m 28s total, 15m 39s attributed across 5 events, 57m 49s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| verification-gate | 7m 54s | 2 |
+| planning | 5m 33s | 1 |
+| exploration-preflight | 2m 07s | 1 |
+| handback-merge | 5s | 1 |
+
+Slowest stage: planning / pre-dispatch triage, decisions, estimate, plan skip, 5m 33s, outcome success.

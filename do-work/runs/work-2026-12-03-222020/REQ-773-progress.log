@@ -1,0 +1,19 @@
+2026-12-03T23:11:49Z RED go test new tests
+2026-12-03T23:12:21Z RED committed
+2026-12-03T23:12:30Z GREEN go test cleanup start
+2026-12-03T23:12:50Z GREEN go test cleanup end
+2026-12-03T23:12:54Z verify bash _dev/tests/contract-regressions.sh
+2026-12-03T23:12:54Z verify bash _dev/tests/shipped-package-reference-contract.sh
+2026-12-03T23:12:54Z verify python3 _dev/tests/instruction-reading-volume.py
+2026-12-03T23:12:54Z verify bash _dev/tests/quiet-grep-pipeline-audit.sh
+2026-12-04T00:00:29Z review start gemini-4-neon delegate
+2026-12-04T00:00:52Z gate start helpers/gate.sh 94378b3cdc9a1835e5101e9cd5c901a5a06efe0d (load 4.71)
+2026-12-04T00:03:53Z gate end exit=0
+2026-12-04T00:04:19Z heavy start helpers/heavy.sh 94378b3cdc9a1835e5101e9cd5c901a5a06efe0d do-work-cli-integrations staged-skills updater installer (load 4.80)
+2026-12-04T00:08:07Z heavy end
+2026-12-04T00:08:10Z review end (report written)
+2026-12-04T00:08:42Z gate start helpers/gate.sh 670d3fadca77625b6717dae47b13bb158b0294eb (load 3.88)
+2026-12-04T00:11:26Z gate end exit=0
+2026-12-04T00:11:41Z heavy start helpers/heavy.sh 670d3fadca77625b6717dae47b13bb158b0294eb do-work-cli-integrations staged-skills updater installer (load 4.78)
+2026-12-04T00:15:47Z heavy end
+2026-12-04T00:16:32Z finalize advance --finalization-manifest

@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.9 — Cleanup Leaves an Unreadable Missing Worktree Untouched, and Worktree Cleanup Removes Only Its Own Record (2026-12-04)
+
+One linked worktree whose folder was missing and whose Git records cleanup could not match, for example a moved worktree created with `git worktree add --relative-paths`, stopped cleanup Pass 5 with `WORKTREE-ENUMERATION-FAILED`, so no other worktree was cleaned. Separately, `do-work-cli worktree cleanup` ran a repository-wide `git worktree prune`, which also deleted the records of unrelated missing worktrees, for example one on an unmounted disk.
+
+- **Cleanup leaves that worktree untouched and cleans the others.** Locked or not, it is reported as `WORKTREE-RETAINED`, or as `WORKTREE-REQUIRES-CONSENT` for an unlocked `worktree-agent-*` lane, and its branch stays protected. Only `--discard-worktree <name>` removes an unlocked builder lane, as before, and a locked worktree is never removed.
+- **`worktree cleanup` removes only its own record.** It runs `git worktree remove -- <path>` (folder present or missing) and then `git branch -d`, with no `git worktree prune`.
+- **The by-hand cleanup steps match.** `fan-out-reference.md` and `work-reference.md` no longer end the one-worktree cleanup with `git worktree prune`.
+
 ## 0.335.8 — Cleanup Lists Stale Run Directories and Deletes Them Only With --sweep-stale-runs (2026-12-03)
 
 Pass 4 of `cleanup` swept a run directory only when its manifest said exactly `Status: consumed`, so runs that ended without that stamp stayed forever; this repository had 67 of them and a consumer had 5.2 GB. Cleanup now lists each stale run with its size and the reason, and deletes stale runs only when the user asks for it.
