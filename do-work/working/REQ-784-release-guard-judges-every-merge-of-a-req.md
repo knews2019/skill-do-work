@@ -1,7 +1,7 @@
 ---
 id: REQ-784
 title: 'Release guard judges every merge of a REQ, not only the last one'
-status: pending
+status: claimed
 created_at: 2026-12-04T09:01:00Z
 user_request: UR-205
 related: [REQ-785, REQ-786]
@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-04T09:13:09Z
 ---
 # Release Guard Judges Every Merge of a REQ, Not Only the Last One
 
