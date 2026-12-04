@@ -23,6 +23,7 @@ estimate:
     - 4 acceptance criteria
 claimed_at: 2026-12-04T18:09:23Z
 dispatch_at: 2026-12-04T18:09:40Z
+builder_handback_at: 2026-12-04T18:17:08Z
 ---
 # A Restated Rule Found in Review Is Deleted to a Pointer, Never Reworded
 ## What
