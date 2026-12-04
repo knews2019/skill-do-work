@@ -378,9 +378,15 @@ func (liveServer *liveBoardServer) refreshBoardData() (*generatedBoardData, erro
 			buildDurationAggregate(liveServer.cachedBoard.AllRequests),
 			generatedAt,
 		)
-		refreshedBoardData.Columns.RecentlyDone = requestIdsOf(
-			recentlyDoneTickets(liveServer.cachedBoard.AllRequests, generatedAt, liveServer.recentWindow))
-		refreshFutureTimestampFlags(&refreshedBoardData, liveServer.cachedBoard, generatedAt)
+		// The verify probes and request activity read the board's Recently done
+		// list too (currentBoard), so the board gets the fresh list as well: a
+		// shallow copy swapped in under the lock, never a write into the shared one.
+		refreshedBoard := *liveServer.cachedBoard
+		refreshedBoard.GeneratedAt = generatedAt
+		refreshedBoard.Columns.RecentlyDone = recentlyDoneTickets(refreshedBoard.AllRequests, generatedAt, liveServer.recentWindow)
+		liveServer.cachedBoard = &refreshedBoard
+		refreshedBoardData.Columns.RecentlyDone = requestIdsOf(refreshedBoard.Columns.RecentlyDone)
+		refreshFutureTimestampFlags(&refreshedBoardData, &refreshedBoard, generatedAt)
 		return &refreshedBoardData, nil
 	}
 
