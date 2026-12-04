@@ -1,8 +1,8 @@
 # Prime: do-work update shortcut
 
-`tools/do-work-cli.sh … update-suite` is the singular update implementation behind canonical `just do-work-update`, compatibility `just run-do-work-update`, and the natural-language version action. It updates only a four-skill do-work suite installed inside the invoking project; the install transaction owns module/configuration reconciliation, and `actions/version.md` owns the agent's judgment and rendering contract.
+`tools/do-work-cli.sh … update-suite` is the update implementation; the install transaction owns module/configuration reconciliation, and `actions/version.md` owns the agent's judgment and rendering contract. The product rules this code must keep (scope, version choice, confirmation, managed writes, verification and recovery) live in the [suite-update requirements](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/suite-update.md).
 
-The five public shell entry points are compatibility launchers over the `do-work-cli` command, which owns the logic. **Updating requires Go 1.24.0 or newer, or a host the prebuilt binary covers**; the `do-work-cli.sh` launcher builds with the toolchain when one is usable and otherwise fetches the checksum-verified prebuilt binary for the installed version before it runs anything.
+**Updating requires Go 1.24.0 or newer, or a host the prebuilt binary covers**; the `do-work-cli.sh` launcher builds with the toolchain when one is usable and otherwise fetches the checksum-verified prebuilt binary for the installed version before it runs anything.
 
 ## Read first
 
@@ -15,8 +15,7 @@ The five public shell entry points are compatibility launchers over the `do-work
 
 ## Do not edit
 
-- `<project-root>/do-work/` — runtime queue, archives, and deliverables; the updater's explicit managed-path plan must never include it.
-- Any consumer-owned bytes outside the installer's consent-gated managed marker spans — the condition is the rule, not the file. That covers a justfile outside the recipe markers and a `CLAUDE.md` outside the communication-style markers alike, and it covers whatever surface the installer manages next.
+Moved to [suite-update requirements](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/suite-update.md#exactly-the-managed-paths).
 
 ## Traps
 
@@ -27,9 +26,9 @@ The five public shell entry points are compatibility launchers over the `do-work
 ## Stakes
 
 - `do-work-cli/internal/suiteinstall/update_transaction.go` + `do-work-cli/internal/suiteinstall/install_transaction.go` — project-local update boundary
-  Req: require the project Git root and an installed skill inside it; validate the archive, skip equal versions successfully, reject older upstream versions, and obtain the install transaction's single confirmation before writes.
+  Req: [updates only a project-local install](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/suite-update.md#updates-only-a-project-local-install), [choosing the version](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/suite-update.md#choosing-the-version), [one confirmation, after every guard](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/suite-update.md#one-confirmation-after-every-guard).
   Value: callers can update the suite while retaining consumer configuration outside owned spans; declining confirmation is a successful no-change result.
-  Risk: accepting the diff discards dirty managed-module content. The install transaction must snapshot and restore managed originals and the Git index on failure, then verify the installed version; queue, KB and application paths must stay outside its plan.
+  Risk: accepting the diff discards dirty managed-module content; a gap in recovery leaves a half-installed suite. Rules: [a failed install restores everything](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/suite-update.md#a-failed-install-restores-everything).
 
 ## Lessons
 
