@@ -1,7 +1,7 @@
 ---
 id: REQ-785
 title: 'Closing a UR rewrites links to the moved records in the same commit'
-status: pending
+status: claimed
 created_at: 2026-12-04T09:01:00Z
 user_request: UR-205
 related: [REQ-784, REQ-786]
@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-04T09:13:10Z
 ---
 # Closing a UR Rewrites Links to the Moved Records in the Same Commit
 
