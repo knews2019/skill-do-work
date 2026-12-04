@@ -16,6 +16,7 @@ related: [REQ-798, REQ-799]
 batch: retrospective-yagni-fixes
 claimed_at: 2026-12-04T15:25:07Z
 dispatch_at: 2026-12-04T15:25:27Z
+builder_handback_at: 2026-12-04T15:50:43Z
 estimate:
   p50_active_minutes: 15
   confidence: medium
