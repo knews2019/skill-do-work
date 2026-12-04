@@ -13,7 +13,7 @@
 - Route: C · tdd: true · impact: impact-user-visible
 - Closes UR-202: NO (REQ-780 remains; it is claimed after you). Archive flat at `do-work/archive/REQ-776-retire-command-removes-old-covered-archived-urs.md`. UR_CLOSES=0.
 - Release: yes, patch. Re-read VERSION right before prep-payloads.
-- Members finalized before you: REQ-775 (0.335.6), REQ-777 (0.335.7), REQ-781 (0.335.8), REQ-773 (0.335.9), REQ-778 (0.335.10), REQ-774 (0.335.11, closed UR-201), REQ-779 (0.335.12), REQ-782 (closes UR-203; check the archive). Another user session may share this checkout; never stage a file you did not change.
+- Members finalized before you: REQ-775 (0.335.6), REQ-777 (0.335.7), REQ-781 (0.335.8), REQ-773 (0.335.9), REQ-778 (0.335.10), REQ-774 (0.335.11, closed UR-201), REQ-779 (0.335.12), REQ-782 (0.335.13, closed UR-203; it added a fixture-twin check to `core-checks.sh`, and its D-10 notes the release guard diffs only `hash^1..hash`: if your last merge adds only maintainer files, finalize with the merge that shipped code). Another user session may share this checkout; never stage a file you did not change.
 - Last successful integration of the run: NO (REQ-780 follows and runs the wave-end Restatement Sweep).
 - Mid-run addendum text: none.
 - Do NOT run Step 10 (no loop, no `advance --checkpoint`, no `recover`).
