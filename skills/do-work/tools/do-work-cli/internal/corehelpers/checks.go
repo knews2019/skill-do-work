@@ -148,8 +148,8 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 	if err != nil {
 		return usageResult(CommandScopeDrift, err.Error())
 	}
-	declared, scopeFound, touchHeaderFound, scopeError := scopeDeclaredPaths(string(contents))
-	implemented, summaryFound, summaryError := allBacktickedPaths(string(contents), "Implementation Summary")
+	declared, scopeFound, touchHeaderFound, scopeError := scopeDeclaredPaths(executionContext.RepositoryRoot, string(contents))
+	implemented, summaryFound, summaryError := allBacktickedPaths(executionContext.RepositoryRoot, string(contents), "Implementation Summary")
 	if scopeError != nil || summaryError != nil {
 		result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("SCOPE-PATH-LIST-MALFORMED", resultmodel.SeverityError, []string{requestPath}, sharedprimitives.FirstNonNilError(scopeError, summaryError).Error(), resultmodel.FixabilityManual, "the path lists cannot be compared", nil, nil)}}
 		if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
@@ -286,7 +286,7 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 	if err != nil {
 		return usageResult(CommandQualify, err.Error())
 	}
-	paths, found, parseError := allBacktickedPaths(string(contents), "Implementation Summary")
+	paths, found, parseError := allBacktickedPaths(executionContext.RepositoryRoot, string(contents), "Implementation Summary")
 	if parseError != nil || !found || len(paths) == 0 {
 		evidence := "Implementation Summary lists no backticked file paths"
 		if parseError != nil {
@@ -320,7 +320,7 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 		changed = append(changed, nonblankLines(untracked)...)
 	}
 	changedSet := stringSet(changed)
-	entries, entryError := qualificationSummaryEntries(string(contents))
+	entries, entryError := qualificationSummaryEntries(executionContext.RepositoryRoot, string(contents))
 	if entryError != nil {
 		return qualificationCompatibilityResult(resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("QUALIFY-SUMMARY-MALFORMED", resultmodel.SeverityError, []string{requestPath}, entryError.Error(), resultmodel.FixabilityManual, "qualification claims cannot be interpreted", nil, nil)}})
 	}
@@ -508,7 +508,7 @@ func countMatchingLines(lines []string, pattern *regexp.Regexp) int {
 
 type qualificationSummaryEntry struct{ path, verb string }
 
-func qualificationSummaryEntries(contents string) ([]qualificationSummaryEntry, error) {
+func qualificationSummaryEntries(repositoryRoot, contents string) ([]qualificationSummaryEntry, error) {
 	lines, found, err := sectionLines(contents, "Implementation Summary")
 	if err != nil || !found {
 		return nil, err
@@ -519,8 +519,8 @@ func qualificationSummaryEntries(contents string) ([]qualificationSummaryEntry, 
 		if !strings.HasPrefix(strings.TrimSpace(line), "- `") {
 			continue
 		}
-		parts := strings.Split(line, "`")
-		if len(parts)%2 == 0 {
+		paths, parseErr := backtickedPathsOnLine(repositoryRoot, line)
+		if parseErr != nil {
 			return nil, fmt.Errorf("unmatched backtick in Implementation Summary")
 		}
 		verb := ""
@@ -530,10 +530,8 @@ func qualificationSummaryEntries(contents string) ([]qualificationSummaryEntry, 
 				verb = "modified"
 			}
 		}
-		for index := 1; index < len(parts); index += 2 {
-			if parts[index] != "" {
-				entries = append(entries, qualificationSummaryEntry{parts[index], verb})
-			}
+		for _, path := range paths {
+			entries = append(entries, qualificationSummaryEntry{path, verb})
 		}
 	}
 	return entries, nil
@@ -708,7 +706,7 @@ func requiredPathOption(arguments []string, optionName, commandName string) (str
 	return path, nil
 }
 
-func scopeDeclaredPaths(contents string) ([]string, bool, bool, error) {
+func scopeDeclaredPaths(repositoryRoot, contents string) ([]string, bool, bool, error) {
 	lines, scopeFound, err := sectionLines(contents, "Scope")
 	if err != nil {
 		return nil, scopeFound, false, err
@@ -722,7 +720,7 @@ func scopeDeclaredPaths(contents string) ([]string, bool, bool, error) {
 			headerFound = true
 			taking = true
 			headerRest := line[match[1]:]
-			parsed, parseErr := backtickedPathsOnLine(headerRest)
+			parsed, parseErr := backtickedPathsOnLine(repositoryRoot, headerRest)
 			if parseErr != nil {
 				return nil, scopeFound, headerFound, fmt.Errorf("unmatched backtick in Scope")
 			}
@@ -734,7 +732,7 @@ func scopeDeclaredPaths(contents string) ([]string, bool, bool, error) {
 			taking = false
 		}
 		if taking && strings.HasPrefix(trimmed, "- `") {
-			parsed, parseErr := backtickedPathsOnLine(line)
+			parsed, parseErr := backtickedPathsOnLine(repositoryRoot, line)
 			if parseErr != nil {
 				return nil, scopeFound, headerFound, fmt.Errorf("unmatched backtick in Scope")
 			}
@@ -744,47 +742,39 @@ func scopeDeclaredPaths(contents string) ([]string, bool, bool, error) {
 	return sharedprimitives.UniqueSortedStrings(paths), scopeFound, headerFound, nil
 }
 
-func backtickedPathsOnLine(line string) ([]string, error) {
+// pathFileExtension is a final dot suffix that starts with a lowercase letter:
+// `.go`, `.md`, `.gitattributes` match; a Go selector (`os.Lstat`), a call
+// (`x.Run()`) and a version (`0.335.28`) do not.
+var pathFileExtension = regexp.MustCompile(`\.[a-z][a-z0-9]*$`)
+
+// backtickedTokenIsPath is the one rule every Scope and Implementation Summary
+// reader uses (REQ-800): a backticked token names a file when it contains a
+// slash, ends in a file extension, or names an existing non-directory entry at
+// the repository root (`VERSION`, `justfile`). Anything else on the bullet, such
+// as a Go identifier, flag or finding code, is prose.
+func backtickedTokenIsPath(repositoryRoot, token string) bool {
+	if strings.Contains(token, "/") || pathFileExtension.MatchString(token) {
+		return true
+	}
+	info, err := os.Lstat(filepath.Join(repositoryRoot, token))
+	return err == nil && !info.IsDir()
+}
+
+func backtickedPathsOnLine(repositoryRoot, line string) ([]string, error) {
 	parts := strings.Split(line, "`")
 	if len(parts)%2 == 0 {
 		return nil, fmt.Errorf("unmatched backtick")
 	}
 	paths := []string{}
 	for index := 1; index < len(parts); index += 2 {
-		if parts[index] != "" {
+		if parts[index] != "" && backtickedTokenIsPath(repositoryRoot, parts[index]) {
 			paths = append(paths, parts[index])
 		}
 	}
 	return paths, nil
 }
 
-func firstBacktickedPaths(contents, heading string, pathLed bool) ([]string, bool, error) {
-	all, found, err := sectionLines(contents, heading)
-	if err != nil {
-		return nil, found, err
-	}
-	paths := []string{}
-	for _, line := range all {
-		trimmed := strings.TrimSpace(line)
-		if pathLed && !strings.HasPrefix(trimmed, "- `") {
-			continue
-		}
-		first := strings.Index(line, "`")
-		if first < 0 {
-			continue
-		}
-		rest := line[first+1:]
-		second := strings.Index(rest, "`")
-		if second < 0 {
-			return nil, true, fmt.Errorf("unmatched backtick in %s", heading)
-		}
-		if rest[:second] != "" {
-			paths = append(paths, rest[:second])
-		}
-	}
-	return sharedprimitives.UniqueSortedStrings(paths), found, nil
-}
-func allBacktickedPaths(contents, heading string) ([]string, bool, error) {
+func allBacktickedPaths(repositoryRoot, contents, heading string) ([]string, bool, error) {
 	lines, found, err := sectionLines(contents, heading)
 	if err != nil {
 		return nil, found, err
@@ -794,15 +784,11 @@ func allBacktickedPaths(contents, heading string) ([]string, bool, error) {
 		if !strings.HasPrefix(strings.TrimSpace(line), "- `") {
 			continue
 		}
-		parts := strings.Split(line, "`")
-		if len(parts)%2 == 0 {
+		parsed, parseErr := backtickedPathsOnLine(repositoryRoot, line)
+		if parseErr != nil {
 			return nil, true, fmt.Errorf("unmatched backtick in %s", heading)
 		}
-		for index := 1; index < len(parts); index += 2 {
-			if parts[index] != "" {
-				paths = append(paths, parts[index])
-			}
-		}
+		paths = append(paths, parsed...)
 	}
 	return sharedprimitives.UniqueSortedStrings(paths), found, nil
 }

@@ -11,7 +11,7 @@ import (
 
 func TestAssociationParserRetainsEveryClosedToken(t *testing.T) {
 	contents := "## Implementation Summary\n- `one.go` and `two.go` (modified)\n"
-	paths, _, err := allBacktickedPaths(contents, "Implementation Summary")
+	paths, _, err := allBacktickedPaths(t.TempDir(), contents, "Implementation Summary")
 	if err != nil {
 		t.Fatal(err)
 	}
