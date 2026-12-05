@@ -17,7 +17,7 @@ Base gate: run in `.git/work-run-work-2026-12-05-103058/drain-head` at `b21dae95
 | Request | What it is | Plan-and-build | Operative name | Hand-back | Dispatch accepted (UTC) | Integrator | Takeover-to-finalization (min) | Full gates | Stall restarts | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | REQ-809 | frontmatter reader refuses a folded block value | Opus 5.5 | worktree-agent-REQ-809-frontmatter-reader-refuses-folded-scalar | REQ-809-handback.md | 2026-12-05T10:32:46Z | Opus 5.5 | 10 | 1 | 0 | done 0.335.43 (`029cbd4e`) |
-| REQ-810 | `now` carries the instant in JSON output | Codex gpt-6.2-sol | worktree-agent-REQ-810-now-json-carries-the-instant | REQ-810-handback.md | 2026-12-05T10:32:46Z | | | | | built, waiting to integrate |
+| REQ-810 | `now` carries the instant in JSON output | Codex gpt-6.2-sol | worktree-agent-REQ-810-now-json-carries-the-instant | REQ-810-handback.md | 2026-12-05T10:32:46Z | Opus 5.5 | 10 | 1 | 0 | done 0.335.44 (`6ddda3c2`) |
 | REQ-811 | audit-archive-timestamps report-only exits non-zero on an unrepairable value | Opus 5.5 | worktree-agent-REQ-811-audit-archive-timestamps-report-only-exits-nonzero | REQ-811-handback.md | 2026-12-05T10:32:47Z | | | | | built, waiting to integrate |
 | REQ-812 | not-a-Git-repository finding names no placeholder command | Codex gpt-6.2-sol | worktree-agent-REQ-812-not-git-finding-names-no-placeholder | REQ-812-handback.md | 2026-12-05T10:32:47Z | | | | | built, waiting to integrate |
 | REQ-813 | strict version reader rejects a plus or minus sign | Opus 5.5 | worktree-agent-REQ-813-version-reader-rejects-signs | REQ-813-handback.md | 2026-12-05T10:32:48Z | Opus 5.5 | 15 | 1 | 0 | done 0.335.42 (`e8563231`) |
