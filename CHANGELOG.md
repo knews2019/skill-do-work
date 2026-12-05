@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.53 — Folded Frontmatter Values Parse Again and Leading-Zero Hashes Are Written Bare (2026-12-05)
+
+Two rules added earlier today are removed, because each one broke a neighbour. The folded-value refusal from 0.335.43 made `doctor` report a healthy record as blanked and name a restore to an older revision; the leading-zero quoting from 0.335.41 made `record-commit-hash --verify` reject a hash such as `0123456`.
+
+- **What changes for an installed copy:** a record whose frontmatter holds a folded value such as `summary: >-` parses again (the field reads as its header, as before 0.335.43), so `doctor`, `cleanup` and the periodic check no longer call it `BLANKED-RECORD`. An all-digit value with a leading zero, such as the hash `0123456`, is written bare again, so the provenance check matches it. A leading `-`, a leading `:` and a trailing `:` are still single-quoted.
+- **Tests:** `TestParseDocumentAcceptsFoldedBlockScalar` replaces the test that pinned the refusal, and the `0123` writer case now expects bare `0123`.
+
 ## 0.335.52 — Board Browser Probes Skip at Once When No Browser Is Installed (2026-12-05)
 
 Each queue-kanban browser probe now looks for a browser before it builds its page. Before, 26 of the 39 probes built their page first, and the live-repository builds took 2 to 2.7 s each before the skip, which pushed the zero-probe strict-lane check past its child timeout on a loaded machine.

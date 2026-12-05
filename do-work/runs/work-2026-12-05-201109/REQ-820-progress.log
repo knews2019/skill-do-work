@@ -1,0 +1,6 @@
+2026-12-05T20:18:57Z gate start bash _dev/coordinated-runs/helpers/gate.sh work-2026-12-05-201109 30907d97532c067bb450714a8a9bc86f84bf6caf
+2026-12-05T20:21:28Z gate end GATE-EXIT=0
+2026-12-05T20:21:56Z heavy start heavy.sh do-work-cli-integrations staged-skills updater installer
+2026-12-05T20:21:58Z review start native Agent general-purpose
+2026-12-05T20:23:47Z review end
+2026-12-05T20:25:50Z heavy end HEAVY-EXIT=0
