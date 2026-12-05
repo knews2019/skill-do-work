@@ -140,7 +140,7 @@ Tracked run files use the normal Git transaction and rollback. An entirely untra
 
 ### Pass 5: Orphaned Worktrees (consent-gated)
 
-Inspect every registered secondary Git worktree, including detached checkouts. Also inspect local `t3/*` and `worktree-agent-*` branches whose checkout is already gone. Protect the primary and invoking checkouts, the integration branch, and locked checkouts.
+Inspect every registered secondary Git worktree, including detached checkouts. Also inspect local `t3/*` and `worktree-agent-*` branches whose checkout is already gone. Protect the primary and invoking checkouts, the integration branch, the branch named `main` (even when the primary checkout is on another branch), and locked checkouts.
 
 1. Keep a candidate unless merging it into the integration branch, the branch checked out in the primary checkout, would change no file. This covers squash and cherry-pick delivery.
 2. Require a clean checkout, including staged, unstaged, untracked and ignored files. Account for the owned links created by `worktree new`. Preserve checkouts with Git operations in progress. Protect named do-work lanes whose request is in progress or whose existing records are unreadable or ambiguous. A missing request record alone does not prevent cleanup when Git proves the candidate has nothing to merge.
