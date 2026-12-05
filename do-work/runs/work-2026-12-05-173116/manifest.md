@@ -8,5 +8,5 @@ Gate evidence for pre-flight: the REQ-816 integrator's green repository gate at 
 
 | Request | What it is | Plan-and-build | Operative name | Hand-back | Dispatch accepted (UTC) | Integrator | Takeover-to-finalization (min) | Full gates | Stall restarts | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| REQ-818 | browser probes check for a browser before they build their page | Opus 5.5 | worktree-agent-REQ-818-browser-probes-check-browser-first | REQ-818-handback.md | 2026-12-05T17:31:19Z | | | | | building |
-| REQ-819 | defer-gate refuses a repair id held at any digit width; unused reservation snapshot deleted | Codex gpt-6.2-sol | worktree-agent-REQ-819-defer-gate-held-ids-and-dead-reservation-snapshot | REQ-819-handback.md | 2026-12-05T17:31:19Z | | | | | building |
+| REQ-818 | browser probes check for a browser before they build their page | Opus 5.5 | worktree-agent-REQ-818-browser-probes-check-browser-first | REQ-818-handback.md | 2026-12-05T17:31:19Z | | | | | built, waiting to integrate |
+| REQ-819 | defer-gate refuses a repair id held at any digit width; unused reservation snapshot deleted | Codex gpt-6.2-sol | worktree-agent-REQ-819-defer-gate-held-ids-and-dead-reservation-snapshot | REQ-819-handback.md | 2026-12-05T17:31:19Z | Opus 5.5 | 17 | 1 | 0 | done 0.335.51 (`b6881b7c`) |
