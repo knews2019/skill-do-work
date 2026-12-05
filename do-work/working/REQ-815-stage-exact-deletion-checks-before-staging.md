@@ -7,11 +7,22 @@ user_request: UR-219
 domain: backend
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
 tdd: true
+route: A
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
-write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/git_helpers.go, skills/do-work/tools/do-work-cli/internal/corehelpers/git_helpers_test.go]
+write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/git_helpers.go, skills/do-work/tools/do-work-cli/internal/corehelpers/git_helpers_test.go, docs/product-requirements/core-cli.md]
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-05T10:55:08Z
+  basis:
+    - Route A
+    - 3-file write set
+    - 4 acceptance criteria
 claimed_at: 2026-12-05T10:52:35Z
+dispatch_at: 2026-12-05T10:52:54Z
+builder_handback_at: 2026-12-05T12:04:49Z
 ---
 # Stage-exact-deletion Checks the Path Before it Stages Anything
 ## What
@@ -35,7 +46,13 @@ A real `stage-exact-deletion` run calls `git add -u -- <path>` first and checks 
 - `effort-mechanical`: a focused change in the named files.
 - No `depends_on`, no `priority`.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: see `do-work/user-requests/UR-219/input.md` (owner answers from the core-cli baseline).*
+
+## Decisions
+
+- **D-01** Use `TestStageExactDeletionRefusesModifiedFile` and `TestStageExactDeletionRefusesTrackedDirectory` for the focused probe. Each test checks the refusal and the cached diff.
+- **D-02** Run the literal worktree deletion check before either mode can stage anything. On a real run, use nonrecursive `git rm --cached` without force, so Git removes only an index entry and retains its staged-content safeguard. Disable the worktree diff's implicit index refresh and keep the existing refusal codes.
+- **D-03** Remove the REQ-815 Known gap line from `docs/product-requirements/core-cli.md` as required by the REQ. The capture-time write set listed only the Go files. The coordinator owns the area status.
