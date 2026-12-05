@@ -16,3 +16,5 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 - REQ-811: audit-archive-timestamps report-only run exits non-zero when a value cannot be repaired — claimed 2026-12-05T10:31:00Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 - REQ-812: The not-a-Git-repository finding names no placeholder command — claimed 2026-12-05T10:31:42Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
+
+- REQ-813: The strict version reader rejects a plus or minus sign — claimed 2026-12-05T10:31:42Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

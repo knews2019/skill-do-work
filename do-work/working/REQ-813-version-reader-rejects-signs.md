@@ -1,7 +1,7 @@
 ---
 id: REQ-813
 title: 'The strict version reader rejects a plus or minus sign'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/sharedprimitives/shared_primitives.go, skills/do-work/tools/do-work-cli/internal/sharedprimitives/shared_primitives_test.go]
+claimed_at: 2026-12-05T10:31:42Z
 ---
 # The Strict Version Reader Rejects a Plus or Minus Sign
 ## What
