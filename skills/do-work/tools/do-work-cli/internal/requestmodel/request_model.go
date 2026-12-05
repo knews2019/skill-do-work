@@ -192,7 +192,12 @@ func ParseDocument(fileBytes []byte) (*RequestDocument, error) {
 		rawValue := string(fileBytes[valueStart:valueEnd])
 		blockEnd := line.end
 		trimmedRawValue := strings.TrimSpace(rawValue)
-		isLiteralBlock := strings.HasPrefix(trimmedRawValue, "|") || strings.HasPrefix(trimmedRawValue, ">")
+		// A folded block is refused, not read: YAML never reads a plain value that
+		// starts with ">", and reading only the header would return ">" silently.
+		if strings.HasPrefix(trimmedRawValue, ">") {
+			return nil, fmt.Errorf("frontmatter field %q on line %d starts a folded block (%q); use a '|' literal block or a single-quoted value", key.name, key.lineIndex+2, trimmedRawValue)
+		}
+		isLiteralBlock := strings.HasPrefix(trimmedRawValue, "|")
 		if rawValue == "" || isLiteralBlock {
 			blockEnd = continuationBlockEnd(fileBytes, line.end, nextKeyStart, isLiteralBlock)
 		}
