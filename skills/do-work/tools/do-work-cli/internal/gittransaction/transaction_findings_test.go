@@ -3,6 +3,7 @@ package gittransaction
 import (
 	"os"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -64,7 +65,19 @@ func TestEveryDeclaredFailureKindProducesACompleteFinding(t *testing.T) {
 		if len(finding.Evidence) == 0 || len(finding.AffectedPaths) == 0 {
 			t.Errorf("kind %q finding names no evidence or paths: %#v", kind, finding)
 		}
-		if len(finding.NextArgv) == 0 && finding.NextJustRecipe == "" {
+		if kind == FailureNotGit {
+			if len(finding.NextArgv) != 0 || finding.NextJustRecipe != "" {
+				t.Errorf("kind %q should give a manual next step only: %#v", kind, finding)
+			}
+			const wantStopReason = "rerun with --repo-root set to the root of a Git repository"
+			if finding.AutomationStopReason != wantStopReason {
+				t.Errorf("kind %q stop reason = %q, want %q", kind, finding.AutomationStopReason, wantStopReason)
+			}
+			wantVerification := []string{"git", "rev-parse", "--show-toplevel"}
+			if !slices.Equal(finding.VerificationArgv, wantVerification) {
+				t.Errorf("kind %q verification argv = %q, want %q", kind, finding.VerificationArgv, wantVerification)
+			}
+		} else if len(finding.NextArgv) == 0 && finding.NextJustRecipe == "" {
 			t.Errorf("kind %q finding names no next step: %#v", kind, finding)
 		}
 		if len(finding.VerificationArgv) == 0 {
@@ -117,11 +130,11 @@ func TestCompletedRollbackReportsNoSurvivingChanges(t *testing.T) {
 	}
 }
 
-// Requirement 5 asks every finding for the exact next argv. A remediation template that
-// still emitted `<command>` printed a shape a reader has to fill in, which is what this
-// pins closed: whatever the caller was invoked as is what the finding names.
-func TestEveryRemediationNamesTheRunningCommandRatherThanAPlaceholder(t *testing.T) {
+// Finding argv must be usable as emitted. A template that invokes the CLI must
+// name the running command, and neither argv list may contain placeholders.
+func TestEveryRemediationNamesTheRunningCommandWithoutPlaceholders(t *testing.T) {
 	const commandName = "install-suite"
+	placeholder := regexp.MustCompile(`^<[^<>]+>$`)
 	for _, kind := range declaredFailureKinds(t) {
 		result := TransactionResult{
 			Outcome:        resultmodel.OutcomeRefused,
@@ -137,8 +150,8 @@ func TestEveryRemediationNamesTheRunningCommandRatherThanAPlaceholder(t *testing
 		finding := commandResult.Findings[0]
 		for _, argv := range [][]string{finding.NextArgv, finding.VerificationArgv} {
 			for _, argument := range argv {
-				if argument == "<command>" {
-					t.Errorf("kind %q still emits the <command> placeholder: %v", kind, argv)
+				if placeholder.MatchString(argument) {
+					t.Errorf("kind %q emits placeholder %q in argv %v", kind, argument, argv)
 				}
 			}
 		}
