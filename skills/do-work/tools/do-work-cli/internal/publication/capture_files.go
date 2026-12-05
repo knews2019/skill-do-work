@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
@@ -90,6 +91,14 @@ func BuildCapturePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 			return refusedPlan(plan, "CAPTURE-RAW-INPUT-NOT-CONTAINED", "UR payload does not contain the canonical byte-derived outside-text block", []string{capture.UserRequestID}, urPath)
 		}
 	}
+	var numberSnapshot *repositorymodel.RepositorySnapshot
+	if len(capture.Requests) > 0 {
+		snapshot, discoveryError := captureNumberSnapshot(repositoryRoot)
+		if discoveryError != nil {
+			return refusedPlan(plan, "CAPTURE-INSPECTION-FAILED", discoveryError.Error(), manifestRequestIDs, "do-work")
+		}
+		numberSnapshot = snapshot
+	}
 	var requestMutations []PlannedMutation
 	for _, request := range capture.Requests {
 		requestPath, pathError := containedPath(request.File.Path)
@@ -123,6 +132,19 @@ func BuildCapturePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 		}
 		if len(existingReservations) > 0 {
 			return refusedPlan(plan, "CAPTURE-COLLISION", "reservation number already exists under a canonical or legacy spelling", []string{request.ID}, reservationMarkerPaths(existingReservations)...)
+		}
+		// A marker is reaped once its REQ is committed, so the records themselves
+		// must also block the number: a REQ file in any folder, or the retired list.
+		if numberSnapshot != nil {
+			if heldPaths := heldRequestPaths(numberSnapshot, request.ID); len(heldPaths) > 0 {
+				return refusedPlan(plan, "CAPTURE-COLLISION", "REQ number is already held by an existing request file", []string{request.ID}, heldPaths...)
+			}
+			if numberSnapshot.RetiredReadError != "" {
+				return refusedPlan(plan, "CAPTURE-INSPECTION-FAILED", "cannot read retired records: "+numberSnapshot.RetiredReadError, []string{request.ID}, retiredRecordsPath)
+			}
+			if requestNumber, _ := publicationReservationNumber(request.ID); numberSnapshot.Retired.HasRequest(requestNumber) {
+				return refusedPlan(plan, "CAPTURE-COLLISION", "REQ number is listed in the retired records", []string{request.ID}, retiredRecordsPath)
+			}
 		}
 		requestMutations = append(requestMutations,
 			PlannedMutation{Kind: MutationCreate, Path: reservationPath, Contents: []byte(request.ID + "\n"), Mode: 0o644},
@@ -176,6 +198,38 @@ func BuildCapturePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 	}
 	plan.CreatedDirectoryPaths = directories
 	return plan
+}
+
+// captureNumberSnapshot reads the do-work tree once for the held-number check.
+// It returns nil when there is no real do-work folder to read: an absent folder
+// holds no number yet, and one that is not a real folder is refused by the
+// topology check at the end of BuildCapturePlan.
+func captureNumberSnapshot(repositoryRoot string) (*repositorymodel.RepositorySnapshot, error) {
+	doWorkInfo, statError := os.Lstat(filepath.Join(repositoryRoot, "do-work"))
+	if os.IsNotExist(statError) || (statError == nil && (!doWorkInfo.IsDir() || doWorkInfo.Mode()&os.ModeSymlink != 0)) {
+		return nil, nil
+	}
+	if statError != nil {
+		return nil, statError
+	}
+	return repositorymodel.DiscoverRepository(repositoryRoot)
+}
+
+// heldRequestPaths returns, sorted, every REQ file whose filename id or
+// frontmatter id holds requestID's number at any digit width.
+func heldRequestPaths(snapshot *repositorymodel.RepositorySnapshot, requestID string) []string {
+	wantedNumber, _ := publicationReservationNumber(requestID)
+	var heldPaths []string
+	for _, requestFile := range snapshot.RequestFiles {
+		for _, claimedID := range []string{requestFile.FilenameID, requestFile.TypedRecord.RequestID} {
+			if claimedNumber, parsed := publicationReservationNumber(claimedID); parsed && claimedNumber == wantedNumber {
+				heldPaths = append(heldPaths, "do-work/"+requestFile.RelativePath)
+				break
+			}
+		}
+	}
+	sort.Strings(heldPaths)
+	return heldPaths
 }
 
 func validateCaptureURSchema(document *requestmodel.RequestDocument, manifestRequestIDs []string) error {
