@@ -1,7 +1,7 @@
 ---
 id: REQ-810
 title: 'do-work-cli now carries the instant in JSON output too'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/commands.go, skills/do-work/tools/do-work-cli/internal/corehelpers/commands_test.go]
+claimed_at: 2026-12-05T10:31:00Z
 ---
 # Do-work-cli Now Carries the Instant in JSON Output too
 ## What

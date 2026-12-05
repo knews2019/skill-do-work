@@ -10,3 +10,5 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 - REQ-808: frontmatter set writes only canonical names and safely quoted values — claimed 2026-12-05T10:27:27Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 - REQ-809: Frontmatter reader refuses a folded block value instead of misreading it — claimed 2026-12-05T10:30:59Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
+
+- REQ-810: do-work-cli now carries the instant in JSON output too — claimed 2026-12-05T10:31:00Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
