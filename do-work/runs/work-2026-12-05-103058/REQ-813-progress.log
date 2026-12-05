@@ -1,0 +1,7 @@
+2026-12-05T10:34:50Z build go test ./internal/publication/... ./internal/knowledgecommands/... (start)
+2026-12-05T10:35:12Z build go test publication+knowledgecommands (end)
+2026-12-05T10:38:02Z gate wait-for-quiet (start)
+2026-12-05T10:43:33Z gate bash H/gate.sh (start)
+2026-12-05T10:46:17Z gate (end)
+2026-12-05T10:46:48Z heavy bash H/heavy.sh 4 lanes (start)
+2026-12-05T10:50:24Z heavy (end)

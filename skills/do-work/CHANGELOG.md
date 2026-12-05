@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.42 — The Shared Version Reader Refuses a Plus or Minus Sign (2026-12-05)
+
+The version reader inside `do-work-cli` now accepts only ASCII digits in each part of `major.minor.patch`, as its rule always said. Before, `+1.0.0` was read as `1.0.0` and `-0.0.0` as `0.0.0`, so a release or mirror check could pass on a version it should have called unreadable.
+
+- **What changes for an installed copy:** the release version check and the release-mirror check report a version with a `+` or `-` sign in any part as unreadable. Bare versions such as `0.335.41` behave as before.
+- **CLI product rules:** the Known gap line of the rule "Versions compare strictly" is gone, because the code now meets it.
+
 ## 0.335.41 — frontmatter set Refuses Old Field Names and Non-Canonical Values, and Quotes Values YAML Would Misread (2026-12-05)
 
 `do-work-cli frontmatter set` now writes only what the Schema Read Contract allows: the current field name and, for a field with a fixed set of values, exactly one of those values. Values a YAML reader would turn into syntax or a number are now single-quoted.
