@@ -30,7 +30,7 @@ import (
 const testingApiMaxBodyBytes = 64 * 1024
 
 // testingApiMaxFeedbackChars bounds the returned-with-feedback note, counted in
-// characters (runes), like the tester-name limit and the browser input. The
+// characters (runes), like the tester-name limit and as its error message says. The
 // feedback lives on one frontmatter line (escaped), so "a review document"
 // belongs in the REQ body or a linked file, not here.
 const testingApiMaxFeedbackChars = 10000
