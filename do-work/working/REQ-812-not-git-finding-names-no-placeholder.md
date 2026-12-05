@@ -11,7 +11,18 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/gittransaction/transaction_findings.go, skills/do-work/tools/do-work-cli/internal/gittransaction/transaction_findings_test.go]
+route: A
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-05T10:34:37Z
+  basis:
+    - Route A
+    - 3-file write set
+    - 3 acceptance criteria
 claimed_at: 2026-12-05T10:31:42Z
+dispatch_at: 2026-12-05T10:32:47Z
+builder_handback_at: 2026-12-05T11:18:12Z
 ---
 # The Not-a-Git-repository Finding Names No Placeholder Command
 ## What
@@ -27,6 +38,8 @@ A caller follows `next_argv` literally, and the communication rules require comm
 **Why RED now:** The `not_git_repository` finding's next argv holds `<git-repository>`.
 **GREEN when:** No finding's argv holds a placeholder, and the stop reason says what to do.
 **Validation:** Checked during the core-cli baseline on 2026-12-05.
+**D-01:** The integrated probe will run TestEveryRemediationNamesTheRunningCommandWithoutPlaceholders and TestEveryDeclaredFailureKindProducesACompleteFinding. The former checks both argv lists for bracketed placeholder tokens. The latter checks that FailureNotGit provides a manual next step in prose and retains its exact verification argv.
+**D-02:** Update the existing cleanup assertion because it consumes the shared finding and previously expected the placeholder.
 ## Required Lessons — Dropped for Budget
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — cost 10,000 tokens (over the 2,000 budget; `slugged: partial`, so no targeted form). Matching reason: its index row covers do-work-cli internals, alternate writers and exact-basename authority.
 
