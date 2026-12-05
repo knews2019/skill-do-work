@@ -217,8 +217,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ### Lists, nested maps and literal blocks are read
 - **Rule:** A value `[a, 'b']` is a list of its items. `[]` is an empty list, never one item named `[]`. A field with no value on its line takes the indented lines below it: `- item` lines make a list, and `key: value` lines make a nested map (such as `estimate:`). A value that starts with `|`, `|-` or `|+` is a literal block, and its trailing newlines follow the chomping sign. A plain scalar in a list field (`depends_on: REQ-101`) reads as a one-item list. A folded block (`>`, `>-` or `>+`) is not read: the parse fails with an error that names the field and its line, so discovery lists the file as a damaged record.
 - **Reason:** In September 2026 `depends_on: []` was read as one dependency named `[]`, and the run skipped 21 of 30 pending REQs. Every list shape a REQ can carry must read the same way.
-- **Proof:** `requestmodel` `TestTypedRecordPreservesEmptyInlineListEvidence`, `TestLiteralBlockScalarAndUnrelatedCommentsSurviveFieldEdits`, `TestSetScalarRoundTripsMultilineChomping` and `TestParseDocumentRetainsBytesAndRecoversLiveShapes`.
-- **Known gap:** REQ-809 (the reader refuses a folded block value) makes the code meet this rule. Until it ships, a folded `key: >` value reads as the single character `>`.
+- **Proof:** `requestmodel` `TestTypedRecordPreservesEmptyInlineListEvidence`, `TestLiteralBlockScalarAndUnrelatedCommentsSurviveFieldEdits`, `TestSetScalarRoundTripsMultilineChomping`, `TestParseDocumentRetainsBytesAndRecoversLiveShapes` and `TestParseDocumentRefusesFoldedBlockScalar`.
 
 ### Unknown fields are kept and readable
 - **Rule:** A field the schema does not name is kept byte for byte on every edit, and any command can still read its value.
