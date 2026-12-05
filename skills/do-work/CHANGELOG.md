@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.47 — Cleanup Never Removes the Main Worktree or Deletes the Main Branch (2026-12-05)
+
+`do-work-cli cleanup` no longer removes a linked worktree that has `main` checked out, and no longer deletes `refs/heads/main`, when the primary checkout sits on another branch that already contains `main`. Since 0.335.5, Pass 5 compared with the primary checkout's branch, and that change had also dropped the old protection for `main`.
+
+- **What changes for an installed copy:** Pass 5 never lists a linked worktree on `main` as a removal candidate, so it never runs `git worktree remove` on it or deletes the branch. The comparison base is still the branch checked out in the primary checkout. `worktree cleanup` is unchanged.
+- **Tests:** a new Go test puts the primary checkout on `feature`, one commit ahead of `main`, with a clean linked worktree on `main`, runs a real cleanup, and checks that the folder and `refs/heads/main` are still there.
+
 ## 0.335.46 — A Report-Only Archive Timestamp Audit Exits 1 When It Cannot Repair a Stamp (2026-12-05)
 
 `audit-archive-timestamps` without `--fix` now exits 1 when it prints `FAILED to repair`, the same as with `--fix`. Before, it exited 0 when no repair was planned, so a caller that checks the exit code missed a stamp that Git blame cannot source.

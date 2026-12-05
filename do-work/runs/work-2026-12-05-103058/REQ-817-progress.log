@@ -1,0 +1,10 @@
+2026-12-05T11:42:56Z gate start bash H/gate.sh work-2026-12-05-103058 bff0f5d4
+2026-12-05T11:45:26Z gate end rc=0
+2026-12-05T11:46:16Z review start (delegate gemini-4-neon)
+2026-12-05T11:46:16Z heavy drain start bash H/heavy.sh do-work-cli-integrations staged-skills updater installer
+2026-12-05T11:50:33Z heavy drain end rc=0
+2026-12-05T11:54:54Z gate start (re-merge) bash H/gate.sh work-2026-12-05-103058 e2390538
+2026-12-05T11:57:43Z gate end rc=0
+2026-12-05T11:58:06Z heavy drain start (re-merge) do-work-cli-integrations staged-skills updater installer
+2026-12-05T12:02:09Z heavy drain end rc=0
+2026-12-05T12:03:08Z finalize manifest build

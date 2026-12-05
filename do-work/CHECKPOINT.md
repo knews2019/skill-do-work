@@ -18,4 +18,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 - REQ-816: [impact-negligible] Delete the unused upward root search and core REQ allocator — claimed 2026-12-05T10:52:35Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
-- REQ-817: [impact-critical] Addendum: cleanup Pass 5 never removes the worktree or deletes the branch named main — claimed 2026-12-05T10:52:35Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
