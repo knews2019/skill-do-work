@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.45 — The Not-a-Git-Repository Refusal Gives Rerun Guidance Instead of a Placeholder Command (2026-12-05)
+
+When a write command runs outside a Git repository, do-work-cli no longer suggests the command `do-work-cli --repo-root <git-repository> <command>`. A caller cannot run that command as written, and the program cannot know which repository was meant.
+
+- **What changes for an installed copy:** the `GIT-NOT-GIT-REPOSITORY` finding now has an empty `next_argv`. Its stop reason says "rerun with --repo-root set to the root of a Git repository", and its verification command stays `git rev-parse --show-toplevel`. Text output shows the stop reason and the verification command with no `next:` line.
+- **Tests:** a test now rejects any `<…>` placeholder token in the next or verification command of every declared Git transaction failure.
+- **CLI product rules:** the Known gap line of the rule "Each failure becomes one complete finding" is gone, because the code now meets it.
+
 ## 0.335.44 — The now Command Returns Its UTC Instant in JSON (2026-12-05)
 
 `do-work-cli --format json now` now returns the current UTC instant in a top-level `utc_instant` string. Before, it reported success with no time in it, so a JSON caller got an empty answer.

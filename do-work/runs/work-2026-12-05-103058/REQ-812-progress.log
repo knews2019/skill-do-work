@@ -1,1 +1,8 @@
 2026-12-05T11:18:08Z enter advance
+2026-12-05T11:19:19Z gate start bash H/gate.sh 641ab817
+2026-12-05T11:22:04Z gate end
+2026-12-05T11:22:35Z heavy start do-work-cli-integrations staged-skills
+2026-12-05T11:24:28Z heavy end
+2026-12-05T11:26:29Z heavy start updater installer
+2026-12-05T11:28:12Z heavy end
+2026-12-05T11:28:59Z finalize start
