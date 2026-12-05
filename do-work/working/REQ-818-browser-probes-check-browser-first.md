@@ -1,7 +1,7 @@
 ---
 id: REQ-818
 title: 'Browser probes check for a browser before they build their page'
-status: pending
+status: claimed
 created_at: 2026-12-05T17:29:11Z
 user_request: UR-221
 domain: testing
@@ -11,6 +11,7 @@ effort_estimate: effort-substantive
 tdd: false
 maintenance: false
 write_set: [skills/do-work-board/tools/queue-kanban/browser_probe_test.go]
+claimed_at: 2026-12-05T17:31:07Z
 ---
 # Browser Probes Check for a Browser Before They Build Their Page
 
