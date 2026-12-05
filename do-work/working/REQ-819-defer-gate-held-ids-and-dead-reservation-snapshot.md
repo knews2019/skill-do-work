@@ -5,13 +5,24 @@ status: claimed
 created_at: 2026-12-05T17:29:11Z
 user_request: UR-221
 domain: backend
+route: B
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model_test.go, docs/product-requirements/core-cli.md]
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-05T17:33:17Z
+  basis:
+    - Route B
+    - 5-file write set
+    - 4 acceptance criteria
 claimed_at: 2026-12-05T17:31:08Z
+dispatch_at: 2026-12-05T17:31:19Z
+builder_handback_at: 2026-12-05T17:37:59Z
 ---
 # defer-gate Refuses a Repair Id Held at Any Digit Width, and the Unused Reservation Snapshot Goes
 
@@ -70,13 +81,60 @@ None.
 
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. Its families `guard-on-one-entry-path` and `existence-is-not-identity` match F3.
 
+## Triage
+
+**Route B**
+
+The held-ID fix has a known shared helper. The snapshot removal requires checking which discovery evidence still depends on the reservations directory.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go:151` looks up the literal repair ID and returns the first match. The existing snapshot is sufficient for the width-agnostic lookup at `skills/do-work/tools/do-work-cli/internal/publication/capture_files.go:220`.
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go:193` allows the reservations directory through the hidden-folder filter. Its direct files exit through the reservation branch at line 199. Deeper REQ-shaped files reach the stray-path branch at line 243, which doctor reads at `skills/do-work/tools/do-work-cli/internal/doctor/doctor_scan.go:76`. Collision entries are built only from lifecycle REQ files.
+- The capture-time lessons drop still applies. The matching satellite is above budget and has partial family coverage. The CLI prime's shared-authority and collision-fixture rules apply here.
+
+## Scope
+
+**Files I will touch:**
+
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go` (modify) — share the numeric held-path check in create mode.
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go` (modify) — prove mixed-width collisions and every holding path.
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go` (modify) — remove reservation marker projection and keep stray-path discovery.
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model_test.go` (modify) — retire marker projection assertions and pin stray-path behavior.
+- `docs/product-requirements/core-cli.md` (modify) — update discovery and ordering rules and their proof references.
+
+**Acceptance criteria (restated from REQ):**
+
+- [ ] Creating a repair refuses any number held by a discovered REQ filename or frontmatter ID, regardless of digit width.
+- [ ] The existing collision code and exit behavior apply, with every holding path in the finding.
+- [ ] The snapshot omits reservation markers while discovery retains nested stray-path evidence.
+- [ ] The CLI builds and both affected packages pass their tests.
+
+## Decisions
+
+- **D-01.** Use Route B because removal of the projection requires discovery and caller analysis. Reuse the capture helper at the existing create-mode check.
+- **D-02.** Keep traversal into `do-work/.req-reservations/` for nested stray paths and retain the direct-file exclusion. Collision collection uses only lifecycle REQs. Remove marker parsing and sorting from discovery, and document the narrower exception.
+- **D-03.** The RED/GREEN probe runs `TestDeferGateCreateRefusesRepairNumberHeldAtAnotherWidth`. Use the canonical marker path for repair ID REQ-0005 so manifest validation reaches the collision check. The fixture includes the reported archive case and separate filename-only and frontmatter-only holds.
+
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Reuse the capture held-number helper in defer-gate create mode. Drop reservation projection and keep the discovery behavior described in D-02.
+- [x] **[APPLY]:** RED commit c22e415c and GREEN commit 89908293 implement the five-file scope.
+- [x] **[UNIFY]:** Reviewed all five paths against scope and checked the diff, Go formatting, build, vet, and both affected packages. See the run hand-back for the per-file checks.
 
 ## Full Context
 
 See `do-work/user-requests/UR-221/input.md` for complete verbatim input.
 
 *Source: do-work capture from the run work-2026-12-05-103058 hand-back (F3, F4).*
+
+## Pre-Flight
+
+**Git:** ✓ Clean outside `do-work/` at `7984e1c7` (main HEAD, this run's manifest commit); only the claimed working files and the run directory are changed
+**Tests baseline:** ✓ Focused probe green (`bash do-work/runs/work-2026-12-05-173116/REQ-819-preflight-probe.sh`, five existing tests, run by `advance` pre-flight); repository gate `bash _dev/tests/maintainer-verify.sh` exit 0 (188s) at `79ebd4c1` (REQ-816's merge, run by its integrator in run work-2026-12-05-103058). Since then only release files (`CHANGELOG.md`, `VERSION`, `skills/do-work/CHANGELOG.md`, `skills/do-work/VERSION`, `skills/do-work/actions/version.md`), the lessons file `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` and `do-work/` records changed; no code
+**Dependencies:** ✓ None added
+
+*Checked by work action (coordinator, after the builder's hand-back)*
