@@ -117,7 +117,7 @@ For each XD path, re-run the protected association immediately before staging an
 <skill-root>/scripts/stage-exact-deletion.sh "$path"
 ```
 
-This accepts a path already staged as one exact deletion without `git add -u`; otherwise it stages the tracked deletion and verifies the same exact cached metadata afterward. Never inspect a staged diff. If the path is no longer XD, stop and reclassify it. X paths are never staged by any command, and no commit proceeds while an X path remains pre-staged.
+This accepts a path already staged as one exact deletion without changing the index. Otherwise it refuses, with the index unchanged, any path that is not one exact unstaged tracked deletion, removes only that path's index entry, and verifies the same exact cached metadata afterward. Never inspect a staged diff. If the path is no longer XD, stop and reclassify it. X paths are never staged by any command, and no commit proceeds while an X path remains pre-staged.
 
 **REQ-associated commits** (one per REQ):
 
