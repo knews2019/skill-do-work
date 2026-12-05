@@ -1,6 +1,7 @@
 package publication
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -471,6 +472,80 @@ func TestRemediationF9CaptureRefusesStaleFoldPreimage(t *testing.T) {
 	}})
 	if plan.Refusal == nil || plan.Refusal.Code != "CAPTURE-FOLD-STALE" {
 		t.Fatalf("stale fold accepted: %#v", plan.Refusal)
+	}
+}
+
+// Pins the REQ-814 failure: once the reaper removed a committed REQ's marker, capture
+// issued the same number again under another slug, because only markers and exact
+// destination paths were checked.
+func TestCaptureRefusesNumberHeldByRequestWithoutMarker(t *testing.T) {
+	for _, testCase := range []struct {
+		name      string
+		heldPath  string
+		heldBytes []byte
+	}{
+		{"archived file", "do-work/archive/UR-2/REQ-005-old-work.md", canonicalREQFixture("REQ-005", "UR-2")},
+		{"four-digit filename in working", "do-work/working/REQ-0005-old-work.md", canonicalREQFixture("REQ-0005", "UR-2")},
+		{"frontmatter id only", "do-work/queue/REQ-900-mislabelled.md", canonicalREQFixture("REQ-5", "UR-2")},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeFixture(t, root, testCase.heldPath, testCase.heldBytes, 0o644)
+			writeFixture(t, root, "payload/ur.md", canonicalURFixture("UR-1", []string{"REQ-005"}), 0o644)
+			writeFixture(t, root, "payload/req.md", canonicalREQFixture("REQ-005", "UR-1"), 0o644)
+			plan := BuildCapturePlan(root, canonicalCaptureManifest("UR-1", "REQ-005"))
+			if plan.Refusal == nil || plan.Refusal.Code != "CAPTURE-COLLISION" || !reflect.DeepEqual(plan.Refusal.Paths, []string{testCase.heldPath}) {
+				t.Fatalf("held number was not refused: %#v", plan.Refusal)
+			}
+			ApplyPlan(context.Background(), plan, false, false)
+			for _, unwrittenPath := range []string{"do-work/queue/REQ-005-work.md", "do-work/.req-reservations/REQ-005", "do-work/user-requests/UR-1/input.md"} {
+				if _, statError := os.Lstat(filepath.Join(root, filepath.FromSlash(unwrittenPath))); !os.IsNotExist(statError) {
+					t.Fatalf("refused capture wrote %s: %v", unwrittenPath, statError)
+				}
+			}
+		})
+	}
+}
+
+func TestCaptureRefusesRetiredRequestNumber(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "do-work/archive/retired.md", []byte("- REQ-0005 — earlier work\n"), 0o644)
+	writeFixture(t, root, "payload/ur.md", canonicalURFixture("UR-1", []string{"REQ-005"}), 0o644)
+	writeFixture(t, root, "payload/req.md", canonicalREQFixture("REQ-005", "UR-1"), 0o644)
+	plan := BuildCapturePlan(root, canonicalCaptureManifest("UR-1", "REQ-005"))
+	if plan.Refusal == nil || plan.Refusal.Code != "CAPTURE-COLLISION" || !reflect.DeepEqual(plan.Refusal.Paths, []string{"do-work/archive/retired.md"}) {
+		t.Fatalf("retired number was not refused: %#v", plan.Refusal)
+	}
+}
+
+// An unreadable retired list cannot prove a number is free.
+func TestCaptureRefusesWhenRetiredListUnreadable(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "do-work", "archive", "retired.md"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, root, "payload/ur.md", canonicalURFixture("UR-1", []string{"REQ-005"}), 0o644)
+	writeFixture(t, root, "payload/req.md", canonicalREQFixture("REQ-005", "UR-1"), 0o644)
+	plan := BuildCapturePlan(root, canonicalCaptureManifest("UR-1", "REQ-005"))
+	if plan.Refusal == nil || plan.Refusal.Code != "CAPTURE-INSPECTION-FAILED" || !reflect.DeepEqual(plan.Refusal.Paths, []string{"do-work/archive/retired.md"}) {
+		t.Fatalf("unreadable retired list did not refuse: %#v", plan.Refusal)
+	}
+}
+
+// The held-number check guards new ids only: an addendum names the held REQ in
+// addendum_to under its own new number, and a fold replaces the held file.
+func TestCaptureAllowsAddendumAndFoldForHeldNumber(t *testing.T) {
+	root := t.TempDir()
+	heldBytes := canonicalREQFixture("REQ-005", "UR-2")
+	writeFixture(t, root, "do-work/queue/REQ-005-old-work.md", heldBytes, 0o644)
+	writeFixture(t, root, "payload/fold-old", heldBytes, 0o644)
+	writeFixture(t, root, "payload/fold-new", append(append([]byte(nil), heldBytes...), "\n## Addendum\n\nSee REQ-006.\n"...), 0o644)
+	writeFixture(t, root, "payload/ur.md", canonicalURFixture("UR-1", []string{"REQ-006"}), 0o644)
+	writeFixture(t, root, "payload/req.md", bytesReplace(canonicalREQFixture("REQ-006", "UR-1"), "maintenance: false\n", "maintenance: false\naddendum_to: REQ-005\n"), 0o644)
+	manifest := canonicalCaptureManifest("UR-1", "REQ-006")
+	manifest.Capture.Folds = []ReplacementFile{{Path: "do-work/queue/REQ-005-old-work.md", ExpectedPayload: PayloadFile{SourcePath: "payload/fold-old"}, NewPayload: PayloadFile{SourcePath: "payload/fold-new"}}}
+	if plan := BuildCapturePlan(root, manifest); plan.Refusal != nil {
+		t.Fatalf("addendum and fold for a held number refused: %#v", plan.Refusal)
 	}
 }
 
