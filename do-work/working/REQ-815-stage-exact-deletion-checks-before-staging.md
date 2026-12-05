@@ -1,7 +1,7 @@
 ---
 id: REQ-815
 title: 'stage-exact-deletion checks the path before it stages anything'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/git_helpers.go, skills/do-work/tools/do-work-cli/internal/corehelpers/git_helpers_test.go]
+claimed_at: 2026-12-05T10:52:35Z
 ---
 # Stage-exact-deletion Checks the Path Before it Stages Anything
 ## What
