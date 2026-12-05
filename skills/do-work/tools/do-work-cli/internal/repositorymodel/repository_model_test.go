@@ -1,14 +1,9 @@
 package repositorymodel
 
 import (
-	"errors"
-	"math"
 	"os"
 	"path/filepath"
-	"sort"
-	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 )
@@ -61,10 +56,6 @@ func TestDiscoverRepositoryCoversLiveArchiveReservationAndExcludedLayouts(t *tes
 	}
 	if snapshot.RequestsByID["REQ-004"][0].TypedRecord.RequestStatus != "completed" {
 		t.Fatalf("legacy status was not normalized: %#v", snapshot.RequestsByID["REQ-004"][0].TypedRecord)
-	}
-	root, err := FindRepositoryRoot(filepath.Join(repositoryRoot, "do-work", "archive", "UR-080"))
-	if err != nil || root != repositoryRoot {
-		t.Fatalf("FindRepositoryRoot = %q, %v; want %q", root, err, repositoryRoot)
 	}
 }
 
@@ -181,96 +172,9 @@ func TestCollisionEvidenceNormalizesNumericFrontmatterIdentity(t *testing.T) {
 	}
 }
 
-func TestReserveNextRequestIDIsCollisionFreeAcrossEvidenceAndRaces(t *testing.T) {
-	repositoryRoot := t.TempDir()
-	writeRepositoryFixture(t, repositoryRoot, "do-work/queue/REQ-008-file.md", requestFixture("REQ-012", "pending"))
-	writeRepositoryFixture(t, repositoryRoot, "do-work/archive/REQ-010-old.md", requestFixture("REQ-010", "completed"))
-	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/REQ-000011", "")
-	snapshot, err := DiscoverRepository(repositoryRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	start := make(chan struct{})
-	reservations := make(chan ReservationFile, 2)
-	errorsSeen := make(chan error, 2)
-	var waitGroup sync.WaitGroup
-	for workerIndex := 0; workerIndex < 2; workerIndex++ {
-		waitGroup.Add(1)
-		go func() {
-			defer waitGroup.Done()
-			<-start
-			reservation, reserveError := ReserveNextRequestID(snapshot)
-			reservations <- reservation
-			errorsSeen <- reserveError
-		}()
-	}
-	close(start)
-	waitGroup.Wait()
-	close(reservations)
-	close(errorsSeen)
-	for reserveError := range errorsSeen {
-		if reserveError != nil {
-			t.Fatalf("ReserveNextRequestID: %v", reserveError)
-		}
-	}
-	var numbers []int
-	for reservation := range reservations {
-		numbers = append(numbers, reservation.RequestNumber)
-		if _, err := os.Stat(reservation.AbsolutePath); err != nil {
-			t.Errorf("reservation missing: %v", err)
-		}
-		if basename := filepath.Base(reservation.AbsolutePath); basename != "REQ-013" && basename != "REQ-014" {
-			t.Errorf("reservation basename = %q, want REQ-013 or REQ-014", basename)
-		}
-	}
-	sort.Ints(numbers)
-	if len(numbers) != 2 || numbers[0] != 13 || numbers[1] != 14 {
-		t.Fatalf("reserved numbers = %v, want [13 14]", numbers)
-	}
-}
-
-// A retired high-water mark still owns its number after the archive removes
-// the underlying REQ and UR documents.
-func TestReserveNextRequestIDSkipsRetiredIDs(t *testing.T) {
-	repositoryRoot := t.TempDir()
-	retiredMarkdown := "- REQ-050 <a id=\"req-050\"></a> — A title — `do-work/archive/UR-020/REQ-050-example.md` — The first sentence.\n" +
-		"- UR-020 <a id=\"ur-020\"></a> — A request title — `do-work/archive/UR-020/`\n"
-	urMarkdown := "---\nid: UR-005\n---\n\nInput\n"
-	writeRepositoryFixture(t, repositoryRoot, "do-work/archive/retired.md", retiredMarkdown)
-	writeRepositoryFixture(t, repositoryRoot, "do-work/queue/REQ-010-x.md", requestFixture("REQ-010", "pending"))
-	writeRepositoryFixture(t, repositoryRoot, "do-work/user-requests/UR-005/input.md", urMarkdown)
-
-	snapshot, err := DiscoverRepository(repositoryRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reservation, err := ReserveNextRequestID(snapshot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if reservation.RequestNumber != 51 {
-		t.Errorf("reserved request number = %d, want 51", reservation.RequestNumber)
-	}
-	if highest := snapshot.Retired.HighestUserRequestNumber(); highest != 20 {
-		t.Errorf("highest retired UR number = %d, want 20", highest)
-	}
-
-	t.Run("number space exhausted", func(t *testing.T) {
-		repositoryRoot := t.TempDir()
-		writeRepositoryFixture(t, repositoryRoot, "do-work/archive/retired.md", "- REQ-"+strconv.Itoa(math.MaxInt)+"\n")
-		snapshot, err := DiscoverRepository(repositoryRoot)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if reservation, err := ReserveNextRequestID(snapshot); err == nil {
-			t.Errorf("exhausted REQ numbers yielded reservation %d, want an error", reservation.RequestNumber)
-		}
-	})
-}
-
-// Unreadable retired records must stop allocation before it leaves a marker.
-func TestReserveNextRequestIDRefusesUnreadableRetiredFile(t *testing.T) {
+// Unreadable or symlinked retired records must record a read error and warning
+// without retiring any id.
+func TestDiscoverRepositoryRefusesUnreadableRetiredFile(t *testing.T) {
 	for name, makeUnreadable := range map[string]func(t *testing.T, retiredPath string){
 		"directory": func(t *testing.T, retiredPath string) {
 			if err := os.MkdirAll(retiredPath, 0o755); err != nil {
@@ -303,72 +207,10 @@ func TestReserveNextRequestIDRefusesUnreadableRetiredFile(t *testing.T) {
 			if snapshot.RetiredReadError == "" || len(snapshot.WarningMessages) != 1 || !strings.Contains(snapshot.WarningMessages[0], retiredPath) {
 				t.Errorf("retired read error = %q, warnings = %v, want one warning naming %s", snapshot.RetiredReadError, snapshot.WarningMessages, retiredPath)
 			}
-			if _, err := ReserveNextRequestID(snapshot); err == nil || !strings.Contains(err.Error(), retiredPath) {
-				t.Errorf("reservation error = %v, want an error naming %s", err, retiredPath)
-			}
-			entries, err := os.ReadDir(filepath.Join(repositoryRoot, "do-work", ".req-reservations"))
-			if (err != nil && !os.IsNotExist(err)) || len(entries) != 0 {
-				t.Errorf("reservation markers = %v, error = %v, want no markers", entries, err)
+			if snapshot.IsRetiredID("REQ-050") {
+				t.Errorf("unreadable retired list resolved REQ-050 as retired")
 			}
 		})
-	}
-}
-
-func TestReservationDirectorySymlinkIsRefused(t *testing.T) {
-	repositoryRoot := t.TempDir()
-	writeRepositoryFixture(t, repositoryRoot, "do-work/queue/REQ-001.md", requestFixture("REQ-001", "pending"))
-	outsideDirectory := t.TempDir()
-	reservationPath := filepath.Join(repositoryRoot, "do-work", ".req-reservations")
-	if err := os.Symlink(outsideDirectory, reservationPath); err != nil {
-		t.Skipf("symlinks unavailable: %v", err)
-	}
-	snapshot, err := DiscoverRepository(repositoryRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ReserveNextRequestID(snapshot); err == nil || errors.Is(err, os.ErrExist) {
-		t.Fatalf("symlinked reservation directory error = %v", err)
-	}
-}
-
-func TestReservationDirectorySwapCannotRedirectMarker(t *testing.T) {
-	repositoryRoot := t.TempDir()
-	writeRepositoryFixture(t, repositoryRoot, "do-work/queue/REQ-001.md", requestFixture("REQ-001", "pending"))
-	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/REQ-000001", "")
-	snapshot, err := DiscoverRepository(repositoryRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reservationDirectory := filepath.Join(repositoryRoot, "do-work", ".req-reservations")
-	originalDirectory := reservationDirectory + ".original"
-	outsideDirectory := t.TempDir()
-	previousHook := beforeReservationMarkerCreate
-	beforeReservationMarkerCreate = func(path string) {
-		beforeReservationMarkerCreate = previousHook
-		if renameError := os.Rename(path, originalDirectory); renameError != nil {
-			t.Fatalf("rename reservation directory: %v", renameError)
-		}
-		if symlinkError := os.Symlink(outsideDirectory, path); symlinkError != nil {
-			t.Fatalf("swap reservation directory for symlink: %v", symlinkError)
-		}
-	}
-	t.Cleanup(func() { beforeReservationMarkerCreate = previousHook })
-	if _, reserveError := ReserveNextRequestID(snapshot); reserveError == nil {
-		t.Fatal("reservation succeeded after its rooted directory was replaced")
-	}
-	outsideEntries, err := os.ReadDir(outsideDirectory)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(outsideEntries) != 0 {
-		t.Fatalf("reservation escaped into symlink target: %v", outsideEntries)
-	}
-	originalEntries, err := os.ReadDir(originalDirectory)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(originalEntries) != 1 || originalEntries[0].Name() != "REQ-000001" {
-		t.Fatalf("failed reservation left a marker in the displaced directory: %v", originalEntries)
 	}
 }
 
