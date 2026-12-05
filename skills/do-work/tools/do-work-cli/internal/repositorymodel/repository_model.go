@@ -23,7 +23,6 @@ var ErrRepositoryNotFound = errors.New("do-work repository not found")
 const retiredRecordsRelativePath = "archive/retired.md"
 
 var requestNumberPattern = regexp.MustCompile(`(?i)^REQ-0*([0-9]+)`)
-var reservationNumberPattern = regexp.MustCompile(`^REQ-([0-9]+)$`)
 var checkpointClaimPattern = regexp.MustCompile(`^\s*-\s+(REQ-0*[0-9]+)\s*:`)
 var checkpointWriterPattern = regexp.MustCompile(`\s+—\s+writer:\s*(\S(?:.*\S)?)\s*$`)
 var checkpointClaimedAtPattern = regexp.MustCompile(`\s+—\s+claimed\s+(.*?)(?:\s+—\s+writer:|\s*$)`)
@@ -76,13 +75,6 @@ type RunManifestFile struct {
 	ContentBytes []byte
 }
 
-// ReservationFile is one durable request-number marker.
-type ReservationFile struct {
-	RequestNumber int
-	RequestID     string
-	AbsolutePath  string
-}
-
 // CollisionEvidence retains every exact path claiming one request id.
 type CollisionEvidence struct {
 	RequestID  string
@@ -113,7 +105,6 @@ type RepositorySnapshot struct {
 	CheckpointExists     bool
 	UserRequestFiles     []*UserRequestFile
 	RunManifestFiles     []RunManifestFile
-	ReservationFiles     []ReservationFile
 	CollisionEntries     []CollisionEvidence
 	DamagedRecords       []DamagedRecordFile
 	StrayRequestPaths    []string
@@ -190,6 +181,7 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 			if topSection == "deliverables" || directoryEntry.Name() == "assets" {
 				return fs.SkipDir
 			}
+			// Keep walking the reservation directory for nested stray REQ paths.
 			if strings.HasPrefix(directoryEntry.Name(), ".") && relativeSlashPath != ".req-reservations" {
 				return fs.SkipDir
 			}
@@ -197,11 +189,6 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 		}
 
 		if topSection == ".req-reservations" && len(pathParts) == 2 {
-			if requestNumber, parsed := requestNumberFromReservationName(directoryEntry.Name()); parsed {
-				snapshot.ReservationFiles = append(snapshot.ReservationFiles, ReservationFile{
-					RequestNumber: requestNumber, RequestID: formatRequestID(requestNumber), AbsolutePath: absolutePath,
-				})
-			}
 			return nil
 		}
 		if relativeSlashPath == "CHECKPOINT.md" {
@@ -319,9 +306,6 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 	})
 	sort.Slice(snapshot.UserRequestFiles, func(leftIndex, rightIndex int) bool {
 		return snapshot.UserRequestFiles[leftIndex].AbsolutePath < snapshot.UserRequestFiles[rightIndex].AbsolutePath
-	})
-	sort.Slice(snapshot.ReservationFiles, func(leftIndex, rightIndex int) bool {
-		return snapshot.ReservationFiles[leftIndex].RequestNumber < snapshot.ReservationFiles[rightIndex].RequestNumber
 	})
 	sort.Slice(snapshot.RunManifestFiles, func(leftIndex, rightIndex int) bool {
 		return snapshot.RunManifestFiles[leftIndex].RunDirectory < snapshot.RunManifestFiles[rightIndex].RunDirectory
@@ -500,15 +484,6 @@ func requestNumberFromText(requestText string) (int, bool) {
 	}
 	requestNumber, parseError := strconv.Atoi(match[1])
 	return requestNumber, parseError == nil
-}
-
-func requestNumberFromReservationName(name string) (int, bool) {
-	match := reservationNumberPattern.FindStringSubmatch(name)
-	if match == nil {
-		return 0, false
-	}
-	requestNumber, parseError := strconv.Atoi(match[1])
-	return requestNumber, parseError == nil && requestNumber > 0
 }
 
 func requestIDFromText(requestText string) string {

@@ -148,8 +148,8 @@ func BuildDeferGatePlan(repositoryRoot string, manifest Manifest) PublicationPla
 		if gate.ExpectedRepair != nil {
 			return refusedPlan(plan, "DEFER-GATE-REPAIR-PREIMAGE-UNEXPECTED", "create mode must not supply expected_repair", []string{gate.RepairID}, repairPath)
 		}
-		for _, requestFile := range snapshot.RequestsByID[gate.RepairID] {
-			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair id is already claimed by another request", []string{gate.RepairID}, "do-work/"+requestFile.RelativePath)
+		if heldPaths := heldRequestPaths(snapshot, gate.RepairID); len(heldPaths) > 0 {
+			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair id is already claimed by another request", []string{gate.RepairID}, heldPaths...)
 		}
 		// A retired id must never be issued again, and an unreadable retired
 		// list cannot prove the repair id is free.
