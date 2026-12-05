@@ -1,0 +1,13 @@
+2026-12-05T17:33:51Z start pre-flight baseline probe
+2026-12-05T17:33:53Z finish pre-flight baseline probe exit 0
+2026-12-05T17:35:21Z start go build ./... and go vet ./...
+2026-12-05T17:35:21Z start go test -count=1 ./internal/publication/... ./internal/repositorymodel/...
+2026-12-05T17:35:25Z finish go build ./... and go vet ./... exit=0
+2026-12-05T17:35:55Z finish go test -count=1 ./internal/publication/... ./internal/repositorymodel/... exit=0
+2026-12-05T17:37:59Z enter integrator; dirty-not-mine: do-work/working/REQ-818-browser-probes-check-browser-first.md do-work/working/baseline.json RUN/REQ-818-*
+2026-12-05T17:39:19Z test-gate start bash H/gate.sh 8e69bc00
+2026-12-05T17:42:25Z test-gate end exit=0
+2026-12-05T17:43:03Z heavy-drain start bash H/heavy.sh 8e69bc00 4 lanes
+2026-12-05T17:43:06Z review start Agent general-purpose
+2026-12-05T17:46:52Z heavy-drain end HEAVY-EXIT=0
+2026-12-05T17:47:42Z review end 95% Pass

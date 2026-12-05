@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.51 — Defer-Gate Refuses a Repair Number Already Held at Another Digit Width (2026-12-05)
+
+`defer-gate` now refuses a new repair REQ whose number any existing REQ file holds, at any digit width. Before, it matched only the exact id, so repair `REQ-0005` was planned while `REQ-005` existed, and two REQs with one number break every reader keyed on the number.
+
+- **What changes for an installed copy:** in create mode, a repair number held by a REQ file in `queue/`, `working/` or `archive/`, by filename or frontmatter id, stops with `DEFER-GATE-REPAIR-COLLISION` and names every holding file. It uses the same check as `capture-files`. Finding codes, exit codes and the order of the other checks are unchanged.
+- **Cleanup:** the repository snapshot no longer collects or sorts reservation markers, because nothing read them after 0.335.50. The discovery walk still enters `do-work/.req-reservations/`, so `doctor` keeps reporting a REQ-named file in a folder inside it as a stray path.
+- **Tests:** a new Go test refuses repair `REQ-0005` against an archived `REQ-005`, a frontmatter-only hold and a filename-only hold. The discovery test now pins the stray path and drops the marker assertions.
+- **Docs:** the CLI product rules for which files count as REQs and for snapshot order no longer promise that discovery reads and orders reservation markers.
+
 ## 0.335.50 — Remove the Unused Root Search and REQ Number Allocator from the CLI (2026-12-05)
 
 The CLI's shared repository package no longer holds `FindRepositoryRoot` or `ReserveNextRequestID`. No command called either one, so they only looked like features: the root is always `--repo-root` or the current folder, and new REQ numbers are reserved by `capture-files`.
