@@ -1,0 +1,8 @@
+2026-12-05T10:54:56Z enter integrator REQ-809
+2026-12-05T10:56:00Z gate start bash H/gate.sh 17dd008b
+2026-12-05T10:58:51Z gate end exit=0
+2026-12-05T10:59:34Z review start (gemini-4-neon, async)
+2026-12-05T10:59:34Z heavy drain start
+2026-12-05T11:03:33Z heavy drain end exit=0
+2026-12-05T11:04:21Z review end 97% pass
+2026-12-05T11:04:34Z finalize prepare

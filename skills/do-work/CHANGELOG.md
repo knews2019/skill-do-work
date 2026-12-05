@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.43 — The Frontmatter Reader Refuses a Folded Block Value Instead of Misreading It (2026-12-05)
+
+The frontmatter reader inside `do-work-cli` now refuses a folded block value such as `title: >` instead of reading it as the single character `>`. A wrong value read without a warning was worse than a refusal, and the suite's quoting rule never allowed folded values.
+
+- **What changes for an installed copy:** a REQ or UR field whose unquoted value starts with `>` (`>`, `>-`, `>+`, with or without an indent digit) fails the parse with an error that names the field and its line. Discovery lists that file as a damaged record, and `frontmatter get` on it exits non-zero. Rewrite the value as a `|` literal block or a single-quoted value. Quoted values such as `'>'` and values with `>` later in the text read as before.
+- **CLI product rules:** the Known gap line of the rule "Lists, nested maps and literal blocks are read" is gone, because the code now meets it.
+
 ## 0.335.42 — The Shared Version Reader Refuses a Plus or Minus Sign (2026-12-05)
 
 The version reader inside `do-work-cli` now accepts only ASCII digits in each part of `major.minor.patch`, as its rule always said. Before, `+1.0.0` was read as `1.0.0` and `-0.0.0` as `0.0.0`, so a release or mirror check could pass on a version it should have called unreadable.
