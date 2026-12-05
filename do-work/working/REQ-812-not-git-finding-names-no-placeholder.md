@@ -1,7 +1,7 @@
 ---
 id: REQ-812
 title: 'The not-a-Git-repository finding names no placeholder command'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/gittransaction/transaction_findings.go, skills/do-work/tools/do-work-cli/internal/gittransaction/transaction_findings_test.go]
+claimed_at: 2026-12-05T10:31:42Z
 ---
 # The Not-a-Git-repository Finding Names No Placeholder Command
 ## What
