@@ -1,0 +1,16 @@
+2026-12-05T10:34:54Z preflight observed GATE-EXIT=1 WALL=111s REV=b21dae95c05f6823e7ef524911f1c8aef84cd118
+2026-12-05T10:36:08Z verification start go vet ./...
+2026-12-05T10:36:08Z verification start go test -count=1 ./internal/corehelpers/... ./internal/resultmodel/... ./internal/commandruntime/...
+2026-12-05T10:36:19Z verification start go vet ./...
+2026-12-05T10:36:19Z verification retry scripts after zsh reserved status variable stopped first attempts before execution
+2026-12-05T10:36:19Z verification start go test -count=1 ./internal/corehelpers/... ./internal/resultmodel/... ./internal/commandruntime/...
+2026-12-05T10:36:21Z verification end go vet ./... exit=0
+2026-12-05T10:36:29Z verification end go test -count=1 ./internal/corehelpers/... ./internal/resultmodel/... ./internal/commandruntime/... exit=0
+2026-12-05T11:06:46Z enter integrator REQ-810
+2026-12-05T11:07:54Z gate start bash H/gate.sh dbeb0793 (load { 5.09 7.17 7.60 })
+2026-12-05T11:07:58Z review start (Claude native Agent, general-purpose, foreground)
+2026-12-05T11:11:17Z gate end exit=0
+2026-12-05T11:11:51Z review end 98% approve
+2026-12-05T11:12:18Z heavy drain start (4 lanes)
+2026-12-05T11:16:21Z heavy drain end exit=0
+2026-12-05T11:16:44Z finalize prepare

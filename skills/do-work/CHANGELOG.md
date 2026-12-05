@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.44 — The now Command Returns Its UTC Instant in JSON (2026-12-05)
+
+`do-work-cli --format json now` now returns the current UTC instant in a top-level `utc_instant` string. Before, it reported success with no time in it, so a JSON caller got an empty answer.
+
+- **What changes for an installed copy:** the JSON result of `now` carries `utc_instant` as `YYYY-MM-DDTHH:MM:SSZ` (UTC, whole seconds), the same value the text form prints. The text output is unchanged: the instant and one newline. Any argument still exits 2 with `HELPER-USAGE`. No other command's JSON changes.
+- **CLI product rules:** the Known gap line of the rule "`now` prints the current UTC instant" is gone, because the code now meets it.
+
 ## 0.335.43 — The Frontmatter Reader Refuses a Folded Block Value Instead of Misreading It (2026-12-05)
 
 The frontmatter reader inside `do-work-cli` now refuses a folded block value such as `title: >` instead of reading it as the single character `>`. A wrong value read without a warning was worse than a refusal, and the suite's quoting rule never allowed folded values.
