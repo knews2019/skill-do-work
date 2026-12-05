@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.41 — frontmatter set Refuses Old Field Names and Non-Canonical Values, and Quotes Values YAML Would Misread (2026-12-05)
+
+`do-work-cli frontmatter set` now writes only what the Schema Read Contract allows: the current field name and, for a field with a fixed set of values, exactly one of those values. Values a YAML reader would turn into syntax or a number are now single-quoted.
+
+- **What changes for an installed copy:** `frontmatter set` refuses an old field name such as `dependencies` with `FRONTMATTER-FIELD-ALIAS` and names the current one. It refuses a value such as `domain back_end`, `Backend` or `urgent` with `FRONTMATTER-VALUE-NOT-CANONICAL`, naming the value to write or listing the allowed ones. Both exit 1 and leave the file unchanged. A value of `-`, a value that starts with `-` or `:`, a value that ends with `:`, and digits with a leading zero such as `0123` are now written in single quotes. Stamps, plain numbers, kebab-case values and paths stay bare.
+- **Docs that now match the code:** the cleanup action's step for restoring blanked REQ files runs `cleanup --restore-blanked <path>` (the old steps called `blanked-req-scan --restore`, which the command refuses). The forensics guide gives the stale-REQ info limits and the real hotspot and missing-qualification rules. `builder_decided` is read in any letter case. New REQ numbers are reserved only inside `capture-files`.
+
 ## 0.335.40 — Board Testing Page Accepts Names and Feedback Written in Non-Latin Letters Up to the Stated Limits (2026-12-05)
 
 The Testing page's tester name (80) and returned feedback (10000) limits now count characters on the server, as the browser input and the error messages always said. Before, the server counted bytes, so a 50-letter Cyrillic or Greek name passed the browser and was then refused with "must be at most 80 characters".
