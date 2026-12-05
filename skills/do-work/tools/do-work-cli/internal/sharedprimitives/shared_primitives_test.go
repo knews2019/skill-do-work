@@ -95,7 +95,7 @@ func TestParseSemanticVersionAcceptsBareThreePartVersionsOnly(t *testing.T) {
 	if _, parsed := ParseSemanticVersion("0.0.0"); !parsed {
 		t.Fatalf("ParseSemanticVersion(\"0.0.0\") rejected a single zero component")
 	}
-	for _, rejected := range []string{"1.0", "1.0.0.0", "1..0", "1.0.0-rc1", "01.0.0", "1.0.0 ", "-1.0.0"} {
+	for _, rejected := range []string{"1.0", "1.0.0.0", "1..0", "1.0.0-rc1", "01.0.0", "1.0.0 ", "-1.0.0", "+1.0.0", "+01.0.0", "-0.0.0", "1.+0.0"} {
 		if _, parsed := ParseSemanticVersion(rejected); parsed {
 			t.Fatalf("ParseSemanticVersion(%q) accepted a version the strict rules reject", rejected)
 		}

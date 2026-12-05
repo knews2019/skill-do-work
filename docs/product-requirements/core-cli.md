@@ -572,7 +572,6 @@ The install-level rules for the managed Just and `CLAUDE.md` sections live in [s
 - **Rule:** The shared version reader accepts only a bare `major.minor.patch` version: three parts of ASCII digits only, no sign, no leading zero, no `v` prefix, no pre-release or build suffix. Comparison is by number. A version it cannot read is reported as unreadable, never as equal.
 - **Reason:** A release guard must not be talked into passing by a version it could not read.
 - **Proof:** `sharedprimitives` `TestParseSemanticVersionAcceptsBareThreePartVersionsOnly`, `TestCompareSemanticVersionsUsesTheStandardOrientation` and `TestCompareSemanticVersionsReportsUnparseableInputInsteadOfScoringItEqual`.
-- **Known gap:** REQ-813 (the version reader rejects a sign) makes the code meet this rule. Until it ships, `+1.0.0` and `-0.0.0` parse as versions.
 
 ## REQ numbers and reservation markers
 

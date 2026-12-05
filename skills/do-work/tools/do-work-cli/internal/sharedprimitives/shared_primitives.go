@@ -81,8 +81,9 @@ func CompareSemanticVersions(leftVersion, rightVersion string) (int, bool) {
 
 // ParseSemanticVersion reads a bare major.minor.patch version. It is strict on
 // purpose: exactly three dot-separated parts, no empty part, no leading zero on
-// a multi-character part, digits only, and no pre-release or build suffix. A
-// version that fails any of those is reported as unparsed rather than coerced.
+// a multi-character part, ASCII digits only (so no "+" or "-" sign), and no
+// pre-release or build suffix. A version that fails any of those is reported as
+// unparsed rather than coerced.
 func ParseSemanticVersion(value string) ([3]int, bool) {
 	var components [3]int
 	parts := strings.Split(value, ".")
@@ -93,8 +94,15 @@ func ParseSemanticVersion(value string) ([3]int, bool) {
 		if part == "" || len(part) > 1 && part[0] == '0' {
 			return components, false
 		}
+		// strconv.Atoi accepts a leading sign, so the digit check comes first;
+		// Atoi then only converts and refuses a part too large for an int.
+		for _, character := range []byte(part) {
+			if character < '0' || character > '9' {
+				return components, false
+			}
+		}
 		parsed, parseError := strconv.Atoi(part)
-		if parseError != nil || parsed < 0 {
+		if parseError != nil {
 			return components, false
 		}
 		components[index] = parsed
