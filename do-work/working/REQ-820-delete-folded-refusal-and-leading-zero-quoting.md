@@ -1,7 +1,7 @@
 ---
 id: REQ-820
 title: 'Delete the folded-value refusal and the leading-zero quoting rule'
-status: pending
+status: claimed
 created_at: 2026-12-05T20:12:00Z
 user_request: UR-222
 domain: backend
@@ -11,6 +11,7 @@ effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/requestmodel/request_model.go, skills/do-work/tools/do-work-cli/internal/requestmodel/request_model_test.go, skills/do-work/tools/do-work-cli/internal/corehelpers/request_writers_test.go, docs/product-requirements/core-cli.md]
+claimed_at: 2026-12-05T20:10:50Z
 ---
 # Delete the Folded-Value Refusal and the Leading-Zero Quoting Rule
 
