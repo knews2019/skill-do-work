@@ -8,4 +8,4 @@ Gate evidence for pre-flight: the REQ-818 integrator's green repository gate at 
 
 | Request | What it is | Plan-and-build | Operative name | Hand-back | Dispatch accepted (UTC) | Integrator | Takeover-to-finalization (min) | Full gates | Stall restarts | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| REQ-820 | delete the folded-value refusal and the leading-zero quoting rule | Codex gpt-6.2-sol | worktree-agent-REQ-820-delete-folded-refusal-and-leading-zero-quoting | REQ-820-handback.md | __DISPATCH__ | | | | | building |
+| REQ-820 | delete the folded-value refusal and the leading-zero quoting rule | Codex gpt-6.2-sol | worktree-agent-REQ-820-delete-folded-refusal-and-leading-zero-quoting | REQ-820-handback.md | 2026-12-05T20:11:21Z | | | | | building |

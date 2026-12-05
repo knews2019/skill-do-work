@@ -8,10 +8,21 @@ domain: backend
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
 impact: impact-user-visible
 effort_estimate: effort-mechanical
+route: A
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/requestmodel/request_model.go, skills/do-work/tools/do-work-cli/internal/requestmodel/request_model_test.go, skills/do-work/tools/do-work-cli/internal/corehelpers/request_writers_test.go, docs/product-requirements/core-cli.md]
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-05T20:13:11Z
+  basis:
+    - Route A
+    - 4-file write set
+    - 2 acceptance criteria
 claimed_at: 2026-12-05T20:10:50Z
+dispatch_at: 2026-12-05T20:11:21Z
+builder_handback_at: 2026-12-05T20:17:05Z
 ---
 # Delete the Folded-Value Refusal and the Leading-Zero Quoting Rule
 
@@ -76,9 +87,15 @@ None.
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. Its families `destructive-next-argv`, `rule-direction-checked-against-callers` and `closed-enumeration-for-a-condition` match this REQ.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+## Decisions
+
+- **D-01** Route A covers the two specified deletions and their targeted proofs.
+- **D-02** The GREEN probe requires `TestParseDocumentAcceptsFoldedBlockScalar` and `TestFrontmatterSetQuotesScalarsYAMLWouldReadAsSyntax/0123` to pass. It is expected to fail at the base.
+- **D-03** The existing provenance verification test uses a Git-resolved variable hash. A real `0123456` commit prefix requires extra fixture setup. The writer test pins the bare leading-zero value, and the requeststate suite exercises provenance verification.
 
 ## Full Context
 
