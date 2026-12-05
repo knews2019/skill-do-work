@@ -1,11 +1,13 @@
 package corehelpers
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 import "github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
@@ -70,6 +72,33 @@ func TestStageExactDeletionRefusesTrackedDirectory(t *testing.T) {
 	}
 	if cached := runGitOutput(t, repository, "diff", "--cached", "--name-only"); cached != "" {
 		t.Errorf("refusal changed index: %q", cached)
+	}
+}
+
+// Pins the read-only precheck: a plain `git diff` refreshes and rewrites the
+// index for a file whose stat changed but whose content did not.
+func TestStageExactDeletionRefusalLeavesIndexBytesUnchanged(t *testing.T) {
+	repository := newGitFixture(t)
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(filepath.Join(repository, "first.txt"), later, later); err != nil {
+		t.Fatal(err)
+	}
+	indexPath := filepath.Join(repository, ".git", "index")
+	before, err := os.ReadFile(indexPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result := handleStageDeletion(testContext(repository), []string{"--path", "first.txt"})
+	if result.Outcome != "failure" {
+		t.Errorf("stat-only change was not refused: %+v", result)
+	}
+	after, err := os.ReadFile(indexPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Error("refusal rewrote the index")
 	}
 }
 
