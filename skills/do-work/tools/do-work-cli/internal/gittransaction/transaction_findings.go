@@ -40,10 +40,9 @@ var failureTemplates = map[FailureKind]findingTemplate{
 	FailureNotGit: {
 		severity:             resultmodel.SeverityError,
 		fixability:           resultmodel.FixabilityManual,
-		automationStopReason: "mutating commands require a Git repository",
-		remediation: func(commandName string, _ TransactionResult) ([]string, []string) {
-			return []string{"do-work-cli", "--repo-root", "<git-repository>", commandName},
-				[]string{"git", "rev-parse", "--show-toplevel"}
+		automationStopReason: "rerun with --repo-root set to the root of a Git repository",
+		remediation: func(string, TransactionResult) ([]string, []string) {
+			return nil, []string{"git", "rev-parse", "--show-toplevel"}
 		},
 	},
 	FailureDirtyTarget: {

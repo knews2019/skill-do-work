@@ -85,7 +85,6 @@ func TestCleanupPreflightRemediationMatchesEveryReachableFailureKind(t *testing.
 			},
 			wantFailureCode: "GIT-NOT-GIT-REPOSITORY",
 			wantReason:      "mutating commands require a Git repository",
-			wantNextArgv:    []string{"do-work-cli", "--repo-root", "<git-repository>", "cleanup"},
 			wantVerifyArgv:  []string{"git", "rev-parse", "--show-toplevel"},
 		},
 		{

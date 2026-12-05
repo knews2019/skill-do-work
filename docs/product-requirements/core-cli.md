@@ -510,8 +510,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ### Each failure becomes one complete finding
 - **Rule:** A failed transaction produces one finding. Its code is `GIT-` plus the failure kind in capitals, for example `GIT-DIRTY-TARGET`. It also carries a severity, a fixability, a stop reason, the affected paths, a next argv that names the running command and holds no placeholder, and a verification argv. When no exact next command exists (outside a Git repository the program cannot know which repository was meant), the next argv is empty and the stop reason says what to do. A kind with no template produces `GIT-UNMAPPED-FAILURE`. After a finished rollback the result lists no changes. Otherwise each change is listed as created or modified, with "left in the worktree" or "committed in <commit>".
 - **Reason:** A reader or an agent must be able to act on a failure without reading Go code, and the change list must describe the disk as it is now.
-- **Proof:** `gittransaction` `TestFindingCodeIsDerivedFromTheFailureKind`, `TestEveryDeclaredFailureKindProducesACompleteFinding`, `TestUnmappedFailureKindFailsLoudly`, `TestEveryRemediationNamesTheRunningCommandRatherThanAPlaceholder`, `TestSuccessfulTransactionCarriesTruthfulChangeKinds` and `TestCompletedRollbackReportsNoSurvivingChanges`.
-- **Known gap:** REQ-812 (the not-a-Git-repository finding names no placeholder) makes the code meet this rule. Until it ships, that finding's next argv holds `<git-repository>`.
+- **Proof:** `gittransaction` `TestFindingCodeIsDerivedFromTheFailureKind`, `TestEveryDeclaredFailureKindProducesACompleteFinding`, `TestUnmappedFailureKindFailsLoudly`, `TestEveryRemediationNamesTheRunningCommandWithoutPlaceholders`, `TestSuccessfulTransactionCarriesTruthfulChangeKinds` and `TestCompletedRollbackReportsNoSurvivingChanges`.
 
 ## Managed sections in project files
 
