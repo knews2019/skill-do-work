@@ -1,7 +1,7 @@
 ---
 id: REQ-811
 title: 'audit-archive-timestamps report-only run exits non-zero when a value cannot be repaired'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/commands.go, _dev/tests/prescribed-shell-cases/audit-archive-timestamps.sh]
+claimed_at: 2026-12-05T10:31:00Z
 ---
 # Audit-archive-timestamps Report-only Run Exits Non-zero When a Value Cannot Be Repaired
 ## What
