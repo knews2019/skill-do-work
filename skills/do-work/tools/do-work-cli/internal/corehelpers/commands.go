@@ -711,7 +711,8 @@ func runTimestampCommand(repositoryRoot string, scope doctor.TimestampScope, app
 		if !dryRun {
 			output := timestampCompatibilityText(scope, false, plans, findings, resultmodel.CommandResult{}, archiveRequestCount(snapshot))
 			result.ExactTextOutput = &output
-			if scope == doctor.TimestampScopeArchive && len(plans) == 0 {
+			// A permanent refusal stays exit 0; a value Git cannot source exits 1, as under --fix.
+			if scope == doctor.TimestampScopeArchive && len(plans) == 0 && !hasActionableTimestampRefusal(findings) {
 				result.Outcome = resultmodel.OutcomeSuccess
 			}
 		}

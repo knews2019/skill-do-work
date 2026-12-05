@@ -105,6 +105,17 @@ grep -q 'file mtime' <<<"$audit_blameless_output" \
 cmp -s "$fixture_root/audit-blameless-before.md" "$audit_blameless_project/do-work/archive/REQ-906-untracked.md" \
   || fail_case 'audit-archive-timestamps blameless case changed the file it could not derive for'
 
+# audit-archive-timestamps blameless report-only case: the same unrepairable defect
+# without --fix also exits nonzero, so a caller that gates on the exit code sees it even
+# though no repair is planned (REQ-811). The blameless fixture above is still untracked
+# and byte-identical, so it is reused as it stands.
+audit_blameless_report_output="$("$core_scripts/audit-archive-timestamps.sh" "$audit_blameless_project")" \
+  && fail_case 'audit-archive-timestamps blameless report-only case exited zero on an unrepairable defect'
+grep -q 'FAILED to repair do-work/archive/REQ-906-untracked.md' <<<"$audit_blameless_report_output" \
+  || fail_case 'audit-archive-timestamps blameless report-only case did not report the unrepairable defect'
+cmp -s "$fixture_root/audit-blameless-before.md" "$audit_blameless_project/do-work/archive/REQ-906-untracked.md" \
+  || fail_case 'audit-archive-timestamps blameless report-only case changed bytes without --fix'
+
 # audit-archive-timestamps: the widened shapes (space-separated, quoted, CRLF,
 # BOM) repair through the archive scan too — the fix lives in the sourced
 # library, and this pins the shared-fix-reaches-both-tools property instead of
