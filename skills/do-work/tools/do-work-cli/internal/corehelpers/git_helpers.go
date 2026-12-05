@@ -122,27 +122,34 @@ func handleStageDeletion(executionContext commandruntime.ExecutionContext, argum
 	if parseResult != nil {
 		return *parseResult
 	}
-	if exactCachedDeletion(executionContext.RepositoryRoot, path) {
-		return successResult(nil, []resultmodel.CommandFinding{helperFinding("DELETION-ALREADY-STAGED", resultmodel.SeverityInfo, []string{path}, "exact cached deletion already exists", resultmodel.FixabilityAutomatic, "", nil, []string{"git", "diff", "--cached", "--name-status", "--", path})})
+	repositoryRoot := executionContext.RepositoryRoot
+	if exactCachedDeletion(repositoryRoot, path) {
+		return successResult(nil, []resultmodel.CommandFinding{helperFinding("DELETION-ALREADY-STAGED", resultmodel.SeverityInfo, []string{path}, "exact cached deletion already exists", resultmodel.FixabilityAutomatic, "", nil, []string{"git", "--literal-pathspecs", "diff", "--cached", "--name-status", "--", path})})
+	}
+	if !exactWorktreeDeletion(repositoryRoot, path) {
+		code := "DELETION-STAGE-VERIFY-FAILED"
+		if dryRun {
+			code = "DELETION-DRY-RUN-NOT-DELETED"
+		}
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{helperFinding(code, resultmodel.SeverityError, []string{path}, "path is not one exact unstaged tracked deletion", resultmodel.FixabilityManual, "the index was left unchanged", []string{"git", "--literal-pathspecs", "status", "--short", "--", path}, []string{"git", "--literal-pathspecs", "diff", "--name-status", "--", path})}}
 	}
 	if dryRun {
-		if !exactWorktreeDeletion(executionContext.RepositoryRoot, path) {
-			return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{helperFinding("DELETION-DRY-RUN-NOT-DELETED", resultmodel.SeverityError, []string{path}, "path is not one exact unstaged tracked deletion", resultmodel.FixabilityManual, "the index was left unchanged", []string{"git", "status", "--short", "--", path}, []string{"git", "diff", "--name-status", "--", path})}}
-		}
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Changes: []resultmodel.RecordedChange{{Path: path, Kind: "staged-deletion", Detail: "would stage one exact tracked deletion"}}, Findings: []resultmodel.CommandFinding{helperFinding("DELETION-DRY-RUN", resultmodel.SeverityInfo, []string{path}, "exact unstaged deletion verified; index was not changed", resultmodel.FixabilityAutomatic, "", nil, []string{"git", "diff", "--cached", "--name-status", "--", path})}}
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Changes: []resultmodel.RecordedChange{{Path: path, Kind: "staged-deletion", Detail: "would stage one exact tracked deletion"}}, Findings: []resultmodel.CommandFinding{helperFinding("DELETION-DRY-RUN", resultmodel.SeverityInfo, []string{path}, "exact unstaged deletion verified; index was not changed", resultmodel.FixabilityAutomatic, "", nil, []string{"git", "--literal-pathspecs", "diff", "--cached", "--name-status", "--", path})}}
 	}
-	command := exec.Command("git", "-C", executionContext.RepositoryRoot, "--literal-pathspecs", "add", "-u", "--", path)
+	// Removing only the index entry cannot stage content if the path reappears.
+	command := exec.Command("git", "-C", repositoryRoot, "--literal-pathspecs", "rm", "--cached", "--quiet", "--", path)
 	if output, err := command.CombinedOutput(); err != nil {
-		return usageResult(CommandStageDeletion, fmt.Sprintf("git add -u: %s: %v", output, err))
+		return usageResult(CommandStageDeletion, fmt.Sprintf("git rm --cached: %s: %v", output, err))
 	}
-	if !exactCachedDeletion(executionContext.RepositoryRoot, path) {
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{helperFinding("DELETION-STAGE-VERIFY-FAILED", resultmodel.SeverityError, []string{path}, "index does not contain one exact deletion", resultmodel.FixabilityManual, "unrelated index state was not accepted as success", nil, []string{"git", "diff", "--cached", "--name-status", "--", path})}}
+	if !exactCachedDeletion(repositoryRoot, path) {
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{helperFinding("DELETION-STAGE-VERIFY-FAILED", resultmodel.SeverityError, []string{path}, "index does not contain one exact deletion", resultmodel.FixabilityManual, "unrelated index state was not accepted as success", []string{"git", "--literal-pathspecs", "status", "--short", "--", path}, []string{"git", "--literal-pathspecs", "diff", "--cached", "--name-status", "--", path})}}
 	}
 	return successResult([]resultmodel.RecordedChange{{Path: path, Kind: "staged-deletion", Detail: "staged one exact tracked deletion"}}, nil)
 }
 
 func exactWorktreeDeletion(repositoryRoot, path string) bool {
-	output, err := gitOutput(repositoryRoot, "diff", "--name-status", "-z", "--", path)
+	// Suppress the worktree diff's implicit index refresh during validation.
+	output, err := gitOutput(repositoryRoot, "-c", "diff.autoRefreshIndex=false", "--literal-pathspecs", "diff", "--name-status", "-z", "--", path)
 	if err != nil {
 		return false
 	}
@@ -151,7 +158,7 @@ func exactWorktreeDeletion(repositoryRoot, path string) bool {
 }
 
 func exactCachedDeletion(repositoryRoot, path string) bool {
-	output, err := gitOutput(repositoryRoot, "diff", "--cached", "--name-status", "-z", "--", path)
+	output, err := gitOutput(repositoryRoot, "--literal-pathspecs", "diff", "--cached", "--name-status", "-z", "--", path)
 	if err != nil {
 		return false
 	}
