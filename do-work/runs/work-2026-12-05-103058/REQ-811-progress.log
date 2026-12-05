@@ -1,0 +1,10 @@
+2026-12-05T10:46:26Z build go test ./internal/corehelpers/... start
+2026-12-05T10:46:56Z build go test ./internal/corehelpers/... done ok
+2026-12-05T11:30:30Z enter integrator REQ-811
+2026-12-05T11:31:45Z gate start bash H/gate.sh e2aab52a (load { 2.81 5.59 7.69 })
+2026-12-05T11:32:08Z review start (Gemini 4 Neon via delegate_task, async)
+2026-12-05T11:34:22Z gate end GATE-EXIT=0 WALL=147s
+2026-12-05T11:34:29Z heavy start (6 lanes, load { 6.30 6.35 7.65 })
+2026-12-05T11:39:35Z heavy end HEAVY-EXIT=0 (6 lanes executed)
+2026-12-05T11:39:35Z review end 97% approve (Gemini 4 Neon)
+2026-12-05T11:40:22Z finalize start

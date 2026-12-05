@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.46 — A Report-Only Archive Timestamp Audit Exits 1 When It Cannot Repair a Stamp (2026-12-05)
+
+`audit-archive-timestamps` without `--fix` now exits 1 when it prints `FAILED to repair`, the same as with `--fix`. Before, it exited 0 when no repair was planned, so a caller that checks the exit code missed a stamp that Git blame cannot source.
+
+- **What changes for an installed copy:** a report-only run of `do-work-cli audit-archive-timestamps` or `scripts/audit-archive-timestamps.sh` ends with outcome `findings` and exit 1 when an archived REQ has a stamp Git blame cannot source. The printed text is unchanged. A clean archive and a permanently refused value still exit 0. `--fix`, `--dry-run` and `repair-req-timestamps` behave as before.
+- **Tests:** a Go test and a new shell case run the report-only audit on an untracked archived REQ with a future `created_at` and expect exit 1; the Go test also checks that a clean archive ends with success.
+- **CLI product rules:** the Known gap line of the rule "audit-archive-timestamps reports first and fixes on request" is gone, because the code now meets it.
+
 ## 0.335.45 — The Not-a-Git-Repository Refusal Gives Rerun Guidance Instead of a Placeholder Command (2026-12-05)
 
 When a write command runs outside a Git repository, do-work-cli no longer suggests the command `do-work-cli --repo-root <git-repository> <command>`. A caller cannot run that command as written, and the program cannot know which repository was meant.
