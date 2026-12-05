@@ -17,7 +17,10 @@ func TestLegacyStrictEntryPointsRejectZeroProbes(t *testing.T) {
 		{"browser", "TestMaintainerStrictBrowserBehaviorLane", strictBrowserBehaviorDiagnostic},
 	} {
 		t.Run(lane.name, func(t *testing.T) {
-			command := exec.Command(os.Args[0], "-test.run=^"+lane.entryPoint+"$", "-test.count=1", "-test.timeout=30s")
+			// The child still builds each probe's page from the live repository
+			// before the probe finds no browser and skips, which takes most of
+			// 30 s on a loaded machine; the assertion is the rejection, not speed.
+			command := exec.Command(os.Args[0], "-test.run=^"+lane.entryPoint+"$", "-test.count=1", "-test.timeout=120s")
 			// The wrapper must enable its own strict marker. No installed runtime
 			// can be discovered, so all selected probes must leave its count zero.
 			command.Env = testEnvironmentWithOverrides(os.Environ(),
