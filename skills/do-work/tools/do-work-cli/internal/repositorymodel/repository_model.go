@@ -1,5 +1,5 @@
 // Package repositorymodel discovers do-work repositories into one typed
-// snapshot and allocates durable collision-free request reservations.
+// snapshot.
 package repositorymodel
 
 import (
@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 )
 
@@ -29,9 +27,6 @@ var reservationNumberPattern = regexp.MustCompile(`^REQ-([0-9]+)$`)
 var checkpointClaimPattern = regexp.MustCompile(`^\s*-\s+(REQ-0*[0-9]+)\s*:`)
 var checkpointWriterPattern = regexp.MustCompile(`\s+—\s+writer:\s*(\S(?:.*\S)?)\s*$`)
 var checkpointClaimedAtPattern = regexp.MustCompile(`\s+—\s+claimed\s+(.*?)(?:\s+—\s+writer:|\s*$)`)
-
-// beforeReservationMarkerCreate is a test seam for a deterministic directory swap.
-var beforeReservationMarkerCreate = func(string) {}
 
 // RequestFile is one discovered REQ document and its exact path evidence.
 type RequestFile struct {
@@ -125,31 +120,6 @@ type RepositorySnapshot struct {
 	WarningMessages      []string
 	Retired              RetiredRecords
 	RetiredReadError     string
-}
-
-// FindRepositoryRoot walks upward from a file or directory to a queue root.
-func FindRepositoryRoot(startPath string) (string, error) {
-	absoluteStart, absoluteError := filepath.Abs(startPath)
-	if absoluteError != nil {
-		return "", fmt.Errorf("resolving repository search path %s: %w", startPath, absoluteError)
-	}
-	currentDirectory := absoluteStart
-	if startInfo, statError := os.Stat(absoluteStart); statError == nil && !startInfo.IsDir() {
-		currentDirectory = filepath.Dir(absoluteStart)
-	}
-	for {
-		doWorkPath := filepath.Join(currentDirectory, "do-work")
-		if doWorkInfo, statError := os.Stat(doWorkPath); statError == nil && doWorkInfo.IsDir() {
-			if _, skillError := os.Stat(filepath.Join(doWorkPath, "SKILL.md")); os.IsNotExist(skillError) {
-				return currentDirectory, nil
-			}
-		}
-		parentDirectory := filepath.Dir(currentDirectory)
-		if parentDirectory == currentDirectory {
-			return "", fmt.Errorf("%w walking up from %s", ErrRepositoryNotFound, startPath)
-		}
-		currentDirectory = parentDirectory
-	}
 }
 
 // DiscoverRepository walks the do-work tree once and returns typed evidence.
@@ -420,139 +390,6 @@ func CheckpointClaimBounds(lines []string) (int, int, bool) {
 		return lineIndex, len(lines), true
 	}
 	return -1, len(lines), false
-}
-
-// ReserveNextRequestID exclusively creates and returns the next marker.
-func ReserveNextRequestID(snapshot *RepositorySnapshot) (ReservationFile, error) {
-	if snapshot == nil || snapshot.DoWorkRoot == "" {
-		return ReservationFile{}, fmt.Errorf("repository snapshot is required")
-	}
-	if snapshot.RetiredReadError != "" {
-		retiredPath := filepath.Join(snapshot.DoWorkRoot, filepath.FromSlash(retiredRecordsRelativePath))
-		return ReservationFile{}, fmt.Errorf("cannot read retired records %s: %s", retiredPath, snapshot.RetiredReadError)
-	}
-	highestNumber := snapshot.Retired.HighestRequestNumber()
-	for _, requestFile := range snapshot.RequestFiles {
-		for _, requestText := range []string{requestFile.FilenameID, requestFile.TypedRecord.RequestID} {
-			if requestNumber, parsed := requestNumberFromText(requestText); parsed && requestNumber > highestNumber {
-				highestNumber = requestNumber
-			}
-		}
-	}
-	for _, reservation := range snapshot.ReservationFiles {
-		if reservation.RequestNumber > highestNumber {
-			highestNumber = reservation.RequestNumber
-		}
-	}
-	reservationDirectory := filepath.Join(snapshot.DoWorkRoot, ".req-reservations")
-	reservationStore, storeError := openReservationStore(snapshot.DoWorkRoot, reservationDirectory)
-	if storeError != nil {
-		return ReservationFile{}, storeError
-	}
-	defer reservationStore.closeStore()
-	for previousNumber := highestNumber; previousNumber < math.MaxInt; previousNumber++ {
-		candidateNumber := previousNumber + 1
-		markerName := formatRequestID(candidateNumber)
-		markerPath := filepath.Join(reservationDirectory, markerName)
-		beforeReservationMarkerCreate(reservationDirectory)
-		_, createError := atomicfile.CreateExclusiveAt(reservationStore.directoryRoot, markerName, nil, 0o644)
-		if createError == nil {
-			if !reservationStore.isCurrent() {
-				reservationStore.directoryRoot.Remove(markerName)
-				return ReservationFile{}, fmt.Errorf("reservation directory %s changed before marker publication", reservationDirectory)
-			}
-			return ReservationFile{RequestNumber: candidateNumber, RequestID: formatRequestID(candidateNumber), AbsolutePath: markerPath}, nil
-		}
-		if errors.Is(createError, os.ErrExist) {
-			continue
-		}
-		return ReservationFile{}, fmt.Errorf("reserving %s: %w", formatRequestID(candidateNumber), createError)
-	}
-	return ReservationFile{}, errors.New("REQ number space exhausted")
-}
-
-type reservationStore struct {
-	doWorkPath    string
-	doWorkInfo    fs.FileInfo
-	doWorkRoot    *os.Root
-	directoryPath string
-	directoryInfo fs.FileInfo
-	directoryRoot *os.Root
-}
-
-func openReservationStore(doWorkPath string, reservationDirectory string) (*reservationStore, error) {
-	doWorkInfo, doWorkStatError := os.Lstat(doWorkPath)
-	if doWorkStatError != nil || !doWorkInfo.IsDir() || doWorkInfo.Mode()&os.ModeSymlink != 0 {
-		return nil, fmt.Errorf("do-work path %s is not a real directory", doWorkPath)
-	}
-	doWorkRoot, doWorkRootError := os.OpenRoot(doWorkPath)
-	if doWorkRootError != nil {
-		return nil, fmt.Errorf("opening rooted do-work directory %s: %w", doWorkPath, doWorkRootError)
-	}
-	openedDoWorkInfo, openedDoWorkStatError := doWorkRoot.Stat(".")
-	if openedDoWorkStatError != nil || !os.SameFile(doWorkInfo, openedDoWorkInfo) {
-		doWorkRoot.Close()
-		return nil, fmt.Errorf("do-work directory %s changed while opening its rooted handle", doWorkPath)
-	}
-	for {
-		directoryInfo, statError := doWorkRoot.Lstat(".req-reservations")
-		switch {
-		case statError == nil:
-			if !directoryInfo.IsDir() || directoryInfo.Mode()&os.ModeSymlink != 0 {
-				doWorkRoot.Close()
-				return nil, fmt.Errorf("reservation path %s is not a real directory", reservationDirectory)
-			}
-		case !os.IsNotExist(statError):
-			doWorkRoot.Close()
-			return nil, fmt.Errorf("checking reservation directory %s: %w", reservationDirectory, statError)
-		default:
-			mkdirError := doWorkRoot.Mkdir(".req-reservations", 0o755)
-			if mkdirError != nil && !os.IsExist(mkdirError) {
-				doWorkRoot.Close()
-				return nil, fmt.Errorf("creating reservation directory %s: %w", reservationDirectory, mkdirError)
-			}
-			continue
-		}
-		break
-	}
-	directoryInfo, statError := doWorkRoot.Lstat(".req-reservations")
-	if statError != nil {
-		doWorkRoot.Close()
-		return nil, fmt.Errorf("checking reservation directory %s: %w", reservationDirectory, statError)
-	}
-	directoryRoot, rootError := doWorkRoot.OpenRoot(".req-reservations")
-	if rootError != nil {
-		doWorkRoot.Close()
-		return nil, fmt.Errorf("opening rooted reservation directory %s: %w", reservationDirectory, rootError)
-	}
-	openedInfo, openedStatError := directoryRoot.Stat(".")
-	if openedStatError != nil || !os.SameFile(directoryInfo, openedInfo) {
-		directoryRoot.Close()
-		doWorkRoot.Close()
-		return nil, fmt.Errorf("reservation directory %s changed while opening its rooted handle", reservationDirectory)
-	}
-	return &reservationStore{
-		doWorkPath: doWorkPath, doWorkInfo: doWorkInfo, doWorkRoot: doWorkRoot,
-		directoryPath: reservationDirectory, directoryInfo: directoryInfo, directoryRoot: directoryRoot,
-	}, nil
-}
-
-func (store *reservationStore) isCurrent() bool {
-	currentDoWorkInfo, doWorkStatError := os.Lstat(store.doWorkPath)
-	if doWorkStatError != nil || !currentDoWorkInfo.IsDir() || currentDoWorkInfo.Mode()&os.ModeSymlink != 0 || !os.SameFile(store.doWorkInfo, currentDoWorkInfo) {
-		return false
-	}
-	currentDirectoryInfo, directoryStatError := os.Lstat(store.directoryPath)
-	if directoryStatError != nil || !currentDirectoryInfo.IsDir() || currentDirectoryInfo.Mode()&os.ModeSymlink != 0 || !os.SameFile(store.directoryInfo, currentDirectoryInfo) {
-		return false
-	}
-	rootedDirectoryInfo, rootedStatError := store.doWorkRoot.Lstat(".req-reservations")
-	return rootedStatError == nil && rootedDirectoryInfo.IsDir() && rootedDirectoryInfo.Mode()&os.ModeSymlink == 0 && os.SameFile(store.directoryInfo, rootedDirectoryInfo)
-}
-
-func (store *reservationStore) closeStore() {
-	store.directoryRoot.Close()
-	store.doWorkRoot.Close()
 }
 
 func loadRequestFile(snapshot *RepositorySnapshot, discoveryRoot *os.Root, absolutePath string, relativePath string, section string) *RequestFile {

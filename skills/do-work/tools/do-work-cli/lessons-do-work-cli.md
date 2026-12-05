@@ -196,7 +196,7 @@ Accumulated lessons for [`prime-do-work-cli.md`](prime-do-work-cli.md). Read thi
 
 - `go.mod` defines the module, the Go floor, and the `tool` directive `tools/do-work-cli.sh` runs through `go tool`. The launcher rule moved to [core-cli requirements](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/core-cli.md#go-1240-or-newer-builds-the-program-on-demand).
 - `internal/schemanormalization/` owns schema aliases, defaults, warnings, and terminal predicates.
-- `internal/repositorymodel/` owns one-pass do-work discovery, exact paths, collisions, and REQ allocation.
+- `internal/repositorymodel/` owns one-pass do-work discovery, exact paths, and collisions.
 - `internal/dependencygraph/` derives readiness, reverse edges, cycles, and depth from a repository snapshot.
 - `internal/nextselection/` owns read-only target expansion, queue readiness, process-tree-owned blocked probes, wave/fan-out bounds, estimates, and typed selected/excluded records.
 - `internal/lifecycletiming/` owns the one canonical per-request timing writer: a flat, append-only JSONL stream under the Git common directory keyed by run and request, in-process measurement for a command it launches itself, redaction of every command to an executable base name plus an argv token count, and the fold that writes one `## Timing` summary into the request and deletes the raw stream. There is no parent or child span model, no exclusive time, and no critical path; a run that recorded nothing folds to no section and no error.
@@ -220,7 +220,7 @@ Accumulated lessons for [`prime-do-work-cli.md`](prime-do-work-cli.md). Read thi
 
 ## Package direction
 
-`requestmodel` may import `schemanormalization`. `repositorymodel` may import `requestmodel` and `atomicfile`. `dependencygraph` consumes repository records. `gittransaction`, `toolboxcommands`, and `heavyverification` may import `ownedprocess`, which imports only the standard library and must never import a command package. Keep imports acyclic and do not import the separate `queue-kanban` command.
+`requestmodel` may import `schemanormalization`. `repositorymodel` may import `requestmodel`. `dependencygraph` consumes repository records. `gittransaction`, `toolboxcommands`, and `heavyverification` may import `ownedprocess`, which imports only the standard library and must never import a command package. Keep imports acyclic and do not import the separate `queue-kanban` command.
 
 ## Advance phase table
 
