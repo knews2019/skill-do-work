@@ -621,7 +621,6 @@ The rule for choosing the next number, and the board's `next-req` reservation, l
 - **Rule:** `stage-exact-deletion --path P` stages the deletion of one tracked path, read as a literal path and never as a pathspec pattern. When the index already holds exactly that deletion, it succeeds without running `git add`. Before staging, it checks that the path is exactly one unstaged tracked deletion, and refuses with the index unchanged otherwise. After staging it checks that the index holds exactly one deletion of that path. `--dry-run` checks that the path is exactly one unstaged tracked deletion and leaves the index unchanged.
 - **Reason:** The commit action stages deletions of protected paths, so no other path and no file content may enter the index with them.
 - **Proof:** `corehelpers` `TestStageExactDeletionStagesOnlyNamedPath` and `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell cases `stage-exact-deletion pathological-name case` and `stage-exact-deletion literal-pathspec case` in `prescribed-shell-cases/stage-exact-deletion.sh`.
-- **Known gap:** REQ-815 (`stage-exact-deletion` checks before it stages) makes the code meet this rule. Until it ships, a real run stages first, so a modified file or a folder leaves its content staged after the failure.
 
 ---
 
