@@ -1,7 +1,7 @@
 ---
 id: REQ-808
 title: 'frontmatter set writes only canonical names and safely quoted values'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
 write_set: [skills/do-work/tools/do-work-cli/internal/requestmodel/request_model.go, skills/do-work/tools/do-work-cli/internal/corehelpers/commands.go, skills/do-work/tools/do-work-cli/internal/corehelpers/request_writers_test.go]
+claimed_at: 2026-12-05T10:27:27Z
 ---
 # Frontmatter Set Writes Only Canonical Names and Safely Quoted Values
 ## What
