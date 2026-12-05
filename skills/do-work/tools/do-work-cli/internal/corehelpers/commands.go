@@ -71,8 +71,9 @@ func handleNow(_ commandruntime.ExecutionContext, arguments []string) resultmode
 	if len(arguments) != 0 {
 		return usageResult(CommandNow, "now accepts no arguments")
 	}
-	output := time.Now().UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z") + "\n"
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ExactTextOutput: &output}
+	instant := time.Now().UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z")
+	output := instant + "\n"
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, UTCInstant: instant, ExactTextOutput: &output}
 }
 
 func handleFrontmatter(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {

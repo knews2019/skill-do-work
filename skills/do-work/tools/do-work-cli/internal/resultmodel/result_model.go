@@ -789,6 +789,7 @@ type CommandResult struct {
 	LifecycleTiming       *LifecycleTimingResult        `json:"lifecycle_timing,omitempty"`
 	Worktree              *WorktreeLifecycleResult      `json:"worktree,omitempty"`
 	RunStatus             *RunStatusResult              `json:"run_status,omitempty"`
+	UTCInstant            string                        `json:"utc_instant,omitempty"`
 	// ExactTextOutput preserves compatibility-shaped stdout without polluting
 	// JSON with an opaque duplicate. It must be derived from the same typed
 	// observation carried by the result.

@@ -183,10 +183,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## The `now` command
 
 ### `now` prints the current UTC instant
-- **Rule:** `now` prints the current UTC time, cut to whole seconds, as `YYYY-MM-DDTHH:MM:SSZ` followed by one newline, and nothing else, with exit code 0. `--format json now` carries the same instant in its JSON result. Any argument makes it a usage failure (`HELPER-USAGE`, exit code 2).
+- **Rule:** `now` prints the current UTC time, cut to whole seconds, as `YYYY-MM-DDTHH:MM:SSZ` followed by one newline, and nothing else, with exit code 0. `--format json now` carries the instant in the top-level `utc_instant` string. Any argument makes it a usage failure (`HELPER-USAGE`, exit code 2).
 - **Reason:** Every `*_at` stamp needs one exact, platform-independent source of the current instant, and it must match the stamps `frontmatter set --at now` writes. A JSON caller must not get a success with no answer. The board keeps its own `now` only for old callers: [frontmatter and now are compatibility spellings](kanban-board.md#frontmatter-and-now-are-compatibility-spellings).
-- **Proof:** none yet. (`corehelpers` `TestEveryRemainingUtilityHasOneHandler` proves only that the command is registered.)
-- **Known gap:** REQ-810 (the JSON form of `now` carries the instant) makes the code meet this rule. Until it ships, `--format json now` succeeds with no time in it.
+- **Proof:** `corehelpers` `TestNowRendersSameUTCInstantInTextAndJSON` and `TestNowRejectsArguments`.
 
 ---
 
