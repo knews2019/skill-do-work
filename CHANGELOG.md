@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.52 — Board Browser Probes Skip at Once When No Browser Is Installed (2026-12-05)
+
+Each queue-kanban browser probe now looks for a browser before it builds its page. Before, 26 of the 39 probes built their page first, and the live-repository builds took 2 to 2.7 s each before the skip, which pushed the zero-probe strict-lane check past its child timeout on a loaded machine.
+
+- **What changes for an installed copy:** nothing at run time. The board's test suite skips its browser probes in about 0 s instead of about 2 s each on a machine with no browser; the no-browser strict-lane child went from 23 s to under 1 s.
+- **Tests:** a new ordinary-suite test, `TestBrowserProbesLookUpTheBrowserFirst`, reads the package's test files and fails when a `TestBrowserBehavior*` probe does not start with the browser lookup, or when it finds no probes. The zero-probe check keeps its 120 s child timeout as a ceiling; its comment now says why.
+
 ## 0.335.51 — Defer-Gate Refuses a Repair Number Already Held at Another Digit Width (2026-12-05)
 
 `defer-gate` now refuses a new repair REQ whose number any existing REQ file holds, at any digit width. Before, it matched only the exact id, so repair `REQ-0005` was planned while `REQ-005` existed, and two REQs with one number break every reader keyed on the number.

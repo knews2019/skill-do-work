@@ -1,7 +1,7 @@
 ---
 id: REQ-818
 title: 'Browser probes check for a browser before they build their page'
-status: claimed
+status: completed
 created_at: 2026-12-05T17:29:11Z
 user_request: UR-221
 domain: testing
@@ -23,6 +23,14 @@ estimate:
 claimed_at: 2026-12-05T17:31:07Z
 dispatch_at: 2026-12-05T17:31:19Z
 builder_handback_at: 2026-12-05T17:51:03Z
+integration_at: 2026-12-05T17:51:19Z
+review_at: 2026-12-05T17:57:03Z
+heavy_verified_at: 2026-12-05T17:57:03Z
+heavy_verified_revision: 1e6f36f765973fd7ef6ca8a4327dbc8b32056405
+kb_status: pending
+commit: 1e6f36f765973fd7ef6ca8a4327dbc8b32056405
+completed_at: 2026-12-05T17:57:19Z
+release_at: 2026-12-05T17:57:19Z
 ---
 # Browser Probes Check for a Browser Before They Build Their Page
 
@@ -76,9 +84,9 @@ None.
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — over budget and `slugged: partial`. Its family `fixed-wait-under-parallel-load` matches the timeout symptom.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Lookup first in each of the 26 probes that build before it (D-01), helpers unchanged (D-03), a go/ast source check holds the order (D-02), the 120 s child timeout stays with a corrected comment (D-04).
+- [x] **[APPLY]:** Commit fa4faea7: one lookupBrowserForBehaviorProbe(t) line at the top of 26 probes in six test files, TestBrowserProbesLookUpTheBrowserFirst plus startsWithBrowserLookup in browser_probe_test.go, comment-only change in strict_behavior_regression_test.go. Test files only.
+- [x] **[UNIFY]:** Checked all seven files in the diff; go vet . clean, gofmt -l . empty, go test -count=1 . ok (45.3 s), strict browser lane 39 of 39 PASS with Chrome 158, quiet-grep audit exit 0; no debug artifacts.
 
 ## Full Context
 
@@ -104,7 +112,9 @@ See `do-work/user-requests/UR-221/input.md` for complete verbatim input.
 - **D-06 (DECIDE & STATE, plan)** — The GREEN probe `do-work/runs/work-2026-12-05-173116/REQ-818-probe.sh` names TestBrowserProbesLookUpTheBrowserFirst and TestLegacyStrictEntryPointsRejectZeroProbes (both subtests). At base it fails, because the new test does not exist.
 - **D-07 (DECIDE & STATE, plan)** — tdd is false, so there is no RED commit. The before-and-after proof is the timing of the strict browser entry point with no browser on `PATH`. Base `282f5811`, 1-minute load 4.4: wall 24 s, child 23.36 s, ten timeline probes skipped in 2.18 to 2.58 s each (plus the parent of two subtests at 2.26 s and 2.61 s), every other probe in 0.00 s.
 
-<!-- D-XX counter: last used D-07. Next decision: D-08. -->
+- **D-08 (DECIDE & STATE, integration)** — Patch release 0.335.52. The seven changed files are `_test.go` files under `skills/do-work-board/`, which ship (none is export-ignored), and `_dev/primes/prime-releases.md` makes any commit that changes shipped files under `skills/` a release; `_dev/primes/prime-kanban-board.md` folds the board's versioning into the skill version. The standalone test fix d17009ca shipped without a version, but that was a plain commit outside a REQ finalization. No lesson is recorded: the integrator brief allows one only when the review finds it, and the review did not.
+
+<!-- D-XX counter: last used D-08. Next decision: D-09. -->
 
 ## Plan
 
@@ -158,3 +168,120 @@ Checked at main HEAD `7984e1c7`; `skills/do-work-board/tools/queue-kanban/` is u
 **Dependencies:** ✓ None added
 
 *Checked by work action (coordinator, after the builder's hand-back)*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-board/tools/queue-kanban/browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/timeline_browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/durations_browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/clipboard_browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/user_request_clipboard_browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/user_request_progress_browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/strict_behavior_regression_test.go` (modified)
+
+**What was done:** The 26 browser probes that built their page before they looked for a browser now call `lookupBrowserForBehaviorProbe(t)` as their first statement, so with no browser they skip in about 0 s instead of 2 to 2.7 s each. A new ordinary-suite test, `TestBrowserProbesLookUpTheBrowserFirst`, parses the package's test files and fails when a `TestBrowserBehavior*` function does not start with that call, or when it finds no probes. The zero-probe child keeps its 120 s timeout; only its comment changed. No non-test file changed.
+
+The builder hand-back's Decisions D-01 to D-07 are the `## Decisions` section above with the same content, so they are not copied a second time.
+
+## Discovered Tasks
+
+None (from the builder hand-back).
+
+## Qualification
+
+`advance --diff-range e5ebaa16..1e6f36f7`: the qualify and scope-drift gate records are both satisfied, with no debug-artifact findings.
+
+Requirement trace against the diff (7 files, 88 insertions, 3 deletions, all `_test.go`):
+- **No probe builds, reads the live repository or starts a server before the lookup.** Satisfied. 39 `TestBrowserBehavior*` functions exist in 15 test files; the 26 that lacked it now start with `lookupBrowserForBehaviorProbe(t)` (3 in `browser_probe_test.go`, 15 in `timeline_browser_probe_test.go`, 5 in `durations_browser_probe_test.go`, 1 each in the clipboard, user-request clipboard and user-request progress files). Every file that calls a probe helper is one of these 15 files, so no other test reaches the helpers with a pre-built page.
+- **The lookup and strict-lane counting stay exactly as they were.** Satisfied. `lookupBrowserForBehaviorProbe`, the helpers, `startTrustedInputBrowserSessionAtFragment` and `strict_behavior_test.go` are not in the diff.
+- **The child timeout decision is recorded.** Satisfied. D-04 keeps 120 s; the diff changes only the comment above it.
+- **Held order.** `TestBrowserProbesLookUpTheBrowserFirst` (new, ordinary suite) parses `*_test.go` and fails on a probe whose first statement is not the bare lookup call, or when it finds zero probes.
+
+Scope: the REQ's `## Scope` and `write_set` name the same seven files the diff touches; nothing outside them changed. No non-test file, no `web/` asset, no VERSION or changelog.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` at the merge `1e6f36f7` (run's detached checkout, 1-minute load 3.3 at start): exit 0, 139 s. Green-gate record written by `advance`.
+- GREEN probe `do-work/runs/work-2026-12-05-173116/REQ-818-probe.sh` (run by `advance`): passed. It requires PASS lines for `TestBrowserProbesLookUpTheBrowserFirst` and for both subtests of `TestLegacyStrictEntryPointsRejectZeroProbes`.
+- Builder, at tip `fa4faea7` (from the hand-back): `go test -count=1 .` ok 45.3 s; `go vet .` clean; `gofmt -l .` empty; strict browser lane with Chrome 158 in `QUEUE_KANBAN_BROWSER`: 39 of 39 probes PASS, no SKIP; `TestLegacyStrictEntryPointsExecuteProbes` with both probe switches on: PASS.
+
+**Result:** pass.
+
+**Red-green validation (tdd: false, timing proof):** The no-browser strict browser child took 23.36 s at base `282f5811` (ten timeline probes skipped after 2.18 to 2.58 s each) and 0.01 s at tip, per the hand-back. Re-run once by the integrator at the merge: `TestLegacyStrictEntryPointsRejectZeroProbes/browser` PASS in 0.01 s at 1-minute load 8.2. Mutation (hand-back): removing the lookup from `TestBrowserBehaviorTimelineRowListIsOneTabStop` makes the new source check fail with that file and line.
+
+**New/updated tests:**
+- `skills/do-work-board/tools/queue-kanban/browser_probe_test.go` (from REQ-818): new `TestBrowserProbesLookUpTheBrowserFirst` holds the lookup-first order for every `TestBrowserBehavior*` probe.
+- Six probe files (from REQ-818): one lookup line at the top of 26 probes; probe behavior with a browser is unchanged.
+- `skills/do-work-board/tools/queue-kanban/strict_behavior_regression_test.go` (from REQ-818): comment only; the 120 s timeout stays (D-04).
+
+**Heavy verification plan:** range `e5ebaa1684b68d13f7ecd5206563ceec7415b70d..1e6f36f765973fd7ef6ca8a4327dbc8b32056405`; selected lanes:
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript`; reason: the seven changed files match subtree `skills/do-work-board/tools/queue-kanban`.
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser`; reason: the same subtree match.
+
+## Review
+
+**Overall: 96%** | 2026-12-05T17:57:03Z
+
+Reviewer: Gemini 4 Neon (thought level high) through T3 `delegate_task` on the Antigravity provider, one standard Route B review of `e5ebaa16..1e6f36f7`; the builder was Claude. Full report: `do-work/runs/work-2026-12-05-173116/REQ-818-review.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 92% |
+| Test Adequacy | 92% |
+| Scope | 100% |
+| Risk | None |
+| Acceptance | Pass |
+
+**Verdict:** Pass (96% ≥ 75%).
+
+**Named checks:** (a) all 39 `TestBrowserBehavior*` probes start with the lookup, and no other test calls the probe helpers; (b) strict-lane counting code is untouched; (c) `TestBrowserProbesLookUpTheBrowserFirst` stays: a mutation in a /tmp copy made it fail with the file and line, and nothing else sees the order; (d) see F1; entry-path sweep over `go test .`, the strict browser lane, both legacy strict-entry tests, `_dev/tests/maintainer-verify.sh` fast and heavy tiers and `_dev/tests/heavy-lanes.json`: clean; anti-bloat count 2 (the new test and its helper), both asked for by D-02.
+
+**Important findings:** None
+
+**Minor findings (verified by the integrator against the merge):**
+- F1 `skills/do-work-board/tools/queue-kanban/strict_behavior_regression_test.go:20-22`: the comment sits in a loop over the JavaScript and browser lanes, and its "Every probe looks up its browser first and skips in about 0 s" fits only the browser lane (the JavaScript child took 2.46 s). The timeout claim and "the assertion is the rejection, not speed" are true for both. Verified; impact-negligible → report only
+- F2 `skills/do-work-board/tools/queue-kanban/browser_probe_test.go:139-153`: `startsWithBrowserLookup` accepts only the bare call as statement 0, so a probe that starts with `t.Parallel()` or captures the lookup result fails the check. Verified. The failure message names the fix, and no probe uses either form today. impact-negligible → report only
+
+**Acceptance:** Pass. The reviewer did not run the live browser lane because the gate was running; the integrator's heavy drain ran it (39 probes, see Heavy Verification Result).
+**Restatement sweep:** UR-221 holds F5 (this REQ) and F3+F4 (REQ-819, defer-gate held-id refusal and removal of the unused reservation snapshot); nothing in the input is uncovered and nothing was redefined.
+**Hand-back check:** the claimed tests and probe scripts exist and pass at the merge.
+**Follow-ups created:** None (2 findings report only)
+
+## Heavy Verification Plan
+
+- Base `e5ebaa1684b68d13f7ecd5206563ceec7415b70d`, target `1e6f36f765973fd7ef6ca8a4327dbc8b32056405`.
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript`; reasons: the seven changed files match subtree `skills/do-work-board/tools/queue-kanban`.
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser`; reasons: the same subtree match.
+
+## Heavy Verification Result
+
+- Target `1e6f36f765973fd7ef6ca8a4327dbc8b32056405`, execution revision `1e6f36f765973fd7ef6ca8a4327dbc8b32056405` (run's detached checkout, `QUEUE_KANBAN_BROWSER` set to Google Chrome).
+- `queue-kanban-javascript`: executed, exit 0, 7 s (81 tests).
+- `queue-kanban-browser`: executed, exit 0, 78 s; strict mode, 39 tests ran, no lane skip.
+
+## Lessons Learned
+
+- **What worked:** a lookup line at the top of each probe, held by a source check, removed the cost without changing any helper signature or the strict-lane counting.
+- **What didn't:** the first fix for the symptom (d17009ca, a longer child timeout) hid the cause; a skipped test reads the same in the output whether it took 0 s or 2.5 s.
+- **Worth knowing:** work done before a skip check runs on every machine that skips. Put the availability check first, and hold the order with a source check, since no runtime result shows it.
+
+## Orientation
+
+Queue-kanban browser probes (`skills/do-work-board/tools/queue-kanban/*browser*_test.go`) each start with `lookupBrowserForBehaviorProbe(t)`; `TestBrowserProbesLookUpTheBrowserFirst` in `browser_probe_test.go` enforces that for every `TestBrowserBehavior*` function.
+
+## Timing
+
+Observed 2026-12-05T17:31:19Z to 2026-12-05T17:57:03Z: 25m 44s total, 33m 54s attributed across 6 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 19m 44s | 1 |
+| review | 5m 01s | 1 |
+| planning | 4m 56s | 1 |
+| verification-gate | 4m 02s | 2 |
+| handback-merge | 11s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 19m 44s, outcome success.

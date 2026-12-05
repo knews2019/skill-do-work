@@ -1,0 +1,18 @@
+2026-12-05T17:32:21Z red-measure go test -c (base 282f5811)
+2026-12-05T17:32:47Z red-measure done
+2026-12-05T17:34:56Z preflight bash REQ-818-preflight-probe.sh (main 7984e1c7)
+2026-12-05T17:35:37Z preflight done
+2026-12-05T17:37:22Z verify QUEUE_KANBAN_BROWSER=chrome go test -run ^TestMaintainerStrictBrowserBehaviorLane$ (tip)
+2026-12-05T17:38:54Z verify done exit=0
+2026-12-05T17:39:03Z verify TestLegacyStrictEntryPointsExecuteProbes heavy on (tip)
+2026-12-05T17:40:52Z verify done exit=0
+2026-12-05T17:40:52Z verify go test . (ordinary suite, tip)
+2026-12-05T17:41:37Z verify done exit=0
+2026-12-05T17:51:03Z enter integrator; dirty-not-mine: do-work/working/baseline.json
+2026-12-05T17:51:53Z test-gate start bash H/gate.sh 1e6f36f7 (load 3.28)
+2026-12-05T17:52:02Z review start delegate_task antigravity gemini-4-neon high
+2026-12-05T17:54:25Z test-gate end GATE-EXIT=0 WALL=139s
+2026-12-05T17:54:52Z heavy-drain start bash H/heavy.sh 1e6f36f7 queue-kanban-javascript queue-kanban-browser
+2026-12-05T17:56:18Z heavy-drain end
+2026-12-05T17:57:03Z review end 96% Pass
+2026-12-05T17:57:25Z finalize advance --finalization-manifest
