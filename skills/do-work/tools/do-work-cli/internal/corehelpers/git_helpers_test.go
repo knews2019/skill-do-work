@@ -29,6 +29,50 @@ func TestStageExactDeletionStagesOnlyNamedPath(t *testing.T) {
 	}
 }
 
+func TestStageExactDeletionRefusesModifiedFile(t *testing.T) {
+	repository := newGitFixture(t)
+	if err := os.WriteFile(filepath.Join(repository, "first.txt"), []byte("updated"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	result := handleStageDeletion(testContext(repository), []string{"--path", "first.txt"})
+	if result.Outcome != "failure" {
+		t.Errorf("modified file was not refused: %+v", result)
+	}
+	if cached := runGitOutput(t, repository, "diff", "--cached", "--name-only"); cached != "" {
+		t.Errorf("refusal changed index: %q", cached)
+	}
+}
+
+func TestStageExactDeletionRefusesTrackedDirectory(t *testing.T) {
+	repository := newGitFixture(t)
+	directory := filepath.Join(repository, "tracked")
+	if err := os.Mkdir(directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"first.txt", "second.txt"} {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte("original"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runGitOutput(t, repository, "add", "--", "tracked")
+	runGitOutput(t, repository, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "tracked directory")
+	if err := os.WriteFile(filepath.Join(directory, "first.txt"), []byte("updated"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(directory, "second.txt")); err != nil {
+		t.Fatal(err)
+	}
+
+	result := handleStageDeletion(testContext(repository), []string{"--path", "tracked"})
+	if result.Outcome != "failure" {
+		t.Errorf("directory was not refused: %+v", result)
+	}
+	if cached := runGitOutput(t, repository, "diff", "--cached", "--name-only"); cached != "" {
+		t.Errorf("refusal changed index: %q", cached)
+	}
+}
+
 func TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged(t *testing.T) {
 	repository := newGitFixture(t)
 	if err := os.Remove(filepath.Join(repository, "first.txt")); err != nil {
