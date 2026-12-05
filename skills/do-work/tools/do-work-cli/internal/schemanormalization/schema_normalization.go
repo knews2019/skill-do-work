@@ -155,6 +155,16 @@ func CanonicalFieldForAlias(fieldName string) (string, bool) {
 	return "", false
 }
 
+// CanonicalValues returns the values a writer may store for a field with a fixed
+// vocabulary, or nil when the field has none (verbatim and uncontracted fields).
+func CanonicalValues(fieldName string) []string {
+	contract, found := fieldContracts[fieldName]
+	if !found || contract.verbatim {
+		return nil
+	}
+	return append([]string(nil), contract.canonicalValues...)
+}
+
 // NormalizeField resolves one value under the Schema Read Contract.
 func NormalizeField(fieldName string, rawValue string) FieldResult {
 	trimmedValue := strings.TrimSpace(rawValue)

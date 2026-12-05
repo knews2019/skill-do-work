@@ -701,6 +701,15 @@ func isPlainScalar(fieldValue string) bool {
 	case "null", "true", "false", "yes", "no", "on", "off", "~":
 		return false
 	}
+	// A YAML reader turns these into syntax or a number instead of the same text:
+	// a leading "-" is a sequence entry, a leading or trailing ":" a mapping, and
+	// an all-digit value with a leading zero an octal number.
+	if strings.HasPrefix(fieldValue, "-") || strings.HasPrefix(fieldValue, ":") || strings.HasSuffix(fieldValue, ":") {
+		return false
+	}
+	if len(fieldValue) > 1 && fieldValue[0] == '0' && strings.Trim(fieldValue, "0123456789") == "" {
+		return false
+	}
 	return true
 }
 
