@@ -153,6 +153,60 @@ func TestFrontmatterSetRefusesLifecycleOwnedFields(t *testing.T) {
 	}
 }
 
+// Pins REQ-808: set wrote `dependencies: foo:` (an alias key with a value a YAML reader
+// turns into syntax) and `domain: back_end` with exit 0. Writes are canonical only.
+func TestFrontmatterSetRefusesAliasNamesAndNonCanonicalValues(t *testing.T) {
+	root := t.TempDir()
+	requestPath := "do-work/working/REQ-701-fixture.md"
+	writeMatrixFile(t, root, requestPath, writerFixtureRequest)
+	for _, refused := range []struct {
+		field, value, wantCode, wantEvidence string
+	}{
+		{"dependencies", "REQ-1", "FRONTMATTER-FIELD-ALIAS", "depends_on"},
+		{"amends", "REQ-1", "FRONTMATTER-FIELD-ALIAS", "addendum_to"},
+		{"domain", "back_end", "FRONTMATTER-VALUE-NOT-CANONICAL", "backend"},
+		{"domain", "Backend", "FRONTMATTER-VALUE-NOT-CANONICAL", "backend"},
+		{"priority", "urgent", "FRONTMATTER-VALUE-NOT-CANONICAL", "now, next, later"},
+	} {
+		t.Run(refused.field+"="+refused.value, func(t *testing.T) {
+			result := runRegisteredWriter(t, root, CommandFrontmatter, "set", "REQ-701", refused.field, refused.value)
+			assertRefusedUnchanged(t, result, root, requestPath, writerFixtureRequest, refused.wantCode)
+			if evidence := strings.Join(result.Findings[0].Evidence, " "); !strings.Contains(evidence, refused.wantEvidence) {
+				t.Fatalf("evidence %q does not name %q", evidence, refused.wantEvidence)
+			}
+		})
+	}
+	accepted := runRegisteredWriter(t, root, CommandFrontmatter, "set", "REQ-701", "domain", "backend")
+	if accepted.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("canonical value refused: %+v", accepted.Findings)
+	}
+}
+
+// Pins REQ-808: a value written bare must read back as the same text in any YAML reader.
+func TestFrontmatterSetQuotesScalarsYAMLWouldReadAsSyntax(t *testing.T) {
+	root := t.TempDir()
+	requestPath := "do-work/working/REQ-701-fixture.md"
+	writeMatrixFile(t, root, requestPath, writerFixtureRequest)
+	for _, value := range []struct{ raw, stored string }{
+		{"foo:", "'foo:'"}, {"-", "'-'"}, {"-x", "'-x'"}, {":x", "':x'"}, {"0123", "'0123'"},
+		{"2026-12-05T10:19:49Z", "2026-12-05T10:19:49Z"}, {"0", "0"}, {"42", "42"},
+		{"effort-mechanical", "effort-mechanical"}, {"skills/do-work/x.go", "skills/do-work/x.go"},
+	} {
+		t.Run(value.raw, func(t *testing.T) {
+			result := runRegisteredWriter(t, root, CommandFrontmatter, "set", "REQ-701", "note", value.raw)
+			if result.Outcome != resultmodel.OutcomeSuccess {
+				t.Fatalf("outcome=%s findings=%+v", result.Outcome, result.Findings)
+			}
+			if contents := readFixture(t, root, requestPath); !strings.Contains(contents, "\nnote: "+value.stored+"\n") {
+				t.Fatalf("want note: %s in:\n%s", value.stored, contents)
+			}
+			if readBack := runRegisteredWriter(t, root, CommandFrontmatter, "get", requestPath, "note"); writerOutput(readBack) != value.raw+"\n" {
+				t.Fatalf("get read back %q, want %q", writerOutput(readBack), value.raw)
+			}
+		})
+	}
+}
+
 // Pins the out-of-order section write that advance later refuses.
 func TestRequestAppendSectionLandsInCanonicalOrder(t *testing.T) {
 	cases := []struct {
