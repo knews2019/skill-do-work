@@ -121,8 +121,9 @@ func TestRuntimeRejectsInvalidGlobalOptions(t *testing.T) {
 	}
 }
 
-// Every finding the CLI emits must carry a verification command, the runtime's own usage
-// findings included. Driving Run is the only seam a real caller goes through, so the
+// Every finding the runtime raises itself (usage findings) and every finding these cases
+// reach must carry a verification command. A command handler's finding carries one only
+// when another step is available to verify. Driving Run is the only seam a real caller goes through, so the
 // completeness contract is asserted there rather than against the finding constructor.
 func TestRuntimeFindingsCarryCompleteRemediation(t *testing.T) {
 	tests := [][]string{

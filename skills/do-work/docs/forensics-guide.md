@@ -12,12 +12,12 @@ The canonical deterministic implementation is `<skill-root>/tools/do-work-cli.sh
 |-------|----------------|
 | **Stuck work** | REQs in `working/` claimed >1hr (warning) or >24hr (critical) |
 | **Hollow completions** | Completed REQs with no Implementation Summary or file changes |
-| **Missing qualifications** | REQs lacking `## Qualification` section (post-v0.38.0) |
+| **Missing qualifications** | Archived `completed` or `completed-with-issues` REQs that have a `## Scope` or `## Pre-Flight` section but no `## Qualification` section (warning) |
 | **Orphaned URs** | UR folders in `user-requests/` where every REQ is resolved (completed, completed-with-issues, or cancelled) but the UR wasn't moved — a `failed` REQ holds its UR open, so it isn't flagged |
-| **Scope contamination** | Files modified by 3+ unrelated REQs, or overlapping files within same UR |
+| **Scope contamination** | Files listed by archived REQs of 3+ different URs (warning), or files listed by 2+ REQs of one UR with no addendum between them (info) |
 | **Failed without follow-up** | Failed REQs missing error classification or follow-up REQ |
-| **Stale pending-answers** | REQs waiting for user input for >7 days |
-| **Stale blocked** | `status: blocked` REQs waiting on an external condition for >14 days (age from `blocked_at`) — the condition may already be met |
+| **Stale pending-answers** | Queued REQs waiting for user input for 3+ days (info) or >7 days (warning), age from `created_at` |
+| **Stale blocked** | Queued `status: blocked` REQs waiting on an external condition for 7+ days (info) or >14 days (warning), age from `blocked_at` — the condition may already be met |
 | **Git divergence** | Files from completed REQs later modified or deleted without tracking |
 | **Stranded finished REQs** | Terminal-status REQs left in `do-work/queue/` or `working/` instead of archived |
 | **Recurring corrections** | The same lesson/correction theme surfacing across 2+ archived REQs (2 = watch, 3+ = strong signal) — a sign to fix the harness, not the next run |

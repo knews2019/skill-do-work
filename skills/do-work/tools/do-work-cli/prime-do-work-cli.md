@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The standard-library Go module under this directory is the canonical implementation for deterministic do-work operations. Natural-language actions and retained shell paths delegate to it; `queue-kanban` remains a separate board binary.
+The standard-library Go module under this directory is the canonical implementation for deterministic do-work operations. Natural-language actions and retained shell paths delegate to it; `queue-kanban` remains a separate board binary. The product rules its shared core must keep live in the [core-cli requirements](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/core-cli.md).
 
 ## Read first
 
@@ -52,7 +52,7 @@ See [verify](lessons-do-work-cli.md#verify).
 
 ## Stakes
 
-- Req: lossless shared models and atomic mutation primitives.
+- Req: [reading never changes a byte](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/core-cli.md#reading-never-changes-a-byte), [an edit changes only the bytes of the field it owns](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/core-cli.md#an-edit-changes-only-the-bytes-of-the-field-it-owns), [a replaced file is whole, old or new](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/core-cli.md#a-replaced-file-is-whole-old-or-new), [every guard runs before the first write](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/core-cli.md#every-guard-runs-before-the-first-write).
 - Value: later commands receive one typed snapshot with stable evidence and exact paths.
 - Risk: parser drift or unsafe publication can corrupt durable request history or allocate duplicate IDs.
 

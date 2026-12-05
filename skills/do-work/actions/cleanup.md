@@ -158,23 +158,13 @@ Recovers archived REQ and UR files whose content was destroyed by an unguarded `
 
 **Non-interactive runs report only, never write.** Same interactivity test as Pass 5 above (*Non-interactive runs report only*); an ambiguous result counts as non-interactive. The automatic end-of-work-loop invocation (`actions/work.md` Step 10) is that case.
 
-1. **Detect.** Run the shipped scanner — read-only, and a no-op exit when `do-work/` holds nothing damaged:
+1. **Detect.** The `cleanup --dry-run` result reports each blanked archived REQ or UR file as a `BLANKED-RECORD-REQUIRES-CONSENT` finding. The finding names the path, the commit its content would be recovered from, and the byte count. It writes nothing. No such finding → the pass is done, report nothing. `doctor` (and its other name `blanked-req-scan`) reports the same files as `BLANKED-RECORD` findings, but it only diagnoses and never restores.
 
-   ```bash
-   <skill-root>/tools/checks/blanked-req-scan.sh
-   ```
+2. **Ask.** Load `crew-members/clear-questions.md` and ask with your environment's ask-user prompt whether to restore the listed files. State what a *yes* does: each file's content is overwritten with the recovered blob, so any edit made to the file since it was blanked is discarded. Restore only what the user approves.
 
-   Nothing found → the pass is done, report nothing. If the script is missing, skip the pass and report that it is missing; do not hand-roll the git archaeology.
+3. **Restore.** On approval, run `cleanup --restore-blanked <path>`, repeating the flag once per approved path. Each restore writes the recovered content and re-applies the recorded `commit:` hash in the same write. When the hash cannot be applied, the command reports `BLANKED-COMMIT-RECORD-FAILED` and writes nothing for that file. A path that is not a blanked archived record is refused with `RESTORE-TARGET-NOT-BLANKED`. Report each restored path: `Restored <path> (<N> bytes from <sha>)`.
 
-2. **Show the plan.** Run the same scanner with `--restore --dry-run`. It names each file, the commit its content would be recovered from, the byte count, and the `commit:` hash it would re-apply — and writes nothing.
-
-3. **Ask.** Load `crew-members/clear-questions.md` and ask with your environment's ask-user prompt whether to restore the listed files. State what a *yes* does: each file's content is overwritten with the recovered blob, so any edit made to the file since it was blanked is discarded. Restore only what the user approves.
-
-4. **Restore.** On approval, run `<skill-root>/tools/checks/blanked-req-scan.sh --restore`. It writes each file via a temp file in the file's own directory plus an atomic rename, refuses to write recovered content that is itself empty, and re-applies `commit:` by calling `tools/checks/record-commit-hash.sh` — never by editing frontmatter itself. Exit 0 means every damaged file was fully repaired — content back *and* the recorded hash re-applied. Exit 1 means at least one was not, with a `SKIP:`/`FAIL:` line naming which and why, and it covers two different states: a file nothing could be written for, and a **partial** repair where the content is back but its recorded `commit:` hash would not apply. Read which. Record each restored path for the Commit section and report: `Restored <path> (<N> bytes from <sha>, commit: <hash>)`.
-
-**Never commit a partial repair as-is.** A partially repaired file looks healthy — full content, parseable frontmatter — while carrying `commit:` provenance that points at the wrong commit or nothing at all, which is precisely the kind of quiet falsehood in the Trail of Intent this pass exists to undo. Resolve it first by running `tools/checks/record-commit-hash.sh <path> <hash>` and reading its output (the failing guard is named there), or hand the file back to the user with that output. Commit the cleanly restored paths either way; hold the partial one out of the commit until its hash is right.
-
-5. **A file with no recovery source is reported, not restored.** The scanner emits `-` for a file git has no prior content for (never committed non-empty, or history rewritten past it). Say so plainly — it is a permanent loss and the user should check backups.
+4. **A file with no recovery source is reported, not restored.** Git may hold no earlier content for a file (never committed non-empty, or history rewritten past it). The result then reports a `BLANKED-RECORD-UNRECOVERABLE` finding. Say so plainly: it is a permanent loss, and the user should check backups.
 
 Unlike every pass above, this one writes *into* work items rather than moving them, which is why it asks: the recovered blob is the pre-blanking commit's version, so it silently discards anything written to the file afterward.
 
