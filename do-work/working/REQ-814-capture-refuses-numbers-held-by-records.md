@@ -1,7 +1,7 @@
 ---
 id: REQ-814
 title: 'capture-files refuses a REQ number an existing REQ or the retired list holds'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
 write_set: [skills/do-work/tools/do-work-cli/internal/publication/capture_files.go, skills/do-work/tools/do-work-cli/internal/publication/capture_files_test.go]
+claimed_at: 2026-12-05T10:52:34Z
 ---
 # Capture-files Refuses a REQ Number an Existing REQ or the Retired List Holds
 ## What
