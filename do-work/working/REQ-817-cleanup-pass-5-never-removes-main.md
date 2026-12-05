@@ -1,7 +1,7 @@
 ---
 id: REQ-817
 title: '[impact-critical] Addendum: cleanup Pass 5 never removes the worktree or deletes the branch named main'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:24:24Z
 user_request: UR-220
 addendum_to: REQ-772
@@ -13,6 +13,7 @@ effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_linked_worktrees.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_git_test.go]
+claimed_at: 2026-12-05T10:52:35Z
 ---
 # Addendum: Cleanup Pass 5 Never Removes the Worktree or Deletes the Branch Named Main
 
