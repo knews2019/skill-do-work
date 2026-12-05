@@ -53,6 +53,7 @@ func boardColumnCopyFixtureTicket(
 // Pending's Ready/Waiting grouping, and the Recently Done window all change the
 // rendered cards before the clipboard code reads their ids back in DOM order.
 func TestBrowserBehaviorBoardColumnCopyAll(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	probeNow := time.Now().UTC()
 	pendingBeta := boardColumnCopyFixtureTicket("REQ-102", "Pending beta", "pending", "docs", "BETA-BODY")
 	pendingAlpha := boardColumnCopyFixtureTicket("REQ-101", "Pending alpha", "pending", "frontend", "ALPHA-BODY")
