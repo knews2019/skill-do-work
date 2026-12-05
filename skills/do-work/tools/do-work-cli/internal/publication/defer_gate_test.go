@@ -65,6 +65,24 @@ func TestDeferGateCreatePublishesOneAtomicDependencyLifecycle(t *testing.T) {
 	}
 }
 
+func TestDeferGateCreateRefusesRepairNumberHeldAtAnotherWidth(t *testing.T) {
+	root := newDeferGateRepository(t, false)
+	archivePath := "do-work/archive/REQ-005-x.md"
+	frontmatterPath := "do-work/archive/REQ-006-frontmatter-hold.md"
+	filenamePath := "do-work/queue/REQ-000005-filename-hold.md"
+	writeFixture(t, root, archivePath, pendingParentBytes("REQ-005", "Archive hold"), 0o644)
+	writeFixture(t, root, frontmatterPath, pendingParentBytes("REQ-00005", "Frontmatter hold"), 0o644)
+	writeFixture(t, root, filenamePath, pendingParentBytes("REQ-007", "Filename hold"), 0o644)
+
+	manifest := deferGateManifest(root, "REQ-101", "REQ-0005", "do-work/working/REQ-101-parent.md", nil)
+	manifest.DeferGate.ReservationPath = "do-work/.req-reservations/REQ-005"
+	plan := BuildDeferGatePlan(root, manifest)
+	wantPaths := []string{archivePath, frontmatterPath, filenamePath}
+	if plan.Refusal == nil || plan.Refusal.Code != "DEFER-GATE-REPAIR-COLLISION" || !reflect.DeepEqual(plan.Refusal.Paths, wantPaths) {
+		t.Fatalf("refusal = %#v, want DEFER-GATE-REPAIR-COLLISION at %v", plan.Refusal, wantPaths)
+	}
+}
+
 func TestDeferGateLegacyReservationAliasBlocksCreate(t *testing.T) {
 	root := newDeferGateRepository(t, false)
 	writeFixture(t, root, "do-work/.req-reservations/REQ-000901", nil, 0o644)
