@@ -3,6 +3,7 @@ package repositorymodel
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -32,11 +33,9 @@ func TestDiscoverRepositoryCoversLiveArchiveReservationAndExcludedLayouts(t *tes
 	writeRepositoryFixture(t, repositoryRoot, "do-work/archive/UR-001-100/UR-081/REQ-005-banded.md", requestFixture("REQ-005", "completed"))
 	writeRepositoryFixture(t, repositoryRoot, "do-work/user-requests/UR-081/input.md", "---\nid: UR-081\nrequests: [REQ-005]\n---\nInput\n")
 	writeRepositoryFixture(t, repositoryRoot, "do-work/archive/UR-001-100/UR-080/input.md", "---\nid: UR-080\n---\nArchived input\n")
-	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/REQ-000009", "")
-	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/REQ-010", "")
-	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/REQ-999-copy", "")
-	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/ REQ-998", "")
-	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/REQ-997 ", "")
+	writeRepositoryFixture(t, repositoryRoot, "do-work/.req-reservations/REQ-005-direct.md", requestFixture("REQ-005", "pending"))
+	nestedStrayPath := "do-work/.req-reservations/nested/REQ-005-stray.md"
+	writeRepositoryFixture(t, repositoryRoot, nestedStrayPath, requestFixture("REQ-005", "pending"))
 	writeRepositoryFixture(t, repositoryRoot, "do-work/deliverables/REQ-090-copy.md", requestFixture("REQ-090", "pending"))
 	writeRepositoryFixture(t, repositoryRoot, "do-work/runs/run/REQ-091-copy.md", requestFixture("REQ-091", "pending"))
 	writeRepositoryFixture(t, repositoryRoot, "do-work/user-requests/REQ-006-stray.md", requestFixture("REQ-006", "pending"))
@@ -45,14 +44,18 @@ func TestDiscoverRepositoryCoversLiveArchiveReservationAndExcludedLayouts(t *tes
 	if err != nil {
 		t.Fatalf("DiscoverRepository: %v", err)
 	}
-	if len(snapshot.RequestFiles) != 5 || len(snapshot.UserRequestFiles) != 2 || len(snapshot.ReservationFiles) != 2 {
-		t.Fatalf("snapshot counts: requests=%d URs=%d reservations=%d", len(snapshot.RequestFiles), len(snapshot.UserRequestFiles), len(snapshot.ReservationFiles))
+	if len(snapshot.RequestFiles) != 5 || len(snapshot.UserRequestFiles) != 2 {
+		t.Fatalf("snapshot counts: requests=%d URs=%d", len(snapshot.RequestFiles), len(snapshot.UserRequestFiles))
 	}
-	if snapshot.ReservationFiles[0].RequestNumber != 9 || snapshot.ReservationFiles[1].RequestNumber != 10 {
-		t.Fatalf("reservation identities = %#v", snapshot.ReservationFiles)
+	wantStrayPaths := []string{
+		filepath.Join(repositoryRoot, filepath.FromSlash(nestedStrayPath)),
+		filepath.Join(repositoryRoot, "do-work", "user-requests", "REQ-006-stray.md"),
 	}
-	if len(snapshot.StrayRequestPaths) != 1 || !strings.HasSuffix(filepath.ToSlash(snapshot.StrayRequestPaths[0]), "user-requests/REQ-006-stray.md") {
-		t.Fatalf("stray requests = %v", snapshot.StrayRequestPaths)
+	if !slices.Equal(snapshot.StrayRequestPaths, wantStrayPaths) {
+		t.Fatalf("stray requests = %v, want %v", snapshot.StrayRequestPaths, wantStrayPaths)
+	}
+	if len(snapshot.CollisionEntries) != 0 {
+		t.Fatalf("excluded paths produced collisions: %#v", snapshot.CollisionEntries)
 	}
 	if snapshot.RequestsByID["REQ-004"][0].TypedRecord.RequestStatus != "completed" {
 		t.Fatalf("legacy status was not normalized: %#v", snapshot.RequestsByID["REQ-004"][0].TypedRecord)

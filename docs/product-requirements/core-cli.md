@@ -104,7 +104,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** none yet.
 
 ### Which files count as REQs
-- **Rule:** A file whose name starts with `REQ-` and ends with `.md` (any letter case) is a REQ when it sits anywhere under `do-work/queue/`, `do-work/working/` or `do-work/archive/`, including nested UR folders. A REQ-named file elsewhere in `do-work/` is reported as a stray path and is not a REQ. The walk skips `do-work/runs/` for REQs, `do-work/deliverables/`, every folder named `assets`, and every hidden folder except `do-work/.req-reservations/`, whose markers are always read.
+- **Rule:** A file whose name starts with `REQ-` and ends with `.md` (any letter case) is a REQ when it sits anywhere under `do-work/queue/`, `do-work/working/` or `do-work/archive/`, including nested UR folders. A REQ-named file elsewhere in `do-work/` is reported as a stray path and is not a REQ. The walk skips `do-work/runs/` for REQs, `do-work/deliverables/`, every folder named `assets`, and hidden folders except `do-work/.req-reservations/`. There it ignores direct files and reports REQ-named files in visible subfolders as stray paths.
 - **Reason:** Only the three lifecycle folders hold live or archived REQs. Copies in run folders or deliverables must never count as a second REQ with the same id.
 - **Proof:** `repositorymodel` `TestDiscoverRepositoryCoversLiveArchiveReservationAndExcludedLayouts`.
 
@@ -129,9 +129,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `repositorymodel` `TestDiscoverRepositoryRetainsCollisionEvidence`, `TestCollisionEvidenceIncludesFilenameAndFrontmatterClaims` and `TestCollisionEvidenceNormalizesNumericFrontmatterIdentity`.
 
 ### The snapshot order is stable
-- **Rule:** REQ files are ordered by id number, then by path. UR inputs, stray paths and damaged records are ordered by path. Reservation markers are ordered by number, run manifests by run folder, and collisions by id.
+- **Rule:** REQ files are ordered by id number, then by path. UR inputs, stray paths and damaged records are ordered by path. Run manifests are ordered by run folder and collisions by id.
 - **Reason:** The same tree must give the same output on every run and every machine.
-- **Proof:** `repositorymodel` `TestDiscoverRepositoryCoversLiveArchiveReservationAndExcludedLayouts` (reservation order), `TestDiscoverRepositoryRetainsRootRunManifestEvidence` (run order) and `TestCollisionEvidenceNormalizesNumericFrontmatterIdentity` (collision paths). REQ order has no test yet.
+- **Proof:** `repositorymodel` `TestDiscoverRepositoryRetainsRootRunManifestEvidence` (run order) and `TestCollisionEvidenceNormalizesNumericFrontmatterIdentity` (collision paths). REQ order has no test yet.
 
 ### Checkpoint claims are read from one section
 - **Rule:** The snapshot reads claims from `do-work/CHECKPOINT.md`. When the file has the exact heading `## In Progress (interrupted)`, only lines between it and the next `## ` heading count. Without that heading, the whole file counts. A claim is a line `- REQ-N: …`. Its `— claimed <time>` and `— writer: <label>` parts are kept when present. Every claim line is kept in file order with its line number, including duplicates for one REQ. Other lines that mention a REQ are ignored.
