@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.48 — Stage-Exact-Deletion Checks the Path Before It Changes the Index (2026-12-05)
+
+`stage-exact-deletion` now refuses a modified file or a folder before the Git index changes. Before, a real run ran `git add -u` first and checked afterwards, so a refused path left its file content staged, which the commit action's rule that protected paths are never staged does not allow.
+
+- **What changes for an installed copy:** a real run checks that the path is exactly one unstaged tracked deletion before it stages, and stages with `git rm --cached` on that one literal path, which removes only the index entry and cannot stage file content. A refused path leaves `.git/index` byte-identical, also when a file was only touched. A path that is not in the index now gets `DELETION-STAGE-VERIFY-FAILED` instead of a usage error; the exit code stays 2. An already-staged deletion and `--dry-run` behave as before.
+- **Tests:** three new Go tests: a modified tracked file and a tracked folder are each refused with an empty cached diff, and a refused stage of a touched but unchanged file leaves the index bytes unchanged.
+- **Docs:** the commit action's Step 5 and the CLI product rule "stage-exact-deletion stages one exact deletion" describe the new staging; the rule's Known gap line is gone.
+
 ## 0.335.47 — Cleanup Never Removes the Main Worktree or Deletes the Main Branch (2026-12-05)
 
 `do-work-cli cleanup` no longer removes a linked worktree that has `main` checked out, and no longer deletes `refs/heads/main`, when the primary checkout sits on another branch that already contains `main`. Since 0.335.5, Pass 5 compared with the primary checkout's branch, and that change had also dropped the old protection for `main`.
