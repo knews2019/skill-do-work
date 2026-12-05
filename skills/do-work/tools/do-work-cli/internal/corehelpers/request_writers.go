@@ -1,6 +1,7 @@
 package corehelpers
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
 )
 
 var requestIDPattern = regexp.MustCompile(`^REQ-[0-9]+$`)
@@ -35,6 +37,18 @@ func handleFrontmatterSet(executionContext commandruntime.ExecutionContext, argu
 		return writerRefusal("FRONTMATTER-FIELD-OWNED", target, "status is changed by the lifecycle commands (advance, unblock, finalize) or the hand write at the transition's defining site, never by frontmatter set")
 	case "id":
 		return writerRefusal("FRONTMATTER-FIELD-OWNED", target, "id is never rewritten")
+	}
+	// Write paths store only the canonical key and value (work-reference.md →
+	// Write paths are unaffected): aliases and typos are read-only inputs.
+	if canonicalField, isAlias := schemanormalization.CanonicalFieldForAlias(field); isAlias {
+		return writerRefusal("FRONTMATTER-FIELD-ALIAS", target, field+" is a read-only old name; write "+canonicalField+" instead")
+	}
+	if allowed := schemanormalization.CanonicalValues(field); allowed != nil && !stampRequested && !slices.Contains(allowed, value) {
+		reason := fmt.Sprintf("%s value %q is not canonical; allowed values: %s", field, value, strings.Join(allowed, ", "))
+		if normalized := schemanormalization.NormalizeField(field, value); normalized.IsRecognized && !normalized.IsDefaulted {
+			reason = fmt.Sprintf("%s value %q is a read-only alias; write %s instead", field, value, normalized.ResolvedValue)
+		}
+		return writerRefusal("FRONTMATTER-VALUE-NOT-CANONICAL", target, reason)
 	}
 	isStampField := strings.HasSuffix(field, "_at")
 	if stampRequested {
