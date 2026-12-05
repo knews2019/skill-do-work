@@ -75,5 +75,5 @@ Release version, archive path, merge hash and finalization commit, review score/
 - **Pre-flight** was recorded before you started. You never re-run it.
 - **Scratch.** Use `<your scratch folder>/integrate-REQ-NNN/` and delete nothing outside it.
 - **Tools.** `frontmatter set` takes `REQ-NNN <field> <value>` with no `--request-path`.
-- **Questions.** Never ask the user. A blocking question becomes a `pending-answers` follow-up REQ; everything else is your judgment, recorded as a D-XX decision.
+- **Questions.** Never ask the user. A question only the user can answer never holds a claim: `skills/do-work/actions/work-selection-reference.md` Step 3.5. Everything else is your judgment, recorded as a D-XX decision.
 - **Commit trailer:** the one your brief names, on every commit you author by hand.
