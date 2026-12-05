@@ -182,13 +182,14 @@ func TestFrontmatterSetRefusesAliasNamesAndNonCanonicalValues(t *testing.T) {
 	}
 }
 
-// Pins REQ-808: a value written bare must read back as the same text in any YAML reader.
+// Pins scalar quoting at the CLI boundary. Quoting an all-digit hash with a
+// leading zero made record-commit-hash --verify reject the metadata patch.
 func TestFrontmatterSetQuotesScalarsYAMLWouldReadAsSyntax(t *testing.T) {
 	root := t.TempDir()
 	requestPath := "do-work/working/REQ-701-fixture.md"
 	writeMatrixFile(t, root, requestPath, writerFixtureRequest)
 	for _, value := range []struct{ raw, stored string }{
-		{"foo:", "'foo:'"}, {"-", "'-'"}, {"-x", "'-x'"}, {":x", "':x'"}, {"0123", "'0123'"},
+		{"foo:", "'foo:'"}, {"-", "'-'"}, {"-x", "'-x'"}, {":x", "':x'"}, {"0123", "0123"},
 		{"2026-12-05T10:19:49Z", "2026-12-05T10:19:49Z"}, {"0", "0"}, {"42", "42"},
 		{"effort-mechanical", "effort-mechanical"}, {"skills/do-work/x.go", "skills/do-work/x.go"},
 	} {

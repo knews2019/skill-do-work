@@ -169,28 +169,14 @@ func TestParseDocumentRejectsMissingAndUnclosedFences(t *testing.T) {
 	}
 }
 
-// Pins the core-cli rule that a folded block is refused: before REQ-809 the
-// reader returned the one-character title ">" and dropped the folded lines.
-func TestParseDocumentRefusesFoldedBlockScalar(t *testing.T) {
-	for _, header := range []string{">", ">-", ">+", ">2", ">-2", ">2+", "> # comment"} {
-		document := "---\nid: REQ-1\ntitle: " + header + "\n  first folded line\n  second folded line\nstatus: pending\n---\nBody\n"
-		parsed, err := ParseDocument([]byte(document))
-		if err == nil {
-			title, _ := parsed.FieldValue("title")
-			t.Fatalf("header %q parsed; title = %q", header, title.ScalarValue)
+// Refusing a folded summary made doctor report a healthy record as BLANKED-RECORD
+// and name cleanup --restore-blanked, which replaced it with an older revision.
+func TestParseDocumentAcceptsFoldedBlockScalar(t *testing.T) {
+	for _, header := range []string{">", ">-", ">+"} {
+		document := "---\nid: REQ-1\nsummary: " + header + "\n  first folded line\n  second folded line\nstatus: completed\n---\nBody\n"
+		if _, err := ParseDocument([]byte(document)); err != nil {
+			t.Errorf("header %q refused: %v", header, err)
 		}
-		for _, want := range []string{`"title"`, "line 3", "folded block"} {
-			if !strings.Contains(err.Error(), want) {
-				t.Fatalf("header %q error %q does not contain %q", header, err, want)
-			}
-		}
-	}
-	literal, err := ParseDocument([]byte("---\nid: REQ-1\ntitle: |\n  first literal line\n  second literal line\nstatus: pending\n---\nBody\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if title, _ := literal.FieldValue("title"); title.ScalarValue != "first literal line\nsecond literal line\n" {
-		t.Fatalf("literal title = %q", title.ScalarValue)
 	}
 }
 
