@@ -19,3 +19,5 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 - REQ-814: capture-files refuses a REQ number an existing REQ or the retired list holds — claimed 2026-12-05T10:52:34Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 - REQ-815: stage-exact-deletion checks the path before it stages anything — claimed 2026-12-05T10:52:35Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
+
+- REQ-816: [impact-negligible] Delete the unused upward root search and core REQ allocator — claimed 2026-12-05T10:52:35Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

@@ -1,7 +1,7 @@
 ---
 id: REQ-816
 title: '[impact-negligible] Delete the unused upward root search and core REQ allocator'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-negligible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model_test.go]
+claimed_at: 2026-12-05T10:52:35Z
 ---
 # Delete the Unused Upward Root Search and Core REQ Allocator
 ## What
