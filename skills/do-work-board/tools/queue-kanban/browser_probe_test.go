@@ -4,6 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -91,6 +94,62 @@ func lookupBrowserForBehaviorProbe(t *testing.T) string {
 	t.Skipf("no browser is available (set %s to name one); skipping browser behavior probe",
 		browserProbeBinaryOverride)
 	return ""
+}
+
+// TestBrowserProbesLookUpTheBrowserFirst holds the order every browser probe must
+// keep: look up the browser before building anything (REQ-818). A probe that builds
+// its page first still skips on a machine with no browser, but only after the work;
+// a live-repository build costs 2 to 2.7 s per probe under load, which pushed the
+// zero-probe strict-lane check past its child timeout. A skipped probe looks the same
+// either way, so only this source check sees the order. The name stays outside
+// ^TestBrowserBehavior so the strict lane does not select it.
+func TestBrowserProbesLookUpTheBrowserFirst(t *testing.T) {
+	testFilePaths, globError := filepath.Glob("*_test.go")
+	if globError != nil {
+		t.Fatalf("list test files: %v", globError)
+	}
+	fileSet := token.NewFileSet()
+	probeCount := 0
+	for _, testFilePath := range testFilePaths {
+		parsedFile, parseError := parser.ParseFile(fileSet, testFilePath, nil, parser.SkipObjectResolution)
+		if parseError != nil {
+			t.Fatalf("parse %s: %v", testFilePath, parseError)
+		}
+		for _, declaration := range parsedFile.Decls {
+			probeFunction, isFunction := declaration.(*ast.FuncDecl)
+			if !isFunction || probeFunction.Recv != nil || !strings.HasPrefix(probeFunction.Name.Name, "TestBrowserBehavior") {
+				continue
+			}
+			probeCount++
+			if !startsWithBrowserLookup(probeFunction.Body) {
+				t.Errorf("%s: %s must call lookupBrowserForBehaviorProbe(t) as its first statement, "+
+					"before it builds a page, reads the repository or starts a server",
+					fileSet.Position(probeFunction.Pos()), probeFunction.Name.Name)
+			}
+		}
+	}
+	// Vacuity guard: a glob or prefix that matches nothing must not pass as clean.
+	if probeCount == 0 {
+		t.Fatal("found no TestBrowserBehavior probes; the source scan checked nothing")
+	}
+}
+
+// startsWithBrowserLookup reports whether a function body's first statement is the
+// bare call lookupBrowserForBehaviorProbe(t).
+func startsWithBrowserLookup(functionBody *ast.BlockStmt) bool {
+	if functionBody == nil || len(functionBody.List) == 0 {
+		return false
+	}
+	firstStatement, isExpression := functionBody.List[0].(*ast.ExprStmt)
+	if !isExpression {
+		return false
+	}
+	lookupCall, isCall := firstStatement.X.(*ast.CallExpr)
+	if !isCall {
+		return false
+	}
+	calledName, isIdentifier := lookupCall.Fun.(*ast.Ident)
+	return isIdentifier && calledName.Name == "lookupBrowserForBehaviorProbe"
 }
 
 // runBrowserBehaviorProbe renders pageHTML in a real engine and returns whatever the
@@ -672,6 +731,7 @@ type markLabelTextExtent struct {
 // page that never ran returns no node at all — both fail here rather than reading as
 // a successful measurement of nothing.
 func TestBrowserBehaviorMarkLabelTextExtent(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	const sampleLabel = "REQ-042 · 3h 20m"
 	probePage := `<!doctype html>
 <html><head><meta charset="utf-8"><style>
@@ -811,6 +871,7 @@ func ticketMentionFixtureTicket(requestID string, title string, status string, b
 // real drawer reopen can prove the glossary does not survive into the next
 // ticket.
 func TestBrowserBehaviorDrawerTicketTitlesAndGlossary(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	citedRequestTitle := "Keep the timeline forecast honest about ordering and timings"
 	citingRequest := ticketMentionFixtureTicket("REQ-500", "Cites other tickets", "claimed",
 		"## Notes\n\nRead REQ-1679 lessons, `REQ-1108` in code, UR-074 for context, "+
@@ -1179,6 +1240,7 @@ func assertDrawerTicketTitlesAndGlossary(
 // A result is JSON text, not serialized HTML. Clipboard arrows and entity-like
 // title text must cross the browser boundary without an extra encode/decode pass.
 func TestBrowserBehaviorProbeResultKeepsLiteralText(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	const literalText = "<em>&amp;</em> -> & \"quoted\""
 	page := `<!doctype html><pre id="` + browserProbeResultElementId + `"></pre><script>
  document.getElementById("` + browserProbeResultElementId + `").textContent = JSON.stringify({text: ` + mustMarshalJSONString(t, literalText) + `});

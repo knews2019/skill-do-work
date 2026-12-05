@@ -60,6 +60,7 @@ type timelineStatusProbeRow struct {
 }
 
 func TestBrowserBehaviorTimelineBarsCarryTheirStatusColour(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	indexHtml := generateLiveSite(t)
 	styleBlock := sliceGeneratedStyleBlock(t, indexHtml)
 
@@ -516,6 +517,7 @@ func hexPairToFloat(pair string) float64 {
 // how that defect shipped; so this measures the real face, then measures again
 // with a deliberately proportional one and requires the code to REFUSE.
 func TestBrowserBehaviorTimelineLabelAdvanceTracksTheFace(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	indexHtml := generateLiveSite(t)
 	styleBlock := sliceGeneratedStyleBlock(t, indexHtml)
 	measureSource := sliceBalancedBlockAfter(t, indexHtml, "function timelineMeasureLabelAdvance(")
@@ -626,6 +628,7 @@ var TIMELINE_SVG_NS = "http://www.w3.org/2000/svg";
 // interaction between the engine's click synthesis and a DOM the handler
 // rebuilt — no sliced function can show it.
 func TestBrowserBehaviorTimelinePressBecomesAPanOnlyAfterMoving(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -898,6 +901,7 @@ window.addEventListener("load", function () {
 // "should be faster" is not a check and a comment claiming a saving is how the
 // last one drifted.
 func TestBrowserBehaviorTimelineDragRendersOncePerFrame(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -1048,6 +1052,7 @@ window.addEventListener("load", function () {
 // must sit behind the bars they cross without disappearing. None of that can be
 // argued from a colour token — it is a rendered result, so it is measured.
 func TestBrowserBehaviorTimelineVerticalRulesRankByProminence(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	indexHtml := generateLiveSite(t)
 	styleBlock := sliceGeneratedStyleBlock(t, indexHtml)
 
@@ -1325,6 +1330,7 @@ func plotEdgeText(edge *int) string {
 // bars were all still in the DOM when the chart looked blank. Fifty-five segments,
 // zero of them inside the host.
 func TestBrowserBehaviorTimelineBarsSurviveTheDetailDrawerOpening(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -1596,6 +1602,7 @@ window.addEventListener("load", function () {
 //	type a date the clamp MOVES — the field must show where the chart actually
 //	landed, not the date that was rejected.
 func TestBrowserBehaviorTimelineRangeFieldsShowTheWindowTheChartIsDrawnAt(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -1830,6 +1837,7 @@ func generateLiveSiteInDirAtRangeEnd(t *testing.T) string {
 }
 
 func TestBrowserBehaviorTimelineTrailingWindowsEndAtNow(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDirAtRangeEnd(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -2029,6 +2037,7 @@ window.addEventListener("load", function () {
 // Driven in a real engine to check the toolbar's rendered state and Fit all
 // under the shared filter machinery this view reads but does not own.
 func TestBrowserBehaviorTimelineNowAndFitAllLandSomewhereReadable(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDirAtRangeEnd(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -2395,6 +2404,7 @@ window.addEventListener("load", function () {
 // remaining REQ is listed below.", above a single row, with the excluded paragraph
 // immediately underneath naming a REQ that was not listed anywhere.
 func TestBrowserBehaviorTimelineProseDescribesOnlyTheWindowOnScreen(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDirAtRangeEnd(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -2583,6 +2593,7 @@ window.addEventListener("load", function () {
 // and Tab is not trapped in the rows at all — it walks the rendered rows and exits
 // after about thirty presses. Only what reproduced is pinned here.
 func TestBrowserBehaviorTimelinePointerAndKeyboardPathsStayAlive(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -3214,6 +3225,7 @@ func readTimelineClickOutcome(
 // after this release and pass, and so would a capture taken on a gesture this test
 // does not perform.
 func TestBrowserBehaviorTimelinePointerCaptureWaitsForThePanEngage(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -3420,6 +3432,7 @@ func driveTimelineDragReleasedOutside(
 // pan the window without moving row focus (REQ-333), and Enter on the focused row must
 // still open the detail drawer (REQ-333, restored by REQ-336).
 func TestBrowserBehaviorTimelineRowListIsOneTabStop(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -3602,6 +3615,7 @@ window.addEventListener("load", function () {
 // The table exposes every window-listed group while the SVG stays virtualized,
 // so one run can prove both the complete grouping and bounded viewport nodes.
 func TestBrowserBehaviorTimelineListsRowsBeneathUserRequestHeaders(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -3870,6 +3884,7 @@ window.addEventListener("load", function () {
 }
 
 func TestBrowserBehaviorTimelineGroupHeadersReadInBothThemes(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateLiveSiteInDir(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {

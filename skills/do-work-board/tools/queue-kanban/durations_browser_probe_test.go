@@ -166,6 +166,7 @@ func durationsUserRequestLaneGeometryFixtureTickets() []*RequestTicket {
 // real generated DOM and reads the renderer's live constants in the same client
 // closure; no value that decides the verdict is copied into Go.
 func TestBrowserBehaviorDurationsUserRequestLaneGeometry(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	fixtureTickets := durationsUserRequestLaneGeometryFixtureTickets()
 	fixtureBoard := &Board{
 		GeneratedAt: time.Date(2026, 8, 24, 12, 0, 0, 0, time.UTC),
@@ -455,6 +456,7 @@ func generateDurationsMarkActivationSite(t *testing.T) string {
 // REQ. The walk is exhaustive so a renderer that makes only the first few samples
 // keyboard-reachable cannot satisfy the contract by accident.
 func TestBrowserBehaviorDurationsMarksAreOneRovingTabStop(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateDurationsMarkActivationSite(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -614,6 +616,7 @@ window.addEventListener("load", function () {
 // than the old completion-time position would. That mutation guard keeps "the drawer
 // opened" from passing when click targeting quietly drifts away from rendered marks.
 func TestBrowserBehaviorDurationsTrustedClickOpensJitteredMark(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	siteDirectory := generateDurationsMarkActivationSite(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
@@ -811,6 +814,7 @@ func durationsHeadlineBrowserFixtureTickets() []*RequestTicket {
 // the rolling ink against the transparent SVG's real body background, and checks
 // the responsive stat grid at the three maintained viewport widths.
 func TestBrowserBehaviorDurationsHeadlineAndRollingSeries(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	fixtureBoard := &Board{
 		GeneratedAt: time.Date(2026, 9, 20, 12, 0, 0, 0, time.UTC),
 		ProjectName: "REQ-352 Durations headline probe",
@@ -1024,6 +1028,7 @@ window.addEventListener("error", function (event) { window.__durationsProbeError
 // each day slot about eight SVG units wide. It measures the complete generated
 // page in both colour schemes, including the hover seam that consumes markIndex.
 func TestBrowserBehaviorDurationsDensePanelASpreadStaysBoundedAndInteractive(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	const samplesPerDay = 15
 	const activeDayCount = 47
 	fixtureStart := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)

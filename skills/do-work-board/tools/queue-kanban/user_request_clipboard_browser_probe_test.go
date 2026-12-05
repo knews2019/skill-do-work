@@ -42,6 +42,7 @@ func userRequestCopyFixture(
 // REQs point upward from queue, working, and archive. Only the board's grouped
 // userRequest.requestIds set can therefore produce the displayed and copied set.
 func TestBrowserBehaviorUserRequestCopyAllIncludesGroupedRequests(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	groupedUserRequest := userRequestCopyFixture("UR-700", "Grouped work", "[REQ-710]", "GROUPED-UR-BODY")
 	noMemberUserRequest := userRequestCopyFixture("UR-800", "No members", "[]", "NO-MEMBER-UR-BODY")
 	// REQ-379: the same body copied through two buttons with different payloads.

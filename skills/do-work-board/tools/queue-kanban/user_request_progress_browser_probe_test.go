@@ -189,6 +189,7 @@ func measureUserRequestProgressAtWidth(
 // its own text, and without dropping below the contrast floor. None of that is
 // visible to a Node probe: a jsdom-free DOM stub has no layout and no colour.
 func TestBrowserBehaviorUserRequestProgressStripSurvivesEveryWidth(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
 	fixtureBoard := userRequestProgressFixtureBoard(t)
 	siteDirectory := t.TempDir()
 	if generateError := generateStaticSite(siteDirectory, fixtureBoard); generateError != nil {
