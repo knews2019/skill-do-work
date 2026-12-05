@@ -1,7 +1,7 @@
 ---
 id: REQ-809
 title: 'Frontmatter reader refuses a folded block value instead of misreading it'
-status: pending
+status: claimed
 created_at: 2026-12-05T10:19:49Z
 user_request: UR-219
 domain: backend
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/requestmodel/request_model.go, skills/do-work/tools/do-work-cli/internal/requestmodel/request_model_test.go]
+claimed_at: 2026-12-05T10:30:59Z
 ---
 # Frontmatter Reader Refuses a Folded Block Value Instead of Misreading it
 ## What
