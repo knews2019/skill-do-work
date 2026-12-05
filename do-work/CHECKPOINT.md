@@ -7,4 +7,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
-- REQ-807: Testing API counts tester-name and feedback limits in characters — claimed 2026-12-04T23:55:02Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

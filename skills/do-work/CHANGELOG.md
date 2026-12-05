@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.40 — Board Testing Page Accepts Names and Feedback Written in Non-Latin Letters Up to the Stated Limits (2026-12-05)
+
+The Testing page's tester name (80) and returned feedback (10000) limits now count characters on the server, as the browser input and the error messages always said. Before, the server counted bytes, so a 50-letter Cyrillic or Greek name passed the browser and was then refused with "must be at most 80 characters".
+
+- **What changes for an installed copy:** `POST /api/testing/profile` and `POST /api/testing/status` accept up to 80 letters in a tester name and up to 10000 letters of feedback in any script. Latin-only input behaves as before.
+- **Board product rules:** the kanban-board rules have no Known gap left, and the area map marks the area `covered`.
+
 ## 0.335.39 — Live Board Drops Old Recently Done Cards and Stale Future-Stamp Warnings Without a File Change (2026-12-05)
 
 The live board (`do-work-board board serve`) now moves a REQ out of Recently done when its completion leaves the window, and drops a `⚠ future stamp` flag and its warning once the stamp is no longer ahead of the clock. Before, both stayed until some `do-work/` file changed, so the live board could disagree with a fresh static board for hours.
