@@ -1,0 +1,8 @@
+2026-12-05T12:48:27Z integrate start
+2026-12-05T12:49:38Z gate start bash H/gate.sh 79ebd4c1
+2026-12-05T12:52:46Z gate end exit=0
+2026-12-05T12:53:24Z heavy drain start 4 lanes
+2026-12-05T12:53:30Z review start (native Agent, general-purpose)
+2026-12-05T12:56:43Z review end
+2026-12-05T12:57:58Z heavy drain end HEAVY-EXIT=0
+2026-12-05T12:58:14Z finalize start

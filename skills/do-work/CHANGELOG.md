@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.50 — Remove the Unused Root Search and REQ Number Allocator from the CLI (2026-12-05)
+
+The CLI's shared repository package no longer holds `FindRepositoryRoot` or `ReserveNextRequestID`. No command called either one, so they only looked like features: the root is always `--repo-root` or the current folder, and new REQ numbers are reserved by `capture-files`.
+
+- **What changes for an installed copy:** nothing a command does. The two functions, five private helpers used only by the allocator, and two now-unused imports are gone from `internal/repositorymodel/repository_model.go`.
+- **Tests:** the four tests that pinned only the allocator are deleted. The allocator's retired-list refusal test becomes `TestDiscoverRepositoryRefusesUnreadableRetiredFile`, which keeps the discovery checks for a `retired.md` that is a folder or a symlink.
+- **Docs:** two lines in the CLI lessons file no longer say the package allocates REQ numbers or imports `atomicfile`.
+
 ## 0.335.49 — Capture Refuses a REQ Number That a Record Still Holds (2026-12-05)
 
 `capture-files` now refuses a new REQ whose number an existing REQ file or the retired list still holds. Before, it checked only reservation markers and its own exact destination paths, so once the reaper removed a committed REQ's marker, a manifest could issue the same number again under another slug.
