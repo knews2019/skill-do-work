@@ -1,6 +1,7 @@
 package corehelpers
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
@@ -22,6 +24,62 @@ func TestEveryRemainingUtilityHasOneHandler(t *testing.T) {
 		if handlers[name] == nil {
 			t.Errorf("missing handler %s", name)
 		}
+	}
+}
+
+func TestNowRendersSameUTCInstantInTextAndJSON(t *testing.T) {
+	repository := t.TempDir()
+	var output bytes.Buffer
+	handlers := Handlers()
+	nowHandler := handlers[CommandNow]
+	var observedResult resultmodel.CommandResult
+	handlers[CommandNow] = func(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
+		observedResult = nowHandler(executionContext, arguments)
+		return observedResult
+	}
+	runtime := commandruntime.NewRuntime(&output, handlers)
+	if status := runtime.Run([]string{"--repo-root", repository, "--format", "json", CommandNow}); status != 0 {
+		t.Fatalf("JSON now exited %d: %s", status, &output)
+	}
+	var decoded struct {
+		Outcome    resultmodel.CommandOutcome `json:"outcome"`
+		UTCInstant string                     `json:"utc_instant"`
+	}
+	if err := json.Unmarshal(output.Bytes(), &decoded); err != nil {
+		t.Fatalf("decode now result: %v", err)
+	}
+
+	// Render the same clock reading in text, including across a second boundary.
+	handlers[CommandNow] = func(commandruntime.ExecutionContext, []string) resultmodel.CommandResult {
+		return observedResult
+	}
+	output.Reset()
+	if status := runtime.Run([]string{"--repo-root", repository, "--format", "text", CommandNow}); status != 0 {
+		t.Fatalf("text now exited %d: %s", status, &output)
+	}
+	const instantLayout = "2006-01-02T15:04:05Z"
+	textInstant := strings.TrimSuffix(output.String(), "\n")
+	parsedInstant, err := time.Parse(instantLayout, textInstant)
+	if err != nil || output.String() != parsedInstant.Format(instantLayout)+"\n" {
+		t.Fatalf("text now = %q, want a whole-second UTC instant and one newline", output.String())
+	}
+	if decoded.Outcome != resultmodel.OutcomeSuccess || decoded.UTCInstant != textInstant {
+		t.Fatalf("JSON now returned outcome %q and utc_instant %q, want success and %q", decoded.Outcome, decoded.UTCInstant, textInstant)
+	}
+}
+
+func TestNowRejectsArguments(t *testing.T) {
+	var output bytes.Buffer
+	runtime := commandruntime.NewRuntime(&output, Handlers())
+	if status := runtime.Run([]string{"--repo-root", t.TempDir(), "--format", "json", CommandNow, "unexpected"}); status != 2 {
+		t.Fatalf("now with an argument exited %d, want 2: %s", status, &output)
+	}
+	var decoded resultmodel.CommandResult
+	if err := json.Unmarshal(output.Bytes(), &decoded); err != nil {
+		t.Fatalf("decode now refusal: %v", err)
+	}
+	if !hasFinding(decoded, "HELPER-USAGE") {
+		t.Fatalf("now refusal = %s, want HELPER-USAGE", &output)
 	}
 }
 
