@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.49 — Capture Refuses a REQ Number That a Record Still Holds (2026-12-05)
+
+`capture-files` now refuses a new REQ whose number an existing REQ file or the retired list still holds. Before, it checked only reservation markers and its own exact destination paths, so once the reaper removed a committed REQ's marker, a manifest could issue the same number again under another slug.
+
+- **What changes for an installed copy:** a capture manifest with a new REQ number held by a REQ file in `queue/`, `working/` or `archive/` (any digit width, by filename or frontmatter id) stops with `CAPTURE-COLLISION`, names the holding file and writes nothing. A number listed in `do-work/archive/retired.md` refuses the same way, and an unreadable retired list refuses with `CAPTURE-INSPECTION-FAILED`. Addenda and folds are unaffected, and a capture with no new REQ does not read the tree.
+- **Tests:** four new Go tests: a held number is refused for an archived file, a four-digit working filename and a frontmatter-only id; a retired number is refused; an unreadable retired list refuses; an addendum and fold for a held number still pass.
+- **Docs:** the CLI product rule "Any spelling of a number blocks a new capture or repair" names the new tests, and its Known gap line is gone. With no Known gap line left, the `core-cli` row of the product-requirements area map is now `covered`.
+
 ## 0.335.48 — Stage-Exact-Deletion Checks the Path Before It Changes the Index (2026-12-05)
 
 `stage-exact-deletion` now refuses a modified file or a folder before the Git index changes. Before, a real run ran `git add -u` first and checked afterwards, so a refused path left its file content staged, which the commit action's rule that protected paths are never staged does not allow.
