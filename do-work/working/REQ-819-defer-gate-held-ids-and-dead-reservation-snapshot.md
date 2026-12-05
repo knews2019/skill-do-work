@@ -1,7 +1,7 @@
 ---
 id: REQ-819
 title: 'defer-gate refuses a repair id held at any digit width, and the unused reservation snapshot goes'
-status: pending
+status: claimed
 created_at: 2026-12-05T17:29:11Z
 user_request: UR-221
 domain: backend
@@ -11,6 +11,7 @@ effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go, skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model_test.go, docs/product-requirements/core-cli.md]
+claimed_at: 2026-12-05T17:31:08Z
 ---
 # defer-gate Refuses a Repair Id Held at Any Digit Width, and the Unused Reservation Snapshot Goes
 
