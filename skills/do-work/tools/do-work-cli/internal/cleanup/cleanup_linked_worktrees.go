@@ -13,7 +13,8 @@ import (
 )
 
 // Include every secondary checkout, plus unattached branches in builder namespaces.
-// Keep the primary checkout, main, and the checkout running this command.
+// Keep the primary checkout, the checkout running this command, the integration branch and
+// the branch named main: main is kept even when the primary checkout is on another branch.
 func cleanupCandidates(ctx context.Context, root, baseName string, trees []worktreeRecord) ([]worktreeRecord, error) {
 	caller, err := os.Stat(root)
 	if err != nil {
@@ -50,7 +51,7 @@ func cleanupCandidates(ctx context.Context, root, baseName string, trees []workt
 	var candidates []worktreeRecord
 	for i, tree := range trees {
 		info, _ := os.Stat(tree.Path)
-		if i == 0 || os.SameFile(info, caller) || os.SameFile(info, current) || tree.Name == baseName || attached[tree.Name] > 1 {
+		if i == 0 || os.SameFile(info, caller) || os.SameFile(info, current) || tree.Name == baseName || tree.Name == "main" || attached[tree.Name] > 1 {
 			continue
 		}
 		candidates = append(candidates, tree)

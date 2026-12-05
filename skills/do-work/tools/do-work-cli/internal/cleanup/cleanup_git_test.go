@@ -634,6 +634,32 @@ func TestPass5ComparesWithTheBranchCheckedOutInTheMainTree(t *testing.T) {
 	})
 }
 
+// Pins REQ-817 (G1 of the 0.335.5 review): since Pass 5 compares with the primary checkout's
+// branch, a clean linked worktree on main was a merged candidate whenever that branch descended
+// from main, and cleanup removed the folder and deleted refs/heads/main.
+func TestPass5KeepsMainWorktreeAndBranchWhenMainTreeIsOnAnotherBranch(t *testing.T) {
+	root := cleanupRepository(t)
+	writeCleanupFile(t, root, "base.txt", "base\n")
+	commitCleanupFixture(t, root)
+	runCleanupGit(t, root, "branch", "-M", "main")
+	runCleanupGit(t, root, "checkout", "-q", "-b", "feature")
+	writeCleanupFile(t, root, "feature.txt", "one commit ahead of main\n")
+	commitCleanupFixture(t, root)
+	mainTree := filepath.Join(t.TempDir(), "main-tree")
+	runCleanupGit(t, root, "worktree", "add", "-q", mainTree, "main")
+
+	changes, findings := ApplyWorktreeRepairs(context.Background(), root, WorktreeRepairOptions{})
+	if _, err := os.Stat(mainTree); err != nil {
+		t.Fatalf("Pass 5 removed the main worktree: err=%v changes=%+v findings=%+v", err, changes, findings)
+	}
+	if !gitExitSuccess(context.Background(), root, "show-ref", "--verify", "--quiet", "refs/heads/main") {
+		t.Fatalf("Pass 5 deleted refs/heads/main: changes=%+v findings=%+v", changes, findings)
+	}
+	if slices.ContainsFunc(changes, func(change resultmodel.RecordedChange) bool { return strings.Contains(change.Detail, "main") }) {
+		t.Fatalf("Pass 5 recorded a change for main: %+v", changes)
+	}
+}
+
 // Cleanup used to plan removal of a merged lane when only the invoking checkout held its claim.
 func TestCleanupReadsRequestStateFromInvokingCheckout(t *testing.T) {
 	root := cleanupRepository(t)
