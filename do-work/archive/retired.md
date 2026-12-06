@@ -113,3 +113,10 @@ Print one with `do-work-cli --format text show <id>`.
 - REQ-568 <a id="req-568"></a> — Show recently touched REQs on the board regardless of status — `do-work/archive/UR-112/REQ-568-show-recently-touched-reqs-on-the-board-regardless-of-status.md` — status: completed — Give the Kanban board one surface that answers "what changed on the queue in the last N hours, and why", listing every REQ whose newest lifecycle stamp falls inside the selected window, newest first, with the stamp and the transition it records.
 - UR-155 <a id="ur-155"></a> — Board keeps a REQ that moves between its directory walk and its file read — `do-work/archive/UR-155/`
 - REQ-697 <a id="req-697"></a> — Board re-walks once when a listed REQ or UR file is gone at read time, instead of dropping it — `do-work/archive/UR-155/REQ-697-board-rewalks-on-vanished-file.md` — status: completed — `buildBoard` lists the `do-work/` tree first (`model.go:452`), then reads each listed file.
+
+## Retired 2026-12-06 from commit c1a5bd4786c6e218377f7afeb10173f4fe52ee8a
+
+- UR-009 <a id="ur-009"></a> — Add a just shortcut for do-work updates — `do-work/archive/UR-009/`
+- REQ-061 <a id="req-061"></a> — Add a just shortcut for do-work updates — `do-work/archive/UR-009/REQ-061-just-shortcut-for-do-work-update.md` — status: completed — Extend the target repository's installed `just` recipes so users can run `just run-do-work-update` to update the project-local do-work skill programmatically, without invoking the agent-driven `do-work update` action.
+- UR-094 <a id="ur-094"></a> — Compute wave depth from satisfied duplicate records — `do-work/archive/UR-094/`
+- REQ-490 <a id="req-490"></a> — Review fix: compute wave depth from satisfied duplicate records — `do-work/archive/UR-094/REQ-490-compute-wave-depth-from-satisfied-duplicate-records.md` — status: completed — When every duplicate record of a dependency is terminal-successful, the dependency graph marks the dependent satisfied, but `queueDependencyDepth` in `next` re-derives depth from the ambiguous node's blank `RequestStatus` and assigns the dependent depth 1 instead of 0.
