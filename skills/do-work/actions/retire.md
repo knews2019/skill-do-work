@@ -37,13 +37,15 @@ Load `crew-members/clear-questions.md`, then ask with the ask-user tool whether 
 
 On a yes, run the same command with `--commit` in place of `--dry-run`, from the integration branch, because the commit lands on the checked-out branch. It rechecks the plan right before the first change and refuses with `RETIRE-PLAN-CHANGED` if anything moved. Report the `RETIRE-COMMITTED` commit and the batch heading. Relative links, and links written as this repository's own GitHub blob URL, in tracked Markdown outside `do-work/` now point at each id's line in `retired.md`; other absolute URLs are not rewritten.
 
+After the commit lands, run the project's own test command once (if the project defines one). When a test fails because a removed path is missing, report the failure with the exact `git revert <commit>` command from the `RETIRE-COMMITTED` evidence and ask with the ask-user tool whether to revert; never revert without the user's yes. Report any unrelated test failure as it is, without suggesting a revert.
+
 ### Step 5: Read a retired file
 
 Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format text show REQ-NNN` (or `UR-NNN`). It prints the file from disk when it still exists, else from the batch commit its lookup line names. To search removed text, run `git grep <text> <commit> -- do-work/archive` with that commit.
 
 ## Output Format
 
-The plan report (eligible and held URs with reasons), the user's answer, and after a commit its hash and batch heading. `show` prints the record's exact bytes.
+The plan report (eligible and held URs with reasons), the user's answer, and after a commit its hash, batch heading, and post-commit test result (with the `git revert <commit>` question when a removed path broke a test). `show` prints the record's exact bytes.
 
 ## Rules
 
