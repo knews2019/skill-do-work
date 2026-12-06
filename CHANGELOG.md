@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.58 — Retirement previews warn about archive path references (2026-12-06)
+
+Retirement previews list tracked files that mention eligible archive paths so you can check for live reads before approving deletion.
+
+- Text mentions leave eligibility intact. Independent holds, including embedded Markdown assets, still apply.
+
 ## 0.335.57 — Retired Work Items Show Their Final Status (2026-12-06)
 
 The retired list now shows which work items completed, completed with issues, or were cancelled.

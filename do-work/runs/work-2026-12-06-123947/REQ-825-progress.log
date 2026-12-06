@@ -1,0 +1,7 @@
+2026-12-06T13:21:30Z handback base ed3bc020 gate c37346e4 exit 0 127s focused baseline pass RED 69b9fd9e GREEN 25cd5e5b cleanup and contracts pass
+2026-12-06T13:33:16Z preflight maintainer gate on 4db516e8
+2026-12-06T13:35:45Z preflight gate exit 0
+2026-12-06T13:35:46Z merged maintainer gate on 28fc4bec
+2026-12-06T13:38:12Z merged gate exit 0
+2026-12-06T13:38:19Z heavy drain started
+2026-12-06T13:42:12Z heavy drain finished

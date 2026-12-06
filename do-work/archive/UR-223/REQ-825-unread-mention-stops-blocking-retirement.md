@@ -1,7 +1,7 @@
 ---
 id: REQ-825
 title: 'Addendum: a mention that nothing reads stops blocking retirement'
-status: claimed
+status: completed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-822, REQ-823, REQ-824]
@@ -27,6 +27,14 @@ estimate:
 claimed_at: 2026-12-06T13:18:17Z
 dispatch_at: 2026-12-06T13:18:37Z
 builder_handback_at: 2026-12-06T13:32:56Z
+integration_at: 2026-12-06T13:33:07Z
+review_at: 2026-12-06T13:38:19Z
+kb_status: pending
+commit: 28fc4bec54e8de63371cd7a14a2aead5ece0a356
+heavy_verified_at: 2026-12-06T13:42:13Z
+heavy_verified_revision: 28fc4bec54e8de63371cd7a14a2aead5ece0a356
+completed_at: 2026-12-06T13:42:40Z
+release_at: 2026-12-06T13:42:40Z
 ---
 # Addendum: A Mention That Nothing Reads Stops Blocking Retirement
 
@@ -125,9 +133,9 @@ Depends on REQ-823. The chosen mechanism removes the hold and relies on the test
 See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Separate tracked text mentions from holds and report mentions before approval.
+- [x] **[APPLY]:** Merged the CLI warning, action and requirements with the two targeted retirement cases.
+- [x] **[UNIFY]:** Compared all five merged paths to the declared scope and checked the combined retirement action.
 *Source: request 5 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
 
 
@@ -182,3 +190,79 @@ Route B. One retirement scan, its result renderer, and their tests and documenta
 - Tests baseline: supplied maintainer gate on `c37346e4` exited 0 in 127s. The named preflight probe passed on `ed3bc020`. Shared baseline recording is reserved for integration.
 - Dependencies: REQ-823 and REQ-821 are archived and present on the build base.
 - Checked by: work action (plan-and-build agent)
+
+## Implementation Summary
+
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modify) — Collect matched paths separately from holds.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (modify) — Emit one advisory warning after each affected eligible UR.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify) — Prove warning eligibility and preserve the embedded-image hold.
+- `skills/do-work/actions/retire.md` (modify) — Show matched files and ask the user to check live reads before approval.
+- `docs/product-requirements/core-cli.md` (modify) — Record the warning rule and its named proof.
+
+Builder hand-back decision: one advisory per eligible UR, with the mentioning files and matched paths. Warning-only plans succeed. The preview asks about live reads and REQ-823 supplies the post-commit safeguard.
+
+## Discovered Tasks
+
+None (from the builder hand-back).
+
+## Qualification
+
+The qualification and scope gates passed on `4db516e8..28fc4bec`. All five touched paths match the declared scope, and `git diff --check` passed. The planner records tracked text matches separately from holds. The result renderer warns for eligible URs while Step 2 lists the warning evidence ahead of approval alongside exceptional member details. The embedded-image fixture asserts the asset hold survives alongside a text mention. Step 4 retains project tests after the commit and asks for approval to revert on a removed-path failure. The merge retains lookup outcome serialization and resolution.
+
+## Testing
+
+- Pre-merge maintainer gate on `4db516e8` exited 0 in 149s. Focused integration preflight recorded a green baseline and covered every independent hold.
+- Merged maintainer gate: GATE-EXIT=0 WALL=146s REV=28fc4bec54e8de63371cd7a14a2aead5ece0a356.
+- REQ-821, REQ-822, REQ-823 and REQ-825 probes passed after merging. The lifecycle gate ran the REQ-825 focused probe against the saved baseline.
+- RED `69b9fd9e`: `TestRetireDryRunWarnsAboutArchivePathMentions` failed with the old code-reference hold. GREEN `25cd5e5b` and the merge passed the warning regression and the embedded-image hold case.
+
+## Review
+
+Pass (integrator review, 98%). No blocking findings or follow-ups. The default CLI plan and explicit `--dry-run` share the warning renderer. The commit path uses the same candidate scan, rechecks the planned mutations, and retains independent hold handling. The action shows exceptional-member details and code-reference evidence before asking for approval. Its commit step runs the project test command once and asks before reverting if a removed path breaks a test. The scope adds no new command, option or file. The two warning fields carry the renderer's paths and evidence, and the focused fixture covers both an eligible live-reader mention and an independent asset hold.
+
+- Minor: the comment that describes the hold subtests sits above the new warning test. The tests themselves still express and verify their respective contracts. → report only
+
+**Restatement sweep:** The action, CLI findings and core CLI requirements describe the warning consistently. REQ-776 and the capture prompt record the old hold as historical context. REQ-822's status field and optional What sentence agree across the lookup writer, parser, requirements and outcome regression. REQ-821 recorded no redefinition. REQ-823 and REQ-824 recorded no sweep line. REQ-823's safeguard was checked separately in the action and its focused probe. REQ-829 is linked to UR-223 by its record. Its fixed calibration fixture, live parity test, lesson and green probe agree. The probe passed again before closure.
+
+Reviewed at 2026-12-06T13:38:19Z.
+
+## Heavy Verification Plan
+
+Range `4db516e8343aa213685fc9bb657a8276bbe34ad8..28fc4bec54e8de63371cd7a14a2aead5ece0a356`.
+
+- `do-work-cli-integrations` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills/do-work/tools/do-work-cli. skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills/do-work/tools/do-work-cli. skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli.
+- `staged-skills` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`. skills/do-work/actions/retire.md matched subtree skills. skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills. skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills. skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills.
+- `updater` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills/do-work/tools/do-work-cli. skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills/do-work/tools/do-work-cli. skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli.
+- `installer` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills/do-work/tools/do-work-cli. skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills/do-work/tools/do-work-cli. skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli.
+
+
+## Heavy Verification Result
+
+Target and execution revision `28fc4bec54e8de63371cd7a14a2aead5ece0a356`.
+
+- `do-work-cli-integrations` executed, exit 0, 87s.
+- `staged-skills` executed, exit 0, 37s.
+- `updater` executed, exit 0, 73s.
+- `installer` executed, exit 0, 33s.
+
+## Lessons Learned
+
+The combined warning and asset fixture verifies that a text mention cannot add a hold or remove an independent one. No new lesson entry.
+
+## Orientation
+
+The retirement planner and result renderer live in the core CLI cleanup package. The retire action owns user approval and post-commit verification.
+
+## Timing
+
+Observed 2026-12-06T13:18:37Z to 2026-12-06T13:42:13Z: 23m 36s total, 26m 43s attributed across 6 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 14m 19s | 1 |
+| verification-gate | 6m 21s | 2 |
+| review | 3m 03s | 1 |
+| exploration-preflight | 2m 38s | 1 |
+| handback-merge | 22s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 14m 19s, outcome success.
