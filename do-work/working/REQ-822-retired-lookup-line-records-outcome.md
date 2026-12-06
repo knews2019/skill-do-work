@@ -14,6 +14,24 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 dispatch_at: 2026-12-06T12:40:39Z
+route: B
+write_set:
+  - skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go
+  - skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go
+  - skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go
+  - skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go
+  - skills/do-work-board/tools/queue-kanban/retired_records_test.go
+  - do-work/archive/retired.md
+  - docs/product-requirements/core-cli.md
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-06T12:41:47Z
+  basis:
+    - Route B
+    - 7-file write set
+    - 2 subsystems involved
+    - 4 acceptance criteria
 claimed_at: 2026-12-06T12:39:41Z
 ---
 # Addendum: Each Lookup Line in retired.md Records the Outcome
@@ -109,9 +127,9 @@ None. REQ-821 (the retire plan names each member that did not close cleanly) cha
 See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: request 2 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
 
 
@@ -122,3 +140,60 @@ See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 > Fill them in from Git (Recommended)
 > ```
   Reason: one format in the file and no second reading rule in the two parsers. Out of scope: parsers that accept a line without an outcome.
+
+## Triage
+
+Route B. One persisted REQ field, its CLI reader and a one-time historical backfill. The board shares only the ID prefix. The maintainer already approved the historical edit.
+
+## Decisions
+
+- D-01: Put the copied frontmatter status immediately after the path as `status: <value>`, ahead of the optional What sentence. The path remains field three for show.
+- D-02: Keep board ID recognition intact and update its shared grammar fixture alongside the CLI fixture.
+- D-03: The GREEN probe runs `TestRetireCommitPreservesMemberOutcomes` against completed and cancelled members.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+`retire_plan.go:608` already has each archived member's typed record. `retired_records.go:78` reads its path and line 141 formats the REQ. The board's `retired_records.go:15` only matches an ID token. The marked fixtures in both modules must agree. Git at e504db45 supplies the historical frontmatter. Consulted the lessons index and the capture's budget exclusions.
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go` (modify)
+- `skills/do-work-board/tools/queue-kanban/retired_records_test.go` (modify)
+- `do-work/archive/retired.md` (modify)
+- `docs/product-requirements/core-cli.md` (modify)
+
+**Acceptance criteria:**
+- Retire writes each REQ's copied outcome and the CLI lookup reads it back.
+- CLI and board agree on retired ID membership.
+- Show, anchors and append-only later batches keep working.
+- The 78 historical REQ lines agree with Git and UR lines are byte-identical.
+
+## Pre-Flight
+
+**Git:** The implementation worktree started clean at 461befda. The main checkout's shared lifecycle changes belong to this coordinated run.
+**Tests baseline:** The focused formatter and retire commit tests passed. At 461befda, the coordinator's maintainer gate exited 1 in 84s and again in 58s on TestLiveArchiveDurationsMatchTheCalibratedFigures. Logs are in /tmp/work-2026-12-06-123947/baseline.log and baseline-retry.log. Advance recorded the focused baseline and refused green-gate evidence (GATE-EVIDENCE-NOT-GREEN).
+**Dependencies:** Go and Git available.
+
+*Checked by work action (plan-and-build agent)*
+
+## Implementation Summary
+
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` — Copy each archived member’s status into its planned lookup line.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` — Exercise retire commit and read both outcomes from the committed lookup lines.
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` — Format and parse the labeled fourth field.
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go` — Pin the grammar and exact formatter output, including an absent What sentence.
+- `skills/do-work-board/tools/queue-kanban/retired_records_test.go` — Match the core grammar fixture byte for byte.
+- `do-work/archive/retired.md` — Backfill 78 outcomes from the batch commit.
+- `docs/product-requirements/core-cli.md` — Record the lookup contract and its proofs.
+
+## Testing
+
+RED 787db3b2 retired both fixture members and showed both missing outcomes. GREEN d32a2c1b passed the named probe, both complete CLI package suites and the board grammar test. The complete board suite reproduced the same historical duration calibration failure as both baseline gate runs. Verified every historical status and all other lookup bytes against Git. The show command returned REQ-454 byte-for-byte from e504db45.

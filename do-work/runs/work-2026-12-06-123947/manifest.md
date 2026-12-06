@@ -5,7 +5,7 @@ Continuous selection, three unfinished claims. Baseline revision 461befda.
 | Request | Builder | Dispatched UTC | Hand-back | Status |
 |---|---|---|---|---|
 | REQ-821 | Sol | 2026-12-06T12:40:39Z | REQ-821-handback.md | Built at 619abf4b, waits for REQ-829 |
-| REQ-822 | Astra | 2026-12-06T12:40:39Z | REQ-822-handback.md | Building |
+| REQ-822 | Astra | 2026-12-06T12:40:39Z | REQ-822-handback.md | Built at d32a2c1b, waiting for repair |
 | REQ-823 | Gemini Neon | 2026-12-06T12:40:39Z | REQ-823-handback.md | Building |
 | REQ-829 | Sol | 2026-12-06T12:43:49Z | REQ-829-handback.md | Repairing archive duration calibration |
 
