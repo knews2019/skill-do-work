@@ -1,7 +1,7 @@
 ---
 id: REQ-821
 title: 'Addendum: the retire plan names each member that did not close cleanly'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-822, REQ-823, REQ-824, REQ-825]
@@ -27,6 +27,7 @@ estimate:
 claimed_at: 2026-12-06T12:39:41Z
 gate_deferred: 'true'
 depends_on: [REQ-829]
+status_changed_at: 2026-12-06T13:02:32Z
 ---
 # Addendum: The Retire Plan Names Each Member That Did Not Close Cleanly
 
