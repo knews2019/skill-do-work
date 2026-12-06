@@ -12,7 +12,7 @@ Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/prime
 | suite-releases | `docs/product-requirements/suite-releases.md` | `_dev/primes/prime-releases.md` | `_dev/primes/prime-releases.md` | covered |
 | agy-usage | `docs/product-requirements/agy-usage.md` | `skills/do-work-toolbox/docs/prime-agy-usage.md` | `skills/do-work-toolbox/docs/prime-agy-usage.md` | covered |
 | maintainability-audit | `docs/product-requirements/maintainability-audit.md` | none | `skills/do-work-toolbox/tools/audit-metrics/prime-audit-metrics.md` | covered |
-| ai-reports | none | none | none | not covered |
+| ai-reports | `docs/product-requirements/ai-reports.md` | none | none | covered |
 | work-pipeline | `docs/product-requirements/work-pipeline.md` | none | `_dev/primes/prime-action-files.md`, `_dev/primes/prime-shell-commands.md` | covered |
 | knowledge-base | none | none | none | not covered |
 
