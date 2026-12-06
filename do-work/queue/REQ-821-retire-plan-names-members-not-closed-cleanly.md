@@ -8,12 +8,12 @@ related: [REQ-822, REQ-823, REQ-824, REQ-825]
 batch: retire-follow-ups
 addendum_to: REQ-776
 domain: backend
-prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, _dev/primes/prime-action-files.md]
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/actions/retire.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/actions/retire.md]
 ---
 # Addendum: The Retire Plan Names Each Member That Did Not Close Cleanly
 
@@ -33,11 +33,21 @@ The sentence of the compared proposal that this request answers, verbatim: "Expl
 
 The first real run shows the gap. On 2026-12-05 commit `9ada6ea8` removed 30 user requests. Two removed members had `completed-with-issues`: REQ-333 (Keep the timeline pointer and keyboard paths alive) and REQ-452 (Refuse ambiguous explicit request IDs). Six removed members were cancelled. The plan did not point at any of the eight.
 
+## Context
+
+Three statements of the capture prompt apply to this REQ, verbatim:
+
+> The large action from the proposal is **not** wanted. Each request below asks for the smallest change that closes its gap.
+
+> The five requests are the assistant's proposals from that comparison.
+
+> Each request quotes the sentence of the compared proposal that it answers. Treat those quotes as the intent. Treat the rest as the assistant's notes.
+
 ## Prior Implementation
 
 - REQ-776 shipped in commit `e1205c24` (version 0.335.14).
 - `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go`: `evaluateRetireCandidate` (near line 318) decides membership and holds. A member counts as finished through `schemanormalization.IsTerminalResolved` (near line 379), which is true for `completed`, `completed-with-issues` and `cancelled`.
-- The `RETIRE-ELIGIBLE` finding carries the UR id, the member ids and this evidence: `newest_completed_at`, `age_days`, `areas`, `files`. It carries no member status.
+- The plan output is built by `planResult` in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (near line 83). Its `RETIRE-ELIGIBLE` finding carries the UR id, the member ids and this evidence: `newest_completed_at`, `age_days`, `areas`, `files`. It carries no member status.
 - `skills/do-work/actions/retire.md` Step 2 tells the agent to list each eligible UR with its REQs, age and areas.
 - Tests live in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go`.
 
@@ -46,10 +56,11 @@ The first real run shows the gap. On 2026-12-05 commit `9ada6ea8` removed 30 use
 **RED prompt/case:** the proof from the capture prompt, verbatim: "a retire test with one eligible user request that has a `completed-with-issues` member. The plan output names that member and its status."
 **Why RED now:** the dry-run output for an eligible UR names its members by id only. No part of the output carries a member's status or title.
 **GREEN when:** the dry-run output names that member with its id, title and status, and the UR is still `RETIRE-ELIGIBLE`.
-**Validation:** User confirmed
+**Validation:** Inferred during capture
 
 ## Capturer's notes, not the maintainer's words
 
+- The session proposed the proof above in the capture prompt. The maintainer ran the prompt and did not confirm the proof separately.
 - "Not plain `completed`" covers `completed-with-issues` and `cancelled` today. Key the code on the condition (status is not `completed`), not on a list of two names.
 - A UR whose members are all `completed` gets no extra line. A second test case can pin that.
 - How the plan carries the information is the builder's choice: more evidence on the eligible finding, or one info finding per member. It must not change the exit status, the eligibility or the `--commit` path.

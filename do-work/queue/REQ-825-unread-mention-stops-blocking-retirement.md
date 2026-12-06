@@ -9,7 +9,7 @@ batch: retire-follow-ups
 depends_on: [REQ-823]
 addendum_to: REQ-776
 domain: backend
-prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, _dev/primes/prime-action-files.md]
 impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
@@ -19,7 +19,7 @@ maintenance: false
 
 ## What
 
-This REQ corrects one hold reason of REQ-776 (Retire command removes old covered archived URs). The hold fires on any text mention, and the original requirement asked for a hold only when code opens a file by its path.
+This REQ corrects one hold reason of REQ-776 (Retire command removes old covered archived URs). The hold fires on any text mention. The original requirement named a file that code opens by its path.
 
 The wanted outcome, verbatim from request 5 of the capture prompt `docs/run-prompts/2026-12-06-retire-follow-ups.md` (commit `4bdfb025`):
 
@@ -38,9 +38,19 @@ The sentence of the compared proposal that this request answers, verbatim: "Repo
 Evidence from the dry run of 2026-12-06:
 
 - 66 user requests carry this hold. 17 of them have no other hold.
-- Old HTML reports under `ai-reports/` name 47 of them. These reports hold copies of code and paths.
+- Files under `ai-reports/` name 47 of them, and HTML reports name 42 of those. These reports hold copies of code and paths.
 - Go test files name 27 of them. The sampled tests write these paths into a temporary repository. They do not read this repository's archive.
 - One true live input was found: `_dev/tests/fast-stages.json` lists `do-work/archive/UR-003/input.md` as an exact input, and `skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_maintainer_tree_test.go` line 322 names the same file.
+
+## Context
+
+Three statements of the capture prompt apply to this REQ, verbatim:
+
+> The large action from the proposal is **not** wanted. Each request below asks for the smallest change that closes its gap.
+
+> The five requests are the assistant's proposals from that comparison.
+
+> Each request quotes the sentence of the compared proposal that it answers. Treat those quotes as the intent. Treat the rest as the assistant's notes.
 
 ## Prior Implementation
 
@@ -55,8 +65,7 @@ Evidence from the dry run of 2026-12-06:
 
 - A text mention that nothing reads does not hold a user request.
 - A real live read is still protected, or is caught before the damage is permanent.
-- The user still sees which files name an eligible user request before the yes or no question.
-- The hold for an embedded asset in Markdown (`RETIRE-HELD-ASSET-LINK`) is out of scope and keeps its behavior.
+- From the chosen mechanism: the code-reference finding is a warning, not a hold. The plan shows it beside the eligible user request with the files that name it, and the user sees it before the question.
 
 ## Constraints
 
@@ -72,24 +81,25 @@ Evidence from the dry run of 2026-12-06:
 
 ## Dependencies
 
-Depends on REQ-823. The recommended mechanism removes the hold and relies on the test run that REQ-823 adds as the guard for a real live read. The capture prompt states it: "This choice makes request 5 depend on request 3."
+Depends on REQ-823. The chosen mechanism removes the hold and relies on the test run that REQ-823 adds as the guard for a real live read. The capture prompt states it: "This choice makes request 5 depend on request 3."
 
 ## Builder Guidance
 
-- Certainty: firm on the outcome, open on the mechanism (see Open Questions).
+- Certainty: firm on the outcome and on the mechanism. The maintainer chose the mechanism on 2026-12-06 (see Open Questions).
 - The one known live input, `do-work/archive/UR-003/input.md`, is a useful real case to reason about. Its user request has other holds today, so this change does not make it eligible.
-- Under the recommended mechanism, Step 2 of `skills/do-work/actions/retire.md` must show the warning with the eligible user request, so the user reads it before the question.
+- Step 2 of `skills/do-work/actions/retire.md` must show the warning with the eligible user request, so the user reads it before the question.
 
 ## Red-Green Proof
 
 **RED prompt/case:** a retire test with one old, covered user request and one tracked non-Markdown file outside `do-work/` that contains the folder path as text and that nothing reads. Run the dry-run plan.
 **Why RED now:** the plan holds the user request with `RETIRE-HELD-CODE-REFERENCE`, so it is not eligible.
-**GREEN when:** the plan lists the user request as `RETIRE-ELIGIBLE`, and under the recommended mechanism the plan still names the file that mentions it.
+**GREEN when:** the plan lists the user request as `RETIRE-ELIGIBLE`, and the plan names the file that mentions it in a warning.
 **Validation:** Inferred during capture
 
 ## Capturer's notes, not the maintainer's words
 
-- This finding is newer than the comparison. The session found it on 2026-12-06 while it prepared the capture prompt.
+- The session found this gap on 2026-12-06 while it prepared the capture prompt, after the comparison. The prompt's Background counts it among the five.
+- The hold for an embedded asset in Markdown (`RETIRE-HELD-ASSET-LINK`) is out of scope and keeps its behavior.
 - The counts overlap: one user request can be named by a report and by a test.
 - "The sampled tests" means the session read a sample of the Go test files, not all 34 that contain an archive path.
 - If the change adds or changes a rule in force, the rule baseline step of the review applies (`docs/product-requirements/core-cli.md`).

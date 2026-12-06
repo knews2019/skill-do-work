@@ -37,6 +37,16 @@ The reference scan of `retire` finds a consumer only when a tracked file contain
 
 On 2026-12-05 the retire commit `9ada6ea8` landed and no test ran after it.
 
+## Context
+
+Three statements of the capture prompt apply to this REQ, verbatim:
+
+> The large action from the proposal is **not** wanted. Each request below asks for the smallest change that closes its gap.
+
+> The five requests are the assistant's proposals from that comparison.
+
+> Each request quotes the sentence of the compared proposal that it answers. Treat those quotes as the intent. Treat the rest as the assistant's notes.
+
 ## Prior Implementation
 
 - REQ-776 shipped in commit `e1205c24` (version 0.335.14) and created `skills/do-work/actions/retire.md`.

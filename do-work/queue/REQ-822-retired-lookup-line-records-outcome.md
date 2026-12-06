@@ -8,7 +8,7 @@ related: [REQ-821, REQ-823, REQ-824, REQ-825]
 batch: retire-follow-ups
 addendum_to: REQ-776
 domain: backend
-prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md]
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, _dev/primes/prime-kanban-board.md]
 impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
@@ -30,14 +30,24 @@ The sentence of the compared proposal that this request answers, verbatim: "For 
 
 A lookup line holds the id, the title, the original path and the first sentence of the item. A cancelled work item reads the same as shipped work, so a reader can believe a cancelled rule is in force. The 2026-12-05 batch holds six cancelled items and two with `completed-with-issues`, and no line says so.
 
+## Context
+
+Three statements of the capture prompt apply to this REQ, verbatim:
+
+> The large action from the proposal is **not** wanted. Each request below asks for the smallest change that closes its gap.
+
+> The five requests are the assistant's proposals from that comparison.
+
+> Each request quotes the sentence of the compared proposal that it answers. Treat those quotes as the intent. Treat the rest as the assistant's notes.
+
 ## Prior Implementation
 
 - REQ-776 shipped in commit `e1205c24` (version 0.335.14). REQ-777 (Id allocators never reuse a retired REQ or UR id) defined the line grammar and its shared parser.
 - A work item line today, from `do-work/archive/retired.md`:
   `- REQ-076 <a id="req-076"></a> — <title> — `do-work/archive/UR-014/REQ-076-go-utility-emits-canonical-utc-timestamp.md` — <first sentence of its What section>`
 - A UR line holds the id, the anchor, the title and the folder path.
-- The writer is `planChanges` in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (near line 594), applied by `commitRetirePlan` in `retire_apply.go`.
-- Two parsers read the file: `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` and `skills/do-work-board/tools/queue-kanban/retired_records.go`.
+- `planChanges` in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (near line 594) plans the lines, and `commitRetirePlan` in `retire_apply.go` applies them. `FormatRetiredRequestLine` in `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (near line 141) formats one work item line.
+- Two parsers read the file: `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` and `skills/do-work-board/tools/queue-kanban/retired_records.go`. The board parser matches only the id at the start of a line (`retiredRecordPattern`).
 - `show` in `retire_commands.go` finds the batch commit and the path through the lookup line.
 - `TestRetireSecondCommitAppendsBatchAndKeepsEarlierBytes` pins that a later retire keeps the earlier bytes of the file.
 - REQ-776 carries this constraint: "No model-written summary per retired REQ; the lookup line plus git history is the whole record. The `## What` sentence is copied, never rewritten."
@@ -45,10 +55,8 @@ A lookup line holds the id, the title, the original path and the first sentence 
 ## Detailed Requirements
 
 - Each work item line that `retire` writes carries the final status of that item.
-- The program copies the status from the item's own record. No model writes or rewords it.
-- Both parsers change in the same commit, and both still read every id on every line.
-- The `show` command and the per-id anchors keep working for old and new lines.
-- The id allocators still treat every listed id as used.
+- The two parsers of the file stay in agreement. A change to the grammar they share lands in both together.
+- The `show` command and the per-id anchors keep working.
 
 ## Constraints
 
@@ -64,11 +72,11 @@ A lookup line holds the id, the title, the original path and the first sentence 
 
 ## Dependencies
 
-None. REQ-821 (the retire plan names each member that did not close cleanly) touches the same planner file, and neither needs the other.
+None. REQ-821 (the retire plan names each member that did not close cleanly) changes the plan output in `retire_commands.go`. This REQ changes the line writer. Neither needs the other.
 
 ## Builder Guidance
 
-- Certainty: firm on the outcome field, open on the old lines (see Open Questions).
+- Certainty: firm on the outcome field. The maintainer answered the question on the old lines on 2026-12-06 (see Open Questions).
 - Where the status sits in the line is the builder's choice. Keep the id at the start of the line, because the allocators and the board match on `- REQ-N` and `- UR-N`.
 
 ## Red-Green Proof
@@ -76,13 +84,17 @@ None. REQ-821 (the retire plan names each member that did not close cleanly) tou
 **RED prompt/case:** the proof from the capture prompt, verbatim: "a retire test that removes one completed and one cancelled member and reads both outcomes back from the lookup lines."
 **Why RED now:** a lookup line has no status, so the test cannot read an outcome back.
 **GREEN when:** the test reads `completed` for the first member and `cancelled` for the second from their lookup lines, through the shared parser.
-**Validation:** User confirmed
+**Validation:** Inferred during capture
 
 ## Capturer's notes, not the maintainer's words
 
 - The capture prompt says "the 115 lines of the 2026-12-05 batch". The file has 115 lines in total. The batch holds 108 lookup lines: 30 for user requests and 78 for work items. Only the 78 work item lines need an outcome.
+- The session proposed the proof above in the capture prompt. The maintainer ran the prompt and did not confirm the proof separately.
+- The program copies the status from the item's own record, and no model writes or rewords it. This follows the REQ-776 constraint quoted above.
+- The id allocators still treat every listed id as used.
+- The board parser reads only the id, so it may need no code change. Do not make an empty edit there to satisfy "change together".
 - A UR line gets no outcome, because a user request has no status of its own.
-- The recommended fill-in is a one-time edit of existing lines. It does not change how a later retire appends, so the append test above stays valid.
+- The chosen fill-in is a one-time edit of existing lines. It does not change how a later retire appends, so the append test above stays valid.
 - If the change adds or changes a rule in force, the rule baseline step of the review applies (`docs/product-requirements/core-cli.md` and `docs/product-requirements/kanban-board.md`).
 
 ## Required Lessons — Dropped for Budget
