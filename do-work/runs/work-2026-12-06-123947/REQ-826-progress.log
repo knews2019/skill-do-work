@@ -1,0 +1,5 @@
+2026-12-06T13:31:06Z complete RED 9df30cd05fb4416ebc162c346584837ba21ae269 GREEN 546e3a144629690f2c1a7c64df3f9e79b2ad8849; focused package and probe passed; private preflight recorded
+2026-12-06T13:44:44Z gate start maintainer-verify.sh
+2026-12-06T13:47:20Z heavy start four planned lanes
+2026-12-06T13:48:50Z gate result GATE-EXIT=0 WALL=139s REV=53edba4748be622deee9b9accdadb1d1d7e365c0
+2026-12-06T13:51:00Z heavy end HEAVY-EXIT=0
