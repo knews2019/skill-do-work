@@ -264,16 +264,10 @@ func lookupDurationDay(aggregate DurationAggregate, dayKey string) (DurationDay,
 	return DurationDay{}, false
 }
 
-// The live archive is the corpus the view actually renders — which is why this
-// runs against it rather than a fixture, and why it applies only where that
-// corpus is ours (suiteCheckoutSkipReason, board_live_test.go).
-func TestLiveArchiveDurationsMatchTheCalibratedFigures(t *testing.T) {
-	repoRoot := liveRepoRoot(t)
-	if skipReason := suiteCheckoutSkipReason(repoRoot); skipReason != "" {
-		t.Skip(skipReason)
-	}
-	board := liveBoardAt(t, repoRoot)
-
+// The historical calibration pins the observed counts and the medians under
+// the read-time rule, including the idle-gap exclusion on July 31.
+func TestHistoricalDurationCalibration(t *testing.T) {
+	board := liveBoard(t)
 	for _, finding := range calibratedLiveArchiveFindings(buildDurationAggregate(board.AllRequests)) {
 		t.Error(finding)
 	}
