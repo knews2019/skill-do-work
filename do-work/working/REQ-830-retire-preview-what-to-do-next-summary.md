@@ -1,7 +1,7 @@
 ---
 id: REQ-830
 title: 'Addendum: the retire preview ends with a computed what-to-do-next summary'
-status: pending
+status: claimed
 created_at: 2026-12-06T20:23:15Z
 user_request: UR-225
 addendum_to: REQ-776
@@ -21,6 +21,7 @@ estimate:
     - 5-file write set
     - 2 subsystems involved
     - 9 acceptance criteria
+claimed_at: 2026-12-06T20:27:28Z
 ---
 # Addendum: The Retire Preview Ends With a Computed What-to-Do-Next Summary
 
