@@ -11,6 +11,11 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
+// CheckGreenGate exercises the ordinary HEAD-bound check in the evidence fixtures.
+func CheckGreenGate(repositoryRoot string, gateCommand []string) (resultmodel.GateEvidenceResult, error) {
+	return CheckGreenGateAtRevision(repositoryRoot, gateCommand, "")
+}
+
 func TestGreenGateEvidenceIdentityAndHistory(t *testing.T) {
 	repositoryRoot := newGateEvidenceRepository(t)
 	gateCommand := []string{"bash", "verify.sh"}
