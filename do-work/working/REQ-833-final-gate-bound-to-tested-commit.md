@@ -1,7 +1,7 @@
 ---
 id: REQ-833
 title: 'The final gate stays bound to the tested commit when the branch tip moves'
-status: pending
+status: claimed
 created_at: 2026-12-06T23:09:21Z
 user_request: UR-227
 domain: backend
@@ -10,6 +10,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-06T23:10:21Z
 ---
 # The Final Gate Stays Bound to the Tested Commit When the Branch Tip Moves
 

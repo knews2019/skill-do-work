@@ -7,3 +7,4 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
+- REQ-833: The final gate stays bound to the tested commit when the branch tip moves — claimed 2026-12-06T23:10:21Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
