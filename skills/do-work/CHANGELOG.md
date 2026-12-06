@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.54 — Board Duration and Citation Tests Survive Archive Retirement (2026-12-06)
+
+Retiring old requests no longer breaks the board’s checks for historical durations and citation handling.
+
+- Duration tests verify the July 31 and August 15 medians against the original timestamps and count measurable completions in the current checkout.
+- The browser test opens the historical requests in both static and live boards, copies them, and checks the references on both surfaces against the original lists.
+
 ## 0.335.53 — Folded Frontmatter Values Parse Again and Leading-Zero Hashes Are Written Bare (2026-12-05)
 
 Two rules added earlier today are removed, because each one broke a neighbour. The folded-value refusal from 0.335.43 made `doctor` report a healthy record as blanked and name a restore to an older revision; the leading-zero quoting from 0.335.41 made `record-commit-hash --verify` reject a hash such as `0123456`.
