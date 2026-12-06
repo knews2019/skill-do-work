@@ -71,12 +71,6 @@ func RecordGreenGate(repositoryRoot string, gateCommand []string) (resultmodel.G
 	return result, nil
 }
 
-// CheckGreenGate answers whether the recorded green run for this exact gate argv
-// still covers the current HEAD. Ordinary checks without a supplied merge use this rule.
-func CheckGreenGate(repositoryRoot string, gateCommand []string) (resultmodel.GateEvidenceResult, error) {
-	return CheckGreenGateAtRevision(repositoryRoot, gateCommand, "")
-}
-
 // CheckGreenGateAtRevision answers the same question about targetRevisionSpec instead
 // of HEAD; an empty spec means HEAD. An already-green repository-gate repair no-op
 // changes no project path, so an unrelated commit moving HEAD can never make it the
