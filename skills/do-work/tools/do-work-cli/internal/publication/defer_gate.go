@@ -148,6 +148,9 @@ func BuildDeferGatePlan(repositoryRoot string, manifest Manifest) PublicationPla
 		if gate.ExpectedRepair != nil {
 			return refusedPlan(plan, "DEFER-GATE-REPAIR-PREIMAGE-UNEXPECTED", "create mode must not supply expected_repair", []string{gate.RepairID}, repairPath)
 		}
+		if len(snapshot.UnreadableRequestDirectories) > 0 {
+			return refusedPlan(plan, "DEFER-GATE-INSPECTION-FAILED", "cannot inspect all request directories", []string{gate.RepairID}, snapshot.UnreadableRequestDirectories...)
+		}
 		if heldPaths := heldRequestPaths(snapshot, gate.RepairID); len(heldPaths) > 0 {
 			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair id is already claimed by another request", []string{gate.RepairID}, heldPaths...)
 		}
