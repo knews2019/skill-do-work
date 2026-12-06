@@ -111,6 +111,9 @@ type RepositorySnapshot struct {
 	WarningMessages      []string
 	Retired              RetiredRecords
 	RetiredReadError     string
+
+	// Repository-relative directories whose contents could hide request numbers.
+	UnreadableRequestDirectories []string
 }
 
 // DiscoverRepository walks the do-work tree once and returns typed evidence.
@@ -144,7 +147,19 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 	}
 	retiredPath := filepath.Join(doWorkRoot, filepath.FromSlash(retiredRecordsRelativePath))
 	walkError := filepath.WalkDir(doWorkRoot, func(absolutePath string, directoryEntry fs.DirEntry, entryError error) error {
+		relativePath, relativeError := filepath.Rel(doWorkRoot, absolutePath)
+		if relativeError != nil {
+			snapshot.WarningMessages = append(snapshot.WarningMessages, fmt.Sprintf("cannot make %s relative to do-work root: %v", absolutePath, relativeError))
+			return nil
+		}
+		relativeSlashPath := filepath.ToSlash(relativePath)
+		pathParts := strings.Split(relativeSlashPath, "/")
+		topSection := pathParts[0]
+		requestSection := topSection == "queue" || topSection == "working" || topSection == "archive"
 		if entryError != nil {
+			if (relativeSlashPath == "." || requestSection) && (directoryEntry == nil || directoryEntry.IsDir()) {
+				snapshot.UnreadableRequestDirectories = append(snapshot.UnreadableRequestDirectories, filepath.ToSlash(filepath.Join("do-work", relativePath)))
+			}
 			if absolutePath == doWorkRoot || absolutePath == filepath.Dir(retiredPath) || absolutePath == retiredPath {
 				snapshot.RetiredReadError = entryError.Error()
 				snapshot.WarningMessages = append(snapshot.WarningMessages, fmt.Sprintf("cannot inspect retired records %s: %v", retiredPath, entryError))
@@ -153,12 +168,6 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 			snapshot.WarningMessages = append(snapshot.WarningMessages, fmt.Sprintf("cannot inspect %s: %v", absolutePath, entryError))
 			return nil
 		}
-		relativePath, relativeError := filepath.Rel(doWorkRoot, absolutePath)
-		if relativeError != nil {
-			snapshot.WarningMessages = append(snapshot.WarningMessages, fmt.Sprintf("cannot make %s relative to do-work root: %v", absolutePath, relativeError))
-			return nil
-		}
-		relativeSlashPath := filepath.ToSlash(relativePath)
 		if relativeSlashPath == retiredRecordsRelativePath {
 			fileBytes, _, readError := readContainedRegularFile(discoveryRoot, relativeSlashPath, absolutePath)
 			if readError != nil {
@@ -172,8 +181,6 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 			}
 			return nil
 		}
-		pathParts := strings.Split(relativeSlashPath, "/")
-		topSection := pathParts[0]
 		if directoryEntry.IsDir() {
 			if absolutePath == doWorkRoot {
 				return nil
@@ -222,17 +229,16 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 			return nil
 		}
 		if strings.HasPrefix(strings.ToUpper(baseName), "REQ-") && strings.HasSuffix(strings.ToLower(baseName), ".md") {
-			switch topSection {
-			case "queue", "working", "archive":
+			if requestSection {
 				requestFile := loadRequestFile(snapshot, discoveryRoot, absolutePath, relativeSlashPath, topSection)
 				snapshot.RequestFiles = append(snapshot.RequestFiles, requestFile)
-			default:
+			} else {
 				snapshot.StrayRequestPaths = append(snapshot.StrayRequestPaths, absolutePath)
 			}
 			return nil
 		}
 		if strings.HasPrefix(strings.ToUpper(baseName), "UR-") && strings.HasSuffix(strings.ToLower(baseName), ".md") &&
-			(topSection == "queue" || topSection == "working" || topSection == "archive") {
+			requestSection {
 			loadStandaloneUserRequestRecord(snapshot, discoveryRoot, absolutePath, relativeSlashPath)
 			return nil
 		}

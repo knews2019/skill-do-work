@@ -431,3 +431,64 @@ func buildDeferGateRepositoryTemplate(templateRoot string, secondParent bool) er
 	}
 	return runTemplateGit("commit", "-qm", "implementation merge evidence")
 }
+
+func TestIssuanceRefusesUnreadableRequestDirectory(t *testing.T) {
+	const folder = "do-work/archive/UR-100"
+	const requestID = "REQ-901"
+	for _, operation := range []OperationName{OperationCaptureFiles, OperationDeferGate} {
+		t.Run(string(operation), func(t *testing.T) {
+			root := newDeferGateRepository(t, false)
+			manifest := deferGateManifest(root, "REQ-101", requestID, "do-work/working/REQ-101-parent.md", nil)
+			code := "DEFER-GATE-INSPECTION-FAILED"
+			absent := []string{manifest.DeferGate.RepairPath, manifest.DeferGate.ReservationPath, "do-work/queue/REQ-101-parent.md"}
+			if operation == OperationCaptureFiles {
+				writeFixture(t, root, "payload/ur.md", canonicalURFixture("UR-1", []string{requestID}), 0o644)
+				writeFixture(t, root, "payload/req.md", canonicalREQFixture(requestID, "UR-1"), 0o644)
+				manifest = canonicalCaptureManifest("UR-1", requestID)
+				code = "CAPTURE-INSPECTION-FAILED"
+				request := manifest.Capture.Requests[0]
+				absent = []string{request.File.Path, request.ReservationPath, manifest.Capture.UserRequest.Path}
+			}
+			manifest.CommitMessage = "issue request"
+			encoded, err := json.Marshal(manifest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			writeFixture(t, root, "manifest.json", encoded, 0o644)
+			heldPath := folder + "/REQ-901-original.md"
+			writeFixture(t, root, heldPath, canonicalREQFixture(requestID, "UR-100"), 0o644)
+			runGitFixture(t, root, "add", ".")
+			runGitFixture(t, root, "commit", "-qm", "ready to issue request")
+			head := runGitOutputFixture(t, root, "rev-parse", "HEAD")
+			dir := filepath.Join(root, folder)
+			if err := os.Chmod(dir, 0); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+			if _, err := os.ReadDir(dir); err == nil {
+				t.Skip("current user can read a mode-000 directory")
+			} else if !os.IsPermission(err) {
+				t.Fatal(err)
+			}
+
+			result := Handlers()[string(operation)](commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--manifest", "manifest.json", "--commit"})
+			if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != code || !reflect.DeepEqual(result.Findings[0].AffectedPaths, []string{folder}) {
+				t.Errorf("outcome %s, findings %+v; want %s at %s", result.Outcome, result.Findings, code, folder)
+			}
+			for _, path := range absent {
+				if _, err := os.Lstat(filepath.Join(root, path)); !os.IsNotExist(err) {
+					t.Errorf("expected %s to be absent, got %v", path, err)
+				}
+			}
+			if err := os.Chmod(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if got := runGitOutputFixture(t, root, "rev-parse", "HEAD"); got != head {
+				t.Errorf("HEAD changed from %s to %s", head, got)
+			}
+			if got := runGitOutputFixture(t, root, "status", "--porcelain", "--untracked-files=all"); got != "" {
+				t.Errorf("unexpected index or working tree changes: %s", got)
+			}
+		})
+	}
+}

@@ -97,6 +97,9 @@ func BuildCapturePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 		if discoveryError != nil {
 			return refusedPlan(plan, "CAPTURE-INSPECTION-FAILED", discoveryError.Error(), manifestRequestIDs, "do-work")
 		}
+		if snapshot != nil && len(snapshot.UnreadableRequestDirectories) > 0 {
+			return refusedPlan(plan, "CAPTURE-INSPECTION-FAILED", "cannot inspect all request directories", manifestRequestIDs, snapshot.UnreadableRequestDirectories...)
+		}
 		numberSnapshot = snapshot
 	}
 	var requestMutations []PlannedMutation
