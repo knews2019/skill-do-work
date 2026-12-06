@@ -2,6 +2,7 @@
 id: REQ-831
 title: 'Addendum: simplify the retire preview''s next-step summary'
 status: claimed
+route: B
 created_at: 2026-12-06T21:06:13Z
 user_request: UR-226
 addendum_to: REQ-830
@@ -11,8 +12,17 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_next_steps.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/area_map.go, skills/do-work/actions/retire.md, docs/product-requirements/core-cli.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/requestmodel/visible_sections.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_next_steps.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/area_map.go, skills/do-work/actions/retire.md, docs/product-requirements/core-cli.md]
 claimed_at: 2026-12-06T21:07:35Z
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-06T21:08:23Z
+  basis:
+    - Route B
+    - 6-file write set
+    - 2 subsystems involved
+    - 7 acceptance criteria
 ---
 # Addendum: Simplify the Retire Preview's Next-Step Summary
 
@@ -107,7 +117,31 @@ None.
 See `do-work/user-requests/UR-226/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[PLAN]:** Collect overlapping assignment counts, check each baseline path once and remove obsolete question parsing.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: the maintainer's capture request of 2026-12-06, quoted in full under What.*
+
+## Triage
+
+**Route: B**. Simplify the existing recommendations, their regression fixtures and the two documents defining the preview.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+Only the next-step generator reads baseline contents and consumes the Markdown checkbox counter. The area map provides the configured path; the existing planner demonstrates contained filesystem checks. The action must preserve per-item assignment for guides spanning unrelated feature areas.
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/requestmodel/visible_sections.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_next_steps.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/area_map.go` (modify)
+- `skills/do-work/actions/retire.md` (modify)
+- `docs/product-requirements/core-cli.md` (modify)
+
+**Acceptance criteria:** Emit create or finish with the configured file path, remove question counts and summary ID lists, count mapping-only requests in every applicable guide group, and retain ranking, identity deduplication, ordinary findings and commit behavior. Document the guide-mapping option and the member-status evidence location.
