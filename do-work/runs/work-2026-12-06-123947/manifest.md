@@ -11,8 +11,8 @@ Continuous selection, three unfinished claims. Baseline revision 461befda.
 | REQ-824 | Sol | 2026-12-06T13:08:18Z | REQ-824-handback.md | Finalized 85284d0c, docs only |
 | REQ-825 | Sol | 2026-12-06T13:18:37Z | REQ-825-handback.md | Finalized 37957758, v0.335.58, UR-223 closed |
 | REQ-826 | Sol | 2026-12-06T13:28:59Z | REQ-826-handback.md | Finalized 430970e2, v0.335.59 |
-| REQ-827 | Gemini Neon | 2026-12-06T13:32:28Z | REQ-827-handback.md | Integrating e1cd2a48 |
-| REQ-828 | Astra | 2026-12-06T13:43:57Z | REQ-828-handback.md | Built at 16a138f8 |
+| REQ-827 | Gemini Neon | 2026-12-06T13:32:28Z | REQ-827-handback.md | Finalized 2184784a, v0.335.60 |
+| REQ-828 | Astra | 2026-12-06T13:43:57Z | REQ-828-handback.md | Integrating 16a138f8 |
 
 Both baseline runs at 461befda exited 1. The board test found 22 instead of 25 entries completed on 2026-08-15 after archive retirement.
 
