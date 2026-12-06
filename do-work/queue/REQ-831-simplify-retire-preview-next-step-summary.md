@@ -1,7 +1,7 @@
 ---
 id: REQ-831
 title: 'Addendum: simplify the retire preview''s next-step summary'
-status: claimed
+status: pending
 route: B
 created_at: 2026-12-06T21:06:13Z
 user_request: UR-226
@@ -23,6 +23,8 @@ estimate:
     - 6-file write set
     - 2 subsystems involved
     - 7 acceptance criteria
+gate_deferred: 'true'
+depends_on: [REQ-832]
 ---
 # Addendum: Simplify the Retire Preview's Next-Step Summary
 
@@ -145,3 +147,14 @@ Only the next-step generator reads baseline contents and consumes the Markdown c
 - `docs/product-requirements/core-cli.md` (modify)
 
 **Acceptance criteria:** Emit create or finish with the configured file path, remove question counts and summary ID lists, count mapping-only requests in every applicable guide group, and retain ranking, identity deduplication, ordinary findings and commit behavior. Document the guide-mapping option and the member-status evidence location.
+
+## Repository Gate Deferral
+
+- **Gate command (argv JSON):** ["env","GIT_CONFIG_NOSYSTEM=1","GIT_CONFIG_GLOBAL=/dev/null","bash","_dev/tests/maintainer-verify.sh"]
+- **Direct exit status:** 1
+- **Diagnostic fingerprint:** sha256:6d7fb3828e8fcc27a2aea3d5e7da400bf492f875725199adc02ea514e1d3cd1f
+- **Repair dependency:** REQ-832
+- **Diagnostic evidence:** "Revision 7ac0db4ec24f8ff38c37f84c3ec537642edc5229"
+- **Diagnostic evidence:** "FAIL: internal/toolboxcommands/report_second_opinion_test.go accumulated 44.96s; each test file must finish under 30s"
+- **Diagnostic evidence:** "FAIL: internal/finalization/finalization_recovery_test.go accumulated 34.66s; each test file must finish under 30s"
+- **Diagnostic evidence:** "FAIL: internal/publication/defer_gate_test.go accumulated 34.30s; each test file must finish under 30s"
