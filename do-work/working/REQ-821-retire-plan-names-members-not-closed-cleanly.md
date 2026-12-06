@@ -13,8 +13,17 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
-write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/actions/retire.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/actions/retire.md]
 dispatch_at: 2026-12-06T12:40:39Z
+route: B
+estimate:
+  p50_active_minutes: 15
+  confidence: medium
+  calculated_at: 2026-12-06T12:41:12Z
+  basis:
+    - Route B
+    - 3-file write set
+    - 3 acceptance criteria
 claimed_at: 2026-12-06T12:39:41Z
 ---
 # Addendum: The Retire Plan Names Each Member That Did Not Close Cleanly
@@ -73,7 +82,56 @@ Three statements of the capture prompt apply to this REQ, verbatim:
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. Its owning prime governs the retire code this REQ changes, and its family `destructive-next-argv` matches a plan finding that precedes a deleting command.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: request 1 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
+
+## Triage
+
+Route B. One existing reporting loop, one CLI regression test, and one action step.
+
+D-01. Use one `member_status=ID | title | status` evidence line per exceptional member on its existing eligible finding, using the normalized typed status.
+D-02. GREEN probe runs `TestRetireDryRunReportsNonCompletedMemberDetails` against mixed and all-completed URs.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+- `retire_plan.go:358` collects typed members and checks terminal resolution at line 379. The existing member slice carries ID, title and status.
+- `retire_commands.go:83` assembles findings after eligibility is determined. Add evidence there.
+- `retire.md:26` reports eligible findings before consent.
+- Consulted the CLI prime and destructive-next-argv lesson. Reporting uses the existing finding and read-only argv.
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (modify) — append dry-run member evidence.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify) — exercise mixed and all-completed requests.
+- `skills/do-work/actions/retire.md` (modify) — report member evidence before consent.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] Dry-run evidence includes the ID, title and status of each eligible member with status other than completed.
+- [ ] An all-completed UR carries no added evidence.
+- [ ] Eligibility and commit behavior stay the same.
+
+## Pre-Flight
+
+- Git: baseline revision `461befda`; no code delta to main HEAD at pre-flight.
+- Tests baseline: `bash _dev/tests/maintainer-verify.sh` exited 1 in 84s on `461befda`. The queue-kanban Go lane failed before REQ-821 changes. See `/tmp/work-2026-12-06-123947/baseline.log`. The focused retire baseline probe passed. Advance recorded the baseline and returned `GATE-EVIDENCE-NOT-GREEN` for the repo gate.
+- Dependencies: none. REQ-822 owns lookup changes and REQ-823 also edits the retire action.
+- Checked by: work action (plan-and-build agent)
+
+## Implementation Summary
+
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (modified) — dry-run findings carry exceptional member details.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modified) — checks both exceptional statuses and omits the completed members.
+- `skills/do-work/actions/retire.md` (modified) — Step 2 surfaces the evidence before confirmation.
+
+## Verification
+
+- Reviewed the diff and checked formatting. The command gates added evidence on dry-run and leaves eligibility checks in the planner.
+- Confirmed the test failed for missing evidence at RED and passed at GREEN. Uncached cleanup tests and vet passed.
+- Checked the retire action's Step 2 and ran the shipped package reference and quiet-grep contracts. Both passed.
