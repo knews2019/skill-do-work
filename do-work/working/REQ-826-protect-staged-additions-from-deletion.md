@@ -27,6 +27,7 @@ estimate:
     - 4 acceptance criteria
 claimed_at: 2026-12-06T13:28:43Z
 dispatch_at: 2026-12-06T13:28:59Z
+builder_handback_at: 2026-12-06T13:44:33Z
 ---
 
 # Protect staged additions from deletion
