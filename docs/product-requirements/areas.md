@@ -18,6 +18,14 @@ Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/prime
 
 Areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-reports` (the `ai-report` actions and the report gallery), `work-pipeline` (the core actions that capture, run, review and close REQs), and `knowledge-base` (the `do-work-knowledge` actions).
 
+On 2026-12-07 the owner chose to hold requests whose feature rules have no documented home. For a request without a guide, assign the feature that owns the delivered change. A related area alone is insufficient. The following items still need coverage before assignment.
+
+- Toolbox exploration, planning notes and idea scanning (REQ-007, REQ-012, REQ-023).
+- Cross-action guide coverage including slop-check (REQ-011).
+- The shell-instructions census, shipped shell-block linting and suite-wide defensive-code audit (REQ-110, REQ-165, REQ-168).
+- Feedback triage and its shared finding-closure rubric (REQ-169, REQ-170).
+- The toolbox folder-structure checker (REQ-713).
+
 | Request | Area |
 | --- | --- |
 | REQ-001 | work-pipeline |
@@ -29,7 +37,6 @@ Areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-re
 | REQ-008 | knowledge-base |
 | REQ-009 | work-pipeline |
 | REQ-010 | work-pipeline |
-| REQ-012 | work-pipeline |
 | REQ-013 | work-pipeline |
 | REQ-014 | work-pipeline |
 | REQ-018 | work-pipeline |
@@ -54,6 +61,7 @@ Areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-re
 | REQ-038 | work-pipeline |
 | REQ-039 | work-pipeline |
 | REQ-040 | kanban-board |
+| REQ-041 | kanban-board |
 | REQ-042 | work-pipeline |
 | REQ-043 | work-pipeline |
 | REQ-044 | work-pipeline |
@@ -145,7 +153,6 @@ Areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-re
 | REQ-163 | suite-releases |
 | REQ-166 | work-pipeline |
 | REQ-167 | work-pipeline |
-| REQ-170 | work-pipeline |
 | REQ-171 | work-pipeline |
 | REQ-181 | suite-update |
 | REQ-188 | maintainability-audit |
