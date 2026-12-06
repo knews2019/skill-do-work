@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+dispatch_at: 2026-12-06T13:32:28Z
 claimed_at: 2026-12-06T13:31:57Z
 ---
 
