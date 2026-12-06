@@ -33,6 +33,7 @@ estimate:
     - 2 subsystems involved
     - 4 acceptance criteria
 claimed_at: 2026-12-06T12:39:41Z
+builder_handback_at: 2026-12-06T13:19:21Z
 ---
 # Addendum: Each Lookup Line in retired.md Records the Outcome
 
@@ -127,9 +128,9 @@ None. REQ-821 (the retire plan names each member that did not close cleanly) cha
 See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Trace the writer, both ID readers and the historical batch.
+- [x] **[APPLY]:** Copy the archived status after the path and fill the 78 historical fields from Git.
+- [x] **[UNIFY]:** Check both modules, the shared fixture and the unchanged bytes after removing the new fields.
 *Source: request 2 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
 
 
@@ -144,12 +145,6 @@ See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 ## Triage
 
 Route B. One persisted REQ field, its CLI reader and a one-time historical backfill. The board shares only the ID prefix. The maintainer already approved the historical edit.
-
-## Decisions
-
-- D-01: Put the copied frontmatter status immediately after the path as `status: <value>`, ahead of the optional What sentence. The path remains field three for show.
-- D-02: Keep board ID recognition intact and update its shared grammar fixture alongside the CLI fixture.
-- D-03: The GREEN probe runs `TestRetireCommitPreservesMemberOutcomes` against completed and cancelled members.
 
 ## Plan
 
@@ -194,6 +189,18 @@ Route B. One persisted REQ field, its CLI reader and a one-time historical backf
 - `do-work/archive/retired.md` — Backfill 78 outcomes from the batch commit.
 - `docs/product-requirements/core-cli.md` — Record the lookup contract and its proofs.
 
-## Testing
+### Builder verification
 
 RED 787db3b2 retired both fixture members and showed both missing outcomes. GREEN d32a2c1b passed the named probe, both complete CLI package suites and the board grammar test. The complete board suite reproduced the same historical duration calibration failure as both baseline gate runs. Verified every historical status and all other lookup bytes against Git. The show command returned REQ-454 byte-for-byte from e504db45.
+
+## Decisions
+
+(from the builder hand-back)
+
+- The labeled status field follows the path and precedes the optional What sentence. The CLI exposes the copied value as FinalStatus. UR records and the shared ID prefix retain their grammar.
+- The board reads only ID membership. Its paired fixture changed with the CLI fixture. Suite versioning belongs to integration.
+- REQ-821 also edits the cleanup test file. Preserve the tests from both requests when integrating. REQ-823 owns the action change.
+
+## Discovered Tasks
+
+None.
