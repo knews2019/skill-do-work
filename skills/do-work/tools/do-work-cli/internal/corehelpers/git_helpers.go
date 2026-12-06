@@ -154,7 +154,12 @@ func exactWorktreeDeletion(repositoryRoot, path string) bool {
 		return false
 	}
 	records := bytes.Split(output, []byte{0})
-	return len(records) == 3 && string(records[0]) == "D" && string(records[1]) == path
+	if len(records) != 3 || string(records[0]) != "D" || string(records[1]) != path {
+		return false
+	}
+	// A staged addition can look like a deletion in the worktree diff.
+	additions, err := gitOutput(repositoryRoot, "--literal-pathspecs", "diff", "--cached", "--no-renames", "--diff-filter=A", "--name-only", "-z", "--", path)
+	return err == nil && len(additions) == 0
 }
 
 func exactCachedDeletion(repositoryRoot, path string) bool {
