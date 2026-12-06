@@ -119,3 +119,4 @@ See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 > ```
 > Fill them in from Git (Recommended)
 > ```
+  Reason: one format in the file and no second reading rule in the two parsers. Out of scope: parsers that accept a line without an outcome.

@@ -124,3 +124,4 @@ See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 > ```
 > Warn, don't hold (Recommended)
 > ```
+  Reason: almost every file that names an archive path only mentions it, and the test run of REQ-823 is the guard for a real reader. Out of scope: keeping the hold and renumbering test fixtures.
