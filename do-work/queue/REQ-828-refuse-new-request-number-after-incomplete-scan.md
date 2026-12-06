@@ -1,0 +1,49 @@
+---
+id: REQ-828
+title: 'Refuse new request numbers after an incomplete scan'
+status: pending
+created_at: 2026-12-06T12:19:15Z
+user_request: UR-224
+addendum_to: REQ-814
+related: [REQ-826, REQ-827]
+batch: core-cli-review-follow-ups
+domain: backend
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
+suggested_spec: bug-fix
+impact: impact-user-visible
+effort_estimate: effort-substantive
+tdd: true
+maintenance: false
+---
+
+# Refuse new request numbers after an incomplete scan
+
+## What
+
+When the existing repository scan cannot inspect a folder that can hold requests, both `capture-files` and `defer-gate` must report that folder and refuse to issue a new number before writing anything. This promotes the earlier report-only finding (UR-222, H6).
+
+## Prior Implementation
+
+REQ-814 (`7e4e843b`) made `internal/publication/capture_files.go` check the repository snapshot for existing and retired numbers. Repair creation in `internal/publication/defer_gate.go` also checks held numbers. Discovery in `internal/repositorymodel/repository_model.go` can skip an unreadable subfolder with a warning.
+
+## Red-Green Proof
+
+**RED prompt/case:** Place an existing request in an unreadable archive subfolder. Exercise both capture and repair creation with the same requested number against that starting state.
+
+**Why RED now:** The skipped folder leaves the snapshot incomplete. The review reproduced a committed duplicate through `capture-files`.
+
+**GREEN when:** Each command refuses before writing, identifies the unreadable folder, and creates neither a request nor a reservation marker.
+
+**Validation:** The maintainer specified this regression check in the capture request.
+
+## Required Lessons — Dropped for Budget
+
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` covers collision identity and incomplete discovery. Its 10,000-token entry exceeds the budget and is only partially indexed by family.
+
+## AI Execution State (P-A-U Loop)
+
+- [ ] **[PLAN]:** Locate the relevant code and regression test.
+- [ ] **[APPLY]:** Reproduce the failure, then make the correction.
+- [ ] **[UNIFY]:** Run the regression and review the diff.
+
+*Source: `do-work/user-requests/UR-224/input.md`.*
