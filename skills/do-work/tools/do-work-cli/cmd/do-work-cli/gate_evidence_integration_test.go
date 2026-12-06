@@ -5,7 +5,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
 func TestGreenGateEvidenceLifecycle(t *testing.T) {
@@ -97,12 +100,14 @@ func runGateEvidenceCLI(t *testing.T, binaryPath, repositoryRoot, commandName st
 	return result
 }
 
-func runGateEvidenceGit(t *testing.T, repositoryRoot string, arguments ...string) {
+func runGateEvidenceGit(t *testing.T, repositoryRoot string, arguments ...string) string {
 	t.Helper()
 	command := exec.Command("git", append([]string{"-C", repositoryRoot}, arguments...)...)
-	if output, err := command.CombinedOutput(); err != nil {
+	output, err := command.CombinedOutput()
+	if err != nil {
 		t.Fatalf("git %v: %v\n%s", arguments, err, output)
 	}
+	return strings.TrimSpace(string(output))
 }
 
 func writeGateEvidenceFixture(t *testing.T, repositoryRoot, relativePath, contents string) {
@@ -114,4 +119,58 @@ func writeGateEvidenceFixture(t *testing.T, repositoryRoot, relativePath, conten
 	if err := os.WriteFile(absolutePath, []byte(contents), 0o600); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestAdvanceAcceptsGreenFromDetachedCheckoutAfterBranchMoves(t *testing.T) {
+	if testing.Short() || os.Getenv("DO_WORK_HEAVY_TESTS") != "1" {
+		t.Skip("binary-building integration is heavy-only")
+	}
+	binaryPath := filepath.Join(t.TempDir(), "do-work-cli")
+	if out, err := exec.Command("go", "build", "-o", binaryPath, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build CLI: %v\n%s", err, out)
+	}
+	root := t.TempDir()
+	runGateEvidenceGit(t, root, "init", "-qb", "main")
+	runGateEvidenceGit(t, root, "config", "user.email", "gate-evidence@example.invalid")
+	runGateEvidenceGit(t, root, "config", "user.name", "Gate Evidence")
+	writeGateEvidenceFixture(t, root, "do-work/working/REQ-833-gate.md", "---\nid: REQ-833\ntitle: Gate\nstatus: claimed\nroute: A\nestimate:\n  p50_active_minutes: 5\n---\n## Implementation Summary\n\n- `src/x` (modified)\n\n## Qualification\n\nPassed.\n")
+	writeGateEvidenceFixture(t, root, "focused.sh", "exit 0")
+	writeGateEvidenceFixture(t, root, "do-work/working/baseline.json", `{"test_command":"exit 0","exit_status":0,"launched":true}`)
+	runGateEvidenceGit(t, root, "add", ".")
+	runGateEvidenceGit(t, root, "commit", "-qm", "base")
+	runGateEvidenceGit(t, root, "checkout", "-qb", "builder")
+	writeGateEvidenceFixture(t, root, "src/x", "implementation\n")
+	runGateEvidenceGit(t, root, "add", "src/x")
+	runGateEvidenceGit(t, root, "commit", "-qm", "build")
+	runGateEvidenceGit(t, root, "checkout", "-q", "main")
+	runGateEvidenceGit(t, root, "merge", "-q", "--no-ff", "-m", "merge implementation", "builder")
+	merge := runGateEvidenceGit(t, root, "rev-parse", "HEAD")
+	runGateEvidenceGit(t, root, "commit", "--allow-empty", "-qm", "integrated before gate")
+	testedTree := filepath.Join(t.TempDir(), "tested")
+	runGateEvidenceGit(t, root, "worktree", "add", "--detach", testedTree, "HEAD")
+	writeGateEvidenceFixture(t, root, "src/x", "later product change\n")
+	runGateEvidenceGit(t, root, "commit", "-qam", "branch advanced during gate")
+	gate := exec.Command("sh", "focused.sh")
+	gate.Dir = testedTree
+	if err := gate.Run(); err != nil {
+		t.Fatal(err)
+	}
+	recorded := runGateEvidenceCLI(t, binaryPath, testedTree, "record-green-gate", "--gate-exit-status", "0", "--", "sh", "focused.sh")
+	cmd := exec.Command(binaryPath, "--repo-root", root, "--format", "json", "advance", "REQ-833",
+		"--implementation-hash", merge, "--gate-arg", "sh", "--gate-arg", "focused.sh", "--", "--probe-file", "focused.sh")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("advance after branch moved: %v\n%s", err, out)
+	}
+	var result resultmodel.CommandResult
+	if err := json.Unmarshal(out, &result); err != nil {
+		t.Fatal(err)
+	}
+	for _, gate := range result.Advance.GateRecords {
+		if gate.GateID == "green-gate" && gate.State == resultmodel.AdvanceGateSatisfied && gate.GreenGate.Matches &&
+			gate.GreenGate.RecordedRevision == recorded.GateEvidence.RecordedRevision && gate.GreenGate.HeadRevision != gate.GreenGate.RecordedRevision {
+			return
+		}
+	}
+	t.Fatalf("detached green record missing: %s", out)
 }
