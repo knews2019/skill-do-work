@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.55 — Project Tests Run After Retirement Commits (2026-12-06)
+
+A project test can catch a dependency on a retired file even when the path is assembled at runtime.
+
+- Run the project's test command once after retiring records. If a removed path breaks a test, show the exact revert command and ask whether to run it.
+
 ## 0.335.54 — Board Duration and Citation Tests Survive Archive Retirement (2026-12-06)
 
 Retiring old requests no longer breaks the board’s checks for historical durations and citation handling.

@@ -1,7 +1,7 @@
 ---
 id: REQ-823
 title: 'Addendum: the retire action runs the project''s tests after the commit'
-status: claimed
+status: completed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-822, REQ-824, REQ-825]
@@ -26,6 +26,14 @@ estimate:
     - 2 acceptance criteria
 claimed_at: 2026-12-06T12:39:42Z
 builder_handback_at: 2026-12-06T13:03:13Z
+integration_at: 2026-12-06T13:03:21Z
+commit: ca6f548c9657857c4c608a6b746a1adc0aed9cf9
+review_at: 2026-12-06T13:06:05Z
+kb_status: pending
+heavy_verified_at: 2026-12-06T13:06:56Z
+heavy_verified_revision: ca6f548c9657857c4c608a6b746a1adc0aed9cf9
+completed_at: 2026-12-06T13:06:57Z
+release_at: 2026-12-06T13:06:57Z
 ---
 # Addendum: The Retire Action Runs the Project's Tests After the Commit
 
@@ -98,3 +106,51 @@ Three statements of the capture prompt apply to this REQ, verbatim:
 - **D-04** GREEN probe (`do-work/runs/work-2026-12-06-123947/REQ-823-probe.sh`) checks Step 4 of `skills/do-work/actions/retire.md` for running the project's own test command once, reporting missing-removed-path failures with `git revert <commit>`, routing the revert question through the ask-user tool, distinguishing unrelated test failures, and naming no repository-specific test command. Verified RED at base `461befda` (exit 1).
 
 *Source: request 3 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
+
+## Implementation Summary
+
+- `skills/do-work/actions/retire.md` runs the project test command once after a successful retire commit and reports the result. A failure caused by a removed path prompts for permission to run the exact revert command from the commit finding.
+
+## Discovered Tasks
+
+None (from the builder hand-back).
+
+## Qualification
+
+The qualification gate passed. The diff touches the single declared action file. Step 4 runs the project's configured test command once after commit, reports unrelated failures, and requires approval before reverting a missing-path failure using the undo command from the CLI finding. The output format reports the same result. REQ-821's Step 2 member-status reporting precedes approval and does not overlap this edit.
+
+## Testing
+
+- `bash _dev/tests/maintainer-verify.sh` passed on the implementation merge (exit 0, 140 seconds).
+- `REQ-823-probe.sh` failed at `461befda` with “Step 4 does not tell the agent to run the project's own test command” (exit 1). The same probe passed on the implementation merge (exit 0), including through `advance`.
+- `git diff --check` passed. The run probe covers the prose change. The heavy plan selected `staged-skills`.
+
+## Heavy Verification Plan
+
+- Base: `d94b721cff6a4d167f2ff030ec591b88dc2c54fc`
+- Target: `ca6f548c9657857c4c608a6b746a1adc0aed9cf9`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`. The action file matched the `skills/` subtree.
+
+## Heavy Verification Result
+
+Target and execution revision `ca6f548c9657857c4c608a6b746a1adc0aed9cf9`.
+
+- `staged-skills` executed, exit 0, 40 seconds.
+
+## Lessons Learned
+
+The CLI already supplies the exact undo command. The action can report it directly after a missing-path test failure.
+
+## Timing
+
+Observed 2026-12-06T12:40:39Z to 2026-12-06T13:06:46Z: 26m 07s total, 28m 44s attributed across 5 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 22m 42s | 1 |
+| verification-gate | 3m 26s | 2 |
+| planning | 2m 36s | 1 |
+| review | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 22m 42s, outcome success.
+Slowest command: verification-gate / maintainer verification (gate log: 140 seconds), 2m 46s, exit 0, .
