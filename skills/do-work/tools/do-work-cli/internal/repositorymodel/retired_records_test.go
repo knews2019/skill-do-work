@@ -17,8 +17,8 @@ var retiredGrammarFixtureLines = []string{
 	"",
 	"## Batch 2026-12-04 — commit 0123abc",
 	"",
-	"- REQ-050 <a id=\"req-050\"></a> — A title — `do-work/archive/UR-020/REQ-050-example.md` — The first sentence.",
-	"- REQ-7 <a id=\"req-7\"></a> — Short spelling — `do-work/archive/UR-020/REQ-7-short.md` — Another sentence.",
+	"- REQ-050 <a id=\"req-050\"></a> — A title — `do-work/archive/UR-020/REQ-050-example.md` — status: completed — The first sentence.",
+	"- REQ-7 <a id=\"req-7\"></a> — Short spelling — `do-work/archive/UR-020/REQ-7-short.md` — status: cancelled — Another sentence.",
 	"- UR-020 <a id=\"ur-020\"></a> — A request title — `do-work/archive/UR-020/`",
 	"- UR-5",
 	"  - REQ-900 nested bullet is ignored",
@@ -159,13 +159,13 @@ func TestRetiredRecordLinesRoundTripThroughTheSharedParser(t *testing.T) {
 	}
 	lines := []string{
 		FormatRetiredUserRequestLine("UR-045", "A request\nover two lines", "do-work/archive/UR-045"),
-		FormatRetiredRequestLine("REQ-123", "Uses `code` — and a dash", "do-work/archive/UR-045/REQ-123-x.md", "Adds a thing — with a dash in the sentence."),
-		FormatRetiredRequestLine("REQ-7", "", "do-work/archive/REQ-7-loose.md", ""),
+		FormatRetiredRequestLine("REQ-123", "Uses `code` — and a dash", "do-work/archive/UR-045/REQ-123-x.md", "completed-with-issues", "Adds a thing — with a dash in the sentence."),
+		FormatRetiredRequestLine("REQ-7", "", "do-work/archive/REQ-7-loose.md", "completed", ""),
 	}
 	wantLines := []string{
 		"- UR-045 <a id=\"ur-045\"></a> — A request over two lines — `do-work/archive/UR-045/`",
-		"- REQ-123 <a id=\"req-123\"></a> — Uses 'code' - and a dash — `do-work/archive/UR-045/REQ-123-x.md` — Adds a thing — with a dash in the sentence.",
-		"- REQ-7 <a id=\"req-7\"></a> — REQ-7-loose.md — `do-work/archive/REQ-7-loose.md`",
+		"- REQ-123 <a id=\"req-123\"></a> — Uses 'code' - and a dash — `do-work/archive/UR-045/REQ-123-x.md` — status: completed-with-issues — Adds a thing — with a dash in the sentence.",
+		"- REQ-7 <a id=\"req-7\"></a> — REQ-7-loose.md — `do-work/archive/REQ-7-loose.md` — status: completed",
 	}
 	if !slices.Equal(lines, wantLines) {
 		t.Fatalf("lines =\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(wantLines, "\n"))

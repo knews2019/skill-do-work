@@ -605,7 +605,10 @@ func (plan *retirePlan) planChanges(markdownContents map[string][]byte) error {
 		})
 		for _, member := range members {
 			memberID, memberPath := retireRequestID(member), "do-work/"+member.RelativePath
-			lines = append(lines, repositorymodel.FormatRetiredRequestLine(memberID, member.TypedRecord.RequestTitle, memberPath, retireWhatSentence(member.ContentBytes)))
+			lines = append(lines, repositorymodel.FormatRetiredRequestLine(
+				memberID, member.TypedRecord.RequestTitle, memberPath,
+				member.TypedRecord.OriginalStatus, retireWhatSentence(member.ContentBytes),
+			))
 			linkTargets[memberPath] = retiredListPath + "#" + strings.ToLower(memberID)
 		}
 		plan.deletePaths = append(plan.deletePaths, candidate.inventory...)

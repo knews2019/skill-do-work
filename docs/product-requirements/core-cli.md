@@ -143,6 +143,11 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** Cleanup decides on a run by its own root manifest, and a nested file must not speak for the run.
 - **Proof:** `repositorymodel` `TestDiscoverRepositoryRetainsRootRunManifestEvidence`.
 
+### Retired REQ lookup lines carry the final status
+- **Rule:** Each REQ lookup line in `do-work/archive/retired.md` records the archived item’s status after its original path and before its optional What sentence. The CLI lookup returns that status for the REQ. A UR line ends at its folder path.
+- **Reason:** A reader can distinguish cancelled work from shipped work directly in the retired list.
+- **Proof:** `cleanup` `TestRetireCommitPreservesMemberOutcomes` and `repositorymodel` `TestRetiredRecordLinesRoundTripThroughTheSharedParser`.
+
 ### An unreadable retired list retires nothing
 - **Rule:** When `do-work/archive/retired.md` exists but cannot be read, the snapshot records the read error and a warning, and no id counts as retired.
 - **Reason:** A reader that cannot see the retired list must not treat a missing REQ as safely retired.
