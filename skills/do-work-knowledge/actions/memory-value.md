@@ -36,7 +36,7 @@ Each check is an independent probe; run all that apply to the engines in scope. 
 
 ### memory engine (`memory/`)
 
-- **Existence & shape:** `memory/working-memory.md` present? Character count vs the 2,500 cap; section fill (are the three `##` sections non-empty?); `updated:` frontmatter date.
+- **Existence & shape:** `memory/working-memory.md` present? Byte count vs the 2,500 cap; section fill (are the three `##` sections non-empty?); `updated:` frontmatter date.
 - **Log cadence:** `ls memory/logs/*.md 2>/dev/null | wc -l` distinct days; newest log date; ratio of `session capture` headings to `note` headings (all-capture/no-note = nobody curates; all-note/no-capture = hooks not firing).
 - **Hook wiring:** are `memory-session-start.sh` / `memory-stop-capture.sh` referenced in `.claude/settings.json`? (Unwired hooks explain an empty capture trail — an instrumentation gap, not absent value.)
 - **Ledger stats:** `memory/usage-ledger.jsonl` per the shared procedure below.

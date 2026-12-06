@@ -28,7 +28,7 @@ kb/
 ├── wiki/                         # LLM-maintained wiki
 │   ├── _master_index.md          # Top-level nav (≤80 lines)
 │   ├── topics/                   # Second-level cluster indexes
-│   │   └── _index_[topic].md    #   One per topic (≤80 articles each)
+│   │   └── _index_[topic].md    #   One per topic (≤40 articles each)
 │   ├── concepts/                 # Concept articles
 │   ├── entities/                 # Person/org/product articles
 │   ├── sources/                  # Source summaries
@@ -134,7 +134,7 @@ confidence: high | medium | low
 Three-layer hierarchy that scales to thousands of articles:
 
 1. **`_master_index.md`** — lists all topic clusters with article counts
-2. **`topics/_index_[topic].md`** — lists all articles in one cluster (splits at 80 articles)
+2. **`topics/_index_[topic].md`** — lists all articles in one cluster (splits above 40 articles)
 3. **Individual pages** — concepts, entities, sources, comparisons
 
 Any article is reachable in two hops from the master index.

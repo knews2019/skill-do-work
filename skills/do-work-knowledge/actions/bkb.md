@@ -405,7 +405,7 @@ Generate the monthly summary. Run on the 1st of each month or on demand.
    - **Integrity summary**: lint results, confidence changes.
    - **Recommendations**: topic splits needed, new clusters suggested, gap areas.
 3. **Archive queue**: Move all "done" rows older than 30 days from `raw/_inbox_queue.md` to `raw/_inbox_queue_archive.md` (create if needed). This keeps the active queue small while preserving the full ledger. The manifest in `raw/processed/_manifest.md` remains the authoritative permanent record.
-4. **Evaluate** whether any topic index needs splitting (threshold: 80+ articles).
+4. **Split oversized topic indexes** using the same [index size rules](#index-size-rules) as ingest.
 5. **Update** `wiki/_master_index.md` with monthly activity line.
 6. **Append** to `wiki/log.md`.
 

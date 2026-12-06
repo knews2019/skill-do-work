@@ -2,7 +2,7 @@
 
 > **Part of the do-work-knowledge skill.** Hermes-style session memory: a capped standing `memory/working-memory.md`, dated daily logs, and layered recall with source attribution. Invoked by `do-work-knowledge memory <sub-command>`, `remember <text>`, or `recall <query>`. It lives beside BKB in the knowledge package because the two engines share instrumentation and `actions/memory-value.md` compares them from one vantage point; optional hook setup is owned by `actions/setup-memory.md`.
 
-**Philosophy.** This engine optimizes *capture*: never lose anything, at zero effort. The standing file is deliberately tiny (hard cap 2,500 characters) so it stays high-signal; everything else flows to append-only daily logs. It runs in parallel with `actions/bkb.md` (which optimizes *synthesis*) during the ADR-017 experiment — both engines write usage ledgers, and `memory audit` renders the head-to-head. Hooks (session-start injection, stop capture) are an optional Claude Code enhancement installed by `do-work-knowledge setup-memory`; **every sub-command below must work with no hooks installed.**
+**Philosophy.** This engine optimizes *capture*: never lose anything, at zero effort. The standing file is deliberately tiny (hard cap 2,500 UTF-8 bytes) so it stays high-signal; everything else flows to append-only daily logs. It runs in parallel with `actions/bkb.md` (which optimizes *synthesis*) during the ADR-017 experiment — both engines write usage ledgers, and `memory audit` renders the head-to-head. Hooks (session-start injection, stop capture) are an optional Claude Code enhancement installed by `do-work-knowledge setup-memory`; **every sub-command below must work with no hooks installed.**
 
 ## When to Use
 
@@ -56,7 +56,7 @@ Read the typed plan/refusal from `memory-remember`. Choose the section and any r
 
 1. Read the WHOLE `working-memory.md` first — never blind-append.
 2. Place the fact in the right section (`## Active Threads` / `## Notes` / `## Pending Decisions`). If it duplicates an existing bullet, merge; if it supersedes one ("we now use X instead of Y"), replace the old bullet in place. An explicit ask to *forget* something is not a `remember` — route it to the `forget` sub-command below; supersede-in-place replaces a fact with its successor, `forget` erases a fact outright, and only the latter must also reach the logs.
-3. Enforce the hard cap: if the file would exceed **2,500 characters** (`wc -c`), run the consolidation algorithm in `actions/memory-reference.md` — merge, then demote droppables to today's log, then tighten. The file must end ≤ 2,500 chars.
+3. Enforce the hard cap: if the file would exceed **2,500 UTF-8 bytes** (`wc -c`), run the consolidation algorithm in `actions/memory-reference.md` — merge, then demote droppables to today's log, then tighten. The file must end ≤ 2,500 bytes.
 4. Mirror a one-liner to `memory/logs/<UTC date>.md` — the date-only shape in the Timestamp rule (`../../do-work/actions/work-reference.md`) — under a `## HH:MM UTC note` heading (create the file if needed; the heading's `HH:MM` is a time-of-day label, outside the Timestamp rule's scope — Daily-Log Entry Conventions, `actions/memory-reference.md`).
 5. Update the `updated:` frontmatter date. Append a `write` ledger event per `actions/memory-reference.md` (best-effort, never blocking).
 6. Tell the user what was stored, and what (if anything) was merged, replaced, or demoted. Remind them once per conversation that writes surface at the NEXT session start (the injected snapshot is frozen).
@@ -88,7 +88,7 @@ After loading the prompt-injection guard, use `memory-recall <query>` as the sol
 
 ### status
 
-Invoke `memory-status` and present its typed snapshot: `working-memory.md` character count vs the 2,500 cap, its `updated:` date and mtime, number of daily log files and the newest date, timestamp of the last `session capture` heading, and the last ~5 ledger events. Read-only; do not rescan.
+Invoke `memory-status` and present its typed snapshot: `working-memory.md` byte count vs the 2,500 cap, its `updated:` date and mtime, number of daily log files and the newest date, timestamp of the last `session capture` heading, and the last ~5 ledger events. Read-only; do not rescan.
 
 ### bootstrap
 
@@ -107,7 +107,7 @@ Read `actions/memory-value.md`, invoke `memory-audit` for its mechanical probes/
 ## Help Menu
 
 ```
-do-work-knowledge memory remember <text>   Curate a fact into working memory (2,500-char cap)
+do-work-knowledge memory remember <text>   Curate a fact into working memory (2,500-byte cap)
 do-work-knowledge memory forget <text>     Confirmation-gated: remove a fact from working memory + redact it from the logs
 do-work-knowledge memory recall <query>    Layered recall over working memory + daily logs, with cited sources
 do-work-knowledge memory status            Engine health: cap usage, freshness, ledger tail
@@ -122,7 +122,7 @@ Each sub-command ends with a short plain-prose report: what was read, what chang
 
 ## Rules
 
-- The 2,500-character cap on `working-memory.md` is HARD. Consolidate; never raise it, never leave the file over-cap.
+- The 2,500-byte cap on `working-memory.md` is HARD. Consolidate; never raise it, never leave the file over-cap.
 - Never bypass a confined-read refusal with `cat`, globbing, or another pathname read. A linked, special, oversize, changed, or outside-project configured object is an actionable store error, not an absent file.
 - Consolidation runs only at `remember` time and only on `working-memory.md`. Never wire consolidation — or `actions/dream.md` — to a hook or timer; the only hook write is the append-only stop capture.
 - Every sub-command works without hooks installed. Hooks are optional enhancement, actions are the portable core.
@@ -143,7 +143,7 @@ Each sub-command ends with a short plain-prose report: what was read, what chang
 
 ## Red Flags
 
-- `working-memory.md` committed at > 2,500 characters, or with duplicate bullets saying the same thing.
+- `working-memory.md` committed at > 2,500 UTF-8 bytes, or with duplicate bullets saying the same thing.
 - A recall answer presented without `path:line` + date attribution.
 - Two `session capture` headings with the same `<hash8>` in one log (dedup failed).
 - Anything under `memory/` referenced from a hook other than the two shipped memory hooks.

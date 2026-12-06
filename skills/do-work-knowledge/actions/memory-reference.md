@@ -6,7 +6,7 @@
 
 ```
 memory/                        # at project root (git rev-parse --show-toplevel, else pwd)
-├── working-memory.md          # standing memory — HARD CAP 2,500 characters  [committable]
+├── working-memory.md          # standing memory — HARD CAP 2,500 UTF-8 bytes  [committable]
 ├── logs/
 │   └── YYYY-MM-DD.md          # dated daily logs, append-only (UTC dates; sole exception: user-invoked `memory forget` redacts in place)    [machine-local]
 ├── usage-ledger.jsonl         # one JSON line per event (schema below)       [machine-local]
@@ -21,7 +21,7 @@ All paths derive from `PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null
 
 Every deterministic Memory command resolves its configured store inside the repository, refuses a linked store root, and reads descendants through one opened root. `working-memory.md`, daily `.md` logs, `usage-ledger.jsonl`, and `.bootstrap-imported` must be regular files; `logs/` must be a real directory. Links, special objects, identity changes during observation, and oversize objects are failures named by the configured path. A missing optional log directory, ledger, or sentinel remains ordinary absence.
 
-Reads are finite: `working-memory.md` is bounded at 64 KiB, each daily log and `usage-ledger.jsonl` at 8 MiB, `.bootstrap-imported` at 128 bytes, and a `logs/` enumeration at 4,096 entries. These are defensive transport ceilings, not content targets: the standing file still has its stricter 2,500-character semantic cap, and normal logs and ledgers should remain far below their refusal bounds. Commands never return partial bytes from an object that exceeds a ceiling.
+Reads are finite: `working-memory.md` is bounded at 64 KiB, each daily log and `usage-ledger.jsonl` at 8 MiB, `.bootstrap-imported` at 128 bytes, and a `logs/` enumeration at 4,096 entries. These are defensive transport ceilings, not content targets: the standing file still has its stricter 2,500-byte semantic cap, and normal logs and ledgers should remain far below their refusal bounds. Commands never return partial bytes from an object that exceeds a ceiling.
 
 ## working-memory.md Template
 
@@ -31,7 +31,7 @@ Created by `do-work-knowledge setup-memory` (only if absent — never overwritte
 ---
 updated: YYYY-MM-DD
 ---
-<!-- Standing memory. HARD CAP: 2,500 characters total file size.
+<!-- Standing memory. HARD CAP: 2,500 UTF-8 bytes total file size.
      Injected verbatim at session start when the memory hooks are installed.
      Curated by `do-work-knowledge memory remember` — do not bulk-append; see actions/memory.md. -->
 
@@ -93,9 +93,9 @@ command -v embed >/dev/null 2>&1                    # a standalone embed CLI
 
 If a backend is found: chunk candidates by daily-log `##` headings (working-memory.md is one chunk per section), embed query + chunks, rank by cosine similarity, then **merge with the lexical results by reciprocal-rank fusion** (score = Σ 1/(60 + rank) across both lists) and keep each chunk's attribution. If no backend is found: silently proceed lexical-only — same graceful degradation as `../../do-work-board/actions/board.md` without Go. Never install, download, or prompt for a backend from inside `recall`.
 
-## Consolidation Algorithm (the 2,500-char cap)
+## Consolidation Algorithm (the 2,500-byte cap)
 
-Runs inside `memory remember` when a write would push `working-memory.md` over 2,500 characters (`wc -c`):
+Runs inside `memory remember` when a write would push `working-memory.md` over 2,500 UTF-8 bytes (`wc -c`):
 
 1. Read the whole file. Group bullets by section.
 2. Merge duplicates and near-duplicates into single bullets; a superseded fact is replaced, not kept alongside its replacement.
