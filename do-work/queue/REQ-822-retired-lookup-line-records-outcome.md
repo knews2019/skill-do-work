@@ -66,7 +66,7 @@ Three statements of the capture prompt apply to this REQ, verbatim:
 
 ## Open Questions
 
-- [ ] What happens to the lookup lines of the 2026-12-05 batch, which have no outcome?
+- [x] What happens to the lookup lines of the 2026-12-05 batch, which have no outcome? → Fill them in once from commit e504db45, so the file has one format
   Recommended: Fill them in once from commit `e504db45`, where every removed file is still readable. One format, no second reading rule.
   Also: Leave them, and make both parsers accept a line without an outcome.
 
@@ -111,3 +111,11 @@ See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: request 2 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
+
+
+## Answer Notes
+
+- 2026-12-06 - [ ] What happens to the lookup lines of the 2026-12-05 batch, which have no outcome?: Fill them in once from commit e504db45, so the file has one format
+> ```
+> Fill them in from Git (Recommended)
+> ```
