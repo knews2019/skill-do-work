@@ -20,7 +20,8 @@ type RetiredRecords struct {
 // RetiredLookup is where one retired id's file lives in Git: Path is the repo-relative path
 // field of its line (a UR's folder ends in "/"), and Commit is the full hex commit named by
 // the nearest "## " heading above the line. Either is empty when the line does not carry it.
-type RetiredLookup struct{ ID, Path, Commit string }
+// FinalStatus holds the copied status on a REQ line.
+type RetiredLookup struct{ ID, Path, Commit, FinalStatus string }
 
 var retiredRecordPattern = regexp.MustCompile(`^- (REQ|UR)-([0-9]+)(?:[ \t]|$)`)
 var retiredIDPattern = regexp.MustCompile(`^(REQ|UR)-([0-9]+)$`)
@@ -28,8 +29,9 @@ var retiredCommitPattern = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
 
 // retiredFieldSeparator separates the fields of a record line; writers keep it out of titles.
 const retiredFieldSeparator = " — "
+const retiredStatusPrefix = "status: "
 
-// ParseRetiredRecords reads only IDs from retired.md. A record line starts with
+// ParseRetiredRecords reads IDs and their lookup fields from retired.md. A record line starts with
 // "- " at column 0, immediately followed by an uppercase REQ- or UR- and
 // one or more ASCII digits, then a space, a tab, or the end of the line. Leading
 // zeros do not change the number, and values that do not fit an int are skipped.
@@ -79,7 +81,12 @@ func ParseRetiredRecords(text string) RetiredRecords {
 			continue
 		}
 		lookup := RetiredLookup{ID: match[1] + "-" + match[2], Commit: batchCommit}
-		if fields := strings.Split(line, retiredFieldSeparator); len(fields) >= 3 {
+		if fields := strings.SplitN(line, retiredFieldSeparator, 5); len(fields) >= 3 {
+			if match[1] == "REQ" && len(fields) >= 4 {
+				if status, ok := strings.CutPrefix(fields[3], retiredStatusPrefix); ok {
+					lookup.FinalStatus = status
+				}
+			}
 			lookup.Path = strings.TrimSpace(fields[2])
 			if len(lookup.Path) >= 2 && strings.HasPrefix(lookup.Path, "`") && strings.HasSuffix(lookup.Path, "`") {
 				lookup.Path = lookup.Path[1 : len(lookup.Path)-1]
@@ -135,11 +142,10 @@ func FormatRetiredBatchHeading(commit string, day time.Time) string {
 	return "## Retired " + day.UTC().Format("2006-01-02") + " from commit " + commit
 }
 
-// FormatRetiredRequestLine writes one REQ line in REQ-777's grammar:
-// "- REQ-123 <a id="req-123"></a> — <title> — `<path>` — <sentence>". The sentence is copied
-// from the REQ, never rewritten; without one the line ends after the path.
-func FormatRetiredRequestLine(id, title, path, whatSentence string) string {
-	line := formatRetiredLine(id, retiredTitle(title, path), path)
+// FormatRetiredRequestLine writes the archived REQ status after its path, followed by
+// the copied What sentence when present.
+func FormatRetiredRequestLine(id, title, path, finalStatus, whatSentence string) string {
+	line := formatRetiredLine(id, retiredTitle(title, path), path) + retiredFieldSeparator + retiredStatusPrefix + finalStatus
 	if sentence := strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(whatSentence)); sentence != "" {
 		line += retiredFieldSeparator + sentence
 	}

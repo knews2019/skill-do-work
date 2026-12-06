@@ -284,7 +284,7 @@ func TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks(t *testing.T
 	if !strings.Contains(retiredText, "\n## Retired 2026-12-04 from commit "+headBefore+"\n") {
 		t.Errorf("heading does not name the previous HEAD %s:\n%s", headBefore, retiredText)
 	}
-	wantRequestLine := "- REQ-001 <a id=\"req-001\"></a> — Request REQ-001 — `do-work/archive/UR-001/REQ-001-x.md` — The first sentence wraps over two lines.\n"
+	wantRequestLine := "- REQ-001 <a id=\"req-001\"></a> — Request REQ-001 — `do-work/archive/UR-001/REQ-001-x.md` — status: completed — The first sentence wraps over two lines.\n"
 	if !strings.Contains(retiredText, wantRequestLine) {
 		t.Errorf("REQ-001 line missing; want %q in:\n%s", wantRequestLine, retiredText)
 	}
@@ -330,7 +330,11 @@ func TestRetireCommitPreservesMemberOutcomes(t *testing.T) {
 		t.Fatalf("retire failed to remove UR-001: %s", output)
 	}
 	retired := runCleanupGit(t, repositoryRoot, "show", "HEAD:do-work/archive/retired.md")
+	records := repositorymodel.ParseRetiredRecords(retired)
 	for id, status := range map[string]string{"REQ-001": "completed", "REQ-002": "cancelled"} {
+		if lookup, found := records.Lookup(id); !found || lookup.FinalStatus != status {
+			t.Errorf("Lookup(%s) = %+v, want status %q", id, lookup, status)
+		}
 		if !strings.Contains(retired, id+"-x.md` — status: "+status+" — Does "+id+".") {
 			t.Errorf("%s lookup line lacks status %q:\n%s", id, status, retired)
 		}
