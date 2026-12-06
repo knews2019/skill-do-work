@@ -1,7 +1,7 @@
 ---
 id: REQ-832
 title: 'Restore the maintainer fast Go test time budget'
-status: pending
+status: claimed
 route: C
 created_at: 2026-12-06T21:17:04Z
 user_request: UR-226
@@ -15,6 +15,7 @@ sweep: 'true'
 sweep_key: maintainer-fast-go-test-file-time-budget
 depends_on: []
 related: [REQ-831]
+claimed_at: 2026-12-06T21:17:22Z
 ---
 
 # Restore the maintainer fast Go test time budget
