@@ -362,6 +362,23 @@ func runCleanupGitBytes(t *testing.T, repositoryRoot string, args ...string) []b
 
 // Each subtest is one condition that makes deleting UR-001 unsafe while everything else says
 // eligible. Missing any one of them deletes a live, unfinished, uncommitted or linked record.
+func TestRetireDryRunWarnsAboutArchivePathMentions(t *testing.T) {
+	repositoryRoot := retireBaseFixture(t)
+	writeCleanupFile(t, repositoryRoot, "reports/history.html", "do-work/archive/UR-001/input.md")
+	writeCleanupFile(t, repositoryRoot, "scripts/check.sh", "cat do-work/archive/UR-001/input.md")
+	commitCleanupFixture(t, repositoryRoot)
+
+	result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--dry-run")
+	if exitCode != 0 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "UR-001")) != 1 {
+		t.Fatalf("expected UR-001 to be eligible, exit %d: %s", exitCode, output)
+	}
+	warnings := retireFindingsFor(result, "RETIRE-WARN-CODE-REFERENCE", "UR-001")
+	if len(warnings) != 1 || warnings[0].Severity != resultmodel.SeverityWarning ||
+		strings.Join(warnings[0].AffectedPaths, ",") != "reports/history.html,scripts/check.sh" {
+		t.Fatalf("expected one warning naming both files: %s", output)
+	}
+}
+
 func TestRetireHoldsURForEveryUnsafeCondition(t *testing.T) {
 	holdCases := []struct {
 		name, code string
@@ -428,14 +445,12 @@ func TestRetireHoldsURForEveryUnsafeCondition(t *testing.T) {
 			}},
 		{name: "embedded image", code: "RETIRE-HELD-ASSET-LINK", beforeCommit: func(t *testing.T, repositoryRoot string) {
 			writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/assets/shot.png", "png\n")
+			writeCleanupFile(t, repositoryRoot, "reports/history.html", "do-work/archive/UR-001/input.md")
 			writeCleanupFile(t, repositoryRoot, "docs/page.md", "![shot](../do-work/archive/UR-001/assets/shot.png)\n")
 		}},
 		{name: "HTML src attribute", code: "RETIRE-HELD-ASSET-LINK", beforeCommit: func(t *testing.T, repositoryRoot string) {
 			writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/assets/shot.png", "png\n")
 			writeCleanupFile(t, repositoryRoot, "docs/page.md", "<img src='../do-work/archive/UR-001/assets/shot.png' alt=\"shot\">\n")
-		}},
-		{name: "code opens a file by path", code: "RETIRE-HELD-CODE-REFERENCE", beforeCommit: func(t *testing.T, repositoryRoot string) {
-			writeCleanupFile(t, repositoryRoot, "scripts/check.sh", "cat do-work/archive/UR-001/REQ-001-x.md\n")
 		}},
 	}
 	for _, holdCase := range holdCases {
