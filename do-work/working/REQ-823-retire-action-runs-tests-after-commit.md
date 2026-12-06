@@ -14,6 +14,7 @@ effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
 write_set: [skills/do-work/actions/retire.md]
+dispatch_at: 2026-12-06T12:40:39Z
 claimed_at: 2026-12-06T12:39:42Z
 ---
 # Addendum: The Retire Action Runs the Project's Tests After the Commit

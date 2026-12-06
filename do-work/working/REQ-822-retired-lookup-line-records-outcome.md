@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+dispatch_at: 2026-12-06T12:40:39Z
 claimed_at: 2026-12-06T12:39:41Z
 ---
 # Addendum: Each Lookup Line in retired.md Records the Outcome
