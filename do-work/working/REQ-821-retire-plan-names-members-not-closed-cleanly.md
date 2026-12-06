@@ -28,6 +28,7 @@ claimed_at: 2026-12-06T12:39:41Z
 gate_deferred: 'true'
 depends_on: [REQ-829]
 status_changed_at: 2026-12-06T13:02:32Z
+builder_handback_at: 2026-12-06T13:09:01Z
 ---
 # Addendum: The Retire Plan Names Each Member That Did Not Close Cleanly
 
