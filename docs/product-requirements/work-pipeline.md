@@ -70,9 +70,11 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Report forecasts and measured time separately
 
-- **Rule:** Estimate active agent minutes using the known route and scope. Report confidence and basis for the forecast. Reuse an existing valid estimate and keep it frozen through implementation. Record phase timestamps only for observed events. A timed command preserves its child's exit status and output, even when timing cannot be recorded. Fold measured events into the REQ on closure. Report elapsed time and time without an attributed event separately.
+- **Rule:** Estimate active agent minutes using the known route and scope. Report confidence and basis for the forecast. If estimation fails, report that the estimate is missing and proceed to planning or building. Reuse an existing valid estimate and keep it frozen through implementation. Record phase timestamps only for observed events. A timed command preserves its child's exit status and output, even when timing cannot be recorded. Fold measured events into the REQ on closure. Report elapsed time and time without an attributed event separately.
 - **Reason:** Queue wait, active work and measured command time answer different planning questions.
 - **Proof:** Run `_dev/tests/p50-estimator-determinism.sh` and compare the same estimator inputs twice. `TestTimingCommandsRecordThenFoldThroughArgv` and `TestTimingRecordingFailurePreservesChildExitAndDoesNotReportLaunchFailure` cover measurement.
+
+**Known implementation gap.** With no positive estimate the [advance classifier](../../skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go) returns to estimation and may refuse later phase evidence. The [original estimate requirement](../../do-work/archive/UR-047/REQ-209-wire-p50-estimation-into-work-action.md) and the owner’s decision below require a way forward. To verify a future fix, make estimation fail for a claimed, triaged REQ. The next phase must be reachable, the missing estimate must be visible, and the request must have no fabricated duration.
 
 ### Keep the builder's changes attributable
 
@@ -156,4 +158,4 @@ This area follows a request from the user's words through capture, selection, im
 
 ## Pending questions
 
-- [ ] If an estimate cannot be produced after triage, may the request proceed to planning or building? The [estimation procedure](../../skills/do-work/actions/estimate-reference.md#what-the-estimate-means) and the original [estimate request](../../do-work/archive/UR-047/REQ-209-wire-p50-estimation-into-work-action.md) say to record the failure and continue. The [advance classifier](../../skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go) requires a positive estimate before later phases, and can refuse a record that already advanced without it. The owner needs to choose the intended failure behavior.
+None open. On 2026-12-07 the owner confirmed that a request should continue building when its estimate cannot be calculated. Report the missing estimate.

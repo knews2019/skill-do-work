@@ -13,7 +13,7 @@ Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/prime
 | agy-usage | none | `skills/do-work-toolbox/docs/prime-agy-usage.md` | `skills/do-work-toolbox/docs/prime-agy-usage.md` | not covered |
 | maintainability-audit | none | none | `skills/do-work-toolbox/tools/audit-metrics/prime-audit-metrics.md` | not covered |
 | ai-reports | none | none | none | not covered |
-| work-pipeline | `docs/product-requirements/work-pipeline.md` | none | `_dev/primes/prime-action-files.md`, `_dev/primes/prime-shell-commands.md` | not covered |
+| work-pipeline | `docs/product-requirements/work-pipeline.md` | none | `_dev/primes/prime-action-files.md`, `_dev/primes/prime-shell-commands.md` | covered |
 | knowledge-base | none | none | none | not covered |
 
 Areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-reports` (the `ai-report` actions and the report gallery), `work-pipeline` (the core actions that capture, run, review and close REQs), and `knowledge-base` (the `do-work-knowledge` actions).
