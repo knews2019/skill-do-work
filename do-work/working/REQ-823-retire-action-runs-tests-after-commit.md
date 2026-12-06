@@ -25,6 +25,7 @@ estimate:
     - 1-file write set
     - 2 acceptance criteria
 claimed_at: 2026-12-06T12:39:42Z
+builder_handback_at: 2026-12-06T13:03:13Z
 ---
 # Addendum: The Retire Action Runs the Project's Tests After the Commit
 
