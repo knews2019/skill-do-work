@@ -27,7 +27,7 @@ Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format json 
 
 ### Step 2: Report
 
-List each `RETIRE-ELIGIBLE` UR with its REQs, age and areas, and each held UR with every `RETIRE-HELD-*` reason and its evidence. For a `RETIRE-HELD-NOT-COVERED` UR, point at `do-work-knowledge baseline <area>`. For `RETIRE-HELD-UNMAPPED`, point at the area map's request table or the REQ's `prime_files`. Under each eligible UR, show the ID, title and status from every `member_status` entry in `observed_evidence` before asking for approval. Those members stay eligible. When nothing is eligible, stop here.
+List each `RETIRE-ELIGIBLE` UR with its REQs, age and areas, and each held UR with every `RETIRE-HELD-*` reason and its evidence. For a `RETIRE-HELD-NOT-COVERED` UR, point at `do-work-knowledge baseline <area>`. For `RETIRE-HELD-UNMAPPED`, point at the area map's request table or the REQ's `prime_files`. Under each eligible UR, show the ID, title and status from every `member_status` entry in `observed_evidence` before asking for approval. Those members stay eligible. Under each eligible UR, show the files and matched paths from any `RETIRE-WARN-CODE-REFERENCE` finding before asking for approval. Ask the user to check whether the listed files still read the archive paths. These warnings leave eligibility intact. When nothing is eligible, stop here.
 
 ### Step 3: Ask
 
@@ -45,7 +45,7 @@ Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format text 
 
 ## Output Format
 
-The plan report (eligible and held URs with reasons), the user's answer, and after a commit its hash, batch heading, and post-commit test result (with the `git revert <commit>` question when a removed path broke a test). `show` prints the record's exact bytes.
+The plan report (eligible URs with code-reference warnings and held URs with reasons), the user's answer, and after a commit its hash, batch heading, and post-commit test result (with the `git revert <commit>` question when a removed path broke a test). `show` prints the record's exact bytes.
 
 ## Rules
 
