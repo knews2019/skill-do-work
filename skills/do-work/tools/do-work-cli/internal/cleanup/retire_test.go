@@ -319,6 +319,24 @@ func TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks(t *testing.T
 	}
 }
 
+func TestRetireCommitPreservesMemberOutcomes(t *testing.T) {
+	repositoryRoot := retireBaseFixture(t)
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/REQ-002-x.md",
+		retireRequest("REQ-002", "cancelled", "UR-001", retireOldTime, retireAlphaPrime, ""))
+	commitCleanupFixture(t, repositoryRoot)
+
+	_, exitCode, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+	if exitCode != 0 || !pathAbsent(t, repositoryRoot, "do-work/archive/UR-001") {
+		t.Fatalf("retire failed to remove UR-001: %s", output)
+	}
+	retired := runCleanupGit(t, repositoryRoot, "show", "HEAD:do-work/archive/retired.md")
+	for id, status := range map[string]string{"REQ-001": "completed", "REQ-002": "cancelled"} {
+		if !strings.Contains(retired, id+"-x.md` — status: "+status+" — Does "+id+".") {
+			t.Errorf("%s lookup line lacks status %q:\n%s", id, status, retired)
+		}
+	}
+}
+
 // A retired REQ must stay readable: show prints the exact bytes from the batch commit, and a
 // record still on disk is printed from disk. A wrong path or commit prints nothing useful.
 func TestShowPrintsRetiredRequestByteForByteFromGit(t *testing.T) {
