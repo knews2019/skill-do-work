@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.338.0 — Final Gates Stay Valid After Unrelated Commits (2026-12-06)
+
+A coordinated integration can finish using the test result from its detached checkout even when new work lands on the branch during testing.
+
+- The final check accepts a tested commit that includes the request's latest merge and still belongs to the branch history. Merging a fix for the request requires fresh tests.
+
 ## 0.337.2 — Board Timeline Comments State That the Forecast Runs in REQ Number Order (2026-12-07)
 
 The Timeline forecast places waiting REQs in number order and does not copy the work loop's priority ranking. The code comments said the opposite and now match the rule. No behavior changed.
