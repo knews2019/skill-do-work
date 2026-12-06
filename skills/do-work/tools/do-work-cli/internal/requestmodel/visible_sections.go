@@ -31,10 +31,11 @@ func SectionsAfter(sectionName string) []string {
 // replaces, or counts a section by name must skip one with a nonzero indent: an
 // indented heading is a section boundary, but its bytes are the user's text.
 type VisibleSection struct {
-	Name          string
-	Start         int
-	End           int
-	HeadingIndent int
+	Name           string
+	Start          int
+	End            int
+	HeadingIndent  int
+	UncheckedItems int // visible "- [ ] " checklist entries in this section
 }
 
 // VisibleSections discovers sections without normalizing line endings or offsets.
@@ -101,6 +102,8 @@ func VisibleSections(body []byte) []VisibleSection {
 				sections[len(sections)-1].End = start
 			}
 			sections = append(sections, VisibleSection{Name: name, Start: start, End: len(body), HeadingIndent: len(line) - len(content)})
+		} else if len(sections) > 0 && strings.HasPrefix(content, "- [ ] ") && strings.TrimSpace(content[len("- [ ] "):]) != "" {
+			sections[len(sections)-1].UncheckedItems++
 		}
 	}
 	if hiddenStart >= 0 && len(sections) > 0 {
