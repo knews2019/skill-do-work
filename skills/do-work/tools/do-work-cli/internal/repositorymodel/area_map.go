@@ -2,7 +2,6 @@ package repositorymodel
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 )
@@ -170,18 +169,6 @@ func (areaMap AreaMap) UnlistedPrimes(primeFiles []string) []string {
 
 // AreaRequirements returns the recorded requirements path, or "none" for a missing baseline.
 func (areaMap AreaMap) AreaRequirements(area string) string { return areaMap.requirementsPaths[area] }
-
-// ReadAreaRequirements reads a baseline through the same regular-file guard as the request records.
-func (areaMap AreaMap) ReadAreaRequirements(repositoryRoot, area string) ([]byte, error) {
-	root, err := os.OpenRoot(repositoryRoot)
-	if err != nil {
-		return nil, err
-	}
-	defer root.Close()
-	name := areaMap.AreaRequirements(area)
-	body, _, err := readContainedRegularFile(root, name, name)
-	return body, err
-}
 
 // AreaState returns "covered" or "not covered" for an area row, or "" when no row has the name.
 func (areaMap AreaMap) AreaState(areaName string) string {

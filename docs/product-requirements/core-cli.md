@@ -579,9 +579,9 @@ The install-level rules for the managed Just and `CLAUDE.md` sections live in [s
 
 ### The retirement preview ranks the next steps
 
-- **Rule:** End the preview with assignment groups by unlisted guide (including work items with no guide) and baseline actions by uncovered area. Rank each by distinct user requests touched. Show how many have this step as their only hold and how many have another hold. Assignment counts describe requests waiting for assignment. A finish step mentions open questions only when the requirements file records them. The program supplies the counts and the action speaks them, followed by id references. When the list is empty, the action says there is no assignment or baseline work to recommend.
+- **Rule:** End the preview with assignment groups by unlisted guide (including work items with no guide) and baseline actions by uncovered area. Rank each by distinct user requests touched. For a baseline, report how many requests covering the area would free and how many have other holds. For an assignment group, report how many requests wait only for area assignments and how many have other holds. A request can wait only for assignment in several guide groups. A baseline step says create when the map omits the rules file or its named file is missing, and finish otherwise. It carries the path whenever the map names one. The program emits the counts without question counts or id lists. The action speaks the counts and takes its reference ids from the eligible and held findings. When the list is empty, the action says there is no assignment or baseline work to recommend.
 - **Reason:** The maintainer can choose which work to do next, even when the preview finds nothing eligible to retire.
-- **Proof:** `cleanup` `TestRetirePreviewRanksNextSteps` and `TestRetirePreviewWithOnlyAnAgeHold`.
+- **Proof:** `cleanup` `TestRetirePreviewRanksNextSteps`, `TestRetirePreviewGroupsOverlappingGuidesAndUncitedItems`, `TestRetirePreviewCountsAliasedUserRequestOnce` and `TestRetirePreviewWithOnlyAnAgeHold`.
 
 ### Retire warns about archive path mentions
 
