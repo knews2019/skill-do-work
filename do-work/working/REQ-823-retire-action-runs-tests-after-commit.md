@@ -11,10 +11,19 @@ domain: general
 prime_files: [_dev/primes/prime-action-files.md]
 impact: impact-user-visible
 effort_estimate: effort-mechanical
+route: A
 tdd: false
 maintenance: false
 write_set: [skills/do-work/actions/retire.md]
 dispatch_at: 2026-12-06T12:40:39Z
+estimate:
+  p50_active_minutes: 10
+  confidence: high
+  calculated_at: 2026-12-06T12:43:24Z
+  basis:
+    - Route A
+    - 1-file write set
+    - 2 acceptance criteria
 claimed_at: 2026-12-06T12:39:42Z
 ---
 # Addendum: The Retire Action Runs the Project's Tests After the Commit
@@ -76,7 +85,15 @@ Three statements of the capture prompt apply to this REQ, verbatim:
 - `_dev/primes/lessons-action-files.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. It matches a change to an action file's steps.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+## Decisions
+
+- **D-01** Route A: single-file mechanical prose change in `skills/do-work/actions/retire.md` (`tdd: false`), naming the exact step and behavior. No pre-flight recorded (Route A). Estimate: 10 active minutes, high confidence (`Route A`, `1-file write set`, `2 acceptance criteria`).
+- **D-02** Keep the post-commit test step as a second paragraph inside `### Step 4: Commit` (keeping `### Step 5: Read a retired file` unrenumbered) and add the post-commit test result to `## Output Format` so it stays aligned with Step 4. Verified in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_apply.go:124-128` that `RETIRE-COMMITTED` already emits `undo: git revert <commit>` in its evidence.
+- **D-03** Handle two prose edge cases concisely without adding machinery: skip the test run when the project defines no test command, and report unrelated test failures as-is without suggesting a revert; never revert without the user's yes via the ask-user tool.
+- **D-04** GREEN probe (`do-work/runs/work-2026-12-06-123947/REQ-823-probe.sh`) checks Step 4 of `skills/do-work/actions/retire.md` for running the project's own test command once, reporting missing-removed-path failures with `git revert <commit>`, routing the revert question through the ask-user tool, distinguishing unrelated test failures, and naming no repository-specific test command. Verified RED at base `461befda` (exit 1).
+
 *Source: request 3 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*

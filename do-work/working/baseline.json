@@ -1,5 +1,5 @@
 {
-  "test_command": "bash do-work/runs/work-2026-12-05-173116/REQ-818-preflight-probe.sh",
-  "exit_status": 0,
+  "test_command": "bash do-work/runs/work-2026-12-06-123947/REQ-829-preflight-probe.sh",
+  "exit_status": 1,
   "launched": true
 }
