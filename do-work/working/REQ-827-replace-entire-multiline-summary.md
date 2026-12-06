@@ -27,6 +27,7 @@ estimate:
     - 4 acceptance criteria
 claimed_at: 2026-12-06T13:31:57Z
 dispatch_at: 2026-12-06T13:32:28Z
+builder_handback_at: 2026-12-06T13:52:48Z
 ---
 
 # Replace the entire multiline summary
