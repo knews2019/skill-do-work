@@ -1,7 +1,7 @@
 ---
 id: REQ-829
 title: 'Repair historical duration calibration after archive retirement'
-status: pending
+status: claimed
 route: C
 created_at: 2026-12-06T12:43:21Z
 user_request: UR-223
@@ -15,6 +15,7 @@ sweep: 'true'
 sweep_key: board-duration-calibration-after-retirement
 depends_on: []
 related: [REQ-821]
+claimed_at: 2026-12-06T12:43:28Z
 ---
 
 # Repair historical duration calibration after archive retirement
