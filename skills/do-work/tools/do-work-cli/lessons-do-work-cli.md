@@ -2,6 +2,8 @@
 
 Accumulated lessons for [`prime-do-work-cli.md`](prime-do-work-cli.md). Read this before changing what that prime's **Read first** or **Traps** sections name.
 
+- [family: scalar-block-span] 0.335.60 ([REQ-827](https://github.com/knews2019/skill-do-work/blob/main/do-work/archive/REQ-827-replace-entire-multiline-summary.md#lessons-learned), 2026-12-06): **Use the recorded block span when replacing a scalar.** A literal or folded header already has a value token. Its recorded block end identifies the continuation lines a replacement must remove.
+
 - [family: staged-addition-looks-deleted] 0.335.59 ([REQ-826](https://github.com/knews2019/skill-do-work/blob/main/do-work/archive/REQ-826-protect-staged-additions-from-deletion.md#lessons-learned), 2026-12-06): **A worktree deletion describes a change relative to the index.** A missing staged addition also appears as a worktree deletion. Check the cached additions for the same literal path before removing its index entry. Disable rename detection so a staged rename destination counts as an addition.
 
 - [family: projection-rides-a-traversal] 0.335.51 ([REQ-819](https://github.com/knews2019/skill-do-work/blob/main/do-work/archive/UR-221/REQ-819-defer-gate-held-ids-and-dead-reservation-snapshot.md#lessons-learned), 2026-12-05): **before deleting a snapshot projection that has no reader, trace the directory walk it needed.** `ReservationFiles` had no reader after REQ-816, but the hidden-folder exception that let discovery read `do-work/.req-reservations/` is also what lets `doctor` report a nested REQ-named file there as a stray path. Deleting the exception with the projection would have hidden that file. Keep the walk, drop only the projection, and pin the stray path in the discovery test.

@@ -1,0 +1,8 @@
+2026-12-06T13:38:32Z start REQ-827 in /Users/t2/.t3/worktrees/skill-do-work2/t3-2baa5185-5028284f99967b20 on branch t3/fix-setscalar-frontmatter-boundaries at bbbb301a
+2026-12-06T13:42:56Z complete RED 97dac0e3643c118b62483d0ef33d377941d7fc03 GREEN e1cd2a48e7692c6a059f791703efb84f8ad95bf2; focused requestmodel+corehelpers suites, probe, and live CLI YAML check passed; private preflight recorded
+2026-12-06T13:53:14Z gate start f48ee301 (preceding green 53edba47, 139s)
+2026-12-06T13:54:13Z review in progress, independent focused reviewer; sibling REQ-828 handback and progress log left alone
+2026-12-06T13:54:47Z review finish approve 98%
+2026-12-06T13:55:53Z GATE-EXIT=0 WALL=149s REV=f48ee3011ec5cb9277e951b7797c600f0de7e59a
+2026-12-06T13:55:54Z heavy start four planned lanes
+2026-12-06T13:59:42Z heavy finish HEAVY-EXIT=0
