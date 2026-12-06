@@ -79,7 +79,8 @@ func parseRetireOptions(arguments []string) (retireOptions, error) {
 }
 
 // planResult reports one RETIRE-ELIGIBLE finding per eligible UR and one RETIRE-HELD-*
-// finding per (UR, reason), plus the planned changes (D-13). No finding's next_argv deletes.
+// finding per (UR, reason), plus advisory code references and planned changes.
+// No finding's next_argv deletes.
 func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: []resultmodel.CommandFinding{}, Changes: []resultmodel.RecordedChange{}}
 	for _, candidate := range plan.candidates {
@@ -114,6 +115,14 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-ELIGIBLE", Severity: resultmodel.SeverityInfo,
 			AffectedIDs: ids, AffectedPaths: candidate.inventory, Evidence: evidence,
 			Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv})
+		if len(candidate.codeReferencePaths) > 0 {
+			result.Findings = append(result.Findings, resultmodel.CommandFinding{
+				Code: "RETIRE-WARN-CODE-REFERENCE", Severity: resultmodel.SeverityWarning,
+				AffectedIDs: []string{candidate.userRequestID}, AffectedPaths: candidate.codeReferencePaths,
+				Evidence:   candidate.codeReferenceEvidence,
+				Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv,
+			})
+		}
 	}
 	if len(plan.eligible) == 0 {
 		return result

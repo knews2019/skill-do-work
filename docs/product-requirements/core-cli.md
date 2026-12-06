@@ -575,6 +575,16 @@ The install-level rules for the managed Just and `CLAUDE.md` sections live in [s
 - **Reason:** A release guard must not be talked into passing by a version it could not read.
 - **Proof:** `sharedprimitives` `TestParseSemanticVersionAcceptsBareThreePartVersionsOnly`, `TestCompareSemanticVersionsUsesTheStandardOrientation` and `TestCompareSemanticVersionsReportsUnparseableInputInsteadOfScoringItEqual`.
 
+## Retirement plans
+
+### Retire warns about archive path mentions
+
+- **Rule:** When a tracked non-Markdown file outside `do-work/` names an eligible UR's archive folder, loose member path or member filename, the retirement plan lists that file under `RETIRE-WARN-CODE-REFERENCE` for the UR. Show the warning before asking for approval. An embedded Markdown asset still holds the UR.
+- **Reason:** A mention may be historical text or a live input. The warning lets the user check the references, and the project's tests after the commit can catch a missing live input.
+- **Proof:** `cleanup` `TestRetireDryRunWarnsAboutArchivePathMentions` and `TestRetireHoldsURForEveryUnsafeCondition` (embedded image).
+
+---
+
 ## REQ numbers and reservation markers
 
 The rule for choosing the next number, and the board's `next-req` reservation, live in [kanban-board](kanban-board.md#the-next-number-is-one-past-every-number-in-use) and [next-req](kanban-board.md#reservation-uses-one-exclusive-marker-per-number). The core program has no command that reserves a number ahead of time. The rules below are how the core program writes, reads and removes markers. A new number for capture comes only from the `capture-files` transaction (or `defer-gate` for a repair REQ). The board's `next-req` is not a capture source.

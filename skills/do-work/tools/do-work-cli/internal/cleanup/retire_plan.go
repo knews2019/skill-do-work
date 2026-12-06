@@ -42,15 +42,17 @@ var retireDryRunArgv = []string{"do-work-cli", "--format", "json", "retire", "--
 
 // retireCandidate is one UR folder directly under do-work/archive/ or do-work/archive/hold/.
 type retireCandidate struct {
-	userRequestID string
-	folderPath    string // repo-relative, no trailing slash
-	inHoldFolder  bool
-	title         string
-	members       []*repositorymodel.RequestFile
-	inventory     []string // every tracked file the run deletes, sorted
-	newestDone    time.Time
-	areaNames     []string
-	holds         map[string]*resultmodel.CommandFinding
+	userRequestID         string
+	folderPath            string // repo-relative, no trailing slash
+	inHoldFolder          bool
+	title                 string
+	members               []*repositorymodel.RequestFile
+	inventory             []string // every tracked file the run deletes, sorted
+	newestDone            time.Time
+	areaNames             []string
+	holds                 map[string]*resultmodel.CommandFinding
+	codeReferencePaths    []string
+	codeReferenceEvidence []string
 }
 
 // retirePlan is everything one retire run reads, decided before any change. The apply step
@@ -486,7 +488,7 @@ type retireMarkdownReference struct {
 
 // scanRetireReferences reads every tracked file outside do-work/ once (D-09). Markdown
 // files yield their link targets and src values; any other file is searched as text for the
-// candidate's paths (D-03 CODE-REFERENCE). It returns the Markdown bytes for the link rewrite.
+// candidate's paths for advisory code-reference findings. It returns the Markdown bytes for the link rewrite.
 func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[string]bool, candidates []*retireCandidate) (map[string][]byte, error) {
 	markdownContents := map[string][]byte{}
 	type codePatterns struct {
@@ -545,7 +547,8 @@ func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[st
 				}
 			}
 			if matched != "" {
-				candidate.hold("RETIRE-HELD-CODE-REFERENCE", nil, []string{documentPath}, documentPath+" names "+matched)
+				candidate.codeReferencePaths = append(candidate.codeReferencePaths, documentPath)
+				candidate.codeReferenceEvidence = append(candidate.codeReferenceEvidence, documentPath+" names "+matched)
 			}
 		}
 	}
