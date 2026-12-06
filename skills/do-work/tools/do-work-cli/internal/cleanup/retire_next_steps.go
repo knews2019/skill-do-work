@@ -18,8 +18,7 @@ type retireStepKey struct {
 
 type retireNextStep struct {
 	retireStepKey
-	requests  []string
-	onlyHold  int
+	requests  map[string]bool // first on-disk spelling of each UR; true when this step is its only hold
 	workItems map[string]bool
 }
 
@@ -29,18 +28,22 @@ func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 		key := retireStepKey{action, subject}
 		row := rows[key]
 		if row == nil {
-			row = &retireNextStep{retireStepKey: key, workItems: map[string]bool{}}
+			row = &retireNextStep{retireStepKey: key, requests: map[string]bool{}, workItems: map[string]bool{}}
 			rows[key] = row
 		}
-		row.requests = append(row.requests, request)
-		if onlyHold {
-			row.onlyHold++
-		}
+		_, alreadySeen := row.requests[request]
+		row.requests[request] = onlyHold && !alreadySeen
 		for _, id := range members {
 			row.workItems[id] = true
 		}
 	}
+	// The planner visits folders in numeric ID order, so aliases are adjacent.
+	// Keep an on-disk spelling for references while counting one logical UR.
+	var requestID string
 	for _, candidate := range plan.candidates {
+		if !retireSameID(requestID, candidate.userRequestID) {
+			requestID = candidate.userRequestID
+		}
 		// areaNames includes covered areas and every uncovered dependency of this UR.
 		var uncovered []string
 		for _, area := range candidate.areaNames {
@@ -53,7 +56,7 @@ func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 			if plan.areaMap.AreaRequirements(area) == "none" {
 				action = "create"
 			}
-			record(action, area, candidate.userRequestID, len(candidate.holds) == 1 && len(uncovered) == 1, nil)
+			record(action, area, requestID, len(candidate.holds) == 1 && len(uncovered) == 1, nil)
 		}
 
 		// Assigning a group's work items resolves the mapping hold only if the
@@ -69,7 +72,7 @@ func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 			}
 		}
 		for guide, members := range groups {
-			record("assign", guide, candidate.userRequestID, len(candidate.holds) == 1 && len(members) == len(candidate.unmappedMembers), members)
+			record("assign", guide, requestID, len(candidate.holds) == 1 && len(members) == len(candidate.unmappedMembers), members)
 		}
 	}
 	if len(rows) == 0 {
@@ -87,13 +90,19 @@ func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 }
 
 func (plan *retirePlan) nextStepFinding(row *retireNextStep) resultmodel.CommandFinding {
+	ids := slices.Sorted(maps.Keys(row.requests))
+	onlyHold := 0
+	for _, exclusive := range row.requests {
+		if exclusive {
+			onlyHold++
+		}
+	}
 	evidence := []string{
 		"action=" + row.action,
 		fmt.Sprintf("requests_touched=%d", len(row.requests)),
-		fmt.Sprintf("only_hold=%d", row.onlyHold),
-		fmt.Sprintf("with_other_holds=%d", len(row.requests)-row.onlyHold),
+		fmt.Sprintf("only_hold=%d", onlyHold),
+		fmt.Sprintf("with_other_holds=%d", len(row.requests)-onlyHold),
 	}
-	ids := row.requests
 	if row.action == "assign" {
 		evidence = append(evidence, "guide="+row.subject, fmt.Sprintf("work_items=%d", len(row.workItems)))
 		ids = append(ids, slices.Sorted(maps.Keys(row.workItems))...)

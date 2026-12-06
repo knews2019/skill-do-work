@@ -895,3 +895,17 @@ func TestRetirePreviewGroupsOverlappingGuidesAndUncitedItems(t *testing.T) {
 		}
 	}
 }
+
+func TestRetirePreviewCountsAliasedUserRequestOnce(t *testing.T) {
+	root := retireBaseFixture(t)
+	for _, id := range []string{"UR-001", "UR-0001"} {
+		writeCleanupFile(t, root, "do-work/archive/"+id+"/input.md", retireInput(id))
+	}
+	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireOldTime, retireBetaPrime, ""))
+	commitCleanupFixture(t, root)
+	result, _, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
+	steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
+	if len(steps) != 1 || !slices.Contains(steps[0].Evidence, "requests_touched=1") || !slices.Contains(steps[0].Evidence, "with_other_holds=1") || len(steps[0].AffectedIDs) != 1 {
+		t.Fatalf("one logical request under a collision hold should count once: %+v", steps)
+	}
+}
