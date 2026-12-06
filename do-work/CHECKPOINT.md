@@ -15,4 +15,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 
 
-- REQ-828: Refuse new request numbers after an incomplete scan — claimed 2026-12-06T13:43:37Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

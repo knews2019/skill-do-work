@@ -1,0 +1,10 @@
+2026-12-06T13:44:44Z planning REQ-828 at 8efb897c
+2026-12-06T13:46:17Z verification go test -count=1 ./internal/publication ./internal/repositorymodel
+2026-12-06T13:48:02Z complete RED e7cb8f52 GREEN 16a138f8 both package suites and seven compiled CLI cases passed
+2026-12-06T14:01:54Z gate waiting for quiet machine
+2026-12-06T14:01:54Z gate started maintainer-verify.sh at 19271d39
+2026-12-06T14:02:29Z review entry-path review and UR-224 restatement sweep
+2026-12-06T14:03:56Z gate finished maintainer-verify.sh
+2026-12-06T14:04:08Z review completed entry-path and sibling review
+2026-12-06T14:04:31Z heavy started four selected lanes at 19271d39
+2026-12-06T14:07:53Z heavy finished four selected lanes
