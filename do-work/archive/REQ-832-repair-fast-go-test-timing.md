@@ -28,6 +28,7 @@ estimate:
 review_at: 2026-12-06T21:25:15Z
 planning_at: 2026-12-06T21:17:51Z
 completed_at: 2026-12-06T21:25:16Z
+commit: 5cff0a0b40de0faf3b473661bde78e03eecb9d98
 ---
 
 # Restore the maintainer fast Go test time budget
