@@ -246,14 +246,16 @@ func timelineRange(rows []TimelineRow, now time.Time) (time.Time, time.Time) {
 // drains. The mitigation is that the view states what it assumed and declines
 // when the history is too thin — not that the number is made cleverer.
 //
-// Three rules this file CONSUMES and does not restate:
+// Two rules this file CONSUMES and does not restate:
 //   - which spans count: DurationSample carries the read-time rule's verdict,
 //     decided once in dayMedianExclusionReason;
 //   - which REQs are ready: RequestTicket.UnmetDependencies, computed against
-//     depends_on by buildBoard;
-//   - what order they run in: actions/work.md Step 1 takes dependency-ready
-//     REQs in numeric id order, which is exactly the chain below. If the two can
-//     disagree, the ordering source here is wrong.
+//     depends_on by buildBoard.
+//
+// One rule this file OWNS: the order. Dependency-ready REQs are placed in
+// numeric id order. The work loop ranks `priority` first and skips earmarked
+// work, and the forecast does not copy that (owner ruling of 2026-12-07): the
+// queue-empty instant is the same under any order.
 
 const (
 	// The rolling window: the most recent in-rule completions the medians are
@@ -423,12 +425,10 @@ func timelineChainStart(tickets []*RequestTicket, projection TimelineProjection,
 
 // timelineChain places every schedulable pending REQ, and reports the rest.
 //
-// The placement rule is work.md's: among REQs whose dependencies have all
-// resolved or been placed already, take the lowest id — NUMERICALLY, through
-// requestIdLess, because past four digits a lexical order puts REQ-1000 ahead of
-// REQ-999 and the forecast would name the wrong next REQ. Repeating that until
-// nothing more can be placed is what makes the chain agree with what `do-work
-// run` would actually claim next.
+// The placement rule: among REQs whose dependencies have all resolved or been
+// placed already, take the lowest id — NUMERICALLY, through requestIdLess,
+// because past four digits a lexical order puts REQ-1000 ahead of REQ-999.
+// Repeat that until nothing more can be placed.
 func timelineChain(tickets []*RequestTicket, projection TimelineProjection) ([]TimelineProjectedRow, []TimelineExclusion) {
 	var pendingTickets []*RequestTicket
 	var exclusions []TimelineExclusion

@@ -829,10 +829,8 @@ func TestTimelineProjectionSchedulesDependentsOfClaimedWork(t *testing.T) {
 	}
 }
 
-// The chain must run in the order the work action would actually claim, and that
-// order is numeric. Lexically REQ-1000 sorts before REQ-999, so past four digits
-// a lexical chain predicts the wrong next REQ — the one thing REQ-228's own
-// lesson says the forecast must never get wrong.
+// The chain runs in numeric id order. Lexically REQ-1000 sorts before REQ-999,
+// so past four digits a lexical chain would place the two the wrong way round.
 func TestTimelineProjectionChainOrderIsNumericNotLexical(t *testing.T) {
 	now := time.Date(2026, 6, 20, 12, 0, 0, 0, time.UTC)
 	tickets := []*RequestTicket{}
