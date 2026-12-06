@@ -1,7 +1,7 @@
 ---
 id: REQ-824
 title: 'One check of the Kanban board baseline by a fresh reviewer'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-822, REQ-823, REQ-825]
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: false
 maintenance: false
+claimed_at: 2026-12-06T13:07:53Z
 ---
 # One Check of the Kanban Board Baseline by a Fresh Reviewer
 
