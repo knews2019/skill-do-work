@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
@@ -93,7 +94,7 @@ func (plan *retirePlan) baselineStep(area string) (string, []string) {
 	if err == nil {
 		defer root.Close()
 		info, err := root.Lstat(path)
-		if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || (err == nil && !info.Mode().IsRegular()) {
 			return "create", paths
 		}
 	}

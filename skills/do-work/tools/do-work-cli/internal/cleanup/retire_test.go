@@ -813,7 +813,7 @@ func TestRetirePreviewRanksNextSteps(t *testing.T) {
 		writeCleanupFile(t, root, dir+"/"+row.req+"-x.md", retireRequest(row.req, "completed", row.ur, row.completed, row.guides, ""))
 	}
 	commitCleanupFixture(t, root)
-	check := func(baselineAction string) {
+	check := func(baselineAction, wantPath string) {
 		t.Helper()
 		result, exit, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
 		steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
@@ -832,7 +832,7 @@ func TestRetirePreviewRanksNextSteps(t *testing.T) {
 			if len(steps[i].AffectedIDs) != 0 || slices.ContainsFunc(steps[i].Evidence, func(value string) bool { return strings.HasPrefix(value, "open_questions=") }) {
 				t.Errorf("summary step %d still includes ids or a question count: %+v", i, steps[i])
 			}
-			if (i == 0 && !slices.Equal(steps[i].AffectedPaths, []string{baseline})) || (i != 0 && len(steps[i].AffectedPaths) != 0) {
+			if (i == 0 && !slices.Equal(steps[i].AffectedPaths, []string{wantPath})) || (i != 0 && len(steps[i].AffectedPaths) != 0) {
 				t.Errorf("step %d has unexpected baseline path %v", i, steps[i].AffectedPaths)
 			}
 
@@ -843,11 +843,16 @@ func TestRetirePreviewRanksNextSteps(t *testing.T) {
 			}
 		}
 	}
-	check("finish")
+	check("finish", baseline)
 	if err := os.Remove(filepath.Join(root, baseline)); err != nil {
 		t.Fatal(err)
 	}
-	check("create")
+	check("create", baseline)
+
+	// The rules file is also absent when an ancestor is a regular file.
+	blockedPath := retireAreaMapPath + "/beta.md"
+	writeCleanupFile(t, root, retireAreaMapPath, strings.Replace(areaMap, baseline, blockedPath, 1))
+	check("create", blockedPath)
 }
 
 // An age hold alone still closes the preview without adding summary data to a commit.
