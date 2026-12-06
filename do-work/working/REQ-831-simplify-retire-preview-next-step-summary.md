@@ -1,7 +1,7 @@
 ---
 id: REQ-831
 title: 'Addendum: simplify the retire preview''s next-step summary'
-status: pending
+status: claimed
 route: B
 created_at: 2026-12-06T21:06:13Z
 user_request: UR-226
@@ -25,6 +25,7 @@ estimate:
     - 7 acceptance criteria
 gate_deferred: 'true'
 depends_on: [REQ-832]
+status_changed_at: 2026-12-06T21:25:24Z
 ---
 # Addendum: Simplify the Retire Preview's Next-Step Summary
 
