@@ -1,0 +1,17 @@
+2026-12-06T13:08:43Z baseline gate start
+go-test budget: module=/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/.git/work-run-work-2026-12-06-123947/drain-head/skills/do-work/tools/do-work-cli wall=74s tests=1133 slowest-file=internal/lifecycleadvance/run_scope_capacity_test.go:19.44s limit=<30s
+maintainer-verify: gate wall 130s
+Maintainer verification passed.
+GATE-EXIT=0 WALL=130s REV=e99354f8ed705efab298c42908cff43fd42bb745
+2026-12-06T13:10:55Z gate start attempt 1
+GATE-EXIT=0 WALL=127s REV=c37346e4dad0242432588155ebcd91974291f9e4
+2026-12-06T13:13:33Z interrupted unintended main-checkout gate from report script
+2026-12-06T13:13:34Z heavy start do-work-cli-integrations staged-skills updater installer
+2026-12-06T13:17:13Z heavy end
+HEAVY-EXIT=0
+execution_revision: c37346e4dad0242432588155ebcd91974291f9e4 | keys: ['manifest_path', 'execution_revision', 'lanes']
+ lane do-work-cli-integrations exit 0 wall 79 disp executed 
+ lane staged-skills exit 0 wall 36 disp executed 
+ lane updater exit 0 wall 71 disp executed 
+ lane installer exit 0 wall 30 disp executed 
+ findings: []

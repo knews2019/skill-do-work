@@ -1,7 +1,7 @@
 ---
 id: REQ-821
 title: 'Addendum: the retire plan names each member that did not close cleanly'
-status: claimed
+status: completed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-822, REQ-823, REQ-824, REQ-825]
@@ -29,6 +29,14 @@ gate_deferred: 'true'
 depends_on: [REQ-829]
 status_changed_at: 2026-12-06T13:02:32Z
 builder_handback_at: 2026-12-06T13:09:01Z
+integration_at: 2026-12-06T13:09:25Z
+review_at: 2026-12-06T13:13:33Z
+kb_status: pending
+commit: c37346e4dad0242432588155ebcd91974291f9e4
+heavy_verified_at: 2026-12-06T13:17:15Z
+heavy_verified_revision: c37346e4dad0242432588155ebcd91974291f9e4
+completed_at: 2026-12-06T13:17:16Z
+release_at: 2026-12-06T13:17:16Z
 ---
 # Addendum: The Retire Plan Names Each Member That Did Not Close Cleanly
 
@@ -86,9 +94,9 @@ Three statements of the capture prompt apply to this REQ, verbatim:
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. Its owning prime governs the retire code this REQ changes, and its family `destructive-next-argv` matches a plan finding that precedes a deleting command.
 
 ## AI Execution State (P-A-U Loop)
-- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Reuse typed member records and append dry-run evidence to the eligible finding.
+- [x] **[APPLY]:** Added member evidence, one regression test, and the Step 2 reporting instruction.
+- [x] **[UNIFY]:** Verified the three-file diff, cleanup tests and vet, and the shipped reference and quiet-grep contracts.
 *Source: request 1 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
 
 ## Triage
@@ -117,9 +125,9 @@ D-02. GREEN probe runs `TestRetireDryRunReportsNonCompletedMemberDetails` agains
 - `skills/do-work/actions/retire.md` (modify) — report member evidence before consent.
 
 **Acceptance criteria (restated from REQ):**
-- [ ] Dry-run evidence includes the ID, title and status of each eligible member with status other than completed.
-- [ ] An all-completed UR carries no added evidence.
-- [ ] Eligibility and commit behavior stay the same.
+- [x] Dry-run evidence includes the ID, title and status of each eligible member with status other than completed.
+- [x] An all-completed UR carries no added evidence.
+- [x] Eligibility and commit behavior stay the same.
 
 ## Pre-Flight
 
@@ -148,3 +156,92 @@ D-02. GREEN probe runs `TestRetireDryRunReportsNonCompletedMemberDetails` agains
 - **Repair dependency:** REQ-829
 - **Diagnostic evidence:** "TestLiveArchiveDurationsMatchTheCalibratedFigures: 2026-08-15 should carry 25 completed REQs, got 22"
 - **Diagnostic evidence:** "2026-08-15 should report a median of 19.6 min, got 19.8750"
+
+## Decisions
+
+(from the builder hand-back)
+
+- Added one `member_status` evidence line per exceptional member to the eligible finding in dry-run output. Status uses the normalized request record.
+- REQ-822 owns lookup formatting. Preserve the Step 2 reporting instruction when integrating REQ-823's action edits.
+
+## Discovered Tasks
+
+(from the builder hand-back)
+
+None.
+
+## Qualification
+
+The qualification and scope gates passed for `02edbf0d..c37346e4`. The diff matches all three declared paths and passes `git diff --check`. The eligible dry-run finding lists ID, title and status for the two exceptional members in the regression fixture and omits completed members, including the all-completed UR. The planner and commit path are unchanged. Step 2 surfaces the evidence before consent, and the merge retains Step 4's post-commit test instructions.
+
+## Testing
+
+- Baseline on current main: `e99354f8` exited 0 in 130 seconds. The older baseline at `461befda` failed the August archive count and median assertions in `TestLiveArchiveDurationsMatchTheCalibratedFigures`. Neither assertion failed on current main after REQ-829.
+- The maintainer gate on integration merge `c37346e4` exited 0 in 127 seconds.
+- `TestRetireDryRunReportsNonCompletedMemberDetails` failed at `e94ae714` with empty member evidence. The same test passed through the run's GREEN probe on the merge. It covers both exceptional statuses and an all-completed UR.
+- `git diff --check` passed. The heavy plan selected CLI integrations, staged skills, updater and installer.
+
+## Review
+
+**Overall: 100%** | 2026-12-06T13:13:33Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 100% |
+| Test Adequacy | 100% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Important findings:** None.
+**Minor findings:** None.
+**Acceptance:** Pass. Local CLI regression and repository verification cover the reporting change. The action presents the fields before consent and retains Step 4.
+**Entry-path sweep.** The CLI registry maps `retire` to `handleRetire`, the sole caller of `planResult`. Default planning, explicit dry-run and custom age use the same eligible finding. The commit case omits the added evidence and continues through the existing transaction. Held findings and `show` use their existing paths.
+**Scope check:** One evidence branch, one fixture-based regression and one prose edit. No new helper, flag or project file.
+**Restatement sweep:** Nothing redefined.
+**Suggested testing:** 0 items.
+**Follow-ups created:** None.
+
+*Reviewed by the integrator.*
+
+## Heavy Verification Plan
+
+- Base: `02edbf0db9b1ea4c4116f19e74773ba8065f2f31`
+- Target: `c37346e4dad0242432588155ebcd91974291f9e4`
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli.
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`. skills/do-work/actions/retire.md matched subtree skills and skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills.
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli.
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli.
+
+## Heavy Verification Result
+
+Target and execution revision `c37346e4dad0242432588155ebcd91974291f9e4`.
+
+- `do-work-cli-integrations` executed, exit 0, 79 seconds.
+- `staged-skills` executed, exit 0, 36 seconds.
+- `updater` executed, exit 0, 71 seconds.
+- `installer` executed, exit 0, 30 seconds.
+
+## Lessons Learned
+
+Reporting from the existing typed member records keeps the eligibility calculation in the planner and leaves the commit path intact.
+
+## Orientation
+
+The retire CLI decides eligibility in retire_plan.go and renders dry-run findings in retire_commands.go. The retire action presents those findings before consent.
+
+## Timing
+
+Observed 2026-12-06T12:40:39Z to 2026-12-06T13:17:16Z: 36m 37s total, 35m 41s attributed across 6 events, 56s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 28m 23s | 1 |
+| verification-gate | 6m 20s | 2 |
+| exploration-preflight | 56s | 1 |
+| handback-merge | 2s | 1 |
+| review | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 28m 23s, outcome success.
+Slowest command: verification-gate / heavy drain, 3m 42s, exit 0, .

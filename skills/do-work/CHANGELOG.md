@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.335.56 — Retire Plans Show Exceptional Member Outcomes (2026-12-06)
+
+Retirement plans surface completed-with-issues and cancelled members before you approve removing their archived records.
+
+- The dry-run report gives each eligible exceptional member's ID, title and status.
+
 ## 0.335.55 — Project Tests Run After Retirement Commits (2026-12-06)
 
 A project test can catch a dependency on a retired file even when the path is assembled at runtime.
