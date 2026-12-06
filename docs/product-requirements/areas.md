@@ -11,7 +11,7 @@ Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/prime
 | kanban-board | `docs/product-requirements/kanban-board.md` | `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` | `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md`, `tools/queue-kanban/prime-do-kanban.md`, `_dev/primes/prime-kanban-board.md` | covered |
 | suite-releases | `docs/product-requirements/suite-releases.md` | `_dev/primes/prime-releases.md` | `_dev/primes/prime-releases.md` | covered |
 | agy-usage | none | `skills/do-work-toolbox/docs/prime-agy-usage.md` | `skills/do-work-toolbox/docs/prime-agy-usage.md` | not covered |
-| maintainability-audit | none | none | `skills/do-work-toolbox/tools/audit-metrics/prime-audit-metrics.md` | not covered |
+| maintainability-audit | `docs/product-requirements/maintainability-audit.md` | none | `skills/do-work-toolbox/tools/audit-metrics/prime-audit-metrics.md` | covered |
 | ai-reports | none | none | none | not covered |
 | work-pipeline | `docs/product-requirements/work-pipeline.md` | none | `_dev/primes/prime-action-files.md`, `_dev/primes/prime-shell-commands.md` | covered |
 | knowledge-base | none | none | none | not covered |
