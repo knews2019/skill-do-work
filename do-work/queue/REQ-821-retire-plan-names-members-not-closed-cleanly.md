@@ -1,7 +1,7 @@
 ---
 id: REQ-821
 title: 'Addendum: the retire plan names each member that did not close cleanly'
-status: claimed
+status: pending
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-822, REQ-823, REQ-824, REQ-825]
@@ -25,6 +25,8 @@ estimate:
     - 3-file write set
     - 3 acceptance criteria
 claimed_at: 2026-12-06T12:39:41Z
+gate_deferred: 'true'
+depends_on: [REQ-829]
 ---
 # Addendum: The Retire Plan Names Each Member That Did Not Close Cleanly
 
@@ -135,3 +137,12 @@ D-02. GREEN probe runs `TestRetireDryRunReportsNonCompletedMemberDetails` agains
 - Reviewed the diff and checked formatting. The command gates added evidence on dry-run and leaves eligibility checks in the planner.
 - Confirmed the test failed for missing evidence at RED and passed at GREEN. Uncached cleanup tests and vet passed.
 - Checked the retire action's Step 2 and ran the shipped package reference and quiet-grep contracts. Both passed.
+
+## Repository Gate Deferral
+
+- **Gate command (argv JSON):** ["bash","_dev/tests/maintainer-verify.sh"]
+- **Direct exit status:** 1
+- **Diagnostic fingerprint:** sha256:54a612b5a62f8ecc0acb5d80d2ccb27f18be4a73db09658044054089f81c5b2e
+- **Repair dependency:** REQ-829
+- **Diagnostic evidence:** "TestLiveArchiveDurationsMatchTheCalibratedFigures: 2026-08-15 should carry 25 completed REQs, got 22"
+- **Diagnostic evidence:** "2026-08-15 should report a median of 19.6 min, got 19.8750"
