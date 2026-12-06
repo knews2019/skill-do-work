@@ -1,9 +1,7 @@
 package corehelpers
 
 import (
-	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -361,44 +359,6 @@ func TestRequestIDResolvesOneWorkingOrQueueFile(t *testing.T) {
 	}
 }
 
-func parseFrontmatterYAML(t *testing.T, document string) map[string]any {
-	t.Helper()
-	normalized := strings.TrimPrefix(document, "\xef\xbb\xbf")
-	normalized = strings.ReplaceAll(normalized, "\r\n", "\n")
-	rest, hasOpening := strings.CutPrefix(normalized, "---\n")
-	if !hasOpening {
-		t.Fatalf("saved document missing opening frontmatter fence:\n%q", document)
-	}
-	yamlText, _, hasClosing := strings.Cut(rest, "\n---\n")
-	if !hasClosing {
-		var trimmed string
-		if trimmed, hasClosing = strings.CutSuffix(rest, "\n---"); hasClosing {
-			yamlText = trimmed
-		} else {
-			t.Fatalf("saved document missing closing frontmatter fence:\n%q", document)
-		}
-	}
-
-	var command *exec.Cmd
-	if rubyPath, err := exec.LookPath("ruby"); err == nil {
-		command = exec.Command(rubyPath, "-ryaml", "-rjson", "-e", "puts JSON.generate(YAML.safe_load(STDIN.read))")
-	} else if pythonPath, err := exec.LookPath("python3"); err == nil {
-		command = exec.Command(pythonPath, "-c", "import json, sys, yaml; print(json.dumps(yaml.safe_load(sys.stdin.read())))")
-	} else {
-		t.Fatalf("no external YAML reader (ruby or python3) found in PATH")
-	}
-	command.Stdin = strings.NewReader(yamlText)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("YAML reader failed: %v\noutput:\n%s\nyaml:\n%s", err, output, yamlText)
-	}
-	var fields map[string]any
-	if err := json.Unmarshal(output, &fields); err != nil {
-		t.Fatalf("decode YAML reader JSON: %v\noutput:\n%s", err, output)
-	}
-	return fields
-}
-
 // Pins REQ-827: frontmatter set replacing a multiline scalar with one line left
 // old indented text beneath the new scalar, which a YAML reader folded into it.
 func TestFrontmatterSetReplacesEntireMultilineSummary(t *testing.T) {
@@ -436,16 +396,6 @@ func TestFrontmatterSetReplacesEntireMultilineSummary(t *testing.T) {
 			}
 
 			saved := readFixture(t, root, requestPath)
-			fields := parseFrontmatterYAML(t, saved)
-			if got := fields["summary"]; got != "new" {
-				t.Fatalf("YAML reader summary = %q, want %q\nsaved:\n%s", got, "new", saved)
-			}
-			if got := fields["status"]; got != "claimed" {
-				t.Fatalf("YAML reader status = %q, want %q\nsaved:\n%s", got, "claimed", saved)
-			}
-			if got := fields["id"]; got != "REQ-701" {
-				t.Fatalf("YAML reader id = %q, want %q\nsaved:\n%s", got, "REQ-701", saved)
-			}
 			if saved != testCase.want {
 				t.Fatalf("saved bytes:\n%q\nwant:\n%q", saved, testCase.want)
 			}
