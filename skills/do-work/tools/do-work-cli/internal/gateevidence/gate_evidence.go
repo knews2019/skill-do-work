@@ -72,13 +72,9 @@ func RecordGreenGate(repositoryRoot string, gateCommand []string) (resultmodel.G
 }
 
 // CheckGreenGate answers whether the recorded green run for this exact gate argv
-// still covers the current HEAD. This is the HEAD-bound rule every ordinary REQ uses.
+// still covers the current HEAD. Ordinary checks without a supplied merge use this rule.
 func CheckGreenGate(repositoryRoot string, gateCommand []string) (resultmodel.GateEvidenceResult, error) {
-	context, err := resolveEvidenceContext(repositoryRoot, gateCommand)
-	if err != nil {
-		return invalidEvidence(gateCommand), err
-	}
-	return evaluateEvidenceRecord(repositoryRoot, context, gateCommand, context.headRevision)
+	return CheckGreenGateAtRevision(repositoryRoot, gateCommand, "")
 }
 
 // CheckGreenGateAtRevision answers the same question about targetRevisionSpec instead
@@ -86,6 +82,10 @@ func CheckGreenGate(repositoryRoot string, gateCommand []string) (resultmodel.Ga
 // changes no project path, so an unrelated commit moving HEAD can never make it the
 // cause of a red gate — its evidence stays verifiable at its own recorded revision.
 func CheckGreenGateAtRevision(repositoryRoot string, gateCommand []string, targetRevisionSpec string) (resultmodel.GateEvidenceResult, error) {
+	return checkGreenGate(repositoryRoot, gateCommand, targetRevisionSpec, "")
+}
+
+func checkGreenGate(repositoryRoot string, gateCommand []string, targetRevisionSpec, implementationHash string) (resultmodel.GateEvidenceResult, error) {
 	context, err := resolveEvidenceContext(repositoryRoot, gateCommand)
 	if err != nil {
 		return invalidEvidence(gateCommand), err
@@ -101,10 +101,19 @@ func CheckGreenGateAtRevision(repositoryRoot string, gateCommand []string, targe
 		}
 		targetRevision = resolved
 	}
-	return evaluateEvidenceRecord(repositoryRoot, context, gateCommand, targetRevision)
+	if implementationHash != "" {
+		resolves, err := commitResolvesExactly(repositoryRoot, implementationHash)
+		if err != nil {
+			return invalidEvidence(gateCommand), err
+		}
+		if !resolves {
+			return invalidEvidence(gateCommand), fmt.Errorf("--implementation-hash requires the full hash of a commit in this repository")
+		}
+	}
+	return evaluateEvidenceRecord(repositoryRoot, context, gateCommand, targetRevision, implementationHash)
 }
 
-func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceContext, gateCommand []string, targetRevision string) (resultmodel.GateEvidenceResult, error) {
+func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceContext, gateCommand []string, targetRevision, implementationHash string) (resultmodel.GateEvidenceResult, error) {
 	result := evidenceResult(context, gateCommand)
 	result.TargetRevision = targetRevision
 	record, exists, err := readEvidenceRecord(context.recordPath)
@@ -141,6 +150,17 @@ func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceCon
 		result.State = resultmodel.GateEvidenceRecordedRevisionMissing
 		return result, nil
 	}
+	if implementationHash != "" {
+		containsImplementation, err := commitIsAncestor(repositoryRoot, implementationHash, record.RecordedRevision)
+		if err != nil {
+			result.State = resultmodel.GateEvidenceInvalidRecord
+			return result, err
+		}
+		if !containsImplementation {
+			result.State = resultmodel.GateEvidenceImplementationMissing
+			return result, nil
+		}
+	}
 	if record.RecordedRevision == targetRevision {
 		result.State = resultmodel.GateEvidenceExactRevisionMatch
 		result.Matches = true
@@ -149,13 +169,20 @@ func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceCon
 		return result, nil
 	}
 
-	isAncestor, err := recordedRevisionIsAncestor(repositoryRoot, record.RecordedRevision, targetRevision)
+	isAncestor, err := commitIsAncestor(repositoryRoot, record.RecordedRevision, targetRevision)
 	if err != nil {
 		result.State = resultmodel.GateEvidenceInvalidRecord
 		return result, err
 	}
 	if !isAncestor {
 		result.State = resultmodel.GateEvidenceRecordedRevisionNotAncestor
+		return result, nil
+	}
+	if implementationHash != "" {
+		result.State = resultmodel.GateEvidenceImplementationMatch
+		result.Matches = true
+		result.MatchBasis = "tested_implementation"
+		result.BaselineRevision = record.RecordedRevision
 		return result, nil
 	}
 	logOnly, err := interveningCommitsAreGateLogs(repositoryRoot, record.RecordedRevision, targetRevision)
@@ -343,7 +370,7 @@ func resolveCommitRevision(repositoryRoot, revisionSpec string) (string, error) 
 }
 
 func commitResolvesExactly(repositoryRoot, revision string) (bool, error) {
-	output, status, err := runGitStatus(repositoryRoot, "rev-parse", "--verify", revision+"^{commit}")
+	output, status, err := runGitStatus(repositoryRoot, "rev-parse", "--verify", "--end-of-options", revision+"^{commit}")
 	if err != nil {
 		return false, err
 	}
@@ -353,8 +380,8 @@ func commitResolvesExactly(repositoryRoot, revision string) (bool, error) {
 	return strings.TrimSpace(string(output)) == revision, nil
 }
 
-func recordedRevisionIsAncestor(repositoryRoot, recordedRevision, headRevision string) (bool, error) {
-	_, status, err := runGitStatus(repositoryRoot, "merge-base", "--is-ancestor", recordedRevision, headRevision)
+func commitIsAncestor(repositoryRoot, ancestor, descendant string) (bool, error) {
+	_, status, err := runGitStatus(repositoryRoot, "merge-base", "--is-ancestor", ancestor, descendant)
 	if err != nil {
 		return false, err
 	}

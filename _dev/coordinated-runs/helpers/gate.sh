@@ -7,7 +7,9 @@ head="$root/.git/work-run-$1/drain-head"
 git -C "$head" checkout -q --detach "$2" || exit 97
 cd "$head" || exit 98
 start=$(date +%s)
-bash _dev/tests/maintainer-verify.sh > "$3" 2>&1
+gate_argv=(bash _dev/tests/maintainer-verify.sh)
+"${gate_argv[@]}" > "$3" 2>&1
 status=$?
 echo "GATE-EXIT=$status WALL=$(( $(date +%s) - start ))s REV=$(git rev-parse HEAD)" >> "$3"
-exit $status
+[ "$status" -eq 0 ] || exit "$status"
+bash skills/do-work/tools/do-work-cli.sh --repo-root "$head" --format json record-green-gate --gate-exit-status 0 -- "${gate_argv[@]}"

@@ -166,8 +166,11 @@ func TestAdvanceAcceptsGreenFromDetachedCheckoutAfterBranchMoves(t *testing.T) {
 	if err := json.Unmarshal(out, &result); err != nil {
 		t.Fatal(err)
 	}
+	if result.Advance == nil {
+		t.Fatalf("no advance result: %s", out)
+	}
 	for _, gate := range result.Advance.GateRecords {
-		if gate.GateID == "green-gate" && gate.State == resultmodel.AdvanceGateSatisfied && gate.GreenGate.Matches &&
+		if gate.GateID == "green-gate" && gate.State == resultmodel.AdvanceGateSatisfied && gate.GreenGate != nil && gate.GreenGate.Matches &&
 			gate.GreenGate.RecordedRevision == recorded.GateEvidence.RecordedRevision && gate.GreenGate.HeadRevision != gate.GreenGate.RecordedRevision {
 			return
 		}
