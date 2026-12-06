@@ -1,7 +1,7 @@
 ---
 id: REQ-824
 title: 'One check of the Kanban board baseline by a fresh reviewer'
-status: claimed
+status: completed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-822, REQ-823, REQ-825]
@@ -15,7 +15,14 @@ maintenance: false
 dispatch_at: 2026-12-06T13:08:18Z
 claimed_at: 2026-12-06T13:07:53Z
 route: A
+estimate:
+  p50_active_minutes: 10
 builder_handback_at: 2026-12-06T13:29:52Z
+integration_at: 2026-12-06T13:30:06Z
+review_at: 2026-12-06T13:30:50Z
+kb_status: pending
+commit: a703b80a9434a70b69bfaef7fa02daf36980d3c9
+completed_at: 2026-12-06T13:30:51Z
 ---
 # One Check of the Kanban Board Baseline by a Fresh Reviewer
 
@@ -93,9 +100,9 @@ Not applicable. The REQ changes no behavior. It is done when the report exists w
 See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Amend the two requirements documents from the independent comparison. Preserve both owner choices.
+- [x] **[APPLY]:** Correct the numbered rules, add the page-controls rule and mark coverage not covered.
+- [x] **[UNIFY]:** Inspect both document diffs and verify the rule, reason and proof structure and named definitions with the focused probe.
 *Source: request 4 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
 
 ## Kanban baseline reconstruction check
@@ -145,3 +152,62 @@ The IDs below are REQ numbers. Rule numbers refer to the original reconstruction
 | 442 | 82 covers untimed claimed work reserving a class median from now. The chain starts after the latest projected in-flight finish; the fallback does not repair stored timestamps. TestTimelineProjectionReservesTimeForUntimedClaimedWork. |
 | 568 | 55–61 retain an independent Activity window, include all statuses and label events by stamped field. REQ-572 later replaced latest-row-only display. |
 | 697 | Whole-tree retry with negative error and retry-limit cases described in the findings. |
+
+## Implementation Summary
+
+**Files changed:**
+- `docs/product-requirements/kanban-board.md` (modified) to correct observable behavior, add a page-controls rule and record both owner questions.
+- `docs/product-requirements/areas.md` (modified) to mark the Kanban board area as `not covered`.
+
+Route A followed the builder's documented two-file approach. The focused pre-change Go baseline passed in 2.918s. No shared pre-flight was recorded.
+
+## Decisions
+
+From the builder hand-back:
+
+Filtered Fit all extent and forecast ordering/eligibility go to the owner with both readings. The area-map definition requires `not covered` until resolved.
+
+## Discovered Tasks
+
+From the builder hand-back:
+
+The two owner choices are tracked in the baseline.
+
+Both → report only. The pending baseline entries carry the decisions.
+
+## Qualification
+
+The merged-range qualification passed. The two changed paths match the hand-back. The embedded report accounts for the complete 78-record retirement set and compares all 49 board records. The baseline amends the rule, reason and proof entries, preserves earlier owner rulings, and presents both new choices. The area map marks Kanban board `not covered` while they remain open. The patch passes `git diff --check`.
+
+## Testing
+
+- Focused Go baseline passed in 2.918s before the edits. The builder's focused Go rerun passed in 3.065s.
+- Reused the canonical maintainer gate on `43736577` (exit 0, 141 seconds). The subsequent non-queue changes through this merge consist of release metadata and the two maintainer documents. The lifecycle gate and post-merge probe passed.
+- The post-merge probe verified 194 rule/reason/proof entries, 440 distinct named Go test definitions, both pending decisions and the area status. No tests changed.
+- Browser assertions were inspected as conditional proof. These tests require the heavy browser mode and a runnable browser. The cited top bar, scroll surface and Fit all probes are present. The browser probes were not executed for this documentation merge.
+
+## Review
+
+Pass. The integrator checked both changed files against the independent reconstruction and comparison already in the request, the two open decisions and the test definitions. The questions express both plausible behaviors and the coverage row follows the area-map definition. No blocking findings. The two open decisions remain report only for this integration.
+
+## Heavy Verification Plan
+
+Range `34fffb82..a703b80a`. The lane planner selected no heavy checks for the two maintainer documents.
+
+## Lessons Learned
+
+The independent reconstruction exposed details that named tests alone could not convey. The comparison also distinguished two owner choices from discrepancies settled by later decisions.
+
+## Orientation
+
+The baseline and the coverage table are under `docs/product-requirements/`. The board prime and named Go tests remain the sources for runtime implementation evidence.
+
+## Timing
+
+Observed 2026-12-06T13:08:18Z to 2026-12-06T13:30:07Z: 21m 49s total, 21m 49s attributed across 1 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 21m 49s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 21m 49s, outcome success.
