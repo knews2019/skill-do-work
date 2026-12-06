@@ -27,7 +27,7 @@ Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format json 
 
 ### Step 2: Report
 
-List each `RETIRE-ELIGIBLE` UR with its REQs, age and areas, and each held UR with every `RETIRE-HELD-*` reason and its evidence. For a `RETIRE-HELD-NOT-COVERED` UR, point at `do-work-knowledge baseline <area>`. For `RETIRE-HELD-UNMAPPED`, point at the area map's request table or the REQ's `prime_files`. When nothing is eligible, stop here.
+List each `RETIRE-ELIGIBLE` UR with its REQs, age and areas, and each held UR with every `RETIRE-HELD-*` reason and its evidence. For a `RETIRE-HELD-NOT-COVERED` UR, point at `do-work-knowledge baseline <area>`. For `RETIRE-HELD-UNMAPPED`, point at the area map's request table or the REQ's `prime_files`. Under each eligible UR, show the ID, title and status from every `member_status` entry in `observed_evidence` before asking for approval. Those members stay eligible. When nothing is eligible, stop here.
 
 ### Step 3: Ask
 
