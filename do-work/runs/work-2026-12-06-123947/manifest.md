@@ -5,11 +5,12 @@ Continuous selection, three unfinished claims. Baseline revision 461befda.
 | Request | Builder | Dispatched UTC | Hand-back | Status |
 |---|---|---|---|---|
 | REQ-821 | Sol | 2026-12-06T12:40:39Z | REQ-821-handback.md | Finalized fb760d5a, v0.335.56 |
-| REQ-822 | Astra | 2026-12-06T12:40:39Z | REQ-822-handback.md | Integrating d32a2c1b |
+| REQ-822 | Astra | 2026-12-06T12:40:39Z | REQ-822-handback.md | Finalized 1cdeb231, v0.335.57 |
 | REQ-823 | Gemini Neon | 2026-12-06T12:40:39Z | REQ-823-handback.md | Finalized 3568ced1, v0.335.55 |
 | REQ-829 | Sol | 2026-12-06T12:43:49Z | REQ-829-handback.md | Finalized 8ea6cf99, v0.335.54, 2 full green gates, 0 restarts |
-| REQ-824 | Sol | 2026-12-06T13:08:18Z | REQ-824-handback.md | Built at 652cc85a |
-| REQ-825 | Sol | 2026-12-06T13:18:37Z | REQ-825-handback.md | Building path-mention warnings |
+| REQ-824 | Sol | 2026-12-06T13:08:18Z | REQ-824-handback.md | Integrating 652cc85a |
+| REQ-825 | Sol | 2026-12-06T13:18:37Z | REQ-825-handback.md | Built at 25cd5e5b |
+| REQ-826 | Sol | 2026-12-06T13:28:59Z | REQ-826-handback.md | Building |
 
 Both baseline runs at 461befda exited 1. The board test found 22 instead of 25 entries completed on 2026-08-15 after archive retirement.
 

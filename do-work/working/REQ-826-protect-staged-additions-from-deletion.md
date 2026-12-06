@@ -14,6 +14,7 @@ impact: impact-critical
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+dispatch_at: 2026-12-06T13:28:59Z
 claimed_at: 2026-12-06T13:28:43Z
 ---
 

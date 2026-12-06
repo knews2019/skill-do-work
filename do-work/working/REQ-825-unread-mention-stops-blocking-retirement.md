@@ -14,8 +14,18 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
-dispatch_at: 2026-12-06T13:18:37Z
+route: B
+write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/actions/retire.md, docs/product-requirements/core-cli.md]
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-06T13:21:05Z
+  basis:
+    - Route B
+    - 5-file write set
+    - 3 acceptance criteria
 claimed_at: 2026-12-06T13:18:17Z
+dispatch_at: 2026-12-06T13:18:37Z
 ---
 # Addendum: A Mention That Nothing Reads Stops Blocking Retirement
 
@@ -114,9 +124,9 @@ Depends on REQ-823. The chosen mechanism removes the hold and relies on the test
 See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: request 5 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
 
 
@@ -127,3 +137,47 @@ See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 > Warn, don't hold (Recommended)
 > ```
   Reason: almost every file that names an archive path only mentions it, and the test run of REQ-823 is the guard for a real reader. Out of scope: keeping the hold and renumbering test fixtures.
+
+## Triage
+
+Route B. One retirement scan, its result renderer, and their tests and documentation.
+
+## Decisions
+
+- D-01. Use one `RETIRE-WARN-CODE-REFERENCE` warning per eligible UR with the mentioning files and matched paths. Warning-only plans return success.
+- D-02. Preserve Markdown asset holds and use REQ-823's post-commit tests and approval-gated revert for live reads.
+- D-03. The GREEN probe runs `TestRetireDryRunWarnsAboutArchivePathMentions` and the existing `TestRetireHoldsURForEveryUnsafeCondition/embedded_image` case.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+- `retire_plan.go:490` scans tracked paths in sorted order. Its Markdown branch checks asset links, and its other branch finds literal mentions.
+- `retire_commands.go:84` emits eligible and held findings. The warning belongs immediately after its eligible UR.
+- `retire.md:28` reports the findings before approval. Its post-commit test step provides the recovery path.
+- Consulted the CLI/action primes and the lesson on asserting a hold fixture's full list of reasons.
+
+## Scope
+
+**Files I will touch:**
+
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modify) — Collect matched paths separately from holds.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (modify) — Emit one advisory warning after each affected eligible UR.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modify) — Prove warning eligibility and preserve the embedded-image hold.
+- `skills/do-work/actions/retire.md` (modify) — Show matched files and ask the user to check live reads before approval.
+- `docs/product-requirements/core-cli.md` (modify) — Record the warning rule and its named proof.
+
+**Acceptance criteria (restated from REQ):**
+
+- [x] A path mention leaves the UR eligible and lists the referencing files.
+- [x] The action surfaces the warning before approval.
+- [x] An independent asset hold still applies when the same UR has a path mention.
+
+## Pre-Flight
+
+- Git: build base `ed3bc020`. Only release files and queue records changed from `c37346e4` to that base. Main later merged REQ-822, which also touches retire source and tests.
+- Tests baseline: supplied maintainer gate on `c37346e4` exited 0 in 127s. The named preflight probe passed on `ed3bc020`. Shared baseline recording is reserved for integration.
+- Dependencies: REQ-823 and REQ-821 are archived and present on the build base.
+- Checked by: work action (plan-and-build agent)
