@@ -2,12 +2,14 @@ package cleanup
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
@@ -18,32 +20,33 @@ type retireStepKey struct {
 
 type retireNextStep struct {
 	retireStepKey
-	requests  map[string]bool // first on-disk spelling of each UR; true when this step is its only hold
+	requests  map[string]bool // normalized UR number to only-hold status
+	paths     []string
 	workItems map[string]bool
 }
 
 func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 	rows := map[retireStepKey]*retireNextStep{}
-	record := func(action, subject, request string, onlyHold bool, members []string) {
+	record := func(action, subject, request string, onlyHold bool, member string) {
 		key := retireStepKey{action, subject}
 		row := rows[key]
 		if row == nil {
 			row = &retireNextStep{retireStepKey: key, requests: map[string]bool{}, workItems: map[string]bool{}}
+			if action == "baseline" {
+				row.action, row.paths = plan.baselineStep(subject)
+			}
 			rows[key] = row
 		}
-		_, alreadySeen := row.requests[request]
-		row.requests[request] = onlyHold && !alreadySeen
-		for _, id := range members {
-			row.workItems[id] = true
+		previousOnly, seen := row.requests[request]
+		row.requests[request] = onlyHold && (!seen || previousOnly)
+		if member != "" {
+			row.workItems[member] = true
 		}
 	}
-	// The planner visits folders in numeric ID order, so aliases are adjacent.
-	// Keep an on-disk spelling for references while counting one logical UR.
-	var requestID string
 	for _, candidate := range plan.candidates {
-		if !retireSameID(requestID, candidate.userRequestID) {
-			requestID = candidate.userRequestID
-		}
+		// Candidate folders have numeric UR ids. Key by the digits without
+		// padding so aliases count once, independent of traversal order.
+		requestID := strings.TrimLeft(strings.TrimPrefix(candidate.userRequestID, "UR-"), "0")
 		// areaNames includes covered areas and every uncovered dependency of this UR.
 		var uncovered []string
 		for _, area := range candidate.areaNames {
@@ -52,27 +55,17 @@ func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 			}
 		}
 		for _, area := range uncovered {
-			action := "finish"
-			if plan.areaMap.AreaRequirements(area) == "none" {
-				action = "create"
-			}
-			record(action, area, requestID, len(candidate.holds) == 1 && len(uncovered) == 1, nil)
+			record("baseline", area, requestID, len(candidate.holds) == 1 && len(uncovered) == 1, "")
 		}
 
-		// Assigning a group's work items resolves the mapping hold only if the
-		// group contains every unmapped member. Groups can overlap.
-		groups := map[string][]string{}
 		for _, member := range candidate.unmappedMembers {
 			guides := plan.areaMap.UnlistedPrimes(member.TypedRecord.FieldEvidenceByName["prime_files"].ListValues)
 			if len(guides) == 0 {
 				guides = []string{""}
 			}
 			for _, guide := range guides {
-				groups[guide] = append(groups[guide], retireRequestID(member))
+				record("assign", guide, requestID, len(candidate.holds) == 1, retireRequestID(member))
 			}
-		}
-		for guide, members := range groups {
-			record("assign", guide, requestID, len(candidate.holds) == 1 && len(members) == len(candidate.unmappedMembers), members)
 		}
 	}
 	if len(rows) == 0 {
@@ -84,13 +77,31 @@ func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 	})
 	findings := make([]resultmodel.CommandFinding, 0, len(ranked))
 	for _, row := range ranked {
-		findings = append(findings, plan.nextStepFinding(row))
+		findings = append(findings, row.finding())
 	}
 	return findings
 }
 
-func (plan *retirePlan) nextStepFinding(row *retireNextStep) resultmodel.CommandFinding {
-	ids := slices.Sorted(maps.Keys(row.requests))
+// baselineStep checks the named path once per area, without reading its contents.
+func (plan *retirePlan) baselineStep(area string) (string, []string) {
+	path := plan.areaMap.AreaRequirements(area)
+	if path == "" || path == "none" {
+		return "create", nil
+	}
+	paths := []string{path}
+	root, err := os.OpenRoot(plan.repositoryRoot)
+	if err == nil {
+		defer root.Close()
+		info, err := root.Lstat(path)
+		if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
+			return "create", paths
+		}
+	}
+	// A failed inspection doesn't establish that a new file is needed.
+	return "finish", paths
+}
+
+func (row *retireNextStep) finding() resultmodel.CommandFinding {
 	onlyHold := 0
 	for _, exclusive := range row.requests {
 		if exclusive {
@@ -105,23 +116,8 @@ func (plan *retirePlan) nextStepFinding(row *retireNextStep) resultmodel.Command
 	}
 	if row.action == "assign" {
 		evidence = append(evidence, "guide="+row.subject, fmt.Sprintf("work_items=%d", len(row.workItems)))
-		ids = append(ids, slices.Sorted(maps.Keys(row.workItems))...)
 	} else {
 		evidence = append(evidence, "area="+row.subject)
-		if row.action == "finish" {
-			// Coverage remains the area map's decision. Reading the baseline
-			// only explains that decision when there is visible evidence.
-			body, err := plan.areaMap.ReadAreaRequirements(plan.repositoryRoot, row.subject)
-			if err == nil {
-				questions := 0
-				for _, section := range requestmodel.VisibleSections(body) {
-					if strings.EqualFold(section.Name, "Pending questions") {
-						questions += section.UncheckedItems
-					}
-				}
-				evidence = append(evidence, fmt.Sprintf("open_questions=%d", questions))
-			}
-		}
 	}
-	return resultmodel.CommandFinding{Code: "RETIRE-NEXT-STEP", Severity: resultmodel.SeverityInfo, AffectedIDs: ids, Evidence: evidence, Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv}
+	return resultmodel.CommandFinding{Code: "RETIRE-NEXT-STEP", Severity: resultmodel.SeverityInfo, AffectedPaths: row.paths, Evidence: evidence, Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv}
 }
