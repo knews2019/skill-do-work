@@ -64,7 +64,7 @@ The request table assigns the REQs that the area table cannot map. It has this h
 ### `baseline <area>`
 
 1. **Pilot first.** When no row is `covered` yet, this run is the pilot. Choose one small, well-tested area, finish it, and have the owner review the result before any second area starts. Never write several areas in one run.
-2. Read the area's row. With no `areas.md` or no row for the area, run `baseline areas` first.
+2. Read the area's row. With no `areas.md` or no row for the area, run `baseline areas` first. The area's requirements file is the file its `Requirements` cell names; when the cell says `none`, the file is `<project-root>/docs/product-requirements/<area>.md`, and step 8 records that path in the cell.
 3. Read the sources top-down: the area's current code, its tests, its prime and lessons satellite, and its requirements file when one exists. The rules come from these.
 4. Read the area's archived REQs (those the mapping rule maps to this area, through either table) only for decisions, exceptions and rejected alternatives. Never summarise an old REQ into a rule: a REQ is its builder's claim, and a summary copies old mistakes into the baseline.
 5. Write each rule once in `<project-root>/docs/product-requirements/<area>.md`, in this shape:
