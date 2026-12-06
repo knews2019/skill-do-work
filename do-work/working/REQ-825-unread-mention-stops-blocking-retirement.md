@@ -1,7 +1,7 @@
 ---
 id: REQ-825
 title: 'Addendum: a mention that nothing reads stops blocking retirement'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-822, REQ-823, REQ-824]
@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-06T13:18:17Z
 ---
 # Addendum: A Mention That Nothing Reads Stops Blocking Retirement
 
