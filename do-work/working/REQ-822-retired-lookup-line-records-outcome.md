@@ -1,7 +1,7 @@
 ---
 id: REQ-822
 title: 'Addendum: each lookup line in retired.md records the outcome'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-823, REQ-824, REQ-825]
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-06T12:39:41Z
 ---
 # Addendum: Each Lookup Line in retired.md Records the Outcome
 
