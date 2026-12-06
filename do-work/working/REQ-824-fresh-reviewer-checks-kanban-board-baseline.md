@@ -14,6 +14,8 @@ tdd: false
 maintenance: false
 dispatch_at: 2026-12-06T13:08:18Z
 claimed_at: 2026-12-06T13:07:53Z
+route: A
+builder_handback_at: 2026-12-06T13:29:52Z
 ---
 # One Check of the Kanban Board Baseline by a Fresh Reviewer
 
