@@ -27,6 +27,7 @@ tdd: true
 maintenance: false
 dispatch_at: 2026-12-06T13:43:57Z
 claimed_at: 2026-12-06T13:43:37Z
+builder_handback_at: 2026-12-06T14:01:28Z
 ---
 
 # Refuse new request numbers after an incomplete scan
