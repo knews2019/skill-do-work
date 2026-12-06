@@ -1,7 +1,7 @@
 ---
 id: REQ-831
 title: 'Addendum: simplify the retire preview''s next-step summary'
-status: pending
+status: claimed
 created_at: 2026-12-06T21:06:13Z
 user_request: UR-226
 addendum_to: REQ-830
@@ -12,6 +12,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_next_steps.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/tools/do-work-cli/internal/repositorymodel/area_map.go, skills/do-work/actions/retire.md, docs/product-requirements/core-cli.md]
+claimed_at: 2026-12-06T21:07:35Z
 ---
 # Addendum: Simplify the Retire Preview's Next-Step Summary
 
