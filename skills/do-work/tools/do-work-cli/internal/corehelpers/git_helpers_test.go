@@ -29,6 +29,43 @@ func TestStageExactDeletionStagesOnlyNamedPath(t *testing.T) {
 	if string(output) != "first.txt\n" {
 		t.Fatalf("staged=%q", output)
 	}
+	for _, args := range [][]string{{"--path", "first.txt", "--dry-run"}, {"--path", "first.txt"}} {
+		result := handleStageDeletion(testContext(repository), args)
+		if result.Outcome != "success" || !hasFinding(result, "DELETION-ALREADY-STAGED") {
+			t.Errorf("already-staged deletion with %v: %+v", args, result)
+		}
+	}
+}
+
+func TestStageExactDeletionPreservesMissingStagedAddition(t *testing.T) {
+	repository := newGitFixture(t)
+	const path = "new [literal].txt"
+	const stagedContent = "staged\x00bytes\n"
+	workingPath := filepath.Join(repository, path)
+	if err := os.WriteFile(workingPath, []byte(stagedContent), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	runGitOutput(t, repository, "--literal-pathspecs", "add", "--", path)
+	if err := os.Remove(workingPath); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []struct {
+		name string
+		args []string
+	}{
+		{"dry-run", []string{"--path", path, "--dry-run"}},
+		{"mutation", []string{"--path", path}},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			result := handleStageDeletion(testContext(repository), mode.args)
+			if result.Outcome != "failure" {
+				t.Errorf("missing staged addition was not refused: %+v", result)
+			}
+			if staged := runGitOutput(t, repository, "show", ":"+path); staged != stagedContent {
+				t.Errorf("staged content = %q, want %q", staged, stagedContent)
+			}
+		})
+	}
 }
 
 func TestStageExactDeletionRefusesModifiedFile(t *testing.T) {
