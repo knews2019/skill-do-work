@@ -27,6 +27,7 @@ estimate:
     - 3 acceptance criteria
 claimed_at: 2026-12-06T12:43:28Z
 planning_at: 2026-12-06T12:45:55Z
+builder_handback_at: 2026-12-06T12:47:45Z
 ---
 
 # Repair historical duration calibration after archive retirement
