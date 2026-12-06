@@ -1,7 +1,7 @@
 ---
 id: REQ-823
 title: 'Addendum: the retire action runs the project''s tests after the commit'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-822, REQ-824, REQ-825]
@@ -14,6 +14,7 @@ effort_estimate: effort-mechanical
 tdd: false
 maintenance: false
 write_set: [skills/do-work/actions/retire.md]
+claimed_at: 2026-12-06T12:39:42Z
 ---
 # Addendum: The Retire Action Runs the Project's Tests After the Commit
 
