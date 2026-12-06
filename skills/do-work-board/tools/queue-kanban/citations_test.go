@@ -266,25 +266,7 @@ title:title && title.textContent,linkPrefix:link && prefix.toString(),errors:win
 // excludedIds policy, so compare the drawer's external references to that list.
 func TestBrowserBehaviorFenceInfoAndPathReferencesAgreeAcrossSurfaces(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
-	board := liveBoard(t)
 	var fixtures []verifyFixtureFile
-	for _, ticket := range board.AllRequests {
-		relativePath, err := filepath.Rel(board.RepoRoot, ticket.FilePath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		fixtures = append(fixtures, verifyFixtureFile{relativePath, ticket.FrontmatterMarkdown + ticket.BodyMarkdown})
-	}
-	for _, ticket := range board.UserRequests {
-		if !ticket.InputFilePresent {
-			continue
-		}
-		relativePath, err := filepath.Rel(board.RepoRoot, ticket.FilePath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		fixtures = append(fixtures, verifyFixtureFile{relativePath, ticket.FrontmatterMarkdown + ticket.BodyMarkdown})
-	}
 	pathText := "do-work/queue/REQ-91679-target.md"
 	bodies := []string{
 		"```yaml REQ-91679-template\nvalue: unchanged\n```\n",
@@ -300,12 +282,25 @@ func TestBrowserBehaviorFenceInfoAndPathReferencesAgreeAcrossSurfaces(t *testing
 			"---\nid: " + id + "\ntitle: Surface parity\nstatus: pending\n---\n\n" + body})
 	}
 	fixtures = append(fixtures, verifyFixtureFile{pathText, "---\nid: REQ-91679\ntitle: Referenced title\nstatus: pending\n---\n\nTarget.\n"})
-	// Keep the complete current bodies of the two captured records when this
-	// test runs in the suite checkout. REQ-239's old path no longer appears in
-	// its body; the synthetic path-only cases above remain discriminating.
-	if suiteCheckoutSkipReason(board.RepoRoot) == "" {
-		ids = append(ids, "REQ-112", "REQ-239")
+	// REQ-388 compared these complete documents while their targets still
+	// resolved. Freeze that corpus at e504db45: Copy also lists unresolved
+	// references, whereas the drawer glossary lists only resolved tickets.
+	for _, id := range []string{"REQ-112", "REQ-239"} {
+		source, err := os.ReadFile(filepath.Join("testdata", "citation-parity", id+".txt"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		fixtures = append(fixtures, verifyFixtureFile{"do-work/archive/" + id + "-source.md", string(source)})
+		ids = append(ids, id)
 	}
+	for _, id := range []string{"REQ-111", "REQ-113", "REQ-233", "REQ-240", "REQ-236", "REQ-235"} {
+		fixtures = append(fixtures, verifyFixtureFile{"do-work/archive/" + id + "-target.md",
+			"---\nid: " + id + "\ntitle: Citation target\nstatus: completed\n---\n"})
+	}
+	// REQ-112 quotes a command containing this path. Its embedded ID must
+	// remain opaque even when the file and ticket both exist.
+	fixtures = append(fixtures, verifyFixtureFile{"do-work/archive/UR-020/REQ-110-census-completeness-floor-note.md",
+		"---\nid: REQ-110\ntitle: Census completeness floor\nstatus: completed\n---\n"})
 	repoRoot := writeVerifyFixture(t, fixtures)
 	fixtureBoard, err := buildBoard(repoRoot, time.Now(), defaultRecentWindow, nil)
 	if err != nil {
@@ -372,6 +367,14 @@ pathLinks:body.querySelectorAll('a.repo-file-link').length,expanded:body.querySe
 })()`), &result)
 			if !reflect.DeepEqual(result.Glossary, result.Appendix) {
 				t.Errorf("%s %s references differ: drawer=%v clipboard=%v", mode, id, result.Glossary, result.Appendix)
+			}
+			// Keep the historical references independently pinned, so losing a
+			// target on both surfaces cannot pass their equality check.
+			if id == "REQ-112" && !reflect.DeepEqual(result.Glossary, []string{"REQ-111", "REQ-113"}) {
+				t.Errorf("%s %s historical references = %v, want REQ-111 and REQ-113", mode, id, result.Glossary)
+			}
+			if id == "REQ-239" && !reflect.DeepEqual(result.Glossary, []string{"REQ-233", "REQ-240", "REQ-236", "REQ-235"}) {
+				t.Errorf("%s %s historical references = %v, want REQ-233, REQ-240, REQ-236 and REQ-235", mode, id, result.Glossary)
 			}
 			if len(result.Errors) != 0 {
 				t.Errorf("%s %s browser errors: %v", mode, id, result.Errors)
