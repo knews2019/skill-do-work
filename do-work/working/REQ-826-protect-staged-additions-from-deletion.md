@@ -1,7 +1,7 @@
 ---
 id: REQ-826
 title: '[impact-critical] Protect staged additions from deletion'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:19:15Z
 user_request: UR-224
 addendum_to: REQ-815
@@ -14,6 +14,7 @@ impact: impact-critical
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+claimed_at: 2026-12-06T13:28:43Z
 ---
 
 # Protect staged additions from deletion
