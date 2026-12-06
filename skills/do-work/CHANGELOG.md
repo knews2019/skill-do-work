@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.336.0 — Rank the Next Steps in the Retirement Preview (2026-12-06)
+
+The retirement preview ranks area assignments and baseline work by the number of user requests each step touches. It shows which requests depend only on that step and which have other holds.
+
 ## 0.335.61 — Stop Request Number Issuance When a Folder Is Unreadable (2026-12-06)
 
 Capture and gate-repair creation now report the folder that prevented a complete number check. This keeps a request hidden in an unreadable folder from being issued a second time.
