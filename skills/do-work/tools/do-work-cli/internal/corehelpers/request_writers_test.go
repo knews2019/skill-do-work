@@ -358,3 +358,47 @@ func TestRequestIDResolvesOneWorkingOrQueueFile(t *testing.T) {
 		t.Fatalf("working REQ did not resolve: outcome=%s findings=%+v", result.Outcome, result.Findings)
 	}
 }
+
+// Pins REQ-827: frontmatter set replacing a multiline scalar with one line left
+// old indented text beneath the new scalar, which a YAML reader folded into it.
+func TestFrontmatterSetReplacesEntireMultilineSummary(t *testing.T) {
+	cases := []struct {
+		name     string
+		original string
+		want     string
+	}{
+		{
+			name:     "LF literal block",
+			original: "---\nid: REQ-701\nsummary: |-\n  first old line\n  second old line\nstatus: claimed\n# keep this comment\n---\n# Fixture\n\n## What\nKeep body.\n",
+			want:     "---\nid: REQ-701\nsummary: new\nstatus: claimed\n# keep this comment\n---\n# Fixture\n\n## What\nKeep body.\n",
+		},
+		{
+			name:     "CRLF literal block with BOM",
+			original: "\xef\xbb\xbf---\r\nid: REQ-701\r\nsummary: |-\r\n  first old line\r\n  second old line\r\nstatus: claimed\r\n---\r\n# Fixture\r\n",
+			want:     "\xef\xbb\xbf---\r\nid: REQ-701\r\nsummary: new\r\nstatus: claimed\r\n---\r\n# Fixture\r\n",
+		},
+		{
+			name:     "folded block",
+			original: "---\nid: REQ-701\nsummary: >-\n  first folded line\n  second folded line\nstatus: claimed\n---\n# Fixture\n",
+			want:     "---\nid: REQ-701\nsummary: new\nstatus: claimed\n---\n# Fixture\n",
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			root := t.TempDir()
+			requestPath := "do-work/working/REQ-701-fixture.md"
+			writeMatrixFile(t, root, requestPath, testCase.original)
+
+			result := runRegisteredWriter(t, root, CommandFrontmatter, "set", "REQ-701", "summary", "new")
+			if result.Outcome != resultmodel.OutcomeSuccess || writerOutput(result) != "new\n" {
+				t.Fatalf("outcome=%s output=%q findings=%+v", result.Outcome, writerOutput(result), result.Findings)
+			}
+
+			saved := readFixture(t, root, requestPath)
+			if saved != testCase.want {
+				t.Fatalf("saved bytes:\n%q\nwant:\n%q", saved, testCase.want)
+			}
+		})
+	}
+}

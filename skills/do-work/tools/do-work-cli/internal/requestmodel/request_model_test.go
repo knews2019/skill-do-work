@@ -160,6 +160,65 @@ func TestSetScalarRoundTripsMultilineChomping(t *testing.T) {
 	}
 }
 
+// Pins REQ-827: replacing a multiline block scalar with one line left the old
+// indented block lines beneath the new scalar value.
+func TestSetScalarReplacesMultilineBlockScalar(t *testing.T) {
+	cases := []struct {
+		name     string
+		original []byte
+		want     []byte
+	}{
+		{
+			name:     "LF literal block before comment and neighbor",
+			original: []byte("---\nid: REQ-827\nsummary: |-\n  first old line\n  second: old line\n# keep this comment\nstatus: claimed\n---\nBody\n"),
+			want:     []byte("---\nid: REQ-827\nsummary: new\n# keep this comment\nstatus: claimed\n---\nBody\n"),
+		},
+		{
+			name:     "CRLF literal block with BOM and raw body bytes",
+			original: []byte("\xef\xbb\xbf---\r\nid: REQ-827\r\nsummary: |-\r\n  first old line\r\n  second old line\r\nstatus: claimed\r\nunknown: [keep, me]\r\n---\r\nBody \xff\r\n"),
+			want:     []byte("\xef\xbb\xbf---\r\nid: REQ-827\r\nsummary: new\r\nstatus: claimed\r\nunknown: [keep, me]\r\n---\r\nBody \xff\r\n"),
+		},
+		{
+			name:     "keep-chomping literal block with trailing blank line",
+			original: []byte("---\nid: REQ-827\nsummary: |+\n  first old line\n\nstatus: claimed\n---\nBody\n"),
+			want:     []byte("---\nid: REQ-827\nsummary: new\nstatus: claimed\n---\nBody\n"),
+		},
+		{
+			name:     "folded block before closing fence",
+			original: []byte("---\nid: REQ-827\nstatus: claimed\nsummary: >-\n  folded first line\n  folded second line\n---\nBody\n"),
+			want:     []byte("---\nid: REQ-827\nstatus: claimed\nsummary: new\n---\nBody\n"),
+		},
+		{
+			name:     "empty literal block",
+			original: []byte("---\nid: REQ-827\nsummary: |-\nstatus: claimed\n---\nBody\n"),
+			want:     []byte("---\nid: REQ-827\nsummary: new\nstatus: claimed\n---\nBody\n"),
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			document, err := ParseDocument(testCase.original)
+			if err != nil {
+				t.Fatalf("ParseDocument: %v", err)
+			}
+			if err := document.SetScalar("summary", "new"); err != nil {
+				t.Fatalf("SetScalar: %v", err)
+			}
+			if !bytes.Equal(document.DocumentBytes(), testCase.want) {
+				t.Fatalf("edited bytes:\n%q\nwant:\n%q", document.DocumentBytes(), testCase.want)
+			}
+			summary, found := document.FieldValue("summary")
+			if !found || summary.ScalarValue != "new" {
+				t.Fatalf("summary = %#v, found=%t", summary, found)
+			}
+			status, found := document.FieldValue("status")
+			if !found || status.ScalarValue != "claimed" {
+				t.Fatalf("status = %#v, found=%t", status, found)
+			}
+		})
+	}
+}
+
 func TestParseDocumentRejectsMissingAndUnclosedFences(t *testing.T) {
 	if _, err := ParseDocument([]byte("# body\n")); !errors.Is(err, ErrFrontmatterMissing) {
 		t.Fatalf("missing fence error = %v", err)

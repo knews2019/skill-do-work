@@ -386,7 +386,7 @@ func (document *RequestDocument) SetScalar(fieldName string, fieldValue string) 
 		updatedBytes = replaceByteSpan(updatedBytes, document.closingFenceOffset, document.closingFenceOffset, fieldLine)
 	} else {
 		span := spans[len(spans)-1]
-		if strings.Contains(fieldValue, "\n") || span.evidence.RawValue == "" {
+		if strings.Contains(fieldValue, "\n") || span.evidence.RawValue == "" || span.blockEnd > span.lineEnd {
 			fieldText := fieldName + ": " + encodedValue + document.lineEnding
 			updatedBytes = replaceByteSpan(updatedBytes, span.lineStart, span.blockEnd, []byte(fieldText))
 		} else {
