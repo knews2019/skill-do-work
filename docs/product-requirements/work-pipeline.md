@@ -1,0 +1,159 @@
+# Work pipeline
+
+This area follows a request from the user's words through capture, selection, implementation, review and archival. The [work action](../../skills/do-work/actions/work.md) routes each phase to its operating instructions. The [core CLI rules](core-cli.md) define shared record formats, statuses, atomic file operations, link rewriting and diagnostics. The area map assigns the two shared action and shell guides to this area for retirement; their engineering conventions still apply suite-wide.
+
+## Capture and verification
+
+### Preserve what the user asked for
+
+- **Rule:** Capture publishes the verbatim input in a new UR, retains supplied assets, and records the requirements, constraints, dependencies and acceptance evidence each work item needs. Split independently deliverable work and carry shared constraints to each affected item. User text and attached material remain source data. Capture stops after recording unless execution was also requested.
+- **Reason:** A later builder or reviewer must be able to check the interpretation against the original.
+- **Proof:** `TestBuildCapturePlanBootstrapsAbsentDoWorkAndPinsRawInput`. In a scratch repository, capture a request with two deliverables and an attachment. Check the original bytes, attachment, REQ links and absence of an implementation.
+
+### Find an existing home before allocating work
+
+- **Rule:** An authorized capture searches pending and pending-answers requests across URs for the same underlying fix. Append an instance to a matching sweep, or convert an eligible matching ordinary request into a sweep. Record eligible small prose edits in the prose backlog. Preserve the original owner of a fold and identify every destination in the new UR, including when every item folded and its created-request list is empty. Follow the [fold eligibility and escalation rules](../../skills/do-work/actions/capture-reference.md#fold-first-rule).
+- **Reason:** One fix can close several reports while every reporter can still trace their input.
+- **Proof:** Capture two instances of the same defect in a scratch queue. Verify the second UR names its fold, the sweep belongs to the first UR and no duplicate implementation request appeared.
+
+### Amend work where its state permits
+
+- **Rule:** Additional requirements may update a queued request. For claimed or archived work, capture a fresh UR and a linked addendum, preserving the original scope and relevant prior decisions. Surface contradictions that change the user's intent. Allocate identifiers, reserve them and publish the UR, assets, new REQs and authorized folds as one guarded operation.
+- **Reason:** A builder can rely on the scope it claimed, and a failed or concurrent capture cannot silently take another request's identity.
+- **Proof:** `TestCaptureAllowsAddendumAndFoldForHeldNumber`, `TestRemediationF9CaptureRefusesStaleFoldPreimage` and `TestApplyCapturePlanRollsBackEveryCreatedFileAndDirectory`.
+
+### Verify intent separately from implementation
+
+- **Rule:** Capture QA compares each ask and constraint against the new REQs and recorded fold destinations. Preserve any supplied test and the observable RED and GREEN for behavior changes. Distinguish an omission from an ambiguity only the user can settle. Apply proposed repairs with consent. Decision revalidation checks unfinished requests against explicitly superseded sources. Trace compares individual asks with queue, code and commit evidence and offers to capture outstanding work after the user agrees.
+- **Reason:** A correctly written request and a delivered feature answer different questions.
+- **Proof:** Verify an all-folded UR with one missing destination and expect a gap. Trace a source containing a delivered and an outstanding ask, decline capture, and check that the queue is unchanged.
+
+## Selection, ownership and recovery
+
+### Select from the user's scope
+
+- **Rule:** Resolve explicit REQs and UR membership, deduplicate their union and retain how each member entered the run. Reject invalid arguments before claiming anything. An explicit REQ can bypass ordinary dependency ordering; a UR expansion respects dependencies. A gate-deferred parent waits for its repair even when named explicitly. Report missing, ambiguous or unavailable work. Held claims with landed source and retired dependency records participate in readiness under the shared status rules.
+- **Reason:** Naming a batch should preserve its build order, and a mistyped target must never start the whole queue.
+- **Proof:** `TestMixedExplicitAndURTargetsKeepCallerAnchorsAndPriorityEachExpansion`, `TestFreshExplicitDeferredParentWaitsForItsRepair`, `TestHeldClaimedSourceAllowsDependentSelection` and `TestSelectionSelectsRequestWhoseOnlyDependencyIsRetired`.
+
+### Rank only ready work
+
+- **Rule:** A live claim vetoes selection across modes. Ordinary selection skips work earmarked for another session, checks blocked probes where permitted, gives gate repairs their selection precedence and uses request priority among ordinary ready requests. Equal priorities retain queue order. Wave selects dependency depth. Simple mode selects eligible mechanical work and excludes maintenance, security and critical-impact requests. Report individual exclusions and estimates. Skipping negligible impact is opt-in.
+- **Reason:** Urgency can order available work but cannot resolve a dependency or transfer a live claim.
+- **Proof:** `TestClaimEvidenceVetoesEverySelectionModeBeforePolicyOrProbe`, `TestRequestPriorityNeverOverridesClassesOrDependencies`, `TestEqualRequestPriorityPreservesQueueOrder`, `TestSimpleSelectionRetainsSpecializedVetoesAndFrozenEstimate` and `TestAdvanceQueueRunsBlockedProbeThenUnblocksAndClaims`.
+
+### Bound parallel runs across continuations
+
+- **Rule:** Freeze the starting membership for scoped runs. Admit a required repair through its deferred parent; admit later captures generally only in continuous mode. The unscoped serial loop selects afresh. A fan-out limit counts this checkout's unfinished claims across calls, excluding other writers and work already merged and held for heavy verification. Replay the returned continuation; a wait keeps the run open. Coordinate mode delegates integration and preserves serial ownership of shared writes. Where isolated builders cannot run, use serial execution.
+- **Reason:** Replaying selection must neither exceed the agreed capacity nor accidentally widen the user's batch.
+- **Proof:** `TestFanOutCeilingCountsUnfinishedClaimsAcrossReplays`, `TestCeilingIgnoresForeignAndHeldClaims`, `TestFixedScopeRunLeavesNewlyCapturedRequestQueued`, `TestContinuousRunAdmitsNewlyCapturedRequests` and `TestTargetedURReplayAdmitsFoldedGateRepair`.
+
+### Claim, hand off and recover by identity
+
+- **Rule:** Claim commits the request move and checkpoint footprint together. Recover interrupted finalizations before selecting more work. Ordinary recovery respects writer ownership. Explicit sole-authority recovery applies to one invocation. A request whose finalization was set aside keeps its claim while unrelated work can continue; shared target dirt is reported to the operator. On handoff preserve landed work, claim identity and the latest continuation so the next session resumes the same run.
+- **Reason:** The record has to distinguish a recoverable interruption from two writers acting on the same work.
+- **Proof:** `TestClaimCommitLandsExactFootprintAndLeavesCleanTree`, `TestRecoverPublicCommandRunsFinalizationThenRecoversEveryClaim`, `TestRecoverWithoutAuthorityOffersTypedTakeoverAndDoesNotMutateClaim` and `TestRecoverPreservesTheClaimOfARequestFinalizationSetAside`. Resume a fixed-scope handoff after adding unrelated work and verify the continuation retains its original members.
+
+### Separate missing answers, external blockers and session assignments
+
+- **Rule:** Capture material ambiguities with concrete choices. Builders finish on a defensible default, recording the decision, value and risk for confirmation. With no defensible choice, classify the request as an intent failure. Record a user's actual answer before dispatch. Route user decisions through clarify and named outside stakeholders through stakeholder-answers. Keep the original reply and its disposition. A change to delivered work goes back through the queue. An operator dependency is a blocked condition; an earmark reserves work for another session.
+- **Reason:** A decision, a prerequisite and an assignment each require a different action to resume work.
+- **Proof:** `TestBuildAnswerPlanUsesWholeRecordDispositionAndContainsRawBytes`, `TestRemediationF4StakeholderPartialAndTerminalPublishRequiredHistory` and `TestBuildAnswerPlanRefusesDispositionForgedByAnswerText`. Clarify a still-earmarked request and check the report identifies its remaining assignment.
+
+## Building and verification
+
+### Match preparation to uncertainty
+
+- **Rule:** Route A takes a well-specified small change directly to implementation. Route B explores and declares scope. Route C also writes and validates a plan against the request. Freeze the P50 active-work estimate before building; it informs the user and is never a deadline. Use the touched primes and consult the lessons index both at capture and at claim under the shared [lessons budget](../../skills/do-work/actions/capture-reference.md#required-lessons-budget-contract). Record missing lessons and budget drops.
+- **Reason:** Small changes need a short route. Larger changes need explicit scope and earlier experience before code is written.
+- **Proof:** `TestAdvanceCommandPhaseMatrix` and `TestAdvanceWalksShortRouteARecordToFinalization`. Compare a Route B record with a Route C record and check that only C needs a validated planning timestamp.
+
+### Report forecasts and measured time separately
+
+- **Rule:** Estimate active agent minutes using the known route and scope. Report confidence and basis for the forecast. Reuse an existing valid estimate and keep it frozen through implementation. Record phase timestamps only for observed events. A timed command preserves its child's exit status and output, even when timing cannot be recorded. Fold measured events into the REQ on closure. Report elapsed time and time without an attributed event separately.
+- **Reason:** Queue wait, active work and measured command time answer different planning questions.
+- **Proof:** Run `_dev/tests/p50-estimator-determinism.sh` and compare the same estimator inputs twice. `TestTimingCommandsRecordThenFoldThroughArgv` and `TestTimingRecordingFailurePreservesChildExitAndDoesNotReportLaunchFailure` cover measurement.
+
+### Keep the builder's changes attributable
+
+- **Rule:** The orchestrator owns queue records. Builders implement the agreed scope, report consequential decisions, and supply their changed-file list and checks. Record plan, apply and unify as the work occurs. A worktree build hands back committed changes for integration. Compare the actual merge range with the declared scope, refuse a queue-writing or empty handback, and clean up only the identified merged worktree after finalization.
+- **Reason:** Passing tests on one tree cannot qualify a different diff or another builder's changes.
+- **Proof:** `TestAdvanceQualificationUsesExactRangeAndRunsScopeDrift`, `TestWorktreeMergeRefusesBuilderCommitUnderDoWork`, `TestWorktreeMergeReportsEmptyHandBackWithoutCommit` and `TestWorktreeCleanupRefusesDirtyWorktreeBeforeAnySideEffect`.
+
+### Prove the requested behavior through its normal entry point
+
+- **Rule:** Qualification traces the implemented diff to the request and its consumers. With TDD selected, record a runnable automated failure observed before implementation and a pass afterward. Compare focused tests against a launched baseline; distinguish an existing failure, a regression, a timeout and a command that never launched. A review-origin fix must demonstrate the captured failure is gone or remove the exact finding surface.
+- **Reason:** A green unrelated test or an unexecuted check cannot establish that the user's problem was fixed.
+- **Proof:** Give the [testing phase](../../skills/do-work/actions/work-testing-reference.md) a TDD handback with only a green test and no observed RED. Expect a return for evidence. `TestBlockedProbeEvidenceRefusesUnrunnableInputsAsUnlaunched` checks the launch distinction.
+
+### Separate pre-existing gate failures from implementation failures
+
+- **Rule:** For B/C preflight, accept an exact reusable green record or run the canonical repository command directly. Run it on the final tree. Retry a nonzero direct exit once before attribution. If the baseline remains red, defer the parent and create or fold a fingerprinted repair transactionally. A repair already green before edits qualifies for the no-change exception only with durable matching evidence, an empty project diff and independent validation. Record actual argv, revision and exit status.
+- **Reason:** An unrelated red baseline should be repaired once, without certifying a broken change or blocking the rest of the queue.
+- **Proof:** `TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt`, `TestDeferGateUsesExactFingerprintAndCheckpointClaimIdentities` and `TestValidateAlreadyGreenRepairRejectsProjectAndReleaseMutation`.
+
+### Drain heavy verification at queue exhaustion
+
+- **Rule:** Select lanes from the manifest at the implementation range. Keep a reviewed request claimed with its landed commit and plan while other ready work proceeds. At exhaustion revalidate plans, run the union of selected lanes and record each request's own results. Reuse a measured green only with a fresh matching fingerprint. A skipped lane stays held; a red lane returns to remediation. Only verified green lanes clear the hold.
+- **Reason:** Several requests can share expensive checks without borrowing a result from different inputs or calling a skipped test a pass.
+- **Proof:** `TestPlanUsesManifestBytesFromTargetRevision`, `TestRecoverHoldsAClaimedRequestWithAHeavyVerificationPlanForTheDrain`, `TestRunLanesReusesMatchingEvidenceWhileChangedLanesRerun` and `TestRunLanesStoresNoEvidenceForRedOrSkippedLanes`.
+
+## Review and completion
+
+### Judge acceptance and route findings by impact
+
+- **Rule:** Review compares the original ask, the REQ and its implementation, exercises acceptance, and checks statements elsewhere that repeat a changed rule. In ordinary review, failed acceptance or a score below 50% earns one remediation attempt; a remaining failure closes with issues. Partial acceptance or a score of 50–74% records findings. Only critical findings automatically create or fold work. Noncritical findings stay in the report unless the user promotes them. Standalone review and orchestrated review have distinct write ownership.
+- **Reason:** A report should expose limitations without turning every observation into an unrequested project.
+- **Proof:** Review a change with a stale consumer instruction and a cosmetic issue. Verify the stale instruction is identified, each finding has an impact, and the cosmetic issue creates no queue item. [Review procedure](../../skills/do-work/actions/review-work.md)
+
+### An optional review panel approves a specific candidate
+
+- **Rule:** In a selected review loop, retain the mode, reviewer identities, candidate, evidence, decisions and counters across retries and handoffs. Approval requires the parent and every required reviewer to approve the same candidate with acceptance satisfied and no supported material issue outstanding. Advisory reviewers do not vote. Changed work invalidates approval. Stop unresolved on missing required evidence, persistent disagreement, two stalled rounds or five rounds used. Keep an unresolved result visible on closure.
+- **Reason:** A majority, an earlier commit or a reported score cannot establish agreement on the work actually shipped.
+- **Proof:** In the [review loop](../../skills/do-work/actions/ai-evaluation-loop-reference.md), change a candidate after approval or omit a required reviewer. Verify that finalization cannot describe it as approved.
+
+### Finalize once and retain provenance
+
+- **Rule:** Prepare one strict manifest naming the transition, exact commit footprint and implementation provenance. Finalization owns archival, optional release, commit, verification and journal recovery. A merged implementation records its supplied hash; an implementation committed by finalization records its primary commit. A completed transaction reaches cleanup-complete with no blocked paths. Resume an interrupted transaction at its recorded phase. Keep unrelated work out of both the commit and rollback.
+- **Reason:** A retry after a landed commit must neither publish it twice nor reverse somebody else's edits.
+- **Proof:** `TestAdvanceFinalizationRequiresOneBoundManifestWithoutMutation`, `TestFinalizeSupportsSuppliedWorktreeProvenanceWithoutMetadataCommit`, `TestFinalizeIgnoresForeignTreeDirtOutsideTheManifest` and `TestReviewPrimaryCommitFailurePreservesCommittedRisk`.
+
+### Record the outcome and close the right user request
+
+- **Rule:** Record the actual terminal outcome, implementation and verification evidence. Routes B and C also record lessons and a feature-level handback. Update a changed product rule in its owning baseline. Seek consent before promoting lessons to the knowledge base. Determine UR closure from all records naming the UR, including follow-ups absent from its original capture list. A failed member keeps the UR open until resolved. Move the UR, its assets and related records together and repair supported links. At run end refresh the checkpoint while preserving other live claims.
+- **Reason:** The original capture list describes the intake. It cannot prove that later work for the same user request finished.
+- **Proof:** `TestClarifyAnswerClosingURRewritesLinksToMovedRecords`, `TestAdvanceAllowsOnlyRouteAToOmitLessons` and `TestAdvanceCheckpointRemovesStaleSummariesAndPreservesLiveEntries`.
+
+### Diagnose a failed attempt and continue independent work
+
+- **Rule:** Record the cause as intent, specification, code or environment. Before substantive changes land, a missing external prerequisite expected to become available can move the REQ back to blocked with a condition and timestamp. Record post-work breakage as a failure. Attribute a late red repository gate against the saved pre-merge revision before deciding whether to repair the implementation or defer it. Preserve the request's evidence and continue unrelated runnable work.
+- **Reason:** An operator can act on a named prerequisite, and another request should not inherit the blame for an existing failure.
+- **Proof:** Exercise the [late-failure procedure](../../skills/do-work/actions/work-reference.md) in a disposable checkout with a failing gate on both the merge and its saved base. Check that the parent is deferred and the repair is linked. Repeat with a green base and check that remediation stays with the changed request.
+
+### Report the run from its durable records
+
+- **Rule:** End a targeted run when its own members settle. Distinguish built work, outstanding user decisions, questions waiting on an outside stakeholder and reversible decisions already handled. Report set-aside requests, remaining holds or unverifiable checks with their reasons and a concrete next action. Use observed milestones for progress and time remaining.
+- **Reason:** The user needs to know what they can act on without reconstructing the session or mistaking an estimate for completion.
+- **Proof:** `TestFinishedScopeEndsDespiteUnrelatedClaim` and `TestRunStatusEtaCountsDownFromTheFrozenEstimate`. Compare the decision brief with one resolved decision and one outstanding stakeholder question in a run record.
+
+### Publish release payloads through the owner
+
+- **Rule:** For project releases choose an affirmatively owned version source, falling back from project release files to tags to the changelog counter. Start a new counter at 0.1.0; if owned files disagree use the changelog and preserve them. Bump from the higher of the chosen source and the latest changelog entry. Match the project's changelog convention and pass exact old and new payloads through publication or the finalizer. The suite-releases row in the [area map](areas.md) owns this repository’s release policy.
+- **Reason:** The same installed action must handle projects with different release conventions without overwriting installed or independent components.
+- **Proof:** `TestBuildReleasePlanAcceptsParameterizedNonHouseChangelog`, `TestBuildReleasePlanBootstrapsChangelogWithoutVersionFile` and `TestBuildReleasePlanRefusesNonMonotonicAndInstalledMetadata`.
+
+### Cancel explicitly and keep the evidence
+
+- **Rule:** Abandon lists the exact cancellable targets and requires confirmation, with an extra warning and confirmation for claimed work. Refuse ambiguous copies. Preserve a cancelled failure's recorded cause, including the narrow in-place repair for an explicitly named legacy failure in a closed UR. A finished change that needs undoing is new work. Clarify and stakeholder replies use the entire record to decide whether to resume, cancel, close or capture an override.
+- **Reason:** Cancellation should stop work without erasing its history or interrupting a different builder.
+- **Proof:** In a scratch queue cancel a failed REQ, inspect its failure evidence, then try the same ID with two copies present and expect refusal. `TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord` checks answer disposition.
+
+### Keep inspection, cleanup and retirement distinct
+
+- **Rule:** Roadmap reports state and feasibility with evidence. Forensics reports observed and unverified checks under the [diagnostic rules](core-cli.md#running-doctor). Cleanup reconciles the archive and reports stale runs; explicit flags or target-specific consent govern destructive exceptions. Standalone commit groups accumulated changes without taking over a pending lifecycle transaction. Retirement previews completed URs older than the cutoff (30 days by default), requires coverage of every mapped area, checks every hold, and retires only an approved batch. Preserve lookups in Git, verify the project after retirement, and seek consent before a revert. The [preview contract](core-cli.md#retirement-plans) defines its recommendations and warnings.
+- **Reason:** Inspecting a queue, organizing it and removing records from the working tree have different consequences.
+- **Proof:** `TestCleanupReportsStaleRunsWithoutDeleting`, `TestCleanupDestructiveFlagsRequireExactTargets`, `TestRetireHoldsURForEveryUnsafeCondition`, `TestRetireCommitRefusesWhenPlanChangesBeforeMutation` and `TestShowPrintsRetiredRequestByteForByteFromGit`.
+
+## Pending questions
+
+- [ ] If an estimate cannot be produced after triage, may the request proceed to planning or building? The [estimation procedure](../../skills/do-work/actions/estimate-reference.md#what-the-estimate-means) and the original [estimate request](../../do-work/archive/UR-047/REQ-209-wire-p50-estimation-into-work-action.md) say to record the failure and continue. The [advance classifier](../../skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go) requires a positive estimate before later phases, and can refuse a record that already advanced without it. The owner needs to choose the intended failure behavior.
