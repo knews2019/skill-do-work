@@ -714,3 +714,38 @@ func TestRetireSecondCommitRollbackKeepsExistingRetiredList(t *testing.T) {
 	}
 	requireEmptyIndex(t, repositoryRoot)
 }
+
+func TestRetireDryRunReportsNonCompletedMemberDetails(t *testing.T) {
+	repositoryRoot := retireBaseFixture(t)
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/REQ-002-x.md", retireRequest("REQ-002", "completed-with-issues", "UR-001", retireOldTime, retireAlphaPrime, ""))
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/REQ-003-x.md", retireRequest("REQ-003", "cancelled", "UR-001", retireOldTime, retireAlphaPrime, ""))
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-002/input.md", retireInput("UR-002"))
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-002/REQ-004-x.md", retireRequest("REQ-004", "completed", "UR-002", retireOldTime, retireAlphaPrime, ""))
+	commitCleanupFixture(t, repositoryRoot)
+
+	result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--dry-run")
+	if exitCode != 0 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "")) != 2 {
+		t.Fatalf("expected two eligible URs, got exit %d: %s", exitCode, output)
+	}
+	for _, expected := range []struct {
+		userRequestID string
+		memberDetails string
+	}{
+		{"UR-001", "member_status=REQ-002 | Request REQ-002 | completed-with-issues\nmember_status=REQ-003 | Request REQ-003 | cancelled"},
+		{"UR-002", ""},
+	} {
+		findings := retireFindingsFor(result, "RETIRE-ELIGIBLE", expected.userRequestID)
+		if len(findings) != 1 {
+			t.Fatalf("expected %s to be eligible: %s", expected.userRequestID, output)
+		}
+		var details []string
+		for _, evidence := range findings[0].Evidence {
+			if strings.HasPrefix(evidence, "member_status=") {
+				details = append(details, evidence)
+			}
+		}
+		if actual := strings.Join(details, "\n"); actual != expected.memberDetails {
+			t.Errorf("%s member details = %q, want %q", expected.userRequestID, actual, expected.memberDetails)
+		}
+	}
+}

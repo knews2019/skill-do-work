@@ -101,10 +101,18 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 		}
 		sort.SliceStable(ids[1:], func(left, right int) bool { return retireIDLess(ids[1+left], ids[1+right]) })
 		ageDays := int(plan.now.Sub(candidate.newestDone).Hours() / 24)
+		evidence := []string{"newest_completed_at=" + candidate.newestDone.UTC().Format("2006-01-02T15:04:05Z"), "age_days=" + strconv.Itoa(ageDays),
+			"areas=" + strings.Join(candidate.areaNames, ","), "files=" + strconv.Itoa(len(candidate.inventory))}
+		if !commit {
+			for _, member := range candidate.members {
+				record := member.TypedRecord
+				if record.RequestStatus != "completed" {
+					evidence = append(evidence, fmt.Sprintf("member_status=%s | %s | %s", retireRequestID(member), record.RequestTitle, record.RequestStatus))
+				}
+			}
+		}
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-ELIGIBLE", Severity: resultmodel.SeverityInfo,
-			AffectedIDs: ids, AffectedPaths: candidate.inventory,
-			Evidence: []string{"newest_completed_at=" + candidate.newestDone.UTC().Format("2006-01-02T15:04:05Z"), "age_days=" + strconv.Itoa(ageDays),
-				"areas=" + strings.Join(candidate.areaNames, ","), "files=" + strconv.Itoa(len(candidate.inventory))},
+			AffectedIDs: ids, AffectedPaths: candidate.inventory, Evidence: evidence,
 			Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv})
 	}
 	if len(plan.eligible) == 0 {
