@@ -33,9 +33,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestSyntheticUnrecognizedStatusFlagged` (board_synthetic_test.go).
 
 ### A REQ file outside the scanned folders gets a warning
-- **Rule:** A REQ file outside `queue/`, `working/` and `archive/` gets no card. The board raises a data warning that names its path and says where to move it.
+- **Rule:** A REQ file outside `queue/`, `working/` and `archive/` gets no card. The board raises a data warning that names its path and says where to move it. Scan both flat and banded archives. Prune top-level runs and deliverables, hidden directories, and assets at any depth. REQ-shaped attachments there create neither cards nor stray or duplicate warnings.
 - **Reason:** A misplaced REQ would otherwise be invisible with no hint why.
-- **Proof:** `TestSyntheticStrayRequestFlagged` (board_synthetic_test.go).
+- **Proof:** `TestSyntheticStrayRequestFlagged` (board_synthetic_test.go). `TestEnumerateSkipsAssetsRequestFiles`, `TestSyntheticParsesBothArchiveShapes`.
 
 ## Pending: Ready, Waiting and Earmarked
 
@@ -91,9 +91,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Card badges and lines
 
 ### Schema fields show their value and flag bad ones
-- **Rule:** A card shows its domain, UR id and route. When a domain or route value is not in the schema vocabulary, its badge carries an `invalid` flag. When an alias was normalized, the tooltip shows the declared text. An `effort_estimate` chip shows only for `effort-mechanical` or an invalid value. An `impact` chip shows for any value except the default `impact-user-visible`, and for an invalid value. A sweep REQ shows `sweep N open of M`. A non-empty `assigned_to` shows an `assigned` badge with the value as written. None of these badges moves or sorts a card, except that `assigned_to` places a pending card under Earmarked.
+- **Rule:** A card shows its UR id and any present domain and route. An absent domain or route adds no badge, warning or filter option. A present unknown domain resolves to `general`, while a present unknown route keeps its uppercased value. Both flag the field as invalid and preserve the declared token in the tooltip and warning. When an alias was normalized, the tooltip shows the declared text. An `effort_estimate` chip shows only for `effort-mechanical` or an invalid value. An `impact` chip shows for any value except the default `impact-user-visible`, and for an invalid value. A sweep REQ shows `sweep N open of M`. A non-empty `assigned_to` shows an `assigned` badge with the value as written. None of these badges moves or sorts a card, except that `assigned_to` places a pending card under Earmarked.
 - **Reason:** A typo must leave a visible mark on the card. Chips for default values would turn every card into noise.
-- **Proof:** `TestDomainAndRouteProvenanceRenderAtFieldLevel`, `TestBuildGeneratedBoardDataCarriesDomainAndRouteProvenance` and `TestGenerateInlinesImpactAndEffortChipRenderPath` (generate_test.go), `TestUnrecognizedDomainFlagsAndWarns`, `TestUnrecognizedRouteFlagsAndWarns`, `TestUnrecognizedEffortEstimateFlagsAndWarns` and `TestEffortEstimateNeverAffectsColumnPlacement` (model_test.go).
+- **Proof:** `TestDomainAndRouteProvenanceRenderAtFieldLevel`, `TestBuildGeneratedBoardDataCarriesDomainAndRouteProvenance` and `TestGenerateInlinesImpactAndEffortChipRenderPath` (generate_test.go), `TestUnrecognizedDomainFlagsAndWarns`, `TestUnrecognizedRouteFlagsAndWarns`, `TestUnrecognizedEffortEstimateFlagsAndWarns` and `TestEffortEstimateNeverAffectsColumnPlacement` (model_test.go). `TestParseRequestTicketPreservesAbsentDomain`, `TestParseRequestTicketPreservesAbsentRoute`, `TestUnrecognizedDomainFlagsAndWarns`, `TestUnrecognizedRouteFlagsAndWarns`.
 
 ### `blocked by` badge
 - **Rule:** A card with `status: blocked` and a `blocked_by` value shows a `blocked by` badge with the condition. Its tooltip adds `blocked_at` and says how the hold clears: the run re-checks it when `blocked_check` is set, and otherwise a person clears it. The badge follows the card into Pending → Waiting. The blocked fields never decide the column.
@@ -126,9 +126,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorClaimedCardShowsItsLastCorrelatedActivity` (javascript_behavior_b_test.go), `TestRequestActivityAttributesACommitThatTouchesTheRequestFileWithoutAPrefix`, `TestRequestActivityAttributesEveryPrefixTokenInASubject`, `TestRequestActivityCountsALiveWorktreeAgentBranchTip` and `TestServedActivityIgnoresABranchTipTheBranchDoesNotOwn` (activity_correlation_test.go).
 
 ### Wall time on done cards, and reversed stamps
-- **Rule:** A done card for a `completed` or `completed-with-issues` REQ shows `wall time …` beside its done instant. The span runs from the REQ's earliest lifecycle stamp to `completed_at`, and Go measures it. A long span carries no pause mark. When `completed_at` is earlier than the start, the card shows `reversed stamps` instead of a number. A cancelled card shows no span.
+- **Rule:** A done card for a `completed` or `completed-with-issues` REQ shows `wall time …` beside its done instant. Go measures the same raw span as [Durations](#a-sample-is-one-finished-reqs-span-from-its-first-work-stamp), from the earliest eligible work stamp to parsed `completed_at`. Missing either endpoint suppresses the span. A long span carries no pause mark. When `completed_at` is earlier than the start, the card shows `reversed stamps` instead of a number. A cancelled card shows no span. The done instant and wall time remain secondary to the title in both themes, with smaller, lighter type, contrast of at least 4.5:1 against the card and page backgrounds, and at most 75% of the title contrast.
 - **Reason:** A rewritten claim stamp must not erase the phases before it. A negative duration cannot be true, and the `anomaly` badge already names the stamp to fix.
-- **Proof:** `TestJavaScriptBehaviorDoneCardStatesItsImplementationSpan` (javascript_behavior_b_test.go), `TestImplementationSpanOpensAtTheEarliestLifecycleStamp` and `TestImplementationSpanMarksReversedStampsAndRefusesUnparseableOnes` (durations_test.go), `TestGeneratedRequestCarriesTheDoneCardImplementationSpan` (generate_test.go).
+- **Proof:** `TestJavaScriptBehaviorDoneCardStatesItsImplementationSpan` (javascript_behavior_b_test.go), `TestImplementationSpanOpensAtTheEarliestLifecycleStamp` and `TestImplementationSpanMarksReversedStampsAndRefusesUnparseableOnes` (durations_test.go), `TestGeneratedRequestCarriesTheDoneCardImplementationSpan` (generate_test.go). `TestImplementationSpanAgreesWithTheDurationsAggregate`, `TestGeneratedRequestCarriesTheDoneCardImplementationSpan`, `TestBrowserBehaviorCompletionCompanionsKeepReadableContrast`.
 
 ### `testing` badge
 - **Rule:** A card that carries a testing record shows `testing <status>`, with the tester's name in the tooltip.
@@ -138,9 +138,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Toolbar filters
 
 ### Text filter
-- **Rule:** The text filter ignores case. It matches a REQ when its id, title or UR id contains the text. It also matches when the text is a whole ticket id (or a unique short `REQ-NNN` form of a compound id) that the REQ cites in its body or in `depends_on`, `related` or `addendum_to`. A card matched only by a citation shows a `cites <id>` badge. A UR group matches on its UR id, title or citations, and then all its cards stay visible (domain and status still apply).
+- **Rule:** The text filter ignores case. It matches a REQ when its id, title or UR id contains the text. It also matches when the text is a whole ticket id (or a unique short `REQ-NNN` form of a compound id) that the REQ cites in its body or in `depends_on`, `related` or `addendum_to`. A card matched only by a citation shows a `cites <id>` badge. A UR group matches on its UR id, title or citations, and then all its cards stay visible (domain and status still apply). The citation index includes resolved IDs in code spans, fenced and indented code, fence info and authored link labels. It omits URL or path tokens, unknown IDs and ambiguous short IDs. The legacy `dependencies` key supplies citations only when `depends_on` is absent.
 - **Reason:** A reader looking for an id should also find the tickets that point at it, and should see why a card matched.
-- **Proof:** `TestBrowserBehaviorCitationSearchShowsReasonsAcrossViews` (generate_test.go), `TestGeneratedCitationIndexIncludesResolvedBodyAndFrontmatterReferences` (citations_test.go).
+- **Proof:** `TestBrowserBehaviorCitationSearchShowsReasonsAcrossViews` (generate_test.go), `TestGeneratedCitationIndexIncludesResolvedBodyAndFrontmatterReferences` (citations_test.go). `TestGeneratedCitationIndexIncludesResolvedBodyAndFrontmatterReferences`, `TestBrowserBehaviorFenceInfoAndPathReferencesAgreeAcrossSurfaces`.
 
 ### Domain and status selects
 - **Rule:** The domain and status selects list only the normalized values present in the tree, sorted. A selection keeps cards whose value is exactly equal. A Clear button appears while any filter is set and resets them all.
@@ -202,9 +202,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorUserRequestProgressCountsWholeMembership` (javascript_behavior_d_test.go).
 
 ### Active time
-- **Rule:** Active sums the wall-time spans Go accepted for finished members plus the live elapsed time of every member claimed now, and it ticks while the page is open. A span Go refused (a gap over 2h between two consecutive lifecycle stamps, or reversed stamps) is counted as `N excluded`. A member whose work ended with no usable span, including every cancellation and every failure, is counted as `N unmeasured`. A claim stamp ahead of the viewer's clock adds `⚠ clock skew`. With any qualifier the figure reads `at least …`, and with nothing to add it reads `not measured`.
+- **Rule:** Active sums the wall-time spans Go accepted for finished members plus the live elapsed time of every member claimed now, and it ticks while the page is open. A span Go refused (a gap over 2h between two consecutive lifecycle stamps, or reversed stamps) is counted as `N excluded`. A member whose work ended with no usable span, including every cancellation and every failure, is counted as `N unmeasured`. A claim stamp ahead of the viewer's clock adds `⚠ clock skew`. With any qualifier the figure reads `at least …`, and with nothing to add it reads `not measured`. Finished spans use the same origin and exclusion verdict as Durations.
 - **Reason:** Missing evidence is never counted as zero, and a known partial sum must not look complete.
-- **Proof:** `TestJavaScriptBehaviorUserRequestProgressSumsAcceptedSpansAndLiveClaims` and `TestJavaScriptBehaviorSkewedClaimSummaryJoinsTheTickerAndRecovers` (javascript_behavior_d_test.go).
+- **Proof:** `TestJavaScriptBehaviorUserRequestProgressSumsAcceptedSpansAndLiveClaims` and `TestJavaScriptBehaviorSkewedClaimSummaryJoinsTheTickerAndRecovers` (javascript_behavior_d_test.go). `TestImplementationSpanAgreesWithTheDurationsAggregate`.
 
 ### Remaining time
 - **Rule:** Remaining is a forecast marked with `~`. Each unresolved member adds its saved `estimate.p50_active_minutes`. Without one, it adds the Timeline's median for its effort class, but only while the Timeline calls that median confident. Otherwise the member is `N unknown`, and the figure reads `at least ~…`. A `failed` member is always unknown. A claimed member subtracts its elapsed time and stops at zero, and each member that stopped at zero is counted as `N over estimate`. A claimed member with a refused claim stamp is unknown. With no unresolved member the figure reads `none`, and with no known forecast it reads `unknown`.
@@ -223,6 +223,11 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** The reader can share or bookmark the exact page, and Back still leaves the board.
 - **Proof:** `TestJavaScriptBehaviorBoardFragmentOpensItsPageAtBoot`, `TestJavaScriptBehaviorUnknownBoardFragmentKeepsTheBoard`, `TestJavaScriptBehaviorBoardClickWritesItsFragment` and `TestJavaScriptBehaviorBoardHashChangeSwitchesKnownPagesOnly` (javascript_behavior_d_test.go), `TestBrowserBehaviorPageFragmentOpensAndFollowsThePage` (page_fragment_browser_probe_test.go).
 
+### Project identity and page controls fit the viewport
+- **Rule:** Project identity and generated time occupy one line, with the full timestamp available on hover. At narrow widths controls stack below identity. On wide screens a very long project name truncates to keep controls in view.
+- **Reason:** The page controls stay usable across viewport widths and project names.
+- **Proof:** `TestJavaScriptBehaviorTopBarIdentityIsOneLineWithAFullStampTooltip`, `TestBrowserBehaviorTopBarStaysInsideTheViewport`.
+
 ## The REQ drawer
 
 ### A docked panel, not a dialog
@@ -231,9 +236,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** none yet.
 
 ### Drawer rows
-- **Rule:** The drawer shows the REQ's fields as labelled rows when present: Status (with the Fix row for an invalid status), Error and Error type, Domain, User request, Depends on (each with its status, met or unmet), Blocked by, Blocked since and Blocked check, Unblocks, Write set, Assigned to, Overlapping write sets, Route, Impact, Effort estimate, Sweep, Created, Claimed, Completed with its source, one row per observed pipeline phase, Largest gap between events, Completion anomaly with a Fix row, the testing rows, and Tree. Schema fields show the declared text and an `invalid` flag when needed. An absent `error_type` shows no row and never a made-up default.
+- **Rule:** The drawer shows the REQ's fields as labelled rows when present: Status (with the Fix row for an invalid status), Error and Error type, Domain, User request, Depends on (each with its status, met or unmet), Blocked by, Blocked since and Blocked check, Unblocks, Write set, Assigned to, Overlapping write sets, Route, Impact, Effort estimate, Sweep, Created, Claimed, Completed with its source, one row per observed pipeline phase, Largest gap between events, Completion anomaly with a Fix row, the testing rows, and Tree. Schema fields show the declared text and an `invalid` flag when needed. An absent `error_type` shows no row and never a made-up default. Phase rows follow pipeline order: claim, planning, dispatch, builder handback, integration, review, remediation, re-review, completion, release. Show only readable observed phases, with signed elapsed time since the preceding observed milestone. Claim and completion alone give no phase breakdown. Release can appear here even though it cannot open an implementation span.
 - **Reason:** The drawer answers "why is this here?" without opening the file.
-- **Proof:** `TestFailureDetailsRenderInTheDrawer` and `TestDomainAndRouteProvenanceRenderAtFieldLevel` (generate_test.go), `TestJavaScriptBehaviorDetailRendersOnlyObservedPhaseBreakdown` (javascript_behavior_a_test.go), `TestParseRequestTicketPreservesAbsentErrorType` (model_test.go).
+- **Proof:** `TestFailureDetailsRenderInTheDrawer` and `TestDomainAndRouteProvenanceRenderAtFieldLevel` (generate_test.go), `TestJavaScriptBehaviorDetailRendersOnlyObservedPhaseBreakdown` (javascript_behavior_a_test.go), `TestParseRequestTicketPreservesAbsentErrorType` (model_test.go). `TestPhaseBreakdownUsesObservedPipelineOrderAndKeepsCalibrationSpan`, `TestPhaseBreakdownOmitsSkippedMalformedAndHistoricalPhases`.
 
 ### Live timers in the drawer
 - **Rule:** The Claimed row ticks as a stopwatch while the REQ is `claimed`. The Blocked since row ticks while the REQ is `blocked` or `blocked-*`. On any other status these rows show the plain instant.
@@ -246,21 +251,21 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorDetailStatesTheLargestIdleGap` (javascript_behavior_a_test.go), `TestRequestActivityLargestGapUnitesCommitsWithStamps` and `TestGeneratedPayloadCarriesTheLargestActivityGap` (activity_correlation_test.go).
 
 ### Ticket mentions in the body
-- **Rule:** In the rendered body, each REQ or UR id is a link that opens its drawer. The first prose mention of each id also shows its title, cut at about 60 characters on a word boundary, with the full title in the tooltip. A mention in a code span shows no title. A short `REQ-NNN` resolves to a compound card id only when exactly one card carries it. An id the board does not know is marked as not found, or as retired when `retired.md` has it, except inside a fenced block. A leading H1 that repeats the title is dropped. Under the body, a Referenced tickets list names every resolved id once, with its full title and its status.
+- **Rule:** In the rendered body, ordinary REQ or UR mentions link to their drawers. An ID in an authored link label can supply the first prose title and a glossary entry while preserving the authored destination and creating no nested link. URL and mail autolinks supply no citations. The first prose mention of each id also shows its title, cut at about 60 characters on a word boundary, with the full title in the tooltip. A mention in a code span shows no title. A short `REQ-NNN` resolves to a compound card id only when exactly one card carries it. An id the board does not know is marked as not found, or as retired when `retired.md` has it, except inside a fenced block. A leading H1 that repeats the title is dropped. Under the body, a Referenced tickets list names every resolved id once, with its full title and its status.
 - **Reason:** A body full of bare numbers is hard to read. A fenced block holds templates and examples, so an unknown id there is not a broken reference.
-- **Proof:** `TestDrawerTicketMentionsCarryTitlesAndAGlossary` and `TestDrawerDropsOnlyAMatchingLeadingHeading` (generate_test.go), `TestBrowserBehaviorDrawerTicketTitlesAndGlossary` (browser_probe_test.go), `TestJavaScriptBehaviorTicketMentionTitlesAndGlossary` (javascript_behavior_c_test.go), `TestJavaScriptBehaviorDrawerHeadingDeduplication` (javascript_behavior_b_test.go), `TestJavaScriptBehaviorRetiredIDRendersWithoutMissingWarning` (retired_readers_test.go), `TestTicketMentionResolverNeverGuessesAnAmbiguousSegment` (citations_test.go).
+- **Proof:** `TestDrawerTicketMentionsCarryTitlesAndAGlossary` and `TestDrawerDropsOnlyAMatchingLeadingHeading` (generate_test.go), `TestBrowserBehaviorDrawerTicketTitlesAndGlossary` (browser_probe_test.go), `TestJavaScriptBehaviorTicketMentionTitlesAndGlossary` (javascript_behavior_c_test.go), `TestJavaScriptBehaviorDrawerHeadingDeduplication` (javascript_behavior_b_test.go), `TestJavaScriptBehaviorRetiredIDRendersWithoutMissingWarning` (retired_readers_test.go), `TestTicketMentionResolverNeverGuessesAnAmbiguousSegment` (citations_test.go). `TestBrowserBehaviorAuthoredTicketLinksPreserveDestinationsAndTwoPassDOM`.
 
 ### Links and file paths in the body
-- **Rule:** Web links in the body open in a new tab. A repo file path inside a code span links to a read-only view when the live server runs and the file exists. It is marked missing when the file does not exist, and it stays plain text on a static snapshot.
+- **Rule:** Web links in the body open in a new tab. A repo file path inside a code span links to a read-only view when the live server runs and the file exists. It is marked missing when the file does not exist, and it stays plain text on a static snapshot. Checkbox questions render with Recommended and Also options on their own lines. Valid backtick and tilde fences preserve code. A backtick in a backtick opener’s info string leaves the line as prose, so the question options still render. Raw HTML is escaped.
 - **Reason:** A body link must not navigate the board away. A static snapshot has no server to open a file.
-- **Proof:** none yet.
+- **Proof:** `TestRenderMarkdownQuestionOptionsKeepTheirOwnLines`, `TestRenderMarkdownInvalidBacktickInfoRemainsQuestionProse`, `TestRenderMarkdownLeavesValidCodeFencesVerbatim`, `TestRenderMarkdownEscapesRawHtml`.
 
 ## Copy
 
-### Copy gives the file back byte for byte
-- **Rule:** Copy in the drawer puts the ticket file on the clipboard: its frontmatter fence exactly as on disk, then the body. The fence is never changed, so the paste saves back as a valid REQ or UR file.
+### Copy preserves the frontmatter fence and protected syntax
+- **Rule:** Copy in the drawer puts the ticket file on the clipboard: its frontmatter fence exactly as on disk, then the body. The fence is never changed, so the paste saves back as a valid REQ or UR file. Copy preserves protected code and authored link syntax verbatim while applying the body annotations and appendix below.
 - **Reason:** A user pastes the ticket into another tool or back into the repo, and it must still parse.
-- **Proof:** `TestBuildGeneratedBoardMarkdownDataRoundTripsTheWholeFile`, `TestBuildGeneratedBoardMarkdownDataKeepsExactSources` and `TestGenerateSeparatesRawMarkdownForLazyCopy` (generate_test.go), `TestCollectDocumentTicketMentionsNeverTouchesTheFrontmatterFence` (citations_test.go), `TestParseRequestTicketCrlfFileRoundTripsByteExactly` (model_test.go).
+- **Proof:** `TestBuildGeneratedBoardMarkdownDataRoundTripsTheWholeFile`, `TestBuildGeneratedBoardMarkdownDataKeepsExactSources` and `TestGenerateSeparatesRawMarkdownForLazyCopy` (generate_test.go), `TestCollectDocumentTicketMentionsNeverTouchesTheFrontmatterFence` (citations_test.go), `TestParseRequestTicketCrlfFileRoundTripsByteExactly` (model_test.go). `TestJavaScriptBehaviorClipboardAnnotatesBodiesAndAppendsOneGlossary`.
 
 ### Copy adds titles and a Referenced requests list
 - **Rule:** In the body only, the first prose mention of each resolved id gains ` (-> <short title>)`. Mentions inside fenced or indented code blocks, code spans and link text keep their exact bytes. One appendix headed `## Referenced requests (added by the board — not part of the file)` lists every cited id once with its title and status. It says `not found in this queue` for an unknown id, `retired…` for a retired one, and `added since this board was loaded — reload to see its title` when the page's snapshot lacks the title. Ids whose own files are already in the paste get no appendix line.
@@ -285,7 +290,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorUserRequestDrawerFoldsItsRequestIdList` and `TestJavaScriptBehaviorUserRequestSummaryAgreesOnBothSurfaces` (javascript_behavior_d_test.go).
 
 ### Copy all on a UR
-- **Rule:** The UR drawer has a Copy all button, and only the UR drawer has it. It copies the UR's `input.md` file followed by every grouped REQ file, each byte for byte with body titles added, and one appendix that leaves out every id already in the paste. If any of those files cannot be found, the copy fails rather than copying part of the set.
+- **Rule:** The UR drawer has a Copy all button, and only the UR drawer has it. It copies the UR's `input.md` file followed by every grouped REQ file, with fences and protected syntax preserved and body titles added, and one appendix that leaves out every id already in the paste. If any of those files cannot be found, the copy fails rather than copying part of the set.
 - **Reason:** One click hands over the whole request. A partial set would look complete.
 - **Proof:** `TestBrowserBehaviorUserRequestCopyAllIncludesGroupedRequests` (user_request_clipboard_browser_probe_test.go).
 
@@ -315,9 +320,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Activity page
 
 ### One row per lifecycle stamp, newest first
-- **Rule:** The Activity page lists one row per readable lifecycle stamp of every REQ, newest first. Each row names the REQ, its title, its current status, what happened in words, when, and the stamp field it came from. Status does not filter the list, so held, blocked, claimed, finished and failed REQs all appear.
+- **Rule:** The Activity page lists one row per readable lifecycle stamp of every REQ, newest first. Each row names the REQ, its title, its current status, what happened in words, when, and the stamp field it came from. Status does not filter the list, so held, blocked, claimed, finished and failed REQs all appear. Long Activity lists scroll with the board on one vertical surface, with the table header kept in reach.
 - **Reason:** It answers "what changed on the queue lately, and why", which no other page answers. Status-shaped pages hid a whole afternoon of claims and merges.
-- **Proof:** `TestBuildActivityRowsEmitsOneRowPerLifecycleStamp`, `TestBuildActivityRowsOrdersByNewestStampAndNamesTheTransition` and `TestBuildActivityRowsOrdersOneTicketsStampsNewestFirst` (`activity_test.go`).
+- **Proof:** `TestBuildActivityRowsEmitsOneRowPerLifecycleStamp`, `TestBuildActivityRowsOrdersByNewestStampAndNamesTheTransition` and `TestBuildActivityRowsOrdersOneTicketsStampsNewestFirst` (`activity_test.go`). `TestBrowserBehaviorActivityViewHasOneScrollSurface`.
 
 ### A row says only what its stamp proves
 - **Rule:** A row's "what happened" text comes from the stamp field alone. `status_changed_at` reads "status changed", never "status changed to" the REQ's current status. A stamp that does not parse gives no row, and a REQ with no readable stamp gives no rows.
@@ -344,10 +349,10 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** The reader wants the whole sequence one REQ went through, and the open drawer is the only record of which REQ is selected.
 - **Proof:** `TestJavaScriptBehaviorActivityRowClickSelectsEveryRowOfTheSameRequest` (`javascript_behavior_c_test.go`).
 
-### The Activity page hides the verify findings strip
-- **Rule:** The verify findings strip is hidden on the Activity page and stays as before on the other pages.
+### Verify findings have their own compact strip
+- **Rule:** Live and static boards show a compact verify strip independent of filters. Hide it on Activity or when both findings and skipped probes are empty. Suppress completion anomalies, duplicate IDs, stray REQ files and unrecognized statuses already shown elsewhere. Count findings and skipped probes separately. Default the outer disclosure to collapsed and remember its state locally. List each subject, grouping equal subjects, detail and remedy, and show “cleanup can fix” where applicable. Show each skipped reason as “not checked”.
 - **Reason:** The page is a log of transitions, and the strip only pushes it down.
-- **Proof:** `TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip` (`javascript_behavior_c_test.go`).
+- **Proof:** `TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip` (`javascript_behavior_c_test.go`). `TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows`, `TestJavaScriptBehaviorVerifyFindingsRenderAsTheSlimBand`, `TestJavaScriptBehaviorVerifyFindingsStripRemembersItsOpenState`, `TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip`.
 
 ## Calendar page
 
@@ -399,14 +404,14 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestTimelineRowsAreNewestFirstWithAStableTiebreak` and `TestTimelineNewestFirstTiebreakIsNumeric` (`timeline_test.go`).
 
 ### Bar colour is status, shade is phase
-- **Rule:** A bar's hue is the REQ's status, the same colours the cards use. Inside a bar, the wait, the work, the open part and the forecast part have different shades, and the forecast part is hatched. A row too narrow to split (under 7 pixels) draws one marker for the whole span. The key names every colour, shade and vertical rule.
+- **Rule:** A bar's hue is the REQ's status, the same colours the cards use. Inside a bar, the wait, the work, the open part and the forecast part have different shades, and the forecast part is hatched. A row too narrow to split (under 7 pixels) draws one marker for the whole span. The key names every colour, shade and vertical rule. Standard cards and By UR cards use a neutral body, a 3px status rail and a tinted pill with the exact written status. Pending is amber, claimed blue, holds, failures and invalid statuses red, both successful states green, and cancelled gray with a struck title.
 - **Reason:** A reader must tell measured time from forecast and status from phase, and two slivers in one pixel carry no information.
-- **Proof:** `TestBrowserBehaviorTimelineBarsCarryTheirStatusColour` (`timeline_browser_probe_test.go`), `TestJavaScriptBehaviorTimelineNarrowRowsDrawOneMarker` (`javascript_behavior_a_test.go`).
+- **Proof:** `TestBrowserBehaviorTimelineBarsCarryTheirStatusColour` (`timeline_browser_probe_test.go`), `TestJavaScriptBehaviorTimelineNarrowRowsDrawOneMarker` (`javascript_behavior_a_test.go`). `TestGenerateInlinesSemanticStatusCardStyles`.
 
 ### Only rows drawn inside the window are listed
-- **Rule:** The page lists only REQs that have something drawn inside the visible time window. The summary names the window, the open count, the instant open spans were measured against, the break count, and how many rows are outside the window. An empty window tells the reader to widen it, step, or press Fit all.
+- **Rule:** The page lists only REQs that have something drawn inside the visible time window. The summary names the window, the open count, the instant open spans were measured against, the break count, and how many rows are outside the window. An empty window tells the reader to widen it, step, or press Fit all. Scroll Timeline with the board on one vertical surface, keeping the time axis in reach. While hidden it ignores board scrolling. On return or when the drawer opens or resizes, fit the bars and visible rows to the current measurable plot. Defer rendering in a zero-sized host.
 - **Reason:** On a large archive, a one-day zoom otherwise showed hundreds of labels over empty space.
-- **Proof:** `TestJavaScriptBehaviorTimelineRowsFollowTheWindow` (`javascript_behavior_c_test.go`), `TestBrowserBehaviorTimelineProseDescribesOnlyTheWindowOnScreen` (`timeline_browser_probe_test.go`).
+- **Proof:** `TestJavaScriptBehaviorTimelineRowsFollowTheWindow` (`javascript_behavior_c_test.go`), `TestBrowserBehaviorTimelineProseDescribesOnlyTheWindowOnScreen` (`timeline_browser_probe_test.go`). `TestBrowserBehaviorTimelineViewHasOneScrollSurface`, `TestBrowserBehaviorTimelineHiddenViewIgnoresBoardScroll`, `TestBrowserBehaviorTimelineHiddenViewRedrawsOnReturnAfterScrollClamp`, `TestBrowserBehaviorTimelineBarsSurviveTheDetailDrawerOpening`, `TestJavaScriptBehaviorTimelineRefusesToRenderAgainstAnUnmeasurableHost`.
 
 ### Listed rows are grouped by user request
 - **Rule:** Listed rows are grouped under their user request in first-seen order, and "No UR recorded" comes last. A group header describes only its listed members. It shows elapsed time in the window (first overlapping claim to last overlapping completion, with an open claim ending at the board's now or the window end) and accepted work in the window (the in-window claim-to-completion overlap of samples the Durations rule keeps). It names exclusions and missing samples. Elapsed is "unavailable" with a reason when no member has a claim, no claim overlaps the window, or a stopped claimed member has no completion.
@@ -414,29 +419,29 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorTimelineUserRequestGroupsUseOnlyListedMembers` (`javascript_behavior_a_test.go`), `TestBrowserBehaviorTimelineListsRowsBeneathUserRequestHeaders` (`timeline_browser_probe_test.go`).
 
 ### Period chips end at the latest recorded instant
-- **Rule:** Last day, Last 7, 30 and 90 days end at now while now is inside the recorded range, otherwise at the latest recorded or forecast instant. All days shows the whole range. When the board is younger than the chip, the state reads "part of", and after a free zoom or drag it reads "custom span". The ‹ and › buttons step one screenful.
+- **Rule:** Last day, Last 7, 30 and 90 days end at now while now is inside the recorded range, otherwise at the latest recorded or forecast instant. All days shows the whole range. When the board is younger than the chip, the state reads "part of", and after a free zoom or drag it reads "custom span". The ‹ and › buttons step one screenful. Anchor trailing windows to meaningful instants before cosmetic padding. Disable partial steps at the bounds so enabled opposite steps undo each other. Gridlines and labels share UTC calendar-boundary ticks. Subday labels show the actual minute, date ticks fall at midnight, week and fortnight ticks land on Mondays, and labels stay distinct across years.
 - **Reason:** On a drained queue, chips anchored on now would all land on the same empty window.
-- **Proof:** `TestJavaScriptBehaviorTimelineTrailingWindowsEndAtNow` and `TestJavaScriptBehaviorTimelineWindowStepArrowsAreInversesAtTheBounds` (`javascript_behavior_b_test.go`), `TestJavaScriptBehaviorTimelineTrailingWindowsSurviveADrainedQueue` (`javascript_behavior_c_test.go`), `TestJavaScriptBehaviorTimelineTrailingWindowAnchorsBeforeDisplayPadding` (`javascript_behavior_a_test.go`).
+- **Proof:** `TestJavaScriptBehaviorTimelineTrailingWindowsEndAtNow` and `TestJavaScriptBehaviorTimelineWindowStepArrowsAreInversesAtTheBounds` (`javascript_behavior_b_test.go`), `TestJavaScriptBehaviorTimelineTrailingWindowsSurviveADrainedQueue` (`javascript_behavior_c_test.go`), `TestJavaScriptBehaviorTimelineTrailingWindowAnchorsBeforeDisplayPadding` (`javascript_behavior_a_test.go`). `TestJavaScriptBehaviorTimelineAxisLabelsNameTheirOwnInstant`, `TestJavaScriptBehaviorTimelineGridlinesShareTheAxisTicks`, `TestJavaScriptBehaviorTimelineWindowStepArrowsAreInversesAtTheBounds`.
 
 ### Typed dates set whole UTC days
-- **Rule:** The From and to fields set the window to whole UTC days, both days included, and always show the window the chart is drawn at.
+- **Rule:** The From and to fields set the window to whole UTC days, both days included, and always show the window the chart is drawn at. Preserve in-progress input until commit. Clearing a field restores its plotted date, and a clamped edit displays the actual endpoint.
 - **Reason:** Typing the same date in both fields must give that one day, not an empty window.
-- **Proof:** `TestJavaScriptBehaviorTimelineTypedDatesMoveTheWindow` (`javascript_behavior_b_test.go`), `TestBrowserBehaviorTimelineRangeFieldsShowTheWindowTheChartIsDrawnAt` (`timeline_browser_probe_test.go`).
+- **Proof:** `TestJavaScriptBehaviorTimelineTypedDatesMoveTheWindow` (`javascript_behavior_b_test.go`), `TestBrowserBehaviorTimelineRangeFieldsShowTheWindowTheChartIsDrawnAt` (`timeline_browser_probe_test.go`). `TestBrowserBehaviorTimelineRangeFieldsShowTheWindowTheChartIsDrawnAt`.
 
 ### Zoom, pan, Now and Fit all share one window
-- **Rule:** Ctrl or ⌘ with the wheel zooms around the instant under the pointer. The + and − buttons and keys zoom around the window's centre. Zoom goes down to one hour. Drag and the arrow keys pan. A press becomes a pan only after the pointer moves 4 pixels, so a click still opens the row. Now shows the now-line and the forecast's queue-empty instant together. Fit all shows the whole recorded range. Every control is clamped to the whole recorded range, never to the rows on screen.
+- **Rule:** Ctrl or ⌘ with the wheel zooms around the instant under the pointer. The + and − buttons and keys zoom around the window's centre. Zoom goes down to one hour. Drag and the arrow keys pan. A press becomes a pan only after the pointer moves 4 pixels, so a click still opens the row. Now shows the now-line and the forecast's queue-empty instant together. Fit all fits the chart within the shared clamp. Its extent under a filter is pending an owner answer below. Every control is clamped to the whole recorded range, never to the rows on screen. Now keeps useful context even on an empty or near-empty queue and moves the rebuilt row list to the first open work when present. Pointer release or cancellation ends a pan even outside the chart. Keyboard panning preserves focus.
 - **Reason:** Pointer and keyboard must move the same window, and a narrowed row set must never trap the reader inside a zoom.
-- **Proof:** `TestJavaScriptBehaviorTimelineZoomHoldsTheAnchorInstant` (`javascript_behavior_a_test.go`), `TestJavaScriptBehaviorTimelineKeyboardMovesTheSameWindowAsThePointer` and `TestJavaScriptBehaviorTimelineNowJumpLandsOnTheOpenWork` (`javascript_behavior_c_test.go`), `TestJavaScriptBehaviorTimelinePanThreshold` (`javascript_behavior_b_test.go`), `TestBrowserBehaviorTimelineNowAndFitAllLandSomewhereReadable` (`timeline_browser_probe_test.go`).
+- **Proof:** `TestJavaScriptBehaviorTimelineZoomHoldsTheAnchorInstant` (`javascript_behavior_a_test.go`), `TestJavaScriptBehaviorTimelineKeyboardMovesTheSameWindowAsThePointer` and `TestJavaScriptBehaviorTimelineNowJumpLandsOnTheOpenWork` (`javascript_behavior_c_test.go`), `TestJavaScriptBehaviorTimelinePanThreshold` (`javascript_behavior_b_test.go`), `TestBrowserBehaviorTimelineNowAndFitAllLandSomewhereReadable` (`timeline_browser_probe_test.go`). `TestJavaScriptBehaviorTimelineNowJumpLandsOnTheOpenWork`, `TestBrowserBehaviorTimelineNowAndFitAllLandSomewhereReadable`, `TestBrowserBehaviorTimelinePointerAndKeyboardPathsStayAlive`.
 
 ### Rows are reachable from the keyboard and as a table
-- **Rule:** The row list is one Tab stop. Up and Down move between REQs without stopping on group headers, and Enter or Space opens the REQ drawer. A collapsible table lists the same window's REQs with waited and worked times.
+- **Rule:** The row list is one Tab stop. Up and Down move between REQs without stopping on group headers, and Enter or Space opens the REQ drawer. A collapsible table lists the same window's REQs with waited and worked times. Tab exits the row list.
 - **Reason:** Every figure on the chart must be reachable without a pointer.
-- **Proof:** `TestBrowserBehaviorTimelineRowListIsOneTabStop` (`timeline_browser_probe_test.go`), `TestJavaScriptBehaviorTimelineRowsActivateFromTheKeyboard` (`javascript_behavior_b_test.go`).
+- **Proof:** `TestBrowserBehaviorTimelineRowListIsOneTabStop` (`timeline_browser_probe_test.go`), `TestJavaScriptBehaviorTimelineRowsActivateFromTheKeyboard` (`javascript_behavior_b_test.go`). `TestBrowserBehaviorTimelinePointerAndKeyboardPathsStayAlive`.
 
 ### No match turns the chart and its controls off
-- **Rule:** When the filters match no row, the page says so, removes the forecast and disables every Timeline control. When no REQ has a readable `created_at`, it says there is nothing to place.
+- **Rule:** When the filters match no row, the page says so, removes the forecast and disables every Timeline control. When no REQ has a readable `created_at`, it says there is nothing to place. If payload bounds cannot be used, derive bounds from the full matched extent including both ends and enforce the minimum span. With no readable extent, explain why and disable the controls.
 - **Reason:** A control still wired to an old render would refill the page with REQs the filter excluded.
-- **Proof:** `TestJavaScriptBehaviorTimelineNoMatchStateRetiresTheToolbar` (`javascript_behavior_a_test.go`), `TestJavaScriptBehaviorTimelineFallbackBoundsSpanTheWholeMatchedSet` (`javascript_behavior_c_test.go`).
+- **Proof:** `TestJavaScriptBehaviorTimelineNoMatchStateRetiresTheToolbar` (`javascript_behavior_a_test.go`), `TestJavaScriptBehaviorTimelineFallbackBoundsSpanTheWholeMatchedSet` (`javascript_behavior_c_test.go`). `TestJavaScriptBehaviorTimelineFallbackBoundsSpanTheWholeMatchedSet`.
 
 ### The Timeline measures against one frozen now
 - **Rule:** Every open span, the now-line and the forecast use one instant: the board's generation time. The Timeline does not tick while the page is open. A reload of the live board gives a fresh instant, and a static snapshot stays at its generation time.
@@ -455,10 +460,10 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** Below five samples a median is a coincidence.
 - **Proof:** `TestTimelineProjectionDeclinesOnThinHistory` (`timeline_test.go`), `TestJavaScriptBehaviorTimelineForecastStatesItsAssumptions` (`javascript_behavior_a_test.go`).
 
-### The forecast follows the order the work loop claims
-- **Rule:** Pending REQs run one at a time. The next one is the lowest REQ number, compared as numbers, whose dependencies are resolved or already placed. Claimed REQs count as placed, so their dependents can be scheduled. The chain starts when the in-flight claims are forecast to finish: `claimed_at` plus the class median, or now plus the median when the claim stamp does not parse. The saved `estimate` p50 is not used.
+### The forecast schedules pending work after in-flight claims
+- **Rule:** Pending REQs run one at a time. The forecast uses the board’s unmet dependencies and treats every claimed REQ as placed. A readable retired dependency clears, while a missing or cancelled prerequisite remains unresolved. Dependents of an in-flight claim can be scheduled after it. Forecast order and eligibility are pending an owner answer below. The chain starts at the latest projected in-flight finish: `claimed_at` plus the class median, or now plus the median when the claim stamp does not parse. The saved `estimate` p50 is not used.
 - **Reason:** A forecast may be wrong about timing, never about order. The order comes from what `do-work run` would claim next.
-- **Proof:** `TestTimelineProjectionStartsAfterWorkAlreadyInFlight`, `TestTimelineProjectionReservesTimeForUntimedClaimedWork`, `TestTimelineProjectionSchedulesDependentsOfClaimedWork` and `TestTimelineProjectionChainOrderIsNumericNotLexical` (`timeline_test.go`), `TestTimelineProjectionIgnoresTheSavedP50Estimate` (`generate_test.go`).
+- **Proof:** `TestTimelineProjectionStartsAfterWorkAlreadyInFlight`, `TestTimelineProjectionReservesTimeForUntimedClaimedWork`, `TestTimelineProjectionSchedulesDependentsOfClaimedWork` and `TestTimelineProjectionChainOrderIsNumericNotLexical` (`timeline_test.go`), `TestTimelineProjectionIgnoresTheSavedP50Estimate` (`generate_test.go`). `TestBuildBoardTreatsRetiredDependencyAsMetWithoutWarning`, `TestBuildBoardKeepsRetiredDependencyUnmetAndWarnsWhenRetiredFileUnreadable`, `TestTimelineProjectionSchedulesDependentsOfClaimedWork`, `TestTimelineProjectionReservesTimeForUntimedClaimedWork`.
 
 ### REQs the forecast cannot place are named with a reason
 - **Rule:** The forecast lists every REQ it cannot schedule, with a plain reason: waiting on an answer, waiting on an external condition, id already archived, circular dependency chain, a status outside the schema, or a dependency that is itself unschedulable, missing or circular.
@@ -466,9 +471,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestTimelineProjectionExcludesREQsBlockedBehindAnUnschedulableOne` and `TestTimelineProjectionNamesARequestWhoseStatusIsOffVocabulary` (`timeline_test.go`).
 
 ### The forecast states its assumptions and its scope
-- **Rule:** The forecast sentence gives the queue-empty instant, the count, the start, both medians with sample counts, and the assumptions: one REQ at a time, no parallel builders, a queue that stops growing, and idle-gap and reversed spans left out. When the rows on screen are a subset, it first says it covers the whole queue.
+- **Rule:** The forecast sentence gives the queue-empty instant, the count, the start, both medians with sample counts, and the assumptions: one REQ at a time, no parallel builders, a queue that stops growing, and idle-gap and reversed spans left out. When the rows on screen are a subset, it first says it covers the whole queue. On a subset, exclusion text avoids claiming every remaining REQ is listed. It mentions a visible now-line only when drawn.
 - **Reason:** People screenshot and quote a forecast, so it must read correctly on its own.
-- **Proof:** `TestJavaScriptBehaviorTimelineForecastStatesItsAssumptions` (`javascript_behavior_a_test.go`), `TestJavaScriptBehaviorTimelineForecastLabelsAFilteredView` (`javascript_behavior_c_test.go`).
+- **Proof:** `TestJavaScriptBehaviorTimelineForecastStatesItsAssumptions` (`javascript_behavior_a_test.go`), `TestJavaScriptBehaviorTimelineForecastLabelsAFilteredView` (`javascript_behavior_c_test.go`). `TestJavaScriptBehaviorTimelineRowsFollowTheWindow`.
 
 ## Durations page
 
@@ -483,9 +488,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestImplementationSpanVerdictReadsTheLargestStampGap`, `TestDurationDayMedianAppliesTheReadTimeOutlierRule`, `TestDurationAggregateKeepsReversedSpansRawAndOutOfMedians` and `TestImplementationSpanMarksReversedStampsAndRefusesUnparseableOnes` (`durations_test.go`).
 
 ### Three panels share one real-time axis
-- **Rule:** Panel A plots every sample raw, excluded ones included. Panel B plots each active day's median of kept samples and a trailing 7-active-day median. A day whose samples are all excluded has no median, not a zero. Panel C counts every completion per day. The x-axis is linear real time in UTC days, so idle days stay visible.
+- **Rule:** Panel A plots every sample raw, excluded ones included. Panel B plots each active day's median of kept samples and a trailing 7-active-day median. A day whose samples are all excluded has no median, not a zero. Panel C counts every measurable completion per day, including excluded samples. The x-axis is linear real time in UTC days, so idle days stay visible. Panel A places same-day marks deterministically within their UTC day. Its daily median and interquartile ribbon use only kept samples. Values above 60 minutes use the overflow lane. Negative values sit below zero in the critical colour regardless of the selected colour channel.
 - **Reason:** A shows spread and outliers, B shows whether work is getting slower, C shows how often work runs. Squeezing out idle days would hide the cadence.
-- **Proof:** `TestDurationDayWithOnlyExcludedSamplesHasNoMedian` and `TestDurationDaysAreChronologicalAndOnlyActiveDaysAppear` (`durations_test.go`), `TestJavaScriptBehaviorDurationsHeadlineRollingMedianAndCadenceTicks` (`javascript_behavior_a_test.go`), `TestBrowserBehaviorDurationsHeadlineAndRollingSeries` (`durations_browser_probe_test.go`).
+- **Proof:** `TestDurationDayWithOnlyExcludedSamplesHasNoMedian` and `TestDurationDaysAreChronologicalAndOnlyActiveDaysAppear` (`durations_test.go`), `TestJavaScriptBehaviorDurationsHeadlineRollingMedianAndCadenceTicks` (`javascript_behavior_a_test.go`), `TestBrowserBehaviorDurationsHeadlineAndRollingSeries` (`durations_browser_probe_test.go`). `TestJavaScriptBehaviorDurationsPanelASpreadAndDailyDistribution`, `TestDurationAggregateAdmitsOnlyMeasurableCompletedRequests`.
 
 ### The window ends at the midnight after the latest completion
 - **Rule:** The window chips are Last 30 days (default), Last 90 days and All history. Each window ends at the UTC midnight after the latest completion, not at now, and the summary states it as end-exclusive. Changing the window redraws only the Durations page.
@@ -498,14 +503,14 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorDurationsHeadlineRollingMedianAndCadenceTicks` (`javascript_behavior_a_test.go`), `TestGenerateDurationsHeadlineStatsUseASemanticDefinitionList` (`generate_test.go`).
 
 ### Panel A colours by route, user request or domain
-- **Rule:** Panel A colours marks by Route (default), UR or Domain. Category colours are assigned in sorted order, and URs past the first twelve share "Other URs". A lane under Panel A brackets each user request's marks.
+- **Rule:** Panel A colours marks by Route (default), UR or Domain. Category colours are assigned in sorted order, and URs past the first twelve share "Other URs". A lane under Panel A brackets each user request's marks. A missing route, UR or domain uses an outlined mark when that channel is selected.
 - **Reason:** The same payload must always give a category the same colour, and wrapping the palette would make two URs look like one.
-- **Proof:** `TestJavaScriptBehaviorDurationsColourChannelsNameAndRecolourPanelA` (`javascript_behavior_c_test.go`), `TestJavaScriptBehaviorDurationsUserRequestLaneNamesEveryUserRequest` (`javascript_behavior_b_test.go`).
+- **Proof:** `TestJavaScriptBehaviorDurationsColourChannelsNameAndRecolourPanelA` (`javascript_behavior_c_test.go`), `TestJavaScriptBehaviorDurationsUserRequestLaneNamesEveryUserRequest` (`javascript_behavior_b_test.go`). `TestJavaScriptBehaviorDurationsColourChannelsNameAndRecolourPanelA`.
 
 ### Every long span is listed, and every value is reachable
-- **Rule:** A list beside the chart names every span over 60 minutes in the window, longest first, with its UR, route and title. Panel A's marks are one Tab stop that the arrow keys move through, and a table lists every value.
+- **Rule:** A list beside the chart names every span over 60 minutes in the window, longest first, with its UR, route and title. Panel A's marks are one Tab stop that the arrow keys move through, and a table lists every value. Activating a mark at its displayed position opens the correct REQ, including on dense days.
 - **Reason:** Long spans are clipped in the chart, and nothing may need a pointer to read.
-- **Proof:** `TestGenerateCarriesAdjacentCompleteDurationsLongestSpansList` (`generate_test.go`), `TestBrowserBehaviorDurationsMarksAreOneRovingTabStop` (`durations_browser_probe_test.go`).
+- **Proof:** `TestGenerateCarriesAdjacentCompleteDurationsLongestSpansList` (`generate_test.go`), `TestBrowserBehaviorDurationsMarksAreOneRovingTabStop` (`durations_browser_probe_test.go`). `TestBrowserBehaviorDurationsTrustedClickOpensJitteredMark`, `TestBrowserBehaviorDurationsDensePanelASpreadStaysBoundedAndInteractive`.
 
 ## Commit-to-REQ attribution
 
@@ -594,9 +599,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestServeMtimeCacheInvalidatesOnStatusChange`.
 
 ### The parse cache follows the tree's files
-- **Rule:** The board reuses its last parse only while the same set of input files exists with the same modification times. The inputs are REQ files (stray ones included), UR `input.md` files, `do-work/notes.md`, `do-work/testers.md` and `do-work/archive/retired.md`. Adding, removing or changing any of them forces a full rebuild. An unreadable `retired.md` forces a rebuild every time.
+- **Rule:** The board reuses its last parse only while the same set of input files exists with the same modification times. The inputs are REQ files (stray ones included), UR `input.md` files, `do-work/notes.md`, `do-work/testers.md` and `do-work/archive/retired.md`. Adding, removing or changing any of them forces a full rebuild. An unreadable `retired.md` forces a rebuild every time. When a listed REQ or UR input disappears during reading, re-list and reparse the whole tree once and use that second result even if another file disappears. Other read errors skip that file without retry.
 - **Reason:** Parsing is the expensive part. Any input that the board shows must also invalidate the cache, or the board shows stale content.
-- **Proof:** `TestServeMtimeCacheInvalidatesOnStatusChange`, `TestServeFingerprintTracksStrayRequestFiles`, `TestServeFingerprintTracksNotesFile` and `TestGeneratedBoardDataCarriesRetiredNumbers` (its `live_cache` subtest).
+- **Proof:** `TestServeMtimeCacheInvalidatesOnStatusChange`, `TestServeFingerprintTracksStrayRequestFiles`, `TestServeFingerprintTracksNotesFile` and `TestGeneratedBoardDataCarriesRetiredNumbers` (its `live_cache` subtest). `TestBuildBoardRecoversRequestMovedDuringRead`, `TestBuildBoardRecoversUserRequestArchivedDuringRead`, `TestBuildBoardSkipsNonMissingReadErrorsWithoutRetry`, `TestBuildBoardStopsAfterOneMissingFileRetry`.
 
 ### Time-based fields are rebuilt on every response
 - **Rule:** When the parse is reused, each response still rebuilds every field that depends on the current time or on git from one fresh instant: the generated-at time, the Timeline, Recently done membership, the future-stamp flags and warnings, the verify findings, the per-request activity and the disk-space reading. Only parsing and Markdown rendering are cached.
@@ -881,9 +886,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## next-req
 
 ### next-req reserves and prints one number
-- **Rule:** `next-req` reserves the next free REQ number and prints only that number and a newline. Each call reserves a new number, and gaps are allowed and never filled.
+- **Rule:** `next-req` reserves the next free REQ number and prints only that number and a newline. Each call reserves a number above the surviving maximum. Lower holes stay empty. A top abandoned reservation can be issued again after the 48-hour cleanup removes its last record.
 - **Reason:** A caller can write `REQ-$(queue-kanban next-req)`, and handing out an abandoned number again is less safe than a gap.
-- **Proof:** `TestNextRequestNumberReservesNumberForTheNextCall` and `TestNextRequestNumber` (case "a gap in the sequence is tolerated, never filled").
+- **Proof:** `TestNextRequestNumberReservesNumberForTheNextCall` and `TestNextRequestNumber` (case "a gap in the sequence is tolerated, never filled"). `TestNextRequestNumber`, `TestReservationCleanupRemovesOldAndPreservesFresh`.
 
 ### The next number is one past every number in use
 - **Rule:** The number is one more than the highest REQ number found in `do-work/queue/`, `do-work/working/`, the whole `do-work/archive/` tree, `do-work/archive/retired.md`, and existing reservation markers. A file counts both its filename number and a different frontmatter `id:`. Zero padding does not matter, and the `deliverables/`, `runs/` and `assets/` folders do not count. An empty tree starts at 1.
@@ -1082,7 +1087,10 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ## Pending questions
 
-None open. Answered by the owner on 2026-12-05:
+- [ ] **Filtered Fit all.** Should it show the full recorded range as the prior baseline said, or fit the filter-matched rows plus the projection as REQ-329 and `TestBrowserBehaviorTimelineNowAndFitAllLandSomewhereReadable` specify? All days and global pan/zoom bounds use the full range under both readings.
+- [ ] **Forecast order and eligibility.** Should the forecast mirror default core selection, which ranks selection classes and authored priority and skips earmarked work, or keep the current numeric order among dependency-ready pending IDs regardless of priority or assignment? The prior heading promised the work loop’s order, while its rule and `TestTimelineProjectionChainOrderIsNumericNotLexical` describe numeric selection. `TestRequestPriorityOrdersOrdinaryReadyWorkBeforeFanOut` and `TestNextCommandMixedFixture` show where core differs.
+
+Answered by the owner on 2026-12-05:
 
 - [x] Done-card span, `last activity` merge credit, retired `depends_on` ids, the reservation-marker reaper, the write-surface test claim, which commands need no project, blocked drawer rows on other statuses, Testing write locking, the Durations sample text, and whether `generate` output is a write surface (ten items where the docs disagreed with the code). → The code is right. The guide, `board.md`, both primes, `main.go` and the Durations page text were corrected in the same change.
 - [x] A live-cache hit keeps Recently done and future-stamp flags from the last full build, while the maintainer prime says every time-based field is rebuilt. → The prime is right. The rule states it, and REQ-806 fixes the code.
