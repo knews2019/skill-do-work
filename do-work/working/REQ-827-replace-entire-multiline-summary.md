@@ -1,7 +1,7 @@
 ---
 id: REQ-827
 title: 'Replace the entire multiline summary'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:19:15Z
 user_request: UR-224
 addendum_to: REQ-659
@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
+claimed_at: 2026-12-06T13:31:57Z
 ---
 
 # Replace the entire multiline summary
