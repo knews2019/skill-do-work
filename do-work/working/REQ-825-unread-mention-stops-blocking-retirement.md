@@ -26,6 +26,7 @@ estimate:
     - 3 acceptance criteria
 claimed_at: 2026-12-06T13:18:17Z
 dispatch_at: 2026-12-06T13:18:37Z
+builder_handback_at: 2026-12-06T13:32:56Z
 ---
 # Addendum: A Mention That Nothing Reads Stops Blocking Retirement
 
