@@ -75,7 +75,7 @@ Three statements of the capture prompt apply to this REQ, verbatim:
 
 ## Open Questions
 
-- [ ] How does `retire` stop holding a user request for a path that a file only mentions?
+- [x] How does `retire` stop holding a user request for a path that a file only mentions? → Turn the code-reference finding from a hold into a warning shown before the question
   Recommended: Turn the code-reference finding from a hold into a warning. The plan shows it beside the eligible user request with the files that name it, and the user sees it before the question. The test run of REQ-823 (the retire action runs the project's tests after the commit) then catches a real live read, and `git revert` undoes the commit.
   Also: Keep the hold, and change test fixtures to ids that can never be real. This does not free the 47 requests that old reports name, and every new test needs the same care.
 
@@ -116,3 +116,11 @@ See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: request 5 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
+
+
+## Answer Notes
+
+- 2026-12-06 - [ ] How does `retire` stop holding a user request for a path that a file only mentions?: Turn the code-reference finding from a hold into a warning shown before the question
+> ```
+> Warn, don't hold (Recommended)
+> ```
