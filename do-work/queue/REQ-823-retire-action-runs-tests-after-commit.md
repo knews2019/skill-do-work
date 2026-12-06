@@ -1,0 +1,70 @@
+---
+id: REQ-823
+title: 'Addendum: the retire action runs the project''s tests after the commit'
+status: pending
+created_at: 2026-12-06T12:01:44Z
+user_request: UR-223
+related: [REQ-821, REQ-822, REQ-824, REQ-825]
+batch: retire-follow-ups
+addendum_to: REQ-776
+domain: general
+prime_files: [_dev/primes/prime-action-files.md]
+impact: impact-user-visible
+effort_estimate: effort-mechanical
+tdd: false
+maintenance: false
+write_set: [skills/do-work/actions/retire.md]
+---
+# Addendum: The Retire Action Runs the Project's Tests After the Commit
+
+## What
+
+This REQ extends REQ-776 (Retire command removes old covered archived URs). It adds one prose step to the action file that REQ-776 created.
+
+The request, verbatim from request 3 of the capture prompt `docs/run-prompts/2026-12-06-retire-follow-ups.md` (commit `4bdfb025`):
+
+> Step 4 of `skills/do-work/actions/retire.md` gains one step after the commit. Run the project's own test command once. When a test fails because a removed path is missing, report the failure with the exact `git revert <commit>` command and ask the user whether to revert.
+
+Its scope, verbatim:
+
+> this is a prose step in the action file. It is not a new CLI feature and it does not name one fixed test command.
+
+The sentence of the compared proposal that this request answers, verbatim: "In the other, an offline test reads an archived UR by a dynamically constructed path."
+
+## Why
+
+The reference scan of `retire` finds a consumer only when a tracked file contains the literal archive path. A test that builds the path from parts at run time is invisible to it, and no scan can find such a path reliably. A test run after the commit is the check that can.
+
+On 2026-12-05 the retire commit `9ada6ea8` landed and no test ran after it.
+
+## Prior Implementation
+
+- REQ-776 shipped in commit `e1205c24` (version 0.335.14) and created `skills/do-work/actions/retire.md`.
+- Step 4 of that file runs `retire --commit`, reports the `RETIRE-COMMITTED` commit and the batch heading, and explains which links were repointed. It ends there.
+- The commit finding already carries the undo command as evidence: `undo: git revert <commit>`.
+- Step 3 says an unattended run reports the plan and stops, so Step 4 only runs with a user present.
+
+## Red-Green Proof
+
+**RED prompt/case:** read Step 4 of `skills/do-work/actions/retire.md`.
+**Why RED now:** the step ends after it reports the commit. Nothing tells the agent to run a test.
+**GREEN when:** the action tells the agent to run the project's own test command once after the commit. For a failure caused by a missing removed path, it tells the agent to report the failure with the exact `git revert <commit>` command and to ask the user whether to revert.
+**Validation:** Inferred during capture
+
+## Capturer's notes, not the maintainer's words
+
+- Read `_dev/primes/prime-action-files.md` before the edit.
+- "The project's own test command" stays a condition. The step must not name a command of this repository.
+- The ask goes through the ask-user tool, like Step 3 of the same file.
+- A failure that has no link to a removed path is reported as it is, without the revert suggestion. This is the capturer's reading of "because a removed path is missing".
+- REQ-825 (a mention that nothing reads stops blocking retirement) depends on this REQ.
+
+## Required Lessons — Dropped for Budget
+
+- `_dev/primes/lessons-action-files.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. It matches a change to an action file's steps.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+*Source: request 3 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*

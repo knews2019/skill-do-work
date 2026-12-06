@@ -1,0 +1,101 @@
+---
+id: REQ-822
+title: 'Addendum: each lookup line in retired.md records the outcome'
+status: pending
+created_at: 2026-12-06T12:01:44Z
+user_request: UR-223
+related: [REQ-821, REQ-823, REQ-824, REQ-825]
+batch: retire-follow-ups
+addendum_to: REQ-776
+domain: backend
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md]
+impact: impact-user-visible
+effort_estimate: effort-substantive
+tdd: true
+maintenance: false
+---
+# Addendum: Each Lookup Line in retired.md Records the Outcome
+
+## What
+
+This REQ extends REQ-776 (Retire command removes old covered archived URs). It adds one copied field to the lookup line that REQ-776 defined.
+
+The request, verbatim from request 2 of the capture prompt `docs/run-prompts/2026-12-06-retire-follow-ups.md` (commit `4bdfb025`):
+
+> each work item line that `retire` writes also carries the final status of that item. Only the outcome is wanted from the quoted sentence. The path and the commit are already recorded, and the baseline link is not wanted.
+
+The sentence of the compared proposal that this request answers, verbatim: "For each retired ID, record its parent or children, terminal outcome, a one-line disposition, the relevant baseline section or superseding decision, and the full reachable pre-removal commit SHA and original path."
+
+## Why
+
+A lookup line holds the id, the title, the original path and the first sentence of the item. A cancelled work item reads the same as shipped work, so a reader can believe a cancelled rule is in force. The 2026-12-05 batch holds six cancelled items and two with `completed-with-issues`, and no line says so.
+
+## Prior Implementation
+
+- REQ-776 shipped in commit `e1205c24` (version 0.335.14). REQ-777 (Id allocators never reuse a retired REQ or UR id) defined the line grammar and its shared parser.
+- A work item line today, from `do-work/archive/retired.md`:
+  `- REQ-076 <a id="req-076"></a> — <title> — `do-work/archive/UR-014/REQ-076-go-utility-emits-canonical-utc-timestamp.md` — <first sentence of its What section>`
+- A UR line holds the id, the anchor, the title and the folder path.
+- The writer is `planChanges` in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (near line 594), applied by `commitRetirePlan` in `retire_apply.go`.
+- Two parsers read the file: `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` and `skills/do-work-board/tools/queue-kanban/retired_records.go`.
+- `show` in `retire_commands.go` finds the batch commit and the path through the lookup line.
+- `TestRetireSecondCommitAppendsBatchAndKeepsEarlierBytes` pins that a later retire keeps the earlier bytes of the file.
+- REQ-776 carries this constraint: "No model-written summary per retired REQ; the lookup line plus git history is the whole record. The `## What` sentence is copied, never rewritten."
+
+## Detailed Requirements
+
+- Each work item line that `retire` writes carries the final status of that item.
+- The program copies the status from the item's own record. No model writes or rewords it.
+- Both parsers change in the same commit, and both still read every id on every line.
+- The `show` command and the per-id anchors keep working for old and new lines.
+- The id allocators still treat every listed id as used.
+
+## Constraints
+
+- Only the outcome is wanted. The parent, the baseline link and a disposition sentence are not wanted.
+- The smallest change that closes the gap. The large "compact-history" action of the compared proposal is not wanted.
+- The line grammar has two parsers that must agree. A format that one parser reads and the other rejects is a defect.
+
+## Open Questions
+
+- [ ] What happens to the lookup lines of the 2026-12-05 batch, which have no outcome?
+  Recommended: Fill them in once from commit `e504db45`, where every removed file is still readable. One format, no second reading rule.
+  Also: Leave them, and make both parsers accept a line without an outcome.
+
+## Dependencies
+
+None. REQ-821 (the retire plan names each member that did not close cleanly) touches the same planner file, and neither needs the other.
+
+## Builder Guidance
+
+- Certainty: firm on the outcome field, open on the old lines (see Open Questions).
+- Where the status sits in the line is the builder's choice. Keep the id at the start of the line, because the allocators and the board match on `- REQ-N` and `- UR-N`.
+
+## Red-Green Proof
+
+**RED prompt/case:** the proof from the capture prompt, verbatim: "a retire test that removes one completed and one cancelled member and reads both outcomes back from the lookup lines."
+**Why RED now:** a lookup line has no status, so the test cannot read an outcome back.
+**GREEN when:** the test reads `completed` for the first member and `cancelled` for the second from their lookup lines, through the shared parser.
+**Validation:** User confirmed
+
+## Capturer's notes, not the maintainer's words
+
+- The capture prompt says "the 115 lines of the 2026-12-05 batch". The file has 115 lines in total. The batch holds 108 lookup lines: 30 for user requests and 78 for work items. Only the 78 work item lines need an outcome.
+- A UR line gets no outcome, because a user request has no status of its own.
+- The recommended fill-in is a one-time edit of existing lines. It does not change how a later retire appends, so the append test above stays valid.
+- If the change adds or changes a rule in force, the rule baseline step of the review applies (`docs/product-requirements/core-cli.md` and `docs/product-requirements/kanban-board.md`).
+
+## Required Lessons — Dropped for Budget
+
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. Its families `alternate-writer-contract-drift` and `paired-predicate-drift` match a stored format with one writer and two parsers.
+- `skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md` — about 10,000 tokens and `slugged: partial`, over budget. It matches a change to the board's parser, and its family `paired-predicate-drift` matches the two parsers.
+- `_dev/primes/lessons-kanban-board.md` — about 10,000 tokens and `slugged: partial`, over budget. It matches a change to queue-kanban parsing.
+
+## Full Context
+See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+*Source: request 2 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*

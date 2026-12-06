@@ -1,0 +1,108 @@
+---
+id: REQ-825
+title: 'Addendum: a mention that nothing reads stops blocking retirement'
+status: pending
+created_at: 2026-12-06T12:01:44Z
+user_request: UR-223
+related: [REQ-821, REQ-822, REQ-823, REQ-824]
+batch: retire-follow-ups
+depends_on: [REQ-823]
+addendum_to: REQ-776
+domain: backend
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
+impact: impact-user-visible
+effort_estimate: effort-substantive
+tdd: true
+maintenance: false
+---
+# Addendum: A Mention That Nothing Reads Stops Blocking Retirement
+
+## What
+
+This REQ corrects one hold reason of REQ-776 (Retire command removes old covered archived URs). The hold fires on any text mention, and the original requirement asked for a hold only when code opens a file by its path.
+
+The wanted outcome, verbatim from request 5 of the capture prompt `docs/run-prompts/2026-12-06-retire-follow-ups.md` (commit `4bdfb025`):
+
+> a text mention that nothing reads does not hold a user request. A real live read is still protected, or is caught before the damage is permanent.
+
+Not wanted, verbatim:
+
+> code that guesses whether a string is a fixture, and a list of folders that the scan skips.
+
+The sentence of the compared proposal that this request answers, verbatim: "Repoint human-facing links and migrate live inputs only when their consumers still work."
+
+## Why
+
+`retire` holds a user request when any tracked non-Markdown file contains its archive path as text (the finding `RETIRE-HELD-CODE-REFERENCE`). The scan cannot tell a file that reads the archive from a file that only mentions a path. Test fixtures use low ids such as `do-work/archive/UR-001`, which are also real archived ids, so a fixture string can hold a real request forever.
+
+Evidence from the dry run of 2026-12-06:
+
+- 66 user requests carry this hold. 17 of them have no other hold.
+- Old HTML reports under `ai-reports/` name 47 of them. These reports hold copies of code and paths.
+- Go test files name 27 of them. The sampled tests write these paths into a temporary repository. They do not read this repository's archive.
+- One true live input was found: `_dev/tests/fast-stages.json` lists `do-work/archive/UR-003/input.md` as an exact input, and `skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_maintainer_tree_test.go` line 322 names the same file.
+
+## Prior Implementation
+
+- REQ-776 shipped in commit `e1205c24` (version 0.335.14).
+- Its requirement, verbatim: "It holds a UR, and reports why, when a tracked file outside `do-work/` embeds one of its assets as an image, or opens one of its files by path in code."
+- Its decision D-03 defines the hold, verbatim: "`RETIRE-HELD-CODE-REFERENCE` — a tracked file outside `do-work/` that is not Markdown contains the folder path `do-work/archive/UR-<n>` (the folder name as on disk, followed by a non-digit or the end of the text), a loose member's repo-relative path, or a member REQ file's basename."
+- The scan is `scanRetireReferences` in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (near line 490). It reads every tracked file outside `do-work/` once and searches non-Markdown files as text.
+- `TestRetireHoldsURForEveryUnsafeCondition` in `retire_test.go` pins the current hold.
+- `skills/do-work/actions/retire.md` Step 2 tells the agent to report each held UR with its reasons.
+
+## Detailed Requirements
+
+- A text mention that nothing reads does not hold a user request.
+- A real live read is still protected, or is caught before the damage is permanent.
+- The user still sees which files name an eligible user request before the yes or no question.
+- The hold for an embedded asset in Markdown (`RETIRE-HELD-ASSET-LINK`) is out of scope and keeps its behavior.
+
+## Constraints
+
+- No code that guesses whether a string is a fixture.
+- No list of folders that the scan skips.
+- The smallest change that closes the gap. The large "compact-history" action of the compared proposal is not wanted.
+
+## Open Questions
+
+- [ ] How does `retire` stop holding a user request for a path that a file only mentions?
+  Recommended: Turn the code-reference finding from a hold into a warning. The plan shows it beside the eligible user request with the files that name it, and the user sees it before the question. The test run of REQ-823 (the retire action runs the project's tests after the commit) then catches a real live read, and `git revert` undoes the commit.
+  Also: Keep the hold, and change test fixtures to ids that can never be real. This does not free the 47 requests that old reports name, and every new test needs the same care.
+
+## Dependencies
+
+Depends on REQ-823. The recommended mechanism removes the hold and relies on the test run that REQ-823 adds as the guard for a real live read. The capture prompt states it: "This choice makes request 5 depend on request 3."
+
+## Builder Guidance
+
+- Certainty: firm on the outcome, open on the mechanism (see Open Questions).
+- The one known live input, `do-work/archive/UR-003/input.md`, is a useful real case to reason about. Its user request has other holds today, so this change does not make it eligible.
+- Under the recommended mechanism, Step 2 of `skills/do-work/actions/retire.md` must show the warning with the eligible user request, so the user reads it before the question.
+
+## Red-Green Proof
+
+**RED prompt/case:** a retire test with one old, covered user request and one tracked non-Markdown file outside `do-work/` that contains the folder path as text and that nothing reads. Run the dry-run plan.
+**Why RED now:** the plan holds the user request with `RETIRE-HELD-CODE-REFERENCE`, so it is not eligible.
+**GREEN when:** the plan lists the user request as `RETIRE-ELIGIBLE`, and under the recommended mechanism the plan still names the file that mentions it.
+**Validation:** Inferred during capture
+
+## Capturer's notes, not the maintainer's words
+
+- This finding is newer than the comparison. The session found it on 2026-12-06 while it prepared the capture prompt.
+- The counts overlap: one user request can be named by a report and by a test.
+- "The sampled tests" means the session read a sample of the Go test files, not all 34 that contain an archive path.
+- If the change adds or changes a rule in force, the rule baseline step of the review applies (`docs/product-requirements/core-cli.md`).
+
+## Required Lessons — Dropped for Budget
+
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — about 10,000 tokens and `slugged: partial`, over the 2000-token budget, so no targeted entry is legal. Its families `closed-enumeration-for-a-condition` and `rule-direction-checked-against-callers` match a hold that must not become a skip list and whose rule is checked against the files that name a path.
+
+## Full Context
+See `do-work/user-requests/UR-223/input.md` for complete verbatim input.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+*Source: request 5 of `docs/run-prompts/2026-12-06-retire-follow-ups.md`, captured by "do-work capture-request: capture the five requests in docs/run-prompts/2026-12-06-retire-follow-ups.md, following its "How to run this prompt" section"*
