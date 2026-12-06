@@ -90,9 +90,9 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Separate pre-existing gate failures from implementation failures
 
-- **Rule:** For B/C preflight, accept an exact reusable green record or run the canonical repository command directly. Run it on the final tree. Retry a nonzero direct exit once before attribution. If the baseline remains red, defer the parent and create or fold a fingerprinted repair transactionally. A repair already green before edits qualifies for the no-change exception only with durable matching evidence, an empty project diff and independent validation. Record actual argv, revision and exit status.
+- **Rule:** For B/C preflight, accept an exact reusable green record or run the canonical repository command directly. Run it directly on the final tree and record the result there. With the request's merge hash supplied, accept a tested commit that contains that merge and remains in the integration branch's history. A new merge of the same request requires another final run. Retry a nonzero direct exit once before attribution. If the baseline remains red, defer the parent and create or fold a fingerprinted repair transactionally. A repair already green before edits qualifies for the no-change exception only with durable matching evidence, an empty project diff and independent validation. Record actual argv, revision and exit status.
 - **Reason:** An unrelated red baseline should be repaired once, without certifying a broken change or blocking the rest of the queue.
-- **Proof:** `TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt`, `TestDeferGateUsesExactFingerprintAndCheckpointClaimIdentities` and `TestValidateAlreadyGreenRepairRejectsProjectAndReleaseMutation`.
+- **Proof:** `TestAdvanceMergeGate`, `TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt`, `TestDeferGateUsesExactFingerprintAndCheckpointClaimIdentities` and `TestValidateAlreadyGreenRepairRejectsProjectAndReleaseMutation`.
 
 ### Drain heavy verification at queue exhaustion
 

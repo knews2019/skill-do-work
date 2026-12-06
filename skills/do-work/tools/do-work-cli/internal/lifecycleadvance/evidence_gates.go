@@ -13,12 +13,13 @@ import (
 )
 
 type advanceGateInputs struct {
-	requestPath    string
-	diffRange      string
-	gateArgv       []string
-	gateExitStatus *int
-	phaseArgv      []string
-	separatorSeen  bool
+	requestPath        string
+	diffRange          string
+	implementationHash string
+	gateArgv           []string
+	gateExitStatus     *int
+	phaseArgv          []string
+	separatorSeen      bool
 }
 
 func executeAdvanceEvidenceGates(executionContext commandruntime.ExecutionContext, target *repositorymodel.RequestFile, projected resultmodel.CommandResult, arguments []string) resultmodel.CommandResult {
@@ -32,6 +33,10 @@ func executeAdvanceEvidenceGates(executionContext commandruntime.ExecutionContex
 	}
 	if inputs.gateExitStatus != nil && len(inputs.gateArgv) == 0 {
 		return advanceRefusal(advance.RequestID, []string{advance.RequestPath}, "ADVANCE-GATE-USAGE", "--gate-exit-status requires at least one --gate-arg", advance)
+	}
+
+	if inputs.implementationHash != "" && (advance.Phase != "test-gate" || inputs.gateExitStatus != nil) {
+		return advanceRefusal(advance.RequestID, []string{advance.RequestPath}, "ADVANCE-GATE-USAGE", "--implementation-hash is for checking a recorded final test gate; record the direct exit in the checkout where the gate ran", advance)
 	}
 
 	records := []resultmodel.AdvanceGateRecord{}
@@ -126,6 +131,12 @@ func parseAdvanceGateInputs(arguments []string) (advanceGateInputs, error) {
 				return inputs, fmt.Errorf("--diff-range may be supplied only once")
 			}
 			inputs.diffRange = value
+		case argument == "--implementation-hash" || strings.HasPrefix(argument, "--implementation-hash="):
+			value, valueError = advanceOptionValue(arguments, &index, "--implementation-hash")
+			if inputs.implementationHash != "" {
+				return inputs, fmt.Errorf("--implementation-hash may be supplied only once")
+			}
+			inputs.implementationHash = value
 		case argument == "--gate-arg" || strings.HasPrefix(argument, "--gate-arg="):
 			value, valueError = advanceOptionValue(arguments, &index, "--gate-arg")
 			inputs.gateArgv = append(inputs.gateArgv, value)
@@ -199,14 +210,19 @@ func composeGreenGate(executionContext commandruntime.ExecutionContext, advance 
 			advanceGateContinuation(advance, inputs, []string{"--gate-arg", "<canonical-gate-argv-token>"}, inputs.phaseArgv, inputs.separatorSeen))
 	}
 	handlerName := gateevidence.CommandCheckGreenGate
-	handlerArguments := append([]string{"--"}, inputs.gateArgv...)
 	provenance := resultmodel.AdvanceGateExistingEvidence
-	if inputs.gateExitStatus != nil {
+	var subordinate resultmodel.CommandResult
+	switch {
+	case inputs.implementationHash != "":
+		subordinate = gateevidence.CheckImplementationGate(executionContext.RepositoryRoot, inputs.gateArgv, inputs.implementationHash)
+	case inputs.gateExitStatus != nil:
 		handlerName = gateevidence.CommandRecordGreenGate
-		handlerArguments = append([]string{"--gate-exit-status", strconv.Itoa(*inputs.gateExitStatus), "--"}, inputs.gateArgv...)
 		provenance = resultmodel.AdvanceGateExecuted
+		arguments := append([]string{"--gate-exit-status", strconv.Itoa(*inputs.gateExitStatus), "--"}, inputs.gateArgv...)
+		subordinate = gateevidence.Handlers()[handlerName](executionContext, arguments)
+	default:
+		subordinate = gateevidence.Handlers()[handlerName](executionContext, append([]string{"--"}, inputs.gateArgv...))
 	}
-	subordinate := gateevidence.Handlers()[handlerName](executionContext, handlerArguments)
 	record := boundAdvanceGateRecord(advance, "green-gate", provenance, subordinate)
 	record.Findings = redirectHelperRemedies(record.Findings, handlerName, advanceGatePhaseContinuation(advance, inputs))
 	record.GreenGate = subordinate.GateEvidence
@@ -215,9 +231,13 @@ func composeGreenGate(executionContext commandruntime.ExecutionContext, advance 
 		record.Outcome = resultmodel.OutcomeFindings
 		record.NextArgv = append([]string(nil), inputs.gateArgv...)
 		record.VerificationArgv = advanceGateVerificationArgv(advance, inputs)
+		reason := "no reusable green record matches the exact gate argv at the current revision"
+		if inputs.implementationHash != "" {
+			reason = fmt.Sprintf("record a direct green run in the tested checkout for merge %s (%s)", inputs.implementationHash, subordinate.GateEvidence.State)
+		}
 		record.Findings = append(record.Findings, boundAdvanceFinding(advance, resultmodel.CommandFinding{
 			Code: "ADVANCE-GREEN-GATE-DIRECT-RUN-REQUIRED", Severity: resultmodel.SeverityWarning,
-			Evidence:   []string{"no reusable green record matches the exact gate argv at the current revision"},
+			Evidence:   []string{reason},
 			Fixability: resultmodel.FixabilityManual, AutomationStopReason: "a direct gate run is required",
 			NextArgv: append([]string(nil), inputs.gateArgv...), VerificationArgv: append([]string(nil), record.VerificationArgv...),
 		}))
@@ -312,6 +332,9 @@ func aggregateAdvanceGateResult(advance *resultmodel.AdvanceLifecycleResult, rec
 // carries a pre-separator placeholder, and phaseArgv is what follows --.
 func advanceGateContinuation(advance *resultmodel.AdvanceLifecycleResult, inputs advanceGateInputs, leadingAdditions, phaseArgv []string, includeSeparator bool) []string {
 	arguments := []string{"do-work-cli", "--format", "json", CommandAdvance, advance.RequestID, "--request-path", advance.RequestPath}
+	if inputs.implementationHash != "" {
+		arguments = append(arguments, "--implementation-hash", inputs.implementationHash)
+	}
 	if inputs.diffRange != "" {
 		arguments = append(arguments, "--diff-range", inputs.diffRange)
 	}
@@ -370,9 +393,12 @@ func advanceArgvCommandVerb(argv []string) string {
 	return ""
 }
 
-// advanceGateVerificationArgv is the continuation that records the direct
-// canonical-gate run the action is being sent to perform.
+// A detached run records directly in its tested checkout. Its integration
+// continuation only checks the record. A same-checkout run reports its exit here.
 func advanceGateVerificationArgv(advance *resultmodel.AdvanceLifecycleResult, inputs advanceGateInputs) []string {
+	if inputs.implementationHash != "" {
+		return advanceGatePhaseContinuation(advance, inputs)
+	}
 	recorded := inputs
 	zeroExitStatus := 0
 	recorded.gateExitStatus = &zeroExitStatus

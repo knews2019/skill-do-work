@@ -742,3 +742,78 @@ func advanceArgvIndex(argv []string, wanted string) int {
 	}
 	return -1
 }
+
+func TestAdvanceMergeGate(t *testing.T) {
+	root := t.TempDir()
+	writeAdvanceRequest(t, root, "working", "REQ-719", "claimed", "route: A\nestimate:\n  p50_active_minutes: 5\n", focusedGateRouteABody)
+	writeAdvanceFile(t, root, "focused.sh", "exit 0")
+	writeAdvanceFile(t, root, "do-work/working/baseline.json", `{"test_command":"exit 0","exit_status":0,"launched":true}`)
+	initAdvanceGitFixture(t, root)
+	head := func() string { return strings.TrimSpace(string(runAdvanceGit(t, root, "rev-parse", "HEAD"))) }
+	check := func(merge string) *resultmodel.AdvanceGateRecord {
+		t.Helper()
+		result, _ := runAdvanceGateJSON(t, root, "REQ-719", "--implementation-hash", merge,
+			"--gate-arg", canonicalGateFixtureBinary, "--", "--probe-file", "focused.sh")
+		gate := findAdvanceGate(result, "green-gate")
+		if gate == nil || gate.GreenGate == nil {
+			t.Fatalf("no green-gate record: %#v", result.Findings)
+		}
+		return gate
+	}
+	recordAdvanceGreenGate(t, root, canonicalGateFixtureBinary)
+	runAdvanceGit(t, root, "commit", "-qm", "implementation", "--allow-empty")
+	firstMerge := head()
+	miss := check(firstMerge)
+	if miss.State != resultmodel.AdvanceGateNeedsInput || miss.GreenGate.State != "implementation_missing_from_record" {
+		t.Fatalf("baseline authorized the final gate: %#v", miss)
+	}
+	recordAdvanceGreenGate(t, root, canonicalGateFixtureBinary)
+	result, status := runAdvanceContinuation(t, root, miss.VerificationArgv)
+	gate := findAdvanceGate(result, "green-gate")
+	if status != 0 || gate == nil || gate.GreenGate == nil || !gate.GreenGate.Matches ||
+		gate.Provenance != resultmodel.AdvanceGateExistingEvidence || !slices.Contains(miss.VerificationArgv, firstMerge) {
+		t.Fatalf("verification did not consume the recorded run: %#v / %#v", miss.VerificationArgv, result)
+	}
+
+	writeAdvanceFile(t, root, "peer.go", "package peer\n")
+	runAdvanceGit(t, root, "add", "peer.go")
+	runAdvanceGit(t, root, "commit", "-qm", "peer commit")
+	ordinary, _ := runAdvanceGateJSON(t, root, "REQ-719", "--gate-arg", canonicalGateFixtureBinary, "--", "--probe-file", "focused.sh")
+	defaultGate := findAdvanceGate(ordinary, "green-gate")
+	if defaultGate == nil || defaultGate.GreenGate.State != resultmodel.GateEvidenceInvalidated {
+		t.Fatalf("ordinary HEAD check: %#v", defaultGate)
+	}
+	writeAdvanceFile(t, root, "fix.go", "package fix\n")
+	runAdvanceGit(t, root, "add", "fix.go")
+	runAdvanceGit(t, root, "commit", "-qm", "remediation merge")
+	if gate := check(head()); gate.GreenGate.State != "implementation_missing_from_record" || gate.GreenGate.Matches {
+		t.Fatalf("older tested merge covered the fix: %#v", gate)
+	}
+
+	result, status = runAdvanceGateJSON(t, root, "REQ-719", "--implementation-hash", firstMerge,
+		"--gate-exit-status", "0", "--gate-arg", canonicalGateFixtureBinary, "--", "--probe-file", "focused.sh")
+	if status == 0 || len(result.Changes) != 0 || !hasAdvanceResultFinding(result, "ADVANCE-GATE-USAGE") || check(firstMerge).GreenGate.RecordedRevision != firstMerge {
+		t.Fatalf("integration checkout recorded a borrowed exit: %#v", result)
+	}
+	runAdvanceGit(t, root, "checkout", "--detach", firstMerge)
+	runAdvanceGit(t, root, "commit", "-qm", "other history", "--allow-empty")
+	recordAdvanceGreenGate(t, root, canonicalGateFixtureBinary)
+	runAdvanceGit(t, root, "checkout", "-")
+	if gate := check(firstMerge); gate.GreenGate.Matches || gate.GreenGate.State != resultmodel.GateEvidenceRecordedRevisionNotAncestor {
+		t.Fatalf("unreachable tested commit: %#v", gate)
+	}
+}
+
+func TestAdvanceMergeGateIsUnavailableAtPreflight(t *testing.T) {
+	root := t.TempDir()
+	writeAdvanceRequest(t, root, "working", "REQ-719", "claimed", "route: C\nplanning_at: 2026-09-04T12:00:00Z\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 30\n", routeCBodyThrough("Scope"))
+	initAdvanceGitFixture(t, root)
+	merge := strings.TrimSpace(string(runAdvanceGit(t, root, "rev-parse", "HEAD")))
+	result, status := runAdvanceGateJSON(t, root, "REQ-719", "--implementation-hash", merge, "--gate-arg", canonicalGateFixtureBinary, "--", "sh", "-c", "touch preflight-ran")
+	if status == 0 || len(result.Changes) != 0 || !hasAdvanceResultFinding(result, "ADVANCE-GATE-USAGE") {
+		t.Fatalf("accepted final-only input at preflight: %#v", result)
+	}
+	if _, err := os.Stat(filepath.Join(root, "preflight-ran")); !os.IsNotExist(err) {
+		t.Fatalf("preflight executed before option validation: %v", err)
+	}
+}

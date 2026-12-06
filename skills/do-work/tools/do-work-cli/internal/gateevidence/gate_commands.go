@@ -26,7 +26,15 @@ func handleCheckGreenGate(executionContext commandruntime.ExecutionContext, argu
 	if err != nil {
 		return gateEvidenceFailure(CommandCheckGreenGate, resultmodel.GateEvidenceResult{}, "GATE-EVIDENCE-USAGE", err)
 	}
-	evidence, err := CheckGreenGateAtRevision(executionContext.RepositoryRoot, gateCommand, targetRevisionSpec)
+	return greenGateCheckResult(CheckGreenGateAtRevision(executionContext.RepositoryRoot, gateCommand, targetRevisionSpec))
+}
+
+// CheckImplementationGate checks the final gate from the integration checkout.
+func CheckImplementationGate(repositoryRoot string, gateCommand []string, implementationHash string) resultmodel.CommandResult {
+	return greenGateCheckResult(checkGreenGate(repositoryRoot, gateCommand, "", implementationHash))
+}
+
+func greenGateCheckResult(evidence resultmodel.GateEvidenceResult, err error) resultmodel.CommandResult {
 	if err != nil {
 		return gateEvidenceFailure(CommandCheckGreenGate, evidence, "GATE-EVIDENCE-CHECK-FAILED", err)
 	}
