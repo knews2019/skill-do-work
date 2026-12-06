@@ -2,6 +2,8 @@
 id: REQ-833
 title: 'The final gate stays bound to the tested commit when the branch tip moves'
 status: claimed
+route: B
+write_set: ["skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go", "skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands.go", "skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go", "skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go", "skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates_test.go", "skills/do-work/tools/do-work-cli/cmd/do-work-cli/gate_evidence_integration_test.go", "skills/do-work/actions/fan-out-reference.md", "skills/do-work/actions/work-reference.md", "skills/do-work/actions/work-testing-reference.md", "_dev/coordinated-runs/INTEGRATOR-GUIDE.md", "_dev/coordinated-runs/helpers/gate.sh", "docs/product-requirements/work-pipeline.md"]
 created_at: 2026-12-06T23:09:21Z
 user_request: UR-227
 domain: backend
@@ -10,6 +12,16 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-06T23:10:44Z
+  basis:
+    - Route B
+    - 10-file write set
+    - 2 subsystems involved
+    - 5 acceptance criteria
+dispatch_at: 2026-12-06T23:14:32Z
 claimed_at: 2026-12-06T23:10:21Z
 ---
 # The Final Gate Stays Bound to the Tested Commit When the Branch Tip Moves
@@ -105,3 +117,37 @@ See `do-work/user-requests/UR-227/input.md` for complete verbatim input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: Final gate must not chase the branch tip. (1) Write the green record from the checkout where the gate ran. (2) advance takes the request's merge commit and accepts a green record whose commit contains that merge and is an ancestor of HEAD; without the input nothing changes. (3) Rule text in fan-out-reference.md and the Late attribution paragraph of work-reference.md: a later commit by anyone else never restarts the gate, a new merge of the same request does. Leave out: pin file, exact-match mode, per-commit record storage, run-kind label, commits-after list.*
+
+## Triage
+
+Route B. The change spans the final evidence check, its calling phase and the integration guide.
+
+## Plan
+
+Route B. Follow the existing evidence reader and lifecycle command.
+
+## Exploration
+
+The gate reader shares one record per repository and command across linked worktrees. The lifecycle composer handles preflight and final checks and builds separate continuations for direct runs. The integration guide currently records in the main checkout.
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go`
+- `skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands.go`
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go`
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go`
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates_test.go`
+- `skills/do-work/tools/do-work-cli/cmd/do-work-cli/gate_evidence_integration_test.go`
+- `skills/do-work/actions/fan-out-reference.md`
+- `skills/do-work/actions/work-reference.md`
+- `skills/do-work/actions/work-testing-reference.md`
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md`
+- `_dev/coordinated-runs/helpers/gate.sh`
+- `docs/product-requirements/work-pipeline.md`
+
+**Acceptance criteria:** Record where the final gate ran, verify both ancestry relationships, reject a stale merge, preserve serial behavior and document the new input.
+
+## Pre-Flight
+
+The focused Go probe passed. The full repository gate passed in 152 seconds in a detached checkout of 10bb0f5d. Both request-bound preflight records were satisfied. The untracked inbox is user input.
