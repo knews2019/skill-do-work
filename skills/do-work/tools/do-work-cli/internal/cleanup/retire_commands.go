@@ -42,7 +42,11 @@ func handleRetire(executionContext commandruntime.ExecutionContext, arguments []
 		return resultmodel.CommandResult{Outcome: outcome, Findings: []resultmodel.CommandFinding{*refusal}}
 	}
 	result := plan.planResult(options.commit)
-	if !options.commit || len(plan.eligible) == 0 {
+	if !options.commit {
+		result.Findings = append(result.Findings, plan.nextStepFindings()...)
+		return result
+	}
+	if len(plan.eligible) == 0 {
 		return result
 	}
 	return commitRetirePlan(ctx, plan, result)

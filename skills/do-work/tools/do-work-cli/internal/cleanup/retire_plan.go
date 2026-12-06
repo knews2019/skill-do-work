@@ -47,6 +47,7 @@ type retireCandidate struct {
 	inHoldFolder          bool
 	title                 string
 	members               []*repositorymodel.RequestFile
+	unmappedMembers       []*repositorymodel.RequestFile
 	inventory             []string // every tracked file the run deletes, sorted
 	newestDone            time.Time
 	areaNames             []string
@@ -61,6 +62,7 @@ type retirePlan struct {
 	now              time.Time
 	olderThanDays    int
 	repositoryRoot   string
+	areaMap          repositorymodel.AreaMap
 	batchCommit      string
 	candidates       []*retireCandidate
 	eligible         []*retireCandidate
@@ -97,7 +99,7 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 	if listError != nil {
 		return nil, retireRefusal("RETIRE-DISCOVERY-FAILED", nil, listError.Error())
 	}
-	plan := &retirePlan{repositoryRoot: snapshot.RepositoryRoot, batchCommit: gitState.head, candidates: candidates,
+	plan := &retirePlan{repositoryRoot: snapshot.RepositoryRoot, areaMap: areaMap, batchCommit: gitState.head, candidates: candidates,
 		retiredKeys: snapshot.Retired.IDKeys(), documentRewrites: map[string][]byte{},
 		blobPrefix: markdownlinks.BlobPrefixFromOrigin(ctx, snapshot.RepositoryRoot)}
 	cutoff := now.UTC().AddDate(0, 0, -olderThanDays)
@@ -394,6 +396,7 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 		}
 		areaNames, mapped := areaMap.AreasForRequest(memberID, record.FieldEvidenceByName["prime_files"].ListValues)
 		if !mapped {
+			candidate.unmappedMembers = append(candidate.unmappedMembers, member)
 			candidate.hold("RETIRE-HELD-UNMAPPED", []string{memberID}, []string{memberPath},
 				memberID+" is unmapped: list each prime_files value in a row of "+repositorymodel.AreaMapRelativePath+", or assign "+memberID+" in its request table")
 		}

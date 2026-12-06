@@ -27,7 +27,11 @@ Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format json 
 
 ### Step 2: Report
 
-List each `RETIRE-ELIGIBLE` UR with its REQs, age and areas, and each held UR with every `RETIRE-HELD-*` reason and its evidence. For a `RETIRE-HELD-NOT-COVERED` UR, point at `do-work-knowledge baseline <area>`. For `RETIRE-HELD-UNMAPPED`, point at the area map's request table or the REQ's `prime_files`. Under each eligible UR, show the ID, title and status from every `member_status` entry in `observed_evidence` before asking for approval. Those members stay eligible. Under each eligible UR, show the files and matched paths from any `RETIRE-WARN-CODE-REFERENCE` finding before asking for approval. Ask the user to check whether the listed files still read the archive paths. These warnings leave eligibility intact. When nothing is eligible, stop here.
+Use prose or simple lists that read well aloud. Name each eligible request and its work items, age and areas. Give the title and status from every `member_status` entry. Show the files and matched paths from each `RETIRE-WARN-CODE-REFERENCE` finding and ask the user to check whether those files still read the archive paths. These members and warnings preserve eligibility. Name each held request with every `RETIRE-HELD-*` reason and its evidence. Put UR and REQ ids in a reference list at the end, paired with the names used in the report, including each exceptional member's id.
+
+Close the spoken preview with the `RETIRE-NEXT-STEP` findings, in the order emitted. Use the program's counts for each step. An assignment step names the guide (an empty guide means the work items cite none), the number of work items to assign with `do-work-knowledge baseline areas`, how many requests wait only for that assignment, and how many have other holds. An assignment can lead to an uncovered area. A baseline step names the area to finish or create with `do-work-knowledge baseline <area>`, how many requests covering it would free, and how many have other holds. Say a baseline has open questions only when its `open_questions` count is positive. Otherwise describe it as incomplete. Groups can overlap, so use each row's counts separately.
+
+For `RETIRE-NEXT-NONE`, close with “There is no assignment or baseline work to recommend.” Give any id references after the spoken summary. When nothing is eligible, stop here.
 
 ### Step 3: Ask
 

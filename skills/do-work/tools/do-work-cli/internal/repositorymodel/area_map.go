@@ -2,6 +2,7 @@ package repositorymodel
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 )
@@ -17,9 +18,10 @@ var requestTableHeader = []string{"Request", "Area"}
 // do-work-knowledge baseline action (actions/baseline.md), and this parser follows them word
 // for word. A new reader calls ParseAreaMap instead of parsing the tables again.
 type AreaMap struct {
-	areaStates   map[string]string
-	primeAreas   map[string]string
-	requestAreas map[string]string
+	areaStates        map[string]string
+	requirementsPaths map[string]string
+	primeAreas        map[string]string
+	requestAreas      map[string]string
 }
 
 // ParseAreaMap reads the area table and the optional request table. A table starts at its
@@ -28,7 +30,7 @@ type AreaMap struct {
 // An Archived prime names cell is split on commas first, then each item is trimmed and
 // stripped. Anything the baseline contract forbids is an error naming the line, never a guess.
 func ParseAreaMap(text string) (AreaMap, error) {
-	areaMap := AreaMap{areaStates: map[string]string{}, primeAreas: map[string]string{}, requestAreas: map[string]string{}}
+	areaMap := AreaMap{areaStates: map[string]string{}, requirementsPaths: map[string]string{}, primeAreas: map[string]string{}, requestAreas: map[string]string{}}
 	lines := strings.Split(text, "\n")
 	areaTableFound, requestTableFound := false, false
 	type requestRow struct {
@@ -93,6 +95,7 @@ func ParseAreaMap(text string) (AreaMap, error) {
 				return AreaMap{}, fmt.Errorf("line %d: state %q is not exactly covered or not covered", lineNumber, state)
 			}
 			areaMap.areaStates[areaName] = state
+			areaMap.requirementsPaths[areaName] = cells[1]
 			rowPrimes := []string{primeCell}
 			for archivedName := range strings.SplitSeq(rawArchivedCell, ",") {
 				rowPrimes = append(rowPrimes, areaMapCellValue(archivedName))
@@ -151,6 +154,33 @@ func (areaMap AreaMap) AreasForRequest(requestID string, primeFiles []string) (a
 	}
 	slices.Sort(areaNames)
 	return areaNames, assigned || (valueCount > 0 && everyValueMatched)
+}
+
+// UnlistedPrimes returns the distinct cited guides with no owner in the area map.
+func (areaMap AreaMap) UnlistedPrimes(primeFiles []string) []string {
+	var unlisted []string
+	for _, prime := range primeFiles {
+		name := strings.TrimSpace(prime)
+		if name != "" && areaMap.primeAreas[name] == "" && !slices.Contains(unlisted, name) {
+			unlisted = append(unlisted, name)
+		}
+	}
+	return unlisted
+}
+
+// AreaRequirements returns the recorded requirements path, or "none" for a missing baseline.
+func (areaMap AreaMap) AreaRequirements(area string) string { return areaMap.requirementsPaths[area] }
+
+// ReadAreaRequirements reads a baseline through the same regular-file guard as the request records.
+func (areaMap AreaMap) ReadAreaRequirements(repositoryRoot, area string) ([]byte, error) {
+	root, err := os.OpenRoot(repositoryRoot)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	name := areaMap.AreaRequirements(area)
+	body, _, err := readContainedRegularFile(root, name, name)
+	return body, err
 }
 
 // AreaState returns "covered" or "not covered" for an area row, or "" when no row has the name.

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -783,6 +784,114 @@ func TestRetireDryRunReportsNonCompletedMemberDetails(t *testing.T) {
 		}
 		if actual := strings.Join(details, "\n"); actual != expected.memberDetails {
 			t.Errorf("%s member details = %q, want %q", expected.userRequestID, actual, expected.memberDetails)
+		}
+	}
+}
+
+// The preview ranks whole user requests. A second work item in the same request
+// must not inflate its count, and a second area must prevent either from freeing it alone.
+func TestRetirePreviewRanksNextSteps(t *testing.T) {
+	root := retireBaseFixture(t)
+	const baseline = "docs/product-requirements/beta.md"
+	areaMap := strings.Replace(retireAreaMapText, "| beta | none", "| beta | `"+baseline+"`", 1) +
+		"| gamma | none | gamma.md | none | not covered |\n"
+	writeCleanupFile(t, root, retireAreaMapPath, areaMap)
+	const examples = "## Pending questions\n\n```md\n- [ ] example\n```\n<!--\n- [ ] hidden\n-->\n"
+	writeCleanupFile(t, root, baseline, examples+"- [ ] Is this required?\n")
+	for _, row := range []struct {
+		ur, req, completed string
+		guides             []string
+	}{
+		{"UR-002", "REQ-002", retireOldTime, retireBetaPrime},
+		{"UR-003", "REQ-003", retireOldTime, retireBetaPrime},
+		{"UR-004", "REQ-004", retireOldTime, []string{retireBetaPrime[0], "gamma.md"}},
+		{"UR-005", "REQ-005", retireOldTime, []string{"guide.md", retireAlphaPrime[0]}},
+		{"UR-005", "REQ-007", retireOldTime, []string{"guide.md"}},
+		{"UR-006", "REQ-006", retireRecentTime, []string{"guide.md"}},
+	} {
+		dir := "do-work/archive/" + row.ur
+		writeCleanupFile(t, root, dir+"/input.md", retireInput(row.ur))
+		writeCleanupFile(t, root, dir+"/"+row.req+"-x.md", retireRequest(row.req, "completed", row.ur, row.completed, row.guides, ""))
+	}
+	commitCleanupFixture(t, root)
+	check := func(questionCount string) {
+		t.Helper()
+		result, exit, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
+		steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
+		if exit != 1 || len(steps) != 3 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "UR-001")) != 1 {
+			t.Fatalf("exit %d, want three ranked steps and one eligible request; got %v", exit, retireCodes(result))
+		}
+		want := [][]string{
+			{"action=finish", "area=beta", "requests_touched=3", "only_hold=2", "with_other_holds=1", "open_questions=" + questionCount},
+			{"action=assign", "guide=guide.md", "requests_touched=2", "only_hold=1", "with_other_holds=1", "work_items=3"},
+			{"action=create", "area=gamma", "requests_touched=1", "only_hold=0", "with_other_holds=1"},
+		}
+		for i, row := range want {
+			if result.Findings[len(result.Findings)-len(want)+i].Code != "RETIRE-NEXT-STEP" {
+				t.Fatal("next steps did not close the preview")
+			}
+			for _, value := range row {
+				if !slices.Contains(steps[i].Evidence, value) {
+					t.Errorf("step %d lacks %q: %v", i, value, steps[i].Evidence)
+				}
+			}
+		}
+	}
+	check("1")
+	writeCleanupFile(t, root, baseline, examples+"- [x] Answered.\n## Examples\n- [ ] Another example\n")
+	check("0")
+	// A named baseline can become unavailable between runs. Its area is still
+	// incomplete; claiming any question count would manufacture evidence.
+	if err := os.Remove(filepath.Join(root, baseline)); err != nil {
+		t.Fatal(err)
+	}
+	result, exit, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
+	steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
+	if exit != 1 || len(steps) != 3 || !slices.Contains(steps[0].Evidence, "action=finish") ||
+		slices.ContainsFunc(steps[0].Evidence, func(s string) bool { return strings.HasPrefix(s, "open_questions=") }) {
+		t.Errorf("unavailable baseline changed the preview or claimed a question count: %v", steps)
+	}
+
+}
+
+func TestRetirePreviewWithOnlyAnAgeHold(t *testing.T) {
+	root := retireBaseFixture(t)
+	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireRecentTime, retireAlphaPrime, ""))
+	commitCleanupFixture(t, root)
+	for _, mode := range []string{"--dry-run", "--commit"} {
+		result, exit, _ := runRetireCLI(t, root, "json", "retire", mode)
+		emptySummary := retireFindingsFor(result, "RETIRE-NEXT-NONE", "")
+		if exit != 1 || len(retireFindingsFor(result, "RETIRE-HELD-TOO-RECENT", "UR-001")) != 1 ||
+			(mode == "--dry-run") != (len(emptySummary) == 1) || len(retireFindingsFor(result, "RETIRE-NEXT-STEP", "")) != 0 {
+			t.Errorf("%s exit %d: unexpected hold or closing summary: %v", mode, exit, retireCodes(result))
+		}
+	}
+}
+
+func TestRetirePreviewGroupsOverlappingGuidesAndUncitedItems(t *testing.T) {
+	root := retireBaseFixture(t)
+	// Each guide group contains the same work item. Neither contains the other
+	// work item in this request, which has no guide.
+	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireOldTime, []string{"a.md", "b.md", "a.md"}, ""))
+	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-002-x.md", retireRequest("REQ-002", "completed", "UR-001", retireOldTime, nil, ""))
+	commitCleanupFixture(t, root)
+	result, exit, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
+	steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
+	if exit != 1 || len(steps) != 3 {
+		t.Fatalf("want three overlapping assignment groups: %v", retireCodes(result))
+	}
+	for i, guide := range []string{"", "a.md", "b.md"} {
+		memberID := "REQ-001"
+		if guide == "" {
+			memberID = "REQ-002"
+		}
+		for _, value := range []string{"guide=" + guide, "work_items=1", "requests_touched=1", "only_hold=0", "with_other_holds=1"} {
+			if !slices.Contains(steps[i].Evidence, value) {
+				t.Errorf("group %q missing %q in %v", guide, value, steps[i].Evidence)
+			}
+		}
+		if !slices.Equal(steps[i].AffectedIDs, []string{"UR-001", memberID}) {
+			t.Errorf("group %q references %v", guide, steps[i].AffectedIDs)
 		}
 	}
 }

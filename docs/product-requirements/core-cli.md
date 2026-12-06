@@ -577,6 +577,12 @@ The install-level rules for the managed Just and `CLAUDE.md` sections live in [s
 
 ## Retirement plans
 
+### The retirement preview ranks the next steps
+
+- **Rule:** End the preview with assignment groups by unlisted guide (including work items with no guide) and baseline actions by uncovered area. Rank each by distinct user requests touched. Show how many have this step as their only hold and how many have another hold. Assignment counts describe requests waiting for assignment. A finish step mentions open questions only when the requirements file records them. The program supplies the counts and the action speaks them, followed by id references. When the list is empty, the action says there is no assignment or baseline work to recommend.
+- **Reason:** The maintainer can choose which work to do next, even when the preview finds nothing eligible to retire.
+- **Proof:** `cleanup` `TestRetirePreviewRanksNextSteps` and `TestRetirePreviewWithOnlyAnAgeHold`.
+
 ### Retire warns about archive path mentions
 
 - **Rule:** When a tracked non-Markdown file outside `do-work/` names an eligible UR's archive folder, loose member path or member filename, the retirement plan lists that file under `RETIRE-WARN-CODE-REFERENCE` for the UR. Show the warning before asking for approval. An embedded Markdown asset still holds the UR.
