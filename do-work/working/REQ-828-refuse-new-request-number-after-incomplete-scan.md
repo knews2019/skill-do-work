@@ -1,7 +1,7 @@
 ---
 id: REQ-828
 title: 'Refuse new request numbers after an incomplete scan'
-status: pending
+status: claimed
 created_at: 2026-12-06T12:19:15Z
 user_request: UR-224
 addendum_to: REQ-814
@@ -14,6 +14,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-06T13:43:37Z
 ---
 
 # Refuse new request numbers after an incomplete scan
