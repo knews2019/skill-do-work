@@ -15,6 +15,7 @@ sweep: 'true'
 sweep_key: board-duration-calibration-after-retirement
 depends_on: []
 related: [REQ-821]
+dispatch_at: 2026-12-06T12:43:49Z
 claimed_at: 2026-12-06T12:43:28Z
 ---
 
