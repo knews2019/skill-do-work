@@ -1,7 +1,7 @@
 ---
 id: REQ-822
 title: 'Addendum: each lookup line in retired.md records the outcome'
-status: claimed
+status: completed
 created_at: 2026-12-06T12:01:44Z
 user_request: UR-223
 related: [REQ-821, REQ-823, REQ-824, REQ-825]
@@ -34,6 +34,14 @@ estimate:
     - 4 acceptance criteria
 claimed_at: 2026-12-06T12:39:41Z
 builder_handback_at: 2026-12-06T13:19:21Z
+integration_at: 2026-12-06T13:19:39Z
+review_at: 2026-12-06T13:21:21Z
+kb_status: pending
+commit: 43736577a0897686585bf34a7a8ae17bf5940762
+heavy_verified_at: 2026-12-06T13:27:36Z
+heavy_verified_revision: 43736577a0897686585bf34a7a8ae17bf5940762
+completed_at: 2026-12-06T13:27:36Z
+release_at: 2026-12-06T13:27:36Z
 ---
 # Addendum: Each Lookup Line in retired.md Records the Outcome
 
@@ -195,6 +203,10 @@ RED 787db3b2 retired both fixture members and showed both missing outcomes. GREE
 
 ## Decisions
 
+- D-01: Put the copied frontmatter status immediately after the path as `status: <value>`, ahead of the optional What sentence. The path remains field three for show.
+- D-02: Keep board ID recognition intact and update its shared grammar fixture alongside the CLI fixture.
+- D-03: The GREEN probe runs `TestRetireCommitPreservesMemberOutcomes` against completed and cancelled members.
+
 (from the builder hand-back)
 
 - The labeled status field follows the path and precedes the optional What sentence. The CLI exposes the copied value as FinalStatus. UR records and the shared ID prefix retain their grammar.
@@ -204,3 +216,84 @@ RED 787db3b2 retired both fixture members and showed both missing outcomes. GREE
 ## Discovered Tasks
 
 None.
+
+## Qualification
+
+The qualify and scope-drift gates passed for 99206045..43736577. All seven changed files match Scope. The retirement planner passes the archived status to the formatter, the CLI reads it after the path, and the board shares the unchanged ID prefix. Both grammar fixtures cover the new field. The show path and anchor are preserved. The sole lifecycle-tree diff is the approved historical lookup backfill. The merged cleanup suite contains both the preview and commit tests.
+
+## Testing
+
+The canonical merge gate passed on the first attempt (`GATE-EXIT=0 WALL=141s REV=43736577a0897686585bf34a7a8ae17bf5940762`). The earlier board calibration failure at the builder baseline did not recur.
+
+**Red-green validation:** At 787db3b2, `TestRetireCommitPreservesMemberOutcomes` failed on both missing outcomes. The integration probe passed the same test on the merge, including its assertions against the parsed status. The REQ-821 preview test, byte-for-byte show and append-only later-batch tests also passed.
+
+The CLI formatter and both grammar fixtures now cover the new field. All 78 statuses matched the source frontmatter at e504db45 (70 completed, 6 cancelled, 2 completed-with-issues). Removing only those fields restored the original file byte for byte. The merged CLI returned the original Git blob for every one of the 78 REQs and 30 URs using each version of the lookup file, 216 comparisons in all.
+
+**Heavy verification plan:** The planner selected six lanes over 99206045e021ea4dafc1463d379744020fd72cb5..43736577a0897686585bf34a7a8ae17bf5940762. The commands and their matching paths are recorded below.
+
+## Review
+
+**Overall: 100%** | 2026-12-06T13:21:21Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 100% |
+| Code Quality | 100% |
+| Test Adequacy | 100% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Important findings:** None  
+**Minor findings:** None  
+**Acceptance:** Pass — all backfilled outcomes matched their historical frontmatter, and local CLI reads of retired REQ, retired UR and live REQ returned exact source bytes.  
+**Restatement sweep:** redefined the retired REQ lookup line's fourth field and optional following What sentence.  
+**Suggested testing:** 0 items  
+**Follow-ups created:** None
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+Range `99206045e021ea4dafc1463d379744020fd72cb5..43736577a0897686585bf34a7a8ae17bf5940762`.
+
+- `queue-kanban-javascript` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript`. skills/do-work-board/tools/queue-kanban/retired_records_test.go matched subtree skills/do-work-board/tools/queue-kanban.
+- `queue-kanban-browser` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser`. skills/do-work-board/tools/queue-kanban/retired_records_test.go matched subtree skills/do-work-board/tools/queue-kanban.
+- `do-work-cli-integrations` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go matched subtree skills/do-work/tools/do-work-cli.
+- `staged-skills` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`. skills/do-work-board/tools/queue-kanban/retired_records_test.go matched subtree skills and skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go matched subtree skills and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go matched subtree skills.
+- `updater` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go matched subtree skills/do-work/tools/do-work-cli.
+- `installer` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`. skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go matched subtree skills/do-work/tools/do-work-cli and skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records_test.go matched subtree skills/do-work/tools/do-work-cli.
+
+## Heavy Verification Result
+
+Target and execution revision `43736577a0897686585bf34a7a8ae17bf5940762`.
+
+- `queue-kanban-javascript` executed, exit 0, 7 seconds.
+- `queue-kanban-browser` executed, exit 0, 69 seconds.
+- `do-work-cli-integrations` executed, exit 0, 78 seconds.
+- `staged-skills` executed, exit 0, 35 seconds.
+- `updater` executed, exit 0, 69 seconds.
+- `installer` executed, exit 0, 28 seconds.
+
+## Lessons Learned
+
+Stripping only the inserted fields made the pre-merge file an exact check on titles, paths, anchors and What text. No new lesson was proposed for the shared index.
+
+## Orientation
+
+The retirement planner owns the copied status. The CLI formatter and lookup parser own its position on disk. The board and CLI share the ID prefix through matched fixtures.
+
+## Timing
+
+Observed 2026-12-06T12:40:39Z to 2026-12-06T13:27:36Z: 46m 57s total, 50m 25s attributed across 7 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 38m 43s | 1 |
+| verification-gate | 7m 24s | 2 |
+| exploration-preflight | 1m 59s | 1 |
+| review | 1m 20s | 1 |
+| planning | 40s | 1 |
+| handback-merge | 19s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 38m 43s, outcome success.
