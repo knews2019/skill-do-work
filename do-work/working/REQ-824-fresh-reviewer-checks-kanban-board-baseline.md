@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: false
 maintenance: false
+dispatch_at: 2026-12-06T13:08:18Z
 claimed_at: 2026-12-06T13:07:53Z
 ---
 # One Check of the Kanban Board Baseline by a Fresh Reviewer
