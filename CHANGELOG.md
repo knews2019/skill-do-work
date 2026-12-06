@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.337.1 — Baseline Action Reads the Requirements File Path From the Area Map (2026-12-07)
+
+The baseline action and the retirement preview now agree on where an area's requirements file lives: the `Requirements` cell of the area map names it. When the cell says `none`, the action writes `docs/product-requirements/<area>.md` and records that path in the cell.
+
 ## 0.337.0 — Simplify Retirement Preview Recommendations (2026-12-06)
 
 The retirement preview names the baseline file to create or finish. Each guide group counts requests waiting only for area assignments, including requests that appear under several guides. Summary rows omit request IDs and question counts.
