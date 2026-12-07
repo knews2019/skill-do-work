@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.0 — Serial CLI Queue Claims (2026-12-07)
+
+Queue advance claims one request per pass. Saved runs still resume through their member IDs, and continuous runs can admit newly eligible work.
+
+- Removed the `--fan-out` and `--active-ceiling` CLI flags and the queue capacity and dispatch-bound fields.
+- Archive duplicates still enter a hold before the pass claims eligible work.
+
 ## 0.341.3 — Serial Worktree Runs Resume from Existing Hand-backs (2026-12-07)
 
 The work instructions now guide each request through an isolated branch or worktree and a verified merge. A resumed run can merge an existing hand-back without rerunning the builder or counting time between sessions as builder work.

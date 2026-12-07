@@ -50,7 +50,7 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Claim, hand off and recover by identity
 
-- **Rule:** Claim commits the request move and checkpoint footprint together. Recover interrupted finalizations before selecting more work. Ordinary recovery respects writer ownership. Explicit sole-authority recovery applies to one invocation. A request whose finalization was set aside keeps its claim while unrelated work can continue; shared target dirt is reported to the operator. On handoff preserve landed work, claim identity and the latest continuation so the next session resumes the same run.
+- **Rule:** Queue advance commits at most one claim per pass. Claim commits the request move and checkpoint footprint together. Recover interrupted finalizations before selecting more work. Ordinary recovery respects writer ownership. Explicit sole-authority recovery applies to one invocation. A request whose finalization was set aside keeps its claim while unrelated work can continue; shared target dirt is reported to the operator. On handoff preserve landed work, claim identity and the latest continuation so the next session resumes the same run.
 - **Reason:** The record has to distinguish a recoverable interruption from two writers acting on the same work.
 - **Proof:** `TestClaimCommitLandsExactFootprintAndLeavesCleanTree`, `TestRecoverPublicCommandRunsFinalizationThenRecoversEveryClaim`, `TestRecoverWithoutAuthorityOffersTypedTakeoverAndDoesNotMutateClaim` and `TestRecoverPreservesTheClaimOfARequestFinalizationSetAside`. Resume a fixed-scope handoff after adding unrelated work and verify the continuation retains its original members.
 
