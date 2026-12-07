@@ -11,6 +11,17 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 addendum_to: REQ-776
+estimate:
+  p50_active_minutes: 50
+  confidence: medium
+  calculated_at: 2026-12-07T18:58:50Z
+  basis:
+    - Route C
+    - 11-file write set
+    - 2 subsystems involved
+    - 7 acceptance criteria
+    - cross-route regression gates
+    - full-suite verification
 ---
 # Addendum: Retire Archived Requests by Age Only, Without the Coverage Check
 
@@ -46,7 +57,8 @@ The user's rule, word for word:
 - With the two holds gone, a missing or invalid area map is no longer a reason for retire to refuse. `skills/do-work/actions/retire.md:26` lists it as a refusal today.
 - When this was captured, `retire_plan.go` was the only non-test Go reader of the area map. The builder decides whether `area_map.go` and its test are deleted with the check. The area map file `docs/product-requirements/areas.md` stays, because `do-work-knowledge baseline` uses it.
 - Every shipped sentence that says coverage decides retirement must change with the code. Found at capture time, as examples and not a full list: `skills/do-work/actions/retire.md:3`, `:26` and `:38`, `skills/do-work/actions/help.md:25`, and `docs/product-requirements/core-cli.md:582` and `:594`. Search again at build time.
-- Existing tests that pin the two removed holds are deleted or changed to the new rule. They are not kept beside the new tests.
+- Existing tests that pin the two removed holds are deleted or changed to the new rule. They are not kept beside the new tests. One of them is outside `skills/`: the maintainer test `_dev/tests/archive-consumer-behavior.py:273` expects `RETIRE-HELD-NOT-COVERED`, its walkthrough `_dev/tests/archive-consumer-walkthrough.md:65` describes that hold, and `_dev/tests/install-suite-behavior.sh:176` runs the test in the heavy tier. (Added by `do-work verify-requests` on 2026-12-07.)
+- The removed check also owns two refusal codes, `RETIRE-AREA-MAP-MISSING` and `RETIRE-AREA-MAP-INVALID` (`retire_plan.go:159-173`). They go with it. (Added by `do-work verify-requests` on 2026-12-07.)
 
 ## Constraints
 
@@ -68,7 +80,7 @@ This is a deletion. Prefer removing code, result codes, tests and sentences over
 
 **Why RED now:** The first two are held with `RETIRE-HELD-NOT-COVERED` (`retire_plan.go:469-470`). The third stops with a refusal about the missing area map.
 
-**GREEN when:** The first two report `RETIRE-ELIGIBLE`, and the third plans without a refusal. A request completed too recently is still held with `RETIRE-HELD-TOO-RECENT`, and one under `archive/hold/` is still held with `RETIRE-HELD-IN-HOLD-FOLDER`. Proven by Go tests in `skills/do-work/tools/do-work-cli/internal/cleanup/` (the existing `retire_test.go` and `retire_standalone_test.go`). Deletion surface: a plain-text search for `RETIRE-HELD-NOT-COVERED`, `RETIRE-HELD-UNMAPPED` and `require-covered` under `skills/` finds nothing outside changelog files.
+**GREEN when:** The first two report `RETIRE-ELIGIBLE`, and the third plans without a refusal. A request completed too recently is still held with `RETIRE-HELD-TOO-RECENT`, and one under `archive/hold/` is still held with `RETIRE-HELD-IN-HOLD-FOLDER`. Proven by Go tests in `skills/do-work/tools/do-work-cli/internal/cleanup/` (the existing `retire_test.go` and `retire_standalone_test.go`). Deletion surface: a plain-text search of the whole repository for `RETIRE-HELD-NOT-COVERED`, `RETIRE-HELD-UNMAPPED`, `RETIRE-AREA-MAP-MISSING`, `RETIRE-AREA-MAP-INVALID` and `require-covered` finds nothing outside changelog files and the records under `do-work/`.
 
 **Validation:** User adjusted. The input points at the inbox report's acceptance check and removes its opt-in flag.
 
