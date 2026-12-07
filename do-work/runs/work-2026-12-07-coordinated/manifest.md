@@ -24,3 +24,5 @@ Preparation task completed: dependent-preparation.md. Two builder tasks remain a
 REQ-849 completed: release 0.341.1, merge 3838e82c6a1d91866ff1f57a3bf865bb5492ddb8, finalization b72acafd6668c26297949ee340ce821304961634. REQ-842 builder and independent review complete; integrating next. REQ-850 claimed and dispatched after 849.
 
 Current continuation: `do-work-cli --format json advance --continuous --active-ceiling 3 --run-member REQ-842 --run-member REQ-849 --run-member REQ-850`
+
+REQ-842 completed: 0.341.2, merge 79d00558635b5270538a5d8ba33a87ded3b32f32, finalization ca7da1fba983c479d86047bf4ba17ce5e751713a. REQ-850 build complete at 274f46df8f75831bd6a17fb3232855da2eb10edd; independent Gemini review running; integration starts next. Queue replay admitted no new requests; 851 waits on 850.
