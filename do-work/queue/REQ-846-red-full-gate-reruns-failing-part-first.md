@@ -1,0 +1,84 @@
+---
+id: REQ-846
+title: 'A red full gate reruns the failing part first'
+status: pending
+created_at: 2026-12-07T19:12:00Z
+user_request: UR-232
+domain: general
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, _dev/primes/prime-action-files.md]
+impact: impact-user-visible
+effort_estimate: effort-substantive
+tdd: true
+maintenance: false
+related: [REQ-843, REQ-844, REQ-845, REQ-847, REQ-848]
+batch: test-gate-cost
+---
+# A Red Full Gate Reruns the Failing Part First
+
+## What
+
+Replace the two disagreeing rules for a red full gate with one rule in `work-reference.md`: rerun only the failing part alone first, and run the full gate again at most once. Pre-flight stops rerunning a baseline command that never launched.
+
+## Why
+
+The feedback sentences this answers, verbatim: "A failure stays visible. Diagnose the smallest relevant case before automatically repeating a long suite." and "Define bounded retry behavior; do not loop until green."
+
+With a 40-minute gate, today's "rerun the whole gate at once" rule costs 40 minutes for every red, including a real regression that the second run cannot fix.
+
+## Detailed Requirements
+
+From the user's feedback, verbatim:
+
+> A failure stays visible. Diagnose the smallest relevant case before automatically repeating a long suite.
+
+> Define bounded retry behavior; do not loop until green.
+
+### Capturer's notes, not the user's words
+
+Copied from the committed capture prompt `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md`, request 4, which the user approved for capture.
+
+- **Problem:** two shipped rules disagree about a red full gate.
+  - `skills/do-work/actions/work-reference.md` → **One retry before classification** says: run the exact same full gate once more, at once, before anything else.
+  - `skills/do-work/actions/fan-out-reference.md` → **Coordinated run rules** → *Red full gate* says: rerun the failed suites alone, and run one more full gate only when they pass alone.
+- **Second problem:** `preflight` reruns its baseline command after any non-zero exit, including 126 and 127, which mean the command never started (`skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go`, `handlePreflight`). A rerun cannot help a command that does not exist.
+- **Wanted:**
+  1. One rule, kept in `work-reference.md`, and `fan-out-reference.md` points to it. On a red full gate, rerun only the failing test file or suite alone. If it fails alone, the failure is real: classify it with no second full run. If it passes alone, the failure came from machine load: run the full gate exactly once more, and that run decides. When the gate output names no part that can run alone, today's rule stays: one full rerun. There is never more than one full rerun, and every exit status is recorded in the REQ's `## Testing` section, as today.
+  2. `preflight` does not rerun a baseline command that did not launch.
+
+## Constraints
+
+- **Late attribution**, **Session state and baseline** and `work-exploration-reference.md` all say that the second run supplies the status, output and fingerprint. State, for each branch of the new rule, which run supplies them.
+- Not wanted: per-stage receipts or a stage dependency graph. Heavy lanes and fast stages already rerun one at a time.
+- No stored record changes format, so no migration is needed.
+- Batch-wide, not wanted in any request of this batch: a test scheduler, a machine-wide lock or a lock daemon; a receipt for every tested commit; a separate integration branch or batch merges; a rule that every commit under `do-work/` is safe for tests.
+
+## Dependencies
+
+None. REQ-843 (an ordinary request does not run the full gate before building) edits neighbouring rules in the same files; there is no ordering between them.
+
+## Builder Guidance
+
+Prefer deleting the duplicate rule in `fan-out-reference.md` and pointing to the kept one.
+
+## Red-Green Proof
+
+**RED prompt/case:** a `preflight` Go test with a baseline command that cannot launch (exit 127).
+**Why RED now:** `handlePreflight` reruns the baseline after any non-zero exit.
+**GREEN when:** the result has the not-launched finding and no retried finding. The rule text is prose and is checked in review.
+**Validation:** Inferred during capture (from the approved capture prompt's Proof line)
+
+## Required Lessons — Dropped for Budget
+
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — cost 10,000 tokens, over the 2,000 budget; `slugged: partial`, so no targeted entry is allowed. Matched because this request changes the preflight helper in do-work-cli.
+- `_dev/primes/lessons-action-files.md` — cost 10,000 tokens, over budget; `slugged: partial`. Matched because the request reconciles two shipped rules (family `restated-mechanism-unchecked`).
+
+## Full Context
+
+See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+*Source: follow-up request 4 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("A red full gate reruns the failing part first"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
