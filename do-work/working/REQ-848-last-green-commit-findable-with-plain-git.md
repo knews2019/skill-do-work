@@ -1,7 +1,7 @@
 ---
 id: REQ-848
 title: 'The last green commit becomes findable with plain git'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -14,6 +14,7 @@ related: [REQ-843, REQ-844, REQ-845, REQ-846, REQ-847]
 batch: test-gate-cost
 depends_on: [REQ-843, REQ-844]
 write_set: [skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go, skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence_test.go]
+claimed_at: 2026-12-07T19:49:20Z
 ---
 # The Last Green Commit Becomes Findable With Plain Git
 
