@@ -12,6 +12,7 @@ effort_estimate: effort-substantive
 tdd: true
 maintenance: false
 claimed_at: 2026-12-07T20:29:35Z
+dispatch_at: 2026-12-07T20:30:32Z
 ---
 # Rename Handoff Action to Session-Handoff and Inspect Commits in Every Linked Worktree
 
