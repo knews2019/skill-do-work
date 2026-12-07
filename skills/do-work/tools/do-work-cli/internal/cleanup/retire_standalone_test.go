@@ -177,6 +177,8 @@ func TestRetireStandaloneNeverEscapesParentOwnership(t *testing.T) {
 		{"misplaced member", "legacy", "UR-0005", "archive/UR-005"},
 		{"physical parent", "UR-005", "", "archive/UR-005"},
 		{"missing input", "UR-005", "", ""},
+		{"lowercase missing input", "ur-005", "", ""},
+		{"mixed case legacy missing input", "user-requests/uR-0005", "", ""},
 		{"nested missing input", "legacy/UR-005", "", ""},
 		{"legacy parent", "user-requests/UR-005", "", "archive/user-requests/UR-005"},
 		{"nonstandard parent folder", "legacy/old", "", "archive/legacy/old"},

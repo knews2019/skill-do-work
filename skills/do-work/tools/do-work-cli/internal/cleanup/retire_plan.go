@@ -289,7 +289,7 @@ func listRetireCandidates(snapshot *repositorymodel.RepositorySnapshot) ([]*reti
 			parentEvidence = "ambiguous user_request metadata"
 		}
 		for folder := path.Dir(member.RelativePath); folder != "." && folder != "archive"; folder = path.Dir(folder) {
-			if retireUserRequestFolderPattern.MatchString(path.Base(folder)) {
+			if canonicalCleanupID(path.Base(folder), "UR") != "" {
 				parentEvidence = "do-work/" + folder
 			}
 		}
