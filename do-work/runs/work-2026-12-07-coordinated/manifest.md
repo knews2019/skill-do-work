@@ -20,3 +20,7 @@ User explicitly requests external background worktree coordination for this run,
 Recovery: preserved previous baseline in /tmp/do-work-baseline-before-coordination.json, restored tracked baseline, canonical recover passed. Claims committed by canonical advance.
 
 Preparation task completed: dependent-preparation.md. Two builder tasks remain active. Integration briefs prepared; dispatch only on completed handback.
+
+REQ-849 completed: release 0.341.1, merge 3838e82c6a1d91866ff1f57a3bf865bb5492ddb8, finalization b72acafd6668c26297949ee340ce821304961634. REQ-842 builder and independent review complete; integrating next. REQ-850 claimed and dispatched after 849.
+
+Current continuation: `do-work-cli --format json advance --continuous --active-ceiling 3 --run-member REQ-842 --run-member REQ-849 --run-member REQ-850`

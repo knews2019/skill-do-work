@@ -26,6 +26,7 @@ depends_on: [REQ-849]
 related: [REQ-851]
 batch: delete-parallel-modes
 claimed_at: 2026-12-07T21:02:47Z
+dispatch_at: 2026-12-07T21:03:15Z
 ---
 # Delete --fan-out and --coordinate From Shipped Actions, Docs, and Coordinated-Runs Guides
 
