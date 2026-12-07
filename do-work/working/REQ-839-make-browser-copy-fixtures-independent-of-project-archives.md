@@ -1,7 +1,7 @@
 ---
 id: REQ-839
 title: 'Make browser copy fixtures independent of project archives'
-status: pending
+status: claimed
 route: C
 created_at: 2026-12-07T12:39:03Z
 user_request: UR-228
@@ -15,6 +15,7 @@ sweep: 'true'
 sweep_key: browser-copy-roundtrip-depends-on-retirable-archives
 depends_on: []
 related: [REQ-836]
+claimed_at: 2026-12-07T12:39:38Z
 ---
 
 # Make browser copy fixtures independent of project archives
