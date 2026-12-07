@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 )
 
-// Old parentless records must be visible, while the deletion boundary excludes
-// sibling evidence and records held for coverage or an embed.
-func TestRetireStandalonePreviewCommitAndRecovery(t *testing.T) {
+// An old uncovered standalone record is eligible and owns only its file.
+func TestRetireStandaloneDryRunIgnoresCoverage(t *testing.T) {
 	installRetireClock(t)
 	root := cleanupRepository(t)
 	writeCleanupFile(t, root, retireAreaMapPath, retireAreaMapText)
@@ -22,27 +22,24 @@ func TestRetireStandalonePreviewCommitAndRecovery(t *testing.T) {
 		id, file string
 		primes   []string
 	}{
-		{"REQ-901", eligiblePath, retireAlphaPrime},
-		{"REQ-902", "do-work/archive/legacy/REQ-902-uncovered.md", retireBetaPrime},
+		{"REQ-901", eligiblePath, retireBetaPrime},
 		{"REQ-903", "do-work/archive/legacy/REQ-903-embedded.md", retireAlphaPrime},
 	} {
-		writeCleanupFile(t, root, row.file, retireRequest(row.id, "completed", "", strings.Split(retireOldTime, "T")[0], row.primes, ""))
+		writeCleanupFile(t, root, row.file, retireRequest(row.id, "completed", "", retireTestNow.AddDate(0, 0, -40).Format(time.DateOnly), row.primes, ""))
 	}
 	writeCleanupFile(t, root, "do-work/archive/legacy/evidence.png", "keep these bytes")
 	writeCleanupFile(t, root, "docs/guide.md", "[old](../"+eligiblePath+")\n<img src='../do-work/archive/legacy/REQ-903-embedded.md'>\n[image](../do-work/archive/legacy/evidence.png)\n")
 	commitCleanupFixture(t, root)
 	before := retireTreeBytes(t, root)
 	head := runCleanupGit(t, root, "rev-parse", "HEAD")
-	result, _, output := runRetireCLI(t, root, "json", "retire")
+	result, _, output := runRetireCLI(t, root, "json", "retire", "--dry-run")
 	if got := retireFindingsFor(result, "RETIRE-ELIGIBLE", "REQ-901"); len(got) != 1 || !slices.Equal(got[0].AffectedPaths, []string{eligiblePath}) || !slices.Equal(got[0].AffectedIDs, []string{"REQ-901"}) {
 		t.Fatalf("standalone candidate missing or owns siblings: %s", output)
 	}
-	for id, code := range map[string]string{"REQ-902": "RETIRE-HELD-NOT-COVERED", "REQ-903": "RETIRE-HELD-ASSET-LINK"} {
-		if len(retireFindingsFor(result, code, id)) != 1 {
-			t.Errorf("missing %s for %s: %s", code, id, output)
-		}
+	if len(retireFindingsFor(result, "RETIRE-HELD-ASSET-LINK", "REQ-903")) != 1 {
+		t.Errorf("embedded REQ-903 must be held: %s", output)
 	}
-	for _, value := range []string{"parent_groups=0", "standalone_candidates=3", "work_items=3", "eligible_candidates=1", "held_candidates=2"} {
+	for _, value := range []string{"parent_groups=0", "standalone_candidates=2", "work_items=2", "eligible_candidates=1", "held_candidates=1"} {
 		findings := retireFindingsFor(result, "RETIRE-SUMMARY", "")
 		if len(findings) != 1 || !slices.Contains(findings[0].Evidence, value) {
 			t.Errorf("missing summary %s: %s", value, output)

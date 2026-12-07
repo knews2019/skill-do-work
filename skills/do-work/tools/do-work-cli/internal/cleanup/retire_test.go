@@ -68,7 +68,7 @@ func retireBaseFixture(t *testing.T) string {
 	return repositoryRoot
 }
 
-// retireRedFixture is the Red-Green Proof fixture: one old covered UR and four that must be held.
+// retireRedFixture includes covered, uncovered, unmapped, recent and explicitly held groups.
 func retireRedFixture(t *testing.T) string {
 	t.Helper()
 	repositoryRoot := retireBaseFixture(t)
@@ -76,7 +76,7 @@ func retireRedFixture(t *testing.T) string {
 		folder, userRequest, requestID, completedAt string
 		primeFiles                                  []string
 	}{
-		{"do-work/archive/UR-002", "UR-002", "REQ-002", retireOldTime, retireBetaPrime},
+		{"do-work/archive/UR-002", "UR-002", "REQ-002", retireTestNow.AddDate(0, 0, -40).Format(time.RFC3339), retireBetaPrime},
 		{"do-work/archive/UR-003", "UR-003", "REQ-003", retireRecentTime, retireAlphaPrime},
 		{"do-work/archive/hold/UR-004", "UR-004", "REQ-004", retireOldTime, retireAlphaPrime},
 		{"do-work/archive/UR-005", "UR-005", "REQ-005", retireOldTime, nil},
@@ -202,7 +202,7 @@ func pathAbsent(t *testing.T, repositoryRoot, relativePath string) bool {
 // The Red-Green Proof: only an old UR whose areas are all covered may be removed, and every
 // other UR must say why it stays. Without the command, nothing removes finished work items;
 // with a wrong rule, a recent, uncovered, unmapped or held UR would be deleted.
-func TestRetireDryRunListsOnlyOldCoveredURAndNamesEachHoldReason(t *testing.T) {
+func TestRetireDryRunIgnoresCoverageAndKeepsAgeAndHoldFolder(t *testing.T) {
 	repositoryRoot := retireRedFixture(t)
 	commitCleanupFixture(t, repositoryRoot)
 	headBefore := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
@@ -210,29 +210,37 @@ func TestRetireDryRunListsOnlyOldCoveredURAndNamesEachHoldReason(t *testing.T) {
 	for _, arguments := range [][]string{{"retire", "--dry-run"}, {"retire"}} {
 		result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", arguments...)
 		eligible := retireFindingsFor(result, "RETIRE-ELIGIBLE", "")
-		if len(eligible) != 1 || eligible[0].AffectedIDs[0] != "UR-001" {
-			t.Fatalf("%v: eligible findings = %#v; codes %v\n%s", arguments, eligible, retireCodes(result), output)
+		if len(eligible) != 3 {
+			t.Errorf("%v: eligible findings = %d, want 3", arguments, len(eligible))
 		}
-		if strings.Join(eligible[0].AffectedIDs, ",") != "UR-001,REQ-001" {
-			t.Errorf("%v: eligible ids = %v, want the UR then its REQs", arguments, eligible[0].AffectedIDs)
-		}
-		heldReasons := map[string]string{
-			"UR-002": "RETIRE-HELD-NOT-COVERED",
-			"UR-003": "RETIRE-HELD-TOO-RECENT",
-			"UR-004": "RETIRE-HELD-IN-HOLD-FOLDER",
-			"UR-005": "RETIRE-HELD-UNMAPPED",
-		}
-		for userRequestID, code := range heldReasons {
-			if len(retireFindingsFor(result, code, userRequestID)) != 1 {
-				t.Errorf("%v: %s has no %s finding; codes %v", arguments, userRequestID, code, retireCodes(result))
+		for _, suffix := range []string{"001", "002", "005"} {
+			userRequestID, requestID := "UR-"+suffix, "REQ-"+suffix
+			findings := retireFindingsFor(result, "RETIRE-ELIGIBLE", userRequestID)
+			if len(findings) != 1 || !slices.Equal(findings[0].AffectedIDs, []string{userRequestID, requestID}) {
+				t.Errorf("%v: %s and %s must be eligible; findings %v", arguments, userRequestID, requestID, retireCodes(result))
 			}
 		}
-		notCovered := retireFindingsFor(result, "RETIRE-HELD-NOT-COVERED", "UR-002")
-		if len(notCovered) == 1 && !strings.Contains(strings.Join(notCovered[0].Evidence, " "), "beta") {
-			t.Errorf("%v: the not-covered finding does not name the area: %v", arguments, notCovered[0].Evidence)
+		heldReasons := map[string]string{
+			"UR-003": "RETIRE-HELD-TOO-RECENT",
+			"UR-004": "RETIRE-HELD-IN-HOLD-FOLDER",
+		}
+		for _, finding := range result.Findings {
+			if strings.HasPrefix(finding.Code, "RETIRE-HELD-") {
+				if len(finding.AffectedIDs) == 0 || heldReasons[finding.AffectedIDs[0]] != finding.Code {
+					t.Errorf("%v: unexpected hold %s for %v", arguments, finding.Code, finding.AffectedIDs)
+				} else {
+					delete(heldReasons, finding.AffectedIDs[0])
+				}
+			}
+			if strings.HasPrefix(finding.Code, "RETIRE-NEXT-") {
+				t.Errorf("%v: unexpected preview recommendation %s", arguments, finding.Code)
+			}
+		}
+		if len(heldReasons) != 0 {
+			t.Errorf("%v: missing holds %v", arguments, heldReasons)
 		}
 		if result.Outcome != resultmodel.OutcomeFindings || exitCode != 1 {
-			t.Errorf("%v: outcome %s exit %d, want findings and 1", arguments, result.Outcome, exitCode)
+			t.Errorf("%v: outcome %s exit %d, want findings and 1\n%s", arguments, result.Outcome, exitCode, output)
 		}
 		requireNoDeletingNextArgv(t, result)
 		requireSameTree(t, strings.Join(arguments, " "), treeBefore, retireTreeBytes(t, repositoryRoot))
@@ -240,6 +248,28 @@ func TestRetireDryRunListsOnlyOldCoveredURAndNamesEachHoldReason(t *testing.T) {
 			t.Errorf("%v: HEAD moved to %s", arguments, head)
 		}
 		requireEmptyIndex(t, repositoryRoot)
+	}
+}
+
+func TestRetireDryRunIgnoresMissingOrInvalidAreaMap(t *testing.T) {
+	for _, mapState := range []string{"missing", "invalid"} {
+		t.Run(mapState, func(t *testing.T) {
+			root := retireBaseFixture(t)
+			writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md",
+				retireRequest("REQ-001", "completed", "UR-001", retireTestNow.AddDate(0, 0, -40).Format(time.RFC3339), retireBetaPrime, ""))
+			if mapState == "missing" {
+				if err := os.Remove(filepath.Join(root, retireAreaMapPath)); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				writeCleanupFile(t, root, retireAreaMapPath, "invalid area map\n")
+			}
+			commitCleanupFixture(t, root)
+			result, exitCode, output := runRetireCLI(t, root, "json", "retire", "--dry-run")
+			if exitCode != 0 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "UR-001")) != 1 {
+				t.Fatalf("want an eligible group, got exit %d: %s", exitCode, output)
+			}
+		})
 	}
 }
 
