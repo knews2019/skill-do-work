@@ -1,7 +1,7 @@
 ---
 id: REQ-844
 title: '[impact-negligible] Delete the unused background gate runner'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -13,6 +13,7 @@ maintenance: false
 related: [REQ-843, REQ-845, REQ-846, REQ-847, REQ-848]
 batch: test-gate-cost
 write_set: [skills/do-work/hooks/session-start.sh, _dev/tests/gate-runner.sh]
+claimed_at: 2026-12-07T19:30:16Z
 ---
 # Delete the Unused Background Gate Runner
 
