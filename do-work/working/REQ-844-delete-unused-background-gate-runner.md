@@ -13,7 +13,16 @@ maintenance: false
 related: [REQ-843, REQ-845, REQ-846, REQ-847, REQ-848]
 batch: test-gate-cost
 write_set: [skills/do-work/hooks/session-start.sh, _dev/tests/gate-runner.sh]
+estimate:
+  p50_active_minutes: 10
+  confidence: high
+  calculated_at: 2026-12-07T19:30:28Z
+  basis:
+    - Route A
+    - 2-file write set
+    - 2 acceptance criteria
 claimed_at: 2026-12-07T19:30:16Z
+route: A
 ---
 # Delete the Unused Background Gate Runner
 
