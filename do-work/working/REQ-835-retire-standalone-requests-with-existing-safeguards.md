@@ -1,7 +1,7 @@
 ---
 id: REQ-835
 title: 'Addendum: retire standalone requests with existing safeguards'
-status: pending
+status: claimed
 created_at: 2026-12-07T10:20:23Z
 user_request: UR-228
 domain: general
@@ -14,6 +14,7 @@ related: [REQ-834, REQ-836]
 batch: intelligent-archive-maintenance
 depends_on: []
 addendum_to: REQ-776
+claimed_at: 2026-12-07T11:46:22Z
 ---
 # Addendum: retire standalone requests with existing safeguards
 
