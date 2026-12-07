@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.341.1 — Session Handoff Shows Commits in Every Linked Worktree (2026-12-07)
+
+A fresh session can see committed work in any linked checkout before reading the integration branch history. Keep using `do-work handoff`, or invoke the renamed action with `session-handoff`.
+
+- The survey lists each linked checkout's ahead count and unmerged commits, including detached checkouts and branches with custom names.
+- A status failure produces a warning for that checkout and the survey continues.
+
 ## 0.341.0 — Find the last passing repository check with Git (2026-12-07)
 
 After a passing repository check is recorded, the local tag `do-work-last-green` points to the exact commit tested. It is shared across linked worktrees and can be read with `git show do-work-last-green`.
