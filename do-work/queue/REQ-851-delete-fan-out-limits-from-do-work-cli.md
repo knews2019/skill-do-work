@@ -8,6 +8,18 @@ domain: general
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
 impact: impact-user-visible
 effort_estimate: effort-substantive
+estimate:
+  p50_active_minutes: 55
+  confidence: low
+  calculated_at: 2026-12-07T19:42:55Z
+  basis:
+    - Route C
+    - 12-file write set
+    - 3 subsystems involved
+    - 6 acceptance criteria
+    - dependency depth 2
+    - cross-route regression checks for claim ownership and flag rejection
+    - full-suite verification
 tdd: true
 maintenance: false
 depends_on: [REQ-850]
@@ -38,7 +50,8 @@ Concrete CLI scope for this REQ:
 2. **Remove fan-out ceiling machinery from `lifecycleadvance` and `resultmodel` (`skills/do-work/tools/do-work-cli/internal/lifecycleadvance/` and `internal/resultmodel/`):**
    - Delete `--active-ceiling` (`queueActiveCeilingOption`), `activeCeiling`, `QueueAdvanceCapacity` / `Capacity` (and any other fields or findings that exist solely for the `--fan-out` ceiling, such as fan-out capacity wait branches in `queue_commands.go` and `result_model.go`).
    - Passing `--fan-out` or `--active-ceiling` to queue-mode `do-work-cli advance` is rejected as an unknown option.
-   - Queue-mode `advance` claims at most one request per pass (the normal serial default), while preserving fixed-scope `--run-member` continuations for targeted `REQ`/`UR`, `--wave`, `--simple`, and `--continuous` serial runs, as well as refusing a fresh selection while this checkout still holds an unfinished claim.
+   - Queue-mode `advance` claims at most one request per pass. Preserve saved `--run-member` continuations, including how `--continuous` admits new eligible work.
+   - Keep `QUEUE-UNFINISHED-CLAIMS-FIRST` for fresh, untargeted fixed-scope selections (such as `--wave` or `--simple`) when this checkout owns unfinished claims. Plain serial selection, explicit REQ or UR targets, `--continuous`, and replay of saved members bypass this particular refusal. A claim owned by another checkout does not trigger it.
 3. **Keep everything the normal serial run and multi-checkout contract use:**
    - Keep `do-work-cli worktree new|status|merge|cleanup` intact.
    - Keep targeted `REQ`/`UR` selection, `--wave`, `--simple`, `--continuous`, `--skip-impact-negligible`, `recover`, and the "claim anywhere, one releaser" ownership checks intact.
@@ -61,17 +74,15 @@ Concrete CLI scope for this REQ:
 
 ## Red-Green Proof
 
-**RED prompt/case:** Two Go tests in `skills/do-work/tools/do-work-cli/`:
-1. Calling `do-work-cli next --fan-out 2` in `internal/nextselection/`.
-2. Calling queue-mode `do-work-cli advance --active-ceiling 2` (or `--fan-out 2`) in `internal/lifecycleadvance/`.
-Plus a plain-text search of `skills/do-work/tools/do-work-cli/` for `--fan-out`, `--active-ceiling`, `FanOutLimit`, `FAN-OUT-LIMIT`, and `QueueAdvanceCapacity`.
+**RED prompt/case:** In a test repository with an eligible REQ-001, exercise three inputs separately: `next --fan-out 2`, queue-mode `advance --fan-out 2`, and `advance --run-member REQ-001 --active-ceiling 2`. Supply the member so the last case is a valid continuation under the old parser. In each case assert a usage error identifying the supplied flag as unrecognized.
 
 **Why RED now:** Today `next_commands.go:55` accepts `--fan-out`, `next_selection.go:91` emits `FAN-OUT-LIMIT`, and `queue_commands.go:27` accepts `--active-ceiling` and populates `QueueAdvanceCapacity`.
 
 **GREEN when:**
-- `next --fan-out 2` and queue-mode `advance --active-ceiling 2` / `advance --fan-out 2` both return a usage refusal/failure rejecting the unknown flag.
+- Each of the three calls reports the specific flag as unrecognized. An unrelated usage error, including a missing member, fails the test.
+- With eligible work and an unfinished claim owned by the current checkout, fresh untargeted `--wave` and `--simple` selections return `QUEUE-UNFINISHED-CLAIMS-FIRST`. Plain serial, targeted, continuous, and saved-member cases follow their existing selection rules. With the unfinished claim owned by a different checkout, this checkout can claim another eligible request.
 - Serial `next` and queue-mode `advance` tests (unscoped serial, targeted `REQ`/`UR`, `--wave`, `--simple`, `--continuous`, `--skip-impact-negligible`) and all `worktree` lifecycle tests pass.
-- Plain-text search of `skills/do-work/tools/do-work-cli/` finds zero matches for `--fan-out`, `--active-ceiling`, `FanOutLimit`, `FAN-OUT-LIMIT`, and `QueueAdvanceCapacity` (outside historical lesson prose if any).
+- Search `skills/do-work/tools/do-work-cli/` for `--fan-out`, `--active-ceiling`, `FanOutLimit`, `FAN-OUT-LIMIT`, and `QueueAdvanceCapacity`, excluding historical lesson prose. The only permitted hits are the two flag names in tests that check their rejection.
 - Proven by `go test ./...` in `skills/do-work/tools/do-work-cli/`.
 
 **Validation:** Inferred during capture (directly from the user's requirement to delete the fan-out limits in the CLI with no switch to bring them back).
