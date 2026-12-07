@@ -1,7 +1,7 @@
 ---
 id: REQ-843
 title: 'An ordinary request does not run the full gate before building'
-status: claimed
+status: completed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -28,6 +28,14 @@ route: C
 planning_at: 2026-12-07T19:15:54Z
 dispatch_at: 2026-12-07T19:19:57Z
 builder_handback_at: 2026-12-07T19:25:22Z
+integration_at: 2026-12-07T19:25:38Z
+review_at: 2026-12-07T19:28:08Z
+kb_status: pending
+commit: b7e1dae43cdc9cf84bca480e08cd7b539052da07
+heavy_verified_revision: b7e1dae43cdc9cf84bca480e08cd7b539052da07
+heavy_verified_at: 2026-12-07T19:32:36Z
+completed_at: 2026-12-07T19:32:37Z
+release_at: 2026-12-07T19:32:37Z
 ---
 # An Ordinary Request Does Not Run the Full Gate Before Building
 
@@ -101,9 +109,9 @@ This mostly deletes things: a demand, an enforcement case and a workaround. Pref
 See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Separate optional lookup at ordinary pre-flight from the required full gate.
+- [x] **[APPLY]:** Kept matching evidence and rejected a reported exit at ordinary pre-flight. Preserved the repair, deferred parent and final checks.
+- [x] **[UNIFY]:** Focused tests passed on the builder branch. The merge owns only the nine declared files.
 
 *Source: follow-up request 1 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("An ordinary request does not run the full gate before building"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
 
@@ -182,3 +190,76 @@ Key findings at main `fd624f47` (claim commit `9f78b62e`):
 **Dependencies:** ✓ Installed
 
 *Checked by work action*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/coordinated-runs/DISPATCH-PROMPTS.md` (modified)
+- `_dev/coordinated-runs/PLAN-AND-BUILD-GUIDE.md` (modified)
+- `_dev/coordinated-runs/PREDISPATCH-GUIDE.md` (modified)
+- `docs/product-requirements/work-pipeline.md` (modified)
+- `skills/do-work/actions/work-exploration-reference.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/work.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates_test.go` (modified)
+
+**What was done:** Ordinary pre-flight checks reusable evidence for the canonical command and continues when none matches. Supplying an exit status to ordinary pre-flight is refused before writing evidence. The guides use the same command lookup and diagnose a red final run at its actual base.
+
+## Decisions
+
+An ordinary green request saves one full run. If the final gate fails without a known-green pre-merge base, diagnosis costs a run at that base. A pre-existing failure is discovered after building and the saved merge range preserves the implementation when work resumes. The pre-flight revision must match the pre-merge base before the action treats that base as green.
+
+## Qualification
+
+The qualification and scope checks passed for `e00dfb1a..b7e1dae4`. All nine modified files were declared. The pre-flight switch changes only the repository gate, leaves focused, working-tree and dependency checks in place, and the final gate still requires evidence. The serial and coordinated instructions pass the canonical command and describe late attribution in a detached checkout.
+
+## Testing
+
+The canonical command `bash _dev/tests/maintainer-verify.sh` exited 0 in 136 seconds at `b7e1dae43cdc9cf84bca480e08cd7b539052da07` in the detached checkout. The request-bound gate matched that commit in the integration checkout. The focused probe passed through `advance` alongside scope-drift.
+
+**Red-green validation** — `TestAdvanceOrdinaryPreflightDemandsNoGateRunButRepairStillDoes` at RED commit `0e341447` required a full gate for ordinary pre-flight. At GREEN `f13d782d` the request proceeds, the fake gate leaves no execution marker, and a repair still requires a run. The old maintainer recipe reporting an exit status on ordinary pre-flight is refused. The existing matching-record and repair-recording tests passed.
+
+**Heavy verification plan** — the planner selected do-work-cli-integrations, staged-skills, updater, installer for the range below.
+
+## Review
+
+Acceptance passed on the merged diff. The ordinary CLI path reads evidence by exact command. A lookup error keeps its failure state. The repair, deferred parent and final gate still require evidence. Both maintainer entry points pass the canonical command, and late attribution compares the saved revision to the pre-merge base. No public option, stored format or background process was added.
+
+## Heavy Verification Plan
+
+Range `e00dfb1a691a94f288a50751eb215e8c2b89a6ec..b7e1dae43cdc9cf84bca480e08cd7b539052da07`.
+
+- `do-work-cli-integrations` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` because skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go matched subtree skills/do-work/tools/do-work-cli.
+- `staged-skills` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` because skills/do-work/actions/work-exploration-reference.md matched subtree skills.
+- `updater` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` because skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go matched subtree skills/do-work/tools/do-work-cli.
+- `installer` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` because skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go matched subtree skills/do-work/tools/do-work-cli.
+
+## Heavy Verification Result
+
+Execution and target `b7e1dae43cdc9cf84bca480e08cd7b539052da07`.
+
+- `do-work-cli-integrations` executed, exit 0, 87 seconds.
+- `staged-skills` executed, exit 0, 41 seconds.
+- `updater` executed, exit 0, 78 seconds.
+- `installer` executed, exit 0, 46 seconds.
+
+## Lessons Learned
+
+Pass the command tokens for a lookup even when a fresh execution is optional. The lookup can carry a known-good baseline, and its failure still needs to reach the caller.
+
+## Orientation
+
+An ordinary request starts after its focused checks. The full suite still decides whether the finished change can ship.
+
+## Timing
+
+Observed 2026-12-07T19:17:33Z to 2026-12-07T19:32:36Z: 15m 03s total, 14m 18s attributed across 4 events, 45s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| verification-gate | 8m 53s | 3 |
+| builder-work | 5m 25s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 5m 25s, outcome success.
+Slowest command: verification-gate / pre-build repository gate, 2m 04s, exit 0, bash (2 argv tokens).

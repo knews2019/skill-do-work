@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.340.5 — Skip the full test suite before ordinary builds (2026-12-07)
+
+Ordinary requests can start building as soon as their focused checks finish. The full suite still runs on the completed change.
+
+- Pre-flight reuses a matching result when one exists. It refuses to save a passing status supplied for an ordinary request.
+- When the finished change fails and its starting commit has no matching result, the agent tests that starting commit in a separate checkout to find out whether the failure was already there.
+
 ## 0.340.4 — Finalization protects excluded file contents (2026-12-07)
 
 Finalization checks the protected inventory before reading declared file preimages and uses a private Git object store for prospective commits.
