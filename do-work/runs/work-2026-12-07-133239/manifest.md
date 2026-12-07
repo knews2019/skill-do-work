@@ -38,3 +38,5 @@ REQ-841 dispatch accepted 2026-12-07T14:01:51Z; Astra high; task node:delegated-
 
 REQ-840 reviewed/held at040565fc, earliermerge6220af58; two full gates243s and239s, zero stall restarts, finalization pending. Four review fixes applied and checked.
 REQ-841 handback first observed2026-12-07T14:13:35Z while840 ownedmain. Builder timing event omitted rather than charge later integration-wait time; progress log carries actual spans. Coordinator handback stamp 2026-12-07T14:20:45Z. Tip6c811e6ac42f6edf7175c082faed2df8a436cbd4; nine-filemanifest covers reported F1 and entry paths.
+
+Final delegated span: integrate841, review/sweep allthree, drain selectedlaneunion, finalize838/840/841. No additional queuedwork at dispatch; continuation returned wait for841.
