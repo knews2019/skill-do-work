@@ -2,7 +2,6 @@ package corehelpers
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -12,6 +11,17 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
+
+type handoffWorktreeRecord struct {
+	path   string
+	head   string
+	branch string
+}
+
+type handoffCommitRecord struct {
+	sha     string
+	subject string
+}
 
 func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	integrationBranch := ""
@@ -40,15 +50,27 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 	if _, err := gitOutput(executionContext.RepositoryRoot, "rev-parse", "--verify", "--quiet", "refs/heads/"+integrationBranch); err != nil {
 		return usageResult(CommandHandoffSurvey, "integration branch does not resolve")
 	}
-	findings := []resultmodel.CommandFinding{helperFinding("HANDOFF-INTEGRATION-BRANCH", resultmodel.SeverityInfo, nil, integrationBranch, resultmodel.FixabilityAutomatic, "", nil, []string{"git", "rev-parse", "--verify", "refs/heads/" + integrationBranch})}
-	history, err := gitOutput(executionContext.RepositoryRoot, "log", "-15", "-z", "--format=%H%x00%s")
+	porcelain, err := gitOutput(executionContext.RepositoryRoot, "worktree", "list", "--porcelain")
 	if err != nil {
 		return usageResult(CommandHandoffSurvey, err.Error())
 	}
-	historyFields := nonemptyNULFields(history)
-	for index := 0; index+1 < len(historyFields); index += 2 {
-		findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-RECENT-COMMIT", Severity: resultmodel.SeverityInfo, AffectedIDs: []string{historyFields[index]}, Evidence: []string{"subject=" + historyFields[index+1]}, Fixability: resultmodel.FixabilityAutomatic, VerificationArgv: []string{"git", "show", "--stat", historyFields[index]}})
+	worktrees := parseWorktreeRecords(porcelain)
+	mainRoot := ""
+	if len(worktrees) > 0 {
+		mainRoot = worktrees[0].path // the first porcelain record is the main tree
 	}
+
+	findings := []resultmodel.CommandFinding{helperFinding("HANDOFF-INTEGRATION-BRANCH", resultmodel.SeverityInfo, nil, integrationBranch, resultmodel.FixabilityAutomatic, "", nil, []string{"git", "rev-parse", "--verify", "refs/heads/" + integrationBranch})}
+
+	// Emit linked worktrees first (commits ahead + status) so they are never buried
+	// behind the 15 main-branch commits or main-tree dirty files.
+	for _, linked := range worktrees[min(1, len(worktrees)):] {
+		findings = append(findings, worktreeHeaderFinding(linked))
+		findings = append(findings, surveyLinkedWorktreeCommits(executionContext.RepositoryRoot, integrationBranch, linked)...)
+		findings = append(findings, surveyWorktreeStatus(executionContext.RepositoryRoot, mainRoot, linked)...)
+	}
+
+	// Keep the worktree-agent-* branch check for orphaned branches whose worktree folder is gone.
 	for _, branchSet := range []struct {
 		code string
 		flag string
@@ -61,70 +83,189 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 			findings = append(findings, resultmodel.CommandFinding{Code: branchSet.code, Severity: resultmodel.SeverityInfo, AffectedIDs: []string{branch}, Evidence: []string{"branch=" + branch}, Fixability: resultmodel.FixabilityAutomatic, VerificationArgv: []string{"git", "branch", branchSet.flag, integrationBranch, "--list", branch}})
 		}
 	}
-	porcelain, err := gitOutput(executionContext.RepositoryRoot, "worktree", "list", "--porcelain")
+
+	history, err := gitOutput(executionContext.RepositoryRoot, "log", "-15", "-z", "--format=%H%x1f%s")
 	if err != nil {
 		return usageResult(CommandHandoffSurvey, err.Error())
 	}
-	mainRoot := ""
-	for _, record := range strings.Split(strings.TrimSpace(string(porcelain)), "\n\n") {
-		worktreePath, head, branch := "", "", ""
-		for _, line := range strings.Split(record, "\n") {
-			switch {
-			case strings.HasPrefix(line, "worktree "):
-				worktreePath = strings.TrimPrefix(line, "worktree ")
-			case strings.HasPrefix(line, "HEAD "):
-				head = strings.TrimPrefix(line, "HEAD ")
-			case strings.HasPrefix(line, "branch "):
-				branch = strings.TrimPrefix(line, "branch refs/heads/")
-			}
-		}
-		if worktreePath == "" {
-			continue
-		}
-		if mainRoot == "" {
-			mainRoot = worktreePath // the first porcelain record is the main tree
-		}
-		findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-WORKTREE", Severity: resultmodel.SeverityInfo, AffectedIDs: nonemptyStrings(branch, head), AffectedPaths: []string{worktreePath}, Evidence: []string{"path=" + worktreePath, "head=" + head, "branch=" + branch}, Fixability: resultmodel.FixabilityAutomatic, VerificationArgv: []string{"git", "-C", worktreePath, "rev-parse", "HEAD"}})
-		if info, err := os.Stat(worktreePath); err != nil || !info.IsDir() {
-			findings = append(findings, helperFinding("HANDOFF-WORKTREE-MISSING", resultmodel.SeverityWarning, []string{worktreePath}, "worktree path is missing or prunable", resultmodel.FixabilityManual, "prune or restore the worktree", []string{"git", "worktree", "prune", "--dry-run"}, nil))
-			continue
-		}
-		// The dirt reader cleanup uses: status minus the links `worktree new` created, plus
-		// the index entries whose changes status hides.
-		dirtyPaths, flagTags, err := cleanup.WorktreeDirtyPaths(context.Background(), mainRoot, worktreePath)
-		if err != nil {
-			return usageResult(CommandHandoffSurvey, fmt.Sprintf("status %s: %v", worktreePath, err))
-		}
-		relative := worktreePath
-		if value, err := filepath.Rel(executionContext.RepositoryRoot, worktreePath); err == nil {
-			relative = value
-		}
-		if len(dirtyPaths) == 0 {
-			findings = append(findings, helperFinding("HANDOFF-WORKTREE-CLEAN", resultmodel.SeverityInfo, []string{relative}, "clean", resultmodel.FixabilityManual, "", nil, []string{"git", "-C", worktreePath, "status", "--short", "--untracked-files=all"}))
-			continue
-		}
-		for _, dirtyPath := range dirtyPaths {
-			evidence := []string{"worktree=" + strconv.Quote(worktreePath), "path=" + strconv.Quote(dirtyPath)}
-			verificationArgv := []string{"git", "-C", worktreePath, "status", "--short", "--", dirtyPath}
-			// Status and diff print nothing for a flagged entry; ls-files -v shows its flag.
-			if flagTag := flagTags[dirtyPath]; flagTag != "" {
-				evidence = append(evidence, "flag="+flagTag)
-				verificationArgv = []string{"git", "-C", worktreePath, "ls-files", "-v", "--", dirtyPath}
-			}
-			findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-WORKTREE-DIRTY", Severity: resultmodel.SeverityWarning, AffectedPaths: []string{dirtyPath}, Evidence: evidence, Fixability: resultmodel.FixabilityManual, AutomationStopReason: "this exact dirty path requires disposition before handoff", NextArgv: []string{"git", "-C", worktreePath, "diff", "--", dirtyPath}, VerificationArgv: verificationArgv})
-		}
+	for _, commit := range parseCommitRecords(history) {
+		findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-RECENT-COMMIT", Severity: resultmodel.SeverityInfo, AffectedIDs: []string{commit.sha}, Evidence: []string{"subject=" + commit.subject}, Fixability: resultmodel.FixabilityAutomatic, VerificationArgv: []string{"git", "show", "--stat", commit.sha}})
+	}
+
+	if len(worktrees) > 0 {
+		mainWorktree := worktrees[0]
+		findings = append(findings, worktreeHeaderFinding(mainWorktree))
+		findings = append(findings, surveyWorktreeStatus(executionContext.RepositoryRoot, mainRoot, mainWorktree)...)
 	}
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings}
 }
 
-func nonemptyNULFields(contents []byte) []string {
-	fields := []string{}
-	for _, field := range strings.Split(string(contents), "\x00") {
-		if field = strings.TrimSpace(field); field != "" {
-			fields = append(fields, field)
+func parseWorktreeRecords(porcelain []byte) []handoffWorktreeRecord {
+	records := []handoffWorktreeRecord{}
+	for _, block := range strings.Split(strings.TrimSpace(string(porcelain)), "\n\n") {
+		record := handoffWorktreeRecord{}
+		for _, line := range strings.Split(block, "\n") {
+			switch {
+			case strings.HasPrefix(line, "worktree "):
+				record.path = strings.TrimPrefix(line, "worktree ")
+			case strings.HasPrefix(line, "HEAD "):
+				record.head = strings.TrimPrefix(line, "HEAD ")
+			case strings.HasPrefix(line, "branch "):
+				record.branch = strings.TrimPrefix(line, "branch refs/heads/")
+			}
+		}
+		if record.path != "" {
+			records = append(records, record)
 		}
 	}
-	return fields
+	return records
+}
+
+func parseCommitRecords(contents []byte) []handoffCommitRecord {
+	commits := []handoffCommitRecord{}
+	for _, record := range strings.Split(string(contents), "\x00") {
+		if record == "" {
+			continue
+		}
+		sha, subject, ok := strings.Cut(record, "\x1f")
+		sha = strings.TrimSpace(sha)
+		if !ok || sha == "" {
+			continue
+		}
+		commits = append(commits, handoffCommitRecord{sha: sha, subject: singleLineText(subject)})
+	}
+	return commits
+}
+
+func worktreeHeaderFinding(record handoffWorktreeRecord) resultmodel.CommandFinding {
+	return resultmodel.CommandFinding{
+		Code:             "HANDOFF-WORKTREE",
+		Severity:         resultmodel.SeverityInfo,
+		AffectedIDs:      nonemptyStrings(record.branch, record.head),
+		AffectedPaths:    []string{record.path},
+		Evidence:         []string{"path=" + record.path, "head=" + record.head, "branch=" + record.branch},
+		Fixability:       resultmodel.FixabilityAutomatic,
+		VerificationArgv: []string{"git", "-C", record.path, "rev-parse", "HEAD"},
+	}
+}
+
+func surveyLinkedWorktreeCommits(repositoryRoot, integrationBranch string, record handoffWorktreeRecord) []resultmodel.CommandFinding {
+	if record.head == "" || strings.Trim(record.head, "0") == "" {
+		return []resultmodel.CommandFinding{{
+			Code:             "HANDOFF-WORKTREE-AHEAD",
+			Severity:         resultmodel.SeverityInfo,
+			AffectedIDs:      nonemptyStrings(record.branch, record.head),
+			AffectedPaths:    []string{record.path},
+			Evidence:         []string{"worktree=" + record.path, "ahead=0", "integration_branch=" + integrationBranch},
+			Fixability:       resultmodel.FixabilityAutomatic,
+			VerificationArgv: []string{"git", "-C", record.path, "rev-parse", "HEAD"},
+		}}
+	}
+	commitRange := "refs/heads/" + integrationBranch + ".." + record.head
+	output, err := gitOutput(repositoryRoot, "log", "-z", "--format=%H%x1f%s", commitRange)
+	if err != nil {
+		return []resultmodel.CommandFinding{{
+			Code:                 "HANDOFF-WORKTREE-COMMITS-ERROR",
+			Severity:             resultmodel.SeverityWarning,
+			AffectedIDs:          nonemptyStrings(record.branch, record.head),
+			AffectedPaths:        []string{record.path},
+			Evidence:             []string{"worktree=" + record.path, "error=" + singleLineText(err.Error())},
+			Fixability:           resultmodel.FixabilityManual,
+			AutomationStopReason: "linked worktree commits could not be read; inspect before handoff",
+			NextArgv:             []string{"git", "log", "--oneline", commitRange},
+			VerificationArgv:     []string{"git", "rev-list", "--count", commitRange},
+		}}
+	}
+	commits := parseCommitRecords(output)
+	aheadCount := len(commits)
+	aheadFinding := resultmodel.CommandFinding{
+		Code:             "HANDOFF-WORKTREE-AHEAD",
+		Severity:         resultmodel.SeverityInfo,
+		AffectedIDs:      nonemptyStrings(record.branch, record.head),
+		AffectedPaths:    []string{record.path},
+		Evidence:         []string{"worktree=" + record.path, "ahead=" + strconv.Itoa(aheadCount), "integration_branch=" + integrationBranch},
+		Fixability:       resultmodel.FixabilityAutomatic,
+		VerificationArgv: []string{"git", "rev-list", "--count", commitRange},
+	}
+	if aheadCount > 0 {
+		aheadFinding.Severity = resultmodel.SeverityWarning
+		aheadFinding.Fixability = resultmodel.FixabilityManual
+		aheadFinding.AutomationStopReason = "linked worktree has unmerged commits ahead of " + integrationBranch
+		aheadFinding.NextArgv = []string{"git", "log", "--oneline", commitRange}
+	}
+	findings := make([]resultmodel.CommandFinding, 0, 1+aheadCount)
+	findings = append(findings, aheadFinding)
+	for _, commit := range commits {
+		findings = append(findings, resultmodel.CommandFinding{
+			Code:             "HANDOFF-WORKTREE-COMMIT",
+			Severity:         resultmodel.SeverityInfo,
+			AffectedIDs:      []string{commit.sha},
+			AffectedPaths:    []string{record.path},
+			Evidence:         []string{"worktree=" + record.path, "subject=" + commit.subject},
+			Fixability:       resultmodel.FixabilityAutomatic,
+			VerificationArgv: []string{"git", "show", "--stat", commit.sha},
+		})
+	}
+	return findings
+}
+
+func surveyWorktreeStatus(repositoryRoot, mainRoot string, record handoffWorktreeRecord) []resultmodel.CommandFinding {
+	if info, err := os.Stat(record.path); err != nil || !info.IsDir() {
+		return []resultmodel.CommandFinding{helperFinding("HANDOFF-WORKTREE-MISSING", resultmodel.SeverityWarning, []string{record.path}, "worktree path is missing or prunable", resultmodel.FixabilityManual, "prune or restore the worktree", []string{"git", "worktree", "prune", "--dry-run"}, nil)}
+	}
+	// The dirt reader cleanup uses: status minus the links `worktree new` created, plus
+	// the index entries whose changes status hides.
+	dirtyPaths, flagTags, err := cleanup.WorktreeDirtyPaths(context.Background(), mainRoot, record.path)
+	if err != nil {
+		return []resultmodel.CommandFinding{{
+			Code:                 "HANDOFF-WORKTREE-STATUS-ERROR",
+			Severity:             resultmodel.SeverityWarning,
+			AffectedIDs:          nonemptyStrings(record.branch, record.head),
+			AffectedPaths:        []string{record.path},
+			Evidence:             []string{"worktree=" + record.path, "error=" + singleLineText(err.Error())},
+			Fixability:           resultmodel.FixabilityManual,
+			AutomationStopReason: "worktree status check failed; inspect this worktree manually before handoff",
+			NextArgv:             []string{"git", "-C", record.path, "status", "--short", "--untracked-files=all"},
+			VerificationArgv:     []string{"git", "-C", record.path, "status", "--short", "--untracked-files=all"},
+		}}
+	}
+	relative := record.path
+	relBase := repositoryRoot
+	if resolved, err := filepath.EvalSymlinks(repositoryRoot); err == nil {
+		relBase = resolved
+	}
+	if value, err := filepath.Rel(relBase, record.path); err == nil {
+		relative = value
+	}
+	if len(dirtyPaths) == 0 {
+		return []resultmodel.CommandFinding{helperFinding("HANDOFF-WORKTREE-CLEAN", resultmodel.SeverityInfo, []string{relative}, "clean", resultmodel.FixabilityManual, "", nil, []string{"git", "-C", record.path, "status", "--short", "--untracked-files=all"})}
+	}
+	findings := make([]resultmodel.CommandFinding, 0, len(dirtyPaths))
+	for _, dirtyPath := range dirtyPaths {
+		evidence := []string{"worktree=" + strconv.Quote(record.path), "path=" + strconv.Quote(dirtyPath)}
+		verificationArgv := []string{"git", "-C", record.path, "status", "--short", "--", dirtyPath}
+		// Status and diff print nothing for a flagged entry; ls-files -v shows its flag.
+		if flagTag := flagTags[dirtyPath]; flagTag != "" {
+			evidence = append(evidence, "flag="+flagTag)
+			verificationArgv = []string{"git", "-C", record.path, "ls-files", "-v", "--", dirtyPath}
+		}
+		findings = append(findings, resultmodel.CommandFinding{
+			Code:                 "HANDOFF-WORKTREE-DIRTY",
+			Severity:             resultmodel.SeverityWarning,
+			AffectedPaths:        []string{dirtyPath},
+			Evidence:             evidence,
+			Fixability:           resultmodel.FixabilityManual,
+			AutomationStopReason: "this exact dirty path requires disposition before handoff",
+			NextArgv:             []string{"git", "-C", record.path, "diff", "--", dirtyPath},
+			VerificationArgv:     verificationArgv,
+		})
+	}
+	return findings
+}
+
+func singleLineText(text string) string {
+	collapsed := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(text)
+	return strings.TrimSpace(collapsed)
 }
 
 func nonemptyStrings(values ...string) []string {
