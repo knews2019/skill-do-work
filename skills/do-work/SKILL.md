@@ -30,7 +30,7 @@ Check these patterns in order; first match wins.
 | empty, `help` | `./actions/help.md` |
 | `run-simple-reqs`, `simple reqs`, `run simple` | `./actions/run-simple-reqs.md` |
 | `run-with-recovery`, `rwr`, `run-all-here`, `recover and run`, `run with authority` | `./actions/run-with-recovery.md` |
-| `run-parallel-handoff`, `phandoff`, `handoff`, `hand off`, `restart prompt`, `restart-with-parallel-handoff` | `./actions/restart-with-parallel-handoff.md` |
+| `handoff`, `hand off`, `restart prompt`, `session-handoff` | `./actions/session-handoff.md` |
 | `drive the queue`, `use the main session as a coordinator`, `run --coordinate` | `./actions/work.md` with `--coordinate` |
 | `run`, `go`, `start`, `work`, `begin`, `process`, `execute`, `build`, `continue`, `resume` | `./actions/work.md` |
 | `check for updates`, `check for update`, `is there a newer version` | `./actions/version.md` |

@@ -97,5 +97,5 @@ These exact standalone tokens are user shorthand. When one arrives as the messag
   - Introduce every ID where it first appears — "REQ 168, dropping the redundant indexes on the results table". Never a bare number, never a bare description.
   - Keep real IDs, dates, and figures in the prose, written as they are spoken.
   - Appendix under a `## Reference` heading: exact paths with line numbers, paste-ready commands, URLs, one line per ID.
-- `run-parallel-handoff` (old name `phandoff`) — Stop this session now and hand off to a fresh one: follow `actions/restart-with-parallel-handoff.md`.
+- `session-handoff` — Stop this session now and hand off to a fresh one: follow `actions/session-handoff.md`.
 - `rwr` — Run with recovery: follow `actions/run-with-recovery.md`.
