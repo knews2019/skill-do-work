@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.341.3 — Serial Worktree Runs Resume from Existing Hand-backs (2026-12-07)
+
+The work instructions now guide each request through an isolated branch or worktree and a verified merge. A resumed run can merge an existing hand-back without rerunning the builder or counting time between sessions as builder work.
+
+- Removed the parallel run instructions and maintainer guides.
+- Kept the linked-worktree survey and queue continuation in `session-handoff`.
+
 ## 0.341.2 — Retire Old Archived Requests Without a Coverage Check (2026-12-07)
 
 Old, finished request groups and standalone requests can now retire regardless of product-area coverage or mapping. An absent or invalid area map no longer stops the preview.

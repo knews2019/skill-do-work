@@ -1,7 +1,7 @@
 ---
 id: REQ-850
 title: 'Delete --fan-out and --coordinate from shipped actions, docs, and coordinated-runs guides'
-status: claimed
+status: completed
 route: C
 created_at: 2026-12-07T19:37:58Z
 user_request: UR-234
@@ -31,6 +31,14 @@ claimed_at: 2026-12-07T21:02:47Z
 planning_at: 2026-12-07T21:05:24Z
 dispatch_at: 2026-12-07T21:03:15Z
 builder_handback_at: 2026-12-07T21:18:04Z
+integration_at: 2026-12-07T21:18:11Z
+review_at: 2026-12-07T21:23:51Z
+kb_status: pending
+commit: 761b8b8b48c07d588b666ca5f68f93bee1c3db1b
+heavy_verified_at: 2026-12-07T21:28:04Z
+heavy_verified_revision: 761b8b8b48c07d588b666ca5f68f93bee1c3db1b
+completed_at: 2026-12-07T21:28:04Z
+release_at: 2026-12-07T21:28:04Z
 ---
 # Delete --fan-out and --coordinate From Shipped Actions, Docs, and Coordinated-Runs Guides
 
@@ -204,8 +212,181 @@ See `do-work/user-requests/UR-234/input.md` for complete verbatim input.
 
 *Checked by work action (plan-and-build agent)*
 
+## Implementation Summary
+
+**Files changed:**
+- `CLAUDE.md` (modified) — removed the maintainer run-guide pointer.
+- `_dev/coordinated-runs/DISPATCH-PROMPTS.md` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/PLAN-AND-BUILD-GUIDE.md` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/PREDISPATCH-GUIDE.md` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/add-lesson.py` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/dw.sh` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/gate.sh` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/heavy.sh` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/insert-section.py` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/pau.py` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/prep-payloads.py` (deleted) — retired maintainer run machinery.
+- `_dev/coordinated-runs/helpers/set-estimate.py` (deleted) — retired maintainer run machinery.
+- `_dev/tests/instruction-reading-volume.py` (modified) — kept exact replay with narrowly scoped pinned-line allowances.
+- `_dev/tests/shipped-package-reference-contract.sh` (modified) — kept the section-chain parser fixture with surviving headings.
+- `docs/product-requirements/work-pipeline.md` (modified) — documented scoped continuation and serial recovery.
+- `skills/do-work-board/actions/board.md` (modified) — confirmed overlap remains display-only.
+- `skills/do-work-board/docs/board-guide.md` (modified) — removed the obsolete scheduling gloss.
+- `skills/do-work-board/tools/queue-kanban/activity_correlation.go` (modified) — verified comment-only update.
+- `skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md` (modified) — repointed the live annotation contract.
+- `skills/do-work-board/tools/queue-kanban/model.go` (modified) — verified comment-only update.
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modified) — verified comment-only update.
+- `skills/do-work-knowledge/crew-members/background-agents.md` (modified) — kept general background work and repointed serial isolation.
+- `skills/do-work-knowledge/crew-members/clear-questions.md` (modified) — kept durable answers and general background findings.
+- `skills/do-work-toolbox/crew-members/background-agents.md` (modified) — kept general background work and repointed serial isolation.
+- `skills/do-work-toolbox/crew-members/clear-questions.md` (modified) — kept durable answers and general background findings.
+- `skills/do-work/SKILL.md` (modified) — removed obsolete command hints and triggers.
+- `skills/do-work/actions/capture-reference.md` (modified) — kept the board-only meaning of write_set.
+- `skills/do-work/actions/capture.md` (modified) — repointed mid-run routing.
+- `skills/do-work/actions/cleanup.md` (modified) — checked terminal-state and run artifact cleanup wording.
+- `skills/do-work/actions/fan-out-reference.md` (deleted) — removed the former reference path and obsolete sections.
+- `skills/do-work/actions/review-work.md` (modified) — kept the ordinary restatement sweep and merge-aware diff.
+- `skills/do-work/actions/run-simple-reqs.md` (modified) — kept selector filtering and handed off explicit REQ IDs.
+- `skills/do-work/actions/run-with-recovery.md` (modified) — repointed argument validation to the owning selection procedure.
+- `skills/do-work/actions/session-handoff.md` (modified) — checked retained survey, queue state, restart ordering and two-section prompt.
+- `skills/do-work/actions/status.md` (modified) — kept generic process-owned lock advice.
+- `skills/do-work/actions/work-exploration-reference.md` (modified) — kept the display-only scope mirror.
+- `skills/do-work/actions/work-finalization-reference.md` (modified) — kept scoped replay and typed run exit.
+- `skills/do-work/actions/work-implementation-reference.md` (modified) — walked Step 6 late discovery, live timing and merge ordering.
+- `skills/do-work/actions/work-reference.md` (modified) — checked one releaser, display-only write set, late attribution and hand-back readers.
+- `skills/do-work/actions/work-review-reference.md` (modified) — kept the per-REQ merge range in review.
+- `skills/do-work/actions/work-selection-reference.md` (modified) — checked serial selection, continued scope, typed wait and review inputs.
+- `skills/do-work/actions/work-testing-reference.md` (modified) — kept the gate retry and verified-result attribution.
+- `skills/do-work/actions/work.md` (modified) — kept serial routing, worktree isolation and mid-run handling.
+- `skills/do-work/actions/worktree-isolation-reference.md` (new) — kept isolation, merge range, both cleanup paths, run artifacts and messages.
+- `skills/do-work/crew-members/background-agents.md` (modified) — kept general background work and repointed serial isolation.
+- `skills/do-work/crew-members/clear-questions.md` (modified) — kept durable answers and general background findings.
+- `skills/do-work/docs/standing-preferences.md` (modified) — removed the obsolete coordinator entry.
+- `skills/do-work/docs/status-guide.md` (modified) — aligned generic lock advice with the status action.
+- `skills/do-work/docs/work-guide.md` (modified) — kept cross-checkout ownership, depth scoping and impact filtering.
+- `skills/do-work/tools/do-work-cli/internal/cleanup/worktree_lifecycle.go` (modified) — verified comment-only update.
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified) — repointed the live cleanup citation.
+
+**What was done:** Removed the parallel runner guides and shipped instructions. Moved serial isolation, merge and restart rules to their current references and updated both documentation contracts.
+
 ## Decisions
 
 - **D-01 (DECIDE & STATE)** — Retain and test existing action contracts. The reading-volume replay will name exact lines of its pinned revision for the obsolete rules and the already-landed retry and stopped-lane wording changes.
 - **D-02 (DECIDE & STATE)** — Retain the core cross-checkout gate evidence path when a gate actually ran in a detached worktree. Remove the dispatch-mode requirement and keep the evidence tied to the latest merge.
 - **D-03 (DECIDE & STATE)** — The shipped citation checker requires repairing live references from recovery and shipped lessons. Keep the dated incident details.
+
+*(From the builder hand-back.)*
+
+- Preserved the exact baseline replay outside enumerated affected lines. The pinned baseline was already stale on five lines changed by the ordinary pre-flight, stopped-lane and retry requests, so those exact lines were accounted for too.
+- Kept the gate evidence contract when verification actually runs in a detached worktree. The accepted evidence remains tied to the latest request merge and the exact gate argv.
+- Kept the recovery and simple-run actions pointed at the selection reference’s live Input section. Repointed current references in the shipped lessons and preserved their incident history.
+
+## Discovered Tasks
+
+*(From the builder hand-back.)*
+
+None. The remaining executable CLI work is already queued as REQ-851.
+
+## Qualification
+
+- Canonical qualification and scope comparison returned satisfied for `ec1b3491c4b1ab0b5bc4b83fe9e560bd4a4c0f2b..761b8b8b48c07d588b666ca5f68f93bee1c3db1b`. The deletion advisory refers to Git’s detected rename from `fan-out-reference.md` to `worktree-isolation-reference.md`. The old path is absent, the new path exists, and the 52 paths obtained with rename detection disabled exactly match both Scope and `write_set`.
+- The maintainer guides, helpers, router hints, four retired sections, and live cross-references were removed or updated. The retained isolation reference covers the sole release owner, the pre-merge queue guard, both range endpoints, merged-result verification, both cleanup paths, and mid-run messaging. The board keeps overlap display-only, and the four Go diffs are comments. Executable compatibility flags belong to REQ-851.
+- Walked Step 6 from a still-working manifest row with a surviving hand-back. Evaluation attempts reconcile first, the exact receipt advances directly to merge, and a late discovery adds zero dispatches and zero builder timing events. Present stamps survive. A live return uses the accepted attempt time T2 exactly once while preserving the original dispatch stamp T1. A rejected launch adds no stamp. This integration used the late-receipt path.
+- Session handoff retains the checkout survey, durable queue constraints and direct continuations, authorized continuous replay, and committed two-section restart prompt. Both documentation contracts retain their parser and baseline replay checks. The merge matches the builder patch under stable patch ID `b677069c435276970a825eedc6eac561bd3c2423`, and the earlier retirement changes in the work-pipeline requirements remain present. `git diff --check` passed.
+
+## Testing
+
+**Repository gate.** `bash _dev/tests/maintainer-verify.sh` exited 0 in 119s at `761b8b8b48c07d588b666ca5f68f93bee1c3db1b` in the detached gate checkout. Contract regressions, 448 board Go tests and 1,173 CLI Go tests passed within their file budgets. The canonical CLI recorded the direct green result from that checkout and `advance` consumed an exact revision and argv match.
+
+**Gate retry.** The first full run exited 1 in 42s. The isolated `go test -count=1 -run '^TestWriteFileAtomicallyPreservesCompleteMode$' -v ./...` also exited 1 in the board module. Both used a temporary directory that inherited group `wheel`, and the setgid fixture reported mode 0640 instead of 2640. The isolated run returned 0 after assigning the scratch directory to `staff`. The identical full command then passed at the same revision.
+
+**Focused probe.** `advance` ran `REQ-850-probe.sh` against the merged integration checkout with exit 0. It verified that the retired directory and reference were absent, retained isolation headings and session handoff were present, and both documentation contracts passed. The old directory and old reference exist at the builder base, so the removal probe rejects the base at its initial check.
+
+**Existing tests updated.** The reading-volume contract limits its pinned-line exceptions to intentional changes. The shipped-package reference contract still tests chained heading references and now uses a retained heading pair.
+
+**Heavy verification plan**
+
+- Base revision `ec1b3491c4b1ab0b5bc4b83fe9e560bd4a4c0f2b`
+- Target revision `761b8b8b48c07d588b666ca5f68f93bee1c3db1b`
+
+The planner selected all lanes because its coverage map did not classify the eight deleted maintainer helper scripts.
+
+- `queue-kanban-javascript` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript`.
+- `queue-kanban-browser` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser`.
+- `do-work-cli-integrations` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`.
+- `staged-skills` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`.
+- `updater` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`.
+- `installer` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`.
+
+## Review
+
+**Approve (98%)** | 2026-12-07T21:23:51Z
+
+Independent Gemini review inspected builder tip `274f46df8f75831bd6a17fb3232855da2eb10edd`. The integrator compared both patches with rename detection disabled and verified the merged edits match exactly, with hunk offsets and blob IDs excluded. The merge retains the earlier retirement changes in the work-pipeline requirements. The reviewer checked all 27 incoming references, the baseline exceptions, the serial entry paths and restart timing, and the comment-only Go diffs. The pinned gate and focused probe complete the review’s requested integration checks.
+
+| Dimension | Score |
+| --- | --- |
+| Requirements | 100% |
+| Code Quality | 96% |
+| Test Adequacy | 95% |
+| Scope | 100% |
+| Risk | None |
+| Acceptance | Pass |
+
+- `skills/do-work/actions/session-handoff.md:86` jumps from Step 4 to Step 6 after the parallelism section was removed. Verified the gap and found no live cross-reference that depends on the number. `impact-negligible` → report only
+
+**Follow-ups created.** None (1 finding report only).
+
+## Heavy Verification Plan
+
+- Base revision `ec1b3491c4b1ab0b5bc4b83fe9e560bd4a4c0f2b`
+- Target revision `761b8b8b48c07d588b666ca5f68f93bee1c3db1b`
+
+The planner selected all lanes because its coverage map did not classify the eight deleted maintainer helper scripts.
+
+- `queue-kanban-javascript` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript`.
+- `queue-kanban-browser` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser`.
+- `do-work-cli-integrations` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`.
+- `staged-skills` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`.
+- `updater` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`.
+- `installer` runs `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`.
+
+## Heavy Verification Result
+
+- Target revision `761b8b8b48c07d588b666ca5f68f93bee1c3db1b`
+- Execution revision `761b8b8b48c07d588b666ca5f68f93bee1c3db1b`
+
+- `queue-kanban-javascript` executed, exit 0, 5s.
+- `queue-kanban-browser` executed, exit 0, 43s.
+- `do-work-cli-integrations` executed, exit 0, 82s.
+- `staged-skills` executed, exit 0, 31s.
+- `updater` executed, exit 0, 69s.
+- `installer` executed, exit 0, 34s.
+
+## Lessons Learned
+
+**What worked.** The preserved hand-back took integration directly to merge. The original dispatch stamp survived and no builder timing event was recorded for the wait.
+
+**What did not work.** Creating scratch under the existing temporary parent inherited its `wheel` group. A staff-group scratch directory restored the setgid test, and the full gate passed on retry.
+
+**Worth knowing.** A hand-back proves the build returned. The live return supplies the observed end instant needed to measure builder time.
+
+## Orientation
+
+[MAP CHANGED] The serial worktree lifecycle now lives in `worktree-isolation-reference.md`. Step 6 of the implementation reference owns both resumed and live hand-backs, and `session-handoff` preserves the worktree survey and queue continuation.
+
+## Timing
+
+Observed 2026-12-07T21:03:57Z to 2026-12-07T21:27:44Z: 23m 47s total, 13m 21s attributed across 6 events, 10m 26s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| verification-gate | 6m 46s | 2 |
+| exploration-preflight | 4m 21s | 1 |
+| planning | 2m 06s | 1 |
+| handback-merge | 8s | 1 |
+| review | 0s | 1 |
+
+Slowest stage: exploration-preflight / map references and record focused preflight, 4m 21s, outcome success.
+Slowest command: verification-gate / heavy drain, 4m 29s, exit 0, .

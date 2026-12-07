@@ -1,0 +1,8 @@
+2026-12-07T21:19:02Z testing start bash _dev/tests/maintainer-verify.sh at 761b8b8b48c07d588b666ca5f68f93bee1c3db1b
+2026-12-07T21:19:44Z testing exit 1 bash _dev/tests/maintainer-verify.sh
+2026-12-07T21:20:37Z testing first full gate exit 1 and isolated setgid test exit 1 under wheel-owned TMPDIR; corrected group to staff
+2026-12-07T21:20:37Z testing retry bash _dev/tests/maintainer-verify.sh at 761b8b8b48c07d588b666ca5f68f93bee1c3db1b after isolated pass
+2026-12-07T21:21:52Z review consumed Gemini report for 274f46df8f75831bd6a17fb3232855da2eb10edd; merge matches exact diff edits
+2026-12-07T21:22:36Z testing retry exit 0 bash _dev/tests/maintainer-verify.sh
+2026-12-07T21:23:15Z heavy start run-heavy-verification --manifest _dev/tests/heavy-lanes.json --lane queue-kanban-javascript --lane queue-kanban-browser --lane do-work-cli-integrations --lane staged-skills --lane updater --lane installer at 761b8b8b48c07d588b666ca5f68f93bee1c3db1b
+2026-12-07T21:27:44Z heavy exit 0 run-heavy-verification
