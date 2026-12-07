@@ -124,7 +124,7 @@ Concrete CLI scope for this REQ:
 
 ## Full Context
 
-See `do-work/user-requests/UR-234/input.md` for complete verbatim input.
+See the [original UR-234 input](input.md).
 
 ---
 
@@ -244,7 +244,7 @@ None in the builder hand-back.
 
 **Approve (97%)** | 2026-12-07T21:52:46Z
 
-Independent Gemini reviewed builder tip `4c7f0c37e40e7f1c53aa95a4ee06c77609b1c662`. The 12-file builder patch and merge patch match byte for byte. The integrator traced the five findings against the merge. [Independent review](../runs/work-2026-12-07-coordinated/REQ-851-review.md)
+Independent Gemini reviewed builder tip `4c7f0c37e40e7f1c53aa95a4ee06c77609b1c662`. The 12-file builder patch and merge patch match byte for byte. The integrator traced the five findings against the merge. [Independent review](../../runs/work-2026-12-07-coordinated/REQ-851-review.md)
 
 | Dimension | Score |
 | --- | --- |
