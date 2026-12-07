@@ -1,0 +1,10 @@
+2026-12-07T20:40:09Z verification start installed-suite behavior harness
+2026-12-07T20:40:45Z verification start 30-second per-file Go budget check
+2026-12-07T20:40:54Z verification exit 0 installed-suite behavior harness
+2026-12-07T20:41:28Z verification exit 1 30-second per-file Go budget check
+2026-12-07T20:42:11Z verification start 30-second per-file Go budget retry with staff scratch
+2026-12-07T20:43:00Z verification exit 0 30-second per-file Go budget retry
+2026-12-07T21:06:00Z gate start pinned maintainer-verify load=1.74
+2026-12-07T21:08:01Z gate exit 0 pinned maintainer-verify
+2026-12-07T21:09:05Z heavy start selected pinned lanes
+2026-12-07T21:14:11Z heavy exit 0 selected pinned lanes

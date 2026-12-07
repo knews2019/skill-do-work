@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.341.2 — Retire Old Archived Requests Without a Coverage Check (2026-12-07)
+
+Old, finished request groups and standalone requests can now retire regardless of product-area coverage or mapping. An absent or invalid area map no longer stops the preview.
+
+- Preview still lists eligible requests, their ages, and any holds or warnings.
+- Deletion still requires explicit approval and `--commit`. Retired records remain available through `do-work show`.
+
 ## 0.341.1 — Session Handoff Shows Commits in Every Linked Worktree (2026-12-07)
 
 A fresh session can see committed work in any linked checkout before reading the integration branch history. Keep using `do-work handoff`, or invoke the renamed action with `session-handoff`.
