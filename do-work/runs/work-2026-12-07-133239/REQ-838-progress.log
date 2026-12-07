@@ -13,3 +13,4 @@
 2026-12-07T13:49:35Z verification-gate end helper exit 0 GATE-EXIT=0 WALL=225s REV=90096f19df3b7ff1cef3b9118bbb87d0e5069097
 2026-12-07T13:59:29Z review end Gemini 4 Neon high acceptance Pass (97%); F1 auto-queued as REQ-841, F2 report only
 2026-12-07T13:59:29Z heavy-hold Recorded commit 90096f19 and four lanes. REQ-840 remains ready for integration.
+2026-12-07T15:04:16Z finalization REQ-838 canonical manifest and transaction start (0.340.2)

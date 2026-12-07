@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.340.2 — Credential-named requests keep their filenames (2026-12-07)
+
+Request records that mention credentials or secrets can now finalize under their existing filenames. Genuine secret-shaped files and their rename or copy destinations retain protection.
+
+- Keep strict request-record names eligible for archival and subsequent work in the same run.
+- Include hidden secret-shaped files in the inventory and keep the rule that excludes ambiguous additions.
+
 ## 0.340.1 — Browser Copy Tests Keep Their Historical Inputs (2026-12-07)
 
 Browser copy checks now keep their historical inputs and run in installed projects even after the original requests are retired. Package checks distinguish those fixtures from current instructions.

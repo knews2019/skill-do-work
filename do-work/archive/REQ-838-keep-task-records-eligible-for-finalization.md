@@ -1,7 +1,7 @@
 ---
 id: REQ-838
 title: 'Keep task records with credential-related titles eligible for finalization'
-status: claimed
+status: completed
 builder_handback_at: 2026-12-07T13:42:42Z
 dispatch_at: 2026-12-07T13:33:12Z
 route: A
@@ -27,6 +27,10 @@ integration_at: 2026-12-07T13:45:22Z
 review_at: 2026-12-07T13:57:55Z
 kb_status: pending
 commit: 90096f19df3b7ff1cef3b9118bbb87d0e5069097
+heavy_verified_at: 2026-12-07T15:04:15Z
+heavy_verified_revision: 3d1fab4b4dce9cdefd1ebb9b67db79a628c81403
+completed_at: 2026-12-07T15:04:16Z
+release_at: 2026-12-07T15:04:16Z
 ---
 # Keep Task Records Eligible for Finalization
 
@@ -189,7 +193,9 @@ Passed the merged-range gate at `19f1b2136f88744e6b6265968c4a19863938f845..90096
 
 **Follow-ups created:** REQ-841 (keep protected paths out of finalization preparation).
 
-See the [independent review](../runs/work-2026-12-07-133239/REQ-838-review.md) for entry paths, acceptance evidence and finding locations.
+See the [independent review](../../runs/work-2026-12-07-133239/REQ-838-review.md) for entry paths, acceptance evidence and finding locations.
+
+**Wave-end disposition:** Gemini 4 Neon high accepted the strict record-name exemption and hidden secret-file handling in the wave-end sweep. REQ-841 closed critical F1 under the Finding-Closure Ratchet. The historical 0.266.4 lesson received a brief annotation during finalization. F2 generated no follow-up. See `do-work/runs/work-2026-12-07-133239/REQ-841-review.md`.
 
 ## Heavy Verification Plan
 
@@ -214,8 +220,32 @@ See the [independent review](../runs/work-2026-12-07-133239/REQ-838-review.md) f
   - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills/do-work/tools/do-work-cli
   - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills/do-work/tools/do-work-cli
 
+## Heavy Verification Result
+
+- Target revision: `90096f19df3b7ff1cef3b9118bbb87d0e5069097`
+- Execution revision: `3d1fab4b4dce9cdefd1ebb9b67db79a628c81403` (combined wave drain)
+- `do-work-cli-integrations` — executed, exit 0, 176 s
+- `staged-skills` — executed, exit 0, 41 s
+- `updater` — executed, exit 0, 78 s
+- `installer` — executed, exit 0, 47 s
+
 ## Lessons Learned
 
 **What worked:** Test both rename and copy origins when changing a shared secret-name check. Route hidden secret-shaped files through that check before dropping editor metadata.
 
 **Worth knowing:** A clean real index after rollback does not establish that finalization kept protected bytes out of the Git object store. The independent review confirmed a pre-existing counterexample for declared paths.
+
+## Timing
+
+Observed 2026-12-07T13:33:12Z to 2026-12-07T13:59:29Z: 26m 17s total, 27m 20s attributed across 5 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| review | 12m 09s | 1 |
+| builder-work | 9m 30s | 1 |
+| verification-gate | 4m 07s | 1 |
+| planning | 1m 14s | 1 |
+| handback-merge | 20s | 1 |
+
+Slowest stage: review / independent Gemini review and disposition, 12m 09s, outcome success.
+Slowest command: verification-gate / full maintainer gate, 4m 07s, exit 0, bash (2 argv tokens).

@@ -120,6 +120,12 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** A retry after a landed commit must neither publish it twice nor reverse somebody else's edits.
 - **Proof:** `TestAdvanceFinalizationRequiresOneBoundManifestWithoutMutation`, `TestFinalizeSupportsSuppliedWorktreeProvenanceWithoutMetadataCommit`, `TestFinalizeIgnoresForeignTreeDirtOutsideTheManifest` and `TestReviewPrimaryCommitFailurePreservesCommittedRisk`.
 
+### Classify request records by their path and filename
+
+- **Rule:** Treat a case-sensitive `REQ-<digits>-<nonempty-slug>.md` path under `do-work/queue/`, `do-work/working/`, `do-work/archive/` or `do-work/user-requests/` as an ordinary record even when the title mentions credentials or secrets. Apply protection independently to a rename or copy origin. Untracked hidden secret-shaped files still enter the protected inventory, and excluded rows still make unresolved additions ambiguous.
+- **Reason:** Routine work about credentials can finish under its original record name while genuine secret-shaped files retain protection.
+- **Proof:** `TestInventoryRequestRecordNames`, `TestFinalizationArchivesCredentialNamedRequest`, `TestRecoveryFinalizesNextRequestAfterCredentialRecordSetAside` and `TestFinalizationPreservesExcludedSecretBesideArchiveAddition`. See [the protected inventory procedure](../../skills/do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks).
+
 ### Record the outcome and close the right user request
 
 - **Rule:** Record the actual terminal outcome, implementation and verification evidence. Routes B and C also record lessons and a feature-level handback. Update a changed product rule in its owning baseline. Seek consent before promoting lessons to the knowledge base. Determine UR closure from all records naming the UR, including follow-ups absent from its original capture list. A failed member keeps the UR open until resolved. Move the UR, its assets and related records together and repair supported links. At run end refresh the checkpoint while preserving other live claims.
