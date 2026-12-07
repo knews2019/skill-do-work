@@ -557,7 +557,9 @@ def collect_live_files(root):
     live_files.extend(
         path
         for path in sorted((root / "skills").rglob("*"))
-        if path.is_file() and path.name not in {"CHANGELOG.md", "queue-kanban"}
+        if path.is_file()
+        and path.name not in {"CHANGELOG.md", "queue-kanban"}
+        and "testdata" not in path.relative_to(root / "skills").parts[:-1]
     )
     return [path for path in live_files if path.is_file()]
 
@@ -727,13 +729,21 @@ with tempfile.TemporaryDirectory(prefix="retired-trigger-contract-") as temp_dir
         mutation_root / "skills/do-work/CHANGELOG.md": "do-work recall\n",
         mutation_root / "do-work/archive/REQ-historical.md": "do-work code review\n",
         mutation_root / "_dev/tests/fixtures/negative.md": "do-work describe changes\n",
+        mutation_root / "skills/do-work-example/tools/example/testdata/nested/history.txt": "do-work validate-feedback\n",
+        mutation_root / "skills/do-work-example/tools/example/testdata/history.md": "do-work kanban\n",
     }
     for historical_file, historical_text in historical_mutations.items():
         historical_file.parent.mkdir(parents=True, exist_ok=True)
         historical_file.write_text(historical_text)
 
+    text_mutation_file = mutation_root / "skills/do-work-example/actions/current.txt"
+    similar_directory_file = mutation_root / "skills/do-work-example/testdata-guide/current.md"
+    for live_mutation_file in (text_mutation_file, similar_directory_file):
+        live_mutation_file.parent.mkdir(parents=True, exist_ok=True)
+        live_mutation_file.write_text(module_mutation_file.read_text())
     collected_mutation_files = collect_live_files(mutation_root)
-    expected_mutation_files = [root_mutation_file, module_mutation_file]
+    expected_mutation_files = [root_mutation_file, module_mutation_file,
+                               text_mutation_file, similar_directory_file]
     if collected_mutation_files != expected_mutation_files:
         raise SystemExit(
             "live-surface collector included history/fixtures or missed a live surface: "
