@@ -20,6 +20,21 @@ estimate:
     - dependency depth 2
     - cross-route regression checks for claim ownership and flag rejection
     - full-suite verification
+route: C
+planning_at: 2026-12-07T21:32:43Z
+write_set:
+  - skills/do-work/tools/do-work-cli/internal/nextselection/next_commands.go
+  - skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go
+  - skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go
+  - skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go
+  - skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go
+  - skills/do-work/tools/do-work-cli/internal/nextselection/next_commands_test.go
+  - skills/do-work/tools/do-work-cli/internal/nextselection/next_selection_test.go
+  - skills/do-work/tools/do-work-cli/internal/nextselection/next_types_test.go
+  - skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go
+  - skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go
+  - skills/do-work/tools/do-work-cli/internal/resultmodel/result_model_test.go
+  - skills/do-work/tools/do-work-cli/lessons-do-work-cli.md
 tdd: true
 maintenance: false
 depends_on: [REQ-850]
@@ -94,10 +109,66 @@ Concrete CLI scope for this REQ:
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — 10,000 tokens, `slugged: partial`; matches frozen target projection and fan-out bounds, structured evidence projection, and its owning prime governs `do-work-cli`. Exceeds the 2,000-token budget; targeted selection is unavailable for partial satellites.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[PLAN]:** Prove exact flag rejection first, delete capacity machinery, then verify serial selection, claims and holds against the declared scope.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 ## Full Context
 
 See `do-work/user-requests/UR-234/input.md` for complete verbatim input.
+
+---
+
+## Triage
+
+**Route C — Complex.** The CLI removal crosses selector, queue lifecycle, and typed output. Plan the selection and ownership contracts together and verify them across entry points. No open questions.
+
+The captured P50 of 55 active minutes remains frozen at low confidence. Canonical `advance REQ-851` identified this request and advanced directly to planning with the stored estimate. Its basis covers Route C, twelve files, three subsystems, six acceptance criteria, dependency depth two, cross-route checks, and full Go verification.
+
+## Plan
+
+1. Add three tests that reach the registered CLI commands with an eligible request. Require exit 2, the command's usage code, the exact unknown token, and unchanged queue and Git state. Commit those tests after observing RED.
+2. Remove both parsers' parallel flags and the associated selection exclusions, queue capacity logic, continuation tokens, and text and JSON fields. Keep the one-record plain selector. Preserve lower-ranked archive holds using the complete ready projection while building the serial pass, then expose only the first ready selection. Stop dispatch after its first successful claim. Keep genuine exclusions, holds, unblock and claim transactions, and owned-claim wait and refusal rules.
+3. Adapt fixtures to the retained serial inputs and verify scope, worktree and recovery behavior. Use `queue_advance.claimed` identity, path and provenance for committed claims, `frozen_members` and `continuation_argv` for replay, and `stop_reason`, findings, and phases for no-claim passes. Run the exact RED cases again, focused packages, the complete Go module, vet, gofmt, and the deletion sweep.
+
+Plan validation covered the four detailed requirement groups and the captured proof. The coordinator owns integration and finalization.
+
+## Exploration
+
+- `next` parses before repository discovery. Its shared target-token validator reports unrecognized arguments and is already used by queue-mode `advance`. The working/archive and checkpoint handlers are separate and do not need changes.
+- `nextselection` already ranks ready records and provides the full projection through `SelectUnbounded`. Plain `next` and plain queue advance previously emitted synthetic exclusions for the ready tail. Queue membership used those exclusions to find archive collisions. An ordinary ready request followed by a lower-ranked archive duplicate exposes that dependency.
+- `lifecycleadvance` owns holds, exact-path unblock/claim mutations, frozen membership, repair priority and owned-claim waits. Its transaction and ownership helpers, provenance, fixed-scope contract and gate-repair admission carry forward. The in-flight set stays independent of removed capacity output.
+- The CLI lesson satellite is a partial index entry that exceeds the claim-time budget. Its full text is a separate touch-conditional read under the CLI prime. The existing collision and projection lessons apply directly.
+
+## Scope
+
+**Files I will touch**
+
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_commands.go` (modify) — remove parallel option parsing and its simple-mode conflict.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go` (modify) — remove selection limits and synthetic evidence while preserving the serial projection.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_types.go` (modify) — drop the retired selector field.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands.go` (modify) — remove capacity and stop after one committed claim while preserving holds and replay.
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modify) — drop parallel fields and their text rendering.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_commands_test.go` (modify) — prove exact next rejection and public selector behavior.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection_test.go` (modify) — retain ordering and probe evidence with serial projections.
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_types_test.go` (modify) — retain supported option parsing coverage.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/queue_commands_test.go` (modify) — prove queue rejection, archive holds, one claim and pass evidence.
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/run_scope_capacity_test.go` (modify) — retain serial continuation, repair, ownership and stopped-pass coverage.
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model_test.go` (modify) — align result fixtures and assertions with serial output.
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modify) — update the live package routing entry.
+
+**Acceptance criteria**
+
+- [ ] All three captured flag forms exit 2 and identify the exact unknown token before changing queue or Git state.
+- [ ] Each queue pass commits at most one claim and handles archive-collision and dependency-cycle holds before dispatch.
+- [ ] Plain and targeted selection, wave, simple, skip-impact, saved members, continuous admission, repair priority, and stop reasons retain serial behavior.
+- [ ] Fresh untargeted wave/simple refusal preserves checkout ownership and symlink equivalence. The serial, targeted, continuous, saved-member and foreign-claim paths remain usable.
+- [ ] Recovery and per-request worktree regression tests pass. Live output and code contain no retired fields or findings.
+- [ ] Focused Go, the complete CLI module, vet, formatting and deletion checks pass.
+
+## Pre-Flight
+
+- **Git** — Existing main-tree queue and run records are outside the builder diff. All source edits use the prepared T3 worktree based on `ef52adf1`.
+- **Tests baseline** — Canonical `advance` bound the executed preflight to this REQ and recorded a launched, exit-zero baseline for `bash do-work/runs/work-2026-12-07-coordinated/REQ-851-preflight-probe.sh` under the run lock. The selector, queue lifecycle, and worktree fixtures passed.
+- **Dependencies** — The standard-library CLI built and ran with the installed Go toolchain.
+- **Repository gate lookup** — The earlier green did not match this revision. The ordinary-REQ lookup was satisfied and execution is deferred to integration.
