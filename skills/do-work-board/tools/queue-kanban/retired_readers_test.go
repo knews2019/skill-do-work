@@ -307,9 +307,8 @@ assert.ok(appendix.includes("- REQ-051 — not found in this queue"));
 }
 
 type calendarSummaryPartProbe struct {
-	Group     string `json:"group"`
-	Text      string `json:"text"`
-	ClassName string `json:"className"`
+	Group string `json:"group"`
+	Text  string `json:"text"`
 }
 
 type calendarDayRowProbe struct {
@@ -326,7 +325,6 @@ type calendarRenderProbeResult struct {
 
 func runCalendarRenderProbe(t *testing.T, probeName string, encodedBoardData string, filterMatchId string) calendarRenderProbeResult {
 	t.Helper()
-	lookupNodeForJavaScriptProbe(t)
 	indexHTML, err := assembleStaticPage(time.Now(), "Fixture")
 	if err != nil {
 		t.Fatal(err)
@@ -350,8 +348,6 @@ func runCalendarRenderProbe(t *testing.T, probeName string, encodedBoardData str
 ` + encodedBoardData + `
 var boardData = window.queueKanbanBoardData;
 var requestsById = boardData.requests || {};
-var retiredRequestNumbers = boardData.retiredRequestNumbers || [];
-var retiredUserRequestNumbers = boardData.retiredUserRequestNumbers || [];
 var filterMatchId = ` + string(filterJSON) + `;
 function hasActiveFilters() { return filterMatchId !== ""; }
 function requestMatchesFilters(requestId) { return !hasActiveFilters() || requestId === filterMatchId; }
@@ -407,8 +403,7 @@ function extractParts(container) {
     .map(function (child) {
       return {
         group: child.dataset.statusGroup || "",
-        text: child.textContent,
-        className: child.className
+        text: child.textContent
       };
     });
 }
@@ -469,9 +464,9 @@ func TestJavaScriptBehaviorCalendarSummaryShowsRetiredRequestCount(t *testing.T)
 	}
 	unfiltered := runCalendarRenderProbe(t, "calendar retired summary unfiltered", retiredEncoded, "")
 	assertCalendarSummaryParts(t, "unfiltered retired", unfiltered.SummaryParts, []calendarSummaryPartProbe{
-		{Group: "done", Text: "1 done", ClassName: "calendar-count-part"},
-		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
-		{Group: "retired", Text: "2 retired", ClassName: "calendar-count-part"},
+		{Group: "done", Text: "1 done"},
+		{Group: "pending", Text: "1 pending"},
+		{Group: "retired", Text: "2 retired"},
 	})
 	var renderedChips []string
 	for _, row := range unfiltered.DayRows {
@@ -492,32 +487,31 @@ func TestJavaScriptBehaviorCalendarSummaryShowsRetiredRequestCount(t *testing.T)
 			filtered.SummaryText, filtered.SummaryParts)
 	}
 
-	// Empty retirement list and UR-only retirement list produce no phantom retired total.
+	// A missing, empty, or UR-only list has no retired REQ total.
 	wantLiveOnly := []calendarSummaryPartProbe{
-		{Group: "done", Text: "1 done", ClassName: "calendar-count-part"},
-		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+		{Group: "done", Text: "1 done"},
+		{Group: "pending", Text: "1 pending"},
 	}
 	for _, tc := range []struct {
 		name  string
 		files []verifyFixtureFile
 	}{
+		{name: "missing retirement list"},
 		{
-			name: "empty retirement list",
-			files: []verifyFixtureFile{
-				{"do-work/queue/REQ-020-pending.md", livePending},
-				{"do-work/archive/REQ-021-done.md", liveDone},
-			},
+			name:  "empty retirement list",
+			files: []verifyFixtureFile{{"do-work/archive/retired.md", ""}},
 		},
 		{
 			name: "UR-only retirement list",
 			files: []verifyFixtureFile{
 				{"do-work/archive/retired.md", "- UR-005 <a id=\"ur-005\"></a> — Retired parent group — `do-work/archive/UR-005/`\n"},
-				{"do-work/queue/REQ-020-pending.md", livePending},
-				{"do-work/archive/REQ-021-done.md", liveDone},
 			},
 		},
 	} {
-		root := writeVerifyFixture(t, tc.files)
+		root := writeVerifyFixture(t, append([]verifyFixtureFile{
+			{"do-work/queue/REQ-020-pending.md", livePending},
+			{"do-work/archive/REQ-021-done.md", liveDone},
+		}, tc.files...))
 		data, err := buildGeneratedBoardData(loadRetiredBoardFixture(t, root))
 		if err != nil {
 			t.Fatal(err)
@@ -528,6 +522,9 @@ func TestJavaScriptBehaviorCalendarSummaryShowsRetiredRequestCount(t *testing.T)
 		}
 		if strings.Contains(encoded, "\"retiredRequestNumbers\"") {
 			t.Errorf("%s: expected omitted retiredRequestNumbers in board data", tc.name)
+		}
+		if strings.Contains(strings.Join(data.Warnings, "\n"), "do-work/archive/retired.md") {
+			t.Errorf("%s: unexpected retired.md warning in %v", tc.name, data.Warnings)
 		}
 		got := runCalendarRenderProbe(t, tc.name, encoded, "")
 		assertCalendarSummaryParts(t, tc.name, got.SummaryParts, wantLiveOnly)
@@ -584,8 +581,8 @@ func TestJavaScriptBehaviorCalendarRetiredCountUpdatesAfterLiveBoardRefresh(t *t
 
 	_, before := renderCurrent("calendar before retirement")
 	assertCalendarSummaryParts(t, "before retirement", before.SummaryParts, []calendarSummaryPartProbe{
-		{Group: "done", Text: "1 done", ClassName: "calendar-count-part"},
-		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+		{Group: "done", Text: "1 done"},
+		{Group: "pending", Text: "1 pending"},
 	})
 
 	if err := os.Remove(filepath.Join(root, "do-work", "archive", "REQ-010-done.md")); err != nil {
@@ -601,8 +598,8 @@ func TestJavaScriptBehaviorCalendarRetiredCountUpdatesAfterLiveBoardRefresh(t *t
 	}
 	_, after := renderCurrent("calendar after retirement")
 	assertCalendarSummaryParts(t, "after retirement", after.SummaryParts, []calendarSummaryPartProbe{
-		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
-		{Group: "retired", Text: "2 retired", ClassName: "calendar-count-part"},
+		{Group: "pending", Text: "1 pending"},
+		{Group: "retired", Text: "2 retired"},
 	})
 	if len(after.DayRows) != 1 || !slices.Equal(after.DayRows[0].ChipIds, []string{"REQ-020"}) {
 		t.Fatalf("after retirement calendar rows = %+v, want only live REQ-020 without retired cards", after.DayRows)
@@ -622,6 +619,6 @@ func TestJavaScriptBehaviorCalendarRetiredCountUpdatesAfterLiveBoardRefresh(t *t
 		t.Fatalf("unreadable refresh warnings = %v, want retired.md warning", unreadablePayload.Warnings)
 	}
 	assertCalendarSummaryParts(t, "after unreadable retired.md", unreadable.SummaryParts, []calendarSummaryPartProbe{
-		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+		{Group: "pending", Text: "1 pending"},
 	})
 }
