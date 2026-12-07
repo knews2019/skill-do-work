@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -48,10 +47,8 @@ type retireCandidate struct {
 	inHoldFolder          bool
 	title                 string
 	members               []*repositorymodel.RequestFile
-	unmappedMembers       []*repositorymodel.RequestFile
 	inventory             []string // every tracked file the run deletes, sorted
 	newestDone            time.Time
-	areaNames             []string
 	holds                 map[string]*resultmodel.CommandFinding
 	codeReferencePaths    []string
 	codeReferenceEvidence []string
@@ -63,7 +60,6 @@ type retirePlan struct {
 	now              time.Time
 	olderThanDays    int
 	repositoryRoot   string
-	areaMap          repositorymodel.AreaMap
 	batchCommit      string
 	candidates       []*retireCandidate
 	eligible         []*retireCandidate
@@ -76,7 +72,7 @@ type retirePlan struct {
 	blobPrefix       string // first-party blob-URL prefix from the origin remote, or ""
 }
 
-// buildRetirePlan reads the snapshot, the area map and Git, and plans without writing.
+// buildRetirePlan reads the snapshot and Git, and plans without writing.
 // A non-nil refusal means nothing can be planned safely.
 func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, olderThanDays int) (*retirePlan, *resultmodel.CommandFinding) {
 	snapshot, discoveryError := repositorymodel.DiscoverRepository(repositoryRoot)
@@ -88,10 +84,6 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 		refusal.AutomationStopReason = "a record retire cannot read could be a hidden member, so nothing is planned; fix each listed warning (do-work-cli doctor shows the same set)"
 		return nil, refusal
 	}
-	areaMap, areaRefusal := readRetireAreaMap(snapshot.RepositoryRoot)
-	if areaRefusal != nil {
-		return nil, areaRefusal
-	}
 	gitState, gitError := readRetireGitState(ctx, snapshot.RepositoryRoot)
 	if gitError != nil {
 		return nil, retireRefusal("RETIRE-REFERENCE-SCAN-FAILED", nil, gitError.Error())
@@ -100,7 +92,7 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 	if listError != nil {
 		return nil, retireRefusal("RETIRE-DISCOVERY-FAILED", nil, listError.Error())
 	}
-	plan := &retirePlan{repositoryRoot: snapshot.RepositoryRoot, areaMap: areaMap, batchCommit: gitState.head, candidates: candidates,
+	plan := &retirePlan{repositoryRoot: snapshot.RepositoryRoot, batchCommit: gitState.head, candidates: candidates,
 		retiredKeys: snapshot.Retired.IDKeys(), documentRewrites: map[string][]byte{},
 		blobPrefix: markdownlinks.BlobPrefixFromOrigin(ctx, snapshot.RepositoryRoot)}
 	cutoff := now.UTC().AddDate(0, 0, -olderThanDays)
@@ -110,7 +102,7 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 			candidate.hold("RETIRE-HELD-IN-HOLD-FOLDER", nil, []string{candidate.boundaryPath}, "the candidate is under do-work/archive/hold/; retire reports it and never touches it")
 			continue
 		}
-		evaluateRetireCandidate(snapshot, areaMap, gitState, candidate, cutoff)
+		evaluateRetireCandidate(snapshot, gitState, candidate, cutoff)
 		archived = append(archived, candidate)
 	}
 	references, scanError := scanRetireReferences(snapshot.RepositoryRoot, plan.blobPrefix, gitState.trackedPaths, archived)
@@ -152,47 +144,6 @@ func retireUnreadableInputs(snapshot *repositorymodel.RepositorySnapshot) []stri
 		}
 	}
 	return unreadable
-}
-
-// readRetireAreaMap reads docs/product-requirements/areas.md as a regular file under the
-// repository root and parses it with the one shared parser (D-02).
-func readRetireAreaMap(repositoryRoot string) (repositorymodel.AreaMap, *resultmodel.CommandFinding) {
-	invalid := func(reason string) (repositorymodel.AreaMap, *resultmodel.CommandFinding) {
-		return repositorymodel.AreaMap{}, retireRefusal("RETIRE-AREA-MAP-INVALID", nil, repositorymodel.AreaMapRelativePath+": "+reason)
-	}
-	root, rootError := os.OpenRoot(repositoryRoot)
-	if rootError != nil {
-		return invalid(rootError.Error())
-	}
-	defer root.Close()
-	mapPath := filepath.FromSlash(repositorymodel.AreaMapRelativePath)
-	info, statError := root.Lstat(mapPath)
-	if errors.Is(statError, fs.ErrNotExist) {
-		refusal := retireRefusal("RETIRE-AREA-MAP-MISSING", []string{"do-work-cli", "--format", "json", "baseline-areas"},
-			repositorymodel.AreaMapRelativePath+" does not exist")
-		refusal.AutomationStopReason = "retire removes only candidates whose areas the baseline covers; write the area map with the do-work-knowledge baseline action first"
-		return repositorymodel.AreaMap{}, refusal
-	}
-	if statError != nil {
-		return invalid(statError.Error())
-	}
-	if !info.Mode().IsRegular() {
-		return invalid("not a regular file")
-	}
-	file, openError := root.Open(mapPath)
-	if openError != nil {
-		return invalid(openError.Error())
-	}
-	defer file.Close()
-	text, readError := io.ReadAll(file)
-	if readError != nil {
-		return invalid(readError.Error())
-	}
-	areaMap, parseError := repositorymodel.ParseAreaMap(string(text))
-	if parseError != nil {
-		return invalid(parseError.Error())
-	}
-	return areaMap, nil
 }
 
 type retireGitState struct {
@@ -371,9 +322,9 @@ func retireIDLess(leftID, rightID string) bool {
 }
 
 // evaluateRetireCandidate applies every D-03 hold reason except the reference scan.
-func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaMap repositorymodel.AreaMap, gitState retireGitState, candidate *retireCandidate, cutoff time.Time) {
+func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, gitState retireGitState, candidate *retireCandidate, cutoff time.Time) {
 	if candidate.singleRecord {
-		evaluateRetireMembers(snapshot, areaMap, candidate, cutoff)
+		evaluateRetireMembers(snapshot, candidate, cutoff)
 		holdUncommittedCandidate(gitState, candidate, nil)
 		return
 	}
@@ -428,13 +379,13 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 			candidate.hold("RETIRE-HELD-MEMBER-ELSEWHERE", []string{memberID}, []string{memberPath}, memberID+" sits in another archive folder: "+memberPath)
 		}
 	}
-	evaluateRetireMembers(snapshot, areaMap, candidate, cutoff)
+	evaluateRetireMembers(snapshot, candidate, cutoff)
 	holdUncommittedCandidate(gitState, candidate, loosePaths)
 }
 
-// evaluateRetireMembers applies the same status, date, coverage and identity
+// evaluateRetireMembers applies the same status, date, dependency and identity
 // safeguards to every member, regardless of the candidate's deletion boundary.
-func evaluateRetireMembers(snapshot *repositorymodel.RepositorySnapshot, areaMap repositorymodel.AreaMap, candidate *retireCandidate, cutoff time.Time) {
+func evaluateRetireMembers(snapshot *repositorymodel.RepositorySnapshot, candidate *retireCandidate, cutoff time.Time) {
 	collidingIDs := map[string]bool{}
 	for _, collision := range snapshot.CollisionEntries {
 		collidingIDs[collision.RequestID] = true
@@ -456,20 +407,6 @@ func evaluateRetireMembers(snapshot *repositorymodel.RepositorySnapshot, areaMap
 		} else if completedAt.After(candidate.newestDone) {
 			candidate.newestDone = completedAt
 		}
-		areaNames, mapped := areaMap.AreasForRequest(memberID, record.FieldEvidenceByName["prime_files"].ListValues)
-		if !mapped {
-			candidate.unmappedMembers = append(candidate.unmappedMembers, member)
-			candidate.hold("RETIRE-HELD-UNMAPPED", []string{memberID}, []string{memberPath},
-				memberID+" is unmapped: list each prime_files value in a row of "+repositorymodel.AreaMapRelativePath+", or assign "+memberID+" in its request table")
-		}
-		for _, areaName := range areaNames {
-			if !slices.Contains(candidate.areaNames, areaName) {
-				candidate.areaNames = append(candidate.areaNames, areaName)
-			}
-			if areaMap.AreaState(areaName) != "covered" {
-				candidate.hold("RETIRE-HELD-NOT-COVERED", []string{memberID}, []string{memberPath}, memberID+" maps to area "+areaName+", which is not covered")
-			}
-		}
 		if schemanormalization.NormalizeField("status", record.RequestStatus).ResolvedValue == "cancelled" {
 			for _, dependent := range snapshot.RequestFiles {
 				if dependent.TreeSection != "queue" && dependent.TreeSection != "working" {
@@ -490,7 +427,6 @@ func evaluateRetireMembers(snapshot *repositorymodel.RepositorySnapshot, areaMap
 			}
 		}
 	}
-	slices.Sort(candidate.areaNames)
 	if !candidate.newestDone.IsZero() && !candidate.newestDone.Before(cutoff) {
 		candidate.hold("RETIRE-HELD-TOO-RECENT", nil, nil, "newest completed_at "+candidate.newestDone.UTC().Format(time.RFC3339)+" is not older than "+cutoff.Format(time.RFC3339))
 	}

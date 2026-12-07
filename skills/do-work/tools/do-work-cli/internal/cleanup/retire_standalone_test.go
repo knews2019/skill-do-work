@@ -85,7 +85,6 @@ func retireStandaloneFixture(t *testing.T) string {
 	t.Helper()
 	installRetireClock(t)
 	root := cleanupRepository(t)
-	writeCleanupFile(t, root, retireAreaMapPath, retireAreaMapText)
 	writeCleanupFile(t, root, "do-work/archive/legacy/REQ-901-old.md", retireRequest("REQ-901", "completed", "", retireOldTime, retireAlphaPrime, ""))
 	return root
 }
@@ -106,9 +105,6 @@ func TestRetireStandaloneSharesMemberSafeguards(t *testing.T) {
 		}},
 		{name: "too recent", code: "RETIRE-HELD-TOO-RECENT", prepare: func(t *testing.T, root string) {
 			writeCleanupFile(t, root, recordPath, retireRequest("REQ-901", "completed", "", retireRecentTime, retireAlphaPrime, ""))
-		}},
-		{name: "unmapped", code: "RETIRE-HELD-UNMAPPED", prepare: func(t *testing.T, root string) {
-			writeCleanupFile(t, root, recordPath, retireRequest("REQ-901", "completed", "", retireOldTime, nil, ""))
 		}},
 		{name: "cancelled dependency", code: "RETIRE-HELD-CANCELLED-DEPENDENCY", prepare: func(t *testing.T, root string) {
 			writeCleanupFile(t, root, recordPath, retireRequest("REQ-901", "cancelled", "", retireOldTime, retireAlphaPrime, ""))
@@ -184,7 +180,6 @@ func TestRetireStandaloneNeverEscapesParentOwnership(t *testing.T) {
 		t.Run(row.name, func(t *testing.T) {
 			installRetireClock(t)
 			root := cleanupRepository(t)
-			writeCleanupFile(t, root, retireAreaMapPath, retireAreaMapText)
 			writeCleanupFile(t, root, "do-work/archive/"+row.folder+"/REQ-901-old.md", retireRequest("REQ-901", "completed", row.parent, retireOldTime, retireAlphaPrime, ""))
 			if row.inputFolder != "" {
 				writeCleanupFile(t, root, "do-work/"+row.inputFolder+"/input.md", retireInput("UR-005"))
@@ -228,12 +223,12 @@ func TestRetireMixedSummaryKeepsCandidateKinds(t *testing.T) {
 	writeCleanupFile(t, root, "do-work/archive/hold/UR-003/REQ-003-x.md", retireRequest("REQ-003", "completed", "UR-003", retireOldTime, retireAlphaPrime, ""))
 	commitCleanupFixture(t, root)
 	result, _, output := runRetireCLI(t, root, "json", "retire")
-	steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
-	if len(steps) != 1 || !slices.Contains(steps[0].Evidence, "requests_touched=2") || !slices.Contains(steps[0].Evidence, "only_hold=2") {
-		t.Fatalf("REQ/UR suffixes collided: %s", output)
+	if len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "UR-001")) != 1 ||
+		len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "REQ-001")) != 1 {
+		t.Fatalf("same-numbered REQ and UR must both be eligible: %s", output)
 	}
 	summary := retireFindingsFor(result, "RETIRE-SUMMARY", "")
-	for _, value := range []string{"parent_groups=2", "standalone_candidates=1", "work_items=3", "eligible_candidates=0", "held_candidates=3"} {
+	for _, value := range []string{"parent_groups=2", "standalone_candidates=1", "work_items=3", "eligible_candidates=2", "held_candidates=1"} {
 		if len(summary) != 1 || !slices.Contains(summary[0].Evidence, value) {
 			t.Errorf("missing summary %s: %s", value, output)
 		}

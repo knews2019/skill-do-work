@@ -62,16 +62,16 @@ func retireBaseFixture(t *testing.T) string {
 	t.Helper()
 	installRetireClock(t)
 	repositoryRoot := cleanupRepository(t)
-	writeCleanupFile(t, repositoryRoot, retireAreaMapPath, retireAreaMapText)
 	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/input.md", retireInput("UR-001"))
 	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireOldTime, retireAlphaPrime, ""))
 	return repositoryRoot
 }
 
-// retireRedFixture includes covered, uncovered, unmapped, recent and explicitly held groups.
-func retireRedFixture(t *testing.T) string {
+// retirePreviewFixture includes covered, uncovered, unmapped, recent and explicitly held groups.
+func retirePreviewFixture(t *testing.T) string {
 	t.Helper()
 	repositoryRoot := retireBaseFixture(t)
+	writeCleanupFile(t, repositoryRoot, retireAreaMapPath, retireAreaMapText)
 	for _, archived := range []struct {
 		folder, userRequest, requestID, completedAt string
 		primeFiles                                  []string
@@ -199,11 +199,8 @@ func pathAbsent(t *testing.T, repositoryRoot, relativePath string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-// The Red-Green Proof: only an old UR whose areas are all covered may be removed, and every
-// other UR must say why it stays. Without the command, nothing removes finished work items;
-// with a wrong rule, a recent, uncovered, unmapped or held UR would be deleted.
 func TestRetireDryRunIgnoresCoverageAndKeepsAgeAndHoldFolder(t *testing.T) {
-	repositoryRoot := retireRedFixture(t)
+	repositoryRoot := retirePreviewFixture(t)
 	commitCleanupFixture(t, repositoryRoot)
 	headBefore := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
 	treeBefore := retireTreeBytes(t, repositoryRoot)
@@ -257,11 +254,7 @@ func TestRetireDryRunIgnoresMissingOrInvalidAreaMap(t *testing.T) {
 			root := retireBaseFixture(t)
 			writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md",
 				retireRequest("REQ-001", "completed", "UR-001", retireTestNow.AddDate(0, 0, -40).Format(time.RFC3339), retireBetaPrime, ""))
-			if mapState == "missing" {
-				if err := os.Remove(filepath.Join(root, retireAreaMapPath)); err != nil {
-					t.Fatal(err)
-				}
-			} else {
+			if mapState == "invalid" {
 				writeCleanupFile(t, root, retireAreaMapPath, "invalid area map\n")
 			}
 			commitCleanupFixture(t, root)
@@ -277,7 +270,9 @@ func TestRetireDryRunIgnoresMissingOrInvalidAreaMap(t *testing.T) {
 // one commit, leave one parseable lookup line per id under a heading naming the commit that
 // still holds the files, keep doc links valid, and touch nothing in the live folders.
 func TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks(t *testing.T) {
-	repositoryRoot := retireRedFixture(t)
+	repositoryRoot := retireBaseFixture(t)
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/hold/UR-004/input.md", retireInput("UR-004"))
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/hold/UR-004/REQ-004-x.md", retireRequest("REQ-004", "completed", "UR-004", retireOldTime, nil, ""))
 	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-001/REQ-001-x.md", strings.Replace(
 		retireRequest("REQ-001", "completed", "UR-001", retireOldTime, retireAlphaPrime, ""),
 		"Does REQ-001. More text.\n", "The first sentence wraps\nover two lines. The second sentence stays out.\n\nA later paragraph.\n", 1))
@@ -375,7 +370,9 @@ func TestRetireCommitPreservesMemberOutcomes(t *testing.T) {
 // A retired REQ must stay readable: show prints the exact bytes from the batch commit, and a
 // record still on disk is printed from disk. A wrong path or commit prints nothing useful.
 func TestShowPrintsRetiredRequestByteForByteFromGit(t *testing.T) {
-	repositoryRoot := retireRedFixture(t)
+	repositoryRoot := retireBaseFixture(t)
+	onDiskPath := "do-work/archive/REQ-002-x.md"
+	writeCleanupFile(t, repositoryRoot, onDiskPath, retireRequest("REQ-002", "completed", "", retireRecentTime, nil, ""))
 	commitCleanupFixture(t, repositoryRoot)
 	if result, _, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit"); len(retireFindingsFor(result, "RETIRE-COMMITTED", "")) != 1 {
 		t.Fatalf("retire --commit did not commit; codes %v\n%s", retireCodes(result), output)
@@ -392,7 +389,7 @@ func TestShowPrintsRetiredRequestByteForByteFromGit(t *testing.T) {
 			t.Errorf("show %s JSON = codes %v, %#v", id, retireCodes(result), resolved)
 		}
 	}
-	onDisk, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work/archive/UR-002/REQ-002-x.md"))
+	onDisk, err := os.ReadFile(filepath.Join(repositoryRoot, onDiskPath))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -534,25 +531,17 @@ func TestRetireHoldsURForEveryUnsafeCondition(t *testing.T) {
 	}
 }
 
-// An input retire cannot read could hide a member or a coverage gap, so the whole command
+// An input retire cannot read could hide a member, so the whole command
 // stops before planning, and --commit must not change anything either.
-func TestRetireRefusesUnreadableInputsAndInvalidAreaMap(t *testing.T) {
+func TestRetireRefusesUnreadableInputs(t *testing.T) {
 	refusalCases := []struct {
-		name, code, nextArgvWord string
-		prepare                  func(t *testing.T, repositoryRoot string)
+		name, code string
+		prepare    func(t *testing.T, repositoryRoot string)
 	}{
-		{"missing area map", "RETIRE-AREA-MAP-MISSING", "baseline-areas", func(t *testing.T, repositoryRoot string) {
-			if err := os.Remove(filepath.Join(repositoryRoot, retireAreaMapPath)); err != nil {
-				t.Fatal(err)
-			}
-		}},
-		{"bad area state", "RETIRE-AREA-MAP-INVALID", "", func(t *testing.T, repositoryRoot string) {
-			writeCleanupFile(t, repositoryRoot, retireAreaMapPath, strings.Replace(retireAreaMapText, "| covered |", "| done |", 1))
-		}},
-		{"retired list is a directory", "RETIRE-INPUT-UNREADABLE", "", func(t *testing.T, repositoryRoot string) {
+		{"retired list is a directory", "RETIRE-INPUT-UNREADABLE", func(t *testing.T, repositoryRoot string) {
 			writeCleanupFile(t, repositoryRoot, "do-work/archive/retired.md/keep.txt", "not a list\n")
 		}},
-		{"damaged REQ elsewhere", "RETIRE-INPUT-UNREADABLE", "", func(t *testing.T, repositoryRoot string) {
+		{"damaged REQ elsewhere", "RETIRE-INPUT-UNREADABLE", func(t *testing.T, repositoryRoot string) {
 			writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-020-bad.md", "---\nid: REQ-020\nstatus: pending\n")
 		}},
 	}
@@ -568,9 +557,6 @@ func TestRetireRefusesUnreadableInputsAndInvalidAreaMap(t *testing.T) {
 				refusals := retireFindingsFor(result, refusalCase.code, "")
 				if len(refusals) != 1 || exitCode == 0 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "")) != 0 {
 					t.Fatalf("%v: exit %d, codes %v\n%s", arguments, exitCode, retireCodes(result), output)
-				}
-				if refusalCase.nextArgvWord != "" && !strings.Contains(strings.Join(refusals[0].NextArgv, " "), refusalCase.nextArgvWord) {
-					t.Errorf("%v: next_argv %v does not name %s", arguments, refusals[0].NextArgv, refusalCase.nextArgvWord)
 				}
 				requireNoDeletingNextArgv(t, result)
 				requireSameTree(t, strings.Join(arguments, " "), treeBefore, retireTreeBytes(t, repositoryRoot))
@@ -683,7 +669,7 @@ func TestRetireUsageRefusesBadFlags(t *testing.T) {
 	}
 }
 
-// retireSecondRunFixture retires UR-001 once, then commits an old covered UR-002, so the next
+// retireSecondRunFixture retires UR-001 once, then commits an old UR-002, so the next
 // retire --commit takes the append branch. It returns the list bytes and batch commit of the
 // first run and the HEAD the second run will name.
 func retireSecondRunFixture(t *testing.T) (repositoryRoot string, firstList []byte, firstBatch, secondBatch string) {
@@ -818,121 +804,18 @@ func TestRetireDryRunReportsNonCompletedMemberDetails(t *testing.T) {
 	}
 }
 
-// The preview ranks whole user requests. A second work item in the same request
-// must not inflate its count, and a second area must prevent either from freeing it alone.
-func TestRetirePreviewRanksNextSteps(t *testing.T) {
+func TestRetireAgeHoldPreventsPlanningAndCommit(t *testing.T) {
 	root := retireBaseFixture(t)
-	const baseline = "docs/product-requirements/beta.md"
-	areaMap := strings.Replace(retireAreaMapText, "| beta | none", "| beta | `"+baseline+"`", 1) +
-		"| gamma | none | gamma.md | none | not covered |\n"
-	writeCleanupFile(t, root, retireAreaMapPath, areaMap)
-	writeCleanupFile(t, root, baseline, "## Pending questions\n\n- [ ] Is this required?\n")
-	for _, row := range []struct {
-		ur, req, completed string
-		guides             []string
-	}{
-		{"UR-002", "REQ-002", retireOldTime, retireBetaPrime},
-		{"UR-003", "REQ-003", retireOldTime, retireBetaPrime},
-		{"UR-004", "REQ-004", retireOldTime, []string{retireBetaPrime[0], "gamma.md"}},
-		{"UR-005", "REQ-005", retireOldTime, []string{"guide.md", retireAlphaPrime[0]}},
-		{"UR-005", "REQ-007", retireOldTime, []string{"guide.md"}},
-		{"UR-006", "REQ-006", retireRecentTime, []string{"guide.md"}},
-	} {
-		dir := "do-work/archive/" + row.ur
-		writeCleanupFile(t, root, dir+"/input.md", retireInput(row.ur))
-		writeCleanupFile(t, root, dir+"/"+row.req+"-x.md", retireRequest(row.req, "completed", row.ur, row.completed, row.guides, ""))
-	}
+	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireRecentTime, nil, ""))
 	commitCleanupFixture(t, root)
-	check := func(baselineAction, wantPath string) {
-		t.Helper()
-		result, exit, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
-		steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
-		if exit != 1 || len(steps) != 3 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "UR-001")) != 1 {
-			t.Fatalf("exit %d, want three ranked steps and one eligible request; got %v", exit, retireCodes(result))
-		}
-		want := [][]string{
-			{"action=" + baselineAction, "area=beta", "requests_touched=3", "only_hold=2", "with_other_holds=1"},
-			{"action=assign", "guide=guide.md", "requests_touched=2", "only_hold=1", "with_other_holds=1", "work_items=3"},
-			{"action=create", "area=gamma", "requests_touched=1", "only_hold=0", "with_other_holds=1"},
-		}
-		for i, row := range want {
-			if result.Findings[len(result.Findings)-len(want)+i].Code != "RETIRE-NEXT-STEP" {
-				t.Fatal("next steps did not close the preview")
-			}
-			if len(steps[i].AffectedIDs) != 0 || slices.ContainsFunc(steps[i].Evidence, func(value string) bool { return strings.HasPrefix(value, "open_questions=") }) {
-				t.Errorf("summary step %d still includes ids or a question count: %+v", i, steps[i])
-			}
-			if (i == 0 && !slices.Equal(steps[i].AffectedPaths, []string{wantPath})) || (i != 0 && len(steps[i].AffectedPaths) != 0) {
-				t.Errorf("step %d has unexpected baseline path %v", i, steps[i].AffectedPaths)
-			}
-
-			for _, value := range row {
-				if !slices.Contains(steps[i].Evidence, value) {
-					t.Errorf("step %d lacks %q: %v", i, value, steps[i].Evidence)
-				}
-			}
-		}
-	}
-	check("finish", baseline)
-	if err := os.Remove(filepath.Join(root, baseline)); err != nil {
-		t.Fatal(err)
-	}
-	check("create", baseline)
-
-	// The rules file is also absent when an ancestor is a regular file.
-	blockedPath := retireAreaMapPath + "/beta.md"
-	writeCleanupFile(t, root, retireAreaMapPath, strings.Replace(areaMap, baseline, blockedPath, 1))
-	check("create", blockedPath)
-}
-
-// An age hold alone still closes the preview without adding summary data to a commit.
-func TestRetirePreviewWithOnlyAnAgeHold(t *testing.T) {
-	root := retireBaseFixture(t)
-	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireRecentTime, retireAlphaPrime, ""))
-	commitCleanupFixture(t, root)
+	head := runCleanupGit(t, root, "rev-parse", "HEAD")
 	for _, mode := range []string{"--dry-run", "--commit"} {
 		result, exit, _ := runRetireCLI(t, root, "json", "retire", mode)
-		emptySummary := retireFindingsFor(result, "RETIRE-NEXT-NONE", "")
-		if exit != 1 || len(retireFindingsFor(result, "RETIRE-HELD-TOO-RECENT", "UR-001")) != 1 ||
-			(mode == "--dry-run") != (len(emptySummary) == 1) || len(retireFindingsFor(result, "RETIRE-NEXT-STEP", "")) != 0 {
-			t.Errorf("%s exit %d: unexpected hold or closing summary: %v", mode, exit, retireCodes(result))
+		if exit != 1 || len(retireFindingsFor(result, "RETIRE-HELD-TOO-RECENT", "UR-001")) != 1 || len(result.Changes) != 0 {
+			t.Errorf("%s exit %d: unexpected hold or changes: %v", mode, exit, retireCodes(result))
 		}
 	}
-}
-
-func TestRetirePreviewGroupsOverlappingGuidesAndUncitedItems(t *testing.T) {
-	root := retireBaseFixture(t)
-	// Several guides, an item without a guide, and a repeated guide all count
-	// this UR once in each group because assignment is its only hold.
-	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireOldTime, []string{"a.md", "b.md", "a.md"}, ""))
-	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-002-x.md", retireRequest("REQ-002", "completed", "UR-001", retireOldTime, nil, ""))
-	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-003-x.md", retireRequest("REQ-003", "completed", "UR-001", retireOldTime, []string{"c.md"}, ""))
-	commitCleanupFixture(t, root)
-	result, exit, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
-	steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
-	if exit != 1 || len(steps) != 4 {
-		t.Fatalf("want four overlapping assignment groups: %v", retireCodes(result))
-	}
-	for i, guide := range []string{"", "a.md", "b.md", "c.md"} {
-		for _, value := range []string{"guide=" + guide, "work_items=1", "requests_touched=1", "only_hold=1", "with_other_holds=0"} {
-			if !slices.Contains(steps[i].Evidence, value) {
-				t.Errorf("group %q missing %q in %v", guide, value, steps[i].Evidence)
-			}
-		}
-	}
-}
-
-// Two archive folder spellings refer to one user request held by the collision.
-func TestRetirePreviewCountsAliasedUserRequestOnce(t *testing.T) {
-	root := retireBaseFixture(t)
-	for _, id := range []string{"UR-001", "UR-0001"} {
-		writeCleanupFile(t, root, "do-work/archive/"+id+"/input.md", retireInput(id))
-	}
-	writeCleanupFile(t, root, "do-work/archive/UR-001/REQ-001-x.md", retireRequest("REQ-001", "completed", "UR-001", retireOldTime, retireBetaPrime, ""))
-	commitCleanupFixture(t, root)
-	result, _, _ := runRetireCLI(t, root, "json", "retire", "--dry-run")
-	steps := retireFindingsFor(result, "RETIRE-NEXT-STEP", "")
-	if len(steps) != 1 || !slices.Contains(steps[0].Evidence, "requests_touched=1") || !slices.Contains(steps[0].Evidence, "with_other_holds=1") {
-		t.Fatalf("one logical request under a collision hold should count once: %+v", steps)
+	if runCleanupGit(t, root, "rev-parse", "HEAD") != head {
+		t.Error("HEAD moved despite age hold")
 	}
 }

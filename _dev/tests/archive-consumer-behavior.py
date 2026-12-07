@@ -14,6 +14,7 @@ import time
 LEGACY_MEMBER = "do-work/archive/legacy/REQ-910-export.md"
 MOVED_MEMBER = "do-work/archive/UR-101/REQ-910-export.md"
 STANDALONE_RECORD = "do-work/archive/legacy/REQ-990-banner.md"
+INVOICE_RECORD = "do-work/archive/legacy/REQ-920-invoices.md"
 GROUP_EVIDENCE = "do-work/archive/UR-101/assets/export-sample.txt"
 
 
@@ -105,7 +106,7 @@ class ConsumerProbe:
                    request_text(990, "Standalone banner", completed="",
                                 extra="created_at: '2020-02-01' # keep exact\ncustom_note: retain me\n",
                                 body="Independent maintenance request; no parent was captured. Banner delivered."))
-        write_file(self.project_root, "do-work/archive/legacy/REQ-920-invoices.md",
+        write_file(self.project_root, INVOICE_RECORD,
                    request_text(920, "Invoice export", extra="",
                                 body="Invoice export delivered; requirements have not been documented.")
                    .replace("src/prime-export.md", "src/prime-invoices.md"))
@@ -210,6 +211,7 @@ class ConsumerProbe:
         assert self.preview_snapshot() == before
         require_finding(preview, "RETIRE-HELD-ASSET-LINK", "UR-101")
         require_finding(preview, "RETIRE-ELIGIBLE", "REQ-990")
+        require_finding(preview, "RETIRE-ELIGIBLE", "REQ-920")
         require_holds(preview)
         # Preserve evidence readers need, in existing durable docs, before synthetic approval.
         evidence_bytes = (self.project_root / GROUP_EVIDENCE).read_bytes()
@@ -222,12 +224,14 @@ class ConsumerProbe:
         preview = self.cli_result("retirement-preview", "retire", "--dry-run")
         require_finding(preview, "RETIRE-ELIGIBLE", "UR-101")
         require_finding(preview, "RETIRE-ELIGIBLE", "REQ-990")
+        require_finding(preview, "RETIRE-ELIGIBLE", "REQ-920")
         require_holds(preview)
         assert self.preview_snapshot() == before
         # No answer / synthetic decline: execute no mutation. CLI --commit is not an approval UI.
         write_file(self.evidence_root, "approval.txt", "Synthetic fixture: decline first preview; no commit invoked.\n")
         assert self.preview_snapshot() == before
-        retired_paths = {MOVED_MEMBER, "do-work/archive/UR-101/input.md", GROUP_EVIDENCE, STANDALONE_RECORD}
+        retired_paths = {MOVED_MEMBER, "do-work/archive/UR-101/input.md", GROUP_EVIDENCE,
+                         STANDALONE_RECORD, INVOICE_RECORD}
         eligible_paths = {path for finding in preview["findings"] if finding["code"] == "RETIRE-ELIGIBLE"
                           for path in finding["affected_paths"]}
         assert eligible_paths == retired_paths, eligible_paths
@@ -244,7 +248,7 @@ class ConsumerProbe:
             if path not in retired_paths:
                 assert (self.project_root / path).read_bytes() == content, f"changed retained {path}"
         assert (self.project_root / "docs/export-sample.txt").read_bytes() == evidence_bytes
-        for request_id, path in [("REQ-910", MOVED_MEMBER), ("REQ-000990", STANDALONE_RECORD),
+        for request_id, path in [("REQ-910", MOVED_MEMBER), ("REQ-000990", STANDALONE_RECORD), ("REQ-920", INVOICE_RECORD),
                                  ("UR-101", "do-work/archive/UR-101/input.md")]:
             shown = self.run_command(["bash", self.launcher_path, "--repo-root", self.project_root,
                                       "--format", "text", "show", request_id], label="show-" + request_id)
@@ -270,8 +274,7 @@ def require_finding(result, code, request_id):
 
 
 def require_holds(result):
-    for request_id, expected in [("REQ-920", "RETIRE-HELD-NOT-COVERED"),
-                                 ("REQ-940", "RETIRE-HELD-NO-COMPLETION-TIME"),
+    for request_id, expected in [("REQ-940", "RETIRE-HELD-NO-COMPLETION-TIME"),
                                  ("REQ-950", "RETIRE-HELD-IN-HOLD-FOLDER")]:
         codes = [finding["code"] for finding in result["findings"]
                  if finding["code"].startswith("RETIRE-HELD-") and request_id in finding.get("affected_ids", [])]

@@ -1,6 +1,6 @@
 # Work pipeline
 
-This area follows a request from the user's words through capture, selection, implementation, review and archival. The [work action](../../skills/do-work/actions/work.md) routes each phase to its operating instructions. The [core CLI rules](core-cli.md) define shared record formats, statuses, atomic file operations, link rewriting and diagnostics. The area map assigns the two shared action and shell guides to this area for retirement; their engineering conventions still apply suite-wide.
+This area follows a request from the user's words through capture, selection, implementation, review and archival. The [work action](../../skills/do-work/actions/work.md) routes each phase to its operating instructions. The [core CLI rules](core-cli.md) define shared record formats, statuses, atomic file operations, link rewriting and diagnostics.
 
 ## Capture and verification
 
@@ -158,7 +158,7 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Keep inspection, cleanup and retirement distinct
 
-- **Rule:** Roadmap reports state and feasibility with evidence. Forensics reports observed and unverified checks under the [diagnostic rules](core-cli.md#running-doctor). Cleanup reconciles the archive and reports stale runs; explicit flags or target-specific consent govern destructive exceptions. Standalone commit groups accumulated changes without taking over a pending lifecycle transaction. Retirement previews completed URs older than the cutoff (30 days by default), requires coverage of every mapped area, checks every hold, and retires only an approved batch. Preserve lookups in Git, verify the project after retirement, and seek consent before a revert. The [preview contract](core-cli.md#retirement-plans) defines its recommendations and warnings.
+- **Rule:** Roadmap reports state and feasibility with evidence. Forensics reports observed and unverified checks under the [diagnostic rules](core-cli.md#running-doctor). Cleanup reconciles the archive and reports stale runs; explicit flags or target-specific consent govern destructive exceptions. Standalone commit groups accumulated changes without taking over a pending lifecycle transaction. Retirement previews finished parent groups and standalone REQs older than the cutoff (30 days by default), checks for holds, and retires only an approved batch. Preserve lookups in Git, verify the project after retirement, and seek consent before a revert. The [preview contract](core-cli.md#retirement-plans) defines its counts, holds and warnings.
 - **Reason:** Inspecting a queue, organizing it and removing records from the working tree have different consequences.
 - **Proof:** `TestCleanupReportsStaleRunsWithoutDeleting`, `TestCleanupDestructiveFlagsRequireExactTargets`, `TestRetireHoldsURForEveryUnsafeCondition`, `TestRetireCommitRefusesWhenPlanChangesBeforeMutation` and `TestShowPrintsRetiredRequestByteForByteFromGit`.
 
