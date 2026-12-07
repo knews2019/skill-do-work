@@ -1,7 +1,7 @@
 ---
 id: REQ-846
 title: 'A red full gate reruns the failing part first'
-status: claimed
+status: completed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -27,6 +27,13 @@ write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go, ski
 claimed_at: 2026-12-07T19:41:57Z
 route: C
 planning_at: 2026-12-07T19:42:49Z
+review_at: 2026-12-07T19:46:31Z
+kb_status: pending
+commit: 86281c063265e774406e51bfc32acfd3b67da3c6
+heavy_verified_at: 2026-12-07T19:58:34Z
+heavy_verified_revision: d17ff7f0245aa34b2a7c199d954fa332f6c14a2b
+completed_at: 2026-12-07T19:58:46Z
+release_at: 2026-12-07T19:58:46Z
 ---
 # A Red Full Gate Reruns the Failing Part First
 
@@ -93,9 +100,9 @@ Prefer deleting the duplicate rule in `fan-out-reference.md` and pointing to the
 See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Use the existing launch result to decide whether to retry a focused baseline. Keep the full-suite retry decision in the work reference and update each caller and result template.
+- [x] **[APPLY]:** Used the existing launched flag in the retry condition, added a missing-command regression, and updated the retry rule and its callers.
+- [x] **[UNIFY]:** Reviewed the eight changed files against the declared scope, ran go vet and the full corehelpers package, and checked the diff for whitespace errors.
 
 *Source: follow-up request 4 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("A red full gate reruns the failing part first"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
 
@@ -128,3 +135,56 @@ The focused probe already reports whether the command started. The serial and co
 ## Pre-Flight
 
 Git has no existing source edits in the declared files. Both existing baseline retry tests passed. No dependencies are required. No full check was needed at pre-flight.
+
+## Implementation Summary
+
+A failed full test run now tries the failing part by itself before another full run. The separate pre-flight probe checks whether its command started before retrying.
+
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md` (modified)
+- `docs/product-requirements/work-pipeline.md` (modified)
+- `skills/do-work/actions/fan-out-reference.md` (modified)
+- `skills/do-work/actions/work-exploration-reference.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/work-testing-reference.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go` (modified)
+
+## Decisions
+
+D-01. An isolated pass triggers a full rerun. It cannot certify the full suite or establish why the first run failed. A reproduced failure uses the isolated evidence while the original full command keeps its actual exit status.
+
+## Qualification
+
+The merged range contains all eight declared files. Qualification and scope checks passed. The focused probe covers the launch distinction and the review traced each full-gate caller to its deciding run.
+
+## Testing
+
+A missing baseline executable gave both the not-launched and retried findings at RED commit 7c2182da. At GREEN commit 41a5d324 the not-launched finding stands alone. The tests for launched baselines still prove exactly one retry. The corehelpers package and go vet passed. The repository check and the focused check passed on `86281c063265e774406e51bfc32acfd3b67da3c6`. GATE-EXIT=0 WALL=123s REV=86281c063265e774406e51bfc32acfd3b67da3c6
+
+## Review
+
+Acceptance passed. The CLI uses the existing launch result for its retry, preserves previous handling of launched failures, and changes no stored record. The repair baseline, final gate, diagnostic checkout and coordinated integrator all use the same retry rule. An isolated failure supplies its own diagnostic. If isolation passes or cannot be run as a separate test, the single full rerun decides. The testing template records every command and status. A failed launch or interrupted run stops attribution.
+
+## Lessons Learned
+
+The full repository check and the focused pre-flight probe have different retry contracts. Sharing a sentence about the second run had hidden this difference. The existing launch flag already supplies the information pre-flight needs.
+
+## Orientation
+
+An isolated reproduction can now identify a regression without repeating the full suite. The work reference owns this decision for every dispatch mode.
+
+## Heavy Verification Plan
+
+Base `4b1dfad8afe39f9da686ee7feed4d8e18d6cca55`, target `86281c063265e774406e51bfc32acfd3b67da3c6`.
+- do-work-cli-integrations — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go matched subtree skills/do-work/tools/do-work-cli, skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go matched subtree skills/do-work/tools/do-work-cli
+- staged-skills — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — skills/do-work/actions/fan-out-reference.md matched subtree skills, skills/do-work/actions/work-exploration-reference.md matched subtree skills, skills/do-work/actions/work-reference.md matched subtree skills, skills/do-work/actions/work-testing-reference.md matched subtree skills, skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go matched subtree skills, skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go matched subtree skills
+- updater — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go matched subtree skills/do-work/tools/do-work-cli, skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go matched subtree skills/do-work/tools/do-work-cli
+- installer — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go matched subtree skills/do-work/tools/do-work-cli, skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go matched subtree skills/do-work/tools/do-work-cli
+
+## Heavy Verification Result
+
+Target `86281c063265e774406e51bfc32acfd3b67da3c6` was included in the tested commit `d17ff7f0245aa34b2a7c199d954fa332f6c14a2b`.
+- do-work-cli-integrations executed, exit 0, 106 seconds.
+- staged-skills executed, exit 0, 38 seconds.
+- updater executed, exit 0, 75 seconds.
+- installer executed, exit 0, 43 seconds.
