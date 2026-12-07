@@ -82,10 +82,8 @@ func handlePreflight(executionContext commandruntime.ExecutionContext, arguments
 		} else {
 			commandLine := strings.Join(arguments, " ")
 			output, status, launched := runBaselineCommand(executionContext.RepositoryRoot, arguments)
-			// A non-zero exit is rerun once, immediately, before anything classifies it.
-			// A transient failure used to defer the REQ and mint a repair REQ that found
-			// the command already green. Only the rerun's status and output are recorded.
-			if status != 0 {
+			// Retry a failing focused baseline once and keep the result of that run.
+			if launched && status != 0 {
 				firstStatus := status
 				output, status, launched = runBaselineCommand(executionContext.RepositoryRoot, arguments)
 				findings = append(findings, helperFinding("PREFLIGHT-BASELINE-RETRIED", resultmodel.SeverityWarning, nil,
