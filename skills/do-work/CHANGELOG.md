@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.340.0 — Retire Standalone Archived Requests (2026-12-07)
+
+Retirement now includes older requests that have no parent. They use the existing age, completion, requirements-coverage and approval checks, preserve neighboring evidence files, and remain recoverable through Git.
+
 ## 0.339.0 — Repair Older Archive Records From Supported Evidence (2026-12-07)
 
 Cleanup can repair missing historical fields using evidence from requests, related records and Git. It previews inferred values and remaining holds, preserves valid information and original text, and gathers misplaced members under their existing parent.
