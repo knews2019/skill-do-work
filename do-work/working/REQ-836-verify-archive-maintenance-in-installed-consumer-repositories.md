@@ -1,7 +1,7 @@
 ---
 id: REQ-836
 title: 'Verify archive maintenance in installed consumer repositories'
-status: pending
+status: claimed
 route: B
 created_at: 2026-12-07T10:20:23Z
 user_request: UR-228
@@ -38,6 +38,7 @@ kb_status: pending
 gate_deferred: 'true'
 deferred_implementation_base: 84e9a12ffaf20a2d75bb923f302dfd86ca0e745e
 deferred_implementation_merge: 1c7f2818690694acbf2d56067930b82d501a5226
+status_changed_at: 2026-12-07T12:51:17Z
 ---
 # Verify archive maintenance in installed consumer repositories
 
