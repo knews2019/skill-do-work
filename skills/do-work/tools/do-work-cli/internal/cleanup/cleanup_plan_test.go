@@ -432,3 +432,53 @@ func TestMisplacedMemberUsesExistingParentAliasFolder(t *testing.T) {
 		t.Fatalf("member did not use existing parent: %#v", plan)
 	}
 }
+
+// A numeric alias on a misplaced parent must not split its members between
+// the directory move's observed spelling and the member planner's canonical ID.
+func TestMisplacedParentAliasKeepsAllMembersTogether(t *testing.T) {
+	root := cleanupRepository(t)
+	input := "do-work/archive/user-requests/UR-0228/input.md"
+	inside := "do-work/archive/user-requests/UR-0228/REQ-834-member.md"
+	outside := "do-work/archive/legacy/REQ-835-member.md"
+	files := map[string]string{
+		input:   "---\nid: UR-0228\n---\nOriginal input\n",
+		inside:  cleanupRequest("REQ-834", "completed", "UR-0228"),
+		outside: cleanupRequest("REQ-835", "completed", "UR-228"),
+	}
+	for path, contents := range files {
+		writeCleanupFile(t, root, path, contents)
+	}
+	commitCleanupFixture(t, root)
+	snapshot, err := repositorymodel.DiscoverRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := BuildPlan(snapshot)
+	for source := range files {
+		destination := "do-work/archive/UR-0228/" + filepath.Base(source)
+		if !planHasOperation(plan, OperationMove, source, destination) {
+			t.Fatalf("split parent group: %s did not target %s; %#v", source, destination, plan.Groups)
+		}
+	}
+	preview := ApplyPlan(context.Background(), plan, ApplyOptions{DryRun: true})
+	if len(preview.Findings) != 0 {
+		t.Fatalf("preview findings: %#v", preview.Findings)
+	}
+	for source, original := range files {
+		contents, err := os.ReadFile(filepath.Join(root, source))
+		if err != nil || string(contents) != original {
+			t.Fatalf("preview changed %s: %v", source, err)
+		}
+	}
+	result := ApplyPlan(context.Background(), plan, ApplyOptions{Commit: true, CommitMessage: "keep parent group together"})
+	if len(result.Findings) != 0 {
+		t.Fatalf("apply findings: %#v", result.Findings)
+	}
+	for source, original := range files {
+		destination := filepath.Join(root, "do-work/archive/UR-0228", filepath.Base(source))
+		contents, err := os.ReadFile(destination)
+		if err != nil || string(contents) != original {
+			t.Fatalf("member absent or changed: %s: %v", destination, err)
+		}
+	}
+}
