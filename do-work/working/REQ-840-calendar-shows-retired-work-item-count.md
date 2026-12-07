@@ -2,6 +2,7 @@
 id: REQ-840
 title: 'Addendum: show the retired work-item count in the Kanban calendar'
 status: claimed
+builder_handback_at: 2026-12-07T13:43:56Z
 dispatch_at: 2026-12-07T13:33:12Z
 route: A
 created_at: 2026-12-07T13:27:27Z
@@ -13,6 +14,14 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-07T13:38:45Z
+  basis:
+    - Route A
+    - 3-file write set
+    - 3 acceptance criteria
 claimed_at: 2026-12-07T13:32:13Z
 ---
 # Show the Retired Work-Item Count in the Kanban Calendar
@@ -49,10 +58,15 @@ The screenshot shows the Calendar view headed “Queue activity, by day” for a
 - `_dev/primes/lessons-kanban-board.md` — 10,000 tokens; relevant to Calendar views and board payload inputs. Partial family coverage prevents targeted selection; exceeds the 2,000-token budget.
 - `skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md` — 10,000 tokens; relevant to board UI and retirement data. Partial family coverage prevents targeted selection; exceeds the 2,000-token budget.
 
+## Decisions
+
+- **D-01 (Calendar retired summary placement and empty/unreadable handling):** Render the retired REQ total inside `#calendar-summary` via a pure `calendarSummaryBreakdown(entries, retiredNumbers)` helper called by `renderCalendar()` when `!hasActiveFilters()`, appending `{ group: "retired", label: "retired", count: retiredCount }` (`<span class="calendar-count-part" data-status-group="retired">N retired</span>`, styled muted like `cancelled` in `web/board.css`) only when `boardData.retiredRequestNumbers` is a non-empty array. This reuses the existing Go payload (`boardData.retiredRequestNumbers` already excludes UR entries and is omitted when `retired.md` is empty or unreadable, while `board.Warnings` still carries unreadable-file errors), leaves daily row counts/cards untouched, leaves `template.html` and Durations/Timeline untouched, and preserves `"N of M REQs match the current filters"` when filters are active.
+- **D-02 (Fixed GREEN probe test names):** `TestJavaScriptBehaviorCalendarSummaryShowsRetiredRequestCount` and `TestJavaScriptBehaviorCalendarRetiredCountUpdatesAfterLiveBoardRefresh` in `skills/do-work-board/tools/queue-kanban/retired_readers_test.go` (prefixed `TestJavaScriptBehavior` so the fast Go lane excludes them and the heavy JS lane runs them).
+
 ## AI Execution State (P-A-U Loop)
 
-- [ ] **[PLAN]:** (Agent: Read listed prime_files and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run git diff --stat and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Read `_dev/primes/prime-kanban-board.md`, `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md`, both dropped lesson files (`_dev/primes/lessons-kanban-board.md`, `skills/do-work-board/tools/queue-kanban/lessons-do-kanban.md`), `coding-guardrails.md`, REQ-778, `web/board-calendar.js`, `web/board.css`, `generate.go`, `serve.go`, and `retired_readers_test.go`. Approach: add `calendarSummaryBreakdown` in `web/board-calendar.js` called from `renderCalendar()` to append `<N> retired` from existing `boardData.retiredRequestNumbers` only when non-empty and unfiltered, add muted styling for `[data-status-group="retired"]` in `web/board.css`, and lock with two `TestJavaScriptBehavior*` tests in `retired_readers_test.go`.
+- [x] **[APPLY]:** Committed RED tests (`1e1c74a3`) in `retired_readers_test.go` failing on the missing `2 retired` Calendar summary segment, then committed GREEN (`f569c4c1`) in `web/board-calendar.js` and `web/board.css` strictly within the 3 planned files.
+- [x] **[UNIFY]:** Ran `git diff --stat 74a9259c..HEAD`, `git diff --check 74a9259c..HEAD`, `gofmt`, `go vet ./...`, the full `queue-kanban` Go + JS behavior suite (`ok 25.226s`), and `REQ-840-probe.sh` (`ok 0.731s`). Verified all 3 files: `retired_readers_test.go` (focused Node-executed Calendar render + live-refresh coverage, no skipped assertions), `web/board-calendar.js` (`calendarSummaryBreakdown` pure helper + `renderCalendar` call site, active-filter path untouched, daily rows untouched), `web/board.css` (muted `var(--ink-faint)` rule for `[data-status-group="retired"]`). No debug artifacts, no build outputs, no release or `do-work/` edits in worktree.
 
 *Source: See UR-230 (show the retired work-item count in the Kanban calendar) for the verbatim request and screenshot.*
