@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -134,16 +135,13 @@ func parseInventoryBytes(output []byte) ([]inventoryRow, error) {
 	return rows, nil
 }
 
-// untrackedDoWorkMetadata drops an untracked hidden file under do-work/ from
-// the inventory. do-work writes no hidden files there, so such a path is
-// operating-system or editor metadata (Finder's .DS_Store, an editor swapfile),
-// never pipeline state. Dropping it at this one chokepoint keeps every
-// consumer — finalization discovery, commit safety, the inventory command —
-// from reading a stray as an interrupted finalization and stopping the run.
+// untrackedDoWorkMetadata drops untracked hidden editor and operating-system
+// files under do-work/ so a stray is not mistaken for interrupted finalization.
+// Secret-shaped paths such as .env still need to be classified and quarantined.
 // Hidden directories are untouched: do-work/.req-reservations/NNN markers are
 // queue metadata that still must be listed and committed.
 func untrackedDoWorkMetadata(status, path string) bool {
-	return status == "??" && strings.HasPrefix(path, "do-work/") && strings.HasPrefix(filepath.Base(path), ".")
+	return status == "??" && strings.HasPrefix(path, "do-work/") && strings.HasPrefix(filepath.Base(path), ".") && !secretPath(path)
 }
 
 func classifyInventory(status, path, origin string) string {
@@ -165,8 +163,12 @@ func classifyInventory(status, path, origin string) string {
 	}
 	return classification
 }
+
+// Git porcelain reports repository-relative, slash-separated paths.
+var requestRecordPathPattern = regexp.MustCompile(`^do-work/(queue|working|archive|user-requests)/([^/]+/)*REQ-[0-9]+-[^/]+\.md$`)
+
 func secretPath(path string) bool {
-	if path == "" {
+	if path == "" || requestRecordPathPattern.MatchString(path) {
 		return false
 	}
 	base := strings.ToLower(filepath.Base(path))

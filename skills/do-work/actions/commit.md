@@ -58,7 +58,7 @@ Start the protected inventory wrapper; it owns the worktree-safe run quarantine,
 <skill-root>/scripts/protected-inventory.sh start
 ```
 
-It enumerates every uncommitted path except an untracked hidden file under `do-work/`, which it drops as editor or operating-system metadata, and prints one `<tag>\t<path>` row per remaining file. The tag legend, the secret-shaped basename patterns, and the by-hand inventory to fall back on are canonical in [Protected inventory fallbacks](../docs/prescribed-shell-primitives.md#protected-inventory-fallbacks); below is only what this action does with those rows.
+It prints one `<tag>\t<path>` row per inventory entry. The tag legend, the secret-shaped basename patterns, and the by-hand inventory to fall back on are canonical in [Protected inventory fallbacks](../docs/prescribed-shell-primitives.md#protected-inventory-fallbacks); below is only what this action does with those rows.
 
 Exit 1 means the working tree is clean — report "Nothing to commit" and exit. Exit 2 means this is not a git repo, `git status` failed, or writing the quarantine file failed — report and exit.
 

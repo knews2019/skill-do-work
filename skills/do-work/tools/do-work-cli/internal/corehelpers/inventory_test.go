@@ -74,6 +74,73 @@ func TestInventoryDropsUntrackedHiddenFilesUnderDoWork(t *testing.T) {
 	}
 }
 
+func TestInventoryRequestRecordNames(t *testing.T) {
+	const workingRecord = "do-work/working/REQ-123-rotate-the-api-credential.md"
+	const archivedRecord = "do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md"
+	const addition = "ordinary.txt"
+	for _, path := range []string{
+		workingRecord,
+		"do-work/queue/REQ-1-update-the-secret.md",
+		archivedRecord,
+		"do-work/user-requests/UR-12/REQ-124-rotate-the-secret.md",
+	} {
+		t.Run("modified record "+path, func(t *testing.T) {
+			rows, err := parseInventoryBytes(append(porcelainStatusBytes(" M", path, ""), porcelainStatusBytes("??", addition, "")...))
+			want := []inventoryRow{{"M", path, ""}, {"A", addition, ""}}
+			if err != nil || !reflect.DeepEqual(rows, want) {
+				t.Fatalf("inventory = %+v, %v, want %+v", rows, err, want)
+			}
+		})
+	}
+
+	t.Run("archive rename", func(t *testing.T) {
+		rows, err := parseInventoryBytes(porcelainStatusBytes("R ", archivedRecord, workingRecord))
+		want := []inventoryRow{{"M", archivedRecord, workingRecord}}
+		if err != nil || !reflect.DeepEqual(rows, want) {
+			t.Fatalf("inventory = %+v, %v, want %+v", rows, err, want)
+		}
+	})
+
+	for _, path := range []string{
+		"credentials.json",
+		".env",
+		"do-work/working/private.pem",
+		"do-work/archive/UR-123/secret.env",
+		"do-work/archive/UR-123/.env",
+		"examples/do-work/working/REQ-123-credential.md",
+		"do-work/archive-backup/REQ-123-credential.md",
+		"do-work/notes/REQ-123-credential.md",
+		"do-work/working/REQ-secret-secret.md",
+		"do-work/working/REQ-123secret.md",
+		"do-work/working/req-123-credential.md",
+		"do-work/working/REQ-123-secret.md.bak",
+	} {
+		t.Run("other file "+path, func(t *testing.T) {
+			rows, err := parseInventoryBytes(append(porcelainStatusBytes("??", path, ""), porcelainStatusBytes("??", addition, "")...))
+			want := []inventoryRow{{"X", path, ""}, {"X", addition, ""}}
+			if err != nil || !reflect.DeepEqual(rows, want) {
+				t.Fatalf("inventory = %+v, %v, want %+v", rows, err, want)
+			}
+		})
+	}
+
+	t.Run("secret rename and copy origins", func(t *testing.T) {
+		const origin = "credentials.json"
+		for _, test := range []struct {
+			status string
+			want   []inventoryRow
+		}{
+			{"R ", []inventoryRow{{"XD", origin, ""}, {"X", archivedRecord, origin}}},
+			{"C ", []inventoryRow{{"X", archivedRecord, origin}}},
+		} {
+			rows, err := parseInventoryBytes(porcelainStatusBytes(test.status, archivedRecord, origin))
+			if err != nil || !reflect.DeepEqual(rows, test.want) {
+				t.Errorf("inventory for %q = %+v, %v, want %+v", test.status, rows, err, test.want)
+			}
+		}
+	})
+}
+
 func TestInventoryMatchesRetainedPorcelainXYMatrix(t *testing.T) {
 	statuses := []string{"??"}
 	for _, worktree := range []byte{'M', 'T', 'A', 'D', 'R', 'C'} {
