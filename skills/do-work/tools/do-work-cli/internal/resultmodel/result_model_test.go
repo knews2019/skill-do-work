@@ -213,7 +213,7 @@ func TestQueueAdvanceTextAndJSONPreserveTypedSessionState(t *testing.T) {
 	result := CommandResult{
 		Command: "advance", Outcome: OutcomeFindings,
 		QueueAdvance: &QueueAdvanceResult{
-			TargetTokens: []string{"UR-500"}, DispatchBound: 1, Partial: true,
+			TargetTokens: []string{"UR-500"}, Partial: true,
 			FrozenMembers:    []string{"REQ-501"},
 			Claimed:          []QueueAdvanceMember{{RequestID: "REQ-501", RequestPath: "do-work/working/REQ-501.md", Provenance: "ur-expanded"}},
 			Phases:           []QueueAdvancePhase{{RequestID: "REQ-501", Phase: "claim", Outcome: OutcomeSuccess}},
@@ -226,7 +226,7 @@ func TestQueueAdvanceTextAndJSONPreserveTypedSessionState(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, expected := range []string{
-		"queue advance: members=1 claimed=1 bound=1 partial=true",
+		"queue advance: members=1 claimed=1 partial=true",
 		"REQ-501 claim: success",
 		"continue: do-work-cli --format json advance UR-500 --run-member REQ-501",
 		"verify: git status --short -- do-work",

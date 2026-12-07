@@ -209,7 +209,7 @@ Accumulated lessons for [`prime-do-work-cli.md`](prime-do-work-cli.md). Read thi
 - `internal/schemanormalization/` owns schema aliases, defaults, warnings, and terminal predicates.
 - `internal/repositorymodel/` owns one-pass do-work discovery, exact paths, and collisions.
 - `internal/dependencygraph/` derives readiness, reverse edges, cycles, and depth from a repository snapshot.
-- `internal/nextselection/` owns read-only target expansion, queue readiness, process-tree-owned blocked probes, wave/fan-out bounds, estimates, and typed selected/excluded records.
+- `internal/nextselection/` owns read-only target expansion, queue readiness, process-tree-owned blocked probes, dependency-wave selection, estimates, and typed selected/excluded records.
 - `internal/lifecycletiming/` owns the one canonical per-request timing writer: a flat, append-only JSONL stream under the Git common directory keyed by run and request, in-process measurement for a command it launches itself, redaction of every command to an executable base name plus an argv token count, and the fold that writes one `## Timing` summary into the request and deletes the raw stream. There is no parent or child span model, no exclusive time, and no critical path; a run that recorded nothing folds to no section and no error.
 - `internal/corehelpers/` owns the remaining utility handlers and leaf check, inventory, Git, publication, reservation, and survey mechanics; shared download, timestamp, probe, and provenance primitives remain with their domain owners.
 - `internal/hookcommands/` owns core and memory SessionStart plus memory Stop protocols; retained hook scripts only launch these commands.

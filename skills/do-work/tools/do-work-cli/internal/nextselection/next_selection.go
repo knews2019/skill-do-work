@@ -15,24 +15,21 @@ import (
 )
 
 func Select(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, options SelectionOptions, probeRunner ProbeRunner) resultmodel.CommandResult {
-	return selectQueue(snapshot, graph, options, probeRunner, false)
+	result := SelectUnbounded(snapshot, graph, options, probeRunner)
+	if len(options.TargetTokens) == 0 && options.WaveDepth == nil && !options.SimpleOnly {
+		KeepFirstSelection(&result)
+	}
+	return result
 }
 
-// SelectUnbounded returns the complete ready projection without next's
-// implicit one-record default or an explicit fan-out limit. Advance uses it for
-// a run that keeps a member list, to freeze and replay that list before its
-// ceiling bounds the claims.
+// SelectUnbounded returns every ready record so advance can freeze and replay
+// queue membership before claiming a single request.
 func SelectUnbounded(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, options SelectionOptions, probeRunner ProbeRunner) resultmodel.CommandResult {
-	options.FanOutLimit = nil
-	return selectQueue(snapshot, graph, options, probeRunner, true)
-}
-
-func selectQueue(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, options SelectionOptions, probeRunner ProbeRunner, unbounded bool) resultmodel.CommandResult {
 	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess}
 	result.SelectionSummary = summarizeQueue(snapshot)
 	candidates, targetExclusions := resolveTargets(snapshot, graph, options)
 	result.Excluded = append(result.Excluded, targetExclusions...)
-	eligible := []resultmodel.SelectionRecord{}
+	var eligible []resultmodel.SelectionRecord
 	for _, candidate := range candidates {
 		record, exclusion, probed, probeSucceeded, interruptionStatus := evaluateCandidate(snapshot, candidate, graph, options, probeRunner)
 		if probed {
@@ -79,26 +76,8 @@ func selectQueue(snapshot *repositorymodel.RepositorySnapshot, graph *dependency
 		})
 	}
 
-	limit := len(eligible)
-	if options.FanOutLimit != nil && *options.FanOutLimit < limit {
-		limit = *options.FanOutLimit
-	} else if options.FanOutLimit == nil && len(options.TargetTokens) == 0 && options.WaveDepth == nil && !options.SimpleOnly && !unbounded && limit > 1 {
-		limit = 1
-	}
-	result.Selected = append(result.Selected, eligible[:limit]...)
-	for _, record := range eligible[limit:] {
-		exclusion := exclusionFor(record.RequestID, record.Title, record.Provenance,
-			"FAN-OUT-LIMIT", "ready but outside this invocation's fan-out bound", []string{"do-work-cli", "next", record.RequestID})
-		copySelectionEvidenceToExclusion(&exclusion, record)
-		result.Excluded = append(result.Excluded, exclusion)
-	}
-	for _, record := range result.Selected {
-		if record.EstimateKnown {
-			result.SelectionSummary.TotalEstimatedMinutes += record.EstimateMinutes
-		} else {
-			result.SelectionSummary.UnknownEstimateCount++
-		}
-	}
+	result.Selected = eligible
+	sumSelectionEstimates(&result)
 	verificationArgv := nextVerificationArgv(options)
 	for index := range result.Selected {
 		result.Selected[index].VerificationArgv = append([]string(nil), verificationArgv...)
@@ -107,6 +86,30 @@ func selectQueue(snapshot *repositorymodel.RepositorySnapshot, graph *dependency
 		result.Excluded[index].VerificationArgv = append([]string(nil), verificationArgv...)
 	}
 	return result
+}
+
+// KeepFirstSelection narrows a plain serial pass and returns the remaining
+// ready records. Advance uses the remainder to find archive collision holds.
+func KeepFirstSelection(result *resultmodel.CommandResult) []resultmodel.SelectionRecord {
+	if len(result.Selected) < 2 {
+		return nil
+	}
+	remainder := result.Selected[1:]
+	result.Selected = result.Selected[:1]
+	sumSelectionEstimates(result)
+	return remainder
+}
+
+func sumSelectionEstimates(result *resultmodel.CommandResult) {
+	result.SelectionSummary.TotalEstimatedMinutes = 0
+	result.SelectionSummary.UnknownEstimateCount = 0
+	for _, record := range result.Selected {
+		if record.EstimateKnown {
+			result.SelectionSummary.TotalEstimatedMinutes += record.EstimateMinutes
+		} else {
+			result.SelectionSummary.UnknownEstimateCount++
+		}
+	}
 }
 
 func deferTargetDependencies(exclusions []resultmodel.SelectionExclusion, eligible []resultmodel.SelectionRecord, graph *dependencygraph.DependencyGraph) {
@@ -154,9 +157,6 @@ func nextVerificationArgv(options SelectionOptions) []string {
 	}
 	if options.SkipImpactNegligible {
 		arguments = append(arguments, "--skip-impact-negligible")
-	}
-	if options.FanOutLimit != nil {
-		arguments = append(arguments, "--fan-out", strconv.Itoa(*options.FanOutLimit))
 	}
 	return arguments
 }
@@ -415,16 +415,6 @@ func applySelectionEvidenceToExclusion(exclusion *resultmodel.SelectionExclusion
 	exclusion.ProbeAttempted = evidence.ProbeAttempted
 	exclusion.ProbeExitCode = evidence.ProbeExitCode
 	exclusion.UnblockRequired = evidence.UnblockRequired
-}
-
-func copySelectionEvidenceToExclusion(exclusion *resultmodel.SelectionExclusion, selection resultmodel.SelectionRecord) {
-	exclusion.SelectionPriority = selection.SelectionPriority
-	exclusion.RequestPriority = selection.RequestPriority
-	applySelectionEvidenceToExclusion(exclusion, selectionEvidence{
-		RequestPath: selection.RequestPath, OriginalStatus: selection.OriginalStatus,
-		ProbeStatus: selection.ProbeStatus, ProbeAttempted: selection.ProbeAttempted,
-		ProbeExitCode: selection.ProbeExitCode, UnblockRequired: selection.UnblockRequired,
-	})
 }
 
 func exclusionFor(identifier, title, provenance, code, reason string, nextArgv []string) resultmodel.SelectionExclusion {
