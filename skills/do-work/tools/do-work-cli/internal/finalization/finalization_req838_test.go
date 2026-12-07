@@ -94,6 +94,7 @@ func TestFinalizationPreservesExcludedSecretBesideArchiveAddition(t *testing.T) 
 	repositoryRoot, manifestPath := seedPlannedFinalization(t, ProvenancePrimaryCommit)
 	const secretPath = "do-work/archive/UR-123/secret.env"
 	writeFinalizationFile(t, repositoryRoot, secretPath, "synthetic fixture only\n")
+	beforeObjects := repositoryObjectIDs(t, repositoryRoot)
 	beforeHead := runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD")
 
 	result := runAutoManifest(repositoryRoot, "--manifest", manifestPath)
@@ -103,6 +104,9 @@ func TestFinalizationPreservesExcludedSecretBesideArchiveAddition(t *testing.T) 
 	}
 	if paths := result.Finalization.BlockedPaths; len(paths) != 1 || paths[0] != "do-work/archive/REQ-720.md" {
 		t.Fatalf("expected the archive addition to be protected, got %v", paths)
+	}
+	if repositoryObjectIDs(t, repositoryRoot) != beforeObjects {
+		t.Error("preparing the ambiguity-promoted archive addition wrote Git objects")
 	}
 	if head := runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"); head != beforeHead {
 		t.Fatalf("refusal moved HEAD from %s to %s", beforeHead, head)

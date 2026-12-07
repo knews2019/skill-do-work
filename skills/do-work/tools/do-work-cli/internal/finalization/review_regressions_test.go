@@ -136,9 +136,13 @@ func TestReviewPreparedIdentityIncludesAdditionsAndDeletionsWithoutChangingIndex
 		t.Fatal(err)
 	}
 	paths := []string{"edited.txt", "added.txt", "deleted.txt", "absent-optional.txt"}
+	beforeObjects := repositoryObjectIDs(t, repositoryRoot)
 	head, digest, err := preparedCommitIdentity(repositoryRoot, paths)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if repositoryObjectIDs(t, repositoryRoot) != beforeObjects {
+		t.Error("prepared identity wrote prospective objects into the repository")
 	}
 	indexAfter, err := os.ReadFile(indexPath)
 	if err != nil || !bytes.Equal(indexBefore, indexAfter) {
@@ -154,7 +158,7 @@ func TestReviewPreparedIdentityIncludesAdditionsAndDeletionsWithoutChangingIndex
 }
 
 func TestReviewRecoveryRecognizesTrackedAndNewFilesBeforePrimaryPhasePersisted(t *testing.T) {
-	repositoryRoot, manifestPath := seedPlannedFinalization(t, ProvenancePrimaryCommit)
+	repositoryRoot, manifestPath := seedPlannedFinalization(t, ProvenanceSuppliedCommit)
 	contents, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatal(err)
@@ -194,6 +198,10 @@ func TestReviewRecoveryRecognizesTrackedAndNewFilesBeforePrimaryPhasePersisted(t
 	runFinalizationGit(t, repositoryRoot, append([]string{"add", "-A", "--"}, journal.EffectiveCommitPaths...)...)
 	runFinalizationGit(t, repositoryRoot, "commit", "-qm", journal.Manifest.CommitMessage)
 	primary := currentHead(repositoryRoot)
+	// Foreign staged work appeared after the interrupted commit. Recognition of
+	// that commit is read-only and must precede checks for a new primary commit.
+	writeFinalizationFile(t, repositoryRoot, "foreign.txt", "staged later\n")
+	runFinalizationGit(t, repositoryRoot, "add", "--", "foreign.txt")
 	// The process died after Git committed, while the durable journal still
 	// says release_applied and carries no primary SHA.
 	recovered := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, nil)
