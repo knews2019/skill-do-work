@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.338.1 — Historical Parser Fixtures Stay Out of Documentation Checks (2026-12-07)
+
+The shipped parser keeps its original legacy request sample without treating old citations inside that sample as current documentation links.
+
 ## 0.338.0 — Final Gates Stay Valid After Unrelated Commits (2026-12-06)
 
 A coordinated integration can finish using the test result from its detached checkout even when new work lands on the branch during testing.
