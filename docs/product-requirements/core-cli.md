@@ -352,7 +352,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ### set and append-section edit only active requests
 - **Rule:** A `REQ-N` target must match `REQ-` plus digits exactly. It must resolve to exactly one request in the repository whose frontmatter `id` and file-name id both equal it, so a REQ stored as `REQ-007` is named `REQ-007`, not `REQ-7`. That request must be in `do-work/working/` or `do-work/queue/`. The refusals are `REQUEST-NOT-FOUND`, `REQUEST-AMBIGUOUS`, `REQUEST-IDENTITY-MISMATCH` and `REQUEST-NOT-ACTIVE`. A file-path target (only `frontmatter set` takes one) is cleaned and must lie under `do-work/working/` or `do-work/queue/`. A path gets no id check.
-- **Reason:** An archived REQ is history and is never edited, and an id that names two files or disagrees with its file name has no single correct target.
+- **Reason:** Generic field and section writers do not edit archived history; supported historical repair belongs to cleanup below. An id that names two files or disagrees with its file name has no single correct target.
 - **Proof:** `corehelpers` `TestRequestIDResolvesOneWorkingOrQueueFile`, `requeststate` `TestResolveTargetRequiresExactUniqueContainedIdentity`. The identity-mismatch refusal has no test yet.
 
 ### set refuses status and id
@@ -677,6 +677,20 @@ The rule for choosing the next number, and the board's `next-req` reservation, l
 - **Rule:** Each finding carries a code, a severity (`error`, `warning` or `info`), the affected ids and paths, the evidence, a fixability (`manual`, `automatic` or `refused`), the reason automation stopped, a next command and a verification command. A manual finding with paths never points back at plain `doctor`. Its next command is `git log --full-history -- <paths>`. Findings are sorted by first path, then by code. Text and `--format json` output render the same findings.
 - **Reason:** A caller acts on the typed fields and never has to rescan or parse prose.
 - **Proof:** `doctor` `TestManualFindingsKeepPathsAvoidDuplicateStatusAndAdvanceInspection`, `TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor` and `TestDoctorTextAndJSONRenderFromTheSameFindingResult`.
+
+## Cleanup historical metadata
+
+### The agent supplies supported inferences; cleanup owns the repair
+
+- **Rule:** `cleanup --metadata-repairs <file>` takes a transient JSON array of exact archive paths, original SHA256 digests, proposed historical scalar fields and evidence. The agent may infer missing identity, ownership, stopped status, creation/completion dates or commit provenance from contents, related records and Git. A supported completion day is sufficient; the code never guesses a Git timestamp. Existing values and every original body byte are preserved. Only genuinely missing frontmatter is initialized; malformed, unclosed and blanked records remain held for inspection/restoration. Preview and apply output retain the fields and evidence. Material unresolved ownership, completion or eligibility choices remain agent-held and are explained to the user.
+- **Reason:** Older records can contain sufficient history without modern frontmatter. Requiring exact timestamps strands them; replacing valid history with guesses destroys evidence.
+- **Proof:** `cleanup` `TestMetadataRepairLegacyCommandPreservesBodyAndPreviewsEvidence`, `TestMetadataRepairPreservesValidFieldsAndRejectsDamage` and `TestMetadataRepairArchivedInputPreservesVerbatimRequest`. The shipped [cleanup procedure](../../skills/do-work/actions/cleanup.md#historical-metadata-repair) supplies the judgment workflow and input example.
+
+### A repaired member moves with its guarded metadata
+
+- **Rule:** Cleanup consolidates explicitly parented misplaced archived members, including legacy storage, into their existing UR folder. Standalone records get no invented parent. Hold paths, ambiguous canonical REQ/UR identity, missing or active parents, collisions and dirty-path protections remain effective. Repair bytes are attached to the existing move group and link-repoint operation; original preimages are verified at apply. Refused moves leave the original record unchanged, and failed transactions roll back repairs and moves together. Installation and hooks never perform archive inference. Retirement still requires coverage, preview, approval and Git recovery; needed linked evidence is preserved in existing repository documentation before removal.
+- **Reason:** Editing the record before moving it can leave an inferred ownership change behind when the destination refuses the move.
+- **Proof:** `cleanup` `TestBuildPlanConsolidatesExplicitLegacyMember`, `TestMetadataRepairOwnershipHoldsLeaveOriginalBytes` and `TestMetadataRepairMoveStaleDestinationAndRollback`.
 
 ## Record health checks
 

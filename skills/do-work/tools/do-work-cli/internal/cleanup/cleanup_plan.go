@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
@@ -24,11 +25,13 @@ const (
 )
 
 type CleanupOperation struct {
-	Kind            OperationKind
-	SourcePath      string
-	DestinationPath string
-	Contents        []byte
-	LinkMoveTargets map[string]string
+	Kind             OperationKind
+	SourcePath       string
+	DestinationPath  string
+	Contents         []byte
+	LinkMoveTargets  map[string]string
+	ExpectedSHA256   string
+	MetadataEvidence string
 }
 
 type OperationGroup struct {
@@ -50,12 +53,39 @@ type CleanupPlan struct {
 
 // BuildPlan derives Passes 0-4 from one repository snapshot. It never mutates.
 func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
+	return buildCleanupPlan(snapshot, nil)
+}
+
+func buildCleanupPlan(snapshot *repositorymodel.RepositorySnapshot, repairHolds map[string]string) CleanupPlan {
 	plan := CleanupPlan{Findings: []resultmodel.CommandFinding{}}
 	if snapshot == nil {
 		plan.Findings = append(plan.Findings, manualFinding("CLEANUP-SNAPSHOT-REQUIRED", nil, nil, "repository discovery did not produce a snapshot"))
 		return plan
 	}
+	snapshot, heldPaths := cleanupIdentitySnapshot(snapshot)
+	for path, reason := range repairHolds {
+		heldPaths[path] = reason
+	}
+	for _, parent := range snapshot.UserRequestFiles {
+		parentPath := repoRelative(snapshot.RepositoryRoot, parent.AbsolutePath)
+		if heldPaths[parentPath] == "" {
+			continue
+		}
+		for _, member := range snapshot.RequestFiles {
+			if member.TypedRecord.UserRequestID != "" && member.TypedRecord.UserRequestID == parent.TypedRecord.RequestID {
+				heldPaths[repoRelative(snapshot.RepositoryRoot, member.AbsolutePath)] = "explicit parent is held: " + parentPath
+			}
+		}
+	}
 	plan.RepositoryRoot = snapshot.RepositoryRoot
+	orderedHolds := make([]string, 0, len(heldPaths))
+	for path := range heldPaths {
+		orderedHolds = append(orderedHolds, path)
+	}
+	sort.Strings(orderedHolds)
+	for _, path := range orderedHolds {
+		plan.Findings = append(plan.Findings, manualFinding("CLEANUP-RECORD-HELD", nil, []string{path}, heldPaths[path]))
+	}
 	collidingIDs := map[string]bool{}
 	for _, collision := range snapshot.CollisionEntries {
 		collidingIDs[collision.RequestID] = true
@@ -73,19 +103,25 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
 	}
 	resolvedUserRequests := map[string]bool{}
 	userRequestSections := map[string]string{}
+	userRequestDestinations := map[string]string{}
 	memberGroupCodesByUserRequest := map[string]map[string]bool{}
 	for _, userRequest := range snapshot.UserRequestFiles {
 		if userRequest.TypedRecord.RequestID != "" {
 			userRequestSections[userRequest.TypedRecord.RequestID] = userRequest.TreeSection
+			if userRequest.TreeSection == "archive" && !strings.HasPrefix(userRequest.RelativePath, "archive/user-requests/") {
+				userRequestDestinations[userRequest.TypedRecord.RequestID] = repoRelative(snapshot.RepositoryRoot, filepath.Dir(userRequest.AbsolutePath))
+			} else {
+				userRequestDestinations[userRequest.TypedRecord.RequestID] = filepath.ToSlash(filepath.Join("do-work", "archive", userRequest.TypedRecord.RequestID))
+			}
 		}
 		if userRequest.TreeSection != "user-requests" || userRequest.TypedRecord.RequestID == "" {
 			continue
 		}
 		userRequestID := userRequest.TypedRecord.RequestID
 		members := membersByUserRequest[userRequestID]
-		resolved := true
+		resolved := heldPaths[repoRelative(snapshot.RepositoryRoot, userRequest.AbsolutePath)] == ""
 		for _, member := range members {
-			resolved = resolved && !collidingIDs[member.TypedRecord.RequestID] && schemanormalization.IsTerminalResolved(member.TypedRecord.RequestStatus)
+			resolved = resolved && heldPaths[repoRelative(snapshot.RepositoryRoot, member.AbsolutePath)] == "" && !collidingIDs[member.TypedRecord.RequestID] && schemanormalization.IsTerminalResolved(member.TypedRecord.RequestStatus)
 		}
 		resolvedUserRequests[userRequestID] = resolved
 		if captureRequests, found := userRequest.ParsedDocument.FieldValue("requests"); found {
@@ -106,17 +142,22 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
 			continue
 		}
 		relativeSource := filepath.ToSlash(filepath.Join("do-work", requestFile.RelativePath))
+		if heldPaths[relativeSource] != "" || strings.HasPrefix(requestFile.RelativePath, "archive/hold/") {
+			continue
+		}
 		baseName := filepath.Base(requestFile.RelativePath)
 		var relativeDestination string
 		passNumber := 0
 		switch {
 		case (requestFile.TreeSection == "queue" || requestFile.TreeSection == "working") && schemanormalization.IsStopped(requestFile.TypedRecord.RequestStatus):
 			if userRequestID := requestFile.TypedRecord.UserRequestID; userRequestID != "" && resolvedUserRequests[userRequestID] {
-				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", userRequestID, baseName))
+				relativeDestination = filepath.ToSlash(filepath.Join(userRequestDestinations[userRequestID], baseName))
 			} else {
 				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", baseName))
 			}
-		case requestFile.TreeSection == "archive" && strings.Count(requestFile.RelativePath, "/") == 1:
+		case strings.HasPrefix(requestFile.RelativePath, "archive/user-requests/") && filepath.Base(filepath.Dir(requestFile.RelativePath)) == requestFile.TypedRecord.UserRequestID:
+			continue // The existing misplaced-directory pass owns this move.
+		case requestFile.TreeSection == "archive" && (strings.Count(requestFile.RelativePath, "/") == 1 || requestFile.TypedRecord.UserRequestID != ""):
 			passNumber = 2
 			if userRequestID := requestFile.TypedRecord.UserRequestID; userRequestID != "" {
 				userRequestSection, exists := userRequestSections[userRequestID]
@@ -128,18 +169,22 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
 					continue
 				}
 				if userRequestSection == "user-requests" && !resolvedUserRequests[userRequestID] {
+					plan.Findings = append(plan.Findings, manualFinding("CLEANUP-UR-STILL-ACTIVE", []string{userRequestID}, []string{relativeSource}, "parent still has unresolved or held members"))
 					continue
 				}
-				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", userRequestID, baseName))
+				relativeDestination = filepath.ToSlash(filepath.Join(userRequestDestinations[userRequestID], baseName))
 			} else {
 				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", "legacy", baseName))
 			}
 		default:
 			continue
 		}
+		if relativeSource == relativeDestination {
+			continue
+		}
 		operation := CleanupOperation{Kind: OperationMove, SourcePath: relativeSource, DestinationPath: relativeDestination}
-		if requestFile.TypedRecord.OriginalStatus != requestFile.TypedRecord.RequestStatus {
-			document := requestFile.ParsedDocument
+		if requestFile.TreeSection != "archive" && requestFile.TypedRecord.OriginalStatus != requestFile.TypedRecord.RequestStatus {
+			document, _ := requestmodel.ParseDocument(requestFile.ParsedDocument.DocumentBytes())
 			if err := document.SetScalar("status", requestFile.TypedRecord.RequestStatus); err == nil {
 				operation.Contents = document.DocumentBytes()
 			}
@@ -195,6 +240,27 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
 	}
 	planLegacyContexts(snapshot, &plan)
 	planMisplacedTrees(snapshot, &plan)
+	// A misplaced-tree pass must not move held records or move a member twice.
+	seenSources := map[string]bool{}
+	keptGroups := plan.Groups[:0]
+	for _, group := range plan.Groups {
+		keep := true
+		for _, operation := range group.Operations {
+			if heldPaths[operation.SourcePath] != "" || seenSources[operation.SourcePath] {
+				keep = false
+			}
+		}
+		if !keep {
+			continue
+		}
+		for _, operation := range group.Operations {
+			if operation.Kind == OperationMove {
+				seenSources[operation.SourcePath] = true
+			}
+		}
+		keptGroups = append(keptGroups, group)
+	}
+	plan.Groups = keptGroups
 	sortPlan(&plan)
 	return plan
 }

@@ -155,9 +155,10 @@ func TestLegacyContextIsConsolidatedAndMisplacedItemsAreIndependent(t *testing.T
 
 func TestMisplacedArchivedURMovesNonconflictingSiblingAndRefusesOnlyConflict(t *testing.T) {
 	repositoryRoot := cleanupRepository(t)
-	writeCleanupFile(t, repositoryRoot, "do-work/archive/user-requests/UR-301/input.md", "misplaced input\n")
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/user-requests/UR-301/input.md", "---\nid: UR-301\n---\nOriginal input\n")
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/user-requests/UR-301/notes.md", "misplaced notes\n")
 	writeCleanupFile(t, repositoryRoot, "do-work/archive/user-requests/UR-301/REQ-301-done.md", cleanupRequest("REQ-301", "completed", "UR-301"))
-	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-301/input.md", "canonical input\n")
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-301/notes.md", "canonical notes\n")
 	commitCleanupFixture(t, repositoryRoot)
 
 	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
@@ -174,7 +175,7 @@ func TestMisplacedArchivedURMovesNonconflictingSiblingAndRefusesOnlyConflict(t *
 			}
 		}
 	}
-	if len(groupCodes) != 2 || groupCodes[0] != "FIX-ARCHIVE-UR-301-REQ-301-done.md" || groupCodes[1] != "FIX-ARCHIVE-UR-301-input.md" {
+	if len(groupCodes) != 3 || groupCodes[0] != "FIX-ARCHIVE-UR-301-REQ-301-done.md" || groupCodes[1] != "FIX-ARCHIVE-UR-301-input.md" || groupCodes[2] != "FIX-ARCHIVE-UR-301-notes.md" {
 		t.Fatalf("misplaced archived UR group codes = %#v", groupCodes)
 	}
 
@@ -188,16 +189,16 @@ func TestMisplacedArchivedURMovesNonconflictingSiblingAndRefusesOnlyConflict(t *
 	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "archive", "user-requests", "UR-301", "REQ-301-done.md")); !os.IsNotExist(err) {
 		t.Fatalf("nonconflicting sibling source still exists: %v", err)
 	}
-	if contents, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work", "archive", "UR-301", "input.md")); err != nil || string(contents) != "canonical input\n" {
-		t.Fatalf("canonical input changed: contents=%q err=%v", contents, err)
+	if contents, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work", "archive", "UR-301", "notes.md")); err != nil || string(contents) != "canonical notes\n" {
+		t.Fatalf("canonical notes changed: contents=%q err=%v", contents, err)
 	}
-	if contents, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work", "archive", "user-requests", "UR-301", "input.md")); err != nil || string(contents) != "misplaced input\n" {
-		t.Fatalf("conflicting input source changed: contents=%q err=%v", contents, err)
+	if contents, err := os.ReadFile(filepath.Join(repositoryRoot, "do-work", "archive", "user-requests", "UR-301", "notes.md")); err != nil || string(contents) != "misplaced notes\n" {
+		t.Fatalf("conflicting notes source changed: contents=%q err=%v", contents, err)
 	}
 
 	var conflictEvidence []string
 	for _, finding := range result.Findings {
-		if finding.Code == "CLEANUP-GROUP-REFUSED" && len(finding.AffectedPaths) == 1 && finding.AffectedPaths[0] == "do-work/archive/UR-301/input.md" {
+		if finding.Code == "CLEANUP-GROUP-REFUSED" && len(finding.AffectedPaths) == 1 && finding.AffectedPaths[0] == "do-work/archive/UR-301/notes.md" {
 			conflictEvidence = finding.Evidence
 		}
 	}
@@ -400,4 +401,34 @@ func plannedCheckpointReplacement(t *testing.T, plan CleanupPlan) string {
 	}
 	t.Fatalf("no checkpoint replacement was planned: %#v", plan.Groups)
 	return ""
+}
+
+func TestBuildPlanConsolidatesExplicitLegacyMember(t *testing.T) {
+	repositoryRoot := cleanupRepository(t)
+	source := "do-work/archive/legacy/REQ-834-member.md"
+	writeCleanupFile(t, repositoryRoot, source, cleanupRequest("REQ-834", "completed", "UR-228"))
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-228/input.md", "---\nid: UR-228\n---\nOriginal request\n")
+	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := BuildPlan(snapshot)
+	if !planHasOperation(plan, OperationMove, source, "do-work/archive/UR-228/REQ-834-member.md") {
+		t.Fatalf("explicitly parented legacy member was left misplaced: %#v", plan.Groups)
+	}
+}
+
+func TestMisplacedMemberUsesExistingParentAliasFolder(t *testing.T) {
+	root := cleanupRepository(t)
+	source := "do-work/archive/legacy/REQ-834-member.md"
+	writeCleanupFile(t, root, source, cleanupRequest("REQ-834", "completed", "UR-228"))
+	writeCleanupFile(t, root, "do-work/archive/UR-0228/input.md", "---\nid: UR-0228\n---\nInput\n")
+	snapshot, err := repositorymodel.DiscoverRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := BuildPlan(snapshot)
+	if !planHasOperation(plan, OperationMove, source, "do-work/archive/UR-0228/REQ-834-member.md") {
+		t.Fatalf("member did not use existing parent: %#v", plan)
+	}
 }

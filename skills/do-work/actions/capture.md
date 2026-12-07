@@ -64,7 +64,9 @@ Files in `working/` and `archive/` are **immutable**. If someone wants to add to
 
 **Exception (mechanical timestamp repair):** `scripts/audit-archive-timestamps.sh` may rewrite a detectably wrong `*_at` stamp in an archived REQ to the author time of the git commit that introduced it — a mechanical correction of recorded metadata sourced from git history, not a content change. It is never wired into any hook: the user invokes it deliberately as an audit, and the repaired files are committed through the normal flow.
 
-**Exception (report link repair):** `do-work-toolbox ai-report organize` may rewrite a path in an archived REQ or UR that points at a report it moved into, or renamed within, a month folder under `ai-reports/` — a mechanical link correction, not a content change. The user runs it deliberately, and its changes are committed through the normal flow. These are the only exceptions; none is a precedent for editing archived content.
+**Exception (report link repair):** `do-work-toolbox ai-report organize` may rewrite a path in an archived REQ or UR that points at a report it moved into, or renamed within, a month folder under `ai-reports/` — a mechanical link correction, not a content change. The user runs it deliberately, and its changes are committed through the normal flow. These exceptions do not authorize rewriting historical intent.
+
+**Exception (historical metadata repair):** `actions/cleanup.md` → **Historical metadata repair** permits supported missing-field inference and misplaced-member repair while preserving valid data and original text. Capture still never edits archives; installation and hooks never perform this archive repair.
 
 **Session-start stamp repair (queue/working, never archive):** the registered Go SessionStart hook owner mechanically corrects detectably wrong `*_at` stamps in `do-work/queue/` and `do-work/working/` at session start — the same metadata-correction class, not a content change. `scripts/repair-req-timestamps.sh` is only a compatibility launcher for the canonical command.
 
