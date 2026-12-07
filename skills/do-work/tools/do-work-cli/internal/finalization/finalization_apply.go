@@ -3,6 +3,7 @@ package finalization
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -121,6 +122,10 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 		if journal.PreparedHead == "" || journal.PreparedDiffSHA256 == "" {
 			preparedHead, preparedDiff, err := preparedCommitIdentity(repositoryRoot, journal.EffectiveCommitPaths)
 			if err != nil {
+				var protected protectedManifestError
+				if errors.As(err, &protected) {
+					return finalizationFailure(journal, resumed, protectedDeclaredPathCode, err.Error(), protected.paths)
+				}
 				return finalizationFailure(journal, resumed, "FINALIZATION-PREPARED-IDENTITY", err.Error(), journal.EffectiveCommitPaths)
 			}
 			journal.PreparedHead, journal.PreparedDiffSHA256 = preparedHead, preparedDiff
@@ -504,17 +509,10 @@ func commitSafety(repositoryRoot string, journal *Journal) (string, string, []st
 		releasePaths[image.Path] = true
 	}
 	blocked := []string{}
-	owned := []string{}
+	if owned := corehelpers.ProtectedDeclaredPaths(rows, allowed); len(owned) > 0 {
+		return protectedDeclaredPathCode, protectedDeclaredPathReason, owned, true
+	}
 	for _, row := range rows {
-		if row.Classification == "X" && allowed[row.Path] {
-			// A protected-shaped path the journal DOES declare is this REQ's own
-			// work, not dirt somebody else left. It must refuse with the REQ still
-			// named, so recovery sets that one REQ aside and keeps draining; an
-			// unowned refusal here would park the whole queue over one secret-shaped
-			// file the REQ changed on purpose, which is what REQ-515 removes.
-			owned = append(owned, row.Path)
-			continue
-		}
 		// Dirt outside the group implicates this transaction only when the group
 		// was inferred from the tree. A journaled finalize declares its exact
 		// write set in the manifest, so an uncommitted path it never declared
@@ -529,10 +527,6 @@ func commitSafety(repositoryRoot string, journal *Journal) (string, string, []st
 		if !allowed[row.Path] && (sharedFinalizationPath(row.Path) || releasePaths[row.Path]) {
 			blocked = append(blocked, row.Path)
 		}
-	}
-	owned = sharedprimitives.UniqueSortedStrings(owned)
-	if len(owned) > 0 {
-		return "FINALIZATION-PROTECTED-DECLARED-PATH", "protected-classified paths the journal declares cannot be committed by this transaction", owned, true
 	}
 	blocked = sharedprimitives.UniqueSortedStrings(blocked)
 	if len(blocked) > 0 {

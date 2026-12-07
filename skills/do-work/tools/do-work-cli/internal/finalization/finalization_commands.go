@@ -41,7 +41,7 @@ func handleFinalize(executionContext commandruntime.ExecutionContext, arguments 
 	}
 	journal, resumed, err := prepareJournal(context.Background(), executionContext.RepositoryRoot, manifestPath)
 	if err != nil {
-		return withLifecycleRefusalPaths(commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error()), err)
+		return withPrepareRefusal(commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error()), err)
 	}
 	return advanceJournal(context.Background(), executionContext.RepositoryRoot, journal, resumed)
 }
@@ -56,7 +56,7 @@ func FinalizeBound(executionContext commandruntime.ExecutionContext, manifestPat
 	if err != nil {
 		var bindingError requestBindingError
 		if !errors.As(err, &bindingError) {
-			return withLifecycleRefusalPaths(commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error()), err)
+			return withPrepareRefusal(commandFailure(executionContext.RepositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error()), err)
 		}
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, RepositoryRoot: executionContext.RepositoryRoot, Findings: []resultmodel.CommandFinding{{
 			Code: "FINALIZATION-REQUEST-MISMATCH", Severity: resultmodel.SeverityError,
@@ -338,10 +338,18 @@ func parseFinalizeArguments(arguments []string) (string, error) {
 	return manifestPath, nil
 }
 
-// withLifecycleRefusalPaths names the paths a refused lifecycle plan carries in the
-// finding's affected paths and adds the step that resolves them. Any other error, or a
-// refusal without paths, leaves the result unchanged.
-func withLifecycleRefusalPaths(result resultmodel.CommandResult, err error) resultmodel.CommandResult {
+// withPrepareRefusal projects a typed preparation error at each manifest entry point.
+func withPrepareRefusal(result resultmodel.CommandResult, err error) resultmodel.CommandResult {
+	var protected protectedManifestError
+	if errors.As(err, &protected) {
+		result.Outcome = resultmodel.OutcomeRefused
+		result.Findings = []resultmodel.CommandFinding{{
+			Code: protectedDeclaredPathCode, Severity: resultmodel.SeverityError,
+			AffectedIDs: []string{protected.requestID}, AffectedPaths: protected.paths,
+			Evidence: []string{protected.Error()}, Fixability: resultmodel.FixabilityRefused,
+		}}
+		return result
+	}
 	var refusal lifecycleRefusalError
 	if !errors.As(err, &refusal) || len(refusal.Paths) == 0 || len(result.Findings) == 0 {
 		return result

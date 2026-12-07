@@ -36,6 +36,30 @@ func ReadProtectedInventory(repositoryRoot string) ([]ProtectedInventoryRow, err
 	return result, nil
 }
 
+// ProtectedDeclaredPaths applies the inventory to a literal Git path selection.
+// Status omits clean and ignored files, so also classify the declared names.
+func ProtectedDeclaredPaths(rows []ProtectedInventoryRow, declared map[string]bool) []string {
+	var protected []string
+	for path := range declared {
+		if secretPath(path) {
+			protected = append(protected, path)
+		}
+	}
+	for _, row := range rows {
+		if row.Classification != "X" && row.Classification != "XD" {
+			continue
+		}
+		// Git also selects descendants of a literal directory pathspec.
+		for candidate := row.Path; candidate != "."; candidate = filepath.ToSlash(filepath.Dir(candidate)) {
+			if declared[candidate] {
+				protected = append(protected, row.Path)
+				break
+			}
+		}
+	}
+	return sharedprimitives.UniqueSortedStrings(protected)
+}
+
 func handleInventory(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	if len(arguments) != 0 {
 		return usageResult(CommandInventory, "uncommitted-inventory accepts no options")
@@ -84,7 +108,7 @@ func inventoryFindings(rows []inventoryRow) []resultmodel.CommandFinding {
 }
 
 func readInventory(repositoryRoot string) ([]inventoryRow, error) {
-	output, err := gitOutput(repositoryRoot, "-c", "status.renames=copies", "status", "--porcelain=v1", "--untracked-files=all", "-z")
+	output, err := gitOutput(repositoryRoot, "--no-optional-locks", "-c", "status.renames=copies", "status", "--porcelain=v1", "--untracked-files=all", "-z")
 	if err != nil {
 		return nil, err
 	}

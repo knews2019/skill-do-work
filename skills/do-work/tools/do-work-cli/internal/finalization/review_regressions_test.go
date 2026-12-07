@@ -136,9 +136,13 @@ func TestReviewPreparedIdentityIncludesAdditionsAndDeletionsWithoutChangingIndex
 		t.Fatal(err)
 	}
 	paths := []string{"edited.txt", "added.txt", "deleted.txt", "absent-optional.txt"}
+	beforeObjects := repositoryObjectIDs(t, repositoryRoot)
 	head, digest, err := preparedCommitIdentity(repositoryRoot, paths)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if repositoryObjectIDs(t, repositoryRoot) != beforeObjects {
+		t.Error("prepared identity wrote prospective objects into the repository")
 	}
 	indexAfter, err := os.ReadFile(indexPath)
 	if err != nil || !bytes.Equal(indexBefore, indexAfter) {
@@ -154,7 +158,14 @@ func TestReviewPreparedIdentityIncludesAdditionsAndDeletionsWithoutChangingIndex
 }
 
 func TestReviewRecoveryRecognizesTrackedAndNewFilesBeforePrimaryPhasePersisted(t *testing.T) {
-	repositoryRoot, manifestPath := seedPlannedFinalization(t, ProvenancePrimaryCommit)
+	for _, provenance := range []string{ProvenancePrimaryCommit, ProvenanceSuppliedCommit} {
+		t.Run(provenance, func(t *testing.T) { checkInterruptedPrimaryRecovery(t, provenance) })
+	}
+}
+
+func checkInterruptedPrimaryRecovery(t *testing.T, provenance string) {
+	t.Helper()
+	repositoryRoot, manifestPath := seedPlannedFinalization(t, provenance)
 	contents, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatal(err)
@@ -194,6 +205,12 @@ func TestReviewRecoveryRecognizesTrackedAndNewFilesBeforePrimaryPhasePersisted(t
 	runFinalizationGit(t, repositoryRoot, append([]string{"add", "-A", "--"}, journal.EffectiveCommitPaths...)...)
 	runFinalizationGit(t, repositoryRoot, "commit", "-qm", journal.Manifest.CommitMessage)
 	primary := currentHead(repositoryRoot)
+	if provenance == ProvenanceSuppliedCommit {
+		// This mode has no metadata commit to make. Foreign work staged after
+		// the interruption must not stop recognition of the existing commit.
+		writeFinalizationFile(t, repositoryRoot, "foreign.txt", "staged later\n")
+		runFinalizationGit(t, repositoryRoot, "add", "--", "foreign.txt")
+	}
 	// The process died after Git committed, while the durable journal still
 	// says release_applied and carries no primary SHA.
 	recovered := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, nil)
