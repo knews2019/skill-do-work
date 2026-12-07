@@ -1,7 +1,7 @@
 ---
 id: REQ-836
 title: 'Verify archive maintenance in installed consumer repositories'
-status: claimed
+status: completed
 route: B
 created_at: 2026-12-07T10:20:23Z
 user_request: UR-228
@@ -39,6 +39,11 @@ gate_deferred: 'true'
 deferred_implementation_base: 84e9a12ffaf20a2d75bb923f302dfd86ca0e745e
 deferred_implementation_merge: 1c7f2818690694acbf2d56067930b82d501a5226
 status_changed_at: 2026-12-07T12:51:17Z
+re_review_at: 2026-12-07T12:54:57Z
+commit: 1c7f2818690694acbf2d56067930b82d501a5226
+heavy_verified_at: 2026-12-07T13:13:58Z
+heavy_verified_revision: 352a30a4a5570da2c08b82e4ab18bf98fbef6bb3
+completed_at: 2026-12-07T13:14:25Z
 ---
 # Verify archive maintenance in installed consumer repositories
 
@@ -157,41 +162,6 @@ Builder installer gate42.15s, final focused probe7.60s; syntax/ShellCheck/Python
 - **D2:** Use synthetic approval only for disposable fixtures; no claim that CLI enforces approval.
 - **D3:** Verify the allocator reservation then remove only its exact fixture path before clean-tree verification.
 
-## Qualification
-
-Scope gate satisfied for all three files. Qualification output flags print() as library output, but this file is an executable heavy integration test with a __main__ entry point; progress/result output is its intended interface, consistent with the harness. The walkthrough is the explicitly requested human evidence artifact, referenced by this request and helper docstring rather than imported code. These are classifier false positives, not runtime defects. All changed paths match scope and all declared paths changed.
-
-## Testing
-
-**Tests run:** Builder installed-consumer probe7.60s and complete installer harness42.15s; Bash syntax, ShellCheck, Python parsing and diff checks. Independent installed preparation4.77s and behavioral replay3.58s. Final canonical maintainer gate204s:447 board and1,163 CLI tests, slowest CLI file19.20s. Focused canonical syntax/parse probe and green-gate record satisfied.
-**Result:** Pass. Actual installed runtime and original archive preservation, supported inference, material-conflict/unavailable holds, linked evidence, retirement coverage/exact deletion, show, ID continuity and revert verified.
-**Captured proof adaptation:** This test-only request validates integrated behavior rather than replaying a prior-workflow binary; feature RED/GREEN belongs to REQ834/835. No prior tests weakened. The first fixture replay exposed allocator reservation cleanup, corrected within this test. Synthetic approval verifies ordering, not real human approval. Network/no-Go fallback and real project retirement not exercised.
-**Heavy verification plan:** All six existing lanes selected by _dev/tests coverage; awaiting final drain.
-
-## Review
-
-**Overall: 100%**
-
-Requirements100%; Code quality100%; Test adequacy100%; Scope100%; RiskLow.
-**Important findings:** None.
-**Minor findings:** None.
-**Acceptance:** Pass for implementation, merged local integration and installed-consumer acceptance. Independent retained-fixture preparation4.77s and mechanical replay3.58s passed. Reviewer inspected installed instructions, original records, related inputs and completing diff before accepting supported date-only inference and material-conflict/unavailable-evidence holds. Installation/preview preservation, exact-file retirement, linked evidence, show, ID continuity and Git revert verified.
-**Restatement sweep:** Inherited archive-repair, placement, standalone deletion, coverage, approval and recovery statements remain consistent across installed actions, cleanup guide, help and product rules. Test output is intentional executable reporting; walkthrough is the required judgment artifact.
-**Suggested testing:** Parent final project gate and six selected heavy lanes. Network/no-Go installation and real-project acceptance remain unassessed; they are outside this local consumer verification.
-**Follow-ups created:** None.
-
-Reviewed independently by review_installed_consumers. Range84e9a12f..1c7f2818. Prior-workflow comparison is a documented test-only adaptation; implementation RED/GREEN belongs to REQ834/835. Synthetic approval does not prove human approval.
-
-## Lessons Learned
-
-**What worked:** Testing the installed launcher exposed the actual consumer execution path while retained fixtures let an independent agent inspect historical evidence before replaying chosen repairs.
-**What did not:** The first fixture assumed next-req was read-only; it creates a reservation. The fixture now checks and removes only its own reservation.
-**Worth knowing:** An import commit proves when a record entered Git, not when unrelated work completed. Keep interpretation evidence separate from mechanical assertions and synthetic approval.
-
-## Orientation
-
-[MAP UNCHANGED] Maintainer installer tests now include archive-consumer behavior and a repeatable interpretation walkthrough. Existing installer/runtime and heavy-lane boundaries remain unchanged; no production API or dependency added.
-
 ## Remediation
 
 Final browser lane failed TestBrowserBehaviorRestatingHeadingsSurviveCopySaveRebuild because captured archive fixtures are missing. Exact direct retry exited1 in50s; isolated saved base84e9a12f also exited1 in55s with the same named failure. No new archive feature caused it. Defer for a dedicated fixture repair, preserving the integrated implementation range. Other five heavy lanes passed.
@@ -206,3 +176,189 @@ Final browser lane failed TestBrowserBehaviorRestatingHeadingsSurviveCopySaveReb
 - **Diagnostic evidence:** "Exact current browser gate repeated exit1; saved pre-implementation base84e9a12f exit1 with same failure."
 - **Implementation base:** 84e9a12ffaf20a2d75bb923f302dfd86ca0e745e
 - **Implementation merge:** 1c7f2818690694acbf2d56067930b82d501a5226
+
+## Saved-Range Resume Proof
+
+Saved base 84e9a12ffaf20a2d75bb923f302dfd86ca0e745e precedes merge 1c7f2818690694acbf2d56067930b82d501a5226, which remains ancestor ofHEAD. Exact three protected paths have no post-merge commits or staged/unstaged/untracked/deleted/type-changed state and are readable regularfiles. No renames in saved diff. Reuse integrated implementation; refresh downstream evidence after source-ready repair.
+Proof repeated after canonical re-claim at152fcb06: same paths, no post-merge commits or dirt. Reusing implementation; all downstream verdicts refreshed after fixture repair.
+
+## Qualification
+
+Saved-range reuse proved by ancestry, exact protected-path set, no post-merge path history and no staged/unstaged/untracked drift. Qualification scope satisfied. Executable probe print output is intentional test reporting, and walkthrough is the required judgment artifact, so static output/unwired warnings remain justified false positives. Actual consumer runtime and all acceptance evidence will be rechecked before finalization.
+
+## Testing
+
+**Tests run:** Fresh post-resume canonical maintainer gate173s,448 board and1,163 CLI tests, slowest CLI file13.37s. Canonical focused syntax/parse and green-gate satisfied. Fresh independent installed preparation5.59s and replay3.38s; ShellCheck, syntax, Python parse and saved-range diff passed. Original builder installer harness42.15s and focused installed7.60s remain supporting evidence.
+**Result:** Pass. Actual installed launcher/module, archive preservation, supported inference, material-conflict/unavailable holds, linked evidence, coverage/exact deletion, show, ID continuity and revert verified anew.
+**Captured proof adaptation:** Test-only integration validates implemented behavior rather than replaying a prior-workflow binary; feature RED/GREEN belongs to REQ834/835. No original tests weakened. Synthetic approval verifies ordering, not real human approval. Network/no-Go fallback and real project retirement not exercised.
+**Heavy verification plan:** All six existing lanes selected; final drain follows. The unrelated browser fixture dependency was repaired inREQ839 with original assertions intact.
+
+## Review
+
+**Overall: 100%**
+
+Fresh independent review after gate-deferral resume; saved range84e9a12f..1c7f2818 unchanged at152fcb06.
+Requirements100%; Code quality100%; Test adequacy100%; Scope100%; RiskLow.
+**Important findings:** None.
+**Minor findings:** None.
+**Acceptance:** Pass for implementation, focused integration and local installed-consumer deployment/acceptance. Fresh preparation5.59s; independently inspected installed instructions/bodies/related inputs/Git before replay3.38s. All seven requirements verified, including supported date-only inference, unresolved holds, evidence handling, preservation, coverage, preview, exact retirement boundaries, show, ID continuity and revert. Syntax, ShellCheck, Python parse and saved-range diff passed.
+**Approval boundary:** Synthetic fixture decline/yes proves ordering only; installed action separately requires user approval.
+**Restatement sweep:** Nothing redefined.
+**Suggested testing:** Final six-lane drain. Network/no-Go and real-project maintenance not exercised; prior-workflow binary adaptation remains documented.
+**Follow-ups created:** None.
+
+Reviewed independently by review_resumed_consumers; no edits or subagents.
+
+## Lessons Learned
+
+Actual historical interpretation must inspect bodies, related records and completing diffs; an import commit alone cannot date unrelated work. Keep mechanical assertions and synthetic approval distinct from agent judgment. The unrelated browser regression now owns its fixtures so archive retirement cannot remove its test inputs.
+
+## Orientation
+
+[MAP UNCHANGED] Existing installer harness includes installed archive-consumer behavior and a repeatable interpretation walkthrough. No new runtime API, store or dependency.
+
+## Heavy Verification Plan
+
+```json
+{
+  "manifest_path": "_dev/tests/heavy-lanes.json",
+  "base_revision": "84e9a12ffaf20a2d75bb923f302dfd86ca0e745e",
+  "target_revision": "1c7f2818690694acbf2d56067930b82d501a5226",
+  "forced_all": false,
+  "uncertain": false,
+  "changed_paths": [
+    "_dev/tests/archive-consumer-behavior.py",
+    "_dev/tests/archive-consumer-walkthrough.md",
+    "_dev/tests/install-suite-behavior.sh"
+  ],
+  "uncovered_paths": [],
+  "selected_lanes": [
+    {
+      "lane_id": "queue-kanban-javascript",
+      "command_argv": [
+        "env",
+        "GIT_CONFIG_NOSYSTEM=1",
+        "GIT_CONFIG_GLOBAL=/dev/null",
+        "bash",
+        "_dev/tests/maintainer-verify.sh",
+        "--heavy-lane",
+        "queue-kanban-javascript"
+      ],
+      "reasons": [
+        "_dev/tests/archive-consumer-behavior.py matched subtree _dev/tests",
+        "_dev/tests/archive-consumer-walkthrough.md matched subtree _dev/tests",
+        "_dev/tests/install-suite-behavior.sh matched subtree _dev/tests"
+      ]
+    },
+    {
+      "lane_id": "queue-kanban-browser",
+      "command_argv": [
+        "env",
+        "GIT_CONFIG_NOSYSTEM=1",
+        "GIT_CONFIG_GLOBAL=/dev/null",
+        "bash",
+        "_dev/tests/maintainer-verify.sh",
+        "--heavy-lane",
+        "queue-kanban-browser"
+      ],
+      "reasons": [
+        "_dev/tests/archive-consumer-behavior.py matched subtree _dev/tests",
+        "_dev/tests/archive-consumer-walkthrough.md matched subtree _dev/tests",
+        "_dev/tests/install-suite-behavior.sh matched subtree _dev/tests"
+      ]
+    },
+    {
+      "lane_id": "do-work-cli-integrations",
+      "command_argv": [
+        "env",
+        "GIT_CONFIG_NOSYSTEM=1",
+        "GIT_CONFIG_GLOBAL=/dev/null",
+        "bash",
+        "_dev/tests/maintainer-verify.sh",
+        "--heavy-lane",
+        "do-work-cli-integrations"
+      ],
+      "reasons": [
+        "_dev/tests/archive-consumer-behavior.py matched subtree _dev/tests",
+        "_dev/tests/archive-consumer-walkthrough.md matched subtree _dev/tests",
+        "_dev/tests/install-suite-behavior.sh matched subtree _dev/tests"
+      ]
+    },
+    {
+      "lane_id": "staged-skills",
+      "command_argv": [
+        "env",
+        "GIT_CONFIG_NOSYSTEM=1",
+        "GIT_CONFIG_GLOBAL=/dev/null",
+        "bash",
+        "_dev/tests/maintainer-verify.sh",
+        "--heavy-lane",
+        "staged-skills"
+      ],
+      "reasons": [
+        "_dev/tests/archive-consumer-behavior.py matched subtree _dev/tests",
+        "_dev/tests/archive-consumer-walkthrough.md matched subtree _dev/tests",
+        "_dev/tests/install-suite-behavior.sh matched subtree _dev/tests"
+      ]
+    },
+    {
+      "lane_id": "updater",
+      "command_argv": [
+        "env",
+        "GIT_CONFIG_NOSYSTEM=1",
+        "GIT_CONFIG_GLOBAL=/dev/null",
+        "bash",
+        "_dev/tests/maintainer-verify.sh",
+        "--heavy-lane",
+        "updater"
+      ],
+      "reasons": [
+        "_dev/tests/archive-consumer-behavior.py matched subtree _dev/tests",
+        "_dev/tests/archive-consumer-walkthrough.md matched subtree _dev/tests",
+        "_dev/tests/install-suite-behavior.sh matched subtree _dev/tests"
+      ]
+    },
+    {
+      "lane_id": "installer",
+      "command_argv": [
+        "env",
+        "GIT_CONFIG_NOSYSTEM=1",
+        "GIT_CONFIG_GLOBAL=/dev/null",
+        "bash",
+        "_dev/tests/maintainer-verify.sh",
+        "--heavy-lane",
+        "installer"
+      ],
+      "reasons": [
+        "_dev/tests/archive-consumer-behavior.py matched subtree _dev/tests",
+        "_dev/tests/archive-consumer-walkthrough.md matched subtree _dev/tests",
+        "_dev/tests/install-suite-behavior.sh matched subtree _dev/tests"
+      ]
+    }
+  ]
+}
+```
+
+## Heavy Verification Result
+
+Target: 1c7f2818690694acbf2d56067930b82d501a5226. Execution revision: 352a30a4a5570da2c08b82e4ab18bf98fbef6bb3. Every selected lane passed without skips.
+
+- queue-kanban-javascript: exit 0; skipped false; 7s; executed (fingerprint_uncertain).
+- queue-kanban-browser: exit 0; skipped false; 51s; executed (fingerprint_uncertain).
+- do-work-cli-integrations: exit 0; skipped false; 173s; executed (fingerprint_uncertain).
+- staged-skills: exit 0; skipped false; 29s; executed (fingerprint_uncertain).
+- updater: exit 0; skipped false; 70s; executed (fingerprint_uncertain).
+- installer: exit 0; skipped false; 42s; executed (fingerprint_uncertain).
+
+## Timing
+
+Observed 2026-12-07T12:14:36Z to 2026-12-07T12:54:29Z: 39m 53s total, 20m 02s attributed across 4 events, 19m 51s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 10m 28s | 1 |
+| verification-gate | 6m 17s | 2 |
+| exploration-preflight | 3m 17s | 1 |
+
+Slowest stage: builder-work / isolated-builder, 10m 28s, outcome success.
+Slowest command: verification-gate / final-project-gate, 3m 24s, exit 0, env (7 argv tokens).
