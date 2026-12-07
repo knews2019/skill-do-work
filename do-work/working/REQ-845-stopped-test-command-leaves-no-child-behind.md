@@ -12,7 +12,21 @@ tdd: true
 maintenance: false
 related: [REQ-843, REQ-844, REQ-846, REQ-847, REQ-848]
 batch: test-gate-cost
+write_set: [skills/do-work/tools/do-work-cli/internal/lifecycletiming/lifecycle_timing.go, skills/do-work/tools/do-work-cli/internal/lifecycletiming/timing_interrupt_unix_test.go, skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_run.go, skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_run_test.go, skills/do-work/actions/fan-out-reference.md, skills/do-work/actions/restart-with-parallel-handoff.md, skills/do-work/actions/work-heavy-testing-reference.md, docs/product-requirements/work-pipeline.md]
+estimate:
+  p50_active_minutes: 35
+  confidence: low
+  calculated_at: 2026-12-07T19:36:27Z
+  basis:
+    - Route C
+    - 8-file write set
+    - 3 subsystems involved
+    - 3 acceptance criteria
 claimed_at: 2026-12-07T19:35:36Z
+route: C
+planning_at: 2026-12-07T19:36:27Z
+dispatch_at: 2026-12-07T19:36:55Z
+builder_handback_at: 2026-12-07T19:38:59Z
 ---
 # A Stopped Test Command Leaves No Child Process Behind and Is Not Reported as a Code Failure
 
@@ -85,3 +99,33 @@ See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: follow-up request 3 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("A stopped test command leaves no child process behind and is not reported as a code failure"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
+
+## Triage
+
+Route C. Cancellation spans two process owners and coordinated recovery. Exercise an actual signal and preserve completed evidence.
+
+## Plan
+
+Use the existing process-group cleanup in the timing wrapper. Give an interrupted heavy lane a dedicated finding and update the recovery instructions. Test the wrapper through its command handler and send real signals only to test processes.
+
+## Exploration
+
+The timed wrapper launches through exec.Command. The heavy runner already observes signals, revokes old evidence and stops iterating, but routes the nonzero status to its red finding. The stall and handoff instructions release the lock after stopping only the integrator. The existing slow-lane regression covers a timeout rather than an operator signal.
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycletiming/lifecycle_timing.go`
+- `skills/do-work/tools/do-work-cli/internal/lifecycletiming/timing_interrupt_unix_test.go`
+- `skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_run.go`
+- `skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_run_test.go`
+- `skills/do-work/actions/fan-out-reference.md`
+- `skills/do-work/actions/restart-with-parallel-handoff.md`
+- `skills/do-work/actions/work-heavy-testing-reference.md`
+- `docs/product-requirements/work-pipeline.md`
+
+**Acceptance criteria:** An interrupted timed command reaps its group and records failure and signal status. An interrupted heavy lane remains pending with earlier results retained. Recovery verifies checkout ownership before stopping children and releasing the lock.
+
+## Pre-Flight
+
+Git has no existing source edits. Existing timing status and heavy group timeout tests pass. No dependencies are required. No full repository check was run before building.
