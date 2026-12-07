@@ -2,7 +2,7 @@
 id: REQ-820
 title: 'Delete the folded-value refusal and the leading-zero quoting rule'
 status: completed
-created_at: 2026-12-05T20:12:00Z
+created_at: 2026-12-05T20:10:24Z
 user_request: UR-222
 domain: backend
 prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]

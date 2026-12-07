@@ -1,7 +1,7 @@
 ---
 id: UR-222
 title: 'Delete the two rules added on 2026-12-05 that caused new defects: the folded-value refusal and the leading-zero quoting rule'
-created_at: 2026-12-05T20:12:00Z
+created_at: 2026-12-05T20:10:24Z
 requests: [REQ-820]
 word_count: 220
 ---
