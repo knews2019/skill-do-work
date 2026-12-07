@@ -1,7 +1,7 @@
 ---
 id: REQ-849
 title: 'Rename handoff action to session-handoff and inspect commits in every linked worktree'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:35:26Z
 user_request: UR-233
 domain: general
@@ -11,6 +11,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 tdd: true
 maintenance: false
+claimed_at: 2026-12-07T20:29:35Z
 ---
 # Rename Handoff Action to Session-Handoff and Inspect Commits in Every Linked Worktree
 
