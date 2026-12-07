@@ -171,6 +171,13 @@ cp -R "$repo_root/skills" "$archive_root/skills"
 archive_file="$workdir/do-work-suite.tar.gz"
 tar czf "$archive_file" -C "$archive_parent" skill-do-work-main
 
+# Installed-consumer archive maintenance belongs to this existing heavy lane.
+# Reuse this archive; the probe invokes the installed launcher with the local Go toolchain.
+if ! python3 "$repo_root/_dev/tests/archive-consumer-behavior.py" \
+  --archive "$archive_file" --fixture-root "$workdir/archive-consumer"; then
+  fail 'installed-consumer archive maintenance failed'
+fi
+
 # Reject a suite whose runtime-reported action version differs before creating any
 # managed path. Fresh installs have no backup to restore, so validation must precede
 # the first write rather than relying on the updater's later comparison.
