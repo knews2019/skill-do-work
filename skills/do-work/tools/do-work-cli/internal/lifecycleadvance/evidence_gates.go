@@ -56,13 +56,19 @@ func executeAdvanceEvidenceGates(executionContext commandruntime.ExecutionContex
 		if inputs.diffRange != "" {
 			return irrelevantAdvanceGateInput(advance, "preflight does not accept --diff-range")
 		}
+		requireGreen := target.TypedRecord.RepositoryGateRepairValue == "true" || target.TypedRecord.GateDeferredValue == "true"
+		if !requireGreen && inputs.gateExitStatus != nil {
+			return irrelevantAdvanceGateInput(advance, "ordinary preflight only checks existing green evidence; omit --gate-exit-status")
+		}
 		if !inputs.separatorSeen {
 			records = append(records, missingAdvanceGateInput(advance, corehelpers.CommandPreflight, "resolved test argv after --; use a bare -- when no test command exists",
 				advanceGateContinuation(advance, inputs, nil, []string{"<resolved-test-argv>"}, true)))
 		} else {
 			records = append(records, composeCoreGate(executionContext, advance, corehelpers.CommandPreflight, inputs.phaseArgv, resultmodel.AdvanceGateExecuted, inputs))
 		}
-		records = append(records, composeGreenGate(executionContext, advance, inputs))
+		if requireGreen || len(inputs.gateArgv) > 0 {
+			records = append(records, composeGreenGate(executionContext, advance, inputs, requireGreen))
+		}
 	case corehelpers.CommandQualify:
 		if inputs.separatorSeen || len(inputs.gateArgv) > 0 || inputs.gateExitStatus != nil {
 			return irrelevantAdvanceGateInput(advance, "qualification accepts only --diff-range and the discovered request path")
@@ -97,7 +103,7 @@ func executeAdvanceEvidenceGates(executionContext commandruntime.ExecutionContex
 			}
 			records = append(records, composeCoreGate(executionContext, advance, corehelpers.CommandBlockedCheck, probeArguments, resultmodel.AdvanceGateBaselineRecord, inputs))
 		}
-		records = append(records, composeGreenGate(executionContext, advance, inputs))
+		records = append(records, composeGreenGate(executionContext, advance, inputs, true))
 	default:
 		return irrelevantAdvanceGateInput(advance, "the current lifecycle phase requires agent judgment, not gate argv")
 	}
@@ -204,7 +210,7 @@ func focusedGateState(subordinateState resultmodel.AdvanceGateState, focusedTest
 	return subordinateState
 }
 
-func composeGreenGate(executionContext commandruntime.ExecutionContext, advance *resultmodel.AdvanceLifecycleResult, inputs advanceGateInputs) resultmodel.AdvanceGateRecord {
+func composeGreenGate(executionContext commandruntime.ExecutionContext, advance *resultmodel.AdvanceLifecycleResult, inputs advanceGateInputs, requireGreen bool) resultmodel.AdvanceGateRecord {
 	if len(inputs.gateArgv) == 0 {
 		return missingAdvanceGateInput(advance, gateevidence.CommandCheckGreenGate, "one --gate-arg per canonical repository-gate argv token",
 			advanceGateContinuation(advance, inputs, []string{"--gate-arg", "<canonical-gate-argv-token>"}, inputs.phaseArgv, inputs.separatorSeen))
@@ -226,7 +232,7 @@ func composeGreenGate(executionContext commandruntime.ExecutionContext, advance 
 	record := boundAdvanceGateRecord(advance, "green-gate", provenance, subordinate)
 	record.Findings = redirectHelperRemedies(record.Findings, handlerName, advanceGatePhaseContinuation(advance, inputs))
 	record.GreenGate = subordinate.GateEvidence
-	if inputs.gateExitStatus == nil && subordinate.Outcome == resultmodel.OutcomeSuccess && subordinate.GateEvidence != nil && !subordinate.GateEvidence.Matches {
+	if requireGreen && inputs.gateExitStatus == nil && subordinate.Outcome == resultmodel.OutcomeSuccess && subordinate.GateEvidence != nil && !subordinate.GateEvidence.Matches {
 		record.State = resultmodel.AdvanceGateNeedsInput
 		record.Outcome = resultmodel.OutcomeFindings
 		record.NextArgv = append([]string(nil), inputs.gateArgv...)

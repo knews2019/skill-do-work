@@ -6,7 +6,7 @@ Run setup, from ROOT: `mkdir do-work/runs/<run id>`; `git worktree add --detach 
 
 ## What every brief names
 - All: ROOT, the run id, the REQ path and its UR, the private scratch folder, the commit trailer, and the members (id, what, code area, depends on).
-- Plan-and-build prompt, also: operative name and worktree, and the repository gate run pre-flight cites (revision, exit 0, wall time).
+- Plan-and-build prompt, also: operative name and worktree.
 - `REQ-NNN-integrate.md` (shape: the newest one under `do-work/runs/`), also: hand-back path, operative name, worktree and branch commits, builder model, dispatch instant, route and the decisions to read, whether it closes its UR (archive path) and releases (patch, minor or none), members finalized before it and still in flight, whether it is the UR's last successful integration, the lessons satellite, mid-run addendum text, and the REQ's own review points.
 
 ## Prompts

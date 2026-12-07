@@ -197,9 +197,16 @@ func TestAdvanceOrdinaryPreflightDemandsNoGateRunButRepairStillDoes(t *testing.T
 		t.Fatalf("pre-flight ran the gate command itself: %v", err)
 	}
 
+	// The old maintainer recipe supplied a passing exit at a different commit.
+	staleArguments := append([]string{"REQ-731", "--request-path", ordinaryPath, "--gate-exit-status", "0"}, gateArguments...)
+	result, status := runAdvanceGateJSON(t, repositoryRoot, append(staleArguments, "--", "sh", "-c", "exit 0")...)
+	if status == 0 || len(result.Changes) != 0 {
+		t.Fatalf("ordinary pre-flight accepted a reported gate exit: status=%d changes=%v", status, result.Changes)
+	}
+
 	repairArguments := append([]string{"REQ-732", "--request-path", repairPath}, gateArguments...)
 	repairArguments = append(repairArguments, "--", "sh", "-c", "exit 0")
-	result, status := runAdvanceGateJSON(t, repositoryRoot, repairArguments...)
+	result, status = runAdvanceGateJSON(t, repositoryRoot, repairArguments...)
 	greenGate := findAdvanceGate(result, "green-gate")
 	if status == 0 || greenGate == nil || greenGate.State != resultmodel.AdvanceGateNeedsInput || !gateHasFinding(*greenGate, "ADVANCE-GREEN-GATE-DIRECT-RUN-REQUIRED") {
 		t.Fatalf("repository-gate repair lost its pre-build gate demand: status=%d gate=%#v", status, greenGate)
@@ -473,10 +480,11 @@ func TestAdvanceMissingInputContinuationsPreserveArgumentChannels(t *testing.T) 
 		}
 	})
 
+	// Only a request that still needs a pre-build gate run asks for gate argv.
 	t.Run("canonical gate tokens", func(t *testing.T) {
 		repositoryRoot := t.TempDir()
 		requestPath := writeAdvanceRequest(t, repositoryRoot, "working", "REQ-725", "claimed",
-			"route: C\nplanning_at: 2026-09-04T12:00:00Z\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 30\n",
+			"route: C\nrepository_gate_repair: true\nplanning_at: 2026-09-04T12:00:00Z\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 30\n",
 			routeCBodyThrough("Scope"))
 		initAdvanceGitFixture(t, repositoryRoot)
 		recordAdvanceGreenGate(t, repositoryRoot, canonicalGateFixtureBinary)
