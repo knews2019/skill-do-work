@@ -1,7 +1,7 @@
 ---
 id: REQ-842
 title: 'Addendum: retire archived requests by age only, without the coverage check'
-status: pending
+status: claimed
 created_at: 2026-12-07T18:52:32Z
 user_request: UR-231
 domain: general
@@ -22,6 +22,7 @@ estimate:
     - 7 acceptance criteria
     - cross-route regression gates
     - full-suite verification
+claimed_at: 2026-12-07T20:29:35Z
 ---
 # Addendum: Retire Archived Requests by Age Only, Without the Coverage Check
 
