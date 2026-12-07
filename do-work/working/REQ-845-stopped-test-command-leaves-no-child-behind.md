@@ -1,7 +1,7 @@
 ---
 id: REQ-845
 title: 'A stopped test command leaves no child process behind and is not reported as a code failure'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -12,6 +12,7 @@ tdd: true
 maintenance: false
 related: [REQ-843, REQ-844, REQ-846, REQ-847, REQ-848]
 batch: test-gate-cost
+claimed_at: 2026-12-07T19:35:36Z
 ---
 # A Stopped Test Command Leaves No Child Process Behind and Is Not Reported as a Code Failure
 
