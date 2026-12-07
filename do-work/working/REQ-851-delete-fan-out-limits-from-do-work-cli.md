@@ -26,6 +26,7 @@ depends_on: [REQ-850]
 related: [REQ-850]
 batch: delete-parallel-modes
 claimed_at: 2026-12-07T21:29:22Z
+dispatch_at: 2026-12-07T21:29:55Z
 ---
 # Delete --fan-out and --active-ceiling Parallel Limits From do-work-cli
 

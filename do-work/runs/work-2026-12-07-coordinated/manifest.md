@@ -26,3 +26,8 @@ REQ-849 completed: release 0.341.1, merge 3838e82c6a1d91866ff1f57a3bf865bb5492dd
 Current continuation: `do-work-cli --format json advance --continuous --active-ceiling 3 --run-member REQ-842 --run-member REQ-849 --run-member REQ-850`
 
 REQ-842 completed: 0.341.2, merge 79d00558635b5270538a5d8ba33a87ded3b32f32, finalization ca7da1fba983c479d86047bf4ba17ce5e751713a. REQ-850 build complete at 274f46df8f75831bd6a17fb3232855da2eb10edd; independent Gemini review running; integration starts next. Queue replay admitted no new requests; 851 waits on 850.
+
+REQ-850 completed: 0.341.3, merge 761b8b8b48c07d588b666ca5f68f93bee1c3db1b, finalization61a487b02663c49e4639dc0c3a7ae8087dbfb3a7. REQ-851 claimed; no other queued request discovered.
+
+Before CLI cutover continuation: `do-work-cli --format json advance --continuous --active-ceiling 3 --run-member REQ-842 --run-member REQ-849 --run-member REQ-850 --run-member REQ-851`
+After CLI cutover remove only --active-ceiling 3, retain all members and --continuous.
