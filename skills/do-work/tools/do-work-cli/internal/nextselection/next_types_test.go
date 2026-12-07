@@ -23,18 +23,17 @@ func TestCanonicalTargetTokenUsesNumericIdentity(t *testing.T) {
 }
 
 func TestNextOptionAxesStayIndependent(t *testing.T) {
-	options, err := parseNextOptions([]string{"--wave", "2", "--fan-out", "3", "--skip-impact-negligible"})
+	options, err := parseNextOptions([]string{"--wave", "2", "--skip-impact-negligible"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if options.WaveDepth == nil || *options.WaveDepth != 2 || options.FanOutLimit == nil || *options.FanOutLimit != 3 || !options.SkipImpactNegligible {
+	if options.WaveDepth == nil || *options.WaveDepth != 2 || !options.SkipImpactNegligible {
 		t.Fatalf("parsed options collapsed independent axes: %#v", options)
 	}
 	if _, err := parseNextOptions([]string{"REQ-001", "--wave", "1"}); err == nil {
 		t.Fatal("--wave combined with a target")
 	}
-	bare, err := parseNextOptions([]string{"--fan-out"})
-	if err != nil || bare.FanOutLimit == nil || *bare.FanOutLimit != 2 {
-		t.Fatalf("bare --fan-out = %#v, %v; want default 2", bare, err)
+	if _, err := parseNextOptions([]string{"--simple", "--wave=0"}); err == nil {
+		t.Fatal("--simple combined with --wave")
 	}
 }

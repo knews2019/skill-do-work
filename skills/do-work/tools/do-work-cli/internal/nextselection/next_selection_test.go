@@ -24,8 +24,7 @@ func TestMixedSuccessfulProbesCarryExactUnblockTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	limit := 4
-	result := Select(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{FanOutLimit: &limit}, func([]byte, int) (int, error) {
+	result := SelectUnbounded(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{}, func([]byte, int) (int, error) {
 		return 0, nil
 	})
 	result.Command = "next"
@@ -73,19 +72,6 @@ func TestMixedSuccessfulProbesCarryExactUnblockTargets(t *testing.T) {
 			t.Errorf("text handoff missing %q:\n%s", required, textBytes)
 		}
 	}
-	boundedLimit := 3
-	bounded := Select(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{FanOutLimit: &boundedLimit}, func([]byte, int) (int, error) {
-		return 0, nil
-	})
-	for _, exclusion := range bounded.Excluded {
-		if exclusion.RequestID == "REQ-504" && exclusion.Code == "FAN-OUT-LIMIT" {
-			if exclusion.RequestPath != "do-work/queue/REQ-504-blocked.md" || exclusion.ProbeStatus != resultmodel.ProbeSucceeded || !exclusion.UnblockRequired {
-				t.Fatalf("fan-out exclusion lost successful-probe evidence: %#v", exclusion)
-			}
-			return
-		}
-	}
-	t.Fatalf("bounded mixed selection omitted REQ-504 fan-out evidence: %#v", bounded.Excluded)
 }
 
 func TestExplicitREQOverridesDependencyAssignmentAndNegligibleFilters(t *testing.T) {
@@ -153,13 +139,11 @@ func TestClaimEvidenceVetoesEverySelectionModeBeforePolicyOrProbe(t *testing.T) 
 		probeCalls++
 		return 0, nil
 	}
-	limit := 4
 	for mode, options := range map[string]SelectionOptions{
 		"default":      {},
-		"fan-out":      {FanOutLimit: &limit},
 		"simple":       {SimpleOnly: true},
-		"explicit-req": {TargetTokens: []string{"REQ-701", "REQ-702", "REQ-703"}, FanOutLimit: &limit},
-		"ur-expanded":  {TargetTokens: []string{"UR-701"}, FanOutLimit: &limit},
+		"explicit-req": {TargetTokens: []string{"REQ-701", "REQ-702", "REQ-703"}},
+		"ur-expanded":  {TargetTokens: []string{"UR-701"}},
 	} {
 		result := Select(snapshot, graph, options, probeRunner)
 		assertExclusionCode(t, result, "REQ-701", "ALREADY-CLAIMED")
@@ -318,8 +302,7 @@ func TestBlockedProbeOutcomesRemainDistinctPerRecord(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	limit := 4
-	result := Select(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{FanOutLimit: &limit}, func(probeBytes []byte, _ int) (int, error) {
+	result := SelectUnbounded(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{}, func(probeBytes []byte, _ int) (int, error) {
 		switch strings.TrimSpace(string(probeBytes)) {
 		case "fail-probe":
 			return 23, nil
@@ -376,7 +359,7 @@ func assertProbeExclusion(t *testing.T, result resultmodel.CommandResult, identi
 	t.Fatalf("missing exclusion %s in %#v", identifier, result.Excluded)
 }
 
-func TestWaveDepthAndFanOutAreSeparateSelectionAxes(t *testing.T) {
+func TestWaveSelectsEveryReadyRootAtItsDepth(t *testing.T) {
 	repositoryRoot := t.TempDir()
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-301-root.md", "REQ-301", "pending", "")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-302-root.md", "REQ-302", "pending", "")
@@ -384,12 +367,10 @@ func TestWaveDepthAndFanOutAreSeparateSelectionAxes(t *testing.T) {
 	snapshot, _ := repositorymodel.DiscoverRepository(repositoryRoot)
 	graph := dependencygraph.BuildGraph(snapshot)
 	wave := 0
-	limit := 1
-	result := Select(snapshot, graph, SelectionOptions{WaveDepth: &wave, FanOutLimit: &limit}, nil)
-	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-301"}) {
-		t.Fatalf("wave/fan-out selection = %v, want first root", got)
+	result := Select(snapshot, graph, SelectionOptions{WaveDepth: &wave}, nil)
+	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-301", "REQ-302"}) {
+		t.Fatalf("wave selection = %v, want both roots", got)
 	}
-	assertExclusionCode(t, result, "REQ-302", "FAN-OUT-LIMIT")
 	assertExclusionCode(t, result, "REQ-303", "WAVE-MISMATCH")
 }
 
@@ -422,12 +403,11 @@ func TestReadyGateWorkPriorityPreservesExplicitOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	graph := dependencygraph.BuildGraph(snapshot)
-	limit := 3
 	for name, options := range map[string]SelectionOptions{
-		"default":     {FanOutLimit: &limit},
-		"ur-expanded": {TargetTokens: []string{"UR-801"}, FanOutLimit: &limit},
+		"default":     {},
+		"ur-expanded": {TargetTokens: []string{"UR-801"}},
 	} {
-		result := Select(snapshot, graph, options, nil)
+		result := SelectUnbounded(snapshot, graph, options, nil)
 		if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-803", "REQ-802", "REQ-801"}) {
 			t.Fatalf("%s priority order = %v", name, got)
 		}
@@ -435,13 +415,13 @@ func TestReadyGateWorkPriorityPreservesExplicitOrder(t *testing.T) {
 			t.Fatalf("%s priority evidence = %#v", name, result.Selected)
 		}
 	}
-	explicit := Select(snapshot, graph, SelectionOptions{TargetTokens: []string{"REQ-801", "REQ-803", "REQ-802"}, FanOutLimit: &limit}, nil)
+	explicit := Select(snapshot, graph, SelectionOptions{TargetTokens: []string{"REQ-801", "REQ-803", "REQ-802"}}, nil)
 	if got := selectedRequestIDsFromModel(explicit.Selected); !equalStrings(got, []string{"REQ-801", "REQ-803", "REQ-802"}) {
 		t.Fatalf("explicit order changed: %v", got)
 	}
 }
 
-func TestRequestPriorityOrdersOrdinaryReadyWorkBeforeFanOut(t *testing.T) {
+func TestRequestPriorityOrdersOrdinaryReadyWork(t *testing.T) {
 	repositoryRoot := t.TempDir()
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-821-later.md", "REQ-821", "pending", "priority: later\n")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-822-next.md", "REQ-822", "pending", "priority: next\n")
@@ -450,17 +430,14 @@ func TestRequestPriorityOrdersOrdinaryReadyWorkBeforeFanOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	limit := 2
-	result := Select(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{FanOutLimit: &limit}, nil)
-	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-823", "REQ-822"}) {
-		t.Fatalf("priority-ordered selected records = %v, want [REQ-823 REQ-822]", got)
+	result := SelectUnbounded(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{}, nil)
+	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-823", "REQ-822", "REQ-821"}) {
+		t.Fatalf("priority-ordered selected records = %v", got)
 	}
-	assertExclusionCode(t, result, "REQ-821", "FAN-OUT-LIMIT")
-	if result.Selected[0].RequestPriority != RequestPriorityNow || result.Selected[1].RequestPriority != RequestPriorityNext {
-		t.Fatalf("selected request priorities = %#v", result.Selected)
-	}
-	if exclusion := exclusionByID(t, result, "REQ-821"); exclusion.RequestPriority != RequestPriorityLater || exclusion.SelectionPriority != PriorityOrdinary {
-		t.Fatalf("fan-out exclusion lost distinct priority axes: %#v", exclusion)
+	for index, want := range []string{RequestPriorityNow, RequestPriorityNext, RequestPriorityLater} {
+		if record := result.Selected[index]; record.RequestPriority != want || record.SelectionPriority != PriorityOrdinary {
+			t.Errorf("record = %#v, want ordinary selection priority with request priority %s", record, want)
+		}
 	}
 }
 
@@ -475,8 +452,7 @@ func TestRequestPriorityNeverOverridesClassesOrDependencies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	limit := 4
-	result := Select(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{FanOutLimit: &limit}, nil)
+	result := SelectUnbounded(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{}, nil)
 	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-834", "REQ-835", "REQ-833", "REQ-831"}) {
 		t.Fatalf("class/dependency priority order = %v", got)
 	}
@@ -503,8 +479,7 @@ func TestEqualRequestPriorityPreservesQueueOrder(t *testing.T) {
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-841-first.md", "REQ-841", "pending", "priority: now\n")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-842-second.md", "REQ-842", "pending", "priority: now\n")
 	snapshot, _ := repositorymodel.DiscoverRepository(repositoryRoot)
-	limit := 2
-	result := Select(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{FanOutLimit: &limit}, nil)
+	result := SelectUnbounded(snapshot, dependencygraph.BuildGraph(snapshot), SelectionOptions{}, nil)
 	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-841", "REQ-842"}) {
 		t.Fatalf("equal-priority queue order = %v", got)
 	}
@@ -522,7 +497,6 @@ func TestMixedExplicitAndURTargetsKeepCallerAnchorsAndPriorityEachExpansion(t *t
 		t.Fatal(err)
 	}
 	graph := dependencygraph.BuildGraph(snapshot)
-	limit := 5
 	for name, test := range map[string]struct {
 		tokens []string
 		want   []string
@@ -541,7 +515,7 @@ func TestMixedExplicitAndURTargetsKeepCallerAnchorsAndPriorityEachExpansion(t *t
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			result := Select(snapshot, graph, SelectionOptions{TargetTokens: test.tokens, FanOutLimit: &limit}, nil)
+			result := Select(snapshot, graph, SelectionOptions{TargetTokens: test.tokens}, nil)
 			if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, test.want) {
 				t.Fatalf("mixed order = %v, want %v", got, test.want)
 			}
@@ -556,7 +530,7 @@ func TestMixedExplicitAndURTargetsKeepCallerAnchorsAndPriorityEachExpansion(t *t
 	}
 }
 
-func TestTargetedURDependencyClosureRetainsDeferredChainsAcrossFanOut(t *testing.T) {
+func TestTargetedURDependencyClosureRetainsDeferredChains(t *testing.T) {
 	repositoryRoot := t.TempDir()
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-901-root.md", "REQ-901", "pending", "user_request: UR-900\n")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-902-child.md", "REQ-902", "pending", "user_request: UR-900\ndepends_on: [REQ-901]\n")
@@ -568,22 +542,20 @@ func TestTargetedURDependencyClosureRetainsDeferredChainsAcrossFanOut(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	limit := 1
-	options := SelectionOptions{TargetTokens: []string{"REQ-904", "UR-900"}, FanOutLimit: &limit}
+	options := SelectionOptions{TargetTokens: []string{"REQ-904", "UR-900"}, SkipImpactNegligible: true}
 	result := Select(snapshot, dependencygraph.BuildGraph(snapshot), options, nil)
 
-	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-904"}) {
-		t.Fatalf("selected = %v, want only explicit root REQ-904", got)
+	if got := selectedRequestIDsFromModel(result.Selected); !equalStrings(got, []string{"REQ-904", "REQ-901"}) {
+		t.Fatalf("selected = %v, want explicit root REQ-904 then UR root REQ-901", got)
 	}
 	if result.Selected[0].Provenance != ProvenanceExplicit {
 		t.Fatalf("explicit root provenance = %q", result.Selected[0].Provenance)
 	}
-	assertExclusionCode(t, result, "REQ-901", "FAN-OUT-LIMIT")
 	for _, identifier := range []string{"REQ-902", "REQ-903", "REQ-905", "REQ-906"} {
 		assertExclusionCode(t, result, identifier, "TARGET-DEPENDENCY-DEFERRED")
 	}
 	deferred := exclusionByID(t, result, "REQ-903")
-	wantVerification := []string{"do-work-cli", "--format", "json", "next", "REQ-904", "UR-900", "--fan-out", "1"}
+	wantVerification := []string{"do-work-cli", "--format", "json", "next", "REQ-904", "UR-900", "--skip-impact-negligible"}
 	if deferred.RequestPath != "do-work/queue/REQ-903-grandchild.md" ||
 		deferred.Title != "Fixture REQ-903" ||
 		deferred.Provenance != ProvenanceUserRequest ||
@@ -597,75 +569,6 @@ func TestTargetedURDependencyClosureRetainsDeferredChainsAcrossFanOut(t *testing
 	}
 	if got := deferred.Reason; got != "deferred until targeted prerequisites integrate: REQ-902" {
 		t.Fatalf("deferred reason = %q", got)
-	}
-}
-
-func TestTargetedURReplayObservesFrozenReadyWorkBeforeApplyingSavedFanOut(t *testing.T) {
-	repositoryRoot := t.TempDir()
-	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-921-root.md", "REQ-921", "pending", "user_request: UR-920\n")
-	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-923-child.md", "REQ-923", "pending", "user_request: UR-920\ndepends_on: [REQ-921]\n")
-	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	savedFanOut := 1
-	initialOptions := SelectionOptions{
-		TargetTokens:         []string{"UR-920"},
-		SkipImpactNegligible: true,
-		FanOutLimit:          &savedFanOut,
-	}
-	initial := Select(snapshot, dependencygraph.BuildGraph(snapshot), initialOptions, nil)
-	if got := selectedRequestIDsFromModel(initial.Selected); !equalStrings(got, []string{"REQ-921"}) {
-		t.Fatalf("initial selected = %v, want root REQ-921", got)
-	}
-	assertExclusionCode(t, initial, "REQ-923", "TARGET-DEPENDENCY-DEFERRED")
-
-	// Simulate successful integration of A, followed by capture of a new same-UR root C
-	// whose lower id makes it sort before the now-ready frozen member B.
-	if err := os.Remove(filepath.Join(repositoryRoot, "do-work/queue/REQ-921-root.md")); err != nil {
-		t.Fatal(err)
-	}
-	writeCommandRequest(t, repositoryRoot, "do-work/archive/REQ-921-root.md", "REQ-921", "completed", "user_request: UR-920\n")
-	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-922-new-root.md", "REQ-922", "pending", "user_request: UR-920\n")
-	snapshot, err = repositorymodel.DiscoverRepository(repositoryRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	graph := dependencygraph.BuildGraph(snapshot)
-
-	boundedReplay := Select(snapshot, graph, initialOptions, nil)
-	if got := selectedRequestIDsFromModel(boundedReplay.Selected); !equalStrings(got, []string{"REQ-922"}) {
-		t.Fatalf("bounded replay selected = %v, want new out-of-ledger root REQ-922", got)
-	}
-	assertExclusionCode(t, boundedReplay, "REQ-923", "FAN-OUT-LIMIT")
-
-	replayOptions := SelectionOptions{
-		TargetTokens:         append([]string(nil), initialOptions.TargetTokens...),
-		SkipImpactNegligible: initialOptions.SkipImpactNegligible,
-	}
-	authoritativeReplay := Select(snapshot, graph, replayOptions, nil)
-	if got := selectedRequestIDsFromModel(authoritativeReplay.Selected); !equalStrings(got, []string{"REQ-922", "REQ-923"}) {
-		t.Fatalf("unbounded replay selected = %v, want all ready targeted records", got)
-	}
-	wantReplayArgv := []string{"do-work-cli", "--format", "json", "next", "UR-920", "--skip-impact-negligible"}
-	for _, record := range authoritativeReplay.Selected {
-		if !equalStrings(record.VerificationArgv, wantReplayArgv) {
-			t.Fatalf("replay argv = %v, want original non-fan-out selection flags only", record.VerificationArgv)
-		}
-	}
-
-	frozenUnconsumed := map[string]bool{"REQ-923": true}
-	projected := []resultmodel.SelectionRecord{}
-	for _, record := range authoritativeReplay.Selected {
-		if frozenUnconsumed[record.RequestID] {
-			projected = append(projected, record)
-		}
-	}
-	if len(projected) > savedFanOut {
-		projected = projected[:savedFanOut]
-	}
-	if got := selectedRequestIDsFromModel(projected); !equalStrings(got, []string{"REQ-923"}) {
-		t.Fatalf("bounded frozen projection = %v, want ready frozen child REQ-923", got)
 	}
 }
 

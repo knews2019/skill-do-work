@@ -71,10 +71,12 @@ func TestAdvanceQueueModeClaimsDefaultAndExplicitTargets(t *testing.T) {
 	}{
 		{name: "default", wantID: "REQ-801"},
 		{name: "explicit", arguments: []string{"REQ-802"}, wantID: "REQ-802"},
+		{name: "skip negligible", arguments: []string{"--skip-impact-negligible"}, wantID: "REQ-802"},
+		{name: "explicit overrides skip", arguments: []string{"REQ-801", "--skip-impact-negligible"}, wantID: "REQ-801"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			repositoryRoot := newAdvanceQueueRepository(t)
-			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-801", "pending", "priority: now\n", "")
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-801", "pending", "priority: now\nimpact: impact-negligible\n", "")
 			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-802", "pending", "priority: later\n", "")
 			commitAdvanceQueueFixture(t, repositoryRoot)
 
@@ -96,8 +98,8 @@ func TestAdvanceQueueModeClaimsDefaultAndExplicitTargets(t *testing.T) {
 				"do-work/queue/" + test.wantID + "-fixture.md",
 				"do-work/working/" + test.wantID + "-fixture.md",
 			})
-			if test.name == "default" && (len(result.QueueAdvance.FrozenMembers) != 1 || len(result.QueueAdvance.ContinuationArgv) != 0) {
-				t.Fatalf("fresh default must retain canonical one-record bound: %#v", result.QueueAdvance)
+			if len(result.QueueAdvance.TargetTokens) == 0 && (len(result.QueueAdvance.FrozenMembers) != 1 || len(result.QueueAdvance.ContinuationArgv) != 0) {
+				t.Fatalf("plain selection = %#v, want one member and no continuation", result.QueueAdvance)
 			}
 		})
 	}
@@ -110,7 +112,6 @@ type advanceQueueCommandResult struct {
 
 type advanceQueueEvidence struct {
 	TargetTokens     []string             `json:"target_tokens"`
-	DispatchBound    int                  `json:"dispatch_bound"`
 	FrozenMembers    []string             `json:"frozen_members"`
 	Claimed          []advanceQueueMember `json:"claimed"`
 	Phases           []advanceQueuePhase  `json:"phases"`
@@ -132,21 +133,22 @@ type advanceQueuePhase struct {
 	Findings  []advanceCommandFinding `json:"findings"`
 }
 
-func TestAdvanceQueueTargetLedgerProjectsBeforeBounding(t *testing.T) {
+func TestAdvanceQueueTargetLedgerProjectsBeforeClaiming(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
 	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-821", "pending", "user_request: UR-820\npriority: now\n", "")
 	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-829", "pending", "user_request: UR-820\npriority: later\n", "")
 	commitAdvanceQueueFixture(t, repositoryRoot)
 
-	first, status := runAdvanceQueueJSON(t, repositoryRoot, "UR-820", "--fan-out", "1")
+	first, status := runAdvanceQueueJSON(t, repositoryRoot, "UR-820")
 	if status != 0 || first.QueueAdvance == nil || len(first.QueueAdvance.Claimed) != 1 || first.QueueAdvance.Claimed[0].RequestID != "REQ-821" {
 		t.Fatalf("first queue advance = status %d %#v", status, first)
 	}
-	if first.QueueAdvance.DispatchBound != 1 || !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-821", "REQ-829"}) {
+	if !reflect.DeepEqual(first.QueueAdvance.FrozenMembers, []string{"REQ-821", "REQ-829"}) {
 		t.Fatalf("frozen ledger = %#v", first.QueueAdvance)
 	}
-	if containsArgument(first.QueueAdvance.ContinuationArgv, "--fan-out") {
-		t.Fatalf("continuation retained observation bound: %#v", first.QueueAdvance.ContinuationArgv)
+	wantContinuation := []string{"do-work-cli", "--format", "json", "advance", "UR-820", "--run-member", "REQ-821", "--run-member", "REQ-829"}
+	if !reflect.DeepEqual(first.QueueAdvance.ContinuationArgv, wantContinuation) {
+		t.Fatalf("continuation argv = %v, want %v", first.QueueAdvance.ContinuationArgv, wantContinuation)
 	}
 	completeClaimedFixture(t, repositoryRoot, "REQ-821")
 	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-801", "pending", "user_request: UR-820\npriority: now\n", "")
@@ -155,7 +157,7 @@ func TestAdvanceQueueTargetLedgerProjectsBeforeBounding(t *testing.T) {
 
 	second, secondStatus := runAdvanceContinuationJSON(t, repositoryRoot, first.QueueAdvance.ContinuationArgv)
 	if secondStatus != 0 || second.QueueAdvance == nil || len(second.QueueAdvance.Claimed) != 1 || second.QueueAdvance.Claimed[0].RequestID != "REQ-829" {
-		t.Fatalf("continuation did not project frozen members before bound: status=%d %#v", secondStatus, second)
+		t.Fatalf("continuation did not project frozen members before claiming: status=%d %#v", secondStatus, second)
 	}
 	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-801-fixture.md")); err != nil {
 		t.Fatalf("later out-of-ledger UR member was consumed: %v", err)
@@ -255,36 +257,45 @@ func TestAdvanceQueueCommitsNestedArchiveCollisionAndCycleHolds(t *testing.T) {
 	}
 }
 
-func TestAdvanceQueueReportsCommittedPartialClaimBeforeDirtyRefusal(t *testing.T) {
+func TestPlainAdvanceHoldsLowerRankedArchiveCollisionBeforeClaim(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-871", "pending", "user_request: UR-870\n", "")
-	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-872", "pending", "user_request: UR-870\n", "")
+	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-001", "pending", "priority: now\n", "")
+	collisionPath := writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-002", "pending", "priority: later\n", "")
+	archivePath := writeAdvanceRequest(t, repositoryRoot, "archive/UR-002", "REQ-002", "completed", "commit: abc1234\n", "")
+	readyPath := writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-003", "pending", "priority: next\n", "")
 	commitAdvanceQueueFixture(t, repositoryRoot)
-	secondPath := filepath.Join(repositoryRoot, "do-work", "queue", "REQ-872-fixture.md")
-	if err := os.WriteFile(secondPath, []byte(readAdvanceQueueFile(t, repositoryRoot, "do-work/queue/REQ-872-fixture.md")+"\nlocal dirt\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	archived := readAdvanceQueueFile(t, repositoryRoot, archivePath)
 
-	result, status := runAdvanceQueueJSON(t, repositoryRoot, "UR-870", "--fan-out", "2")
-	if status != 1 || result.Outcome != "findings" || result.QueueAdvance == nil || !result.QueueAdvance.Partial || len(result.QueueAdvance.Claimed) != 1 || result.QueueAdvance.Claimed[0].RequestID != "REQ-871" {
-		t.Fatalf("partial refusal = status %d %#v", status, result)
+	result, status := runAdvanceQueueJSON(t, repositoryRoot)
+	queue := result.QueueAdvance
+	if status != 0 || queue == nil || !reflect.DeepEqual(queueMemberIDs(queue.Claimed), []string{"REQ-001"}) ||
+		!reflect.DeepEqual(queue.FrozenMembers, []string{"REQ-001", "REQ-002"}) || len(queue.ContinuationArgv) != 0 {
+		t.Fatalf("plain pass = status %d queue=%#v", status, queue)
 	}
-	if !reflect.DeepEqual(queuePhaseNames(result.QueueAdvance.Phases), []string{"claim", "claim"}) || result.QueueAdvance.Phases[1].Outcome == "success" {
-		t.Fatalf("partial phase truth lost: %#v", result.QueueAdvance.Phases)
+	if !reflect.DeepEqual(queuePhaseNames(queue.Phases), []string{"archive-collision-hold", "claim"}) ||
+		!queuePhaseReportsFinding(queue.Phases, "REQ-002", "archive-collision-hold", "QUEUE-ARCHIVE-COLLISION-HELD") {
+		t.Fatalf("archive collision was not held before claiming: %#v", queue.Phases)
 	}
-	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "working", "REQ-871-fixture.md")); err != nil {
-		t.Fatalf("prior committed claim rolled back: %v", err)
+	if contents := readAdvanceQueueFile(t, repositoryRoot, collisionPath); !strings.Contains(contents, "status: blocked-archive-collision") {
+		t.Fatalf("collision still open:\n%s", contents)
+	}
+	if contents := readAdvanceQueueFile(t, repositoryRoot, readyPath); !strings.Contains(contents, "status: pending") {
+		t.Fatalf("second eligible request was changed:\n%s", contents)
+	}
+	if contents := readAdvanceQueueFile(t, repositoryRoot, archivePath); contents != archived {
+		t.Fatalf("archived request changed:\n%s", contents)
 	}
 }
 
-func TestAdvanceQueueWaveFanOutAndHostileTokens(t *testing.T) {
+func TestAdvanceQueueWaveClaimsOnceAndRejectsHostileTokens(t *testing.T) {
 	repositoryRoot := newAdvanceQueueRepository(t)
 	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-881", "pending", "", "")
 	writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-882", "pending", "", "")
 	commitAdvanceQueueFixture(t, repositoryRoot)
-	result, status := runAdvanceQueueJSON(t, repositoryRoot, "--wave", "0", "--fan-out", "2")
-	if status != 0 || result.QueueAdvance == nil || len(result.QueueAdvance.Claimed) != 2 {
-		t.Fatalf("wave fan-out = status %d %#v", status, result)
+	result, status := runAdvanceQueueJSON(t, repositoryRoot, "--wave", "0")
+	if status != 0 || result.QueueAdvance == nil || !reflect.DeepEqual(queueMemberIDs(result.QueueAdvance.Claimed), []string{"REQ-881"}) ||
+		!reflect.DeepEqual(result.QueueAdvance.FrozenMembers, []string{"REQ-881", "REQ-882"}) {
+		t.Fatalf("wave advance = status %d %#v", status, result)
 	}
 
 	hostileRoot := newAdvanceQueueRepository(t)
@@ -389,15 +400,6 @@ func queuePhaseNames(phases []advanceQueuePhase) []string {
 	return names
 }
 
-func containsArgument(arguments []string, wanted string) bool {
-	for _, argument := range arguments {
-		if argument == wanted {
-			return true
-		}
-	}
-	return false
-}
-
 func readAdvanceQueueFile(t *testing.T, repositoryRoot, relativePath string) string {
 	t.Helper()
 	contents, readError := os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(relativePath)))
@@ -436,9 +438,8 @@ func TestAdvanceQueueContinuationSkipsUnavailableMemberAndClaimsReadySibling(t *
 	if !queuePhaseReportsFinding(second.QueueAdvance.Phases, "REQ-842", "selection", "STATUS-NOT-PENDING") {
 		t.Fatalf("the unavailable member's exclusion was not reported: %#v", second.QueueAdvance.Phases)
 	}
-	// A pass that claimed work reports findings, never a hard refusal, whichever
-	// side of the claim the blocker was recorded on.
-	if second.Outcome != "findings" || !second.QueueAdvance.Partial {
+	if second.Outcome != "findings" || !second.QueueAdvance.Partial ||
+		!reflect.DeepEqual(queuePhaseNames(second.QueueAdvance.Phases), []string{"selection", "claim"}) {
 		t.Fatalf("partial progress was misreported: outcome=%q partial=%v", second.Outcome, second.QueueAdvance.Partial)
 	}
 }

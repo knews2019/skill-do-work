@@ -70,7 +70,7 @@ func TestNextCommandProjectsGateSelectionPriority(t *testing.T) {
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-811-ordinary.md", "REQ-811", "pending", "priority: now\n")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-812-deferred.md", "REQ-812", "pending", "gate_deferred: true\n")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-813-repair.md", "REQ-813", "pending", "repository_gate_repair: true\n")
-	command := exec.Command(cli, "--repo-root", repositoryRoot, "--format", "json", "next", "--fan-out", "3")
+	command := exec.Command(cli, "--repo-root", repositoryRoot, "--format", "json", "next", "--wave", "0")
 	output, runError := command.CombinedOutput()
 	if runError != nil {
 		t.Fatalf("next command returned %v:\n%s", runError, output)
@@ -90,7 +90,7 @@ func TestNextCommandProjectsGateSelectionPriority(t *testing.T) {
 	}
 }
 
-func TestNextCommandProjectsPriorityOnSelectedAndFanOutExcluded(t *testing.T) {
+func TestNextCommandProjectsOnlyFirstReadyRequest(t *testing.T) {
 	if testing.Short() || os.Getenv("DO_WORK_HEAVY_TESTS") != "1" {
 		t.Skip("go-run integration is heavy-only")
 	}
@@ -99,7 +99,7 @@ func TestNextCommandProjectsPriorityOnSelectedAndFanOutExcluded(t *testing.T) {
 	repositoryRoot := t.TempDir()
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-821-later.md", "REQ-821", "pending", "priority: later\n")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-822-now.md", "REQ-822", "pending", "priority: now\n")
-	command := exec.Command(cli, "--repo-root", repositoryRoot, "--format", "json", "next", "--fan-out", "1")
+	command := exec.Command(cli, "--repo-root", repositoryRoot, "--format", "json", "next")
 	output, runError := command.CombinedOutput()
 	if runError != nil {
 		t.Fatalf("next command returned %v:\n%s", runError, output)
@@ -111,8 +111,8 @@ func TestNextCommandProjectsPriorityOnSelectedAndFanOutExcluded(t *testing.T) {
 	if len(result.Selected) != 1 || result.Selected[0].RequestID != "REQ-822" || result.Selected[0].RequestPriority != RequestPriorityNow {
 		t.Fatalf("selected priority projection = %#v", result.Selected)
 	}
-	if len(result.Excluded) != 1 || result.Excluded[0].RequestID != "REQ-821" || result.Excluded[0].Code != "FAN-OUT-LIMIT" || result.Excluded[0].RequestPriority != RequestPriorityLater {
-		t.Fatalf("excluded priority projection = %#v", result.Excluded)
+	if len(result.Excluded) != 0 {
+		t.Fatalf("ready tail reported as excluded = %#v", result.Excluded)
 	}
 }
 
@@ -139,7 +139,7 @@ func TestNextCommandMixedFixture(t *testing.T) {
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-108-missing.md", "REQ-108", "pending", "depends_on: [REQ-999]\n")
 	writeCommandRequest(t, repositoryRoot, "do-work/queue/REQ-109-claimed.md", "REQ-109", "claimed", "claimed_at: 2026-08-31T10:00:00Z\n")
 
-	command := exec.Command(cli, "--repo-root", repositoryRoot, "--format", "json", "next", "--fan-out", "2", "--skip-impact-negligible")
+	command := exec.Command(cli, "--repo-root", repositoryRoot, "--format", "json", "next", "--skip-impact-negligible")
 	output, runError := command.CombinedOutput()
 	if runError != nil {
 		t.Fatalf("next command returned %v:\n%s", runError, output)
@@ -148,8 +148,8 @@ func TestNextCommandMixedFixture(t *testing.T) {
 	if err := json.Unmarshal(output, &result); err != nil {
 		t.Fatalf("decode next JSON: %v\n%s", err, output)
 	}
-	if got := selectedRequestIDs(result.Selected); !equalStrings(got, []string{"REQ-101", "REQ-107"}) {
-		t.Fatalf("selected ids = %v, want [REQ-101 REQ-107]", got)
+	if got := selectedRequestIDs(result.Selected); !equalStrings(got, []string{"REQ-101"}) {
+		t.Fatalf("selected ids = %v, want [REQ-101]", got)
 	}
 	wantExclusions := map[string]string{
 		"REQ-102": "DEPENDENCIES-UNMET",
@@ -163,7 +163,7 @@ func TestNextCommandMixedFixture(t *testing.T) {
 	for _, exclusion := range result.Excluded {
 		deleteIfEqual(wantExclusions, exclusion.RequestID, exclusion.Code)
 	}
-	if len(wantExclusions) != 0 {
+	if len(wantExclusions) != 0 || len(result.Excluded) != 7 {
 		t.Fatalf("missing exclusions: %v; result=%#v", wantExclusions, result.Excluded)
 	}
 }

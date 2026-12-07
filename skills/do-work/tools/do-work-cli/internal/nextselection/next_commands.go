@@ -46,24 +46,12 @@ func parseNextOptions(arguments []string) (SelectionOptions, error) {
 		case argument == "--simple":
 			options.SimpleOnly = true
 		case argument == "--wave" || strings.HasPrefix(argument, "--wave="):
-			value, consumed, err := optionInteger(argument, arguments[index+1:], "--wave", false)
+			value, consumed, err := optionInteger(argument, arguments[index+1:], "--wave")
 			if err != nil {
 				return options, err
 			}
 			index += consumed
 			options.WaveDepth = &value
-		case argument == "--fan-out" || strings.HasPrefix(argument, "--fan-out="):
-			if argument == "--fan-out" && (index+1 >= len(arguments) || strings.HasPrefix(arguments[index+1], "-") || hasIDPrefix(arguments[index+1], "REQ-") || hasIDPrefix(arguments[index+1], "UR-")) {
-				value := 2
-				options.FanOutLimit = &value
-				continue
-			}
-			value, consumed, err := optionInteger(argument, arguments[index+1:], "--fan-out", true)
-			if err != nil {
-				return options, err
-			}
-			index += consumed
-			options.FanOutLimit = &value
 		default:
 			options.TargetTokens = append(options.TargetTokens, argument)
 		}
@@ -74,8 +62,8 @@ func parseNextOptions(arguments []string) (SelectionOptions, error) {
 	if options.WaveDepth != nil && len(options.TargetTokens) > 0 {
 		return options, fmt.Errorf("--wave cannot be combined with REQ or UR targets")
 	}
-	if options.SimpleOnly && (len(options.TargetTokens) > 0 || options.WaveDepth != nil || options.FanOutLimit != nil) {
-		return options, fmt.Errorf("--simple computes its own complete set and cannot be combined with targets, --wave, or --fan-out")
+	if options.SimpleOnly && (len(options.TargetTokens) > 0 || options.WaveDepth != nil) {
+		return options, fmt.Errorf("--simple computes its own complete set and cannot be combined with targets or --wave")
 	}
 	return options, nil
 }
@@ -85,7 +73,7 @@ func ParseOptions(arguments []string) (SelectionOptions, error) {
 	return parseNextOptions(arguments)
 }
 
-func optionInteger(argument string, remaining []string, name string, positive bool) (int, int, error) {
+func optionInteger(argument string, remaining []string, name string) (int, int, error) {
 	valueText := ""
 	consumed := 0
 	if strings.HasPrefix(argument, name+"=") {
@@ -98,8 +86,8 @@ func optionInteger(argument string, remaining []string, name string, positive bo
 		consumed = 1
 	}
 	value, err := strconv.Atoi(valueText)
-	if err != nil || value < 0 || (positive && value == 0) {
-		return 0, 0, fmt.Errorf("%s requires %s integer", name, map[bool]string{true: "a positive", false: "a non-negative"}[positive])
+	if err != nil || value < 0 {
+		return 0, 0, fmt.Errorf("%s requires a non-negative integer", name)
 	}
 	return value, consumed, nil
 }

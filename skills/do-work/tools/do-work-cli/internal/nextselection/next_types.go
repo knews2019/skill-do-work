@@ -32,7 +32,6 @@ const (
 type SelectionOptions struct {
 	TargetTokens         []string
 	WaveDepth            *int
-	FanOutLimit          *int
 	SkipImpactNegligible bool
 	SimpleOnly           bool
 }
