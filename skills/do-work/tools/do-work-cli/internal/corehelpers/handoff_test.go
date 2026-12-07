@@ -100,6 +100,42 @@ func commitFixtureFile(t *testing.T, repository, relativePath, contents, message
 	return strings.TrimSpace(runGitOutput(t, repository, "rev-parse", "HEAD"))
 }
 
+func TestHandoffSurveyUsesExplicitIntegrationBranchFromLinkedCheckout(t *testing.T) {
+	repository := newGitFixture(t)
+	const integrationBranch = "release/train"
+	runGitOutput(t, repository, "branch", "-m", integrationBranch)
+	integrationHead := strings.TrimSpace(runGitOutput(t, repository, "rev-parse", "HEAD"))
+	linkedPath := filepath.Join(t.TempDir(), "feature\ncheckout")
+	runGitOutput(t, repository, "worktree", "add", "-qb", "t3/feature", linkedPath)
+	linkedPath = canonicalWorktreePath(t, linkedPath)
+	linkedHead := commitFixtureFile(t, linkedPath, "feature.txt", "linked work", "linked commit")
+
+	result := handleHandoffSurvey(testContext(linkedPath), []string{"--integration-branch", integrationBranch})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("outcome=%q findings=%#v", result.Outcome, result.Findings)
+	}
+	var recentCommits, linkedCommits []string
+	var linkedClean bool
+	for _, finding := range result.Findings {
+		switch finding.Code {
+		case "HANDOFF-RECENT-COMMIT":
+			recentCommits = append(recentCommits, finding.AffectedIDs...)
+		case "HANDOFF-WORKTREE-COMMIT":
+			if slices.Contains(finding.AffectedPaths, linkedPath) {
+				linkedCommits = append(linkedCommits, finding.AffectedIDs...)
+			}
+		case "HANDOFF-WORKTREE-CLEAN":
+			linkedClean = linkedClean || slices.Contains(finding.AffectedPaths, ".")
+		}
+	}
+	if len(recentCommits) == 0 || recentCommits[0] != integrationHead || slices.Contains(recentCommits, linkedHead) {
+		t.Errorf("recent commits=%v, want history of %s at %s", recentCommits, integrationBranch, integrationHead)
+	}
+	if !slices.Equal(linkedCommits, []string{linkedHead}) || !linkedClean {
+		t.Errorf("linked checkout %q: commits=%v, clean=%t", linkedPath, linkedCommits, linkedClean)
+	}
+}
+
 func TestHandoffSurveyReportsNonAgentLinkedWorktreeCommitsBeforeMain(t *testing.T) {
 	repository := newGitFixture(t)
 	integrationBranch := strings.TrimSpace(runGitOutput(t, repository, "branch", "--show-current"))

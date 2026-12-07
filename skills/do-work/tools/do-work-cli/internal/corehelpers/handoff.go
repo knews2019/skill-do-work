@@ -50,7 +50,7 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 	if _, err := gitOutput(executionContext.RepositoryRoot, "rev-parse", "--verify", "--quiet", "refs/heads/"+integrationBranch); err != nil {
 		return usageResult(CommandHandoffSurvey, "integration branch does not resolve")
 	}
-	porcelain, err := gitOutput(executionContext.RepositoryRoot, "worktree", "list", "--porcelain")
+	porcelain, err := gitOutput(executionContext.RepositoryRoot, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
 		return usageResult(CommandHandoffSurvey, err.Error())
 	}
@@ -84,7 +84,7 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 		}
 	}
 
-	history, err := gitOutput(executionContext.RepositoryRoot, "log", "-15", "-z", "--format=%H%x1f%s")
+	history, err := gitOutput(executionContext.RepositoryRoot, "log", "-15", "-z", "--format=%H%x1f%s", "refs/heads/"+integrationBranch)
 	if err != nil {
 		return usageResult(CommandHandoffSurvey, err.Error())
 	}
@@ -102,9 +102,9 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 
 func parseWorktreeRecords(porcelain []byte) []handoffWorktreeRecord {
 	records := []handoffWorktreeRecord{}
-	for _, block := range strings.Split(strings.TrimSpace(string(porcelain)), "\n\n") {
+	for _, block := range strings.Split(string(porcelain), "\x00\x00") {
 		record := handoffWorktreeRecord{}
-		for _, line := range strings.Split(block, "\n") {
+		for _, line := range strings.Split(block, "\x00") {
 			switch {
 			case strings.HasPrefix(line, "worktree "):
 				record.path = strings.TrimPrefix(line, "worktree ")

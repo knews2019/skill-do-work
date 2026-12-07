@@ -56,14 +56,14 @@ For each in-flight REQ (and any linked worktree or orphaned `worktree-agent-*` b
 
 - Merged or not merged, with the merge commit and the **full merge range**, or the unmerged commit count and commits from `HANDOFF-WORKTREE-AHEAD` / `HANDOFF-WORKTREE-COMMIT` (covers any branch name and detached `HEAD`, not only `worktree-agent-*`).
 - What remains, in order.
-- Uncommitted files **by name**, and the WIP commit that now holds them (below). "0 commits" reads as "nothing there" and is often wrong. If a worktree emitted `HANDOFF-WORKTREE-STATUS-ERROR`, inspect it directly or record the warning in Reference — never assume it is clean.
+- Uncommitted files **by name**, and the WIP commit that now holds them (below). "0 commits" reads as "nothing there" and is often wrong. If a worktree emits `HANDOFF-WORKTREE-STATUS-ERROR` or `HANDOFF-WORKTREE-COMMITS-ERROR`, inspect it directly or record the warning in Reference.
 - The canonical `recover` result for each working claim, including its structural writer evidence, and the claim's continue command: bare `advance REQ-NNN`, which changes nothing and names its next phase. Do not classify ownership again from checkpoint prose.
 
 For each worktree, give one verdict:
 
 - **ACTIVE** — my in-flight REQ, detailed above.
 - **FOREIGN** — another session's claim; leave byte-identical.
-- **REMOVABLE** — all three hold: the worktree has `ahead=0` (merged into the integration branch, or its branch is in the survey's merged list), its status is clean (no dirty paths and no `HANDOFF-WORKTREE-STATUS-ERROR` warning), and its claim is archived. Write out the `git worktree remove <path>` command; **do not run it.** The next session re-checks all three conditions, then removes.
+- **REMOVABLE** — all three hold: the worktree has `ahead=0` (merged into the integration branch, or its branch is in the survey's merged list), the survey reports `HANDOFF-WORKTREE-CLEAN` for it, and its claim is archived. Write out the `git worktree remove <path>` command; **do not run it.** The next session re-checks all three conditions, then removes.
 
 Then commit everything this session left uncommitted, so the next session can start from any checkout. In each ACTIVE checkout, commit the uncommitted files, untracked ones included, by exact path where they are. In a builder worktree that is its own branch, with the message `[REQ-NNN] WIP: handoff snapshot (agent stopped)`. In a shared checkout, commit only files this session changed. FOREIGN checkouts and files you did not change stay untouched. When you finish, the survey shows no uncommitted file in any ACTIVE checkout.
 
