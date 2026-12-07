@@ -35,3 +35,6 @@ REQ-838 integration held for heavy lanes at90096f19; one full gate225s, independ
 Continuous intake claimed REQ-841. Route A, reproduced ordering defect; builder planned Astra high for careful finalization/resume boundary work. REQ-840 Sol integrator next. Updated continuation: `["do-work-cli", "--format", "json", "advance", "--continuous", "--active-ceiling", "3", "--run-member", "REQ-838", "--run-member", "REQ-840", "--run-member", "REQ-841"]`.
 
 REQ-841 dispatch accepted 2026-12-07T14:01:51Z; Astra high; task node:delegated-task:command%3Amcp%3A7ab33536-158a-4862-8aca-3ac7d7786f37%3Adelegate-task%3A59b4878b-9152-4e57-9b77-c16431b09dda. Builder may write only handback/progress inmain. REQ-840 integrator ownsnextspan.
+
+REQ-840 reviewed/held at040565fc, earliermerge6220af58; two full gates243s and239s, zero stall restarts, finalization pending. Four review fixes applied and checked.
+REQ-841 handback first observed2026-12-07T14:13:35Z while840 ownedmain. Builder timing event omitted rather than charge later integration-wait time; progress log carries actual spans. Coordinator handback stamp 2026-12-07T14:20:45Z. Tip6c811e6ac42f6edf7175c082faed2df8a436cbd4; nine-filemanifest covers reported F1 and entry paths.

@@ -2,6 +2,7 @@
 id: REQ-841
 title: '[impact-critical] Review fix: Keep protected paths out of finalization preparation'
 status: claimed
+builder_handback_at: 2026-12-07T14:20:45Z
 dispatch_at: 2026-12-07T14:01:51Z
 route: A
 domain: backend

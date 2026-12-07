@@ -1,0 +1,11 @@
+2026-12-07T14:03:10Z PLAN: Check declared paths before manifest preimages, recheck after lifecycle writes before preparing identity, isolate temporary objects and retain recorded-commit recovery. Begin synthetic RED fixtures.
+2026-12-07T14:03:45Z Starting focused RED harness.
+2026-12-07T14:04:11Z RED complete, expected exit 1. Explicit and ambiguous sentinel IDs persisted, planned archive added objects, ignored key reached success; matched-commit recovery control passed.
+2026-12-07T14:05:16Z Starting focused GREEN harness at candidate.
+2026-12-07T14:06:04Z First GREEN passed (4 tests, 3s wall). Reviewing alternate entry points and the last staging guard.
+2026-12-07T14:06:29Z Starting budgeted finalization and inventory package suites plus go vet.
+2026-12-07T14:08:08Z Package harness passed 184 tests, slowest file 11.72s. go vet ./... exited 0. Final review and tip verification underway.
+2026-12-07T14:09:14Z Final candidate limits accepted preimage reads to exact dirty tracked Git rows. Running focused suites and module vet again with test event capture.
+2026-12-07T14:09:46Z Extra RED confirmed via Go overlay of tests-only commit: baseline emitted the protected --extra-path, both resume controls passed. Starting final GREEN and vet.
+2026-12-07T14:11:28Z Final candidate suites passed 185 tests (58s wall; slowest file 13.75s <30s), go vet ./... passed. Committing GREEN and verifying the exact tip probe.
+2026-12-07T14:12:37Z Tip probe passed all 9 named tests; four pre-existing heavy-only skips checked. Wrote handback with manifest, closure evidence, exact proposed request/probe text and integration seams.
