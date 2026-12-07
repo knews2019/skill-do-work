@@ -25,3 +25,5 @@ Both builders accepted dispatch at 2026-12-07T13:33:12Z. T3 owns their worktrees
 - Coordinator state and integration brief drafts: `/tmp/current-coordinator.json` and `/tmp/work-2026-12-07-133239`.
 
 Wait for both builders to finish their main-tree metadata before serial shared-checkout integration. No integration started. All existing inbox files preserved. Main coordinator does not build/integrate. Handbacks remain the completion authority.
+
+REQ-838 builder returned 2026-12-07T13:42:42Z; GREEN3e3b6d41, six-file handback accepted for integration review, builder timing recorded. Await REQ-840 handback before main-writer integration.

@@ -2,6 +2,7 @@
 id: REQ-838
 title: 'Keep task records with credential-related titles eligible for finalization'
 status: claimed
+builder_handback_at: 2026-12-07T13:42:42Z
 dispatch_at: 2026-12-07T13:33:12Z
 route: A
 created_at: 2026-12-07T12:31:45Z
@@ -12,6 +13,15 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-07T13:35:07Z
+  basis:
+    - Route A
+    - 4-file write set
+    - 9 acceptance criteria
+    - cross-route regression gates
 claimed_at: 2026-12-07T13:32:13Z
 ---
 # Keep Task Records Eligible for Finalization
@@ -76,13 +86,23 @@ Use the smallest matcher correction shared by destination and origin classificat
 - skills/do-work/tools/do-work-cli/lessons-do-work-cli.md — 10,000 tokens; matches condition-based classifiers, filename authority and final-boundary behavior. The index marks it partial, so targeted family entries are not eligible; exceeds the 2,000-token budget.
 - _dev/primes/lessons-shell-commands.md — 10,000 tokens; relevant to the prescribed manual procedure and pattern-audit parity. Partial coverage prevents targeted selection; exceeds the 2,000-token budget.
 
+- _dev/primes/lessons-action-files.md — 10,000 tokens; matches duplicated classification rules in downstream actions. Partial coverage prevents targeted index selection.
+
 ## Full Context
 
 See do-work/user-requests/UR-229/input.md for the complete unchanged feedback and all three verdicts, including why the wider recovery proposal is not queued.
 
+## Decisions
+
+- D-01: Apply an anchored, case-sensitive REQ path and basename check in the shared secret-name matcher. Both destination and origin classification use it, and the maintainer audit can keep extracting the existing secret globs unchanged.
+- D-02: Retain secret-shaped hidden files in the inventory so an untracked `.env` in a record folder carries the same protection as a visible secret-shaped file. Keep dropping ordinary untracked editor and OS metadata.
+- D-03: The focused probe requires executed passes for `TestInventoryRequestRecordNames`, `TestFinalizationArchivesCredentialNamedRequest`, `TestRecoveryFinalizesNextRequestAfterCredentialRecordSetAside`, and `TestFinalizationPreservesExcludedSecretBesideArchiveAddition`. Inject a request-local lifecycle refusal to exercise a real set-aside independently of the filename bug.
+
+- D-04: Remove the duplicated hidden-file rule from the commit and inspect actions. Their existing links lead to the canonical procedure. The two prose-only edits increase the original four-file estimate to a six-file delivery.
+
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed prime_files and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run git diff --stat and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed prime_files and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run git diff --stat and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: Finding F1 from do-work/inbox/2026-12-07_do-work-upstream-suggestion-finalizer-refuses-request-record-by-name.md, validated and captured by the user's do-work validate-feedback --capture invocation.*
