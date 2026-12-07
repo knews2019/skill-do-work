@@ -19,6 +19,7 @@ type commandOptions struct {
 	sweepStaleRuns   bool
 	restoreBlanked   []string
 	discardWorktrees []string
+	metadataRepairs  string
 }
 
 func Handlers() map[string]commandruntime.CommandHandler {
@@ -34,7 +35,19 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 	if discoveryError != nil {
 		return commandFailure(executionContext.RepositoryRoot, "CLEANUP-DISCOVERY-FAILED", discoveryError.Error())
 	}
-	plan := BuildPlan(snapshot)
+	var repairs []MetadataRepair
+	if options.metadataRepairs != "" {
+		inputPath := options.metadataRepairs
+		if !filepath.IsAbs(inputPath) {
+			inputPath = filepath.Join(snapshot.RepositoryRoot, inputPath)
+		}
+		var err error
+		repairs, err = readMetadataRepairs(inputPath)
+		if err != nil {
+			return commandFailure(snapshot.RepositoryRoot, "CLEANUP-METADATA-INPUT", err.Error())
+		}
+	}
+	plan := BuildMetadataPlan(snapshot, repairs)
 	staleRuns := EvaluateStaleRuns(snapshot, time.Now())
 	if options.sweepStaleRuns {
 		AddStaleRunSweeps(&plan, staleRuns)
@@ -43,6 +56,36 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 		plan.Findings = append(plan.Findings, manualFinding("CLEANUP-DISCOVERY-WARNING", nil, nil, warning))
 	}
 	AddBlankedRepairs(context.Background(), &plan, options.restoreBlanked)
+	// A planned legacy-header repair is not also a blanked-record restore.
+	repairedPaths := map[string]bool{}
+	for _, group := range plan.Groups {
+		for _, operation := range group.Operations {
+			if operation.ExpectedSHA256 != "" {
+				repairedPaths[operation.SourcePath] = true
+			}
+		}
+	}
+	findings := plan.Findings[:0]
+	for _, finding := range plan.Findings {
+		if strings.HasPrefix(finding.Code, "BLANKED-") && len(finding.AffectedPaths) == 1 && repairedPaths[finding.AffectedPaths[0]] {
+			continue
+		}
+		if finding.Code == "CLEANUP-DISCOVERY-WARNING" {
+			resolved := false
+			for path := range repairedPaths {
+				for _, evidence := range finding.Evidence {
+					if strings.HasPrefix(evidence, "cannot parse request "+filepath.Join(snapshot.RepositoryRoot, filepath.FromSlash(path))+":") {
+						resolved = true
+					}
+				}
+			}
+			if resolved {
+				continue
+			}
+		}
+		findings = append(findings, finding)
+	}
+	plan.Findings = findings
 	EnrichDocumentationLinks(context.Background(), &plan)
 	result := ApplyPlan(context.Background(), plan, ApplyOptions{DryRun: options.dryRun, Commit: options.commit,
 		CommitMessage: "do-work: cleanup safe repository state"})
@@ -80,6 +123,12 @@ func parseCommandOptions(arguments []string) (commandOptions, error) {
 			options.commit = true
 		case "--sweep-stale-runs":
 			options.sweepStaleRuns = true
+		case "--metadata-repairs":
+			index++
+			if index >= len(arguments) || arguments[index] == "" || options.metadataRepairs != "" {
+				return options, fmt.Errorf("--metadata-repairs requires one JSON file")
+			}
+			options.metadataRepairs = arguments[index]
 		case "--restore-blanked":
 			index++
 			if index >= len(arguments) {
@@ -99,6 +148,9 @@ func parseCommandOptions(arguments []string) (commandOptions, error) {
 		default:
 			return options, fmt.Errorf("unknown cleanup option %q", arguments[index])
 		}
+	}
+	if options.metadataRepairs != "" && len(options.restoreBlanked) > 0 {
+		return options, fmt.Errorf("metadata inference and blanked restoration require separate runs")
 	}
 	if options.dryRun && options.commit {
 		return options, fmt.Errorf("--dry-run and --commit cannot be combined")

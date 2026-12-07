@@ -825,3 +825,64 @@ func TestFailedDestinationRegistrationRemovesOnlyTheCreatedDestination(t *testin
 		t.Fatalf("source lost to an unregistrable destination: %q %v", contents, err)
 	}
 }
+
+func TestMetadataRepairMoveStaleDestinationAndRollback(t *testing.T) {
+	for _, condition := range []string{"committed stale source", "destination appeared", "rollback after move"} {
+		t.Run(condition, func(t *testing.T) {
+			root := cleanupRepository(t)
+			source := "do-work/archive/legacy/REQ-834-member.md"
+			target := "do-work/archive/UR-228/REQ-834-member.md"
+			original := "# Old request\n\nOriginal text without frontmatter.\n"
+			writeCleanupFile(t, root, source, original)
+			writeCleanupFile(t, root, "do-work/archive/UR-228/input.md", "---\nid: UR-228\n---\nInput\n")
+			writeCleanupFile(t, root, "history.md", "[member]("+source+")\n")
+			commitCleanupFixture(t, root)
+			snapshot, err := repositorymodel.DiscoverRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := writeMetadataInput(t, root, source, original, map[string]string{"id": "REQ-834", "status": "completed", "user_request": "UR-228", "completed_at": "2026-11-01"})
+			repairs, err := readMetadataRepairs(input)
+			if err != nil {
+				t.Fatal(err)
+			}
+			plan := BuildMetadataPlan(snapshot, repairs)
+			if len(plan.Groups) != 1 || len(plan.Groups[0].Operations) != 1 || plan.Groups[0].Operations[0].Kind != OperationMove {
+				t.Fatalf("repair was not coupled to move: %#v", plan)
+			}
+			if string(snapshot.RequestFiles[0].ContentBytes) != original || snapshot.RequestFiles[0].ParsedDocument != nil {
+				t.Fatal("projection changed original snapshot")
+			}
+			EnrichDocumentationLinks(context.Background(), &plan)
+			switch condition {
+			case "committed stale source":
+				original += "New committed intent\n"
+				writeCleanupFile(t, root, source, original)
+				commitCleanupFixture(t, root)
+			case "destination appeared":
+				writeCleanupFile(t, root, target, "other owner's bytes\n")
+				commitCleanupFixture(t, root)
+			case "rollback after move":
+				plan.Groups[0].Operations = append(plan.Groups[0].Operations, CleanupOperation{Kind: OperationDelete, SourcePath: "do-work/archive/missing-after-preflight.md"})
+			}
+			result := ApplyPlan(context.Background(), plan, ApplyOptions{})
+			expectedOutcome := resultmodel.OutcomeFindings
+			if condition == "rollback after move" {
+				expectedOutcome = resultmodel.OutcomeRolledBack
+			}
+			if result.Outcome != expectedOutcome {
+				t.Fatalf("outcome: %#v", result)
+			}
+			assertCleanupBytes(t, root, source, original)
+			assertCleanupBytes(t, root, "history.md", "[member]("+source+")\n")
+			if condition == "destination appeared" {
+				assertCleanupBytes(t, root, target, "other owner's bytes\n")
+			} else if _, err := os.Stat(filepath.Join(root, target)); !os.IsNotExist(err) {
+				t.Fatalf("destination survived: %v", err)
+			}
+			if status := runCleanupGit(t, root, "status", "--porcelain"); status != "" {
+				t.Fatalf("failed repair left dirt: %s", status)
+			}
+		})
+	}
+}

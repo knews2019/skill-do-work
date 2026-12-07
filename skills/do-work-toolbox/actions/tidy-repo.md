@@ -148,7 +148,7 @@ Emit the post-execution report (Output Format below). Do **not** commit. Suggest
 - **Steps 1–5 make no intentional project-file writes.** Execution happens only after the user approves the plan, and only the approved plan.
 - **Preserve existing user changes.** Never overwrite, relocate, or silently absorb dirty paths; overlapping paths require a decision.
 - **`git mv` only for tracked files** — a delete+add pair in the diff means history was dropped.
-- **Historical records are never edited** — stale paths inside archives are correct history; rewriting them destroys the point-in-time record.
+- **Preserve historical records during tidy-repo.** Stale implementation paths record the original layout. Missing archive metadata or misplaced members belong to `../../do-work/actions/cleanup.md` → **Historical metadata repair**, which preserves intent and valid data; this tidy action does not perform those repairs.
 - **No blind repo-wide regex.** Every rewrite is an explicit per-file pair; zero-match pairs print a warning instead of silently passing.
 - **Respect existing conventions** — fold into the folders the repo already uses; never invent a parallel convention.
 - **Don't churn big code folders** to satisfy the size heuristic — flag as an optional follow-up.

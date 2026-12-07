@@ -25,6 +25,10 @@ Retire is deterministic: the CLI decides which URs are safe, and the plan is the
 
 Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format json retire --dry-run`, adding `--older-than <N>d` when given. The plan changes nothing. A UR is eligible only when every REQ that names it is finished, its newest `completed_at` is older than the limit, it is not under `archive/hold/`, and every area its REQs map to is `covered` in `<project-root>/docs/product-requirements/areas.md`. A refusal (missing or invalid area map, unreadable records, Git read failure) stops the action with its finding; never work around it by hand.
 
+When missing metadata or misplaced members cause a hold, follow [cleanup's historical metadata repair](cleanup.md#historical-metadata-repair), then rerun the retirement preview. A supported inference may clear a metadata hold; it never waives requirements coverage, the preview, separate retirement approval or recovery through Git.
+
+Before removal, inspect linked evidence named by asset/link holds and code-reference warnings. Preserve evidence that readers still need in the repository's existing requirements, guide or other durable documentation, and repair the referring links there. Verify the preserved content before rerunning the plan; a lookup link for a retired id is not a substitute for an image, attachment or explanation the reader needs. Do not create a parallel evidence database.
+
 ### Step 2: Report
 
 Use prose or simple lists that read well aloud. Name each eligible request and its work items, age and areas. Give the title and status from every `member_status` entry in the eligible finding's `observed_evidence`. Show the files and matched paths from each `RETIRE-WARN-CODE-REFERENCE` finding and ask the user to check whether those files still read the archive paths. These members and warnings preserve eligibility. Name each held request with every `RETIRE-HELD-*` reason and its evidence. Put UR and REQ ids in a reference list at the end, paired with the names used in the report, including each exceptional member's id.

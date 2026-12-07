@@ -2,7 +2,13 @@
 
 Consolidates the archive — moves loose files into the right places, closes completed URs, organizes legacy items. Runs automatically at the end of every work loop, or manually on demand.
 
-The canonical implementation is `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> cleanup`. It plans and applies the same ordered policy without an LLM. Use `--dry-run` to inspect exact changes, `--format json` before the command for structured evidence, and `--commit` to create one guarded exact-path commit. Use an exact consent token for a blanked record or an explicit do-work builder discard. Run `--discard-worktree` separately from `--commit`.
+The canonical implementation is `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> cleanup`. It plans and applies mechanical repairs; the agent supplies historical interpretation when metadata is missing. Use `--dry-run` to inspect exact changes, `--format json` before the command for structured evidence, and `--commit` to create one guarded exact-path commit. Use an exact consent token for a blanked record or an explicit do-work builder discard. Run `--discard-worktree` separately from `--commit`.
+
+## Missing historical metadata
+
+Follow [Historical metadata repair](../actions/cleanup.md#historical-metadata-repair) for the inference procedure and JSON example. Contents, related records and a completing commit can support missing values without an exact historical time. Preview with `cleanup --dry-run --metadata-repairs <file>`; apply with `cleanup --metadata-repairs <file> --commit`. Both outputs identify proposed/applied values and evidence. Existing values and original body bytes survive; a required move and repair succeed together or remain unchanged.
+
+Conflicting or unavailable evidence is reported as a hold when it prevents a supported inference. Ask only about uncertainty that materially affects ownership, completion or retirement eligibility. An intact old request without frontmatter differs from a truncated record requiring restoration. Installation and hooks never modify archives through this procedure.
 
 ## What it does
 
@@ -15,7 +21,7 @@ Moves terminal-status REQs (canonical statuses and documented aliases, including
 When every REQ for a UR is resolved (`completed`, `completed-with-issues`, or `cancelled`), moves the entire UR folder from `user-requests/` into `archive/UR-NNN/`. Being archived isn't enough — a `failed` REQ holds its UR open until it is cancelled with `do-work abandon REQ-NNN` (or `do-work abandon UR-NNN`, which reaches the UR's still-open members — including that `failed` one — in a single itemized confirmation). A completed follow-up REQ does the recovery work but never flips the original out of `failed`, so cancelling the failed REQ is the only thing that closes the UR — do it once the follow-up has done the work, or when no follow-up is wanted.
 
 ### Pass 2: Consolidate loose REQ files
-Moves REQ files sitting in `archive/` root into their UR folders (`archive/UR-NNN/`). REQs without a UR reference go to `archive/legacy/`.
+Moves explicitly parented archived members into their existing UR folders, including misplaced members under `legacy/`. Parentless root records go to `archive/legacy/`; standalone work never gets an invented parent. Holds, ambiguous identities, active or missing parents, collisions and dirty paths remain in place with reasons.
 
 ### Pass 3: Fix misplaced directories
 Detects `do-work/` directories accidentally created in subdirectories and relocates them. Catches UR folders nested under `archive/user-requests/` and moves them up.
@@ -56,7 +62,7 @@ do-work/
 ## Key rules
 
 - Preserves work items. Pass 4 sweeps consumed run scratch and, only with `--sweep-stale-runs`, stale run scratch, and Pass 5 removes stale worktrees and builder branches.
-- No content modification except normalizing non-standard statuses (`done` → `completed`), repointing doc links to moved files, and — only with your say-so — restoring a blanked archived REQ from git history
+- Preserves historical intent and valid metadata. Supported missing-field repairs follow the procedure above; other changes are terminal-status normalization, documentation link repointing and consented blanked-record restoration.
 - Skips active queue items (`pending`, `claimed`)
 
 ## Usage
