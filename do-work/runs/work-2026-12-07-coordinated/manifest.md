@@ -31,3 +31,7 @@ REQ-850 completed: 0.341.3, merge 761b8b8b48c07d588b666ca5f68f93bee1c3db1b, fina
 
 Before CLI cutover continuation: `do-work-cli --format json advance --continuous --active-ceiling 3 --run-member REQ-842 --run-member REQ-849 --run-member REQ-850 --run-member REQ-851`
 After CLI cutover remove only --active-ceiling 3, retain all members and --continuous.
+
+REQ-851 builder completed at 4c7f0c37e40e7f1c53aa95a4ee06c77609b1c662. Gemini independent review running; serial integration starts. Planned release 0.342.0 for breaking CLI option/result removal per suite release rule.
+
+Post-cutover continuation: `do-work-cli --format json advance --continuous --run-member REQ-842 --run-member REQ-849 --run-member REQ-850 --run-member REQ-851`
