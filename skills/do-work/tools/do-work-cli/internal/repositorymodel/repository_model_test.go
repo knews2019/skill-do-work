@@ -328,7 +328,7 @@ func TestDiscoverRepositoryDoesNotClassifyLegacyInputAsBlankedRecord(t *testing.
 func TestDiscoverRepositoryAcceptsLegacyArchiveInputFixture(t *testing.T) {
 	// Preserve the original archive format without preventing the real request's
 	// metadata from being repaired or the request from being retired.
-	fixturePath := filepath.Join("testdata", "legacy-archive-input.md")
+	fixturePath := filepath.Join("testdata", "legacy-archive-input.txt")
 	fixtureBytes, err := os.ReadFile(fixturePath)
 	if err != nil {
 		t.Fatal(err)

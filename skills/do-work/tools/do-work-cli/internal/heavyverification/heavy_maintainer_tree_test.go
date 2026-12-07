@@ -319,7 +319,7 @@ func TestShippedFastStageManifestSealsTheQueuePathsItsStagesRead(t *testing.T) {
 	// escaped its stage's seal. Keep its dedicated fixture covered, and keep the
 	// board's real archive inputs covered without requiring any particular UR.
 	for _, coverageExpectation := range []struct{ stageID, path string }{
-		{"do-work-cli-fast-tests", "skills/do-work/tools/do-work-cli/internal/repositorymodel/testdata/legacy-archive-input.md"},
+		{"do-work-cli-fast-tests", "skills/do-work/tools/do-work-cli/internal/repositorymodel/testdata/legacy-archive-input.txt"},
 		{"queue-kanban-fast-tests", "do-work/archive"},
 	} {
 		if _, err := os.Stat(filepath.Join(repositoryRoot, filepath.FromSlash(coverageExpectation.path))); err != nil {
