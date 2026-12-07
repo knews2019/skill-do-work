@@ -372,9 +372,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestSyntheticCountsAndCalendar` and `TestCalendarDayKeySentinelsMatchTheShippedClient` (`board_synthetic_test.go`).
 
 ### Day labels count by status, and the summary is the colour key
-- **Rule:** Each day label counts its entries by status group (done, with issues, claimed, pending, needs answers, blocked, failed, cancelled, unrecognised), showing only groups that are not zero. The summary line uses the same coloured counts for the whole calendar. A misspelt status counts as unrecognised, never as a real status.
-- **Reason:** The counts are the page's main signal, and a typo must not pass as real blocked or done work.
-- **Proof:** `TestJavaScriptBehaviorCalendarDayBreakdownGroupsStatuses` (`javascript_behavior_c_test.go`).
+- **Rule:** Each day label counts its entries by status group (done, with issues, claimed, pending, needs answers, blocked, failed, cancelled, unrecognised), showing only groups that are not zero. The unfiltered summary uses the same coloured counts for the whole calendar and adds the number of distinct retired REQ work items from the displayed repository. Retired UR groups are excluded, and retired REQs have no daily cards. When there are no retired REQs or the retirement list is unreadable, the summary omits the retired count. An unreadable list still produces a board warning. Regenerating a static board or reloading a live board reads the updated count. A misspelt status counts as unrecognised, never as a real status.
+- **Reason:** The summary accounts for retired work while the day labels describe the cards that are still present.
+- **Proof:** `TestJavaScriptBehaviorCalendarDayBreakdownGroupsStatuses` (`javascript_behavior_c_test.go`), `TestJavaScriptBehaviorCalendarSummaryShowsRetiredRequestCount` and `TestJavaScriptBehaviorCalendarRetiredCountUpdatesAfterLiveBoardRefresh` (`retired_readers_test.go`).
 
 ### Filtered calendar shows a match count
 - **Rule:** With a filter on, the summary reads "N of M REQs match the current filters", and a day whose entries are all filtered out disappears. Each chip opens the REQ drawer, its tooltip says "claimed" or "resolved" with the instant, and its accessible name speaks the status.

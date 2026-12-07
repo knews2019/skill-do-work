@@ -1,7 +1,7 @@
 ---
 id: REQ-840
 title: 'Addendum: show the retired work-item count in the Kanban calendar'
-status: claimed
+status: completed
 builder_handback_at: 2026-12-07T13:43:56Z
 dispatch_at: 2026-12-07T13:33:12Z
 route: A
@@ -29,6 +29,10 @@ remediation_at: 2026-12-07T14:14:02Z
 re_review_at: 2026-12-07T14:19:32Z
 kb_status: pending
 commit: 040565fc7a4dd38a89e691701f6ce138cdb43249
+heavy_verified_at: 2026-12-07T15:04:15Z
+heavy_verified_revision: 3d1fab4b4dce9cdefd1ebb9b67db79a628c81403
+completed_at: 2026-12-07T15:04:24Z
+release_at: 2026-12-07T15:04:24Z
 ---
 # Show the Retired Work-Item Count in the Kanban Calendar
 
@@ -120,6 +124,8 @@ The merged-range qualification record is satisfied with zero findings for `4de4b
 - `queue-kanban-browser` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser`. skills/do-work-board/tools/queue-kanban/retired_readers_test.go matched subtree skills/do-work-board/tools/queue-kanban | skills/do-work-board/tools/queue-kanban/web/board-calendar.js matched subtree skills/do-work-board/tools/queue-kanban | skills/do-work-board/tools/queue-kanban/web/board.css matched subtree skills/do-work-board/tools/queue-kanban.
 - `staged-skills` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`. skills/do-work-board/tools/queue-kanban/retired_readers_test.go matched subtree skills | skills/do-work-board/tools/queue-kanban/web/board-calendar.js matched subtree skills | skills/do-work-board/tools/queue-kanban/web/board.css matched subtree skills.
 
+**Shared browser verification repair** The first wave browser lane exited 1 in 111 s. The Page Fragment probe timed out on the DevTools transport. Four Timeline gesture and keyboard probes found no row in the zoomed window. Replaying all five at the pre-Calendar revision `4de4b18a204b24a5979e0a21a89cb4e82d5aa910` passed Page Fragment and reproduced the four Timeline failures. The four probes passed on the retained board branch in 5.540 s using a fixed fixture with overlapping work spans. The test-only wave merge `3d1fab4b4dce9cdefd1ebb9b67db79a628c81403` passed the full maintainer gate in 217 s. The Calendar implementation and held plan retain `040565fc7a4dd38a89e691701f6ce138cdb43249` with earlier merge `6220af582816dde9a9d7fda1c2da0988b8597213`. The Heavy Verification Result records the shared execution revision.
+
 ## Review
 
 **Overall: 96%** | 2026-12-07T14:19:32Z
@@ -154,6 +160,8 @@ Codex GPT-6.2 Astra independently approved `4de4b18a204b24a5979e0a21a89cb4e82d5a
 
 *Reviewed by review-work action*
 
+**Wave-end disposition:** Gemini 4 Neon high accepted the unfiltered Calendar retired-work-item count in the wave-end sweep after the four prior review fixes. The existing Kanban product rule records the behavior. The browser and JavaScript results appear below. See `do-work/runs/work-2026-12-07-133239/REQ-841-review.md`.
+
 ## Heavy Verification Plan
 
 - Range: `4de4b18a204b24a5979e0a21a89cb4e82d5aa910..040565fc7a4dd38a89e691701f6ce138cdb43249`
@@ -170,7 +178,30 @@ Codex GPT-6.2 Astra independently approved `4de4b18a204b24a5979e0a21a89cb4e82d5a
   - skills/do-work-board/tools/queue-kanban/web/board-calendar.js matched subtree skills
   - skills/do-work-board/tools/queue-kanban/web/board.css matched subtree skills
 
+## Heavy Verification Result
+
+- Target revision: `040565fc7a4dd38a89e691701f6ce138cdb43249`
+- Execution revision: `3d1fab4b4dce9cdefd1ebb9b67db79a628c81403` (combined wave drain)
+- `queue-kanban-javascript` — executed, exit 0, 7 s
+- `queue-kanban-browser` — executed, exit 0, 45 s (Google Chrome 158.0.8127.108)
+- `staged-skills` — executed, exit 0, 41 s
+
 ## Lessons Learned
 
 - A missing retirement file and a readable zero-byte file produce the same Calendar summary. The focused probe now checks both and distinguishes them from an unreadable file by the warning.
 - Check normal-sized status summaries against both board palettes. The shared faint token fell below 4.5:1 for the new label in both themes. The existing soft token clears the threshold.
+
+## Timing
+
+Observed 2026-12-07T13:33:12Z to 2026-12-07T14:19:01Z: 45m 49s total, 34m 37s attributed across 8 events, 11m 12s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 14m 40s | 2 |
+| verification-gate | 8m 44s | 2 |
+| planning | 6m 00s | 1 |
+| review | 5m 00s | 1 |
+| handback-merge | 13s | 2 |
+
+Slowest stage: builder-work / builder worktree build, 10m 44s, outcome success.
+Slowest command: verification-gate / repository gate and focused probe observation, 4m 25s, exit 0, bash (2 argv tokens).

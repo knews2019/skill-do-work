@@ -14,3 +14,6 @@
 2026-12-07T14:18:41Z gate-end helper rc=0 GATE-EXIT=0 WALL=239s REV=040565fc7a4dd38a89e691701f6ce138cdb43249
 2026-12-07T14:19:33Z hold Step 7.7 at 040565fc7a4dd38a89e691701f6ce138cdb43249; 3 heavy lanes queued for wave drain, advance rc=0
 2026-12-07T14:20:01Z handback report written; main ownership returns to coordinator
+2026-12-07T14:52:39Z integration Calendar browser fixture focused replay start on retained builder branch
+2026-12-07T14:52:46Z integration Calendar browser fixture focused replay end exit=0
+2026-12-07T15:04:24Z finalization REQ-840 canonical manifest and transaction start (0.340.3)
