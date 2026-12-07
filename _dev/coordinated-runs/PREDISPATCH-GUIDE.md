@@ -40,4 +40,4 @@ Follow `ROOT/skills/do-work/actions/work.md` from Step 3 (Triage) through **Pre-
 Unattended run: never ask the user a question. An open choice becomes a D-XX decision in the REQ and one line in your final message.
 
 ## Your final message to the coordinator (under 1500 characters)
-Route; operative name; the files you wrote; the last `advance` phase and code; the exact pre-flight argv the coordinator should record (`advance REQ-NNN --request-path P --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh --gate-exit-status 0 -- bash do-work/runs/<run id>/REQ-NNN-preflight-probe.sh`), or "Route A, no pre-flight"; any open choice you made that the coordinator should know.
+Route; operative name; the files you wrote; the last `advance` phase and code; the exact pre-flight argv the coordinator should record (`advance REQ-NNN --request-path P --gate-arg bash --gate-arg _dev/tests/maintainer-verify.sh -- bash do-work/runs/<run id>/REQ-NNN-preflight-probe.sh`; pass the gate argv to look up its saved result), or "Route A, no pre-flight"; any open choice you made that the coordinator should know.
