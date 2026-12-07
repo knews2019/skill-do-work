@@ -35,3 +35,13 @@ After CLI cutover remove only --active-ceiling 3, retain all members and --conti
 REQ-851 builder completed at 4c7f0c37e40e7f1c53aa95a4ee06c77609b1c662. Gemini independent review running; serial integration starts. Planned release 0.342.0 for breaking CLI option/result removal per suite release rule.
 
 Post-cutover continuation: `do-work-cli --format json advance --continuous --run-member REQ-842 --run-member REQ-849 --run-member REQ-850 --run-member REQ-851`
+
+## Completion
+
+All four requests finalized locally. REQ-849 released as 0.341.1, REQ-842 as 0.341.2, REQ-850 as 0.341.3, and REQ-851 as 0.342.0. Final implementation merge a9b3bfec77ae46b00a4a26f4451796a9b16d610e; final release dddfcc14911ff42db3e59ec96d6b073270286ae5; archive link correction 0adeefffc585711ead494dbea9d55ecd53a5d747.
+
+Each request passed independent review, pinned full gate, selected heavy lanes and postfinalization contracts. Minor report-only findings are retained in the request reviews; no unresolved blocking finding. The final CLI reviewer corrected the interpretation of archive-collision handling before any lesson was published.
+
+Post-cutover continuous advance returned success, no claimed requests, no exclusions/findings, stop_reason done, and empty continuation. No new requests arrived. All builder and reviewer tasks completed. All four clean merged builder worktrees/branches and this run's clean detached gate checkout were removed without force. The earlier unrelated work-2026-12-07-133239 gate checkout remains untouched.
+
+Preserved the final transient shared preflight baseline at /tmp/do-work-coordinated-20261207/final-preflight-baseline.json and restored only this run's shared baseline modification to committed bytes, avoiding ownerless recovery state. No changes were pushed.
