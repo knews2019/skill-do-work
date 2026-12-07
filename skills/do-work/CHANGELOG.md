@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.339.0 — Repair Older Archive Records From Supported Evidence (2026-12-07)
+
+Cleanup can repair missing historical fields using evidence from requests, related records and Git. It previews inferred values and remaining holds, preserves valid information and original text, and gathers misplaced members under their existing parent.
+
 ## 0.338.1 — Historical Parser Fixtures Stay Out of Documentation Checks (2026-12-07)
 
 The shipped parser keeps its original legacy request sample without treating old citations inside that sample as current documentation links.
