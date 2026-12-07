@@ -1,7 +1,7 @@
 ---
 id: REQ-834
 title: 'Derive archive metadata and repair misplaced members'
-status: pending
+status: claimed
 created_at: 2026-12-07T10:20:23Z
 user_request: UR-228
 domain: general
@@ -13,6 +13,7 @@ maintenance: false
 related: [REQ-835, REQ-836]
 batch: intelligent-archive-maintenance
 depends_on: []
+claimed_at: 2026-12-07T10:57:35Z
 ---
 # Derive archive metadata and repair misplaced members
 
