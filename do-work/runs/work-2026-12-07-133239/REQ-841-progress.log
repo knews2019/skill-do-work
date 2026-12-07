@@ -9,3 +9,24 @@
 2026-12-07T14:09:46Z Extra RED confirmed via Go overlay of tests-only commit: baseline emitted the protected --extra-path, both resume controls passed. Starting final GREEN and vet.
 2026-12-07T14:11:28Z Final candidate suites passed 185 tests (58s wall; slowest file 13.75s <30s), go vet ./... passed. Committing GREEN and verifying the exact tip probe.
 2026-12-07T14:12:37Z Tip probe passed all 9 named tests; four pre-existing heavy-only skips checked. Wrote handback with manifest, closure evidence, exact proposed request/probe text and integration seams.
+2026-12-07T14:22:57Z integration full gate start 4d0c5d89677917683e79f052b719b742a3e02cd7 | 16:22  up  5:35, 1 user, load averages: 9.30 8.20 7.56
+2026-12-07T14:23:09Z integration full gate prelaunch stopped on shell-reserved variable. No test ran.
+2026-12-07T14:23:26Z integration full gate start 4d0c5d89677917683e79f052b719b742a3e02cd7 | 16:23  up  5:35, 1 user, load averages: 9.71 8.39 7.65
+2026-12-07T14:27:59Z integration full gate end helper=1 GATE-EXIT=1 WALL=273s REV=4d0c5d89677917683e79f052b719b742a3e02cd7
+2026-12-07T14:28:45Z integration isolated budget check report_second_opinion_test.go start
+2026-12-07T14:29:15Z integration isolated budget check end exit=0
+2026-12-07T14:29:21Z integration full gate retry start 4d0c5d89677917683e79f052b719b742a3e02cd7 | 16:29  up  5:41, 1 user, load averages: 11.66 10.10 8.79
+2026-12-07T14:33:26Z integration full gate retry end helper=0 GATE-EXIT=0 WALL=245s REV=4d0c5d89677917683e79f052b719b742a3e02cd7
+2026-12-07T14:34:02Z integration independent review start Gemini 4 Neon high at 4d0c5d89, wave sweep 838 840 841
+2026-12-07T14:41:03Z integration prepared combined drain and finalization payload templates. Checked baseline patches, stored held plans, clean builder tips, and supplemental RED source hashes.
+2026-12-07T14:44:11Z integration independent review end Gemini 4 Neon high 98% pass, F1 closed, wave sweep pass
+2026-12-07T14:44:24Z integration combined heavy drain start 4d0c5d89 | do-work-cli-integrations staged-skills updater installer queue-kanban-javascript queue-kanban-browser | 16:44  up  5:56, 1 user, load averages: 3.97 6.09 7.86
+2026-12-07T14:48:22Z integration combined drain browser exit 1 after about 111s, one DevTools timeout and four Timeline row-selection failures. Runner continuing remaining lanes.
+2026-12-07T14:51:41Z integration combined heavy drain end validation_exit=1
+2026-12-07T14:51:47Z integration browser failure attribution start at pre-Calendar base 4de4b18a (five existing failing tests)
+2026-12-07T14:51:56Z integration browser failure attribution end at pre-Calendar base 4de4b18a exit=1
+2026-12-07T14:53:38Z integration full gate for wave fixture repair start 3d1fab4b4dce9cdefd1ebb9b67db79a628c81403 | 16:53  up  6:06, 1 user, load averages: 2.63 4.74 6.55
+2026-12-07T14:57:15Z integration full gate for wave fixture repair end helper=0 GATE-EXIT=0 WALL=217s REV=3d1fab4b4dce9cdefd1ebb9b67db79a628c81403
+2026-12-07T14:57:32Z integration combined heavy drain start 3d1fab4b | do-work-cli-integrations staged-skills updater installer queue-kanban-javascript queue-kanban-browser | 16:57  up  6:10, 1 user, load averages: 4.56 5.35 6.43
+2026-12-07T15:04:10Z integration combined heavy drain end validation_exit=0
+2026-12-07T15:04:31Z finalization REQ-841 canonical manifest and transaction start (0.340.4)
