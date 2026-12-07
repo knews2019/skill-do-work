@@ -1757,7 +1757,8 @@ body.is-resizing-detail {
 .calendar-count-part[data-status-group="unrecognized"] {
   color: var(--accent-blocked);
 }
-.calendar-count-part[data-status-group="cancelled"] {
+.calendar-count-part[data-status-group="cancelled"],
+.calendar-count-part[data-status-group="retired"] {
   color: var(--ink-faint);
 }
 

@@ -62,6 +62,23 @@
     });
   }
 
+  // calendarSummaryBreakdown extends calendarDayBreakdown with the retired REQ
+  // total when the board payload carries a readable, non-empty retired REQ list.
+  // Parent UR groups are excluded, and empty or unreadable lists emit no retired
+  // segment.
+  function calendarSummaryBreakdown(entries, retiredNumbers) {
+    var breakdown = calendarDayBreakdown(entries);
+    var retiredCount = Array.isArray(retiredNumbers) ? retiredNumbers.length : 0;
+    if (retiredCount > 0) {
+      breakdown.push({
+        group: "retired",
+        label: "retired",
+        count: retiredCount
+      });
+    }
+    return breakdown;
+  }
+
   function renderCalendar() {
     var scroll = document.getElementById("calendar-scroll");
     var summary = document.getElementById("calendar-summary");
@@ -81,7 +98,7 @@
         (calendar.length === 1 ? "" : "s") +
         " match the current filters";
     } else {
-      appendCalendarCounts(summary, calendarDayBreakdown(calendar));
+      appendCalendarCounts(summary, calendarSummaryBreakdown(calendar, boardData.retiredRequestNumbers));
     }
 
     // The calendar arrives in render order — queued band, then dated days
