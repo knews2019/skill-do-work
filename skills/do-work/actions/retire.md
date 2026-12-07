@@ -1,8 +1,8 @@
 # Retire Action
 
-> **Part of the do-work skill.** Removes old, finished UR folders from `do-work/archive/` once the baseline covers their feature areas, and prints a removed REQ back from Git. It belongs in core because it removes the archive's own work items, beside `actions/cleanup.md`, and it runs the core CLI.
+> **Part of the do-work skill.** Removes old, finished UR folders and standalone REQs from `do-work/archive/` once the baseline covers their feature areas, and prints a removed REQ back from Git. It belongs in core because it removes the archive's own work items, beside `actions/cleanup.md`, and it runs the core CLI.
 
-Retire is deterministic: the CLI decides which URs are safe, and the plan is the default. Only `--commit` deletes, and it makes one commit. Git history keeps every removed file, and `do-work/archive/retired.md` keeps one lookup line per removed id, so allocators never reuse an id and links still resolve.
+Retire is deterministic: the CLI decides which candidates are safe, and the plan is the default. Only `--commit` deletes, and it makes one commit. Git history keeps every removed file, and `do-work/archive/retired.md` keeps one lookup line per removed id, so allocators never reuse an id and links still resolve.
 
 ## When to Use
 
@@ -17,13 +17,13 @@ Retire is deterministic: the CLI decides which URs are safe, and the plan is the
 
 ## Input
 
-`$ARGUMENTS` may hold `--older-than <N>d` (default `30d`), or `show <REQ-N|UR-N>`. There are no other targets: the command chooses the URs.
+`$ARGUMENTS` may hold `--older-than <N>d` (default `30d`), or `show <REQ-N|UR-N>`. There are no other targets: the command chooses the parent groups and standalone REQs.
 
 ## Steps
 
 ### Step 1: Plan
 
-Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format json retire --dry-run`, adding `--older-than <N>d` when given. The plan changes nothing. A UR is eligible only when every REQ that names it is finished, its newest `completed_at` is older than the limit, it is not under `archive/hold/`, and every area its REQs map to is `covered` in `<project-root>/docs/product-requirements/areas.md`. A refusal (missing or invalid area map, unreadable records, Git read failure) stops the action with its finding; never work around it by hand.
+Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format json retire --dry-run`, adding `--older-than <N>d` when given. The plan changes nothing. A parent group is eligible only when every member REQ is finished, its newest `completed_at` is older than the limit, it is not under `archive/hold/`, and every area its REQs map to is `covered` in `<project-root>/docs/product-requirements/areas.md`. A standalone REQ uses the same completion, age, coverage, dependency, committed-state and reference checks. Its deletion boundary is exactly its file; sibling evidence remains. An explicit parent reference or physical membership in a parent folder prevents independent retirement, even when that parent is missing or ambiguous. A refusal (missing or invalid area map, unreadable records, Git read failure) stops the action with its finding; never work around it by hand.
 
 When missing metadata or misplaced members cause a hold, follow [cleanup's historical metadata repair](cleanup.md#historical-metadata-repair), then rerun the retirement preview. A supported inference may clear a metadata hold; it never waives requirements coverage, the preview, separate retirement approval or recovery through Git.
 
@@ -31,7 +31,7 @@ Before removal, inspect linked evidence named by asset/link holds and code-refer
 
 ### Step 2: Report
 
-Use prose or simple lists that read well aloud. Name each eligible request and its work items, age and areas. Give the title and status from every `member_status` entry in the eligible finding's `observed_evidence`. Show the files and matched paths from each `RETIRE-WARN-CODE-REFERENCE` finding and ask the user to check whether those files still read the archive paths. These members and warnings preserve eligibility. Name each held request with every `RETIRE-HELD-*` reason and its evidence. Put UR and REQ ids in a reference list at the end, paired with the names used in the report, including each exceptional member's id.
+Use prose or simple lists that read well aloud. Start with `RETIRE-SUMMARY`: distinguish parent groups, standalone candidates and distinct member work items, then eligible and held candidates, even when none are eligible. Standalone candidates include held files whose parent ownership needs repair. Name each eligible request and its work items, age and areas. Give the title and status from every `member_status` entry in the eligible finding's `observed_evidence`. Show the files and matched paths from each `RETIRE-WARN-CODE-REFERENCE` finding and ask the user to check whether those files still read the archive paths. These members and warnings preserve eligibility. Name each held request with every `RETIRE-HELD-*` reason and its evidence. Put UR and REQ ids in a reference list at the end, paired with the names used in the report, including each exceptional member's id.
 
 Close the spoken preview with the `RETIRE-NEXT-STEP` findings, in the order emitted. Use the program's counts for each step. For each assignment step, give the guide, the number of work items and both request counts. An empty guide means the items cite none. If the guide is shared by work items in one feature area, listing it in that area's row maps the guide for every item that cites it. For guides used across feature areas or items without a guide, assign the items individually in the request table with `do-work-knowledge baseline areas`. A request waiting only for assignments counts in every guide group it touches. It may still need other assignments or a baseline for its assigned area. Speak each row separately.
 
@@ -41,7 +41,7 @@ For `RETIRE-NEXT-NONE`, close with “There is no assignment or baseline work to
 
 ### Step 3: Ask
 
-Load `crew-members/clear-questions.md`, then ask with the ask-user tool whether to retire the listed URs. Name the count of URs and files and say that the deletion is one commit that `git revert` undoes. An unattended run reports the plan and stops; it never passes `--commit`.
+Load `crew-members/clear-questions.md`, then ask with the ask-user tool whether to retire the listed candidates. Name the counts of eligible parent groups, standalone REQs and files and say that the deletion is one commit that `git revert` undoes. An unattended run reports the plan and stops; it never passes `--commit`.
 
 ### Step 4: Commit
 
@@ -55,7 +55,7 @@ Run `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format text 
 
 ## Output Format
 
-The plan report (eligible URs with code-reference warnings and held URs with reasons), the user's answer, and after a commit its hash, batch heading, and post-commit test result (with the `git revert <commit>` question when a removed path broke a test). `show` prints the record's exact bytes.
+The plan report (eligible parent groups and standalone REQs with code-reference warnings, and held candidates with reasons), the user's answer, and after a commit its hash, batch heading, and post-commit test result (with the `git revert <commit>` question when a removed path broke a test). `show` prints the record's exact bytes.
 
 ## Rules
 

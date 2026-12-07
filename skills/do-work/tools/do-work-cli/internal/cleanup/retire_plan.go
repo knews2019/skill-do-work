@@ -40,10 +40,11 @@ var retireSourceAttributePattern = regexp.MustCompile(`src\s*=\s*(?:"([^"]*)"|'(
 // named only in the RETIRE-PLAN stop reason (lesson family destructive-next-argv).
 var retireDryRunArgv = []string{"do-work-cli", "--format", "json", "retire", "--dry-run"}
 
-// retireCandidate is one UR folder directly under do-work/archive/ or do-work/archive/hold/.
+// retireCandidate owns a parent folder and its members, or exactly one archived REQ file.
 type retireCandidate struct {
-	userRequestID         string
-	folderPath            string // repo-relative, no trailing slash
+	candidateID           string
+	boundaryPath          string // exact repo-relative file or folder, no trailing slash
+	singleRecord          bool
 	inHoldFolder          bool
 	title                 string
 	members               []*repositorymodel.RequestFile
@@ -95,7 +96,7 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 	if gitError != nil {
 		return nil, retireRefusal("RETIRE-REFERENCE-SCAN-FAILED", nil, gitError.Error())
 	}
-	candidates, listError := listRetireCandidates(snapshot.RepositoryRoot)
+	candidates, listError := listRetireCandidates(snapshot)
 	if listError != nil {
 		return nil, retireRefusal("RETIRE-DISCOVERY-FAILED", nil, listError.Error())
 	}
@@ -106,7 +107,7 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 	archived := []*retireCandidate{}
 	for _, candidate := range candidates {
 		if candidate.inHoldFolder {
-			candidate.hold("RETIRE-HELD-IN-HOLD-FOLDER", nil, []string{candidate.folderPath + "/"}, "the UR folder is under do-work/archive/hold/; retire reports it and never touches it")
+			candidate.hold("RETIRE-HELD-IN-HOLD-FOLDER", nil, []string{candidate.boundaryPath}, "the candidate is under do-work/archive/hold/; retire reports it and never touches it")
 			continue
 		}
 		evaluateRetireCandidate(snapshot, areaMap, gitState, candidate, cutoff)
@@ -169,7 +170,7 @@ func readRetireAreaMap(repositoryRoot string) (repositorymodel.AreaMap, *resultm
 	if errors.Is(statError, fs.ErrNotExist) {
 		refusal := retireRefusal("RETIRE-AREA-MAP-MISSING", []string{"do-work-cli", "--format", "json", "baseline-areas"},
 			repositorymodel.AreaMapRelativePath+" does not exist")
-		refusal.AutomationStopReason = "retire removes only URs whose areas the baseline covers; write the area map with the do-work-knowledge baseline action first"
+		refusal.AutomationStopReason = "retire removes only candidates whose areas the baseline covers; write the area map with the do-work-knowledge baseline action first"
 		return repositorymodel.AreaMap{}, refusal
 	}
 	if statError != nil {
@@ -238,7 +239,8 @@ func readRetireGitState(ctx context.Context, repositoryRoot string) (retireGitSt
 	return state, err
 }
 
-func listRetireCandidates(repositoryRoot string) ([]*retireCandidate, error) {
+func listRetireCandidates(snapshot *repositorymodel.RepositorySnapshot) ([]*retireCandidate, error) {
+	repositoryRoot := snapshot.RepositoryRoot
 	candidates := []*retireCandidate{}
 	for _, parent := range []struct {
 		folder string
@@ -253,24 +255,74 @@ func listRetireCandidates(repositoryRoot string) ([]*retireCandidate, error) {
 		}
 		for _, entry := range entries {
 			if entry.IsDir() && retireUserRequestFolderPattern.MatchString(entry.Name()) {
-				candidates = append(candidates, &retireCandidate{userRequestID: entry.Name(), folderPath: parent.folder + "/" + entry.Name(),
+				candidates = append(candidates, &retireCandidate{candidateID: entry.Name(), boundaryPath: parent.folder + "/" + entry.Name(),
 					inHoldFolder: parent.hold, holds: map[string]*resultmodel.CommandFinding{}})
 			}
 		}
 	}
+	// Resolve complete parent membership before considering any exact-file candidates.
+	groupedPaths := map[string]bool{}
+	for _, candidate := range candidates {
+		for _, other := range candidates {
+			if other != candidate && retireSameID(other.candidateID, candidate.candidateID) {
+				candidate.hold("RETIRE-HELD-UR-RECORD", nil, []string{other.boundaryPath}, "another archive folder claims the same UR id: "+other.boundaryPath)
+			}
+		}
+		for _, member := range snapshot.RequestFiles {
+			if candidate.containsPath("do-work/"+member.RelativePath) || retireSameID(member.TypedRecord.UserRequestID, candidate.candidateID) {
+				candidate.members = append(candidate.members, member)
+				groupedPaths[member.RelativePath] = true
+			}
+		}
+	}
+	for _, member := range snapshot.RequestFiles {
+		if member.TreeSection != "archive" || groupedPaths[member.RelativePath] {
+			continue
+		}
+		candidate := &retireCandidate{candidateID: retireRequestID(member), boundaryPath: "do-work/" + member.RelativePath,
+			singleRecord: true, members: []*repositorymodel.RequestFile{member},
+			inHoldFolder: strings.HasPrefix(member.RelativePath, "archive/hold/"), holds: map[string]*resultmodel.CommandFinding{}}
+		// An unresolved parent is still ownership evidence, never permission to retire
+		// the file independently. Physical UR ancestry also governs missing metadata.
+		parentEvidence := member.TypedRecord.UserRequestID
+		if field, exists := member.TypedRecord.FieldEvidenceByName["user_request"]; exists && (field.DuplicateCount > 1 || field.ListValues != nil || len(field.NestedValues) > 0) {
+			parentEvidence = "ambiguous user_request metadata"
+		}
+		for folder := path.Dir(member.RelativePath); folder != "." && folder != "archive"; folder = path.Dir(folder) {
+			if retireUserRequestFolderPattern.MatchString(path.Base(folder)) {
+				parentEvidence = "do-work/" + folder
+			}
+		}
+		for _, parent := range snapshot.UserRequestFiles {
+			folder := path.Dir(parent.RelativePath)
+			if folder != "archive" && strings.HasPrefix(member.RelativePath, folder+"/") {
+				parentEvidence = "do-work/" + folder
+			}
+		}
+		if parentEvidence != "" {
+			candidate.hold("RETIRE-HELD-MEMBER-ELSEWHERE", nil, []string{candidate.boundaryPath},
+				"parent ownership remains unresolved or outside an eligible archive group: "+parentEvidence+"; use cleanup to repair metadata or placement before retirement")
+		}
+		candidates = append(candidates, candidate)
+	}
 	sort.SliceStable(candidates, func(left, right int) bool {
-		return retireIDLess(candidates[left].userRequestID, candidates[right].userRequestID)
+		return retireIDLess(candidates[left].candidateID, candidates[right].candidateID)
 	})
 	return candidates, nil
+}
+
+// containsPath tests the actual deletion boundary; standalone siblings are never owned.
+func (candidate *retireCandidate) containsPath(relativePath string) bool {
+	return relativePath == candidate.boundaryPath || (!candidate.singleRecord && strings.HasPrefix(relativePath, candidate.boundaryPath+"/"))
 }
 
 // hold adds one reason to the candidate; a second cause with the same code joins its finding.
 func (candidate *retireCandidate) hold(code string, ids, paths []string, evidence string) {
 	finding, exists := candidate.holds[code]
 	if !exists {
-		finding = &resultmodel.CommandFinding{Code: code, Severity: resultmodel.SeverityInfo, AffectedIDs: []string{candidate.userRequestID},
+		finding = &resultmodel.CommandFinding{Code: code, Severity: resultmodel.SeverityInfo, AffectedIDs: []string{candidate.candidateID},
 			AffectedPaths: []string{}, Fixability: resultmodel.FixabilityManual,
-			AutomationStopReason: "retire holds this UR until the reason is gone", NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv}
+			AutomationStopReason: "retire holds this candidate until the reason is gone", NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv}
 		candidate.holds[code] = finding
 	}
 	for _, id := range ids {
@@ -320,7 +372,12 @@ func retireIDLess(leftID, rightID string) bool {
 
 // evaluateRetireCandidate applies every D-03 hold reason except the reference scan.
 func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaMap repositorymodel.AreaMap, gitState retireGitState, candidate *retireCandidate, cutoff time.Time) {
-	userRequestID, folderPath := candidate.userRequestID, candidate.folderPath
+	if candidate.singleRecord {
+		evaluateRetireMembers(snapshot, areaMap, candidate, cutoff)
+		holdUncommittedCandidate(gitState, candidate, nil)
+		return
+	}
+	userRequestID, folderPath := candidate.candidateID, candidate.boundaryPath
 	snapshotFolder := strings.TrimPrefix(folderPath, "do-work/") + "/"
 	var inputFile *repositorymodel.UserRequestFile
 	for _, userRequest := range snapshot.UserRequestFiles {
@@ -329,7 +386,7 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 			inputFile = userRequest
 			continue
 		}
-		if inputFolderName == userRequestID || retireSameID(userRequest.TypedRecord.RequestID, userRequestID) {
+		if retireSameID(inputFolderName, userRequestID) || retireSameID(userRequest.TypedRecord.RequestID, userRequestID) {
 			candidate.hold("RETIRE-HELD-UR-RECORD", nil, []string{"do-work/" + userRequest.RelativePath}, "another input.md has the same UR id: do-work/"+userRequest.RelativePath)
 		}
 	}
@@ -338,7 +395,7 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 		candidate.hold("RETIRE-HELD-UR-RECORD", nil, []string{folderPath + "/"}, "the folder has no input.md")
 	case inputFile.ParsedDocument == nil:
 		candidate.hold("RETIRE-HELD-UR-RECORD", nil, []string{folderPath + "/input.md"}, "input.md cannot be parsed: "+inputFile.ParseFailure)
-	case inputFile.TypedRecord.RequestID != "" && inputFile.TypedRecord.RequestID != userRequestID:
+	case inputFile.TypedRecord.RequestID != "" && !retireSameID(inputFile.TypedRecord.RequestID, userRequestID):
 		candidate.hold("RETIRE-HELD-UR-RECORD", nil, []string{folderPath + "/input.md"}, "input.md names "+inputFile.TypedRecord.RequestID+", not the folder's "+userRequestID)
 	default:
 		candidate.title = inputFile.TypedRecord.RequestTitle
@@ -347,16 +404,6 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 		candidate.hold("RETIRE-HELD-ALREADY-RETIRED", nil, []string{retiredListPath}, retiredListPath+" already lists "+userRequestID)
 	}
 
-	collidingIDs := map[string]bool{}
-	for _, collision := range snapshot.CollisionEntries {
-		collidingIDs[collision.RequestID] = true
-	}
-	for _, requestFile := range snapshot.RequestFiles {
-		inFolder := strings.HasPrefix(requestFile.RelativePath, snapshotFolder)
-		if inFolder || retireSameID(requestFile.TypedRecord.UserRequestID, userRequestID) {
-			candidate.members = append(candidate.members, requestFile)
-		}
-	}
 	if len(candidate.members) == 0 {
 		candidate.hold("RETIRE-HELD-NO-COMPLETION-TIME", nil, nil, "no REQ names "+userRequestID+", so the UR has no finish time")
 	}
@@ -380,6 +427,21 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 		default:
 			candidate.hold("RETIRE-HELD-MEMBER-ELSEWHERE", []string{memberID}, []string{memberPath}, memberID+" sits in another archive folder: "+memberPath)
 		}
+	}
+	evaluateRetireMembers(snapshot, areaMap, candidate, cutoff)
+	holdUncommittedCandidate(gitState, candidate, loosePaths)
+}
+
+// evaluateRetireMembers applies the same status, date, coverage and identity
+// safeguards to every member, regardless of the candidate's deletion boundary.
+func evaluateRetireMembers(snapshot *repositorymodel.RepositorySnapshot, areaMap repositorymodel.AreaMap, candidate *retireCandidate, cutoff time.Time) {
+	collidingIDs := map[string]bool{}
+	for _, collision := range snapshot.CollisionEntries {
+		collidingIDs[collision.RequestID] = true
+	}
+	for _, member := range candidate.members {
+		memberID, memberPath := retireRequestID(member), "do-work/"+member.RelativePath
+		record := member.TypedRecord
 		if !schemanormalization.IsTerminalResolved(record.RequestStatus) {
 			candidate.hold("RETIRE-HELD-MEMBER-OPEN", []string{memberID}, []string{memberPath}, memberID+" has status "+record.OriginalStatus)
 		}
@@ -432,16 +494,14 @@ func evaluateRetireCandidate(snapshot *repositorymodel.RepositorySnapshot, areaM
 	if !candidate.newestDone.IsZero() && !candidate.newestDone.Before(cutoff) {
 		candidate.hold("RETIRE-HELD-TOO-RECENT", nil, nil, "newest completed_at "+candidate.newestDone.UTC().Format(time.RFC3339)+" is not older than "+cutoff.Format(time.RFC3339))
 	}
-	holdUncommittedCandidate(gitState, candidate, loosePaths)
 }
 
-// holdUncommittedCandidate builds the file inventory from git ls-files and holds the UR when
+// holdUncommittedCandidate builds the file inventory from git ls-files and holds a candidate when
 // any of its paths is not exactly what HEAD tracks: dirty by the shared dirt reader, on disk
 // but unlisted (ignored files), or missing from the batch commit.
 func holdUncommittedCandidate(gitState retireGitState, candidate *retireCandidate, loosePaths []string) {
-	folderPrefix := candidate.folderPath + "/"
 	for trackedPath := range gitState.trackedPaths {
-		if strings.HasPrefix(trackedPath, folderPrefix) {
+		if candidate.containsPath(trackedPath) {
 			candidate.inventory = append(candidate.inventory, trackedPath)
 		}
 	}
@@ -454,7 +514,7 @@ func holdUncommittedCandidate(gitState retireGitState, candidate *retireCandidat
 	}
 	sort.Strings(candidate.inventory)
 	for _, dirtyPath := range gitState.dirtyPaths {
-		if strings.HasPrefix(dirtyPath, folderPrefix) || slices.Contains(loosePaths, dirtyPath) {
+		if candidate.containsPath(dirtyPath) || slices.Contains(loosePaths, dirtyPath) {
 			candidate.hold("RETIRE-HELD-UNCOMMITTED", nil, []string{dirtyPath}, dirtyPath+" differs from HEAD")
 		}
 	}
@@ -464,7 +524,7 @@ func holdUncommittedCandidate(gitState retireGitState, candidate *retireCandidat
 		}
 	}
 	repositoryRoot := gitState.repositoryRoot
-	walkError := filepath.WalkDir(filepath.Join(repositoryRoot, filepath.FromSlash(candidate.folderPath)), func(walkedPath string, entry fs.DirEntry, entryError error) error {
+	walkError := filepath.WalkDir(filepath.Join(repositoryRoot, filepath.FromSlash(candidate.boundaryPath)), func(walkedPath string, entry fs.DirEntry, entryError error) error {
 		if entryError != nil {
 			return entryError
 		}
@@ -478,7 +538,7 @@ func holdUncommittedCandidate(gitState retireGitState, candidate *retireCandidat
 		return nil
 	})
 	if walkError != nil {
-		candidate.hold("RETIRE-HELD-UNCOMMITTED", nil, []string{folderPrefix}, "cannot walk the folder: "+walkError.Error())
+		candidate.hold("RETIRE-HELD-UNCOMMITTED", nil, []string{candidate.boundaryPath}, "cannot inspect the deletion boundary: "+walkError.Error())
 	}
 }
 
@@ -500,7 +560,7 @@ func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[st
 	}
 	patterns := make([]codePatterns, len(candidates))
 	for index, candidate := range candidates {
-		patterns[index].folderPattern = regexp.MustCompile(regexp.QuoteMeta(candidate.folderPath) + `(?:[^0-9]|$)`)
+		patterns[index].folderPattern = regexp.MustCompile(regexp.QuoteMeta(candidate.boundaryPath) + `(?:[^0-9]|$)`)
 		for _, member := range candidate.members {
 			patterns[index].literals = append(patterns[index].literals, path.Base(member.RelativePath))
 			if strings.Count(member.RelativePath, "/") == 1 {
@@ -542,7 +602,7 @@ func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[st
 		for index, candidate := range candidates {
 			matched := ""
 			if patterns[index].folderPattern.Match(contents) {
-				matched = candidate.folderPath
+				matched = candidate.boundaryPath
 			}
 			for _, literal := range patterns[index].literals {
 				if matched == "" && bytes.Contains(contents, []byte(literal)) {
@@ -580,15 +640,18 @@ func retireMarkdownReferences(contents []byte, documentPath, blobPrefix string) 
 	return references
 }
 
-// holdLinkedCandidate holds the UR for a link the rewriter cannot repoint: a src value into
-// the UR, or a link target into the UR that is not a member REQ, the folder or its input.md.
+// holdLinkedCandidate holds a candidate when a reference into its deletion boundary
+// cannot be repointed to an id lookup (an embed or a non-record asset).
 func holdLinkedCandidate(candidate *retireCandidate, references []retireMarkdownReference) {
-	rewritable := map[string]bool{candidate.folderPath: true, candidate.folderPath + "/input.md": true}
+	rewritable := map[string]bool{}
+	if !candidate.singleRecord {
+		rewritable[candidate.boundaryPath], rewritable[candidate.boundaryPath+"/input.md"] = true, true
+	}
 	for _, member := range candidate.members {
 		rewritable["do-work/"+member.RelativePath] = true
 	}
 	for _, reference := range references {
-		inside := reference.resolvedPath == candidate.folderPath || strings.HasPrefix(reference.resolvedPath, candidate.folderPath+"/") || rewritable[reference.resolvedPath]
+		inside := candidate.containsPath(reference.resolvedPath) || rewritable[reference.resolvedPath]
 		if inside && (reference.fromSourceAttribute || !rewritable[reference.resolvedPath]) {
 			candidate.hold("RETIRE-HELD-ASSET-LINK", nil, []string{reference.documentPath},
 				reference.documentPath+" embeds or links "+reference.resolvedPath+", which the lookup list cannot replace")
@@ -596,15 +659,17 @@ func holdLinkedCandidate(candidate *retireCandidate, references []retireMarkdown
 	}
 }
 
-// planChanges plans the lookup lines, the deletions and the link rewrites for the eligible URs.
+// planChanges plans the lookup lines, the deletions and the link rewrites for the eligible candidates.
 func (plan *retirePlan) planChanges(markdownContents map[string][]byte) error {
 	lines := []string{}
 	linkTargets := map[string]string{}
 	for _, candidate := range plan.eligible {
-		lines = append(lines, repositorymodel.FormatRetiredUserRequestLine(candidate.userRequestID, candidate.title, candidate.folderPath))
-		userRequestAnchor := retiredListPath + "#" + strings.ToLower(candidate.userRequestID)
-		linkTargets[candidate.folderPath] = userRequestAnchor
-		linkTargets[candidate.folderPath+"/input.md"] = userRequestAnchor
+		if !candidate.singleRecord {
+			lines = append(lines, repositorymodel.FormatRetiredUserRequestLine(candidate.candidateID, candidate.title, candidate.boundaryPath))
+			userRequestAnchor := retiredListPath + "#" + strings.ToLower(candidate.candidateID)
+			linkTargets[candidate.boundaryPath] = userRequestAnchor
+			linkTargets[candidate.boundaryPath+"/input.md"] = userRequestAnchor
+		}
 		members := slices.Clone(candidate.members)
 		sort.SliceStable(members, func(left, right int) bool {
 			return retireIDLess(retireRequestID(members[left]), retireRequestID(members[right]))
