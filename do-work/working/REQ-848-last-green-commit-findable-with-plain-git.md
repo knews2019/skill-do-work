@@ -14,7 +14,16 @@ related: [REQ-843, REQ-844, REQ-845, REQ-846, REQ-847]
 batch: test-gate-cost
 depends_on: [REQ-843, REQ-844]
 write_set: [skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go, skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence_test.go]
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-07T19:49:32Z
+  basis:
+    - Route A
+    - 3-file write set
+    - 4 acceptance criteria
 claimed_at: 2026-12-07T19:49:20Z
+route: A
 ---
 # The Last Green Commit Becomes Findable With Plain Git
 
