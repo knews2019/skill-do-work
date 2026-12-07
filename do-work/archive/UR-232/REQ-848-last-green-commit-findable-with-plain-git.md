@@ -1,7 +1,7 @@
 ---
 id: REQ-848
 title: 'The last green commit becomes findable with plain git'
-status: claimed
+status: completed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -24,6 +24,13 @@ estimate:
     - 4 acceptance criteria
 claimed_at: 2026-12-07T19:49:20Z
 route: A
+review_at: 2026-12-07T19:53:02Z
+kb_status: pending
+commit: d17ff7f0245aa34b2a7c199d954fa332f6c14a2b
+heavy_verified_at: 2026-12-07T19:58:34Z
+heavy_verified_revision: d17ff7f0245aa34b2a7c199d954fa332f6c14a2b
+completed_at: 2026-12-07T19:58:51Z
+release_at: 2026-12-07T19:58:51Z
 ---
 # The Last Green Commit Becomes Findable With Plain Git
 
@@ -95,8 +102,44 @@ Finding provenance (Finding 3, source: pasted text — the user's own feedback i
 See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Resolve the tested SHA once and use it in both the existing private record and a shared local Git tag.
+- [x] **[APPLY]:** After publishing the evidence file, use Git to move refs/tags/do-work-last-green directly to the recorded revision. Surface a tag-write failure to the CLI.
+- [x] **[UNIFY]:** Reviewed the evidence writer, the command regression and the matching requirements record. Go formatting, vet and package tests passed. A separate CLI exercise checked pass, fail and linked-checkout pass with real Git.
 
 *Source: Finding 3 of the 2026-12-07 validate-feedback triage ("Record the commit SHA the tests ran against, so we know where the code was stable"), plus "depends on follow-up request 1 (pre-flight stops writing a green record for an untested commit)".*
+
+## Implementation Summary
+
+Git can now show the last commit recorded as passing the repository check. The tag is shared across worktrees. A failed gate leaves it in place.
+
+- `docs/product-requirements/work-pipeline.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go` (modified)
+
+## Decisions
+
+D-01. Move one local lightweight tag on each successful green-record publication. The shipped workflow and maintainer helper record the canonical repository check. Focused probes and heavy lanes have separate evidence. Using the saved SHA protects against a branch change between writing the evidence and updating the tag.
+
+## Qualification
+
+The merged writer uses the revision saved in the evidence record and checks the Git update result. Failed runs return before either write. The CLI smoke test and Go regression verified that the other checkout sees the precise tested commit.
+
+## Testing
+
+At the test-only commit, Git could not resolve the tag after a passing record. The same test now covers the first passing commit, an untested change, a failing run and a passing run in a linked worktree. The repository check and the focused check passed on `d17ff7f0245aa34b2a7c199d954fa332f6c14a2b`. GATE-EXIT=0 WALL=141s REV=d17ff7f0245aa34b2a7c199d954fa332f6c14a2b
+
+## Heavy Verification Plan
+
+Base `00a97d6fbced3130e75ccdaf2f0ebd119eeb7ad1`, target `d17ff7f0245aa34b2a7c199d954fa332f6c14a2b`.
+- do-work-cli-integrations — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands_test.go matched subtree skills/do-work/tools/do-work-cli, skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go matched subtree skills/do-work/tools/do-work-cli
+- staged-skills — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands_test.go matched subtree skills, skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go matched subtree skills
+- updater — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands_test.go matched subtree skills/do-work/tools/do-work-cli, skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go matched subtree skills/do-work/tools/do-work-cli
+- installer — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands_test.go matched subtree skills/do-work/tools/do-work-cli, skills/do-work/tools/do-work-cli/internal/gateevidence/gate_evidence.go matched subtree skills/do-work/tools/do-work-cli
+
+## Heavy Verification Result
+
+Target `d17ff7f0245aa34b2a7c199d954fa332f6c14a2b` was included in the tested commit `d17ff7f0245aa34b2a7c199d954fa332f6c14a2b`.
+- do-work-cli-integrations executed, exit 0, 106 seconds.
+- staged-skills executed, exit 0, 38 seconds.
+- updater executed, exit 0, 75 seconds.
+- installer executed, exit 0, 43 seconds.

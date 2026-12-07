@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.341.0 — Find the last passing repository check with Git (2026-12-07)
+
+After a passing repository check is recorded, the local tag `do-work-last-green` points to the exact commit tested. It is shared across linked worktrees and can be read with `git show do-work-last-green`.
+
 ## 0.340.9 — Preserve behavior coverage when trimming tests (2026-12-07)
 
 The testing guide and audit now ask which defect a test catches and which coverage would survive its removal. Slow tests with unique coverage stay in place.
