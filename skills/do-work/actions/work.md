@@ -40,11 +40,7 @@ The per-REQ orchestration pipeline (triage → estimate → plan/explore → imp
 
 **Sub-agent note:** This document uses "spawn agent" language. Use your platform's subagent mechanism when available. If your tool doesn't support subagents, run phases sequentially in the same session and label outputs clearly.
 
-**This action processes one REQ at a time unless you ask it not to.** That is the default and the floor. **The simplest agent that can read and write files and run shell commands must be able to follow this file end to end**, which is why concurrency is opt-in rather than resident: machinery in the main path would sit in front of every reader who cannot use it.
-
-**Concurrency is opt-in; isolation is not.** Every run mode, the serial default included, implements each REQ on its own per-REQ branch or worktree and hands that branch back for the orchestrator to merge, so a REQ set aside part-way through implementation cannot reach the next REQ's diff, qualification, tests, staging, or commit. `actions/fan-out-reference.md` → **Worktree Dispatch Mode (Step 1)** is that contract for every mode, *Isolation ladder* included. **Builder and orchestrator are roles, not processes:** where the harness has no subagents the same agent plays both, and the boundary between them is the branch.
-
-**`do-work run --fan-out [N]` opts in.** The loop then dispatches builders, **without a confirmation gate**, for the set queue-mode `advance` computes and claims. N is a ceiling on unfinished claims and the run's members are fixed at its first selection, both enforced by `advance`; `--continuous` is the explicit mode that lets later work join (`actions/work-selection-reference.md` Step 1 → *Run scope*). `advance` also owns the readiness predicate: do not re-derive one (`actions/fan-out-reference.md` → **Auto-wave**). Per-REQ steps run unchanged, **integration stays serial** (merge → qualify → test → review → changelog → archive, one REQ at a time), and **the dispatch mechanism stays unspecified**: the owner synthesizes from files on disk, never conversation. Without worktree support, or on a harness that cannot run an agent against a directory you choose, the flag **degrades silently to the serial loop**. `--coordinate` adds who integrates: the main session stays the coordinator and hands each REQ's integration to an agent (`actions/fan-out-reference.md` → **Delegated integration — the coordinator shape**).
+**This action processes one REQ at a time.** It implements each REQ on its own per-REQ branch or worktree and hands that branch back for the orchestrator to merge, so a REQ set aside part-way through implementation cannot reach the next REQ's diff, qualification, tests, staging, or commit. `actions/worktree-isolation-reference.md` → **Worktree Dispatch Mode (Step 1)** describes the isolation ladder. **Builder and orchestrator are roles, not processes:** where the harness has no subagents the same agent plays both, and the boundary between them is the branch.
 
 ## Selection and Triage
 
@@ -52,7 +48,7 @@ Read [selection](./work-selection-reference.md) before queue mutation: input val
 
 ### Mid-Run Messages (any step)
 
-A user message can arrive at any step and never stops the run: route it, keep going, and say in one progress line where it went. Carry the user's own words, never a paraphrase, to every REQ it affects. What it changes decides where it goes: a progress question is answered from disk; a change to an in-flight REQ becomes a `## Addendum (mid-run)` section before its builder hands back, or a new `addendum_to` REQ after; a queued REQ or new work goes through capture; a change to what the hand-back shows first becomes the run's hand-back emphasis note. Each branch and its writer: `actions/fan-out-reference.md` → **Mid-Run Messages (any step)**.
+A user message can arrive at any step and never stops the run: route it, keep going, and say in one progress line where it went. Carry the user's own words, never a paraphrase, to every REQ it affects. What it changes decides where it goes: a progress question is answered from disk; a change to an in-flight REQ becomes a `## Addendum (mid-run)` section before its builder hands back, or a new `addendum_to` REQ after; a queued REQ or new work goes through capture; a change to what the hand-back shows first becomes the run's hand-back emphasis note. Each branch and its writer: `actions/worktree-isolation-reference.md` → **Mid-Run Messages (any step)**.
 
 ### Mechanical Evidence-Gate Loop
 
@@ -156,7 +152,7 @@ Keep the user informed with this format:
 
 (keep the user informed in the running per-REQ progress format shown in `actions/work-reference.md` → **Progress Reporting Example**)
 
-When the run finishes or pauses, hand back with the **Decision Brief** (`actions/work-reference.md` → **Decision Brief (hand-back format)**): lead with WHAT'S BEING BUILT (at subsystem altitude), then DECISIONS FOR YOU (any escalated `pending-answers` follow-ups, each with value + risk), then WAITING ON OTHERS (stakeholder-routed questions, with each report's path to share), then a collapsed HANDLED list, unless the run manifest's hand-back emphasis note orders them otherwise (`actions/fan-out-reference.md` → **Mid-Run Messages (any step)**). For selected AI-Evaluation-Loop work, show approved or unresolved / not approved, current candidate, round/stall counts and remaining concerns. Never lead with review scores — they stay in the per-REQ progress lines, not in front of the hand-back.
+When the run finishes or pauses, hand back with the **Decision Brief** (`actions/work-reference.md` → **Decision Brief (hand-back format)**): lead with WHAT'S BEING BUILT (at subsystem altitude), then DECISIONS FOR YOU (any escalated `pending-answers` follow-ups, each with value + risk), then WAITING ON OTHERS (stakeholder-routed questions, with each report's path to share), then a collapsed HANDLED list, unless the run manifest's hand-back emphasis note orders them otherwise (`actions/worktree-isolation-reference.md` → **Mid-Run Messages (any step)**). For selected AI-Evaluation-Loop work, show approved or unresolved / not approved, current candidate, round/stall counts and remaining concerns. Never lead with review scores — they stay in the per-REQ progress lines, not in front of the hand-back.
 
 
 ## Archived Request File Example
@@ -168,7 +164,6 @@ See [sample-archived-req.md](./sample-archived-req.md) for a complete example of
 ## Rules
 
 - Finalization commits only its exact manifest allowlist and never bypasses a commit hook. `supplied_commit` provenance records the supplied merge hash without recommitting implementation paths; a `primary_commit` finalization, which has no implementation commit to record, may require a second metadata commit (`actions/work-reference.md` → **Commit & Metadata-Commit Procedure (Step 9)**).
-- `write_set` is display-only at any builder count: **advisory input to a human's fan-out pick, never a gate**, and **not read by auto-wave**. The merge is the non-interference proof (`actions/fan-out-reference.md` → **Fan-Out Dispatch**). It feeds the board's overlaps badge (`actions/work-reference.md` Request File Schema).
 - In worktree dispatch mode the orchestrator is the sole integrator: the builder never writes the main tree, and a merged state is not a verified state until the REQ's checks re-run there.
 
 **Common mistakes to avoid:**

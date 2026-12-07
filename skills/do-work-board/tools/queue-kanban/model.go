@@ -171,10 +171,7 @@ type RequestTicket struct {
 	BlockedCheck string   // optional shell probe command (display only; the pipeline, not the board, runs it), "" when absent
 	Related      []string // soft relations (not dependency edges)
 	// write_set names the repo-relative paths/globs the REQ expects to write.
-	// Read verbatim, never normalized, and never used for column logic; it is a
-	// display-only field at any builder count (under fan-out dispatch it is
-	// advisory input to a human's pick and the merge is the non-interference
-	// proof, so nothing schedules on it) feeding only the overlaps badge below.
+	// Read verbatim for the display-only overlap annotation below.
 	WriteSet []string
 
 	// assigned_to names the session a pending REQ is earmarked for — the advisory
@@ -2028,10 +2025,7 @@ func writeSetsIntersect(leftWriteSet []string, rightWriteSet []string) bool {
 // board-cards.js and board-detail.js.
 //
 // This is a DISPLAY annotation. It shows declared file contention for a human
-// reading the board; it never places a card in a column, never blocks anything,
-// and nothing schedules on it at any builder count — under fan-out dispatch the
-// declared set is advisory input to a human's pick and the merge is the
-// non-interference proof (actions/fan-out-reference.md → Fan-Out Dispatch).
+// reading the board. It never affects column placement or blocks a REQ.
 func annotateWriteSetOverlap(tickets []*RequestTicket) {
 	var candidateTickets []*RequestTicket
 	for _, ticket := range tickets {

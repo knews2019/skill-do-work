@@ -42,11 +42,11 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** Urgency can order available work but cannot resolve a dependency or transfer a live claim.
 - **Proof:** `TestClaimEvidenceVetoesEverySelectionModeBeforePolicyOrProbe`, `TestRequestPriorityNeverOverridesClassesOrDependencies`, `TestEqualRequestPriorityPreservesQueueOrder`, `TestSimpleSelectionRetainsSpecializedVetoesAndFrozenEstimate` and `TestAdvanceQueueRunsBlockedProbeThenUnblocksAndClaims`.
 
-### Bound parallel runs across continuations
+### Preserve run scope across continuations
 
-- **Rule:** Freeze the starting membership for scoped runs. Admit a required repair through its deferred parent; admit later captures generally only in continuous mode. The unscoped serial loop selects afresh. A fan-out limit counts this checkout's unfinished claims across calls, excluding other writers and work already merged and held for heavy verification. Replay the returned continuation; a wait keeps the run open. Coordinate mode delegates integration and preserves serial ownership of shared writes. Where isolated builders cannot run, use serial execution.
-- **Reason:** Replaying selection must neither exceed the agreed capacity nor accidentally widen the user's batch.
-- **Proof:** `TestFanOutCeilingCountsUnfinishedClaimsAcrossReplays`, `TestCeilingIgnoresForeignAndHeldClaims`, `TestFixedScopeRunLeavesNewlyCapturedRequestQueued`, `TestContinuousRunAdmitsNewlyCapturedRequests` and `TestTargetedURReplayAdmitsFoldedGateRepair`.
+- **Rule:** Freeze the starting membership for scoped runs. Admit a required repair through its deferred parent; admit later captures generally only in continuous mode. The unscoped serial loop selects afresh. Replay the returned continuation; a wait keeps the run open.
+- **Reason:** Replaying selection preserves the user’s batch.
+- **Proof:** `TestFixedScopeRunLeavesNewlyCapturedRequestQueued`, `TestContinuousRunAdmitsNewlyCapturedRequests` and `TestTargetedURReplayAdmitsFoldedGateRepair`.
 
 ### Claim, hand off and recover by identity
 

@@ -1,7 +1,7 @@
 ---
 name: do-work
 description: Core request capture, queue orchestration, verification, review, and maintenance for the modular do-work suite
-argument-hint: "capture-request: <task> | run [REQ|UR] [--fan-out [N]] [--continuous] [--coordinate] [--review-mode sol-loop|council [--jester]] | run-with-recovery [REQ|UR] | run-simple-reqs | verify-requests [REQ|UR|--against source] | review-work [REQ|UR] | clarify | stakeholder-answers [REQ] | abandon [REQ|UR] | cleanup | retire [--older-than Nd] | commit | forensics | status [REQ] [--watch] | roadmap | trace <url|image|text|UR-NNN> | handoff | version | update | recap | help"
+argument-hint: "capture-request: <task> | run [REQ|UR] [--continuous] [--review-mode sol-loop|council [--jester]] | run-with-recovery [REQ|UR] | run-simple-reqs | verify-requests [REQ|UR|--against source] | review-work [REQ|UR] | clarify | stakeholder-answers [REQ] | abandon [REQ|UR] | cleanup | retire [--older-than Nd] | commit | forensics | status [REQ] [--watch] | roadmap | trace <url|image|text|UR-NNN> | handoff | version | update | recap | help"
 ---
 
 # Do-Work Core Skill
@@ -31,7 +31,6 @@ Check these patterns in order; first match wins.
 | `run-simple-reqs`, `simple reqs`, `run simple` | `./actions/run-simple-reqs.md` |
 | `run-with-recovery`, `rwr`, `run-all-here`, `recover and run`, `run with authority` | `./actions/run-with-recovery.md` |
 | `handoff`, `hand off`, `restart prompt`, `session-handoff` | `./actions/session-handoff.md` |
-| `drive the queue`, `use the main session as a coordinator`, `run --coordinate` | `./actions/work.md` with `--coordinate` |
 | `run`, `go`, `start`, `work`, `begin`, `process`, `execute`, `build`, `continue`, `resume` | `./actions/work.md` |
 | `check for updates`, `check for update`, `is there a newer version` | `./actions/version.md` |
 | `validate-feedback`, `triage feedback` | `../do-work-toolbox/actions/validate-feedback.md` |

@@ -1008,9 +1008,9 @@ def run_section_citation_fixtures():
         ),
         (
             "a chain names its section first",
-            "`actions/work.md` → **Dispatch Mode** → *Fan-Out Dispatch*",
-            "actions/work.md",
-            "Dispatch Mode",
+            "`actions/worktree-isolation-reference.md` → **Worktree Dispatch Mode (Step 1)** → *Isolation ladder*",
+            "actions/worktree-isolation-reference.md",
+            "Worktree Dispatch Mode (Step 1)",
         ),
         (
             # No closing delimiter, so the name's end is a guess and this form is left

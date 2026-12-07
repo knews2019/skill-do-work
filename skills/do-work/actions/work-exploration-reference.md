@@ -30,7 +30,7 @@ Before the builder starts coding, declare intent. This prevents scope drift from
 
 (write the `## Scope` section per the **Scope Declaration Template (Step 5.5)** in `actions/work-reference.md` — declared file list + restated acceptance criteria. The review step compares the Implementation Summary's file list against this declaration; any undeclared touch or unused declaration is scope drift.)
 
-**Mirror the file list into `write_set`.** Immediately after writing `## Scope`, copy its "Files I will touch" paths into the REQ's `write_set:` frontmatter field, replacing whatever capture seeded. The sync runs in **one direction only** — Scope is the source, `write_set` is the mirror — which is what makes drift between the two impossible. The field is display-only at any builder count (it feeds the board's overlaps badge — `actions/work-reference.md` Request File Schema); Route A skips Step 5.5, so a Route A REQ's `write_set` stays as captured.
+**Mirror the file list into `write_set`.** Immediately after writing `## Scope`, copy its "Files I will touch" paths into the REQ's `write_set:` frontmatter field, replacing whatever capture seeded. The sync runs in **one direction only** — Scope is the source, `write_set` is the mirror — which is what makes drift between the two impossible. The field is display-only (it feeds the board's overlaps badge — `actions/work-reference.md` Request File Schema); Route A skips Step 5.5, so a Route A REQ's `write_set` stays as captured.
 
 The Scope section serves two purposes:
 1. The builder commits to a file list before writing code — drift becomes measurable.

@@ -14,7 +14,7 @@ The review reads the REQ (in `do-work/working/`), the original UR, and the curre
 
 **Restatement sweep (MUST).** The review runs `actions/review-work.md` Step 6 (**Restatement Sweep**) whenever its trigger holds.
 
-**How to run it:** Spawn an agent with actions/review-work.md file, the REQ path, and the `crew-members/[domain].md` file (normalize `domain` per the Schema Read Contract first; if the resolved domain has a matching file, load it; otherwise skip). In worktree dispatch mode, also pass this REQ's merge range `<pre>..<merge_hash>`; at a wave's last successful integration, also pass that fact and the other members' REQ ids (`actions/fan-out-reference.md` → **Restatement sweep and wave-end set-aside**). Or read actions/review-work.md file and follow its orchestrated-mode instructions in the current session.
+**How to run it:** Spawn an agent with actions/review-work.md file, the REQ path, and the `crew-members/[domain].md` file (normalize `domain` per the Schema Read Contract first; if the resolved domain has a matching file, load it; otherwise skip). In worktree dispatch mode, also pass this REQ's merge range `<pre>..<merge_hash>`. Or read actions/review-work.md file and follow its orchestrated-mode instructions in the current session.
 
 **For ordinary review, what happens next depends on the review result:**
 
