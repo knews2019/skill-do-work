@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.340.9 — Preserve behavior coverage when trimming tests (2026-12-07)
+
+The testing guide and audit now ask which defect a test catches and which coverage would survive its removal. Slow tests with unique coverage stay in place.
+
 ## 0.340.8 — Rerun the failing test before repeating the whole suite (2026-12-07)
 
 A reproducible failure can be diagnosed on its own. If the isolated check passes, or the failure cannot be run alone, one full rerun decides the result. Pre-flight skips retries for commands that could not start.

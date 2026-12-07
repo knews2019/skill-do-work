@@ -1,7 +1,7 @@
 ---
 id: REQ-847
 title: '[impact-rule-change] The testing guide says what a good test is and what must survive a cut'
-status: claimed
+status: completed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: testing
@@ -24,6 +24,13 @@ estimate:
     - 3 acceptance criteria
 claimed_at: 2026-12-07T19:46:40Z
 route: A
+review_at: 2026-12-07T19:49:19Z
+kb_status: pending
+commit: 778af7abc11502334301468e81e2e599f09a022e
+heavy_verified_at: 2026-12-07T19:58:34Z
+heavy_verified_revision: d17ff7f0245aa34b2a7c199d954fa332f6c14a2b
+completed_at: 2026-12-07T19:58:49Z
+release_at: 2026-12-07T19:58:49Z
 ---
 # The Testing Guide Says What a Good Test Is and What Must Survive a Cut
 
@@ -90,8 +97,39 @@ None.
 See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Put the condition for removing a test in the core testing guide. Link the toolbox guide to it and apply it when the audit reviews a test.
+- [x] **[APPLY]:** Added guidance for selecting, synchronizing and trimming tests. Updated the toolbox pointer and the audit question.
+- [x] **[UNIFY]:** Reviewed the three documents for retained coverage, the requested audit examples and the relative link between packages.
 
 *Source: follow-up request 5 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("The testing guide says what a good test is and what must survive a cut"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
+
+## Implementation Summary
+
+The testing guide now asks which product failure a test catches and what evidence will remain if it is removed. The audit uses examples to find candidates for review.
+
+- `docs/product-requirements/maintainability-audit.md` (modified)
+- `skills/do-work-toolbox/actions/maintainability-audit.md` (modified)
+- `skills/do-work-toolbox/crew-members/testing.md` (modified)
+- `skills/do-work/crew-members/testing.md` (modified)
+
+## Decisions
+
+D-01. Kept the replacement-coverage rule in the core guide and linked to it from the toolbox so editors can find the rule in one place.
+
+## Qualification
+
+The merged change covers all five protected behavior areas and all seven audit examples. Both toolbox references resolve to the core guidance. The requirements record reflects the audit rule. The package link check passed.
+
+## Testing
+
+Reviewed the new guidance against the seven examples and five protected areas. The focused check validates links in the installed package layout. The repository check and the focused check passed on `778af7abc11502334301468e81e2e599f09a022e`. GATE-EXIT=0 WALL=118s REV=778af7abc11502334301468e81e2e599f09a022e
+
+## Heavy Verification Plan
+
+Base `caeddb2d3142d436743629f7b2918ca07d51a514`, target `778af7abc11502334301468e81e2e599f09a022e`.
+- staged-skills — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — skills/do-work-toolbox/actions/maintainability-audit.md matched subtree skills, skills/do-work-toolbox/crew-members/testing.md matched subtree skills, skills/do-work/crew-members/testing.md matched subtree skills
+
+## Heavy Verification Result
+
+Target `778af7abc11502334301468e81e2e599f09a022e` was included in the tested commit `d17ff7f0245aa34b2a7c199d954fa332f6c14a2b`.
+- staged-skills executed, exit 0, 38 seconds.
