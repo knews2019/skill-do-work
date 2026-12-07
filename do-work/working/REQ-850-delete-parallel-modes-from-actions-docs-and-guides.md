@@ -1,7 +1,7 @@
 ---
 id: REQ-850
 title: 'Delete --fan-out and --coordinate from shipped actions, docs, and coordinated-runs guides'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:37:58Z
 user_request: UR-234
 domain: general
@@ -25,6 +25,7 @@ maintenance: true
 depends_on: [REQ-849]
 related: [REQ-851]
 batch: delete-parallel-modes
+claimed_at: 2026-12-07T21:02:47Z
 ---
 # Delete --fan-out and --coordinate From Shipped Actions, Docs, and Coordinated-Runs Guides
 
