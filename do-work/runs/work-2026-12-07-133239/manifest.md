@@ -33,3 +33,5 @@ REQ-840 builder returned 2026-12-07T13:43:56Z; GREEN f569c4c1, three-file handba
 REQ-838 integration held for heavy lanes at90096f19; one full gate225s, independent Gemini review accepted, zero stall restarts. Finalization pending; new critical follow-up REQ-841 joins continuous intake. Takeover-to-finalization not yet applicable.
 
 Continuous intake claimed REQ-841. Route A, reproduced ordering defect; builder planned Astra high for careful finalization/resume boundary work. REQ-840 Sol integrator next. Updated continuation: `["do-work-cli", "--format", "json", "advance", "--continuous", "--active-ceiling", "3", "--run-member", "REQ-838", "--run-member", "REQ-840", "--run-member", "REQ-841"]`.
+
+REQ-841 dispatch accepted 2026-12-07T14:01:51Z; Astra high; task node:delegated-task:command%3Amcp%3A7ab33536-158a-4862-8aca-3ac7d7786f37%3Adelegate-task%3A59b4878b-9152-4e57-9b77-c16431b09dda. Builder may write only handback/progress inmain. REQ-840 integrator ownsnextspan.
