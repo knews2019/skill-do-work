@@ -143,3 +143,46 @@ func TestGateEvidenceArgumentParsersPreserveExactArgv(t *testing.T) {
 		}
 	}
 }
+
+// A bisect or deployment reading the tag must see the revision that passed in
+// the tested checkout, even when the main checkout is on a different commit.
+func TestLastGreenTagTracksOnlyRecordedPassesAcrossWorktrees(t *testing.T) {
+	mainRoot := newGateEvidenceRepository(t)
+	record := func(root, status string, want resultmodel.CommandOutcome) {
+		t.Helper()
+		result := handleRecordGreenGate(commandruntime.ExecutionContext{RepositoryRoot: root},
+			[]string{"--gate-exit-status", status, "--", "bash", "verify.sh"})
+		if result.Outcome != want {
+			t.Fatalf("record exit %s: %v", status, result.Findings)
+		}
+	}
+	tagRevision := func() string {
+		t.Helper()
+		return strings.TrimSpace(runGateEvidenceTestGit(t, mainRoot, "rev-parse", "--verify", "refs/tags/do-work-last-green"))
+	}
+
+	first := strings.TrimSpace(runGateEvidenceTestGit(t, mainRoot, "rev-parse", "HEAD"))
+	record(mainRoot, "0", resultmodel.OutcomeSuccess)
+	if got := tagRevision(); got != first {
+		t.Fatalf("first pass tagged %s, want %s", got, first)
+	}
+
+	linkedRoot := filepath.Join(t.TempDir(), "tested")
+	runGateEvidenceTestGit(t, mainRoot, "worktree", "add", "-q", "--detach", linkedRoot, first)
+	t.Cleanup(func() { runGateEvidenceTestGit(t, mainRoot, "worktree", "remove", linkedRoot) })
+	writeGateEvidenceTestFile(t, linkedRoot, "project.txt", "changed\n")
+	runGateEvidenceTestGit(t, linkedRoot, "commit", "-qam", "changed")
+	if got := tagRevision(); got != first {
+		t.Fatalf("an untested commit moved the tag to %s", got)
+	}
+	record(linkedRoot, "1", resultmodel.OutcomeRefused)
+	if got := tagRevision(); got != first {
+		t.Fatalf("a failing run moved the tag to %s", got)
+	}
+
+	second := strings.TrimSpace(runGateEvidenceTestGit(t, linkedRoot, "rev-parse", "HEAD"))
+	record(linkedRoot, "0", resultmodel.OutcomeSuccess)
+	if got := tagRevision(); got != second {
+		t.Fatalf("main checkout sees tag %s after linked checkout passed at %s", got, second)
+	}
+}

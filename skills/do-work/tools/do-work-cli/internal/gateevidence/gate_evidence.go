@@ -68,6 +68,14 @@ func RecordGreenGate(repositoryRoot string, gateCommand []string) (resultmodel.G
 		result.BaselineRevision = ""
 		return result, err
 	}
+	// Use the SHA in the published record. Resolving HEAD again here could
+	// credit a commit that arrived while the evidence was being written.
+	updateTag := exec.Command("git", "-C", repositoryRoot, "update-ref", "--no-deref",
+		"refs/tags/do-work-last-green", record.RecordedRevision)
+	if output, err := updateTag.CombinedOutput(); err != nil {
+		return result, fmt.Errorf("recorded passing commit %s but could not update do-work-last-green: %w: %s",
+			record.RecordedRevision, err, strings.TrimSpace(string(output)))
+	}
 	return result, nil
 }
 
