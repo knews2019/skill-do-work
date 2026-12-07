@@ -34,7 +34,7 @@ Before anything else, stop each subagent, background agent and workflow this ses
 A stopped agent can leave half-done state. Clear it before Step 2:
 
 - A checkout with a conflicted `git merge`: run `git merge --abort` there and record it in Reference. The next session redoes the merge from the committed branches.
-- A `full-gate.lock` held by an integrator you stopped: remove it and say so, as the stall loop does (`actions/fan-out-reference.md` → **Coordinated run rules**).
+- For a `full-gate.lock` held by an integrator you stopped, follow the process ownership and lock release rules in `actions/fan-out-reference.md` → **Stall loop**.
 
 ### Step 1: Encode the plan as state, not prose
 

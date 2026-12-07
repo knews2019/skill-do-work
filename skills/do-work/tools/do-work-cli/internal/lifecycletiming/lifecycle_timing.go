@@ -22,6 +22,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -31,6 +32,7 @@ import (
 	"unicode"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/ownedprocess"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
@@ -165,19 +167,33 @@ func RunTimedCommand(repositoryRoot string, eventRequest EventRequest, argv []st
 	command.Stdout = childOutput
 	command.Stderr = childOutput
 
-	startInstant := timingClockNow()
-	runError := command.Run()
-	endInstant := timingClockNow()
-
-	var exitError *exec.ExitError
-	switch {
-	case runError == nil:
-	case errors.As(runError, &exitError):
-	default:
-		return resultmodel.LifecycleTimingResult{}, timedCommandNotLaunchedStatus,
-			fmt.Errorf("launch %s: %w", filepath.Base(argv[0]), runError)
+	if !ownedprocess.ConfigureGroup(command) {
+		return resultmodel.LifecycleTimingResult{}, timedCommandNotLaunchedStatus, errors.New("cannot establish ownership of the timed command's process group")
 	}
-	exitStatus := childExitStatus(command.ProcessState)
+	interruptions := make(chan os.Signal, 1)
+	signal.Notify(interruptions, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(interruptions)
+	startInstant := timingClockNow()
+	if err := command.Start(); err != nil {
+		return resultmodel.LifecycleTimingResult{}, timedCommandNotLaunchedStatus,
+			fmt.Errorf("launch %s: %w", filepath.Base(argv[0]), err)
+	}
+	waited := make(chan error, 1)
+	go func() { waited <- command.Wait() }()
+	var exitStatus int
+	select {
+	case waitErr := <-waited:
+		var exitError *exec.ExitError
+		if waitErr != nil && !errors.As(waitErr, &exitError) {
+			return resultmodel.LifecycleTimingResult{}, timedCommandNotLaunchedStatus, fmt.Errorf("wait for %s: %w", filepath.Base(argv[0]), waitErr)
+		}
+		exitStatus = childExitStatus(command.ProcessState)
+	case received := <-interruptions:
+		_ = ownedprocess.TerminateGroup(command.Process.Pid, ownedprocess.DefaultGracePeriod)
+		<-waited
+		exitStatus = signalExitStatusBase + int(received.(syscall.Signal))
+	}
+	endInstant := timingClockNow()
 
 	eventRequest.CommandArgv = argv
 	eventRequest.ExitStatus = &exitStatus

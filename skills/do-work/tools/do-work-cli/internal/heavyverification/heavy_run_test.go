@@ -361,3 +361,18 @@ func TestRunLanesWithoutLaneTimeoutUsesTheDefaultBound(t *testing.T) {
 			lane, HeavyLaneTimeoutStatus)
 	}
 }
+
+func TestRunLanesInterruptKeepsEarlierResultsAndReportsIncomplete(t *testing.T) {
+	root := newHeavyRunRepository(t)
+	// The second lane signals the runner itself after the first lane finishes.
+	writeHeavyTestFile(t, root, "lanes/red.sh", "kill -TERM $PPID\nsleep 10\n")
+	commitHeavyTestChanges(t, root, "signal the heavy runner")
+	result := runHeavyLanes(t, root, "--lane", "green-lane", "--lane", "red-lane", "--lane", "skip-lane")
+	if len(result.Findings) != 1 || result.Findings[0].Code != "HEAVY-RUN-LANE-INTERRUPTED" {
+		t.Fatalf("interruption finding = %#v", result.Findings)
+	}
+	lanes := result.HeavyVerificationRun.Lanes
+	if len(lanes) != 2 || lanes[0].LaneID != "green-lane" || lanes[0].ExitStatus != 0 || lanes[1].LaneID != "red-lane" || lanes[1].ExitStatus != 143 {
+		t.Fatalf("partial results = %#v", lanes)
+	}
+}
