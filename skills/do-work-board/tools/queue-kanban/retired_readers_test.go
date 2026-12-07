@@ -305,3 +305,323 @@ assert.ok(appendix.includes("- UR-020 — retired: its record is in git history 
 assert.ok(appendix.includes("- REQ-051 — not found in this queue"));
 `, strings.Join(blocks, "\n"), caseJSON))
 }
+
+type calendarSummaryPartProbe struct {
+	Group     string `json:"group"`
+	Text      string `json:"text"`
+	ClassName string `json:"className"`
+}
+
+type calendarDayRowProbe struct {
+	DayKey     string                     `json:"dayKey"`
+	CountParts []calendarSummaryPartProbe `json:"countParts"`
+	ChipIds    []string                   `json:"chipIds"`
+}
+
+type calendarRenderProbeResult struct {
+	SummaryText  string                     `json:"summaryText"`
+	SummaryParts []calendarSummaryPartProbe `json:"summaryParts"`
+	DayRows      []calendarDayRowProbe      `json:"dayRows"`
+}
+
+func runCalendarRenderProbe(t *testing.T, probeName string, encodedBoardData string, filterMatchId string) calendarRenderProbeResult {
+	t.Helper()
+	lookupNodeForJavaScriptProbe(t)
+	indexHTML, err := assembleStaticPage(time.Now(), "Fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	calendarFragment, err := embeddedWebAssets.ReadFile("web/board-calendar.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	coreBlocks := []string{
+		sliceBalancedBlockAfter(t, indexHTML, "function createElement("),
+		sliceDeclarationAfter(t, indexHTML, "var columnDayFormatter ="),
+		sliceDeclarationAfter(t, indexHTML, "var calendarWeekdayFormatter ="),
+		sliceDeclarationAfter(t, indexHTML, "var calendarDateFormatter ="),
+		sliceBalancedBlockAfter(t, indexHTML, "function formatShortInstant("),
+	}
+	filterJSON, err := json.Marshal(filterMatchId)
+	if err != nil {
+		t.Fatal(err)
+	}
+	probeScript := `var window = {};
+` + encodedBoardData + `
+var boardData = window.queueKanbanBoardData;
+var requestsById = boardData.requests || {};
+var retiredRequestNumbers = boardData.retiredRequestNumbers || [];
+var retiredUserRequestNumbers = boardData.retiredUserRequestNumbers || [];
+var filterMatchId = ` + string(filterJSON) + `;
+function hasActiveFilters() { return filterMatchId !== ""; }
+function requestMatchesFilters(requestId) { return !hasActiveFilters() || requestId === filterMatchId; }
+function makeStubElement(tagName) {
+  var node = {
+    tagName: tagName,
+    className: "",
+    dataset: {},
+    attributes: {},
+    childNodes: [],
+    _text: "",
+    classList: {
+      add: function (name) {
+        if (!node.className) {
+          node.className = name;
+        } else if ((" " + node.className + " ").indexOf(" " + name + " ") === -1) {
+          node.className += " " + name;
+        }
+      }
+    },
+    setAttribute: function (name, value) { this.attributes[name] = value; },
+    appendChild: function (child) { this.childNodes.push(child); return child; }
+  };
+  Object.defineProperty(node, "textContent", {
+    get: function () {
+      if (this.childNodes.length > 0) {
+        return this.childNodes.map(function (child) { return child.textContent; }).join(" ");
+      }
+      return this._text;
+    },
+    set: function (value) {
+      this._text = value == null ? "" : String(value);
+      this.childNodes = [];
+    }
+  });
+  return node;
+}
+var summaryNode = makeStubElement("p");
+var scrollNode = makeStubElement("div");
+var document = {
+  createElement: function (tagName) { return makeStubElement(tagName); },
+  getElementById: function (id) {
+    if (id === "calendar-summary") return summaryNode;
+    if (id === "calendar-scroll") return scrollNode;
+    return null;
+  }
+};
+` + strings.Join(coreBlocks, "\n") + "\n" + string(calendarFragment) + `
+renderCalendar();
+function extractParts(container) {
+  return container.childNodes
+    .filter(function (child) { return child.className === "calendar-count-part"; })
+    .map(function (child) {
+      return {
+        group: child.dataset.statusGroup || "",
+        text: child.textContent,
+        className: child.className
+      };
+    });
+}
+var dayRows = scrollNode.childNodes.map(function (section) {
+  var labelNode = section.childNodes[0];
+  var listNode = section.childNodes[1];
+  var countNode = labelNode.childNodes.filter(function (child) { return child.className === "calendar-day-count"; })[0];
+  return {
+    dayKey: section.dataset.dayKey || "",
+    countParts: countNode ? extractParts(countNode) : [],
+    chipIds: listNode.childNodes.map(function (chip) { return chip.dataset.detailId || ""; })
+  };
+});
+process.stdout.write(JSON.stringify({
+  summaryText: summaryNode.textContent,
+  summaryParts: extractParts(summaryNode),
+  dayRows: dayRows
+}));`
+	rawOutput := runJavaScriptBehaviorProbe(t, probeName, probeScript)
+	var result calendarRenderProbeResult
+	if err := json.Unmarshal(rawOutput, &result); err != nil {
+		t.Fatalf("decode %s output: %v (output %q)", probeName, err, rawOutput)
+	}
+	return result
+}
+
+func assertCalendarSummaryParts(t *testing.T, label string, got []calendarSummaryPartProbe, want []calendarSummaryPartProbe) {
+	t.Helper()
+	if !slices.Equal(got, want) {
+		t.Fatalf("%s summary parts = %+v, want %+v", label, got, want)
+	}
+}
+
+// Calendar summary shows the distinct retired REQ total without counting URs,
+// adding retired daily cards, breaking active filters, or inventing a count
+// when retired.md is empty or unreadable.
+func TestJavaScriptBehaviorCalendarSummaryShowsRetiredRequestCount(t *testing.T) {
+	lookupNodeForJavaScriptProbe(t)
+	const livePending = "---\nid: REQ-020\ntitle: Live pending\nstatus: pending\n---\nBody.\n"
+	const liveDone = "---\nid: REQ-021\ntitle: Live done\nstatus: completed\ncompleted_at: 2026-12-06T12:00:00Z\n---\nBody.\n"
+	const twoRetiredReqsAndOneUr = "- REQ-010 <a id=\"req-010\"></a> — First retired — `do-work/archive/UR-005/REQ-010-first.md` — Done.\n" +
+		"- REQ-011 <a id=\"req-011\"></a> — Second retired — `do-work/archive/UR-005/REQ-011-second.md` — Done.\n" +
+		"- REQ-010 <a id=\"req-010-dup\"></a> — Duplicate retired entry — `do-work/archive/UR-005/REQ-010-first.md` — Done.\n" +
+		"- UR-005 <a id=\"ur-005\"></a> — Retired parent group — `do-work/archive/UR-005/`\n"
+
+	retiredRoot := writeVerifyFixture(t, []verifyFixtureFile{
+		{"do-work/archive/retired.md", twoRetiredReqsAndOneUr},
+		{"do-work/queue/REQ-020-pending.md", livePending},
+		{"do-work/archive/REQ-021-done.md", liveDone},
+	})
+	retiredData, err := buildGeneratedBoardData(loadRetiredBoardFixture(t, retiredRoot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	retiredEncoded, err := encodeBoardDataForJsAssignment(retiredData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unfiltered := runCalendarRenderProbe(t, "calendar retired summary unfiltered", retiredEncoded, "")
+	assertCalendarSummaryParts(t, "unfiltered retired", unfiltered.SummaryParts, []calendarSummaryPartProbe{
+		{Group: "done", Text: "1 done", ClassName: "calendar-count-part"},
+		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+		{Group: "retired", Text: "2 retired", ClassName: "calendar-count-part"},
+	})
+	var renderedChips []string
+	for _, row := range unfiltered.DayRows {
+		for _, part := range row.CountParts {
+			if part.Group == "retired" {
+				t.Errorf("day row %s must not include retired count part: %+v", row.DayKey, row.CountParts)
+			}
+		}
+		renderedChips = append(renderedChips, row.ChipIds...)
+	}
+	if !slices.Equal(renderedChips, []string{"REQ-020", "REQ-021"}) {
+		t.Errorf("calendar chips = %v, want only live REQs [REQ-020 REQ-021] without retired cards", renderedChips)
+	}
+
+	filtered := runCalendarRenderProbe(t, "calendar retired summary filtered", retiredEncoded, "REQ-020")
+	if filtered.SummaryText != "1 of 2 REQs match the current filters" || len(filtered.SummaryParts) != 0 {
+		t.Errorf("filtered calendar summary = %q (parts %+v), want exact active-filter summary",
+			filtered.SummaryText, filtered.SummaryParts)
+	}
+
+	// Empty retirement list and UR-only retirement list produce no phantom retired total.
+	wantLiveOnly := []calendarSummaryPartProbe{
+		{Group: "done", Text: "1 done", ClassName: "calendar-count-part"},
+		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+	}
+	for _, tc := range []struct {
+		name  string
+		files []verifyFixtureFile
+	}{
+		{
+			name: "empty retirement list",
+			files: []verifyFixtureFile{
+				{"do-work/queue/REQ-020-pending.md", livePending},
+				{"do-work/archive/REQ-021-done.md", liveDone},
+			},
+		},
+		{
+			name: "UR-only retirement list",
+			files: []verifyFixtureFile{
+				{"do-work/archive/retired.md", "- UR-005 <a id=\"ur-005\"></a> — Retired parent group — `do-work/archive/UR-005/`\n"},
+				{"do-work/queue/REQ-020-pending.md", livePending},
+				{"do-work/archive/REQ-021-done.md", liveDone},
+			},
+		},
+	} {
+		root := writeVerifyFixture(t, tc.files)
+		data, err := buildGeneratedBoardData(loadRetiredBoardFixture(t, root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		encoded, err := encodeBoardDataForJsAssignment(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(encoded, "\"retiredRequestNumbers\"") {
+			t.Errorf("%s: expected omitted retiredRequestNumbers in board data", tc.name)
+		}
+		got := runCalendarRenderProbe(t, tc.name, encoded, "")
+		assertCalendarSummaryParts(t, tc.name, got.SummaryParts, wantLiveOnly)
+	}
+
+	// Unreadable retired.md omits retiredRequestNumbers, emits the read warning, and shows no retired total.
+	unreadableRoot := writeVerifyFixture(t, []verifyFixtureFile{
+		{"do-work/queue/REQ-020-pending.md", livePending},
+		{"do-work/archive/REQ-021-done.md", liveDone},
+	})
+	if err := os.MkdirAll(filepath.Join(unreadableRoot, "do-work", "archive", "retired.md"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	unreadableData, err := buildGeneratedBoardData(loadRetiredBoardFixture(t, unreadableRoot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	unreadableEncoded, err := encodeBoardDataForJsAssignment(unreadableData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(unreadableEncoded, "\"retiredRequestNumbers\"") {
+		t.Fatal("unreadable retired.md must keep retiredRequestNumbers omitted")
+	}
+	if !strings.Contains(strings.Join(unreadableData.Warnings, "\n"), "do-work/archive/retired.md") {
+		t.Fatalf("unreadable retired.md must preserve its data warning, got %v", unreadableData.Warnings)
+	}
+	unreadableRender := runCalendarRenderProbe(t, "unreadable retired.md", unreadableEncoded, "")
+	assertCalendarSummaryParts(t, "unreadable retired.md", unreadableRender.SummaryParts, wantLiveOnly)
+}
+
+// Refreshing the live board after retirement updates the Calendar summary count
+// and drops the retired count again if retired.md becomes unreadable.
+func TestJavaScriptBehaviorCalendarRetiredCountUpdatesAfterLiveBoardRefresh(t *testing.T) {
+	lookupNodeForJavaScriptProbe(t)
+	root := writeVerifyFixture(t, []verifyFixtureFile{
+		{"do-work/queue/REQ-020-pending.md", "---\nid: REQ-020\ntitle: Live pending\nstatus: pending\n---\nBody.\n"},
+		{"do-work/archive/REQ-010-done.md", "---\nid: REQ-010\ntitle: About to retire\nstatus: completed\ncompleted_at: 2026-12-06T12:00:00Z\n---\nBody.\n"},
+	})
+	server := newLiveBoardServer(root, defaultRecentWindow)
+
+	renderCurrent := func(label string) (*generatedBoardData, calendarRenderProbeResult) {
+		t.Helper()
+		payload, err := server.refreshBoardData()
+		if err != nil {
+			t.Fatal(err)
+		}
+		encoded, err := encodeBoardDataForJsAssignment(*payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return payload, runCalendarRenderProbe(t, label, encoded, "")
+	}
+
+	_, before := renderCurrent("calendar before retirement")
+	assertCalendarSummaryParts(t, "before retirement", before.SummaryParts, []calendarSummaryPartProbe{
+		{Group: "done", Text: "1 done", ClassName: "calendar-count-part"},
+		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+	})
+
+	if err := os.Remove(filepath.Join(root, "do-work", "archive", "REQ-010-done.md")); err != nil {
+		t.Fatal(err)
+	}
+	retiredPath := filepath.Join(root, "do-work", "archive", "retired.md")
+	if err := os.WriteFile(retiredPath, []byte(
+		"- REQ-010 <a id=\"req-010\"></a> — Retired one — `do-work/archive/REQ-010-done.md` — Done.\n"+
+			"- REQ-011 <a id=\"req-011\"></a> — Retired two — `do-work/archive/REQ-011-old.md` — Done.\n"+
+			"- UR-005 <a id=\"ur-005\"></a> — Retired UR — `do-work/archive/UR-005/`\n",
+	), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, after := renderCurrent("calendar after retirement")
+	assertCalendarSummaryParts(t, "after retirement", after.SummaryParts, []calendarSummaryPartProbe{
+		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+		{Group: "retired", Text: "2 retired", ClassName: "calendar-count-part"},
+	})
+	if len(after.DayRows) != 1 || !slices.Equal(after.DayRows[0].ChipIds, []string{"REQ-020"}) {
+		t.Fatalf("after retirement calendar rows = %+v, want only live REQ-020 without retired cards", after.DayRows)
+	}
+
+	if err := os.Remove(retiredPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(retiredPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	unreadablePayload, unreadable := renderCurrent("calendar after unreadable retired.md")
+	if len(unreadablePayload.RetiredRequestNumbers) != 0 {
+		t.Fatalf("unreadable refresh retiredRequestNumbers = %v, want empty", unreadablePayload.RetiredRequestNumbers)
+	}
+	if !strings.Contains(strings.Join(unreadablePayload.Warnings, "\n"), "do-work/archive/retired.md") {
+		t.Fatalf("unreadable refresh warnings = %v, want retired.md warning", unreadablePayload.Warnings)
+	}
+	assertCalendarSummaryParts(t, "after unreadable retired.md", unreadable.SummaryParts, []calendarSummaryPartProbe{
+		{Group: "pending", Text: "1 pending", ClassName: "calendar-count-part"},
+	})
+}
