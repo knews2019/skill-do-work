@@ -1,7 +1,7 @@
 ---
 id: REQ-836
 title: 'Verify archive maintenance in installed consumer repositories'
-status: pending
+status: claimed
 created_at: 2026-12-07T10:20:23Z
 user_request: UR-228
 domain: testing
@@ -14,6 +14,7 @@ related: [REQ-834, REQ-835]
 batch: intelligent-archive-maintenance
 depends_on: [REQ-834, REQ-835]
 required_lessons: [skills/do-work/tools/lessons-do-work-update.md]
+claimed_at: 2026-12-07T12:14:24Z
 ---
 # Verify archive maintenance in installed consumer repositories
 
