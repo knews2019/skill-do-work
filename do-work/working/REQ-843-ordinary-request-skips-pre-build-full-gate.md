@@ -1,7 +1,7 @@
 ---
 id: REQ-843
 title: 'An ordinary request does not run the full gate before building'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -22,6 +22,7 @@ estimate:
     - 2 subsystems involved
     - 6 acceptance criteria
     - full-suite verification
+claimed_at: 2026-12-07T19:13:40Z
 ---
 # An Ordinary Request Does Not Run the Full Gate Before Building
 
