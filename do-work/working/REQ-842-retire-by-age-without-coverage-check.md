@@ -23,6 +23,7 @@ estimate:
     - cross-route regression gates
     - full-suite verification
 claimed_at: 2026-12-07T20:29:35Z
+dispatch_at: 2026-12-07T20:29:56Z
 ---
 # Addendum: Retire Archived Requests by Age Only, Without the Coverage Check
 
