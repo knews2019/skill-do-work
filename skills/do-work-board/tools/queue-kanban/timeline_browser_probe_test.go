@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -617,6 +618,34 @@ var TIMELINE_SVG_NS = "http://www.w3.org/2000/svg";
 		advanceResult.ShippedAdvance, advanceResult.BudgetFromShipped)
 }
 
+// Gesture probes zoom into the middle of the visible time range before aiming at
+// rows. Use overlapping work spans so that window stays populated when the live
+// queue changes or older records are retired.
+func generateTimelineGestureSite(t *testing.T) string {
+	t.Helper()
+	fixtureRoot := t.TempDir()
+	start := time.Date(2026, time.July, 27, 8, 0, 0, 0, time.UTC)
+	for index := 0; index < 4; index++ {
+		id := fmt.Sprintf("REQ-%04d", 10+index)
+		created := start.Add(time.Duration(index) * time.Hour)
+		claimed := created.Add(time.Hour)
+		completed := start.Add(time.Duration(28-index) * time.Hour)
+		writeFixtureRepoFile(t, fixtureRoot, "do-work/archive/"+id+"-gesture.md",
+			"---\nid: "+id+"\ntitle: Timeline gesture fixture "+id+"\nstatus: completed\ncreated_at: "+
+				created.Format(time.RFC3339)+"\nclaimed_at: "+claimed.Format(time.RFC3339)+
+				"\ncompleted_at: "+completed.Format(time.RFC3339)+"\n---\n\n# "+id+"\n")
+	}
+	board, buildError := buildBoard(fixtureRoot, start.Add(30*time.Hour), 7*24*time.Hour, stubGitLookupNever)
+	if buildError != nil {
+		t.Fatalf("buildBoard: %v", buildError)
+	}
+	outputDirectory := t.TempDir()
+	if generateError := generateStaticSite(outputDirectory, board); generateError != nil {
+		t.Fatalf("generateStaticSite: %v", generateError)
+	}
+	return outputDirectory
+}
+
 // The row's tooltip. A native <title> is the whole feature, so what needs pinning
 // is that the renderer still writes one and that it carries the description
 // rather than a bare id.
@@ -629,7 +658,7 @@ var TIMELINE_SVG_NS = "http://www.w3.org/2000/svg";
 // rebuilt — no sliced function can show it.
 func TestBrowserBehaviorTimelinePressBecomesAPanOnlyAfterMoving(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
-	siteDirectory := generateLiveSiteInDir(t)
+	siteDirectory := generateTimelineGestureSite(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
 		t.Fatalf("read generated index.html: %v", readError)
@@ -2594,7 +2623,7 @@ window.addEventListener("load", function () {
 // after about thirty presses. Only what reproduced is pinned here.
 func TestBrowserBehaviorTimelinePointerAndKeyboardPathsStayAlive(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
-	siteDirectory := generateLiveSiteInDir(t)
+	siteDirectory := generateTimelineGestureSite(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
 		t.Fatalf("read generated index.html: %v", readError)
@@ -3226,7 +3255,7 @@ func readTimelineClickOutcome(
 // does not perform.
 func TestBrowserBehaviorTimelinePointerCaptureWaitsForThePanEngage(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
-	siteDirectory := generateLiveSiteInDir(t)
+	siteDirectory := generateTimelineGestureSite(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
 		t.Fatalf("read generated index.html: %v", readError)
@@ -3433,7 +3462,7 @@ func driveTimelineDragReleasedOutside(
 // still open the detail drawer (REQ-333, restored by REQ-336).
 func TestBrowserBehaviorTimelineRowListIsOneTabStop(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
-	siteDirectory := generateLiveSiteInDir(t)
+	siteDirectory := generateTimelineGestureSite(t)
 	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
 	if readError != nil {
 		t.Fatalf("read generated index.html: %v", readError)
@@ -3537,8 +3566,8 @@ window.addEventListener("load", function () {
 		t.Fatalf("measured on %q, not the probe page", rovingResult.Initial.Href)
 	}
 	// Vacuity guard: one row cannot show a roving index, and zero rows cannot show
-	// anything. The generated board carries hundreds, so this is a "the probe never
-	// reached the chart" failure rather than a real board state.
+	// anything. The fixture carries overlapping work spans, so this means the probe did
+	// not reach the populated window it needs.
 	if rovingResult.Initial.RowCount < 2 {
 		t.Fatalf("the probe rendered %d timeline rows, so nothing below measures a row list",
 			rovingResult.Initial.RowCount)
