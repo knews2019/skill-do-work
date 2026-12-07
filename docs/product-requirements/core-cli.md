@@ -577,15 +577,27 @@ The install-level rules for the managed Just and `CLAUDE.md` sections live in [s
 
 ## Retirement plans
 
+### Standalone retirement owns one archived record
+
+- **Rule:** Retirement discovers archived REQs outside parent groups, including legacy storage, and applies the same status, completion-date, age, coverage, dependency, identity, committed-state and reference checks as parent members. Supported cleanup repairs can satisfy these checks; retirement does not infer metadata. An explicit parent reference or physical parent-folder membership holds the record under that ownership even when the parent is missing or ambiguous. Numeric aliases compare as one identity while deletion and lookup retain the exact observed paths. An eligible standalone candidate owns only its file, preserves sibling evidence and writes only the existing REQ lookup row. Parent and standalone candidates share the atomic transaction, fresh-plan check, rollback and Git recovery.
+- **Reason:** Older parentless work can leave the working tree without inventing parents, bypassing safeguards or deleting neighboring evidence.
+- **Proof:** `cleanup` `TestRetireStandalonePreviewCommitAndRecovery`, `TestRetireStandaloneSharesMemberSafeguards`, `TestRetireStandaloneNeverEscapesParentOwnership`, `TestRetireAmbiguousParentDirectoryWithoutInput`, `TestRetireStandaloneTransactionGuards` and `TestRetireMixedAliasesPreservePhysicalPaths`.
+
+### Retirement counts include held records
+
+- **Rule:** Every successfully planned retirement reports parent groups, standalone candidates, distinct member work items, eligible candidates and held candidates, including runs with no eligible candidates. A standalone candidate is an archived file outside discovered parent groups; unresolved ownership can hold it. Count held-folder members before excluding their groups from evaluation. Next-step identities keep REQ and UR kinds distinct while combining numeric aliases.
+- **Reason:** A preview must account for old records and show remaining work even when nothing can be removed.
+- **Proof:** `cleanup` `TestRetireStandaloneSharesMemberSafeguards`, `TestRetireStandaloneNeverEscapesParentOwnership` and `TestRetireMixedSummaryKeepsCandidateKinds`.
+
 ### The retirement preview ranks the next steps
 
-- **Rule:** End the preview with assignment groups by unlisted guide (including work items with no guide) and baseline actions by uncovered area. Rank each by distinct user requests touched. For a baseline, report how many requests covering the area would free and how many have other holds. For an assignment group, report how many requests wait only for area assignments and how many have other holds. A request can wait only for assignment in several guide groups. A baseline step says create when the map omits the rules file or a repository-contained check establishes that the named path is missing or is not a regular file. This includes a directory or a final symlink. Otherwise the step says finish. It carries the path whenever the map names one. The program emits the counts without question counts or id lists. The action speaks the counts and takes its reference ids from the eligible and held findings. When the list is empty, the action says there is no assignment or baseline work to recommend.
+- **Rule:** End the preview with assignment groups by unlisted guide (including work items with no guide) and baseline actions by uncovered area. Rank each by distinct retirement candidates touched. For a baseline, report how many requests covering the area would free and how many have other holds. For an assignment group, report how many requests wait only for area assignments and how many have other holds. A request can wait only for assignment in several guide groups. A baseline step says create when the map omits the rules file or a repository-contained check establishes that the named path is missing or is not a regular file. This includes a directory or a final symlink. Otherwise the step says finish. It carries the path whenever the map names one. The program emits the counts without question counts or id lists. The action speaks the counts and takes its reference ids from the eligible and held findings. When the list is empty, the action says there is no assignment or baseline work to recommend.
 - **Reason:** The maintainer can choose which work to do next, even when the preview finds nothing eligible to retire.
 - **Proof:** `cleanup` `TestRetirePreviewRanksNextSteps`, `TestRetirePreviewGroupsOverlappingGuidesAndUncitedItems`, `TestRetirePreviewCountsAliasedUserRequestOnce` and `TestRetirePreviewWithOnlyAnAgeHold`.
 
 ### Retire warns about archive path mentions
 
-- **Rule:** When a tracked non-Markdown file outside `do-work/` names an eligible UR's archive folder, loose member path or member filename, the retirement plan lists that file under `RETIRE-WARN-CODE-REFERENCE` for the UR. Show the warning before asking for approval. An embedded Markdown asset still holds the UR.
+- **Rule:** When a tracked non-Markdown file outside `do-work/` names an eligible candidate's archive boundary, member path or member filename, the retirement plan lists that file under `RETIRE-WARN-CODE-REFERENCE` for the candidate. Show the warning before asking for approval. An embedded Markdown reference into the deletion boundary still holds the candidate.
 - **Reason:** A mention may be historical text or a live input. The warning lets the user check the references, and the project's tests after the commit can catch a missing live input.
 - **Proof:** `cleanup` `TestRetireDryRunWarnsAboutArchivePathMentions` and `TestRetireHoldsURForEveryUnsafeCondition` (embedded image).
 

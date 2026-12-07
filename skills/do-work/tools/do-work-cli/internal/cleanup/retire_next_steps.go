@@ -8,7 +8,7 @@ import (
 	"maps"
 	"os"
 	"slices"
-	"strings"
+	"strconv"
 	"syscall"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -21,7 +21,7 @@ type retireStepKey struct {
 
 type retireNextStep struct {
 	retireStepKey
-	requests  map[string]bool // normalized UR number to only-hold status
+	requests  map[string]bool // normalized candidate kind and number to only-hold status
 	paths     []string
 	workItems map[string]bool
 }
@@ -45,10 +45,10 @@ func (plan *retirePlan) nextStepFindings() []resultmodel.CommandFinding {
 		}
 	}
 	for _, candidate := range plan.candidates {
-		// Candidate folders have numeric UR ids. Key by the digits without
-		// padding so aliases count once, independent of traversal order.
-		requestID := strings.TrimLeft(strings.TrimPrefix(candidate.userRequestID, "UR-"), "0")
-		// areaNames includes covered areas and every uncovered dependency of this UR.
+		// Normalize padding while retaining kind: UR-1 and REQ-1 are distinct.
+		kind, number, _ := retireIDNumber(candidate.candidateID)
+		requestID := kind + "-" + strconv.Itoa(number)
+		// areaNames includes covered areas and every uncovered dependency of this candidate.
 		var uncovered []string
 		for _, area := range candidate.areaNames {
 			if plan.areaMap.AreaState(area) != "covered" {

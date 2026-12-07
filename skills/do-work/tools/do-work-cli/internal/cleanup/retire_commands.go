@@ -82,8 +82,8 @@ func parseRetireOptions(arguments []string) (retireOptions, error) {
 	return options, nil
 }
 
-// planResult reports one RETIRE-ELIGIBLE finding per eligible UR and one RETIRE-HELD-*
-// finding per (UR, reason), plus advisory code references and planned changes.
+// planResult reports one RETIRE-ELIGIBLE finding per eligible candidate and one RETIRE-HELD-*
+// finding per (candidate, reason), plus advisory code references and planned changes.
 // No finding's next_argv deletes.
 func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: []resultmodel.CommandFinding{}, Changes: []resultmodel.RecordedChange{}}
@@ -100,11 +100,15 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 			}
 			continue
 		}
-		ids := []string{candidate.userRequestID}
+		ids := []string{}
+		if !candidate.singleRecord {
+			ids = append(ids, candidate.candidateID)
+		}
+		memberStart := len(ids)
 		for _, member := range candidate.members {
 			ids = append(ids, retireRequestID(member))
 		}
-		sort.SliceStable(ids[1:], func(left, right int) bool { return retireIDLess(ids[1+left], ids[1+right]) })
+		sort.SliceStable(ids[memberStart:], func(left, right int) bool { return retireIDLess(ids[memberStart+left], ids[memberStart+right]) })
 		ageDays := int(plan.now.Sub(candidate.newestDone).Hours() / 24)
 		evidence := []string{"newest_completed_at=" + candidate.newestDone.UTC().Format("2006-01-02T15:04:05Z"), "age_days=" + strconv.Itoa(ageDays),
 			"areas=" + strings.Join(candidate.areaNames, ","), "files=" + strconv.Itoa(len(candidate.inventory))}
@@ -122,12 +126,29 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 		if len(candidate.codeReferencePaths) > 0 {
 			result.Findings = append(result.Findings, resultmodel.CommandFinding{
 				Code: "RETIRE-WARN-CODE-REFERENCE", Severity: resultmodel.SeverityWarning,
-				AffectedIDs: []string{candidate.userRequestID}, AffectedPaths: candidate.codeReferencePaths,
+				AffectedIDs: []string{candidate.candidateID}, AffectedPaths: candidate.codeReferencePaths,
 				Evidence:   candidate.codeReferenceEvidence,
 				Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv,
 			})
 		}
 	}
+	parentGroups, standaloneCandidates := 0, 0
+	workItems := map[string]bool{}
+	for _, candidate := range plan.candidates {
+		if candidate.singleRecord {
+			standaloneCandidates++
+		} else {
+			parentGroups++
+		}
+		for _, member := range candidate.members {
+			workItems[member.RelativePath] = true
+		}
+	}
+	result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-SUMMARY", Severity: resultmodel.SeverityInfo,
+		Evidence: []string{fmt.Sprintf("parent_groups=%d", parentGroups), fmt.Sprintf("standalone_candidates=%d", standaloneCandidates),
+			fmt.Sprintf("work_items=%d", len(workItems)), fmt.Sprintf("eligible_candidates=%d", len(plan.eligible)),
+			fmt.Sprintf("held_candidates=%d", len(plan.candidates)-len(plan.eligible))},
+		Fixability: resultmodel.FixabilityManual, NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv})
 	if len(plan.eligible) == 0 {
 		return result
 	}
@@ -144,9 +165,9 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 	}
 	if !commit {
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-PLAN", Severity: resultmodel.SeverityInfo,
-			Evidence:   []string{fmt.Sprintf("%d user requests, %d files, batch commit %s", len(plan.eligible), len(plan.deletePaths), plan.batchCommit)},
+			Evidence:   []string{fmt.Sprintf("%d candidates, %d files, batch commit %s", len(plan.eligible), len(plan.deletePaths), plan.batchCommit)},
 			Fixability: resultmodel.FixabilityManual,
-			AutomationStopReason: fmt.Sprintf("%d user requests are eligible; `do-work-cli retire --commit` deletes these tracked files and commits; ask the user first",
+			AutomationStopReason: fmt.Sprintf("%d candidates are eligible; `do-work-cli retire --commit` deletes these tracked files and commits; ask the user first",
 				len(plan.eligible)),
 			NextArgv: retireDryRunArgv, VerificationArgv: retireDryRunArgv})
 	}

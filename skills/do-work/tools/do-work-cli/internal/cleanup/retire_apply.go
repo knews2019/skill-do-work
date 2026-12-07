@@ -44,14 +44,14 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		afterRetirePlan()
 	}
 	targetPaths := append(append(slices.Clone(plan.deletePaths), retiredListPath), plan.documentPaths...)
-	userRequestIDs := []string{}
+	candidateIDs := []string{}
 	for _, candidate := range plan.eligible {
-		userRequestIDs = append(userRequestIDs, candidate.userRequestID)
+		candidateIDs = append(candidateIDs, candidate.candidateID)
 	}
 	planChange := ""
 	transaction := gittransaction.ExecuteTransaction(ctx, gittransaction.TransactionOptions{
 		RepositoryRoot: plan.repositoryRoot, TargetPaths: targetPaths, Commit: true,
-		CommitMessage: fmt.Sprintf("do-work: retire %d archived user requests (%s)", len(userRequestIDs), strings.Join(userRequestIDs, ", ")),
+		CommitMessage: fmt.Sprintf("do-work: retire %d archived candidates (%s)", len(candidateIDs), strings.Join(candidateIDs, ", ")),
 	}, func(recorder *gittransaction.MutationRecorder) error {
 		fresh, refusal := buildRetirePlan(ctx, plan.repositoryRoot, plan.now, plan.olderThanDays)
 		if refusal != nil {
@@ -94,7 +94,7 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		if transaction.Failure != nil {
 			reason, failedPaths = transaction.Failure.Reason, transaction.Failure.Paths
 		}
-		finding := resultmodel.CommandFinding{Code: "RETIRE-TRANSACTION-FAILED", Severity: resultmodel.SeverityError, AffectedIDs: userRequestIDs,
+		finding := resultmodel.CommandFinding{Code: "RETIRE-TRANSACTION-FAILED", Severity: resultmodel.SeverityError, AffectedIDs: candidateIDs,
 			AffectedPaths: failedPaths, Evidence: []string{reason}, Fixability: resultmodel.FixabilityManual,
 			AutomationStopReason: "retire changed nothing it could not roll back; read the reason, fix it, and plan again",
 			NextArgv:             []string{"git", "status", "--short"}, VerificationArgv: retireDryRunArgv}
@@ -116,13 +116,15 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		return result
 	}
 	for _, candidate := range plan.eligible {
-		removeEmptyRetiredDirectories(filepath.Join(plan.repositoryRoot, filepath.FromSlash(candidate.folderPath)))
+		if !candidate.singleRecord {
+			removeEmptyRetiredDirectories(filepath.Join(plan.repositoryRoot, filepath.FromSlash(candidate.boundaryPath)))
+		}
 	}
 	for index := range result.Changes {
 		result.Changes[index].Detail = "applied"
 	}
 	result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-COMMITTED", Severity: resultmodel.SeverityInfo,
-		AffectedIDs: userRequestIDs, AffectedPaths: []string{retiredListPath},
+		AffectedIDs: candidateIDs, AffectedPaths: []string{retiredListPath},
 		Evidence: []string{"commit=" + transaction.CommitSHA, "heading=" + repositorymodel.FormatRetiredBatchHeading(plan.batchCommit, plan.now),
 			"undo: git revert " + transaction.CommitSHA},
 		Fixability: resultmodel.FixabilityAutomatic, NextArgv: []string{"git", "show", "--stat", transaction.CommitSHA}, VerificationArgv: retireDryRunArgv})
@@ -135,7 +137,7 @@ func (plan *retirePlan) differenceFrom(fresh *retirePlan) string {
 	eligibleIDs := func(candidates []*retireCandidate) []string {
 		ids := []string{}
 		for _, candidate := range candidates {
-			ids = append(ids, candidate.userRequestID)
+			ids = append(ids, candidate.candidateID)
 		}
 		return ids
 	}
@@ -143,13 +145,13 @@ func (plan *retirePlan) differenceFrom(fresh *retirePlan) string {
 	case fresh.batchCommit != plan.batchCommit:
 		return "HEAD moved from " + plan.batchCommit + " to " + fresh.batchCommit
 	case !slices.Equal(eligibleIDs(plan.eligible), eligibleIDs(fresh.eligible)):
-		return fmt.Sprintf("the eligible URs changed from %v to %v", eligibleIDs(plan.eligible), eligibleIDs(fresh.eligible))
+		return fmt.Sprintf("the eligible candidates changed from %v to %v", eligibleIDs(plan.eligible), eligibleIDs(fresh.eligible))
 	case !slices.Equal(plan.deletePaths, fresh.deletePaths):
-		return "the file inventory of the eligible URs changed"
+		return "the file inventory of the eligible candidates changed"
 	case !bytes.Equal(plan.retiredAfter, fresh.retiredAfter):
 		return retiredListPath + " changed"
 	case !slices.Equal(plan.documentPaths, fresh.documentPaths):
-		return "the documents whose links point into the URs changed"
+		return "the documents whose links point into the candidates changed"
 	}
 	for _, documentPath := range plan.documentPaths {
 		if !bytes.Equal(plan.documentRewrites[documentPath], fresh.documentRewrites[documentPath]) {
@@ -194,7 +196,9 @@ func verifyRetiredList(plan *retirePlan) error {
 	wantKeys := slices.Clone(plan.retiredKeys)
 	wantLookups := map[string]string{}
 	for _, candidate := range plan.eligible {
-		wantLookups[candidate.userRequestID] = candidate.folderPath + "/"
+		if !candidate.singleRecord {
+			wantLookups[candidate.candidateID] = candidate.boundaryPath + "/"
+		}
 		for _, member := range candidate.members {
 			wantLookups[retireRequestID(member)] = "do-work/" + member.RelativePath
 		}
