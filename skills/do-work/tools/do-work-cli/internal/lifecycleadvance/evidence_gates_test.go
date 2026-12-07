@@ -140,9 +140,11 @@ func TestAdvanceQualificationUsesExactRangeAndRunsScopeDrift(t *testing.T) {
 	}
 }
 
-func TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt(t *testing.T) {
+// A repository-gate repair exists to prove the gate red or already green, so
+// its pre-flight still demands a direct run when no green record matches.
+func TestAdvanceRepairGreenGateMissRequiresDirectRunThenRecordsIt(t *testing.T) {
 	repositoryRoot := t.TempDir()
-	requestPath := writeAdvanceRequest(t, repositoryRoot, "working", "REQ-716", "claimed", "route: C\nplanning_at: 2026-09-04T12:00:00Z\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 30\n", routeCBodyThrough("Scope"))
+	requestPath := writeAdvanceRequest(t, repositoryRoot, "working", "REQ-716", "claimed", "route: C\nrepository_gate_repair: true\nplanning_at: 2026-09-04T12:00:00Z\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 30\n", routeCBodyThrough("Scope"))
 	runAdvanceGit(t, repositoryRoot, "init", "-q")
 	runAdvanceGit(t, repositoryRoot, "config", "user.name", "Advance Gate Test")
 	runAdvanceGit(t, repositoryRoot, "config", "user.email", "advance@example.invalid")
@@ -160,6 +162,47 @@ func TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt(t *testing.T) {
 	greenGate = findAdvanceGate(result, "green-gate")
 	if status != 0 || greenGate == nil || greenGate.State != resultmodel.AdvanceGateSatisfied || greenGate.GreenGate == nil || greenGate.GreenGate.State != resultmodel.GateEvidenceRecorded || len(greenGate.Changes) != 1 {
 		t.Fatalf("record status=%d gate=%#v result=%#v", status, greenGate, result)
+	}
+}
+
+// An ordinary request used to pay one full gate run before any code was written,
+// because the claim commit invalidated the previous request's green record. The
+// failure this pins: pre-flight demanding that run for an ordinary request. The
+// repair request in the same fixture pins the half that must keep the demand.
+func TestAdvanceOrdinaryPreflightDemandsNoGateRunButRepairStillDoes(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	ordinaryPath := writeAdvanceRequest(t, repositoryRoot, "working", "REQ-731", "claimed", "route: B\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 20\n", routeBBodyThroughScope)
+	repairPath := writeAdvanceRequest(t, repositoryRoot, "working", "REQ-732", "claimed", "route: B\nrepository_gate_repair: true\nwrite_set: [owned.go]\nestimate:\n  p50_active_minutes: 20\n", routeBBodyThroughScope)
+	writeAdvanceFile(t, repositoryRoot, "fake-gate.sh", "touch gate-ran\nexit 0\n")
+	initAdvanceGitFixture(t, repositoryRoot)
+	gateArguments := []string{"--gate-arg", "sh", "--gate-arg", "fake-gate.sh"}
+
+	for _, withGateArgv := range []bool{false, true} {
+		arguments := []string{"REQ-731", "--request-path", ordinaryPath}
+		if withGateArgv {
+			arguments = append(arguments, gateArguments...)
+		}
+		arguments = append(arguments, "--", "sh", "-c", "exit 0")
+		result, status := runAdvanceGateJSON(t, repositoryRoot, arguments...)
+		for _, gate := range result.Advance.GateRecords {
+			if gate.State != resultmodel.AdvanceGateSatisfied || gateHasFinding(gate, "ADVANCE-GREEN-GATE-DIRECT-RUN-REQUIRED") || gateHasFinding(gate, "ADVANCE-GATE-INPUT-REQUIRED") {
+				t.Fatalf("ordinary pre-flight (gate argv supplied: %v) still demanded a full gate run: status=%d gate=%#v", withGateArgv, status, gate)
+			}
+		}
+		if status != 0 || findAdvanceGate(result, "preflight") == nil {
+			t.Fatalf("ordinary pre-flight (gate argv supplied: %v) did not pass: status=%d result=%#v", withGateArgv, status, result)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, "gate-ran")); !os.IsNotExist(err) {
+		t.Fatalf("pre-flight ran the gate command itself: %v", err)
+	}
+
+	repairArguments := append([]string{"REQ-732", "--request-path", repairPath}, gateArguments...)
+	repairArguments = append(repairArguments, "--", "sh", "-c", "exit 0")
+	result, status := runAdvanceGateJSON(t, repositoryRoot, repairArguments...)
+	greenGate := findAdvanceGate(result, "green-gate")
+	if status == 0 || greenGate == nil || greenGate.State != resultmodel.AdvanceGateNeedsInput || !gateHasFinding(*greenGate, "ADVANCE-GREEN-GATE-DIRECT-RUN-REQUIRED") {
+		t.Fatalf("repository-gate repair lost its pre-build gate demand: status=%d gate=%#v", status, greenGate)
 	}
 }
 
@@ -324,6 +367,9 @@ func hasAdvanceResultFinding(result resultmodel.CommandResult, code string) bool
 
 // focusedGateRouteABody is the shortest claimed Route A body that reaches the
 // test-gate phase, matching the literal the existing focused-gate tables use.
+// routeBBodyThroughScope is a Route B record that has reached pre-flight.
+const routeBBodyThroughScope = "## Triage\n\nRoute B.\n\n## Plan\n\nPlanning not required.\n\n## Exploration\n\nFound patterns.\n\n## Scope\n\n**Files I will touch:**\n- `owned.go`\n"
+
 const focusedGateRouteABody = "## Triage\n\nRoute A.\n\n## Plan\n\nPlanning not required.\n\n## Implementation Summary\n\n- `owned.go` (modified)\n\n## Qualification\n\nPassed.\n"
 
 // canonicalGateFixtureBinary stands in for the repository gate: advance never
