@@ -1,6 +1,6 @@
 # Continuous coordinated queue run
 
-Status: active
+Status: in-progress
 User requested all queued work, separate worktrees, parallel agents, background builders, continuous intake, main session coordinating only.
 
 Preflight: low-disk-space none; no leftover tests/browsers; no stale full-gate locks; run policy absent. Existing REQ-820 archive timestamp warning report only.
@@ -15,3 +15,13 @@ Continuation argv: `["do-work-cli", "--format", "json", "advance", "--continuous
 Old completed-run untracked evidence preserved byte-for-byte in `.git/preserved-run-evidence/work-2026-12-07-110027/`, with restoration manifest. Inbox untouched.
 
 Both builders accepted dispatch at 2026-12-07T13:33:12Z. T3 owns their worktrees; actual branches and paths will be recorded from handbacks.
+
+## Live orchestration
+
+- REQ-838: task node:delegated-task:command%3Amcp%3A7ab33536-158a-4862-8aca-3ac7d7786f37%3Adelegate-task%3Aff4d0bac-928e-4c41-bce8-41e52404c279; branch `t3/credential-task-finalization`; worktree `/Users/t2/.t3/worktrees/skill-do-work2/t3-cc4a840c-2eb9ddedb176f99b`.
+- REQ-840: task node:delegated-task:command%3Amcp%3A7ab33536-158a-4862-8aca-3ac7d7786f37%3Adelegate-task%3Aff84eafc-8048-4cb6-a08d-42a03a7ab6a5; branch `t3/kanban-retired-count`; worktree `/Users/t2/.t3/worktrees/skill-do-work2/t3-7bd290b2-26efdaed9901c8cf`.
+- Scheduler: scheduled-task:3120b647-1099-4106-be51-3ebd852c37af; every20min, first2026-12-07T13:53:12.687Z. Remove at completion.
+- Detached gate checkout: `/Users/t2/Desktop/e1-experimental-repos/skill-do-work2/.git/work-run-work-2026-12-07-133239/drain-head`.
+- Coordinator state and integration brief drafts: `/tmp/current-coordinator.json` and `/tmp/work-2026-12-07-133239`.
+
+Wait for both builders to finish their main-tree metadata before serial shared-checkout integration. No integration started. All existing inbox files preserved. Main coordinator does not build/integrate. Handbacks remain the completion authority.
