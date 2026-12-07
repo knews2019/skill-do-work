@@ -159,13 +159,17 @@ func parseInventoryBytes(output []byte) ([]inventoryRow, error) {
 	return rows, nil
 }
 
-// untrackedDoWorkMetadata drops untracked hidden editor and operating-system
-// files under do-work/ so a stray is not mistaken for interrupted finalization.
-// Secret-shaped paths such as .env still need to be classified and quarantined.
+// untrackedDoWorkMetadata drops an untracked hidden file under do-work/ from
+// the inventory. do-work writes no hidden files there, so such a path is
+// operating-system or editor metadata (Finder's .DS_Store, an editor swapfile),
+// never pipeline state. Dropping it at this one chokepoint keeps every
+// consumer — finalization discovery, commit safety, the inventory command —
+// from reading a stray (including a swapfile for a credential-named REQ) as an
+// excluded file or interrupted finalization and stopping the run.
 // Hidden directories are untouched: do-work/.req-reservations/NNN markers are
 // queue metadata that still must be listed and committed.
 func untrackedDoWorkMetadata(status, path string) bool {
-	return status == "??" && strings.HasPrefix(path, "do-work/") && strings.HasPrefix(filepath.Base(path), ".") && !secretPath(path)
+	return status == "??" && strings.HasPrefix(path, "do-work/") && strings.HasPrefix(filepath.Base(path), ".")
 }
 
 func classifyInventory(status, path, origin string) string {

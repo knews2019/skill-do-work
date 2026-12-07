@@ -46,11 +46,12 @@ func TestInventoryStagedAdditionDeletedFromWorktreeIsDeletion(t *testing.T) {
 func TestInventoryDropsUntrackedHiddenFilesUnderDoWork(t *testing.T) {
 	repository := newGitFixture(t)
 	for path, contents := range map[string]string{
-		"do-work/.DS_Store":                   "finder\n",
-		"do-work/queue/.REQ-1-fixture.md.swp": "editor\n",
-		"do-work/.req-reservations/041":       "reserved\n",
-		"do-work/queue/notes.txt":             "real\n",
-		".DS_Store":                           "finder at root\n",
+		"do-work/.DS_Store":                                         "finder\n",
+		"do-work/queue/.REQ-1-fixture.md.swp":                       "editor\n",
+		"do-work/working/.REQ-123-rotate-the-api-credential.md.swp": "editor\n",
+		"do-work/.req-reservations/041":                             "reserved\n",
+		"do-work/queue/notes.txt":                                   "real\n",
+		".DS_Store":                                                 "finder at root\n",
 	} {
 		absolute := filepath.Join(repository, filepath.FromSlash(path))
 		if err := os.MkdirAll(filepath.Dir(absolute), 0o755); err != nil {
@@ -106,7 +107,6 @@ func TestInventoryRequestRecordNames(t *testing.T) {
 		".env",
 		"do-work/working/private.pem",
 		"do-work/archive/UR-123/secret.env",
-		"do-work/archive/UR-123/.env",
 		"examples/do-work/working/REQ-123-credential.md",
 		"do-work/archive-backup/REQ-123-credential.md",
 		"do-work/notes/REQ-123-credential.md",

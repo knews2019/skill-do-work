@@ -119,6 +119,20 @@ func TestFinalizationPreservesExcludedSecretBesideArchiveAddition(t *testing.T) 
 	}
 }
 
+func TestFinalizationIgnoresCredentialNamedEditorSwapFile(t *testing.T) {
+	repositoryRoot, manifestPath := seedPlannedFinalization(t, ProvenancePrimaryCommit)
+	const swapPath = "do-work/working/.REQ-123-rotate-the-api-credential.md.swp"
+	writeFinalizationFile(t, repositoryRoot, swapPath, "editor swap\n")
+
+	result := runAutoManifest(repositoryRoot, "--manifest", manifestPath)
+	if result.Outcome != resultmodel.OutcomeSuccess || result.Finalization == nil || result.Finalization.Phase != string(PhaseCleanupComplete) {
+		t.Fatalf("finalization beside credential-named swap file = %s\n%s", result.Outcome, findingText(result))
+	}
+	if status := runFinalizationGit(t, repositoryRoot, "status", "--porcelain=v1", "--untracked-files=all", "--", swapPath); strings.TrimSpace(status) != "?? "+swapPath {
+		t.Fatalf("editor swap file must remain untracked and uncommitted, got %q", status)
+	}
+}
+
 func seedModifiedCredentialRecord(t *testing.T) string {
 	t.Helper()
 	repositoryRoot := newFinalizationRepository(t)
