@@ -149,6 +149,13 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 		return refusal
 	}
 
+	// Discovery reads request records and the checkpoint to build the draft.
+	// An explicit extra path can itself name one of those records.
+	if len(options.ExtraPaths) != 0 {
+		if _, err := checkedManifestInventory(repositoryRoot, requestID, options.ExtraPaths); err != nil {
+			return withPrepareRefusal(autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error()), err)
+		}
+	}
 	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
 	if err != nil {
 		return commandFailure(repositoryRoot, CommandFinalize, "FINALIZATION-PREPARE", err.Error())
@@ -195,7 +202,7 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 	// required commit paths. Nil manifest bytes never match a journal digest.
 	_, _, requiredPaths, err := prepareManifestJournal(repositoryRoot, manifest, nil, true)
 	if requiredPaths == nil {
-		return withLifecycleRefusalPaths(autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error()), err)
+		return withPrepareRefusal(autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error()), err)
 	}
 	if manifest.CommitPaths, err = normalizeRepositoryPaths(append(requiredPaths, options.ExtraPaths...)); err != nil {
 		return autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-AUTO-INPUT", "--extra-path: "+err.Error())
@@ -209,7 +216,7 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 	}
 
 	if _, _, _, err := prepareManifestJournal(repositoryRoot, manifest, manifestBytes, true); err != nil {
-		return withLifecycleRefusalPaths(autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error()), err)
+		return withPrepareRefusal(autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-PREPARE-REFUSED", err.Error()), err)
 	}
 	emitPath, err := containedOrAbsolute(repositoryRoot, options.EmitPath)
 	if err == nil {

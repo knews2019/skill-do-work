@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/corehelpers"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/dependencygraph"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/publication"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
@@ -44,22 +45,47 @@ func (err lifecycleRefusalError) Error() string {
 	return fmt.Sprintf("lifecycle plan refused: %s: %s", err.Code, err.Reason)
 }
 
-// commitPathPreimageDigests digests the current bytes of every commit_paths entry that is
-// an existing regular file inside the repository. The caller already vouches for those
-// bytes by committing them, so a dirty document the closure must rewrite is accepted
-// when it is listed. Anything else is skipped here; normalizeRepositoryPaths refuses a
-// bad path later with its own message.
-func commitPathPreimageDigests(repositoryRoot string, commitPaths []string) map[string]string {
+const protectedDeclaredPathCode = "FINALIZATION-PROTECTED-DECLARED-PATH"
+const protectedDeclaredPathReason = "protected-classified paths the journal declares cannot be committed by this transaction"
+
+type protectedManifestError struct {
+	requestID string
+	paths     []string
+}
+
+func (err protectedManifestError) Error() string { return protectedDeclaredPathReason }
+
+func checkedManifestInventory(repositoryRoot, requestID string, paths []string) ([]corehelpers.ProtectedInventoryRow, error) {
+	normalized, err := normalizeRepositoryPaths(paths)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := corehelpers.ReadProtectedInventory(repositoryRoot)
+	if err != nil {
+		return nil, err
+	}
+	declared := make(map[string]bool, len(normalized))
+	for _, path := range normalized {
+		declared[path] = true
+	}
+	if blocked := corehelpers.ProtectedDeclaredPaths(rows, declared); len(blocked) != 0 {
+		return nil, protectedManifestError{requestID: requestID, paths: blocked}
+	}
+	return rows, nil
+}
+
+// The state planner uses accepted preimages only to verify dirty tracked files.
+// Read those exact Git paths from the checked inventory.
+func commitPathPreimageDigests(repositoryRoot string, sortedCommitPaths []string, rows []corehelpers.ProtectedInventoryRow) map[string]string {
 	digests := map[string]string{}
-	for _, commitPath := range commitPaths {
-		if commitPath == "" || filepath.IsAbs(commitPath) {
+	for _, row := range rows {
+		if row.Classification != "M" {
 			continue
 		}
-		cleaned := path.Clean(filepath.ToSlash(commitPath))
-		if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
+		if _, declared := slices.BinarySearch(sortedCommitPaths, row.Path); !declared {
 			continue
 		}
-		absolutePath := filepath.Join(repositoryRoot, filepath.FromSlash(cleaned))
+		absolutePath := filepath.Join(repositoryRoot, filepath.FromSlash(row.Path))
 		info, err := os.Lstat(absolutePath)
 		if err != nil || !info.Mode().IsRegular() {
 			continue
@@ -68,7 +94,7 @@ func commitPathPreimageDigests(repositoryRoot string, commitPaths []string) map[
 		if err != nil {
 			continue
 		}
-		digests[cleaned] = digestBytes(contents)
+		digests[row.Path] = digestBytes(contents)
 	}
 	return digests
 }
@@ -128,6 +154,15 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 		return nil, false, nil, err
 	}
 
+	effectiveCommitPaths, err := normalizeRepositoryPaths(manifest.CommitPaths)
+	if err != nil {
+		return nil, false, nil, err
+	}
+	readPaths := append([]string{manifest.RequestPath, "do-work/CHECKPOINT.md"}, effectiveCommitPaths...)
+	rows, err := checkedManifestInventory(repositoryRoot, manifest.RequestID, readPaths)
+	if err != nil {
+		return nil, false, nil, err
+	}
 	requestBytes, err := os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(manifest.RequestPath)))
 	if err != nil || digestBytes(requestBytes) != strings.ToLower(manifest.ExpectedRequestSHA256) {
 		return nil, false, nil, fmt.Errorf("request preimage does not match expected_request_sha256")
@@ -145,7 +180,7 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 	stateOptions := requeststate.StateOptions{
 		RequestID: manifest.RequestID, RequestPath: manifest.RequestPath, WriterLabel: manifest.WriterLabel,
 		Now: completedAt, ImplementationHash: manifest.ImplementationHash,
-		AcceptedPreimageDigests: commitPathPreimageDigests(repositoryRoot, manifest.CommitPaths),
+		AcceptedPreimageDigests: commitPathPreimageDigests(repositoryRoot, effectiveCommitPaths, rows),
 	}
 	if manifest.Transition == "complete" {
 		stateOptions.Transition = requeststate.TransitionComplete
@@ -222,11 +257,6 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 		releasePostimages = sortedUniqueImages(releasePostimages)
 	}
 
-	effectiveCommitPaths, err := normalizeRepositoryPaths(manifest.CommitPaths)
-	if err != nil {
-		_ = os.RemoveAll(payloadDirectory)
-		return nil, false, nil, err
-	}
 	requiredCommitPaths := append([]string(nil), statePlan.TargetPaths...)
 	for _, image := range releasePostimages {
 		requiredCommitPaths = append(requiredCommitPaths, image.Path)

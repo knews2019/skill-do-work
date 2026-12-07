@@ -1610,17 +1610,34 @@ func headReleaseImage(repositoryRoot string) releaseownership.ReadImage {
 }
 
 func preparedCommitIdentity(repositoryRoot string, paths []string) (string, string, error) {
+	if _, err := checkedManifestInventory(repositoryRoot, "", paths); err != nil {
+		return "", "", err
+	}
 	head := currentHead(repositoryRoot)
 	indexDirectory, err := os.MkdirTemp("", "do-work-prepared-index-")
 	if err != nil {
 		return "", "", err
 	}
 	defer os.RemoveAll(indexDirectory)
-	// Stage the complete intended tree in a private index. A worktree diff alone
-	// omits untracked additions, and the caller's real index must remain untouched.
+	// A temporary index alone still writes prospective blobs to the real object
+	// store. Stage into private objects, with the worktree's object store (and
+	// its alternates) available for reading HEAD.
+	objectPath, err := exec.Command("git", "-C", repositoryRoot, "rev-parse", "--path-format=absolute", "--git-path", "objects").Output()
+	if err != nil {
+		return "", "", err
+	}
+	privateObjects := filepath.Join(indexDirectory, "objects")
+	if err := os.Mkdir(privateObjects, 0o700); err != nil {
+		return "", "", err
+	}
+	alternates := strconv.Quote(strings.TrimSuffix(string(objectPath), "\n"))
+	if inherited := os.Getenv("GIT_ALTERNATE_OBJECT_DIRECTORIES"); inherited != "" {
+		alternates += string(os.PathListSeparator) + inherited
+	}
 	indexGit := func(arguments ...string) ([]byte, error) {
 		command := exec.Command("git", append([]string{"-C", repositoryRoot}, arguments...)...)
-		command.Env = append(os.Environ(), "GIT_INDEX_FILE="+filepath.Join(indexDirectory, "index"), "GIT_LITERAL_PATHSPECS=1")
+		command.Env = append(os.Environ(), "GIT_INDEX_FILE="+filepath.Join(indexDirectory, "index"), "GIT_LITERAL_PATHSPECS=1",
+			"GIT_OBJECT_DIRECTORY="+privateObjects, "GIT_ALTERNATE_OBJECT_DIRECTORIES="+alternates)
 		return command.Output()
 	}
 	if _, err := indexGit("read-tree", head); err != nil {
