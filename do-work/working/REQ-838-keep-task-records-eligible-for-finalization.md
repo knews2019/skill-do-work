@@ -23,6 +23,10 @@ estimate:
     - 9 acceptance criteria
     - cross-route regression gates
 claimed_at: 2026-12-07T13:32:13Z
+integration_at: 2026-12-07T13:45:22Z
+review_at: 2026-12-07T13:57:55Z
+kb_status: pending
+commit: 90096f19df3b7ff1cef3b9118bbb87d0e5069097
 ---
 # Keep Task Records Eligible for Finalization
 
@@ -106,3 +110,112 @@ See do-work/user-requests/UR-229/input.md for the complete unchanged feedback an
 - [x] **[UNIFY]:** (Agent: Run git diff --stat and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: Finding F1 from do-work/inbox/2026-12-07_do-work-upstream-suggestion-finalizer-refuses-request-record-by-name.md, validated and captured by the user's do-work validate-feedback --capture invocation.*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go` (new)
+- `skills/do-work/docs/prescribed-shell-primitives.md` (modified)
+- `skills/do-work/actions/commit.md` (modified)
+- `skills/do-work-toolbox/actions/inspect.md` (modified)
+
+**What was done:** The shared inventory classifier recognizes valid request filenames under their designated roots and still checks secret-shaped origins. Finalization tests cover unchanged archive names and set-aside isolation, and the manual inventory procedure applies the same path rules.
+
+## Discovered Tasks
+
+(from the builder hand-back)
+
+- `impact-critical` — In the separate case of a manifest that explicitly declares a protected path, finalization's content preparation precedes its commit-safety check. The protection proof here covers unrelated excluded files beside the manifest's archive additions. Review the existing ordering separately. Independent review confirmed persistence of secret content after refusal. See Review F1 and follow-up REQ-841.
+
+## Qualification
+
+Passed the merged-range gate at `19f1b2136f88744e6b6265968c4a19863938f845..90096f19df3b7ff1cef3b9118bbb87d0e5069097`. The P-A-U checks passed, and `git diff --check` was clean. The only warning, `QUALIFY-NEW-FILE-UNWIRED`, names a Go test file discovered by the test runner.
+
+- The case-sensitive pattern limits the exception to the four repository-relative roots and the required basename, including nested archive records. The shared matcher evaluates the destination and origin independently without renaming records or special-casing `input.md`.
+- Ordinary secret patterns and ambiguity promotion retain their behavior. The hidden metadata filter now lets untracked secret-shaped files reach those checks. Inventory tests cover both secret-shaped origin forms and lookalike names.
+- Finalization tests cover the original archive basename, a second request continuing while a set-aside record stays dirty, and rollback beside an excluded file.
+- The prescribed manual fallback applies the same checks. Both action introductions use their existing reference to that procedure. The audit still extracts the original basename patterns.
+- The six paths match the hand-back. The two action edits address duplicated guidance. The diff changes no recovery or coordinator code.
+
+## Testing
+
+- `bash _dev/tests/maintainer-verify.sh` passed on the first attempt at `90096f19df3b7ff1cef3b9118bbb87d0e5069097` in the detached diagnostic checkout. Exit 0 in 225 s. The contract suite passed, and both Go modules ran uncached. The slowest test files were 5.59 s for the Kanban board and 21.34 s for the CLI against the under-30-second budget. `advance` confirmed an exact-revision match for the persisted green gate.
+- The focused `REQ-838-probe.sh` passed through `advance` in 3 s elapsed. All four named tests ran and passed, with no timeout.
+
+- The shipped `protected-inventory.sh start` wrapper reported M for an edited request and its archive rename in a scratch repository. It reported X for a synthetic nested `.env` and an ambiguous addition, leaving both outside the index.
+
+**Red-green validation**
+
+- `TestInventoryRequestRecordNames` failed at `12c0f39ea1751b413c2822101e5ddf217662cebf` because valid records carried X or XD and the untracked nested `.env` row was absent. It passed at `3e3b6d41870d69cba5b0d83333a295509a8178a0` and at the merge.
+- `TestFinalizationArchivesCredentialNamedRequest` and `TestRecoveryFinalizesNextRequestAfterCredentialRecordSetAside` failed at RED and passed at GREEN and the merge. They exercise the unchanged archive basename and preserve the first record's exact dirty bytes and empty index while the second request completes.
+- `TestFinalizationPreservesExcludedSecretBesideArchiveAddition` passed at RED, GREEN and the merge. It verifies refusal, rollback, and unchanged HEAD and index beside an unrelated excluded file.
+- The RED commit added one case to `inventory_test.go` and three transaction tests in `finalization_req838_test.go`.
+
+**Heavy verification plan**
+
+- Range: `19f1b2136f88744e6b6265968c4a19863938f845..90096f19df3b7ff1cef3b9118bbb87d0e5069097`
+- `do-work-cli-integrations` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills/do-work/tools/do-work-cli
+- `staged-skills` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`
+  - skills/do-work-toolbox/actions/inspect.md matched subtree skills
+  - skills/do-work/actions/commit.md matched subtree skills
+  - skills/do-work/docs/prescribed-shell-primitives.md matched subtree skills
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills
+- `updater` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills/do-work/tools/do-work-cli
+- `installer` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills/do-work/tools/do-work-cli
+
+## Review
+
+**Acceptance:** Pass for Implementation and Integration. Gemini 4 Neon high reviewed the exact merge range, reran the focused probe, and exercised the protected inventory and finalization with synthetic files. All nine accepted requirements passed. No implementation corrections were needed.
+
+**Overall:** 97% (requirements 100%, code quality 95%, tests 95%, scope 100%). Reviewed 2026-12-07T13:57:55Z.
+
+- F1 `impact-critical` — Existing finalization preparation can read a manifest-declared protected path and persist its contents as a Git object before commit safety refuses it. The reviewer observed a synthetic secret object remaining after rollback. The preparation and rollback code predates this merge. The separate test with an undeclared excluded file verified that the file stayed outside the Git object store. Auto-queued as REQ-841.
+- F2 `impact-negligible` — The historical 0.266.4 lesson describes the hidden-file filter before this change. → report only
+
+**Restatement sweep:** Secret-shaped path classification now exempts strict request records. The untracked hidden-file filter under `do-work/` retains secret-shaped files. Carry both elements into the wave-end sweep for REQ-840.
+
+**Follow-ups created:** REQ-841 (keep protected paths out of finalization preparation).
+
+See the [independent review](../runs/work-2026-12-07-133239/REQ-838-review.md) for entry paths, acceptance evidence and finding locations.
+
+## Heavy Verification Plan
+
+- Range: `19f1b2136f88744e6b6265968c4a19863938f845..90096f19df3b7ff1cef3b9118bbb87d0e5069097`
+- `do-work-cli-integrations` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations`
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills/do-work/tools/do-work-cli
+- `staged-skills` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills`
+  - skills/do-work-toolbox/actions/inspect.md matched subtree skills
+  - skills/do-work/actions/commit.md matched subtree skills
+  - skills/do-work/docs/prescribed-shell-primitives.md matched subtree skills
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills
+- `updater` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater`
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills/do-work/tools/do-work-cli
+- `installer` — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer`
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go matched subtree skills/do-work/tools/do-work-cli
+  - skills/do-work/tools/do-work-cli/internal/finalization/finalization_req838_test.go matched subtree skills/do-work/tools/do-work-cli
+
+## Lessons Learned
+
+**What worked:** Test both rename and copy origins when changing a shared secret-name check. Route hidden secret-shaped files through that check before dropping editor metadata.
+
+**Worth knowing:** A clean real index after rollback does not establish that finalization kept protected bytes out of the Git object store. The independent review confirmed a pre-existing counterexample for declared paths.

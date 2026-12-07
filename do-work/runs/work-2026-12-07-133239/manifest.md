@@ -29,3 +29,5 @@ Wait for both builders to finish their main-tree metadata before serial shared-c
 REQ-838 builder returned 2026-12-07T13:42:42Z; GREEN3e3b6d41, six-file handback accepted for integration review, builder timing recorded. Await REQ-840 handback before main-writer integration.
 
 REQ-840 builder returned 2026-12-07T13:43:56Z; GREEN f569c4c1, three-file handback received. Builder timing recorded. Both builders finished main-tree writes. REQ-838 delegated integration owns next main-writing span; REQ-840 follows.
+
+REQ-838 integration held for heavy lanes at90096f19; one full gate225s, independent Gemini review accepted, zero stall restarts. Finalization pending; new critical follow-up REQ-841 joins continuous intake. Takeover-to-finalization not yet applicable.

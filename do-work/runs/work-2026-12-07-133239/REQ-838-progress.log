@@ -1,0 +1,15 @@
+2026-12-07T13:35:07Z planning Persisted Route A estimate, matcher decisions and fixed probe names
+2026-12-07T13:36:51Z RED /usr/bin/time -p bash REQ-838-probe.sh
+2026-12-07T13:36:54Z RED exit 1
+2026-12-07T13:38:45Z GREEN /usr/bin/time -p bash REQ-838-probe.sh
+2026-12-07T13:38:50Z GREEN exit 0
+2026-12-07T13:40:33Z verification Focused packages exit 0 in 63s, 183 tests, slowest file 14.37s
+2026-12-07T13:40:33Z verification go vet, gofmt, diff check, audit-lockins, core-checks, recovery-set-aside, prescribed-shell-canonicalization, quiet-grep, shipped references and probe shell lint passed
+2026-12-07T13:40:33Z GREEN committed 3e3b6d41
+2026-12-07T13:41:13Z verification Focused probe passed on committed GREEN tip
+2026-12-07T13:45:04Z handback-merge Empty index and clean tracked tree. Leaving inbox and existing REQ-838 evidence, and REQ-840 handback/progress, outside the merge.
+2026-12-07T13:45:49Z verification-gate start bash _dev/tests/maintainer-verify.sh at 90096f19, detached checkout; 15:45  up  4:58, 1 user, load averages: 11.27 6.36 5.79
+2026-12-07T13:47:20Z review start Gemini 4 Neon high review of 19f1b213..90096f19
+2026-12-07T13:49:35Z verification-gate end helper exit 0 GATE-EXIT=0 WALL=225s REV=90096f19df3b7ff1cef3b9118bbb87d0e5069097
+2026-12-07T13:59:29Z review end Gemini 4 Neon high acceptance Pass (97%); F1 auto-queued as REQ-841, F2 report only
+2026-12-07T13:59:29Z heavy-hold Recorded commit 90096f19 and four lanes. REQ-840 remains ready for integration.
