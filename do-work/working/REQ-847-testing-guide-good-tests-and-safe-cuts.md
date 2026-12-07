@@ -1,7 +1,7 @@
 ---
 id: REQ-847
 title: '[impact-rule-change] The testing guide says what a good test is and what must survive a cut'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: testing
@@ -13,6 +13,7 @@ maintenance: false
 related: [REQ-843, REQ-844, REQ-845, REQ-846, REQ-848]
 batch: test-gate-cost
 write_set: [skills/do-work/crew-members/testing.md, skills/do-work-toolbox/crew-members/testing.md, skills/do-work-toolbox/actions/maintainability-audit.md]
+claimed_at: 2026-12-07T19:46:40Z
 ---
 # The Testing Guide Says What a Good Test Is and What Must Survive a Cut
 
