@@ -1,7 +1,7 @@
 ---
 id: REQ-837
 title: 'Keep the legacy parser fixture out of documentation link checks'
-status: pending
+status: claimed
 route: C
 created_at: 2026-12-07T11:02:14Z
 user_request: UR-228
@@ -15,6 +15,7 @@ sweep: 'true'
 sweep_key: legacy-fixture-treated-as-current-documentation
 depends_on: []
 related: [REQ-834]
+claimed_at: 2026-12-07T11:02:24Z
 ---
 
 # Keep the legacy parser fixture out of documentation link checks
