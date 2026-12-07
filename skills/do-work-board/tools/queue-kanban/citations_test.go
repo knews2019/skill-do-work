@@ -131,10 +131,29 @@ func TestJavaScriptBehaviorHeadingNormalizationAgreesWithGo(t *testing.T) {
 // two already have authored parentheses, and the third changes heading case.
 func TestBrowserBehaviorRestatingHeadingsSurviveCopySaveRebuild(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
-	if skipReason := suiteCheckoutSkipReason(liveRepoRoot(t)); skipReason != "" {
-		t.Skip(skipReason)
+	// Freeze the complete source records and their target titles before archive
+	// retirement at bbe6893e^, so this round trip also runs in consumer installs.
+	var fixtures []verifyFixtureFile
+	for _, id := range []string{"REQ-041", "REQ-042", "REQ-085"} {
+		source, err := os.ReadFile(filepath.Join("testdata", "citation-parity", id+".txt"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		fixtures = append(fixtures, verifyFixtureFile{"do-work/archive/" + id + "-source.md", string(source)})
 	}
-	board := liveBoard(t)
+	for _, target := range []struct{ id, title string }{
+		{"REQ-034", "Capture-time decomposition nudge + board write-set overlap badges"},
+		{"REQ-037", "Place the worktree merge in the step sequence and re-point the evidence-consuming steps"},
+		{"REQ-073", "Fan-out dispatch: N concurrent builders under one queue owner"},
+	} {
+		fixtures = append(fixtures, verifyFixtureFile{"do-work/archive/" + target.id + "-target.md",
+			fmt.Sprintf("---\nid: %s\ntitle: %q\nstatus: completed\n---\n", target.id, target.title)})
+	}
+	repoRoot := writeVerifyFixture(t, fixtures)
+	board, err := buildBoard(repoRoot, time.Now(), defaultRecentWindow, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	targets := map[string]string{"REQ-041": "REQ-034", "REQ-042": "REQ-037", "REQ-085": "REQ-073"}
 	originals := map[string]*RequestTicket{}
 	for _, ticket := range board.AllRequests {
