@@ -31,3 +31,5 @@ REQ-838 builder returned 2026-12-07T13:42:42Z; GREEN3e3b6d41, six-file handback 
 REQ-840 builder returned 2026-12-07T13:43:56Z; GREEN f569c4c1, three-file handback received. Builder timing recorded. Both builders finished main-tree writes. REQ-838 delegated integration owns next main-writing span; REQ-840 follows.
 
 REQ-838 integration held for heavy lanes at90096f19; one full gate225s, independent Gemini review accepted, zero stall restarts. Finalization pending; new critical follow-up REQ-841 joins continuous intake. Takeover-to-finalization not yet applicable.
+
+Continuous intake claimed REQ-841. Route A, reproduced ordering defect; builder planned Astra high for careful finalization/resume boundary work. REQ-840 Sol integrator next. Updated continuation: `["do-work-cli", "--format", "json", "advance", "--continuous", "--active-ceiling", "3", "--run-member", "REQ-838", "--run-member", "REQ-840", "--run-member", "REQ-841"]`.

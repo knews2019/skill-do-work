@@ -2,6 +2,7 @@
 id: REQ-841
 title: '[impact-critical] Review fix: Keep protected paths out of finalization preparation'
 status: claimed
+route: A
 domain: backend
 created_at: 2026-12-07T13:59:29Z
 user_request: UR-229
@@ -11,6 +12,14 @@ impact: impact-critical
 effort_estimate: effort-substantive
 prime_files: [_dev/primes/prime-shell-commands.md]
 tdd: true
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-07T14:01:26Z
+  basis:
+    - Route A
+    - 4-file write set
+    - 3 acceptance criteria
 claimed_at: 2026-12-07T14:00:46Z
 ---
 
