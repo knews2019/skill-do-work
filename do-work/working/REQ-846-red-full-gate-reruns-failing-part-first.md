@@ -1,7 +1,7 @@
 ---
 id: REQ-846
 title: 'A red full gate reruns the failing part first'
-status: pending
+status: claimed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -23,6 +23,7 @@ estimate:
     - 4 acceptance criteria
     - async lifecycle behavior
     - full-suite verification
+claimed_at: 2026-12-07T19:41:57Z
 ---
 # A Red Full Gate Reruns the Failing Part First
 
