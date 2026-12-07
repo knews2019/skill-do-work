@@ -18,3 +18,5 @@ User explicitly requests external background worktree coordination for this run,
 - dependent-preparation: task `node:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A0f914c64-c2a2-43c6-8676-b31ebb5f9b93`, thread `thread:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A0f914c64-c2a2-43c6-8676-b31ebb5f9b93`. Completion wakes coordinator automatically.
 
 Recovery: preserved previous baseline in /tmp/do-work-baseline-before-coordination.json, restored tracked baseline, canonical recover passed. Claims committed by canonical advance.
+
+Preparation task completed: dependent-preparation.md. Two builder tasks remain active. Integration briefs prepared; dispatch only on completed handback.
