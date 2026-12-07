@@ -64,7 +64,7 @@ Start the core protected-inventory wrapper, with inspect's own worktree-safe qua
 <skill-root>/../do-work/scripts/protected-inventory.sh start --quarantine-name do-work-inspect-secret-quarantine
 ```
 
-It enumerates every uncommitted path except an untracked hidden file under `do-work/`, which it drops as editor or operating-system metadata, and prints one `<tag>\t<path>` row per remaining file. The tag legend, the secret-shaped basename patterns, and the by-hand inventory to fall back on are canonical in [Protected inventory fallbacks](../../do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks); below is only what this read-only action does with those rows.
+It prints one `<tag>\t<path>` row per inventory entry. The tag legend, the secret-shaped basename patterns, and the by-hand inventory to fall back on are canonical in [Protected inventory fallbacks](../../do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks); below is only what this read-only action does with those rows.
 
 Exit 2 means this is not a git repo — report and exit. Exit 1 means the working tree is clean:
 
