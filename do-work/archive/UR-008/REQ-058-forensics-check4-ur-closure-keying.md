@@ -2,6 +2,7 @@
 id: REQ-058
 title: "forensics.md Check 4 (Orphaned URs) keys UR closure on the requests: array — same stale-list bug as cleanup Pass 1"
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 route: B
 claimed_at: 2026-07-29T13:55:51Z
 commit: 1c3b662
@@ -82,3 +83,7 @@ Effect on the live tree: UR-007 stops false-positiving. Its array `[REQ-032, REQ
 ## Discovered Tasks
 
 - `docs/forensics-guide.md` (~:14) summarizes this check as "UR folders in `user-requests/` where all REQs are **archived** but UR wasn't moved" — a location-phrased summary of what is now a status-phrased predicate. It was never array-keyed, so it isn't wrong in the way Check 4 was, but a terminally-resolved REQ still sitting in `queue/` (e.g. a `cancelled` REQ awaiting Pass 0) now counts toward closure while the guide's wording implies it wouldn't. One-clause reword ("all REQs are terminally resolved"). Outside this REQ's `write_set`; not fixed inline.
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

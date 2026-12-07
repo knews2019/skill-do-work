@@ -2,6 +2,7 @@
 id: REQ-057
 title: "capture-reference.md write_set firming note omits Route A (never runs Step 5.5)"
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 route: A
 claimed_at: 2026-07-29T13:55:51Z
 commit: a68d8b5
@@ -49,3 +50,7 @@ UNIFY: The clause lands in the one place a capture-time reader learns that their
 - `actions/capture-reference.md` (modified) — qualified the Scope-step-overwrites claim as Routes B/C only; noted a Route A REQ keeps its capture-seeded `write_set` for Step 3 re-validation
 
 **What was done:** In the **Populating `write_set`** paragraph, qualified the claim that the pipeline's Scope step "firms it up and overwrites it" as true for Routes B and C only, and added that a Route A REQ never runs Step 5.5 — so it keeps the capture-seeded value for the whole run, and that value is what `actions/work.md` Step 3 re-validates for disjointness when a Route A REQ was co-dispatched (per REQ-045). One sentence added inside the existing paragraph; no other text touched.
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

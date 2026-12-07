@@ -2,6 +2,7 @@
 id: REQ-054
 title: "Write docs/board-guide.md — user-facing guide to the Kanban board"
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 route: B
 claimed_at: 2026-07-29T13:55:51Z
 commit: 50caea3
@@ -65,3 +66,7 @@ Wrote the human-facing board tour the REQ asked for, following the sibling `docs
 The `overlaps` badge got its own subsection because it is the one badge a user can misread as a safety guarantee. It states the badge's role (scheduling heads-up; `do-work run`'s gate makes the co-dispatch call) and then its four under-report modes: no-badge ≠ safe when no `write_set` was declared, `*` never crossing `/` and `**` not being recursive, a malformed pattern matching nothing except its own identical twin, and a directory entry never badging a file inside it.
 
 Boundary held throughout: feature facts sourced from `actions/board.md` and the shipped frontend labels, but none of the action file's agent contract (build steps, `--repo-root`, `.git/info/exclude`, `/api/testing/*` internals, the Go module layout) restated — guide is the human tour, action file is the agent contract.
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

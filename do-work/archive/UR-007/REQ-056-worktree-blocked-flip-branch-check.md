@@ -2,6 +2,7 @@
 id: REQ-056
 title: "Worktree-mode blocked flip: judge \"did edits land\" from the builder's branch, not the main tree"
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 claimed_at: 2026-07-29T14:46:44Z
 commit: 1b7d824
 status_changed_at: 2026-07-29T15:07:51Z
@@ -49,3 +50,7 @@ Adversarial review workflow (4 Opus lenses -> 2 diverse refuters per Important+ 
 - Adopted minor (flagged by three lenses): `git rev-list --count` on a never-created branch exits fatal and prints no count — branch-existence probe (`git rev-parse --verify -q '<operative_name>'`) now precedes the count and is itself the before-any-work signal.
 - Skipped (recorded, deliberate): a `do-work/`-exclusion analogue for the branch probe — worktree builders never write `do-work/` per work-reference.md's State-stays-home contract, so the qualifier holds by construction.
 - Killed by refutation: count-0-after-merge ambiguity (the `<merge_hash>` case-split governs before the count is consulted); a claimed stale closed enumeration in work-reference.md (misread of what the list enumerates).
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

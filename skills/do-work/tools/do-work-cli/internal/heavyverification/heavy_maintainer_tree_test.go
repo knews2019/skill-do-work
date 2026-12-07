@@ -315,20 +315,16 @@ func TestShippedFastStageManifestSealsTheQueuePathsItsStagesRead(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The incident this pins by name: the do-work-cli stage's
-	// TestDiscoverRepositoryAcceptsProductionLegacyArchiveInputClass reads and
-	// byte-checks this one archived file, and appending a single newline to it
-	// made that test fail while the gate reported the stage REUSED and exited 0.
-	const archivedInputTheDoWorkCLIStageReads = "do-work/archive/UR-003/input.md"
-	if _, err := os.Stat(filepath.Join(repositoryRoot, filepath.FromSlash(archivedInputTheDoWorkCLIStageReads))); err != nil {
-		t.Fatalf("the archived input the do-work-cli stage byte-checks is no longer there: %v", err)
-	}
+	// The CLI regression fixture used to be a live archive record whose changes
+	// escaped its stage's seal. Keep its dedicated fixture covered, and keep the
+	// board's real archive inputs covered without requiring any particular UR.
 	for _, coverageExpectation := range []struct{ stageID, path string }{
-		{"do-work-cli-fast-tests", archivedInputTheDoWorkCLIStageReads},
-		// The queue-kanban stage builds its board from the whole real tree, so
-		// its coverage has to reach the same path for the same reason.
-		{"queue-kanban-fast-tests", archivedInputTheDoWorkCLIStageReads},
+		{"do-work-cli-fast-tests", "skills/do-work/tools/do-work-cli/internal/repositorymodel/testdata/legacy-archive-input.md"},
+		{"queue-kanban-fast-tests", "do-work/archive"},
 	} {
+		if _, err := os.Stat(filepath.Join(repositoryRoot, filepath.FromSlash(coverageExpectation.path))); err != nil {
+			t.Errorf("the input for stage %s is missing: %v", coverageExpectation.stageID, err)
+		}
 		stage, err := selectFastStage(manifest, coverageExpectation.stageID)
 		if err != nil {
 			t.Errorf("%v", err)
@@ -338,15 +334,11 @@ func TestShippedFastStageManifestSealsTheQueuePathsItsStagesRead(t *testing.T) {
 			t.Errorf("stage %s does not cover %s, so a change there cannot force it to execute",
 				coverageExpectation.stageID, coverageExpectation.path)
 		}
-	}
-	// An exclusion beats coverage, so one that reaches this path would undo both
-	// coverage rules above without touching either of them.
-	if fastStageSealExcludesPath(manifest, archivedInputTheDoWorkCLIStageReads) {
-		t.Errorf("a seal exclusion matches %s, so no stage seals it however wide its coverage is",
-			archivedInputTheDoWorkCLIStageReads)
-	}
-	if laneCoversPath(manifest.NonStageCoverage, archivedInputTheDoWorkCLIStageReads) {
-		t.Errorf("non_stage_coverage claims no stage reads %s, and the do-work-cli stage byte-checks it",
-			archivedInputTheDoWorkCLIStageReads)
+		if fastStageSealExcludesPath(manifest, coverageExpectation.path) {
+			t.Errorf("a seal exclusion matches stage %s input %s", coverageExpectation.stageID, coverageExpectation.path)
+		}
+		if laneCoversPath(manifest.NonStageCoverage, coverageExpectation.path) {
+			t.Errorf("non_stage_coverage claims stage %s input %s", coverageExpectation.stageID, coverageExpectation.path)
+		}
 	}
 }

@@ -1,3 +1,9 @@
+---
+id: UR-003
+title: Harness-bloat cleanup of the do-work skill
+created_at: 2026-07-15T17:33:04Z
+---
+
 # UR-003 — Harness-bloat cleanup of the do-work skill
 
 Captured: 2026-07-15T17:33:04Z
@@ -104,3 +110,7 @@ branches/PR's
 - Open decisions resolved by the builder (user offered no preference):
   hardened checks live in `tools/checks/` (shipped, platform-agnostic bash);
   single branch + single PR with one commit per REQ.
+
+## Metadata reconstruction
+
+On 2026-12-07, added frontmatter using the request ID and title from the original heading and the capture timestamp already recorded above. The original request text is preserved. No capture-time member list was inferred.

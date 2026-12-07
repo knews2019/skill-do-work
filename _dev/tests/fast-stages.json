@@ -6,8 +6,7 @@
       "argv": ["run-go-tests-with-budget.sh", "skills/do-work/tools/do-work-cli", "-short", "./..."],
       "coverage": [
         {"kind": "subtree", "path": "skills/do-work/tools/do-work-cli"},
-        {"kind": "subtree", "path": "skills/do-work-board/tools/queue-kanban"},
-        {"kind": "exact", "path": "do-work/archive/UR-003/input.md"}
+        {"kind": "subtree", "path": "skills/do-work-board/tools/queue-kanban"}
       ],
       "fingerprint": {
         "toolchain_probes": [["env", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "python3", "_dev/tests/heavy-runtime-fingerprint.py", "skills/do-work/tools/do-work-cli", "bash", "git", "python3"]]

@@ -2,6 +2,7 @@
 id: REQ-059
 title: "work.md Step 8 archive table counts `failed` as finished for UR closure, contradicting work-reference.md's terminal-resolved set"
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 claimed_at: 2026-07-29T15:08:48Z
 commit: d414590
 route: B
@@ -51,3 +52,7 @@ Adversarial review workflow (4 Opus lenses -> 2 diverse refuters per Important+ 
 - Adopted minors: work-reference.md's terminal-resolved caller list was a stale closed enumeration (now illustrative + forensics Check 4 added; set membership untouched); docs/cleanup-guide.md + docs/forensics-guide.md still stated "all REQs archived" as the closure rule (corrected).
 - Skipped (recorded, deliberate): "third hardcoded copy of failed-outside-the-set" nit — the emphasis is intentionally mirrored across the three readers; cleanup-Pass-2 legacy-folder concern folded into REQ-060's considerations.
 - 3 sibling findings killed by refutation (same systemic gap claimed as an in-commit defect; the recorded spec explicitly declines that scope).
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

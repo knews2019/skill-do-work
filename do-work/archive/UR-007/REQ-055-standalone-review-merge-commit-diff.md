@@ -2,6 +2,7 @@
 id: REQ-055
 title: Standalone review of a worktree-merged REQ must diff the merge commit against its first parent
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 claimed_at: 2026-07-29T14:46:44Z
 commit: 93424eb
 status_changed_at: 2026-07-29T15:05:02Z
@@ -70,3 +71,7 @@ Adversarial review workflow (4 Opus lenses -> 2 diverse refuters per Important+ 
 - Adopted minors: pipeline-reference.md's rendering template agreed with pipeline.md's data bullet; CLAUDE.md shell-trap catalog gained the merge-commit trap.
 - Skipped (recorded, deliberate): `--first-parent -m` git-version-floor note (acceptable floor); contract-regressions pin for the four-file idiom (YAGNI).
 - 1 further Important finding killed by refutation (duplicate of the table-cell finding from another lens).
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

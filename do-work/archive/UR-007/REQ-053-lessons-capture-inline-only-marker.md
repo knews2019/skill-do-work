@@ -2,6 +2,7 @@
 id: REQ-053
 title: Teach the pipeline's Lessons-capture step to honor a prime file's inline-only marker
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 commit: 8b4dd30
 status_changed_at: 2026-07-29T14:02:00Z
 domain: general
@@ -41,3 +42,7 @@ The pipeline currently re-introduces a dead link the next time any REQ lists an 
 
 **What was done:**
 Both write sites now open with a check: if the prime file's `## Lessons` section already opens with an HTML comment containing the phrase "inlined, not linked" (the exact contract text lives in `tools/queue-kanban/prime-do-kanban.md`'s `## Lessons` header), the prime has declared itself inline-only, so the step appends a plain `- REQ-NNN: 1-line summary` bullet with no link instead of computing/verifying an archive path. When the marker is absent, each site falls through to an "Otherwise" branch containing the original link-writing prose verbatim (path computation, existence-verify, and the `[REQ-NNN: ...](...)` append), so the normal path's wording and behavior are unchanged. The check reads a condition on the prime file itself rather than a hand-maintained list of inline-only primes, per the Closed Enumerations rule — any future prime that copies the same marker phrase is honored automatically.
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

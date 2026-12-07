@@ -2,6 +2,7 @@
 id: REQ-051
 title: Add a generate_test.go substring assertion covering the board overlap-badge render path
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 route: A
 claimed_at: 2026-07-29T13:55:51Z
 commit: e7a1941
@@ -65,3 +66,7 @@ The overlap badge's entire frontend render path currently has zero automated cov
 - `go vet ./...` → clean
 - `gofmt -l .` → clean
 - Red-green: mutated anchor → FAIL; restored anchor → PASS
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.

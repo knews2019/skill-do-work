@@ -325,26 +325,25 @@ func TestDiscoverRepositoryDoesNotClassifyLegacyInputAsBlankedRecord(t *testing.
 	}
 }
 
-func TestDiscoverRepositoryAcceptsProductionLegacyArchiveInputClass(t *testing.T) {
-	productionPath := filepath.Join("..", "..", "..", "..", "..", "..", "do-work", "archive", "UR-003", "input.md")
-	productionBytes, err := os.ReadFile(productionPath)
-	if os.IsNotExist(err) {
-		t.Skip("production do-work corpus is not present")
-	}
+func TestDiscoverRepositoryAcceptsLegacyArchiveInputFixture(t *testing.T) {
+	// Preserve the original archive format without preventing the real request's
+	// metadata from being repaired or the request from being retired.
+	fixturePath := filepath.Join("testdata", "legacy-archive-input.md")
+	fixtureBytes, err := os.ReadFile(fixturePath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(productionBytes) != 5608 {
-		t.Fatalf("production legacy fixture changed size: got %d bytes", len(productionBytes))
+	if len(fixtureBytes) != 5608 {
+		t.Fatalf("legacy fixture changed size: got %d bytes", len(fixtureBytes))
 	}
 	repositoryRoot := t.TempDir()
-	writeRepositoryFixture(t, repositoryRoot, "do-work/archive/UR-003/input.md", string(productionBytes))
+	writeRepositoryFixture(t, repositoryRoot, "do-work/archive/UR-003/input.md", string(fixtureBytes))
 	snapshot, err := DiscoverRepository(repositoryRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(snapshot.DamagedRecords) != 0 {
-		t.Fatalf("production legacy input class was damaged: %#v", snapshot.DamagedRecords)
+		t.Fatalf("legacy input class was damaged: %#v", snapshot.DamagedRecords)
 	}
 }
 

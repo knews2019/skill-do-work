@@ -2,6 +2,7 @@
 id: REQ-052
 title: Contract-regression ratchet pinning the overlap badge's display-only invariant
 status: completed
+completed_at: 2026-07-31T15:56:34Z
 route: A
 claimed_at: 2026-07-29T13:55:51Z
 commit: 7861204
@@ -63,3 +64,7 @@ Added one ratchet block at the end of the suite pinning the board write-set over
 3. **Comment header** explaining why the invariant is one movable line, why the assertion is on the call order and not a comment, and that the doc claim is the second way the invariant quietly stops being a promise.
 
 Idiom matches the surrounding suite: the two-word-minimum variable names (`build_board_block`, `bucket_columns_call_line`, `overlap_annotation_call_line`, `board_rules_block`), `sed`-extracted blocks fed to `assert_block_contains`, and a bespoke `if`/`elif` for the one condition grep can't express — the same shape as the router word-budget and hardened-check-script blocks.
+
+## Completion date reconstruction
+
+On 2026-12-07, derived `completed_at` from commit `b583c783e5c9942cf74ba126eea29fd7ecd9df23`, the first tracked snapshot of this record. That snapshot already has `status: completed` and an implementation summary. The timestamp `2026-07-31T15:56:34Z` is a conservative known-completed-by date, not the exact finish time. The recorded implementation commit is earlier.
