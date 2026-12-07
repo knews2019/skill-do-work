@@ -1,0 +1,4 @@
+Audit lock-in regressions passed.
+real 1.37
+user 0.73
+sys 0.69

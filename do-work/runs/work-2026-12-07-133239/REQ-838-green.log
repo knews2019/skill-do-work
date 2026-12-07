@@ -1,0 +1,51 @@
+=== RUN   TestInventoryRequestRecordNames
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/working/REQ-123-rotate-the-api-credential.md
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/queue/REQ-1-update-the-secret.md
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/user-requests/UR-12/REQ-124-rotate-the-secret.md
+=== RUN   TestInventoryRequestRecordNames/archive_rename
+=== RUN   TestInventoryRequestRecordNames/other_file_credentials.json
+=== RUN   TestInventoryRequestRecordNames/other_file_.env
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/private.pem
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/secret.env
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/.env
+=== RUN   TestInventoryRequestRecordNames/other_file_examples/do-work/working/REQ-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/archive-backup/REQ-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/notes/REQ-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/REQ-secret-secret.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123secret.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/req-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123-secret.md.bak
+=== RUN   TestInventoryRequestRecordNames/secret_rename_and_copy_origins
+--- PASS: TestInventoryRequestRecordNames (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/modified_record_do-work/working/REQ-123-rotate-the-api-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/modified_record_do-work/queue/REQ-1-update-the-secret.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/modified_record_do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/modified_record_do-work/user-requests/UR-12/REQ-124-rotate-the-secret.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/archive_rename (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_credentials.json (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_.env (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/private.pem (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/secret.env (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/.env (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_examples/do-work/working/REQ-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/archive-backup/REQ-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/notes/REQ-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/REQ-secret-secret.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123secret.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/req-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123-secret.md.bak (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/secret_rename_and_copy_origins (0.00s)
+PASS
+ok  	github.com/knews2019/skill-do-work/do-work-cli/internal/corehelpers	0.780s
+=== RUN   TestFinalizationArchivesCredentialNamedRequest
+--- PASS: TestFinalizationArchivesCredentialNamedRequest (0.70s)
+=== RUN   TestRecoveryFinalizesNextRequestAfterCredentialRecordSetAside
+--- PASS: TestRecoveryFinalizesNextRequestAfterCredentialRecordSetAside (0.98s)
+=== RUN   TestFinalizationPreservesExcludedSecretBesideArchiveAddition
+--- PASS: TestFinalizationPreservesExcludedSecretBesideArchiveAddition (0.40s)
+PASS
+ok  	github.com/knews2019/skill-do-work/do-work-cli/internal/finalization	3.173s
+real 4.35
+user 2.77
+sys 1.33

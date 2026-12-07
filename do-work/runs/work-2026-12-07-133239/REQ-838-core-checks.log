@@ -1,0 +1,7 @@
+finding ASSOCIATION-UNOWNED [warning]: no active or terminal request claims this path
+  paths: phantom-file.txt
+crew-member loads (shared principles, supply chain) and mutations passed; near_identical_cross_file_pairs 0
+core-checks contract probes passed.
+real 5.02
+user 2.21
+sys 0.54

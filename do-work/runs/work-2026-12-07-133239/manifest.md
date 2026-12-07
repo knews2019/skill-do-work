@@ -1,6 +1,6 @@
 # Continuous coordinated queue run
 
-Status: in-progress
+Status: synthesized
 User requested all queued work, separate worktrees, parallel agents, background builders, continuous intake, main session coordinating only.
 
 Preflight: low-disk-space none; no leftover tests/browsers; no stale full-gate locks; run policy absent. Existing REQ-820 archive timestamp warning report only.
@@ -40,3 +40,15 @@ REQ-840 reviewed/held at040565fc, earliermerge6220af58; two full gates243s and23
 REQ-841 handback first observed2026-12-07T14:13:35Z while840 ownedmain. Builder timing event omitted rather than charge later integration-wait time; progress log carries actual spans. Coordinator handback stamp 2026-12-07T14:20:45Z. Tip6c811e6ac42f6edf7175c082faed2df8a436cbd4; nine-filemanifest covers reported F1 and entry paths.
 
 Final delegated span: integrate841, review/sweep allthree, drain selectedlaneunion, finalize838/840/841. No additional queuedwork at dispatch; continuation returned wait for841.
+
+## Completed wave
+
+Continuous selection returned done, with no pending, held or outside-scope requests. All three finalizations reached cleanup_complete; UR-229 and UR-230 are archived.
+
+- REQ-838: finalized 0d5d0857; takeover-to-finalization 79.8 minutes (includes serial-wave waiting); full gates 1; stall restarts 0.
+- REQ-840: finalized 20ba20aa; takeover-to-finalization 62.1 minutes (includes serial-wave waiting); full gates 2; stall restarts 0.
+- REQ-841: finalized 69d9ce45; takeover-to-finalization 42.8 minutes (includes serial-wave waiting); full gates 3; stall restarts 0.
+
+All six heavy lanes executed and passed at3d1fab4b: JavaScript7s, browser45s, CLI integrations176s, staged skills41s, updater78s, installer47s. Four pre-existing Timeline browser probes were stabilized by a test-only merge before the successful drain. Post-finalization contracts passed. Current version0.340.4. Nothing pushed. Final report: REQ-841-integration-report.md.
+
+Remaining report-only issue: pre-journal refusal omits AutomationStopReason text; typed refusal code, paths, request IDs and nonzero exit remain intact. Historical timing events for838 overlap and are not additive wall time.

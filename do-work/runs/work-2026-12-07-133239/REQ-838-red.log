@@ -1,0 +1,70 @@
+=== RUN   TestInventoryRequestRecordNames
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/working/REQ-123-rotate-the-api-credential.md
+    inventory_test.go:91: inventory = [{Classification:X Path:do-work/working/REQ-123-rotate-the-api-credential.md Origin:} {Classification:X Path:ordinary.txt Origin:}], <nil>, want [{Classification:M Path:do-work/working/REQ-123-rotate-the-api-credential.md Origin:} {Classification:A Path:ordinary.txt Origin:}]
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/queue/REQ-1-update-the-secret.md
+    inventory_test.go:91: inventory = [{Classification:X Path:do-work/queue/REQ-1-update-the-secret.md Origin:} {Classification:X Path:ordinary.txt Origin:}], <nil>, want [{Classification:M Path:do-work/queue/REQ-1-update-the-secret.md Origin:} {Classification:A Path:ordinary.txt Origin:}]
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md
+    inventory_test.go:91: inventory = [{Classification:X Path:do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md Origin:} {Classification:X Path:ordinary.txt Origin:}], <nil>, want [{Classification:M Path:do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md Origin:} {Classification:A Path:ordinary.txt Origin:}]
+=== RUN   TestInventoryRequestRecordNames/modified_record_do-work/user-requests/UR-12/REQ-124-rotate-the-secret.md
+    inventory_test.go:91: inventory = [{Classification:X Path:do-work/user-requests/UR-12/REQ-124-rotate-the-secret.md Origin:} {Classification:X Path:ordinary.txt Origin:}], <nil>, want [{Classification:M Path:do-work/user-requests/UR-12/REQ-124-rotate-the-secret.md Origin:} {Classification:A Path:ordinary.txt Origin:}]
+=== RUN   TestInventoryRequestRecordNames/archive_rename
+    inventory_test.go:100: inventory = [{Classification:XD Path:do-work/working/REQ-123-rotate-the-api-credential.md Origin:} {Classification:X Path:do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md Origin:do-work/working/REQ-123-rotate-the-api-credential.md}], <nil>, want [{Classification:M Path:do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md Origin:do-work/working/REQ-123-rotate-the-api-credential.md}]
+=== RUN   TestInventoryRequestRecordNames/other_file_credentials.json
+=== RUN   TestInventoryRequestRecordNames/other_file_.env
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/private.pem
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/secret.env
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/.env
+    inventory_test.go:122: inventory = [{Classification:A Path:ordinary.txt Origin:}], <nil>, want [{Classification:X Path:do-work/archive/UR-123/.env Origin:} {Classification:X Path:ordinary.txt Origin:}]
+=== RUN   TestInventoryRequestRecordNames/other_file_examples/do-work/working/REQ-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/archive-backup/REQ-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/notes/REQ-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/REQ-secret-secret.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123secret.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/req-123-credential.md
+=== RUN   TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123-secret.md.bak
+=== RUN   TestInventoryRequestRecordNames/secret_rename_and_copy_origins
+--- FAIL: TestInventoryRequestRecordNames (0.00s)
+    --- FAIL: TestInventoryRequestRecordNames/modified_record_do-work/working/REQ-123-rotate-the-api-credential.md (0.00s)
+    --- FAIL: TestInventoryRequestRecordNames/modified_record_do-work/queue/REQ-1-update-the-secret.md (0.00s)
+    --- FAIL: TestInventoryRequestRecordNames/modified_record_do-work/archive/UR-123/REQ-123-rotate-the-api-credential.md (0.00s)
+    --- FAIL: TestInventoryRequestRecordNames/modified_record_do-work/user-requests/UR-12/REQ-124-rotate-the-secret.md (0.00s)
+    --- FAIL: TestInventoryRequestRecordNames/archive_rename (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_credentials.json (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_.env (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/private.pem (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/secret.env (0.00s)
+    --- FAIL: TestInventoryRequestRecordNames/other_file_do-work/archive/UR-123/.env (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_examples/do-work/working/REQ-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/archive-backup/REQ-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/notes/REQ-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/REQ-secret-secret.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123secret.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/req-123-credential.md (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/other_file_do-work/working/REQ-123-secret.md.bak (0.00s)
+    --- PASS: TestInventoryRequestRecordNames/secret_rename_and_copy_origins (0.00s)
+FAIL
+FAIL	github.com/knews2019/skill-do-work/do-work-cli/internal/corehelpers	0.388s
+=== RUN   TestFinalizationArchivesCredentialNamedRequest
+    finalization_req838_test.go:22: finalize credential-named record = rolled_back
+        FINALIZATION-PROTECTED-DECLARED-PATH
+        do-work/archive/REQ-123-rotate-the-api-credential.md
+        protected-classified paths the journal declares cannot be committed by this transaction
+--- FAIL: TestFinalizationArchivesCredentialNamedRequest (0.36s)
+=== RUN   TestRecoveryFinalizesNextRequestAfterCredentialRecordSetAside
+    finalization_req838_test.go:77: next record did not complete: prepared
+        FINALIZATION-SET-ASIDE
+        context canceled
+        rollback: succeeded
+        FINALIZATION-SET-ASIDE
+        do-work/archive/REQ-124-update-report-links.md
+        protected-classified paths the journal declares cannot be committed by this transaction
+        rollback: succeeded
+--- FAIL: TestRecoveryFinalizesNextRequestAfterCredentialRecordSetAside (0.60s)
+=== RUN   TestFinalizationPreservesExcludedSecretBesideArchiveAddition
+--- PASS: TestFinalizationPreservesExcludedSecretBesideArchiveAddition (0.40s)
+FAIL
+FAIL	github.com/knews2019/skill-do-work/do-work-cli/internal/finalization	2.142s
+FAIL
+real 3.02
+user 3.13
+sys 1.19

@@ -30,3 +30,5 @@
 2026-12-07T14:57:32Z integration combined heavy drain start 3d1fab4b | do-work-cli-integrations staged-skills updater installer queue-kanban-javascript queue-kanban-browser | 16:57  up  6:10, 1 user, load averages: 4.56 5.35 6.43
 2026-12-07T15:04:10Z integration combined heavy drain end validation_exit=0
 2026-12-07T15:04:31Z finalization REQ-841 canonical manifest and transaction start (0.340.4)
+2026-12-07T15:04:55Z integration post-finalization contract regression start at 69d9ce45
+2026-12-07T15:05:21Z integration post-finalization contract regression end exit=0
