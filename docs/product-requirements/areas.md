@@ -15,16 +15,14 @@ Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/prime
 | ai-reports | `docs/product-requirements/ai-reports.md` | none | none | covered |
 | work-pipeline | `docs/product-requirements/work-pipeline.md` | none | `_dev/primes/prime-action-files.md`, `_dev/primes/prime-shell-commands.md` | covered |
 | knowledge-base | `docs/product-requirements/knowledge-base.md` | none | none | covered |
+| feedback-triage | `docs/product-requirements/feedback-triage.md` | none | none | covered |
+| planning-notes | `docs/product-requirements/planning-notes.md` | none | none | covered |
+| instruction-maintenance | `docs/product-requirements/instruction-maintenance.md` | none | none | covered |
+| folder-structure | `docs/product-requirements/folder-structure.md` | none | none | covered |
 
-Areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-reports` (the `ai-report` actions and the report gallery), `work-pipeline` (the core actions that capture, run, review and close REQs), and `knowledge-base` (the `do-work-knowledge` actions).
+Previously mapped areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-reports` (the `ai-report` actions and the report gallery), `work-pipeline` (the core actions that capture, run, review and close REQs), and `knowledge-base` (the `do-work-knowledge` actions).
 
-On 2026-12-07 the owner chose to hold requests whose feature rules have no documented home. For a request without a guide, assign the feature that owns the delivered change. A related area alone is insufficient. The following items still need coverage before assignment.
-
-- Toolbox exploration, planning notes and idea scanning (REQ-007, REQ-012, REQ-023).
-- Cross-action guide coverage including slop-check (REQ-011).
-- The shell-instructions census, shipped shell-block linting and suite-wide defensive-code audit (REQ-110, REQ-165, REQ-168).
-- Feedback triage and its shared finding-closure rubric (REQ-169, REQ-170).
-- The toolbox folder-structure checker (REQ-713).
+On 2026-12-07 the owner chose to hold requests until their feature rules have a documented home. The four additional areas cover feedback triage, notes and ideas, instruction maintenance and folder checks. Their action files and tests supply routing, so these rows have no separate prime. Deep exploration (REQ-007) and cross-action guide coverage including slop-check (REQ-011) still need coverage before assignment.
 
 | Request | Area |
 | --- | --- |
@@ -37,6 +35,7 @@ On 2026-12-07 the owner chose to hold requests whose feature rules have no docum
 | REQ-008 | knowledge-base |
 | REQ-009 | work-pipeline |
 | REQ-010 | work-pipeline |
+| REQ-012 | planning-notes |
 | REQ-013 | work-pipeline |
 | REQ-014 | work-pipeline |
 | REQ-018 | work-pipeline |
@@ -44,6 +43,7 @@ On 2026-12-07 the owner chose to hold requests whose feature rules have no docum
 | REQ-020 | work-pipeline |
 | REQ-021 | work-pipeline |
 | REQ-022 | suite-releases |
+| REQ-023 | instruction-maintenance |
 | REQ-024 | work-pipeline |
 | REQ-025 | work-pipeline |
 | REQ-026 | work-pipeline |
@@ -121,6 +121,7 @@ On 2026-12-07 the owner chose to hold requests whose feature rules have no docum
 | REQ-107 | kanban-board |
 | REQ-108 | work-pipeline |
 | REQ-109 | work-pipeline |
+| REQ-110 | instruction-maintenance |
 | REQ-113 | core-cli |
 | REQ-114 | work-pipeline |
 | REQ-121 | work-pipeline |
@@ -151,8 +152,12 @@ On 2026-12-07 the owner chose to hold requests whose feature rules have no docum
 | REQ-161 | suite-releases |
 | REQ-162 | suite-update |
 | REQ-163 | suite-releases |
+| REQ-165 | instruction-maintenance |
 | REQ-166 | work-pipeline |
 | REQ-167 | work-pipeline |
+| REQ-168 | instruction-maintenance |
+| REQ-169 | feedback-triage |
+| REQ-170 | feedback-triage |
 | REQ-171 | work-pipeline |
 | REQ-181 | suite-update |
 | REQ-188 | maintainability-audit |
@@ -172,6 +177,7 @@ On 2026-12-07 the owner chose to hold requests whose feature rules have no docum
 | REQ-584 | work-pipeline |
 | REQ-631 | work-pipeline |
 | REQ-709 | work-pipeline |
+| REQ-713 | folder-structure |
 | REQ-718 | work-pipeline |
 | REQ-720 | work-pipeline |
 | REQ-725 | knowledge-base |
