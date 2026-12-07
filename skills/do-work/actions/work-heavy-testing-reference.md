@@ -26,7 +26,8 @@ A lane whose deterministic fingerprint — its argv, its covered and globally un
 Then dispose of each held REQ from the subset of lanes it selected, with no `answer` transaction in any outcome:
 
 - **Green** — every lane that REQ selected is present in the run, exited 0, and was not skipped. Write `heavy_verified_at: <now>` (current UTC instant — Timestamp rule, `actions/work-reference.md`), `heavy_verified_revision: <runner's execution revision>`, and a `## Heavy Verification Result` section naming the target revision, the execution revision, and one line per lane onto the claimed record, then run Steps 8 and 9 for it in this same turn.
-- **Red** — any selected lane exited non-zero. Delete `commit:` and the `## Heavy Verification Plan` section from the record so dependents stop building against withdrawn work, then enter Step 7's remediation path now and re-hold at this step after a fresh review. A selected AI-Evaluation-Loop retains its counters and stopping limits; exhausted review remains unresolved.
+- **Interrupted** — a lane with `HEAVY-RUN-LANE-INTERRUPTED` is incomplete. Keep the claim, commit, and completed lane results. Retry the interrupted lane and any lanes still unrun.
+- **Red** — a selected lane failed during execution. Apply this outcome only to a failure reported as `HEAVY-RUN-LANE-RED`. Delete `commit:` and the `## Heavy Verification Plan` section from the record so dependents stop building against withdrawn work, then enter Step 7's remediation path now and re-hold at this step after a fresh review. A selected AI-Evaluation-Loop retains its counters and stopping limits; exhausted review remains unresolved.
 - **Skipped** — any selected lane was skipped. The REQ stays claimed and held, its `HEAVY-RUN-LANE-SKIPPED` finding names the lane, the next drain retries it, and the composed exit summary names it if the run ends while it is still held.
 
-A `commit:` drained once this run is never drained again.
+A completed drain is final for that commit in this run. An interrupted drain resumes with its unfinished lanes.

@@ -184,6 +184,15 @@ func RunLanes(request LaneRunRequest) (resultmodel.HeavyVerificationRun, []resul
 		execution.DispositionReason = decision.Reason
 		execution.FingerprintSHA256 = fingerprint
 		run.Lanes = append(run.Lanes, execution)
+		if interrupted {
+			findings = append(findings, resultmodel.CommandFinding{
+				Code: "HEAVY-RUN-LANE-INTERRUPTED", Severity: resultmodel.SeverityWarning, AffectedIDs: []string{lane.ID},
+				Evidence:   []string{fmt.Sprintf("heavy lane %s was interrupted (status %d) after %ds", lane.ID, execution.ExitStatus, execution.WallSeconds)},
+				Fixability: resultmodel.FixabilityManual, AutomationStopReason: "the interrupted lane is incomplete",
+				NextArgv: []string{"do-work-cli", "--format", "json", CommandRunHeavyVerification, "--manifest", manifestRelativePath, "--lane", lane.ID},
+			})
+			break
+		}
 		switch {
 		case execution.Skipped:
 			findings = append(findings, laneSkippedFinding(execution, skipLine))
@@ -196,11 +205,6 @@ func RunLanes(request LaneRunRequest) (resultmodel.HeavyVerificationRun, []resul
 			if recordError := recordSuccessfulLane(evidenceStore, execution, fingerprint, executionRevision, executedAt); recordError != nil {
 				findings = append(findings, laneUnrecordedFinding(execution, recordError))
 			}
-		}
-		if interrupted {
-			// Remaining lanes are left unrun rather than reported: a lane
-			// absent from the run can never be read as a green lane.
-			break
 		}
 	}
 	return run, findings, nil

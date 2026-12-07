@@ -70,9 +70,9 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Report forecasts and measured time separately
 
-- **Rule:** Estimate active agent minutes using the known route and scope. Report confidence and basis for the forecast. If estimation fails, report that the estimate is missing and proceed to planning or building. Reuse an existing valid estimate and keep it frozen through implementation. Record phase timestamps only for observed events. A timed command preserves its child's exit status and output, even when timing cannot be recorded. Fold measured events into the REQ on closure. Report elapsed time and time without an attributed event separately.
+- **Rule:** Estimate active agent minutes using the known route and scope. Report confidence and basis for the forecast. If estimation fails, report that the estimate is missing and proceed to planning or building. Reuse an existing valid estimate and keep it frozen through implementation. Record phase timestamps only for observed events. A timed command preserves its child's exit status and output, even when timing cannot be recorded. On interrupt or termination it stops the owned process group before returning the signal status and records an unsuccessful timing event. Fold measured events into the REQ on closure. Report elapsed time and time without an attributed event separately.
 - **Reason:** Queue wait, active work and measured command time answer different planning questions.
-- **Proof:** Run `_dev/tests/p50-estimator-determinism.sh` and compare the same estimator inputs twice. `TestTimingCommandsRecordThenFoldThroughArgv` and `TestTimingRecordingFailurePreservesChildExitAndDoesNotReportLaunchFailure` cover measurement.
+- **Proof:** Run `_dev/tests/p50-estimator-determinism.sh` and compare the same estimator inputs twice. `TestTimingCommandsRecordThenFoldThroughArgv` and `TestTimingRecordingFailurePreservesChildExitAndDoesNotReportLaunchFailure` cover measurement. Send SIGTERM to the wrapper in `TestTimedCommandInterruptStopsDescendantAndRecordsFailure`.
 
 **Known implementation gap.** With no positive estimate the [advance classifier](../../skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go) returns to estimation and may refuse later phase evidence. The [original estimate requirement](../../do-work/archive/retired.md#req-209) and the owner’s decision below require a way forward. To verify a future fix, make estimation fail for a claimed, triaged REQ. The next phase must be reachable, the missing estimate must be visible, and the request must have no fabricated duration.
 
@@ -96,9 +96,9 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Drain heavy verification at queue exhaustion
 
-- **Rule:** Select lanes from the manifest at the implementation range. Keep a reviewed request claimed with its landed commit and plan while other ready work proceeds. At exhaustion revalidate plans, run the union of selected lanes and record each request's own results. Reuse a measured green only with a fresh matching fingerprint. A skipped lane stays held; a red lane returns to remediation. Only verified green lanes clear the hold.
+- **Rule:** Select lanes from the manifest at the implementation range. Keep a reviewed request claimed with its landed commit and plan while other ready work proceeds. At exhaustion revalidate plans, run the union of selected lanes and record each request's own results. Reuse a measured green only with a fresh matching fingerprint. A skipped lane stays held. A signal leaves the lane incomplete and preserves earlier results for the resumed drain. A failed lane returns to remediation. Only verified green lanes clear the hold.
 - **Reason:** Several requests can share expensive checks without borrowing a result from different inputs or calling a skipped test a pass.
-- **Proof:** `TestPlanUsesManifestBytesFromTargetRevision`, `TestRecoverHoldsAClaimedRequestWithAHeavyVerificationPlanForTheDrain`, `TestRunLanesReusesMatchingEvidenceWhileChangedLanesRerun` and `TestRunLanesStoresNoEvidenceForRedOrSkippedLanes`.
+- **Proof:** `TestPlanUsesManifestBytesFromTargetRevision`, `TestRecoverHoldsAClaimedRequestWithAHeavyVerificationPlanForTheDrain`, `TestRunLanesReusesMatchingEvidenceWhileChangedLanesRerun`, `TestRunLanesStoresNoEvidenceForRedOrSkippedLanes` and `TestRunLanesInterruptKeepsEarlierResultsAndReportsIncomplete`.
 
 ## Review and completion
 
