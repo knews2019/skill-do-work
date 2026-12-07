@@ -79,3 +79,259 @@ func TestHandoffSurveyReportsHiddenEditInLinkedWorktree(t *testing.T) {
 		t.Fatalf("hidden-edit finding does not explain its flag: %#v", dirtyFindings[0])
 	}
 }
+
+func canonicalWorktreePath(t *testing.T, path string) string {
+	t.Helper()
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return path
+	}
+	return resolved
+}
+
+func commitFixtureFile(t *testing.T, repository, relativePath, contents, message string) string {
+	t.Helper()
+	fullPath := filepath.Join(repository, relativePath)
+	if err := os.WriteFile(fullPath, []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	runGitOutput(t, repository, "add", relativePath)
+	runGitOutput(t, repository, "commit", "-qm", message)
+	return strings.TrimSpace(runGitOutput(t, repository, "rev-parse", "HEAD"))
+}
+
+func TestHandoffSurveyReportsNonAgentLinkedWorktreeCommitsBeforeMain(t *testing.T) {
+	repository := newGitFixture(t)
+	integrationBranch := strings.TrimSpace(runGitOutput(t, repository, "branch", "--show-current"))
+
+	// Keep an orphaned worktree-agent-* branch without a worktree folder to confirm that check survives.
+	runGitOutput(t, repository, "checkout", "-qb", "worktree-agent-REQ-9-orphan")
+	commitFixtureFile(t, repository, "orphan.txt", "orphan work\n", "orphan branch commit")
+	runGitOutput(t, repository, "checkout", "-q", integrationBranch)
+
+	// Make the main worktree dirty so we prove linked worktrees print before main-tree dirt too.
+	if err := os.WriteFile(filepath.Join(repository, "main-dirty.txt"), []byte("uncommitted main edit\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	linkedPath := filepath.Join(t.TempDir(), "t3-feature-survey")
+	runGitOutput(t, repository, "worktree", "add", "-q", "-b", "t3/feature-survey", linkedPath)
+	linkedPath = canonicalWorktreePath(t, linkedPath)
+	firstSHA := commitFixtureFile(t, linkedPath, "feature-one.txt", "one\n", "first feature commit")
+	secondSHA := commitFixtureFile(t, linkedPath, "feature-two.txt", "two\n", "second feature commit")
+
+	result := handleHandoffSurvey(testContext(repository), []string{"--integration-branch", integrationBranch})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("outcome=%q findings=%#v", result.Outcome, result.Findings)
+	}
+
+	firstRecentIndex := -1
+	mainDirtyIndex := -1
+	linkedWorktreeIndex := -1
+	linkedAheadIndex := -1
+	linkedCommitIndices := map[string]int{}
+	linkedCleanIndex := -1
+	seenOrphanUnmerged := false
+
+	for index, finding := range result.Findings {
+		for _, evidence := range finding.Evidence {
+			if strings.Contains(evidence, "\n") {
+				t.Fatalf("multiline evidence in %s: %#v", finding.Code, finding)
+			}
+		}
+		switch finding.Code {
+		case "HANDOFF-RECENT-COMMIT":
+			if firstRecentIndex == -1 {
+				firstRecentIndex = index
+			}
+		case "HANDOFF-WORKTREE-DIRTY":
+			if slices.Contains(finding.AffectedPaths, "main-dirty.txt") {
+				mainDirtyIndex = index
+			}
+		case "HANDOFF-UNMERGED-BUILDER":
+			if slices.Contains(finding.AffectedIDs, "worktree-agent-REQ-9-orphan") {
+				seenOrphanUnmerged = true
+			}
+		case "HANDOFF-WORKTREE":
+			if len(finding.AffectedPaths) != 1 || len(finding.Evidence) != 3 {
+				t.Fatalf("worktree finding lost 3-element evidence contract: %#v", finding)
+			}
+			if finding.AffectedPaths[0] == linkedPath {
+				linkedWorktreeIndex = index
+			}
+		case "HANDOFF-WORKTREE-AHEAD":
+			if slices.Contains(finding.AffectedPaths, linkedPath) {
+				linkedAheadIndex = index
+				if !slices.Contains(finding.Evidence, "ahead=2") || !slices.Contains(finding.Evidence, "integration_branch="+integrationBranch) {
+					t.Fatalf("unexpected ahead finding evidence: %#v", finding)
+				}
+			}
+		case "HANDOFF-WORKTREE-COMMIT":
+			if slices.Contains(finding.AffectedPaths, linkedPath) && len(finding.AffectedIDs) == 1 {
+				linkedCommitIndices[finding.AffectedIDs[0]] = index
+				if finding.AffectedIDs[0] == firstSHA && !slices.Contains(finding.Evidence, "subject=first feature commit") {
+					t.Fatalf("missing first commit subject: %#v", finding)
+				}
+				if finding.AffectedIDs[0] == secondSHA && !slices.Contains(finding.Evidence, "subject=second feature commit") {
+					t.Fatalf("missing second commit subject: %#v", finding)
+				}
+			}
+		case "HANDOFF-WORKTREE-CLEAN":
+			if linkedWorktreeIndex != -1 && firstRecentIndex == -1 && linkedCleanIndex == -1 {
+				linkedCleanIndex = index
+			}
+		}
+	}
+
+	if !seenOrphanUnmerged {
+		t.Fatalf("orphaned worktree-agent-* branch check missing from findings: %#v", result.Findings)
+	}
+	if linkedWorktreeIndex == -1 || linkedAheadIndex == -1 || len(linkedCommitIndices) != 2 || linkedCleanIndex == -1 {
+		t.Fatalf("missing linked worktree findings: worktree=%d ahead=%d commits=%v clean=%d", linkedWorktreeIndex, linkedAheadIndex, linkedCommitIndices, linkedCleanIndex)
+	}
+	if _, ok := linkedCommitIndices[firstSHA]; !ok {
+		t.Fatalf("missing first commit SHA %s in %v", firstSHA, linkedCommitIndices)
+	}
+	if _, ok := linkedCommitIndices[secondSHA]; !ok {
+		t.Fatalf("missing second commit SHA %s in %v", secondSHA, linkedCommitIndices)
+	}
+	if firstRecentIndex == -1 || mainDirtyIndex == -1 {
+		t.Fatalf("missing main findings: recent=%d mainDirty=%d", firstRecentIndex, mainDirtyIndex)
+	}
+	for label, idx := range map[string]int{
+		"linked worktree": linkedWorktreeIndex,
+		"linked ahead":    linkedAheadIndex,
+		"linked commit 1": linkedCommitIndices[firstSHA],
+		"linked commit 2": linkedCommitIndices[secondSHA],
+		"linked clean":    linkedCleanIndex,
+	} {
+		if idx >= firstRecentIndex || idx >= mainDirtyIndex {
+			t.Fatalf("%s finding at index %d must appear before HANDOFF-RECENT-COMMIT (%d) and main HANDOFF-WORKTREE-DIRTY (%d)", label, idx, firstRecentIndex, mainDirtyIndex)
+		}
+	}
+}
+
+func TestHandoffSurveyReportsDetachedWorktreeUnmergedCommits(t *testing.T) {
+	repository := newGitFixture(t)
+	integrationBranch := strings.TrimSpace(runGitOutput(t, repository, "branch", "--show-current"))
+
+	detachedPath := filepath.Join(t.TempDir(), "detached-worktree")
+	runGitOutput(t, repository, "worktree", "add", "-q", "--detach", detachedPath, "HEAD")
+	detachedPath = canonicalWorktreePath(t, detachedPath)
+	detachedSHA := commitFixtureFile(t, detachedPath, "detached.txt", "detached edit\n", "detached wip commit")
+
+	result := handleHandoffSurvey(testContext(repository), []string{"--integration-branch", integrationBranch})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("outcome=%q findings=%#v", result.Outcome, result.Findings)
+	}
+
+	firstRecentIndex := -1
+	seenWorktree := false
+	seenAhead := false
+	seenCommit := false
+	for index, finding := range result.Findings {
+		switch finding.Code {
+		case "HANDOFF-RECENT-COMMIT":
+			if firstRecentIndex == -1 {
+				firstRecentIndex = index
+			}
+		case "HANDOFF-WORKTREE":
+			if slices.Contains(finding.AffectedPaths, detachedPath) {
+				seenWorktree = true
+				if !slices.Contains(finding.Evidence, "head="+detachedSHA) || !slices.Contains(finding.Evidence, "branch=") {
+					t.Fatalf("unexpected detached worktree evidence: %#v", finding)
+				}
+				if firstRecentIndex != -1 {
+					t.Fatalf("detached worktree appeared after HANDOFF-RECENT-COMMIT")
+				}
+			}
+		case "HANDOFF-WORKTREE-AHEAD":
+			if slices.Contains(finding.AffectedPaths, detachedPath) {
+				seenAhead = true
+				if !slices.Contains(finding.Evidence, "ahead=1") || !slices.Contains(finding.AffectedIDs, detachedSHA) {
+					t.Fatalf("unexpected detached ahead finding: %#v", finding)
+				}
+			}
+		case "HANDOFF-WORKTREE-COMMIT":
+			if slices.Contains(finding.AffectedPaths, detachedPath) && slices.Contains(finding.AffectedIDs, detachedSHA) {
+				seenCommit = true
+				if !slices.Contains(finding.Evidence, "subject=detached wip commit") {
+					t.Fatalf("unexpected detached commit evidence: %#v", finding)
+				}
+			}
+		}
+	}
+	if !seenWorktree || !seenAhead || !seenCommit {
+		t.Fatalf("detached worktree missing findings: worktree=%v ahead=%v commit=%v findings=%#v", seenWorktree, seenAhead, seenCommit, result.Findings)
+	}
+}
+
+func TestHandoffSurveyWarnsOnWorktreeStatusFailureAndContinues(t *testing.T) {
+	repository := newGitFixture(t)
+	integrationBranch := strings.TrimSpace(runGitOutput(t, repository, "branch", "--show-current"))
+
+	brokenPath := filepath.Join(t.TempDir(), "t3-broken-status")
+	runGitOutput(t, repository, "worktree", "add", "-q", "-b", "t3/broken-status", brokenPath)
+	brokenPath = canonicalWorktreePath(t, brokenPath)
+	brokenSHA := commitFixtureFile(t, brokenPath, "broken.txt", "broken commit\n", "broken worktree commit")
+
+	healthyPath := filepath.Join(t.TempDir(), "t3-healthy-status")
+	runGitOutput(t, repository, "worktree", "add", "-q", "-b", "t3/healthy-status", healthyPath)
+	healthyPath = canonicalWorktreePath(t, healthyPath)
+	healthySHA := commitFixtureFile(t, healthyPath, "healthy.txt", "healthy commit\n", "healthy worktree commit")
+	if err := os.WriteFile(filepath.Join(healthyPath, "healthy-dirty.txt"), []byte("still dirty\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Corrupt only the first linked worktree's index so `git worktree list` succeeds while status fails.
+	brokenGitDir := strings.TrimSpace(runGitOutput(t, brokenPath, "rev-parse", "--absolute-git-dir"))
+	if err := os.WriteFile(filepath.Join(brokenGitDir, "index"), []byte("corrupt-index-bytes"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	result := handleHandoffSurvey(testContext(repository), []string{"--integration-branch", integrationBranch})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("survey aborted on single worktree status failure: outcome=%q findings=%#v", result.Outcome, result.Findings)
+	}
+
+	seenStatusWarning := false
+	seenBrokenCommit := false
+	seenHealthyCommit := false
+	seenHealthyDirty := false
+	seenMainClean := false
+	for _, finding := range result.Findings {
+		switch finding.Code {
+		case "HANDOFF-WORKTREE-STATUS-ERROR":
+			if slices.Contains(finding.AffectedPaths, brokenPath) {
+				seenStatusWarning = true
+				if finding.Severity != resultmodel.SeverityWarning {
+					t.Fatalf("status failure finding must be warning, got %#v", finding)
+				}
+				for _, evidence := range finding.Evidence {
+					if strings.Contains(evidence, "\n") {
+						t.Fatalf("multiline evidence in status error finding: %#v", finding)
+					}
+				}
+			}
+		case "HANDOFF-WORKTREE-COMMIT":
+			if slices.Contains(finding.AffectedPaths, brokenPath) && slices.Contains(finding.AffectedIDs, brokenSHA) {
+				seenBrokenCommit = true
+			}
+			if slices.Contains(finding.AffectedPaths, healthyPath) && slices.Contains(finding.AffectedIDs, healthySHA) {
+				seenHealthyCommit = true
+			}
+		case "HANDOFF-WORKTREE-DIRTY":
+			if slices.Contains(finding.AffectedPaths, "healthy-dirty.txt") {
+				seenHealthyDirty = true
+			}
+		case "HANDOFF-WORKTREE-CLEAN":
+			if slices.Contains(finding.AffectedPaths, ".") {
+				seenMainClean = true
+			}
+		}
+	}
+	if !seenStatusWarning || !seenBrokenCommit || !seenHealthyCommit || !seenHealthyDirty || !seenMainClean {
+		t.Fatalf("incomplete survey after status failure: warning=%v brokenCommit=%v healthyCommit=%v healthyDirty=%v mainClean=%v findings=%#v",
+			seenStatusWarning, seenBrokenCommit, seenHealthyCommit, seenHealthyDirty, seenMainClean, result.Findings)
+	}
+}
