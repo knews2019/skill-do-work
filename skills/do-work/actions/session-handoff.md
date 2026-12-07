@@ -11,9 +11,7 @@
 **Use when:**
 
 - Context is running out, or the session is ending with work still in the queue.
-- A fresh session should pick up with different parallelism than this one ran with.
 - The user types the `session-handoff` shorthand (`crew-members/communication-style.md` → Aliases).
-- In a `--coordinate` run, the harness reports context usage above a threshold: the coordinator follows this action on its own. The harness supplies the reading; with no reading there is no automatic trigger. This automatic handoff waits for the next writing gap (no integrator running), runs once per run, skips Step 0 and the WIP commits in Step 3 (its agents keep running), writes and commits the handoff only, and does not end the session. In that turn the coordinator's turn-status line comes just before the two announcement lines, which still end the message (Step 6).
 
 **Do NOT use when:**
 
@@ -34,7 +32,6 @@ Before anything else, stop each subagent, background agent and workflow this ses
 A stopped agent can leave half-done state. Clear it before Step 2:
 
 - A checkout with a conflicted `git merge`: run `git merge --abort` there and record it in Reference. The next session redoes the merge from the committed branches.
-- For a `full-gate.lock` held by an integrator you stopped, follow the process ownership and lock release rules in `actions/fan-out-reference.md` → **Stall loop**.
 
 ### Step 1: Encode the plan as state, not prose
 
@@ -73,29 +70,18 @@ Exactly two sections, in this order.
 
 **The paste block** — first thing in the file, one fenced code block, nothing above it. It is the complete restart prompt and must work with zero other reading. Write it as instructions addressed to the next session, not as a status document for a human. The resume command is one of:
 
-- to finish a fixed-scope run — `do-work run --fan-out N, resuming this continuation:` followed by the run's latest `continuation_argv`, copied exactly from the run manifest or the last queue-mode `advance` result (N is the number after `--active-ceiling` in the continuation; to run with a different ceiling per Step 5, change that number and the one on the line). A continuation with no `--active-ceiling`, from a targeted serial or `--wave` run, resumes as `do-work run, resuming this continuation:` with no `--fan-out`. It claims only members of the run this session was given, so work captured since stays queued
+- to finish a fixed-scope run — `do-work run, resuming this continuation:` followed by the run’s latest `continuation_argv`, copied exactly from the manifest or the last queue-mode `advance` result. Work captured outside that scope stays queued
 - to finish claimed work only — no resume command; the claim lines below are the whole block. Use this when the continuation is lost or empty
-- to build the whole queue, only when the user asked for that — `do-work run --fan-out N --continuous`
-- to build, when this run was started with `--coordinate` — the same line with `--coordinate` after `run`
+- to build the whole queue, only when the user asked for that — `do-work run --continuous`
 - to answer questions — `do-work clarify`, included only if some REQ is at `pending-answers`
 
-When this session leaves a REQ claimed in `do-work/working/`, put one line per claim above the resume command: `advance REQ-NNN`, then do the phase it names (when its builder branch ends in a WIP commit, the line says so and names the branch, so the next session continues from that commit), so claimed work finishes before new work starts. The resume command's selection reads only the queue, so it does not continue a claim's remaining phases. Never write a bare `do-work run --fan-out N` as the resume command: it starts a new run over the whole current queue, and `advance` refuses it while a claim is unfinished. List REQs that are queued but outside this run in the Reference section, for the user to start. Never write `recover --take-over` for these claims: it resets a claim (returns it to the queue and strips its orchestrator sections, merged evidence included). In a handoff from a `--coordinate` run, write each claim line as `hand REQ-NNN to an integrator (it enters with advance REQ-NNN)`: the next session coordinates from its first line and never runs a claim's phase itself (`actions/fan-out-reference.md` → **Delegated integration — the coordinator shape**).
+When this session leaves a REQ claimed in `do-work/working/`, put one line per claim above the resume command: `advance REQ-NNN`, then do the phase it names (when its builder branch ends in a WIP commit, the line says so and names the branch, so the next session continues from that commit), so claimed work finishes before new work starts. The resume command's selection reads only the queue, so it does not continue a claim's remaining phases. List REQs that are queued but outside this run in the Reference section, for the user to start. Never write `recover --take-over` for these claims: it resets a claim (returns it to the queue and strips its orchestrator sections, merged evidence included).
 
 Immediately after the commands, write: `These commands are sufficient; everything below them is context.` **If you cannot honestly write that sentence, return to Step 1 until you can.**
 
-**Reference** — after a `---`. Paths, merge ranges, evidence, worktree verdicts, the parallelism analysis from Step 5, and a heads-up list: anything that will bite the next session in its first ten minutes (uncommitted edits from another session in a shared checkout, a half-applied migration, a test that only passes on retry). One line each, naming who should act. This section is for humans and debugging; the next session must not need it to start.
+**Reference** — after a `---`. Paths, merge ranges, evidence, worktree verdicts, and a heads-up list: anything that will bite the next session in its first ten minutes (uncommitted edits from another session in a shared checkout, a half-applied migration, a test that only passes on retry). One line each, naming who should act. This section is for humans and debugging; the next session must not need it to start.
 
 Then commit the file. Before the commit run `git diff --cached --name-only` and stop if anything you did not stage is there — another session shares this index.
-
-### Step 5: Decide parallelism, then mirror it into the queue
-
-You know which REQs collide from having built them. Write it down from what you already know, without new analysis:
-
-- Which REQs are safe to run concurrently and which must not, each with the reason: overlapping `write_set` paths, dependency gates, shared spec sections.
-- The critical path, so the new session starts there rather than on leaves.
-- Any REQ to hold back, and what unblocks it.
-
-Set `--fan-out N` in the paste block to match. **Every "must not" is mirrored into queue gates by Step 1** — otherwise the resume command violates your own plan. `write_set` is display-only and gates nothing on its own (`actions/fan-out-reference.md` → **Fan-Out Dispatch**).
 
 ### Step 6: Announce it
 

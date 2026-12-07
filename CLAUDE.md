@@ -24,7 +24,7 @@ I love to build. I focus on building complex things as simply as possible, and I
 
 ## Project Structure
 
-For action routing, read the `SKILL.md` in the owning directory under `skills/`. `suite/modules.tsv` is the only source/destination declaration for the required sibling packages. A coordinated run (`--coordinate`) reads its guides, helpers and dispatch prompts from `_dev/coordinated-runs/`; never copy them into a run folder.
+For action routing, read the `SKILL.md` in the owning directory under `skills/`. `suite/modules.tsv` is the only source/destination declaration for the required sibling packages.
 
 ## Prime Files
 

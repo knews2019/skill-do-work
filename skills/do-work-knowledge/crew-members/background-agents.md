@@ -1,6 +1,6 @@
 # Background Agent Durability
 
-<!-- JIT_CONTEXT: This file is loaded by any action that fans work out to background or parallel sub-agents — that condition is the contract; illustrative callers today include code-review, work (multi-REQ), deep-explore, and tidy-repo (Step 4 gap pass). It prescribes a disk-durable run-directory pattern so fan-out work survives an interrupted, compacted, or corrupted orchestrator session. Not loaded for single-agent in-context work that returns one result. -->
+<!-- JIT_CONTEXT: This file is loaded by any action that fans work out to background or parallel sub-agents — that condition is the contract; illustrative callers today include code-review, a detached work builder, deep-explore, and tidy-repo (Step 4 gap pass). It prescribes a disk-durable run-directory pattern so fan-out work survives an interrupted, compacted, or corrupted orchestrator session. Not loaded for single-agent in-context work that returns one result. -->
 
 > When you fan work out to background or parallel sub-agents, the chat transcript
 > is the worst possible place to keep the results. Make a directory on disk the
@@ -174,8 +174,7 @@ writers whose declarations are disjoint need no extra worktree; missing declarat
 do not count as declared overlap. This rule does not turn `write_set` into a gate — it
 remains display-only; use the ownership assigned in the fan-out brief or manifest.
 `do-work run` is deliberately stronger: it isolates every builder on its own
-per-REQ branch or worktree whether or not declarations overlap, in every run
-mode including its serial default.
+per-REQ branch or worktree whether or not declarations overlap.
 
 Every isolated writer commits on its own branch and hands that branch back. The
 integrator attempts every completed hand-back and integrates one branch at a time,
@@ -184,7 +183,7 @@ the merged state before starting the next merge. If a merge cannot be reconciled
 safely, abort it; if post-merge verification fails, revert that merge to the last
 verified state. In either case preserve and report the branch and worktree for
 recovery — never force-merge, `git branch -D`, or `git worktree remove --force`.
-For `do-work run`, follow `../../do-work/actions/fan-out-reference.md` → **Worktree Dispatch
+For `do-work run`, follow `../../do-work/actions/worktree-isolation-reference.md` → **Worktree Dispatch
 Mode (Step 1)** for the canonical hand-back, merge-range, verification, and cleanup
 flow.
 

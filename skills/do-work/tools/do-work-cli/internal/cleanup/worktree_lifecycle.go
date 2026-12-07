@@ -1,7 +1,7 @@
 package cleanup
 
 // `do-work-cli worktree new|status|merge|cleanup` runs the builder worktree lifecycle that
-// actions/fan-out-reference.md specifies by hand: Naming and its collision rule, Where
+// actions/worktree-isolation-reference.md specifies by hand: Naming and its collision rule, Where
 // worktrees live, the hand-back merge steps 1 to 4, and Cleanup — happy path. Every git
 // call here is non-forcing by construction: a refusal from git is reported and the command
 // stops. Every precondition is checked before the first side effect of a subcommand.
@@ -283,7 +283,7 @@ func (run *lifecycleRun) reportStatus(builderWorktrees []worktreeRecord) resultm
 	return run.finish(resultmodel.OutcomeSuccess)
 }
 
-// mergeBuilderBranch is fan-out-reference.md "When to merge" steps 1 to 4. Step 0 (staging
+// mergeBuilderBranch is worktree-isolation-reference.md "When to merge" steps 1 to 4. Step 0 (staging
 // run artifacts) and integration seams stay with the integrator's hand path.
 func (run *lifecycleRun) mergeBuilderBranch(requestID, requestedName string) resultmodel.CommandResult {
 	operativeName, nameFinding := run.resolveOperativeName(requestID, requestedName)
@@ -359,7 +359,7 @@ func (run *lifecycleRun) mergeBuilderBranch(requestID, requestedName string) res
 	return run.finish(resultmodel.OutcomeSuccess)
 }
 
-// removeBuilderWorktree is fan-out-reference.md "Cleanup — happy path", preceded by a
+// removeBuilderWorktree is worktree-isolation-reference.md "Cleanup — happy path", preceded by a
 // preflight so a refusal leaves the link, the worktree and the branch exactly as they were.
 func (run *lifecycleRun) removeBuilderWorktree(requestID, requestedName string, builderWorktrees []worktreeRecord) resultmodel.CommandResult {
 	operativeName, nameFinding := run.resolveOperativeName(requestID, requestedName)

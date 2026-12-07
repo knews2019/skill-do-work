@@ -58,7 +58,7 @@ A long `wall time …` span is not marked as a pause. To see whether a claimed o
 
 ### Reading the `overlaps` badge
 
-It names the other pending/claimed REQs whose declared `write_set` could touch the same files — an informational heads-up, never a block. The badge schedules nothing, however many builders are running: when you hand several REQs out at once, the declared set is advisory input to *your* pick, and the merge refusing is what proves two builders didn't collide (`../../do-work/actions/fan-out-reference.md` → Fan-Out Dispatch). It just surfaces declared file contention.
+It names the other pending/claimed REQs whose declared `write_set` could touch the same files — an informational heads-up, never a block.
 
 It under-reports, so read it as a floor, not a guarantee:
 

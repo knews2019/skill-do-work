@@ -16,7 +16,7 @@
 
 ## Input
 
-Accept exactly the targeting tokens and selection flags documented by `actions/work.md` → **Input**. Validate that grammar before recovery and reject any unrecognized residue with `actions/work.md`'s usage error. After validation, preserve `$ARGUMENTS` verbatim for Step 1; this action does not reinterpret, add, or remove a work-pipeline argument.
+Accept exactly the targeting tokens and selection flags documented by `actions/work-selection-reference.md` → **Input**. Validate that grammar before recovery and reject any unrecognized residue with that section's usage error. After validation, preserve `$ARGUMENTS` verbatim for Step 1; this action does not reinterpret, add, or remove a work-pipeline argument.
 
 Choosing this verb is the user's deliberate assertion that this checkout has sole queue authority for this invocation. It is not persisted and never changes plain `do-work run`.
 

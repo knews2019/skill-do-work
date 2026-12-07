@@ -71,9 +71,9 @@ If the REQ is a legacy file without `user_request`, use whatever context is avai
 
 ### Step 4: Get the Diff
 
-**Orchestrated mode:** Run `git diff` to see uncommitted changes, or read the files the Implementation Summary lists as created/modified. If the working tree is clean (implementation agent already staged), use `git diff --staged`. **In worktree dispatch mode** the builder's work is already committed and merged, so the working tree is clean by design — read the diff from the merge range the orchestrator passes: `git diff <pre>..<merge_hash>` (`actions/fan-out-reference.md` → **Worktree Dispatch Mode (Step 1)**).
+**Orchestrated mode:** Run `git diff` to see uncommitted changes, or read the files the Implementation Summary lists as created/modified. If the working tree is clean (implementation agent already staged), use `git diff --staged`. **In worktree dispatch mode** the builder's work is already committed and merged, so the working tree is clean by design — read the diff from the merge range the orchestrator passes: `git diff <pre>..<merge_hash>` (`actions/worktree-isolation-reference.md` → **Worktree Dispatch Mode (Step 1)**).
 
-**Standalone mode:** Read the commit with `<skill-root>/scripts/show-commit-diff.sh <commit>` under the canonical [Merge-aware commit diff](../docs/prescribed-shell-primitives.md#merge-aware-commit-diff) contract. Work integrated by worktree dispatch mode's `--no-ff` merge is the normal merge case (`actions/fan-out-reference.md` → **Worktree Dispatch Mode (Step 1)**).
+**Standalone mode:** Read the commit with `<skill-root>/scripts/show-commit-diff.sh <commit>` under the canonical [Merge-aware commit diff](../docs/prescribed-shell-primitives.md#merge-aware-commit-diff) contract. Work integrated by worktree dispatch mode's `--no-ff` merge is the normal merge case (`actions/worktree-isolation-reference.md` → **Worktree Dispatch Mode (Step 1)**).
 
 Read the diff carefully. For large diffs, focus on:
 - New files created (read them fully)
@@ -129,15 +129,14 @@ Evaluate the implementation quality by reading the diff:
 - Data integrity risks (race conditions, missing validation at boundaries)
 - Regression risk — identify callers/dependents of changed code, flag interfaces whose contract changed, note shared utilities that other features rely on
 
-**Restatement Sweep (when the diff, or an earlier member of its wave, redefines something other text restates)**
+**Restatement Sweep (when the diff redefines something other text restates)**
 
 Risk Assessment above covers the *code* consumers of a changed interface. This is its documented-consumer twin, and it is the check that catches the most common way a high-scoring REQ still ships broken: the meaning of something changes in its canonical home while a restatement or consumer elsewhere keeps the old meaning.
 
 1. **Trigger — ask the question, don't consult a list.** For each element the diff touches: *does this change the meaning of something that is stated in more than one place?* A contract token, a schema field's semantics, a gate's wording, what a stored value actually holds, the shape a prescribed command's output is consumed as — anything whose definition lives in one home while other files restate, gloss, parse, or act on it. Those are illustrative examples, not the set to check against; a hand-maintained token list goes stale the moment the contract grows, so ask the question of whatever *this* diff redefines.
-   **At a wave end, the trigger set also inherits.** When the orchestrator passes that this REQ is its wave's last successful integration, with the earlier members' REQ ids (`actions/work.md` Step 7), the trigger set also includes every element those members recorded on the **Restatement sweep:** line of their `## Review`, read from their archived REQ files (`actions/work-reference.md` → **Folder Structure**). An earlier member's review ran before the later member merged, so only the last review sees both. A member whose review has no such line has nothing recorded: name it on this review's line as unread for the sweep, and never re-derive its elements from its diff, which would be a second review.
 2. **Sweep each redefined element.** Grep the repo for every other statement or consumer of it — the token itself, the phrasings that gloss it, and the tests, tooling, and templates that parse or restate it — and verify each still agrees with the new meaning. This generalizes the rule already required for prescribed shell commands (when a fix changes a command primitive, grep that primitive across every action before calling it fixed — these get copy-pasted, so the fix is rarely local) from commands to contracts.
 3. **Every stale restatement is a finding, and its fix deletes it to a pointer.** Severity is your judgment: **Important** when the stale text would lead a reader or an agent to act on the old contract, **Minor** when it's cosmetic. A file the REQ never declared still counts, and is not the builder's scope drift. The pointer names the rule's one home, widening the home when the pointer's case is not covered there; never reword the copy. A lesson bullet is history: annotate it instead. It routes like any other finding (Step 10).
-4. **Skip it when the trigger set is empty** — nothing this diff redefined and, at a wave end, nothing inherited. A typo fix, a new case inside one function, or text nothing else restates gets no sweep. The trigger is redefinition, not diff size — this is not a blanket "grep everything" pass on every change.
+4. **Skip it when the trigger set is empty**. A typo fix, a new case inside one function, or text nothing else restates gets no sweep. The trigger is redefinition, not diff size — this is not a blanket "grep everything" pass on every change.
 
 Origin: the REQ-035–040 batch reviewed at 86–98%, yet every top defect a later independent pass found was this one class — a token changed in its canonical home with a restatement elsewhere left on the old semantics, and no review step forcing the sweep.
 
@@ -415,7 +414,7 @@ After generating the report, append a Review section to the REQ file (Route A: `
 
 **Minor findings:** [each finding carries its impact token and ends `→ report only`, or "None"]
 **Acceptance:** [Pass/Partial/Fail/Untested] — [1-line summary]
-**Restatement sweep:** redefined [this diff's own elements only, never inherited ones] | nothing redefined [+ `unread for the sweep: REQ-NNN` at a wave end]
+**Restatement sweep:** redefined [elements this diff redefined] | nothing redefined
 **Suggested testing:** [count] items
 **Follow-ups created:** [critical REQ destinations only] or `None (N findings report only)` when every finding is noncritical
 
@@ -503,7 +502,7 @@ If any of these are true, escalate review depth regardless of route:
 Before presenting the review report:
 
 - [ ] Every requirement from the REQ walked against the diff (not skimmed)
-- [ ] Restatement Sweep applied — every element in the trigger set (this diff's redefinitions, plus earlier members' recorded ones at a wave end) was grepped and verified, and its result is on the **Restatement sweep:** line of the Append to REQ File template
+- [ ] Restatement Sweep applied — every element in the trigger set was grepped and verified, and its result is on the **Restatement sweep:** line of the Append to REQ File template
 - [ ] All applicable scoring dimensions have a numeric score (no blanks)
 - [ ] Overall score computed using the documented formula
 - [ ] P-A-U checkboxes checked — if the REQ has an "AI Execution State (P-A-U Loop)" section, verify all three boxes (`[PLAN]`, `[APPLY]`, `[UNIFY]`) are marked `[x]`. Unchecked boxes suggest the builder skipped a phase — flag as a Minor finding.
