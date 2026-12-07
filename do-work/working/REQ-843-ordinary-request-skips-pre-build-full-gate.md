@@ -12,6 +12,7 @@ tdd: true
 maintenance: false
 related: [REQ-844, REQ-845, REQ-846, REQ-847, REQ-848]
 batch: test-gate-cost
+write_set: [skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go, skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates_test.go, skills/do-work/actions/work-exploration-reference.md, skills/do-work/actions/work-reference.md, skills/do-work/actions/work.md, _dev/coordinated-runs/PLAN-AND-BUILD-GUIDE.md, _dev/coordinated-runs/PREDISPATCH-GUIDE.md, _dev/coordinated-runs/DISPATCH-PROMPTS.md, docs/product-requirements/work-pipeline.md]
 estimate:
   p50_active_minutes: 40
   confidence: medium
@@ -23,6 +24,10 @@ estimate:
     - 6 acceptance criteria
     - full-suite verification
 claimed_at: 2026-12-07T19:13:40Z
+route: C
+planning_at: 2026-12-07T19:15:54Z
+dispatch_at: 2026-12-07T19:19:57Z
+builder_handback_at: 2026-12-07T19:25:22Z
 ---
 # An Ordinary Request Does Not Run the Full Gate Before Building
 
@@ -101,3 +106,79 @@ See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: follow-up request 1 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("An ordinary request does not run the full gate before building"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
+
+## Triage
+
+**Route: C** - Complex
+
+**Reasoning:** The change spans the do-work-cli pre-flight gate, two maintainer guides and four shipped rule files that must change together (branch table, exploration reference, late attribution, work.md row). It touches two subsystems and has a stated cross-file constraint, so it gets a plan.
+
+## Plan
+
+**Approach:** delete the pre-build full-gate demand for ordinary requests in one place in code and in each prose file that restates it. Keep the demand for `repository_gate_repair: true` and `gate_deferred: true` requests.
+
+**Tasks, in order:**
+
+1. **Code — `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go`, `CommandPreflight` case.** Add a small predicate that says whether a request still needs a pre-build gate run (`repository_gate_repair: true` or `gate_deferred: true`). For those requests keep `composeGreenGate` exactly as today. For an ordinary request: when no `--gate-arg` is supplied, add no green-gate record; when `--gate-arg` is supplied, still check for a matching green record (so a match is reported with its baseline revision), but a miss stays `satisfied` with an info finding instead of `needs_input` with `ADVANCE-GREEN-GATE-DIRECT-RUN-REQUIRED`. `--gate-exit-status` at pre-flight keeps its current meaning (the caller ran the gate) — no new refusal; changing `record-green-gate` trust is out of scope.
+2. **Tests — `evidence_gates_test.go`.** RED first: a new test with a temporary Git repository and a fake gate command: an ordinary Route B request with no green record passes pre-flight with no direct-run demand, with and without `--gate-arg`; a `repository_gate_repair: true` request in the same fixture still gets `ADVANCE-GREEN-GATE-DIRECT-RUN-REQUIRED`. Change `TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt` to a repair request (its subject is the repair path now), and drop the preflight case's `--gate-arg` expectation in `TestAdvanceEvidenceGatesReturnTypedMissingInputs` if it depended on it.
+3. **Shipped rules, together (the REQ's constraint):** `skills/do-work/actions/work-exploration-reference.md` → **Pre-Build Evidence Judgment**; `skills/do-work/actions/work-reference.md` → **Session state and baseline** (its paragraph and branch table: ordinary rows become "matching record → save its baseline; no match → dispatch with no gate run"), **Late attribution** (the detached diagnostic run at the saved `<pre>` applies in every dispatch mode when no pre-build green record exists), and the **One retry** paragraph's lane list; `skills/do-work/actions/work.md` → the "skip pre-build evidence" rationalization row. State the cost (one run saved per green request, one extra run at `<pre>` per red final gate, an already-red repository found after the build and kept through the saved-range resume proof) in `## Decisions`.
+4. **Maintainer guides:** delete the `--gate-exit-status 0` pre-flight instruction from `_dev/coordinated-runs/PLAN-AND-BUILD-GUIDE.md` (Part 1, Step 7) and `_dev/coordinated-runs/PREDISPATCH-GUIDE.md` (final message), and the "gate evidence pre-flight cites" part of the brief.
+5. **Rule baseline:** update `docs/product-requirements/work-pipeline.md` → "Separate pre-existing gate failures from implementation failures" so its Rule and Proof match.
+
+**Testing approach:** focused `go test -run` on the new and changed tests in `internal/lifecycleadvance`, the whole package once, then the canonical gate `bash _dev/tests/maintainer-verify.sh` on the merged tree.
+
+**Plan validation:**
+- Requirement coverage: Wanted 1 → tasks 1-2; Wanted 2 → task 3 (Late attribution); Wanted 3 → task 4; Keep → task 1 predicate; Cost → task 3 Decisions; Constraint → task 3. All covered.
+- No orphan tasks: task 5 is the Rule-baseline step's own obligation for a changed rule in force.
+- Scope sanity: 5 tasks — over the 3-task warning line. Not split: tasks 3-5 are one rule stated in several homes and the REQ requires them to change together.
+- Consumer field contract: the action consumes `advance.gate_records[].state` and `green_gate.baseline_revision`; both keep their meaning, and an ordinary miss now carries `state: satisfied` with an info finding code.
+
+*Generated by Plan agent (orchestrator acting as planner in the serial loop)*
+
+## Exploration
+
+Key findings at main `fd624f47` (claim commit `9f78b62e`):
+
+- **Enforcement:** `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go:55-65` — the `CommandPreflight` case appends `composeGreenGate` unconditionally. `composeGreenGate` (`:207-246`) returns `needs_input` with `ADVANCE-GREEN-GATE-DIRECT-RUN-REQUIRED` when no `--gate-arg` is given (`:208-211`) or when the record does not match (`:229-244`). The test-gate case (`:80-100`) also calls it; that final-gate path stays unchanged.
+- **Request fields:** `requestmodel.TypedRecord.RepositoryGateRepairValue` and `GateDeferredValue` (`internal/requestmodel/request_model.go:83-85`) already carry the two kept cases.
+- **Classifier:** `advance_commands.go:228-230` names the preflight phase with a `--gate-arg <canonical-gate-argv-token>` placeholder; nothing else reads pre-flight gate state.
+- **Tests that pin the old demand:** `evidence_gates_test.go:143` `TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt` (an ordinary Route C request at pre-flight); `:53` `TestAdvanceEvidenceGatesReturnTypedMissingInputs` preflight row only checks the `preflight` record's missing test argv, so it is unaffected. `TestAdvanceExecutesPreflightAndProjectsGreenEvidence` (`:79`) covers the matching-record path and stays valid. `docs/product-requirements/work-pipeline.md` "Separate pre-existing gate failures" names `TestAdvanceGreenGateMissRequiresDirectRunThenRecordsIt` as proof.
+- **Prose that demands the run:** `skills/do-work/actions/work-exploration-reference.md:45` (Pre-Build Evidence Judgment) and `:47` (ordinary parent defers); `skills/do-work/actions/work-reference.md:338` (Session state and baseline), `:344-345` (ordinary rows of the branch table), `:330` (one-retry lane list: "the baseline lane and late attribution"), `:364` (diagnostic worktree only "In worktree dispatch mode"); `skills/do-work/actions/work.md:199` (rationalization row).
+- **Workaround:** `_dev/coordinated-runs/PLAN-AND-BUILD-GUIDE.md:3` (brief names "the gate evidence pre-flight cites") and `:8-10` (Step 7 `--gate-exit-status 0` plus the revision-diff check); `_dev/coordinated-runs/PREDISPATCH-GUIDE.md:43` (final message argv with `--gate-exit-status 0`); `_dev/coordinated-runs/DISPATCH-PROMPTS.md:9` (brief value "the repository gate run pre-flight cites"). `_dev/coordinated-runs/helpers/gate.sh:15` records only after running the gate itself, so it stays.
+- **No contract script pins the changed sentences** (searched `_dev/tests` and `skills/do-work/tools` for the phrases).
+- **Lessons consult:** captured drops stand — `lessons-do-work-cli.md` and `lessons-action-files.md` are 10,000-token `slugged: partial` satellites. Read by family for the touched code: `time-is-not-authorization` (REQ-564: revoke an old green, uncertainty requires execution) and `cross-action-exception-closure` (REQ-518: a cached-evidence check bound to `HEAD` cannot serve a past revision) — both support leaving the final gate untouched.
+
+*Generated by Explore agent (orchestrator acting as explorer in the serial loop)*
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go` (modify) — ordinary pre-flight no longer demands a gate run
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates_test.go` (modify) — new ordinary/repair pre-flight test; repoint the old miss test at a repair request
+- `skills/do-work/actions/work-exploration-reference.md` (modify) — Pre-Build Evidence Judgment
+- `skills/do-work/actions/work-reference.md` (modify) — Session state and baseline, branch table, one-retry lanes, Late attribution
+- `skills/do-work/actions/work.md` (modify) — "skip pre-build evidence" row
+- `_dev/coordinated-runs/PLAN-AND-BUILD-GUIDE.md` (modify) — delete the `--gate-exit-status 0` pre-flight step and the brief value
+- `_dev/coordinated-runs/PREDISPATCH-GUIDE.md` (modify) — final message argv without the gate shortcut
+- `_dev/coordinated-runs/DISPATCH-PROMPTS.md` (modify) — drop "the repository gate run pre-flight cites" from the brief
+- `docs/product-requirements/work-pipeline.md` (modify) — rule baseline for the changed rule
+
+**Files I will NOT touch:** `internal/gateevidence/*` (record format and `record-green-gate` trust are out of scope), `_dev/coordinated-runs/helpers/gate.sh` (runs the gate before it records), the final-gate path in `evidence_gates.go`, `fan-out-reference.md` (REQ-846 owns its red-gate rule).
+
+**Acceptance criteria (restated from REQ):**
+- [ ] An ordinary Route B/C request with no matching green record passes pre-flight with no gate run demanded; a matching record is still used.
+- [ ] The focused baseline probe, working-tree check and dependency checks stay as they are.
+- [ ] A `repository_gate_repair: true` request still gets the pre-build gate demand; deferred-parent rows keep their rule.
+- [ ] A red final gate with no pre-build green record runs the gate once at the saved pre-build commit in a detached diagnostic worktree, in every dispatch mode.
+- [ ] The `--gate-exit-status 0` pre-flight instruction and the "gate evidence pre-flight cites" brief value are gone from the maintainer guides.
+- [ ] The branch table, `work-exploration-reference.md` and the `work.md` row change together; no file still demands the run.
+- [ ] Go tests on a temporary Git repository with a fake gate command pin both the ordinary pass and the repair demand, each naming the failure it pins.
+
+## Pre-Flight
+
+**Git:** ⚠ 1 pre-existing untracked path not owned by this REQ — preserve and exclude it (`do-work/inbox/`)
+**Tests baseline:** ✓ `bash do-work/runs/work-2026-12-07-191300/REQ-843-preflight-probe.sh` passed (4 named `internal/lifecycleadvance` tests)
+**Repository gate:** ✓ `bash _dev/tests/maintainer-verify.sh` exited 0 in 124 s at `9f78b62e`; green record written at that revision. The old rule still demanded this run because the last green record (`3d1fab4b`) was invalidated by the claim commit — the cost this REQ removes.
+**Dependencies:** ✓ Installed
+
+*Checked by work action*
