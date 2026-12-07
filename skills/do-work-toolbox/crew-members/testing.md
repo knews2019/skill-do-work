@@ -6,6 +6,8 @@
 
 A good test breaks when the behavior changes, not when the code is refactored. Test the contract (inputs → outputs, side effects, error conditions), not the internal wiring.
 
+When adding, shortening or removing a test, follow the [core testing guide](../../do-work/crew-members/testing.md#adding-or-trimming-tests).
+
 ## Test Framework Detection
 
 Before writing tests, identify the project's existing test setup. Don't guess — check:
