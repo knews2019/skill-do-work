@@ -1,7 +1,7 @@
 ---
 id: REQ-838
 title: 'Keep task records with credential-related titles eligible for finalization'
-status: pending
+status: claimed
 created_at: 2026-12-07T12:31:45Z
 user_request: UR-229
 domain: backend
@@ -10,6 +10,7 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+claimed_at: 2026-12-07T13:32:13Z
 ---
 # Keep Task Records Eligible for Finalization
 
