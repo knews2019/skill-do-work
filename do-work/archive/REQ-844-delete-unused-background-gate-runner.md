@@ -1,7 +1,7 @@
 ---
 id: REQ-844
 title: '[impact-negligible] Delete the unused background gate runner'
-status: claimed
+status: completed
 created_at: 2026-12-07T19:12:00Z
 user_request: UR-232
 domain: general
@@ -23,6 +23,13 @@ estimate:
     - 2 acceptance criteria
 claimed_at: 2026-12-07T19:30:16Z
 route: A
+review_at: 2026-12-07T19:35:25Z
+kb_status: pending
+commit: 9ac5b2ed7aeb719704b18a2ea4200a5028f9ee9d
+heavy_verified_at: 2026-12-07T19:58:33Z
+heavy_verified_revision: d17ff7f0245aa34b2a7c199d954fa332f6c14a2b
+completed_at: 2026-12-07T19:58:38Z
+release_at: 2026-12-07T19:58:38Z
 ---
 # Delete the Unused Background Gate Runner
 
@@ -82,8 +89,47 @@ Pure deletion. Do not add a replacement watcher, a warning or a compatibility sh
 See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Remove the session hook's background launch and the script it starts. Keep the Go session-start call and its arguments.
+- [x] **[APPLY]:** Removed the polling script and the shell block which created its PID file and launched it.
+- [x] **[UNIFY]:** Reviewed both deletions, the hook's final exec, the session-start behavior probe and remaining references to the script.
 
 *Source: follow-up request 2 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("Delete the unused background gate runner"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
+
+## Implementation Summary
+
+Starting a session still displays the queue information. It no longer launches a background test run that could record a different commit from the one it tested.
+
+- `_dev/tests/gate-runner.sh` (deleted)
+- `skills/do-work/hooks/session-start.sh` (modified)
+
+## Decisions
+
+D-01. Kept the hook's existing Go launcher and removed its entire background startup block. The callback has no other caller.
+
+## Qualification
+
+The qualification check passed for the two-file merge. The hook still passes the project and skill paths to the Go session-start command. A search of the shipped packages and maintainer scripts found no active caller of the removed runner.
+
+## Testing
+
+The full repository check passed at `9ac5b2ed7aeb719704b18a2ea4200a5028f9ee9d` in its detached checkout. The session-start behavior probe passed from both the builder branch and the merged checkout. The old runner had active references before the deletion. A search after the deletion found no references in executable or shipped instructions.
+
+## Heavy Verification Plan
+
+Base `43609597a10399d7158ba487d71d172968324551`, target `9ac5b2ed7aeb719704b18a2ea4200a5028f9ee9d`.
+- queue-kanban-javascript — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — _dev/tests/gate-runner.sh matched subtree _dev/tests
+- queue-kanban-browser — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — _dev/tests/gate-runner.sh matched subtree _dev/tests
+- do-work-cli-integrations — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — _dev/tests/gate-runner.sh matched subtree _dev/tests
+- staged-skills — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — _dev/tests/gate-runner.sh matched subtree _dev/tests, skills/do-work/hooks/session-start.sh matched subtree skills
+- updater — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — _dev/tests/gate-runner.sh matched subtree _dev/tests
+- installer — `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — _dev/tests/gate-runner.sh matched subtree _dev/tests
+
+## Heavy Verification Result
+
+Target `9ac5b2ed7aeb719704b18a2ea4200a5028f9ee9d` was included in the tested commit `d17ff7f0245aa34b2a7c199d954fa332f6c14a2b`.
+- queue-kanban-javascript executed, exit 0, 8 seconds.
+- queue-kanban-browser executed, exit 0, 55 seconds.
+- do-work-cli-integrations executed, exit 0, 106 seconds.
+- staged-skills executed, exit 0, 38 seconds.
+- updater executed, exit 0, 75 seconds.
+- installer executed, exit 0, 43 seconds.

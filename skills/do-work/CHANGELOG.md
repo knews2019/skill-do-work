@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.340.6 — Remove the session-start test runner (2026-12-07)
+
+Starting a session still reports queue status. The hook no longer starts a background test suite that could save its result against a later commit.
+
 ## 0.340.5 — Skip the full test suite before ordinary builds (2026-12-07)
 
 Ordinary requests can start building as soon as their focused checks finish. The full suite still runs on the completed change.
