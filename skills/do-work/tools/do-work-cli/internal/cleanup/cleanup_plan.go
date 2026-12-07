@@ -108,8 +108,12 @@ func buildCleanupPlan(snapshot *repositorymodel.RepositorySnapshot, repairHolds 
 	for _, userRequest := range snapshot.UserRequestFiles {
 		if userRequest.TypedRecord.RequestID != "" {
 			userRequestSections[userRequest.TypedRecord.RequestID] = userRequest.TreeSection
-			if userRequest.TreeSection == "archive" && !strings.HasPrefix(userRequest.RelativePath, "archive/user-requests/") {
-				userRequestDestinations[userRequest.TypedRecord.RequestID] = repoRelative(snapshot.RepositoryRoot, filepath.Dir(userRequest.AbsolutePath))
+			if userRequest.TreeSection == "archive" {
+				parentDirectory := filepath.Dir(userRequest.AbsolutePath)
+				if strings.HasPrefix(userRequest.RelativePath, "archive/user-requests/") {
+					parentDirectory = filepath.Join(snapshot.DoWorkRoot, "archive", filepath.Base(parentDirectory))
+				}
+				userRequestDestinations[userRequest.TypedRecord.RequestID] = repoRelative(snapshot.RepositoryRoot, parentDirectory)
 			} else {
 				userRequestDestinations[userRequest.TypedRecord.RequestID] = filepath.ToSlash(filepath.Join("do-work", "archive", userRequest.TypedRecord.RequestID))
 			}
@@ -155,7 +159,7 @@ func buildCleanupPlan(snapshot *repositorymodel.RepositorySnapshot, repairHolds 
 			} else {
 				relativeDestination = filepath.ToSlash(filepath.Join("do-work", "archive", baseName))
 			}
-		case strings.HasPrefix(requestFile.RelativePath, "archive/user-requests/") && filepath.Base(filepath.Dir(requestFile.RelativePath)) == requestFile.TypedRecord.UserRequestID:
+		case strings.HasPrefix(requestFile.RelativePath, "archive/user-requests/") && canonicalCleanupID(filepath.Base(filepath.Dir(requestFile.RelativePath)), "UR") == requestFile.TypedRecord.UserRequestID:
 			continue // The existing misplaced-directory pass owns this move.
 		case requestFile.TreeSection == "archive" && (strings.Count(requestFile.RelativePath, "/") == 1 || requestFile.TypedRecord.UserRequestID != ""):
 			passNumber = 2
