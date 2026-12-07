@@ -10,3 +10,11 @@ Members: REQ-842 retirement coverage deletion (Sol), REQ-849 handoff rename/surv
 Continuation: `do-work-cli --format json advance --continuous --active-ceiling 3 --run-member REQ-842 --run-member REQ-849`
 
 User explicitly requests external background worktree coordination for this run, even as REQ-850/851 remove built-in parallel modes. Adapt orchestration to retained serial command semantics after removal.
+
+## Background tasks
+
+- REQ-842: task `node:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A4df516a9-229f-447b-b51d-a2c78f0bdf93`, thread `thread:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A4df516a9-229f-447b-b51d-a2c78f0bdf93`. Completion wakes coordinator automatically.
+- REQ-849: task `node:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A57844640-4ec1-41e7-8ff5-a36a66b2ba0d`, thread `thread:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A57844640-4ec1-41e7-8ff5-a36a66b2ba0d`. Completion wakes coordinator automatically.
+- dependent-preparation: task `node:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A0f914c64-c2a2-43c6-8676-b31ebb5f9b93`, thread `thread:delegated-task:command%3Amcp%3A802a9e5c-7555-454d-b530-6c028c67990b%3Adelegate-task%3A0f914c64-c2a2-43c6-8676-b31ebb5f9b93`. Completion wakes coordinator automatically.
+
+Recovery: preserved previous baseline in /tmp/do-work-baseline-before-coordination.json, restored tracked baseline, canonical recover passed. Claims committed by canonical advance.
