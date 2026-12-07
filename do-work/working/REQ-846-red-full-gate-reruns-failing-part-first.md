@@ -23,7 +23,10 @@ estimate:
     - 4 acceptance criteria
     - async lifecycle behavior
     - full-suite verification
+write_set: [skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go, skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go, skills/do-work/actions/work-reference.md, skills/do-work/actions/work-exploration-reference.md, skills/do-work/actions/work-testing-reference.md, skills/do-work/actions/fan-out-reference.md, _dev/coordinated-runs/INTEGRATOR-GUIDE.md, docs/product-requirements/work-pipeline.md]
 claimed_at: 2026-12-07T19:41:57Z
+route: C
+planning_at: 2026-12-07T19:42:49Z
 ---
 # A Red Full Gate Reruns the Failing Part First
 
@@ -95,3 +98,33 @@ See `do-work/user-requests/UR-232/input.md` for complete verbatim input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: follow-up request 4 of `docs/run-prompts/2026-12-07-test-gate-cost-follow-ups.md` ("A red full gate reruns the failing part first"), captured on the user's answer "Capture all five follow-ups plus the tag fix".*
+
+## Triage
+
+Route C. The same retry decision is used during exploration, final testing and failure attribution. The CLI separately owns the focused baseline retry.
+
+## Plan
+
+Use the existing launch result to decide whether to retry a focused baseline. Keep the full-suite retry decision in the work reference and update each caller and result template.
+
+## Exploration
+
+The focused probe already reports whether the command started. The serial and coordinated guides disagree about retry order and which output should identify the failure. The first failing full run, isolated reproduction and possible full rerun must stay distinguishable.
+
+## Scope
+
+**Files I will touch:**
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go`
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go`
+- `skills/do-work/actions/work-reference.md`
+- `skills/do-work/actions/work-exploration-reference.md`
+- `skills/do-work/actions/work-testing-reference.md`
+- `skills/do-work/actions/fan-out-reference.md`
+- `_dev/coordinated-runs/INTEGRATOR-GUIDE.md`
+- `docs/product-requirements/work-pipeline.md`
+
+**Acceptance criteria:** A failed launch is reported once. A failing part is tried alone when possible, one full rerun is the maximum, and only a successful full run can certify the repository. Record the status and evidence from the deciding command.
+
+## Pre-Flight
+
+Git has no existing source edits in the declared files. Both existing baseline retry tests passed. No dependencies are required. No full check was needed at pre-flight.
