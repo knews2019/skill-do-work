@@ -1665,7 +1665,6 @@ body.is-resizing-detail {
   margin: 0;
   font-size: 13px;
   color: var(--ink-faint);
-  /* Carries the same count segments as a day label, so it wraps the same way. */
   display: flex;
   flex-wrap: wrap;
   column-gap: 14px;
@@ -1757,9 +1756,11 @@ body.is-resizing-detail {
 .calendar-count-part[data-status-group="unrecognized"] {
   color: var(--accent-blocked);
 }
-.calendar-count-part[data-status-group="cancelled"],
-.calendar-count-part[data-status-group="retired"] {
+.calendar-count-part[data-status-group="cancelled"] {
   color: var(--ink-faint);
+}
+.calendar-count-part[data-status-group="retired"] {
+  color: var(--ink-soft);
 }
 
 .calendar-day-entries {
