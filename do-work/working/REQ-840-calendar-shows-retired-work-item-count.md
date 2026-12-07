@@ -2,6 +2,7 @@
 id: REQ-840
 title: 'Addendum: show the retired work-item count in the Kanban calendar'
 status: claimed
+route: A
 created_at: 2026-12-07T13:27:27Z
 user_request: UR-230
 addendum_to: REQ-778
