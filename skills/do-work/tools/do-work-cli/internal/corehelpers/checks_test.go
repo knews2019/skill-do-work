@@ -287,6 +287,15 @@ func readBaselineInvocationCount(t *testing.T, counterPath string) int {
 	return len(contents)
 }
 
+// A missing baseline executable cannot yield a test result on a second launch.
+func TestPreflightDoesNotRetryAnUnlaunchableCommand(t *testing.T) {
+	repository := t.TempDir()
+	result := handlePreflight(testContext(repository), []string{filepath.Join(repository, "missing-test-command")})
+	if !hasFinding(result, "PREFLIGHT-BASELINE-NOT-LAUNCHED") || hasFinding(result, "PREFLIGHT-BASELINE-RETRIED") {
+		t.Fatalf("unlaunchable baseline findings = %v", result.Findings)
+	}
+}
+
 // REQ-559: a red baseline is rerun once before anything classifies it, and only the rerun
 // is recorded — the transient failure that cost REQ-548 a whole repair lifecycle.
 func TestPreflightRerunsRedBaselineOnceAndRecordsOnlyTheRerun(t *testing.T) {
