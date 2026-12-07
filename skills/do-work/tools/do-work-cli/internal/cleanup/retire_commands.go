@@ -42,11 +42,7 @@ func handleRetire(executionContext commandruntime.ExecutionContext, arguments []
 		return resultmodel.CommandResult{Outcome: outcome, Findings: []resultmodel.CommandFinding{*refusal}}
 	}
 	result := plan.planResult(options.commit)
-	if !options.commit {
-		result.Findings = append(result.Findings, plan.nextStepFindings()...)
-		return result
-	}
-	if len(plan.eligible) == 0 {
+	if !options.commit || len(plan.eligible) == 0 {
 		return result
 	}
 	return commitRetirePlan(ctx, plan, result)
@@ -111,7 +107,7 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 		sort.SliceStable(ids[memberStart:], func(left, right int) bool { return retireIDLess(ids[memberStart+left], ids[memberStart+right]) })
 		ageDays := int(plan.now.Sub(candidate.newestDone).Hours() / 24)
 		evidence := []string{"newest_completed_at=" + candidate.newestDone.UTC().Format("2006-01-02T15:04:05Z"), "age_days=" + strconv.Itoa(ageDays),
-			"areas=" + strings.Join(candidate.areaNames, ","), "files=" + strconv.Itoa(len(candidate.inventory))}
+			"files=" + strconv.Itoa(len(candidate.inventory))}
 		if !commit {
 			for _, member := range candidate.members {
 				record := member.TypedRecord

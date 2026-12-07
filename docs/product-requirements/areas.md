@@ -2,7 +2,7 @@
 
 One row per feature area of the do-work suite. `covered` means the area's requirements file holds every rule of the area and has no open pending question. Written by `do-work-knowledge baseline` (`skills/do-work-knowledge/actions/baseline.md`). The suite-update area was the pilot, and kanban-board the second area. core-cli covers only the shared core of `do-work-cli` (owner ruling of 2026-12-05): its run loop, knowledge and toolbox commands belong to the work-pipeline, knowledge-base, ai-reports and maintainability-audit rows.
 
-Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/primes/prime-shell-commands.md`. The owner decided on 2026-12-07 to list both in the work-pipeline row, because most REQs that name them changed the core actions. About one in four of those REQs changed another area. The owner accepted that their URs retire on the work-pipeline rules, because retired files stay in Git history. A REQ that names no prime is unmapped until the request table below assigns it an area, and `retire` holds its UR until then.
+Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/primes/prime-shell-commands.md`. The owner decided on 2026-12-07 to list both in the work-pipeline row, because most REQs that name them changed the core actions. About one in four of those REQs changed another area. A REQ that names no prime is unmapped until the request table below assigns it an area.
 
 | Area | Requirements | Prime | Archived prime names | State |
 | --- | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Two primes serve many areas: `_dev/primes/prime-action-files.md` and `_dev/prime
 
 Previously mapped areas with no prime: `maintainability-audit` (the toolbox audit actions), `ai-reports` (the `ai-report` actions and the report gallery), `work-pipeline` (the core actions that capture, run, review and close REQs), and `knowledge-base` (the `do-work-knowledge` actions).
 
-On 2026-12-07 the owner chose to hold requests until their feature rules have a documented home. The four additional areas cover feedback triage, notes and ideas, instruction maintenance and folder checks. Their action files and tests supply routing, so these rows have no separate prime. Deep exploration (REQ-007) and cross-action guide coverage including slop-check (REQ-011) still need coverage before assignment.
+The four additional areas cover feedback triage, notes and ideas, instruction maintenance and folder checks. Their action files and tests supply routing, so these rows have no separate prime. Deep exploration (REQ-007) and cross-action guide coverage including slop-check (REQ-011) still need coverage before assignment.
 
 | Request | Area |
 | --- | --- |

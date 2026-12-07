@@ -49,7 +49,7 @@ The request table assigns the REQs that the area table cannot map. It has this h
 
 **Parse contract.** A table starts at its exact header row, matched after trimming the padding in each cell, and ends at the first line that does not start with `|`. Each cell is compared after trimming spaces and stripping one pair of backticks; values then match byte for byte. `none` is a literal, not a path. Split an `Archived prime names` cell on commas first, then trim and strip each item.
 
-**Mapping rule:** a REQ maps to every area whose `Prime` or `Archived prime names` contains one of its `prime_files` values, plus the area its id is assigned in the request table. A REQ is mapped only when it has at least one `prime_files` value and every one of them matches a row, or when the request table assigns it. Otherwise it is unmapped, and the retire command holds its UR. A prime name appears in at most one row.
+**Mapping rule:** a REQ maps to every area whose `Prime` or `Archived prime names` contains one of its `prime_files` values, plus the area its id is assigned in the request table. A REQ is mapped only when it has at least one `prime_files` value and every one of them matches a row, or when the request table assigns it. A prime name appears in at most one row.
 
 ## Steps
 

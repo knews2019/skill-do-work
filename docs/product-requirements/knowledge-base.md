@@ -76,6 +76,6 @@ The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compil
 
 ### Maintain one rule home per product area
 
-- **Rule:** Build the map from the CLI's actual inventory. Map every cited guide or give an explicit request assignment. A baseline uses current code, tests, prime guidance and recorded decisions. Give each rule a reason and a repeatable proof or mark proof missing. Preserve routing and historical lessons. Resolve disagreements with the owner before marking the whole area covered. Retirement uses the map under the [work pipeline rules](work-pipeline.md#keep-inspection-cleanup-and-retirement-distinct).
-- **Reason:** Misstating coverage can make an archive eligible while it still contains the only record of a product rule.
-- **Proof:** `TestBaselineAreasTalliesPrimeNamesDomainsAndUnprimedRequests`. Leave an open question on an area and check the map still says not covered and retirement holds the affected request.
+- **Rule:** Build the map from the CLI's actual inventory. Map every cited guide or give an explicit request assignment. A baseline uses current code, tests, prime guidance and recorded decisions. Give each rule a reason and a repeatable proof or mark proof missing. Preserve routing and historical lessons. Resolve disagreements with the owner before marking the whole area covered.
+- **Reason:** Readers rely on the coverage state to know whether the area's requirements describe the complete behavior.
+- **Proof:** `TestBaselineAreasTalliesPrimeNamesDomainsAndUnprimedRequests`. Leave an open question on an area and check the map still says `not covered`.

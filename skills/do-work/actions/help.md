@@ -22,7 +22,7 @@ do-work — core request and queue orchestration
                                       Route an outside stakeholder's reply back into the queue by question number
   do-work abandon [REQ|UR] [why]    Cancel and archive work that should not be done
   do-work cleanup                   Consolidate completed archive records
-  do-work retire [--older-than Nd]  Remove old finished URs and standalone REQs whose areas the baseline covers
+  do-work retire [--older-than Nd]  Preview retirement of old finished URs and standalone REQs
   do-work commit                    Build focused, traceable commits
   do-work forensics                 Diagnose queue and archive integrity
   do-work status [REQ] [--watch]    Show each in-flight REQ's class, ETA, and remedy
