@@ -6,6 +6,14 @@
 
 A good test breaks when the behavior changes, not when the code is refactored. Test the contract (inputs → outputs, side effects, error conditions), not the internal wiring.
 
+## Adding or trimming tests
+
+- When adding a test, name the product defect that would make it fail.
+- When a test depends on another task finishing, wait for a completion signal or observable condition with a deadline.
+- Judge the suite by the failures it catches. Test count and a percentage deletion target give no evidence of coverage.
+- When a test is slow, look for a smaller way to exercise the same behavior. Speed alone cannot justify removal.
+- Before deleting or shrinking a test, identify the remaining test that would catch the same failure in data integrity, recovery, authorization, concurrency or important user behavior. Keep the coverage until that test exists.
+
 ## Test Framework Detection
 
 Before writing tests, identify the project's existing test setup. Don't guess — check:

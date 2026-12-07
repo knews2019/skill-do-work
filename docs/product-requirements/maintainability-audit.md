@@ -32,7 +32,7 @@ The [audit action](../../skills/do-work-toolbox/actions/maintainability-audit.md
 
 ### Rank root causes
 
-- **Rule:** Inspect hotspots, entry points, public interfaces, tests and owner-named areas. Examine naming, abstraction, consistency, test quality and discoverability. Use reference counts and archived scope as evidence, with the legacy coverage caveat. WATCH alone goes in the appendix. Group evidence by root cause up to the agreed limit. Rank by impact descending, then mechanical before substantive effort. Impact 4–5 is P1, 3 is P2 and 1–2 is P3.
+- **Rule:** Inspect hotspots, entry points, public interfaces, tests and owner-named areas. Examine naming, abstraction, consistency, test quality and discoverability. For test-quality findings, identify the defect a remaining test would still catch before proposing removal. Apply no deletion quota. Use reference counts and archived scope as evidence, with the legacy coverage caveat. WATCH alone goes in the appendix. Group evidence by root cause up to the agreed limit. Rank by impact descending, then mechanical before substantive effort. Impact 4–5 is P1, 3 is P2 and 1–2 is P3.
 - **Reason:** A repeated cause needs one decision, even when it appears in many files.
 - **Proof:** Take two instances of the same issue and a WATCH-only file through consolidation. Expect one class with two greppable instances, and the WATCH-only file in the appendix.
 
