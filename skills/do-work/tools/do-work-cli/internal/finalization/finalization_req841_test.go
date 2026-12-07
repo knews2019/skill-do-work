@@ -32,7 +32,7 @@ func TestFinalizationRefusesProtectedPreimages(t *testing.T) {
 			manifest.CommitPaths = append(manifest.CommitPaths, "./"+path)
 			manifestPath = writeClosureManifest(t, manifest)
 			head := currentHead(root)
-			index := runFinalizationGit(t, root, "ls-files", "--stage")
+			index := readFinalizationFile(t, root, ".git/index")
 			sentinelID := strings.TrimSpace(runFinalizationGit(t, root, "hash-object", "--no-filters", "--", path))
 			before := repositoryObjectIDs(t, root)
 			if strings.Contains(before, sentinelID) {
@@ -44,7 +44,7 @@ func TestFinalizationRefusesProtectedPreimages(t *testing.T) {
 			if strings.Contains(after, sentinelID) || after != before {
 				t.Errorf("refusal wrote Git objects (sentinel present: %t)", strings.Contains(after, sentinelID))
 			}
-			if currentHead(root) != head || runFinalizationGit(t, root, "ls-files", "--stage") != index {
+			if currentHead(root) != head || readFinalizationFile(t, root, ".git/index") != index {
 				t.Error("refusal changed HEAD or the real index")
 			}
 			if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 ||
@@ -59,4 +59,18 @@ func TestFinalizationRefusesProtectedPreimages(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAutoManifestRefusesProtectedExtraPath(t *testing.T) {
+	root, message, _, emit := autoManifestFixture(t)
+	const protected = "do-work/working/REQ-bad-secret.md"
+	writeFinalizationFile(t, root, protected, "synthetic unparseable fixture\n")
+	result := runAutoManifest(root, "--auto-manifest", "REQ-760", "--transition", "complete", "--terminal-status", "completed",
+		"--message-file", message, "--provenance", "primary_commit", "--extra-path", protected, "--emit", emit)
+	if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 ||
+		result.Findings[0].Code != "FINALIZATION-PROTECTED-DECLARED-PATH" ||
+		!slices.Contains(result.Findings[0].AffectedPaths, protected) {
+		t.Fatalf("auto-manifest failed to identify protected extra path: %s", findingText(result))
+	}
+	assertNothingWritten(t, root, "REQ-760", emit)
 }
