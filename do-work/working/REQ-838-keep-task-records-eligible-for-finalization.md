@@ -2,6 +2,7 @@
 id: REQ-838
 title: 'Keep task records with credential-related titles eligible for finalization'
 status: claimed
+dispatch_at: 2026-12-07T13:33:12Z
 route: A
 created_at: 2026-12-07T12:31:45Z
 user_request: UR-229
