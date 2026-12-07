@@ -13,7 +13,17 @@ maintenance: false
 related: [REQ-843, REQ-844, REQ-845, REQ-846, REQ-848]
 batch: test-gate-cost
 write_set: [skills/do-work/crew-members/testing.md, skills/do-work-toolbox/crew-members/testing.md, skills/do-work-toolbox/actions/maintainability-audit.md]
+estimate:
+  p50_active_minutes: 15
+  confidence: medium
+  calculated_at: 2026-12-07T19:46:41Z
+  basis:
+    - Route A
+    - 4-file write set
+    - 2 subsystems involved
+    - 3 acceptance criteria
 claimed_at: 2026-12-07T19:46:40Z
+route: A
 ---
 # The Testing Guide Says What a Good Test Is and What Must Survive a Cut
 
