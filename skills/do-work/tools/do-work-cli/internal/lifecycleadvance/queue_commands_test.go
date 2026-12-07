@@ -2,6 +2,7 @@ package lifecycleadvance
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,57 @@ import (
 	"strings"
 	"testing"
 )
+
+func TestQueueCommandsRejectRetiredOptions(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		arguments []string
+		code      string
+		option    string
+	}{
+		{"next", []string{"next", "--fan-out", "2"}, "NEXT-USAGE", "--fan-out"},
+		{"advance", []string{"advance", "--fan-out", "2"}, "ADVANCE-USAGE", "--fan-out"},
+		{"advance saved member", []string{"advance", "--run-member", "REQ-001", "--active-ceiling", "2"}, "ADVANCE-USAGE", "--active-ceiling"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			repositoryRoot := newAdvanceQueueRepository(t)
+			const requestPath = "do-work/queue/REQ-001-fixture.md"
+			writeAdvanceRequest(t, repositoryRoot, "queue", "REQ-001", "pending", "", "")
+			commitAdvanceQueueFixture(t, repositoryRoot)
+			beforeHead := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD"))
+			beforeIndex := readAdvanceQueueFile(t, repositoryRoot, ".git/index")
+			beforeRequest := readAdvanceQueueFile(t, repositoryRoot, requestPath)
+
+			arguments := append([]string{"--repo-root", repositoryRoot, "--format", "json"}, test.arguments...)
+			output, err := exec.Command(advanceCLIBinary(t), arguments...).CombinedOutput()
+			var result struct {
+				Outcome  string                  `json:"outcome"`
+				Findings []advanceCommandFinding `json:"findings"`
+			}
+			if decodeError := json.Unmarshal(output, &result); decodeError != nil {
+				t.Fatalf("decode CLI result: %v\n%s", decodeError, output)
+			}
+			exitError, exited := err.(*exec.ExitError)
+			wantEvidence := []string{fmt.Sprintf("unrecognized argument %q; expected REQ-NNN or UR-NNN", test.option)}
+			if !exited || exitError.ExitCode() != 2 || result.Outcome != "failure" || len(result.Findings) != 1 ||
+				result.Findings[0].Code != test.code || !reflect.DeepEqual(result.Findings[0].Evidence, wantEvidence) {
+				t.Fatalf("expected exit 2 with %s and %q, got %v\n%s", test.code, wantEvidence, err, output)
+			}
+			if afterIndex := readAdvanceQueueFile(t, repositoryRoot, ".git/index"); afterIndex != beforeIndex {
+				t.Error("usage refusal changed the Git index")
+			}
+			if afterHead := string(runAdvanceGit(t, repositoryRoot, "rev-parse", "HEAD")); afterHead != beforeHead {
+				t.Error("usage refusal changed HEAD")
+			}
+			if afterRequest := readAdvanceQueueFile(t, repositoryRoot, requestPath); afterRequest != beforeRequest {
+				t.Error("usage refusal changed the queued request")
+			}
+			if dirty := string(runAdvanceGit(t, repositoryRoot, "--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all")); dirty != "" {
+				t.Errorf("usage refusal left repository changes: %q", dirty)
+			}
+		})
+	}
+}
 
 func TestAdvanceQueueModeClaimsDefaultAndExplicitTargets(t *testing.T) {
 	for _, test := range []struct {
