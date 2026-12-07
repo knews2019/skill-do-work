@@ -12,6 +12,16 @@ tdd: true
 maintenance: false
 related: [REQ-844, REQ-845, REQ-846, REQ-847, REQ-848]
 batch: test-gate-cost
+estimate:
+  p50_active_minutes: 40
+  confidence: medium
+  calculated_at: 2026-12-07T19:12:32Z
+  basis:
+    - Route C
+    - 8-file write set
+    - 2 subsystems involved
+    - 6 acceptance criteria
+    - full-suite verification
 ---
 # An Ordinary Request Does Not Run the Full Gate Before Building
 
@@ -58,6 +68,7 @@ Copied from the committed capture prompt `docs/run-prompts/2026-12-07-test-gate-
   - A receipt for every tested commit with hashed logs, environment identity and queue-wait times (left out when REQ-833 was captured, UR-227).
   - A test scheduler, a machine-wide lock or a lock daemon.
   - A rule that every commit under `do-work/` is safe for tests. The Kanban board tests read files under `do-work/`.
+- Seen but not captured, on purpose — leave it alone: `record-green-gate` trusts the caller's exit status and does not check for a dirty working tree. After this request the only callers run the gate themselves first. (Added by `do-work verify-requests` on 2026-12-07.)
 
 ## Dependencies
 

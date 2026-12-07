@@ -12,6 +12,17 @@ tdd: true
 maintenance: false
 related: [REQ-843, REQ-844, REQ-845, REQ-847, REQ-848]
 batch: test-gate-cost
+estimate:
+  p50_active_minutes: 40
+  confidence: medium
+  calculated_at: 2026-12-07T19:12:32Z
+  basis:
+    - Route C
+    - 5-file write set
+    - 2 subsystems involved
+    - 4 acceptance criteria
+    - async lifecycle behavior
+    - full-suite verification
 ---
 # A Red Full Gate Reruns the Failing Part First
 
@@ -50,6 +61,7 @@ Copied from the committed capture prompt `docs/run-prompts/2026-12-07-test-gate-
 - **Late attribution**, **Session state and baseline** and `work-exploration-reference.md` all say that the second run supplies the status, output and fingerprint. State, for each branch of the new rule, which run supplies them.
 - Not wanted: per-stage receipts or a stage dependency graph. Heavy lanes and fast stages already rerun one at a time.
 - No stored record changes format, so no migration is needed.
+- Seen but not captured, on purpose — leave it alone: `preflight` keeps the first exit status of a retried baseline in its finding but drops the first run's output. (Added by `do-work verify-requests` on 2026-12-07.)
 - Batch-wide, not wanted in any request of this batch: a test scheduler, a machine-wide lock or a lock daemon; a receipt for every tested commit; a separate integration branch or batch merges; a rule that every commit under `do-work/` is safe for tests.
 
 ## Dependencies
