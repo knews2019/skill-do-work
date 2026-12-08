@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -369,5 +370,79 @@ func TestHandoffSurveyWarnsOnWorktreeStatusFailureAndContinues(t *testing.T) {
 	if !seenStatusWarning || !seenBrokenCommit || !seenHealthyCommit || !seenHealthyDirty || !seenMainClean {
 		t.Fatalf("incomplete survey after status failure: warning=%v brokenCommit=%v healthyCommit=%v healthyDirty=%v mainClean=%v findings=%#v",
 			seenStatusWarning, seenBrokenCommit, seenHealthyCommit, seenHealthyDirty, seenMainClean, result.Findings)
+	}
+}
+
+// Pins B1 of REQ-855: the main checkout got a header and status but no commit check, and the
+// recent commits come from the integration branch, so a feature branch checked out in the main
+// checkout had its unmerged commits reported nowhere.
+func TestHandoffSurveyReportsMainCheckoutUnmergedCommits(t *testing.T) {
+	repository := newGitFixture(t)
+	integrationBranch := strings.TrimSpace(runGitOutput(t, repository, "branch", "--show-current"))
+	runGitOutput(t, repository, "checkout", "-qb", "feature/x")
+	firstSHA := commitFixtureFile(t, repository, "feature-one.txt", "one\n", "first main-checkout commit")
+	secondSHA := commitFixtureFile(t, repository, "feature-two.txt", "two\n", "second main-checkout commit")
+	mainPath := canonicalWorktreePath(t, repository)
+
+	result := handleHandoffSurvey(testContext(repository), []string{"--integration-branch", integrationBranch})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("outcome=%q findings=%#v", result.Outcome, result.Findings)
+	}
+	var aheadEvidence []string
+	var mainCommits []string
+	for _, finding := range result.Findings {
+		if !slices.Contains(finding.AffectedPaths, mainPath) {
+			continue
+		}
+		switch finding.Code {
+		case "HANDOFF-WORKTREE-AHEAD":
+			aheadEvidence = finding.Evidence
+		case "HANDOFF-WORKTREE-COMMIT":
+			mainCommits = append(mainCommits, finding.AffectedIDs...)
+		}
+	}
+	if !slices.Contains(aheadEvidence, "ahead=2") {
+		t.Errorf("main checkout ahead evidence=%v, want ahead=2", aheadEvidence)
+	}
+	if !slices.Equal(mainCommits, []string{secondSHA, firstSHA}) {
+		t.Errorf("main checkout commits=%v, want [%s %s]", mainCommits, secondSHA, firstSHA)
+	}
+}
+
+// Pins B2 of REQ-855: every commit in the range was listed, so 60 commits printed 34 KB and a
+// longer branch pushed the main checkout's dirty files past an agent's tool-output limit.
+func TestHandoffSurveyCapsEachCommitListAndKeepsTheFullCount(t *testing.T) {
+	repository := newGitFixture(t)
+	integrationBranch := strings.TrimSpace(runGitOutput(t, repository, "branch", "--show-current"))
+	linkedPath := filepath.Join(t.TempDir(), "t3-long-branch")
+	runGitOutput(t, repository, "worktree", "add", "-q", "-b", "t3/long-branch", linkedPath)
+	linkedPath = canonicalWorktreePath(t, linkedPath)
+	for commitNumber := 1; commitNumber <= 25; commitNumber++ {
+		runGitOutput(t, linkedPath, "commit", "-q", "--allow-empty", "-m", "long branch commit "+strconv.Itoa(commitNumber))
+	}
+	newestSHA := strings.TrimSpace(runGitOutput(t, linkedPath, "rev-parse", "HEAD"))
+
+	result := handleHandoffSurvey(testContext(repository), []string{"--integration-branch", integrationBranch})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("outcome=%q findings=%#v", result.Outcome, result.Findings)
+	}
+	var aheadEvidence []string
+	var listedCommits []string
+	for _, finding := range result.Findings {
+		if !slices.Contains(finding.AffectedPaths, linkedPath) {
+			continue
+		}
+		switch finding.Code {
+		case "HANDOFF-WORKTREE-AHEAD":
+			aheadEvidence = finding.Evidence
+		case "HANDOFF-WORKTREE-COMMIT":
+			listedCommits = append(listedCommits, finding.AffectedIDs...)
+		}
+	}
+	if !slices.Contains(aheadEvidence, "ahead=25") || !slices.Contains(aheadEvidence, "listed=20") {
+		t.Errorf("ahead evidence=%v, want ahead=25 and listed=20", aheadEvidence)
+	}
+	if len(listedCommits) != 20 || listedCommits[0] != newestSHA {
+		t.Errorf("listed %d commits starting %v, want the newest 20 starting %s", len(listedCommits), listedCommits[:min(1, len(listedCommits))], newestSHA)
 	}
 }
