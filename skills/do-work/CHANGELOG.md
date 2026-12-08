@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.7 — Every Resume Recovers the Merge Range From the First Merge (2026-12-08)
+
+The restart rule from 0.342.6 covered only a crash right after the merge commit. A session that crashed after a review fix landed, but before the re-merge, could still take the wrong starting commit.
+
+- Late discovery and worktree isolation step 1 now say the same thing for every resume: when a merge commit for the request already exists, the range starts at the commit before the first merge.
+
 ## 0.342.6 — Restarts and Review Fixes No Longer Read an Earlier Merge as an Empty Hand-Back (2026-12-08)
 
 Two cases in the work loop merged a builder branch that was already merged, got `Already up to date.`, and stopped on a false empty hand-back.
