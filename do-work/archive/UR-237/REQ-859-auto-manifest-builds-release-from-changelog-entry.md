@@ -1,7 +1,7 @@
 ---
 id: REQ-859
 title: 'finalize --auto-manifest builds the release part from a changelog-entry file'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-08T10:52:39Z
 user_request: UR-237
 domain: backend
@@ -31,6 +31,11 @@ integration_at: 2026-12-08T12:14:38Z
 review_at: 2026-12-08T12:21:33Z
 remediation_at: 2026-12-08T12:27:44Z
 re_review_at: 2026-12-08T12:31:35Z
+commit: 0874ffc4be8da2cbf42f7ca2935ff4bc5c6bd47b
+heavy_verified_at: 2026-12-08T12:51:37Z
+heavy_verified_revision: aeea6e8402b05ce1ba0505e1b91150463bbb173c
+completed_at: 2026-12-08T12:56:06Z
+release_at: 2026-12-08T12:56:06Z
 ---
 # finalize --auto-manifest Builds the Release Part From a Changelog-Entry File
 
@@ -157,13 +162,94 @@ Concern: the prime for the CLI does not mention finalize, so the builder reads t
 - **Requirement trace:** release part built from one entry file: done. Wrong heading version refused with a typed finding: done (builder D-02). Release-manifest flag kept, both flags together refused: done. Prose in the finalization reference and the work reference updated; the releases prime only links the procedure and needed no edit (builder D-08).
 - **Fix round 1 re-qualification:** the fix changes five files, all inside the declared Scope (`git diff --stat 3855b322..0874ffc4 -- skills _dev`). The mechanical qualify phase had already passed and `advance` no longer accepts a diff range at the test-gate phase, so the scope check for the fix is this manual comparison.
 
-## Held (2026-12-08T12:31:35Z)
+## Testing
 
-**Held by the coordinator.** Held means: the request stays claimed in the working folder, its code is merged on main, and it is not finalized or released until the question below has an answer. Reason: the run rule says a new must-fix after the single fix round holds the request. Sol's check of the fix (`do-work/runs/work-2026-12-08-115857/REQ-859-recheck-sol.md`) accepted C1, C2 and C4 and found the fence scan of C3 incomplete: a `~~~` line inside a backtick fence, a shorter closing run, a closing marker followed by text, or a fence indented by four spaces can still put the new entry inside a code block or hide a second release heading (`finalization_auto_manifest.go:271`, impact-user-visible). This repository's changelog has no fenced blocks above its first entry, so the normal release path is not affected.
+- **Focused tests:** the probe `do-work/runs/work-2026-12-08-115857/REQ-859-probe.sh` (auto-manifest tests with the new changelog-entry cases, release-mirror tests, the two prose contracts) exited 0 when `advance` ran it at the test gate, on the tree that holds the fix round.
+- **Repository gate:** `bash _dev/tests/maintainer-verify.sh` exited 0 in 173 seconds at `aeea6e84`, a tip that contains the fix re-merge `0874ffc4`. It ran in the detached drain-head checkout; `advance` matched the saved record as `tested_implementation_match`. First gate run for this request, so gate passed on first try: yes.
+- **Builder's focused tests:** not green on the first try in the first build; green on the first try in the fix round.
 
-## Open Questions
+## Review
 
-- [ ] **Q-01** — REQ-859 (the CLI builds a release from one changelog entry file) still has one must-fix after its single fix round: the code-block scan mishandles unusual fences. How should it close?
-  Recommended: archive as `completed-with-issues` and keep the fence cases as a report-only finding. Value: the feature ships today and matches the skill's own rule after one failed remediation; this repository cannot hit the case. Risk: a consumer changelog with an unusual fence above its first entry gets a wrongly placed entry until someone captures a fix.
-  Also: a second fix round that tracks the fence marker and length. Value: closes the finding. Risk: grows a small Markdown parser, which earlier rulings advise against.
-  Also: remove the fence handling and refuse any changelog that has a fenced block above its first entry. Value: smallest code. Risk: refuses a rare but valid changelog.
+**Overall: 60%** | 2026-12-08T12:55:45Z
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 62% |
+| Code Quality | 55% |
+| Test Adequacy | 78% |
+| Scope | 93% |
+| Risk | Critical |
+| Acceptance | Partial |
+
+**Important findings (each with its recorded impact token — this is the durable audit record the judgment mandates):**
+
+- F1 Refused builds can destroy existing payloads and leave an unusable manifest — impact-critical → coordinator-owned follow-up
+- F2 The new flag can publish on a failure transition — impact-critical → coordinator-owned follow-up
+- F3 The builder can insert an unchecked release or place the entry inside a code block — impact-critical → coordinator-owned follow-up
+- F4 Consumer workspace files are classified as maintainer mirrors — impact-rule-change → report only
+- F5 Generated payloads can stop recovery discovery — impact-user-visible → report only
+
+**Minor findings:** F6 Line endings and mirror whitespace change — impact-user-visible → report only. F7 The procedure omits routing for unsupported entry-file cases — impact-user-visible → report only
+
+**Acceptance:** Partial — local implementation and integration passed the named GREEN proof, with material failures reproduced in the built CLI.
+
+**Restatement sweep:** redefined release payload authorship and `--auto-manifest` input and emission behavior. The stale or incomplete instructions are in `work-reference.md:725–733` and `work-finalization-reference.md:15`. The release prime already points to the procedure. The allow-list and historical changelogs describe baseline behavior.
+
+**Suggested testing:** 3 items. Add regressions for F1–F5. Deployment unassessed, run the focused proof from the packaged CLI. Live acceptance unassessed, finalize a representative suite release in a disposable maintainer checkout.
+
+**Follow-ups created:** None (caller-owned evidence-only review).
+
+*Reviewed by review-work action*
+
+**Second blind review (`claude-opus-5-5`, `do-work/runs/work-2026-12-08-115857/REQ-859-review-opus.md`):** APPROVE, 86%. It saw three of Sol's findings (second heading, release on a fail transition, ownership by path spelling) and rated them minor.
+
+**Fix round and fix check:** fix commit `f414ab2e` addressed F1 to F4 and the prose of F7. Sol's check of only that fix (`do-work/runs/work-2026-12-08-115857/REQ-859-recheck-sol.md`): F1, F2 and F4 fixed; F3 partly fixed. Remaining finding: the fence scan toggles on any line that starts with three backticks or tildes, so a `~~~` line inside a backtick fence, a shorter closing run, a closing marker followed by text, or a fence indented by four spaces can still put the entry inside a code block or hide a second release heading (`finalization_auto_manifest.go:271`) — impact-user-visible → report only. Also: the prose does not say that the `--emit` folder must already exist — impact-user-visible → report only.
+
+## Heavy Verification Plan
+
+- **Base revision:** `c58c4df3aca740af52b338db09d8dc70543187a1`
+- **Target revision:** `0874ffc4be8da2cbf42f7ca2935ff4bc5c6bd47b`
+- **Lanes held for the drain at queue exhaustion:**
+  - `queue-kanban-javascript` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — reasons: _dev/tests/instruction-reading-volume.py matched subtree _dev/tests
+  - `queue-kanban-browser` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — reasons: _dev/tests/instruction-reading-volume.py matched subtree _dev/tests
+  - `do-work-cli-integrations` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — reasons: _dev/tests/instruction-reading-volume.py matched subtree _dev/tests; skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go matched subtree skills/do-work/tools/do-work-cli; skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go matched subtree skills/do-work/tools/do-work-cli (and more)
+  - `staged-skills` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: _dev/tests/instruction-reading-volume.py matched subtree _dev/tests; skills/do-work/actions/work-finalization-reference.md matched subtree skills; skills/do-work/actions/work-reference.md matched subtree skills (and more)
+  - `updater` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — reasons: _dev/tests/instruction-reading-volume.py matched subtree _dev/tests; skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go matched subtree skills/do-work/tools/do-work-cli; skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go matched subtree skills/do-work/tools/do-work-cli (and more)
+  - `installer` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — reasons: _dev/tests/instruction-reading-volume.py matched subtree _dev/tests; skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go matched subtree skills/do-work/tools/do-work-cli; skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go matched subtree skills/do-work/tools/do-work-cli (and more)
+
+## Heavy Verification Result
+
+- **Target revision:** `0874ffc4be8da2cbf42f7ca2935ff4bc5c6bd47b`
+- **Execution revision:** `aeea6e8402b05ce1ba0505e1b91150463bbb173c` (one drain for the whole run, in the detached drain-head checkout, 2026-12-08T12:51Z)
+- `queue-kanban-javascript`: exit 0, 8 s, executed, not skipped
+- `queue-kanban-browser`: exit 0, 68 s, executed, not skipped
+- `do-work-cli-integrations`: exit 0, 118 s, executed, not skipped
+- `staged-skills`: exit 0, 46 s, executed, not skipped
+- `updater`: exit 0, 91 s, executed, not skipped
+- `installer`: exit 0, 50 s, executed, not skipped
+
+## Remediation
+
+- **Attempt 1 (first build, merge `3855b322`):** the blind reviews found four real defects (a refused run deleted earlier payloads; a release on a fail transition; only the first heading checked and a fenced heading taken as anchor; ownership by path spelling).
+- **Attempt 2 (the one fix round, commit `f414ab2e`, merge `0874ffc4`):** three defects fixed and confirmed by Sol. The fence scan is only partly fixed (unusual fences), impact-user-visible, report only.
+- **Coordinator decision (DECIDE & STATE, 2026-12-08):** the run prompt says a new must-fix after the fix round holds the request, and I first held it with an open question. The run's stop condition requires an empty queue and forbids waiting for an answer, and the skill's own rule for a request that still fails after one remediation is `completed-with-issues` with only critical findings queued. I follow the skill's rule. The remaining finding is not critical, this repository's changelog cannot hit it, and the new flag produced releases 0.342.7 and 0.342.8 in this run without a problem. The maintainer can capture the fence finding with `do-work capture` if it deserves queue work. Open choice the maintainer may still want: remove the fence handling and refuse such changelogs instead.
+
+## Lessons Learned
+
+**What worked:** Reusing the release planner's own mirror discovery through one exported wrapper, so the builder and the planner cannot disagree about which files are mirrors. A fresh output folder per run removed the whole class of "a refusal deletes an earlier result".
+**What didn't:** The first build deleted its output folder before validation and decided ownership from the path spelling. Adding code-block awareness to the heading scan opened a Markdown-parsing surface that one fix round could not close.
+**Worth knowing:** `--emit` must point to an existing folder outside the repository. The entry file must hold exactly one release heading, and its title must not repeat in the body or in older changelog text. A reviewer that reproduces failures against the built CLI found what two approving reviews rated minor.
+
+## Orientation
+
+Now a release is built from one changelog entry file: `finalize --auto-manifest --changelog-entry` writes the version bump, every mirror, the changelog insertion and the checksums. It lives in the CLI's finalization package and in Step 8 and the Changelog Entry Procedure of the work action (`_dev/primes/prime-releases.md`).
+
+## Timing
+
+Observed 2026-12-08T12:05:05Z to 2026-12-08T12:14:38Z: 9m 33s total, 9m 33s attributed across 1 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 9m 33s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 9m 33s, outcome success.

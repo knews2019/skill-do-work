@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.9 — The CLI Builds a Release From One Changelog Entry File (2026-12-08)
+
+Finalization no longer needs a hand-built release manifest for an ordinary release. Write the changelog entry to a file and pass it with `finalize --auto-manifest --changelog-entry <entry.md>`.
+
+- The CLI reads the current version, accepts only the next patch or minor version in the entry heading, finds every version mirror and changelog copy, and writes the payloads and checksums into a fresh folder beside the `--emit` path.
+- It refuses an entry on a failed request, an entry with two release headings, and both release flags together. A refusal removes only the folder that run created.
+- The hand-built `--release-manifest` stays for a major bump, another heading convention, or a lockfile or `package.json` payload.
+
+Known issue: the scan that skips code blocks in a changelog mishandles unusual fences (mixed backtick and tilde markers, four-space indents).
+
 ## 0.342.8 — Delete Three Uncalled Highest-Number Helpers (2026-12-08)
 
 Removed three helper functions that read the highest retired request number and had no caller, two in the command-line tool and one in the board tool. Their tests now use the remaining lookup. Nothing a user runs behaves differently.
