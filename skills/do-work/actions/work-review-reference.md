@@ -23,6 +23,7 @@ The review reads the REQ (in `do-work/working/`), the original UR, and the curre
 - **Acceptance = Fail OR overall < 50%**: **Do NOT archive as completed.** Instead:
   1. Append the Review section to the REQ.
   2. Return to Step 6 (Implementation) with the review findings as context for the builder. Load `crew-members/debugging.md` for the remediation attempt — the builder needs structured debugging methodology, not just "try again."
+     In worktree dispatch mode, first rename the first attempt's hand-back to `REQ-NNN-handback-1.md` in the same run directory and pass it to the fix builder, whose new hand-back carries its `##` sections forward; otherwise **Late discovery of a hand-back** (`actions/work-implementation-reference.md`) rereads it and the fix is never built.
   3. The builder gets **ONE remediation attempt**.
   4. Re-run Steps 6.25 through 7 (Summary → Qualification → Testing → Review) on the remediated code.
   5. If still failing after remediation: update frontmatter to `status: completed-with-issues`, `completed_at: <timestamp>` (current UTC instant — Timestamp rule, `actions/work-reference.md`), append a `## Remediation` section documenting both attempts, and route the remaining findings through `actions/review-work.md` Step 10. Only `impact-critical` findings auto-queue; the rest stay in the Review section. Then proceed to archive (Step 8) — the frontmatter is already set, so Step 8 should not overwrite it.
