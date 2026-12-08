@@ -17,7 +17,7 @@ import (
 func Select(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, options SelectionOptions, probeRunner ProbeRunner) resultmodel.CommandResult {
 	result := SelectUnbounded(snapshot, graph, options, probeRunner)
 	if len(options.TargetTokens) == 0 && options.WaveDepth == nil && !options.SimpleOnly {
-		KeepFirstSelection(&result)
+		keepFirstSelection(&result)
 	}
 	return result
 }
@@ -88,16 +88,13 @@ func SelectUnbounded(snapshot *repositorymodel.RepositorySnapshot, graph *depend
 	return result
 }
 
-// KeepFirstSelection narrows a plain serial pass and returns the remaining
-// ready records. Advance uses the remainder to find archive collision holds.
-func KeepFirstSelection(result *resultmodel.CommandResult) []resultmodel.SelectionRecord {
+// keepFirstSelection narrows a plain serial pass to its first ready record.
+func keepFirstSelection(result *resultmodel.CommandResult) {
 	if len(result.Selected) < 2 {
-		return nil
+		return
 	}
-	remainder := result.Selected[1:]
 	result.Selected = result.Selected[:1]
 	sumSelectionEstimates(result)
-	return remainder
 }
 
 func sumSelectionEstimates(result *resultmodel.CommandResult) {
