@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -77,15 +76,31 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 	return result
 }
 
-// Git prints its own commit ID in the summary, even if a post-commit hook advances HEAD.
-// core.abbrev=no requests the full SHA-1 or SHA-256 ID. Hook output goes to stderr.
-var commitSummaryID = regexp.MustCompile(`^\[[^\n]*? ([0-9a-f]{40}|[0-9a-f]{64})\](?: |\n|$)`)
+// The transaction's own commit is the oldest commit after headBefore (the whole history on an
+// unborn branch): git creates it before any post-commit hook can add another. It is read from
+// git's object graph, never from the text `git commit` prints, which an output encoding or
+// locale can change. It returns "" when that commit does not have headBefore as its parent.
+func ownCommitID(ctx context.Context, root, headBefore string) string {
+	revisions := []string{"HEAD"}
+	if headBefore != "" {
+		revisions = []string{headBefore + "..HEAD"}
+	}
+	output, err := runGit(context.WithoutCancel(ctx), root, append([]string{"rev-list", "--parents", "--reverse", "--first-parent"}, revisions...)...)
+	if err != nil {
+		return ""
+	}
+	fields := strings.Fields(strings.SplitN(output, "\n", 2)[0])
+	if len(fields) == 0 || strings.Join(fields[1:], " ") != headBefore {
+		return ""
+	}
+	return fields[0]
+}
 
 // Only a failure before a commit could have landed returns an error to roll back.
 func commitStagedPaths(ctx context.Context, result TransactionResult, paths []string, message, headBefore string, verify func(context.Context, string) error) (TransactionResult, error) {
 	root := result.RepositoryRoot
-	args := append([]string{"-c", "core.abbrev=no", "-c", "color.ui=never", "commit", "--only", "-m", message, "--"}, paths...)
-	summary, err := runGit(ctx, root, args...)
+	args := append([]string{"commit", "--only", "-m", message, "--"}, paths...)
+	_, err := runGit(ctx, root, args...)
 	headAfter := currentHeadDespiteCancellation(ctx, root)
 	if err != nil {
 		if headAfter != headBefore {
@@ -93,11 +108,10 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 		}
 		return result, err
 	}
-	match := commitSummaryID.FindStringSubmatch(summary)
-	if match == nil {
+	sha := ownCommitID(ctx, root, headBefore)
+	if sha == "" {
 		return committedRisk(result, "Git committed the changes but the transaction could not identify its commit.", ""), nil
 	}
-	sha := match[1]
 	if headAfter != sha {
 		return committedRisk(result, "HEAD changed after the transaction committed", sha), nil
 	}
@@ -132,7 +146,11 @@ func reconcileCommittedIndex(ctx context.Context, root, sha string, paths []stri
 	if currentHeadDespiteCancellation(ctx, root) != sha {
 		return errors.New("HEAD changed before the formatted index entries could be restored")
 	}
-	restoreArgs := append([]string{"restore", "--staged", "--source=" + sha, "--"}, splitNUL(differences)...)
+	restorePaths := splitNUL(differences)
+	if err := requireNoForeignIndexEntries(ctx, root, restorePaths); err != nil {
+		return err
+	}
+	restoreArgs := append([]string{"restore", "--staged", "--source=" + sha, "--"}, restorePaths...)
 	if _, err := runGit(ctx, root, restoreArgs...); err != nil {
 		return err
 	}
@@ -142,6 +160,30 @@ func reconcileCommittedIndex(ctx context.Context, root, sha string, paths []stri
 	}
 	if differences != "" {
 		return fmt.Errorf("staged paths %q still differ from commit %s", splitNUL(differences), sha)
+	}
+	return nil
+}
+
+// Restoring an owned entry evicts any index entry that cannot coexist with it: a staged file at
+// an ancestor path, or staged entries below the owned path. Those belong to someone else, so the
+// restore must not run when one exists. Ordinary staged files elsewhere never conflict.
+func requireNoForeignIndexEntries(ctx context.Context, root string, ownedPaths []string) error {
+	lookup := append([]string{"ls-files", "-z", "--"}, ownedPaths...)
+	for _, owned := range ownedPaths {
+		for slash := strings.LastIndex(owned, "/"); slash > 0; slash = strings.LastIndex(owned[:slash], "/") {
+			lookup = append(lookup, owned[:slash])
+		}
+	}
+	output, err := runGit(ctx, root, lookup...)
+	if err != nil {
+		return err
+	}
+	for _, entry := range splitNUL(output) {
+		for _, owned := range ownedPaths {
+			if entry != owned && (strings.HasPrefix(entry, owned+"/") || strings.HasPrefix(owned, entry+"/")) {
+				return fmt.Errorf("staged index entry %q conflicts with owned path %q; the index was left unchanged", entry, owned)
+			}
+		}
 	}
 	return nil
 }
