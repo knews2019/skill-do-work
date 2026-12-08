@@ -1,7 +1,7 @@
 ---
 id: REQ-858
 title: 'Go-test duration writer creates the log header, so fresh checkouts stop failing heavy lanes'
-status: pending
+status: claimed
 created_at: 2026-12-08T10:52:39Z
 user_request: UR-237
 domain: testing
@@ -12,6 +12,7 @@ tdd: true
 maintenance: false
 related: [REQ-859, REQ-860]
 batch: retro-fixes-2026-12-08
+claimed_at: 2026-12-08T11:58:56Z
 ---
 # Go-Test Duration Writer Creates the Log Header
 
