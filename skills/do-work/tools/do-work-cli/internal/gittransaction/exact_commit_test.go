@@ -3,6 +3,7 @@ package gittransaction
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -302,26 +303,34 @@ func installHook(t *testing.T, root, name, body string) {
 // written first; an empty content deletes the file.
 func commitOwnedPath(t *testing.T, root, mode, path, content, message string) TransactionResult {
 	t.Helper()
-	changeFile := func() error {
+	return commitOwnedPaths(t, root, mode, []string{path}, func() {
 		if content == "" {
-			return os.Remove(filepath.Join(root, path))
+			if err := os.Remove(filepath.Join(root, path)); err != nil {
+				t.Fatal(err)
+			}
+			return
 		}
 		writeFile(t, root, path, content)
-		return nil
-	}
+	}, message)
+}
+
+// commitOwnedPaths runs several owned paths through the helper named by mode; change edits the worktree.
+func commitOwnedPaths(t *testing.T, root, mode string, paths []string, change func(), message string) TransactionResult {
+	t.Helper()
 	if mode == "exact" {
-		if err := changeFile(); err != nil {
-			t.Fatal(err)
-		}
-		return CommitExactPaths(t.Context(), root, []string{path}, message, nil)
+		change()
+		return CommitExactPaths(t.Context(), root, paths, message, nil)
 	}
 	return ExecuteTransaction(t.Context(), TransactionOptions{
-		RepositoryRoot: root, TargetPaths: []string{path}, Commit: true, CommitMessage: message,
+		RepositoryRoot: root, TargetPaths: paths, Commit: true, CommitMessage: message,
 	}, func(recorder *MutationRecorder) error {
-		if err := changeFile(); err != nil {
-			return err
+		change()
+		for _, path := range paths {
+			if err := recorder.RecordTouched(path); err != nil {
+				return err
+			}
 		}
-		return recorder.RecordTouched(path)
+		return nil
 	})
 }
 
@@ -384,42 +393,125 @@ func TestCommitIdSurvivesMessageRewrites(t *testing.T) {
 	}
 }
 
-// Another session commits the same path with the same message before the helper's own commit, and
-// a sign-off hook makes the own message differ. The foreign commit must never be the revert target.
-// A same-message commit made by a hook after the own commit must not be named either.
+// Another session commits the same path with the same message after the helper read HEAD and
+// before its own commit, and a sign-off hook makes the own message differ. The foreign commit must
+// never be the revert target. A same-message commit made by a hook after the own commit must not be
+// named either. Both go through both public helpers.
 func TestOwnCommitIdSurvivesSameMessageForeignCommit(t *testing.T) {
-	setup := func(t *testing.T) (root, recorded string) {
-		root = newRepository(t)
+	setup := func(t *testing.T) string {
+		root := newRepository(t)
 		writeFile(t, root, "owned.txt", "original\n")
 		commitAll(t, root, "seed")
 		installHook(t, root, "commit-msg", "printf 'Signed-off-by: A Tester <a@example.invalid>\\n' >>\"$1\"\n")
-		return root, runFixtureGit(t, root, "rev-parse", "HEAD")
+		return root
 	}
-	t.Run("before the own commit", func(t *testing.T) {
-		root, recorded := setup(t)
-		writeFile(t, root, "owned.txt", "other session\n")
-		runFixtureGit(t, root, "commit", "-q", "--no-verify", "-m", "edit", "--", "owned.txt")
-		foreign := runFixtureGit(t, root, "rev-parse", "HEAD")
-		writeFile(t, root, "owned.txt", "edit\n")
-		runFixtureGit(t, root, "add", "--", "owned.txt")
-		result, err := commitStagedPaths(t.Context(), TransactionResult{RepositoryRoot: root, Outcome: resultmodel.OutcomeSuccess}, []string{"owned.txt"}, "edit", recorded, nil)
-		head := runFixtureGit(t, root, "rev-parse", "HEAD")
-		if err != nil || result.Failure != nil || result.CommitSHA != head || result.CommitSHA == foreign {
-			t.Fatalf("own commit not named: err = %v, result = %+v, head = %s, foreign = %s", err, result, head, foreign)
+	for _, mode := range []string{"transaction", "exact"} {
+		t.Run("between the head read and the own commit/"+mode, func(t *testing.T) {
+			root := setup(t)
+			// A stand-in git: just before the helper's own `commit --only`, another session lands a
+			// same-path, same-message commit (plumbing only, so no hook runs and the worktree is untouched).
+			realGit, err := exec.LookPath("git")
+			if err != nil {
+				t.Fatal(err)
+			}
+			shimDir := t.TempDir()
+			shim := "#!/bin/sh\ncase \"$*\" in *\" commit --only \"*)\n" +
+				"  if mkdir \"$SHIM_MARK\" 2>/dev/null; then\n" +
+				"    cd \"$SHIM_ROOT\" && export GIT_INDEX_FILE=\"$SHIM_MARK/index\"\n" +
+				"    \"$REAL_GIT\" read-tree HEAD && \"$REAL_GIT\" update-index --add --cacheinfo 100644,$(printf 'other session\\n' | \"$REAL_GIT\" hash-object -w --stdin),owned.txt &&\n" +
+				"    \"$REAL_GIT\" update-ref HEAD $(\"$REAL_GIT\" commit-tree -p HEAD -m edit $(\"$REAL_GIT\" write-tree))\n" +
+				"    unset GIT_INDEX_FILE\n" +
+				"  fi;;\nesac\nexec \"$REAL_GIT\" \"$@\"\n"
+			if err := os.WriteFile(filepath.Join(shimDir, "git"), []byte(shim), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("REAL_GIT", realGit)
+			t.Setenv("SHIM_ROOT", root)
+			t.Setenv("SHIM_MARK", filepath.Join(t.TempDir(), "landed"))
+			t.Setenv("PATH", shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+			seedHead := runFixtureGit(t, root, "rev-parse", "HEAD")
+			result := commitOwnedPath(t, root, mode, "owned.txt", "edit\n", "edit")
+			head := runFixtureGit(t, root, "rev-parse", "HEAD")
+			foreign := runFixtureGit(t, root, "rev-parse", "HEAD^")
+			if foreign == seedHead || runFixtureGit(t, root, "log", "-1", "--format=%s", foreign) != "edit" {
+				t.Fatalf("the stand-in git did not land the foreign commit: HEAD^ = %s, seed = %s", foreign, seedHead)
+			}
+			if result.Outcome != resultmodel.OutcomeSuccess || result.CommitSHA != head || result.CommitSHA == foreign {
+				t.Fatalf("own commit not named: result = %+v, head = %s, foreign = %s", result, head, foreign)
+			}
+		})
+		t.Run("after the own commit/"+mode, func(t *testing.T) {
+			root := setup(t)
+			installHook(t, root, "post-commit", "[ -e .git/hooked ] && exit 0\n: >.git/hooked\nprintf 'later\\n' >owned.txt && git commit -q --no-verify -m edit -- owned.txt\n")
+			result := commitOwnedPath(t, root, mode, "owned.txt", "edit\n", "edit")
+			head := runFixtureGit(t, root, "rev-parse", "HEAD")
+			own := runFixtureGit(t, root, "rev-parse", "HEAD^")
+			if result.Outcome != resultmodel.OutcomeRisk || result.CommitSHA != own || result.CommitSHA == head {
+				t.Fatalf("own commit not named after a later commit: result = %+v, own = %s, head = %s", result, own, head)
+			}
+		})
+	}
+}
+
+// A formatter hook that resets the index before it re-stages writes its own HEAD reflog entry under
+// the inherited action. That entry points at the commit that was already HEAD, so it must never be
+// taken for the new commit: the revert target would be the parent.
+func TestFormatterHookReflogEntryIsNotTheOwnCommit(t *testing.T) {
+	hooks := map[string]string{
+		"reset":            "git reset -q HEAD && git add -- owned.txt\n",
+		"stash keep-index": "unset GIT_LITERAL_PATHSPECS && git stash push -q --keep-index && git stash pop -q\n",
+		"reset twice":      "git reset -q HEAD && git reset -q HEAD && git add -- owned.txt\n",
+	}
+	for name, body := range hooks {
+		for _, mode := range []string{"transaction", "exact"} {
+			t.Run(name+"/"+mode, func(t *testing.T) {
+				root := newRepository(t)
+				writeFile(t, root, "owned.txt", "original\n")
+				commitAll(t, root, "seed")
+				installHook(t, root, "pre-commit", body)
+				parent := runFixtureGit(t, root, "rev-parse", "HEAD")
+				result := commitOwnedPath(t, root, mode, "owned.txt", "edit\n", "edit")
+				head := runFixtureGit(t, root, "rev-parse", "HEAD")
+				if result.Outcome != resultmodel.OutcomeSuccess || result.CommitSHA != head || result.CommitSHA == parent {
+					t.Fatalf("own commit not named: result = %+v, failure = %+v, head = %s, parent = %s", result, result.Failure, head, parent)
+				}
+				if got := strings.Join(result.RevertArgv, " "); got != "git revert "+head {
+					t.Errorf("revert argv = %q, want a revert of %s", got, head)
+				}
+			})
 		}
-	})
-	t.Run("after the own commit", func(t *testing.T) {
-		root, recorded := setup(t)
-		installHook(t, root, "post-commit", "[ -e .git/hooked ] && exit 0\n: >.git/hooked\nprintf 'later\\n' >owned.txt && git commit -q --no-verify -m edit -- owned.txt\n")
-		writeFile(t, root, "owned.txt", "edit\n")
-		runFixtureGit(t, root, "add", "--", "owned.txt")
-		result, err := commitStagedPaths(t.Context(), TransactionResult{RepositoryRoot: root, Outcome: resultmodel.OutcomeSuccess}, []string{"owned.txt"}, "edit", recorded, nil)
-		head := runFixtureGit(t, root, "rev-parse", "HEAD")
-		own := runFixtureGit(t, root, "rev-parse", "HEAD^")
-		if err != nil || result.Outcome != resultmodel.OutcomeRisk || result.CommitSHA != own || result.CommitSHA == head {
-			t.Fatalf("own commit not named after a later commit: err = %v, result = %+v, own = %s, head = %s", err, result, own, head)
-		}
-	})
+	}
+}
+
+// One owned path was deleted and a hook staged a snapshot for it (the index step wants to remove
+// that entry); another owned path is refused because of a foreign entry below it. The refusal must
+// leave the whole index as it was: the snapshot exists only in the index and must survive.
+func TestRefusedIndexStepLeavesWholeIndexUntouched(t *testing.T) {
+	for _, mode := range []string{"transaction", "exact"} {
+		t.Run(mode, func(t *testing.T) {
+			root := newRepository(t)
+			writeFile(t, root, "gone.txt", "original\n")
+			writeFile(t, root, "reports/candidate", "original\n")
+			commitAll(t, root, "seed")
+			installHook(t, root, "post-commit", "printf 'snapshot\\n' >gone.txt && git add -- gone.txt\n"+
+				"rm -f reports/candidate && mkdir -p reports/candidate && printf 'c\\n' >reports/candidate/child && git add -N -- reports/candidate/child\n")
+			result := commitOwnedPaths(t, root, mode, []string{"gone.txt", "reports/candidate"}, func() {
+				if err := os.Remove(filepath.Join(root, "gone.txt")); err != nil {
+					t.Fatal(err)
+				}
+				writeFile(t, root, "reports/candidate", "edit\n")
+			}, "edit")
+			if result.Outcome != resultmodel.OutcomeRisk || result.Failure == nil || result.Failure.Kind != FailureCommittedRisk {
+				t.Fatalf("refused index step must report committed risk: %+v", result)
+			}
+			if got := runFixtureGit(t, root, "show", ":gone.txt"); got != "snapshot" {
+				t.Errorf("staged snapshot of the deleted owned path = %q, want it kept", got)
+			}
+			if got := runFixtureGit(t, root, "ls-files", "--stage", "--", "reports/candidate/child"); got == "" {
+				t.Error("foreign entry below the owned file was evicted from the index")
+			}
+		})
+	}
 }
 
 // A root commit and a detached HEAD write their reflog entries differently from a branch commit,

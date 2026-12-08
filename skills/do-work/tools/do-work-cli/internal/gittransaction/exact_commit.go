@@ -77,32 +77,38 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 	return result
 }
 
-// The transaction's own commit is the OLDEST HEAD reflog entry written under its unique
-// GIT_REFLOG_ACTION. Git writes that entry for the commit it creates before any post-commit hook
-// runs; a hook's own commits inherit the variable but come later, and another session's commits
-// carry another action. The message, the printed summary and the shape of history are never read,
-// so message hooks, message cleanup and an output encoding cannot hide the commit. The result is
-// named for revert only while it is still in HEAD's history. An unreadable or missing entry
-// (reflog disabled or expired) or a rewritten-away commit returns "".
-func ownCommitID(ctx context.Context, root, reflogAction, headAfter string) string {
+// The transaction's own commit is the OLDEST HEAD reflog entry under its unique GIT_REFLOG_ACTION
+// that points at a commit that did not exist before the call: not headBefore and not reachable
+// from it. A hook inherits the action, so a formatter's `git reset` or `git stash` writes an entry
+// of its own, but it points at the commit that was already HEAD. Git writes the commit's entry
+// before any post-commit hook runs, a hook's own later commits come after it, and another
+// session's commits carry another action. The message, the printed summary and the shape of
+// history are never read, so message hooks, message cleanup and an output encoding cannot hide the
+// commit. The result is named for revert only while it is still in HEAD's history. An unreadable or
+// missing entry (reflog disabled or expired) or a rewritten-away commit returns "".
+func ownCommitID(ctx context.Context, root, reflogAction, headBefore, headAfter string) string {
 	ctx = context.WithoutCancel(ctx)
 	reflog, err := runGit(ctx, root, "log", "-g", "--encoding=UTF-8", "--format=%H %gs", "HEAD", "--")
-	if err != nil {
+	if err != nil || headAfter == "" {
 		return ""
 	}
-	own := ""
-	for _, line := range strings.Split(reflog, "\n") {
-		if id, subject, found := strings.Cut(line, " "); found && strings.HasPrefix(subject, reflogAction+":") {
-			own = id
+	entries := strings.Split(reflog, "\n")
+	for index := len(entries) - 1; index >= 0; index-- {
+		id, subject, found := strings.Cut(entries[index], " ")
+		if !found || !strings.HasPrefix(subject, reflogAction+":") {
+			continue
 		}
+		if headBefore != "" {
+			if _, err := runGit(ctx, root, "merge-base", "--is-ancestor", id, headBefore); err == nil {
+				continue
+			}
+		}
+		if _, err := runGit(ctx, root, "merge-base", "--is-ancestor", id, headAfter); err != nil {
+			return ""
+		}
+		return id
 	}
-	if own == "" || headAfter == "" {
-		return ""
-	}
-	if _, err := runGit(ctx, root, "merge-base", "--is-ancestor", own, headAfter); err != nil {
-		return ""
-	}
-	return own
+	return ""
 }
 
 // Only a failure before a commit could have landed returns an error to roll back.
@@ -118,7 +124,7 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 		}
 		return result, err
 	}
-	sha := ownCommitID(ctx, root, reflogAction, headAfter)
+	sha := ownCommitID(ctx, root, reflogAction, headBefore, headAfter)
 	if sha == "" {
 		return committedRisk(result, "Git committed the changes but the transaction could not identify its commit.", ""), nil
 	}
@@ -150,8 +156,12 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 // the committed entry (or loses its entry when the commit has none); no other path is named to
 // git, and the worktree is never touched. `update-index --add` without `--replace` refuses an
 // entry that conflicts with one at an ancestor or descendant path, so a foreign entry (a staged
-// file above, an intent-to-add or submodule entry below) cannot be evicted, and a refusal leaves
-// the index as it was. `--force-remove` drops only the exact path it is given.
+// file above, an intent-to-add or submodule entry below) cannot be evicted. One invocation carries
+// every removal and addition and git writes the index only when all of them applied, so a refusal
+// leaves the index byte-identical. Removals come first (git applies options in order, and a removed
+// entry frees its place for an addition); `./` keeps a path that starts with `-` from reading as
+// an option.
+// `--force-remove` drops only the exact path it is given.
 func syncOwnedIndexEntries(ctx context.Context, root, sha string, paths []string) error {
 	committedListing, err := runGit(ctx, root, append([]string{"ls-tree", "-r", "-z", sha, "--"}, paths...)...)
 	if err != nil {
@@ -169,7 +179,7 @@ func syncOwnedIndexEntries(ctx context.Context, root, sha string, paths []string
 		case inCommit && staged[path] != entry:
 			additions = append(additions, "--cacheinfo", entry+","+path)
 		case !inCommit && staged[path] != "":
-			removals = append(removals, path)
+			removals = append(removals, "./"+path)
 		}
 	}
 	if len(removals) == 0 && len(additions) == 0 {
@@ -178,15 +188,13 @@ func syncOwnedIndexEntries(ctx context.Context, root, sha string, paths []string
 	if currentHeadDespiteCancellation(ctx, root) != sha {
 		return errors.New("HEAD changed before the committed index entries could be written")
 	}
+	args := []string{"update-index", "--add"}
 	if len(removals) > 0 {
-		if _, err := runGit(ctx, root, append([]string{"update-index", "--force-remove", "--"}, removals...)...); err != nil {
-			return fmt.Errorf("the index entries of the owned paths could not be brought in line with the commit; no entry of another path was changed: %w", err)
-		}
+		args = append(args, "--force-remove")
+		args = append(args, removals...)
 	}
-	if len(additions) > 0 {
-		if _, err := runGit(ctx, root, append([]string{"update-index", "--add"}, additions...)...); err != nil {
-			return fmt.Errorf("the index entries of the owned paths could not be brought in line with the commit; git refuses to replace an entry of another path, so none was changed: %w", err)
-		}
+	if _, err := runGit(ctx, root, append(args, additions...)...); err != nil {
+		return fmt.Errorf("the index entries of the owned paths could not be brought in line with the commit; git refuses to replace an entry of another path, and the index was left exactly as it was: %w", err)
 	}
 	return nil
 }
