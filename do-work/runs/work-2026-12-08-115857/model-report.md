@@ -1,0 +1,5 @@
+# Model report — run work-2026-12-08-115857
+
+One line per request, appended when the request is archived or held. Model ids and effort come from the delegate tasks the coordinator started; verdicts come from the review reports in this folder.
+
+- **REQ-859** (the CLI builds a release from one changelog entry file) — size: Route B, 6 files, about 600 changed lines with the fix. Builder: `claude-sonnet-5-5`, effort high. Focused tests passed on first try: no. Gate passed on first try: not run (held before its gate). Reviewers: `gpt-6.2-sol` (effort high) REQUEST-CHANGES; `claude-opus-5-5` (effort high, stand-in for Carbon after the Gemini limit) APPROVE; fix check `gpt-6.2-sol` NEW-MUST-FIX. Real defects: 4, all reproduced by Sol (refused run deleted earlier payloads; release on a fail transition; second heading and code-block anchor; ownership by path spelling). Opus saw three of the four and rated them minor. Rework rounds: 1. Minutes: build about 10, fix about 5. **Held**: one must-fix left after the single fix round (fence scan edge cases); question Q-01 waits in the request file.
