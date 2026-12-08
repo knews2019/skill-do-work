@@ -13,7 +13,16 @@ maintenance: false
 addendum_to: REQ-851
 related: [REQ-855, REQ-857]
 batch: review-fixes-2026-12-08
+route: A
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-08T10:06:26Z
+  basis:
+    - trivial short-circuit
 claimed_at: 2026-12-08T10:06:15Z
+dispatch_at: 2026-12-08T10:06:27Z
+builder_handback_at: 2026-12-08T10:09:03Z
 ---
 # Addendum: Delete the Unreachable Serial-Remainder Branch From Queue Selection
 
