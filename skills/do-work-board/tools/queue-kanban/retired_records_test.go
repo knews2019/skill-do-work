@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -29,13 +30,10 @@ var retiredGrammarFixtureLines = []string{
 
 var retiredGrammarExpected = struct {
 	requestNumbers, userRequestNumbers   []int
-	highestRequest, highestUserRequest   int
 	ignoredRequests, ignoredUserRequests []int
 }{
 	requestNumbers:      []int{7, 50},
 	userRequestNumbers:  []int{5, 20},
-	highestRequest:      50,
-	highestUserRequest:  20,
 	ignoredRequests:     []int{12, 900, 901, 902, 903, 904, 999},
 	ignoredUserRequests: []int{77, 999},
 }
@@ -89,18 +87,15 @@ func TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse(t *testing.T) {
 					t.Errorf("counted ignored UR number %d", number)
 				}
 			}
-			if highest := records.HighestRequestNumber(); highest != retiredGrammarExpected.highestRequest {
-				t.Errorf("highest retired REQ number = %d, want %d", highest, retiredGrammarExpected.highestRequest)
-			}
-			if highest := records.HighestUserRequestNumber(); highest != retiredGrammarExpected.highestUserRequest {
-				t.Errorf("highest retired UR number = %d, want %d", highest, retiredGrammarExpected.highestUserRequest)
+			if highest, want := records.HighestRequestNumber(), slices.Max(retiredGrammarExpected.requestNumbers); highest != want {
+				t.Errorf("highest retired REQ number = %d, want %d", highest, want)
 			}
 		})
 	}
 
 	t.Run("empty", func(t *testing.T) {
 		records := parseRetiredRecords("")
-		if records.HighestRequestNumber() != 0 || records.HighestUserRequestNumber() != 0 || records.HasRequest(0) || records.HasUserRequest(0) {
+		if records.HighestRequestNumber() != 0 || len(records.userRequestNumbers) != 0 || records.HasRequest(0) || records.HasUserRequest(0) {
 			t.Errorf("empty input yielded retired records: %+v", records)
 		}
 	})
