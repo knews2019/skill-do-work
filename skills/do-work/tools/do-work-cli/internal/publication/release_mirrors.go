@@ -74,6 +74,21 @@ func DiscoverReleaseMirrors(repositoryRoot, oldVersion string, changelogPreimage
 	return undeclaredReleaseMirrors(repositoryRoot, oldVersion, map[string]bool{}, changelogPreimage)
 }
 
+// MaintainerReleaseRoots lists the module roots suite/modules.tsv declares that
+// carry their own VERSION: the only paths whose release files are suite-maintainer
+// mirrors rather than the project's own targets.
+func MaintainerReleaseRoots(repositoryRoot string) ([]string, error) {
+	tracked, err := trackedRepositoryPaths(repositoryRoot)
+	if err != nil {
+		return nil, err
+	}
+	trackedSet := map[string]bool{}
+	for _, path := range tracked {
+		trackedSet[path] = true
+	}
+	return releaseownership.DeclaredMaintainerReleaseRoots(trackedSet, worktreeReleaseImage(repositoryRoot))
+}
+
 // ReplaceMirrorVersion returns a VERSION file or version.md with only its
 // version value moved from oldVersion to newVersion, the same value
 // plainVersionFileValue reads.

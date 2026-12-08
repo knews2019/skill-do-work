@@ -105,6 +105,8 @@ func judgedInputProblem(options autoManifestOptions) string {
 		return "--provenance primary_commit or --provenance supplied_commit is required"
 	case options.Provenance == ProvenanceSuppliedCommit && options.ImplementationHash == "":
 		return "--implementation-hash is required with --provenance supplied_commit"
+	case options.Transition == "fail" && options.ChangelogEntry != "":
+		return "--changelog-entry applies only to --transition complete: failed work carries no release"
 	case options.ReleaseManifest != "" && options.ChangelogEntry != "":
 		return "--release-manifest and --changelog-entry are mutually exclusive: pass a hand-built release manifest or an entry file, not both"
 	case options.EmitPath == "":
@@ -261,8 +263,27 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 
 var (
 	changelogEntryHeading = regexp.MustCompile(`^## (\d+\.\d+\.\d+) — (.+) \((\d{4}-\d{2}-\d{2})\)$`)
-	changelogEntryAnchor  = regexp.MustCompile(`(?m)^## \d+\.\d+\.\d+(?: .*)?$`)
+	changelogVersionLine  = regexp.MustCompile(`^## \d+\.\d+\.\d+(?: .*)?$`)
 )
+
+// releaseHeadingOffsets returns the byte offset of every `## X.Y.Z` heading line
+// outside fenced code blocks (a line opening with ``` or ~~~ toggles the fence).
+func releaseHeadingOffsets(text string) []int {
+	offsets := []int{}
+	inFence := false
+	for offset, rest := 0, text; rest != ""; {
+		line, after, _ := strings.Cut(rest, "\n")
+		trimmed := strings.TrimLeft(line, " ")
+		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			inFence = !inFence
+		} else if !inFence && changelogVersionLine.MatchString(strings.TrimRight(line, "\r")) {
+			offsets = append(offsets, offset)
+		}
+		offset += len(line) + 1
+		rest = after
+	}
+	return offsets
+}
 
 // buildReleaseFromChangelogEntry builds the release part from one changelog-entry
 // file whose first line is `## X.Y.Z — Title (YYYY-MM-DD)`. The version comes from
@@ -270,7 +291,8 @@ var (
 // (so nothing here lists a mirror), and the insertion point is the newest entry
 // heading of the root CHANGELOG.md. Payloads and release.json go into a folder
 // beside the emitted manifest; the dry run of the shared planner then checks the
-// release exactly as it checks a hand-built one. A refusal writes nothing.
+// release exactly as it checks a hand-built one. A refusal removes only the
+// folder this run created.
 func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, emitArgument string) (string, *resultmodel.CommandResult) {
 	refuse := func(code, reason string, paths ...string) (string, *resultmodel.CommandResult) {
 		refusal := autoManifestRefusal(repositoryRoot, requestID, code, reason, paths...)
@@ -290,6 +312,9 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 	if heading == nil {
 		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "the first line of the changelog entry must be `## X.Y.Z — Title (YYYY-MM-DD)`, found: "+headingLine, entryPath)
 	}
+	if len(releaseHeadingOffsets(entryText)) != 1 {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "the changelog entry file must hold exactly one `## X.Y.Z` release heading, its first line", entryPath)
+	}
 	newVersion, entryTitle := heading[1], heading[2]
 
 	versionBytes, err := os.ReadFile(filepath.Join(repositoryRoot, "VERSION"))
@@ -304,13 +329,18 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 	if err != nil {
 		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "read the live CHANGELOG.md: "+err.Error(), "CHANGELOG.md")
 	}
-	anchorLocation := changelogEntryAnchor.FindIndex(changelogPreimage)
-	if anchorLocation == nil {
+	anchorOffsets := releaseHeadingOffsets(string(changelogPreimage))
+	if len(anchorOffsets) == 0 {
 		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "CHANGELOG.md has no `## X.Y.Z` entry heading to insert the new entry above", "CHANGELOG.md")
 	}
-	anchor := strings.TrimRight(string(changelogPreimage[anchorLocation[0]:anchorLocation[1]]), "\r")
-	newChangelog := string(changelogPreimage[:anchorLocation[0]]) + entryText + "\n\n" + string(changelogPreimage[anchorLocation[0]:])
+	anchorLine, _, _ := strings.Cut(string(changelogPreimage[anchorOffsets[0]:]), "\n")
+	anchor := strings.TrimRight(anchorLine, "\r")
+	newChangelog := string(changelogPreimage[:anchorOffsets[0]]) + entryText + "\n\n" + string(changelogPreimage[anchorOffsets[0]:])
 
+	maintainerRoots, rootsError := publication.MaintainerReleaseRoots(repositoryRoot)
+	if rootsError != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-MIRRORS", "read the declared maintainer release roots: "+rootsError.Error())
+	}
 	mirrors, mirrorRefusal := publication.DiscoverReleaseMirrors(repositoryRoot, oldVersion, changelogPreimage)
 	if mirrorRefusal != nil {
 		return refuse("FINALIZATION-AUTO-RELEASE-MIRRORS", mirrorRefusal.Code+": "+mirrorRefusal.Reason, mirrorRefusal.Paths...)
@@ -320,17 +350,15 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 	}
 
 	// Everything above is a pure check. From here the command writes, into a
-	// folder named after the emitted file so a repeated run replaces it.
+	// fresh folder beside the emitted file that only this run owns: an earlier
+	// emission or any other file of the same name is never replaced or removed.
 	emitPath, err := containedOrAbsolute(repositoryRoot, emitArgument)
 	if err != nil {
 		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "--emit: "+err.Error())
 	}
-	folder := emitPath + ".release"
-	if err := os.RemoveAll(folder); err == nil {
-		err = os.MkdirAll(folder, 0o700)
-	}
+	folder, err := os.MkdirTemp(filepath.Dir(emitPath), filepath.Base(emitPath)+".release-")
 	if err != nil {
-		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "prepare "+folder+": "+err.Error())
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "create the release folder beside --emit (its folder must exist): "+err.Error())
 	}
 	built := false
 	defer func() {
@@ -368,8 +396,9 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 			}
 			release.Targets = append(release.Targets, target)
 		}
-		// A root file is the project's own; any other mirror is a suite-maintainer mirror.
-		if strings.Contains(path, "/") {
+		// A path under a module root declared in suite/modules.tsv is a suite-maintainer
+		// mirror; every other discovered path is the project's own.
+		if slices.ContainsFunc(maintainerRoots, func(root string) bool { return strings.HasPrefix(path, root+"/") }) {
 			release.RequiredMirrors = append(release.RequiredMirrors, path)
 		} else {
 			release.ProjectOwnedTargets = append(release.ProjectOwnedTargets, path)

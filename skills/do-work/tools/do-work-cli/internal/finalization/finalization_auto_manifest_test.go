@@ -367,9 +367,7 @@ func TestFinalizeAutoManifestRefusesAChangelogEntryWithTheWrongVersion(t *testin
 				t.Fatalf("expected one %s refusal, got %s", testCase.wantCode, findingText(result))
 			}
 			assertNothingWritten(t, repositoryRoot, "REQ-760", emitPath)
-			if _, statError := os.Lstat(emitPath + ".release"); !os.IsNotExist(statError) {
-				t.Fatalf("refusal left the release folder behind (stat error %v)", statError)
-			}
+			assertNoReleaseFolder(t, emitPath)
 		})
 	}
 }
@@ -396,7 +394,180 @@ func TestFinalizeAutoManifestRemovesTheBuiltReleaseWhenThePlannerRefuses(t *test
 		t.Fatalf("expected the planner's duplicate-title refusal, got %s", findingText(result))
 	}
 	assertNothingWritten(t, repositoryRoot, "REQ-760", emitPath)
-	if _, statError := os.Lstat(emitPath + ".release"); !os.IsNotExist(statError) {
-		t.Fatalf("planner refusal left the release folder behind (stat error %v)", statError)
+	assertNoReleaseFolder(t, emitPath)
+}
+
+// assertNoReleaseFolder pins that a refusal leaves no built release folder beside the emit path.
+func assertNoReleaseFolder(t *testing.T, emitPath string) {
+	t.Helper()
+	left, err := filepath.Glob(emitPath + ".release*")
+	if err != nil || len(left) != 0 {
+		t.Fatalf("refusal left release folders behind: %v (glob error %v)", left, err)
+	}
+}
+
+func emittedRelease(t *testing.T, emitPath string) publication.Manifest {
+	t.Helper()
+	var emitted Manifest
+	emittedBytes, err := os.ReadFile(emitPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(emittedBytes, &emitted); err != nil {
+		t.Fatal(err)
+	}
+	releaseFile, err := os.Open(emitted.ReleaseManifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer releaseFile.Close()
+	release, err := publication.DecodeManifest(releaseFile, publication.OperationRelease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return release
+}
+
+func rewriteChangelogs(t *testing.T, repositoryRoot, contents string) {
+	t.Helper()
+	for _, path := range []string{"CHANGELOG.md", "skills/do-work/CHANGELOG.md"} {
+		writeFinalizationFile(t, repositoryRoot, path, contents)
+	}
+	runFinalizationGit(t, repositoryRoot, "commit", "-qam", "rewrite changelogs")
+}
+
+// Pins review C1: a refused run once removed the folder of an earlier successful
+// emission (its manifest then named missing payloads) and any unrelated file in
+// a folder of the same name. A refusal may remove only what its own run created.
+func TestFinalizeAutoManifestRefusalLeavesEarlierEmissionsAndOtherFilesAlone(t *testing.T) {
+	repositoryRoot, messagePath, entryPath, emitPath, implementationHash := changelogEntryFixture(t, "## 1.0.1 — First Emission (2026-12-08)")
+	if first := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...); first.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("first emission = %s", findingText(first))
+	}
+	earlier := emittedRelease(t, emitPath)
+	sentinel := filepath.Join(emitPath+".release", "sentinel.txt")
+	if err := os.MkdirAll(filepath.Dir(sentinel), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(sentinel, []byte("not ours\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// The retry reuses the same emit path and a title the changelog already carries.
+	if err := os.WriteFile(entryPath, []byte("## 1.0.1 — Seed (2026-12-08)\n\nRetry.\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	retry := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...)
+	if retry.Outcome != resultmodel.OutcomeRefused || !strings.Contains(findingText(retry), "RELEASE-CHANGELOG-ENTRY-DUPLICATE") {
+		t.Fatalf("expected the planner's duplicate-title refusal, got %s", findingText(retry))
+	}
+	if contents, err := os.ReadFile(sentinel); err != nil || string(contents) != "not ours\n" {
+		t.Fatalf("refusal touched the sentinel file: %q, %v", contents, err)
+	}
+	for _, target := range earlier.Release.Targets {
+		if _, err := os.Stat(target.NewPayload.SourcePath); err != nil {
+			t.Fatalf("refusal deleted the earlier emission's payload: %v", err)
+		}
+	}
+	if _, err := os.Stat(earlier.Release.Changelogs[0].NewPayload.SourcePath); err != nil {
+		t.Fatalf("refusal deleted the earlier emission's changelog payload: %v", err)
+	}
+	// Only the earlier emission's folder and the sentinel folder remain.
+	if left, _ := filepath.Glob(emitPath + ".release*"); len(left) != 2 {
+		t.Fatalf("release folders after the refused retry = %v, want the earlier two", left)
+	}
+}
+
+// Pins review C1: an emit path under a folder that does not exist yet is refused
+// without creating that folder or anything in it.
+func TestFinalizeAutoManifestRefusesAMissingEmitFolderWithoutCreatingIt(t *testing.T) {
+	repositoryRoot, messagePath, entryPath, emitPath, implementationHash := changelogEntryFixture(t, "## 1.0.1 — New Folder (2026-12-08)")
+	emitPath = filepath.Join(filepath.Dir(emitPath), "not-yet", "manifest.json")
+	result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...)
+	if result.Outcome != resultmodel.OutcomeRefused {
+		t.Fatalf("expected a refusal, got %s", findingText(result))
+	}
+	if _, statError := os.Lstat(filepath.Dir(emitPath)); !os.IsNotExist(statError) {
+		t.Fatalf("refusal created %s (stat error %v)", filepath.Dir(emitPath), statError)
+	}
+}
+
+// Pins review C2: failed work carries no release, so --changelog-entry on a
+// failure transition is refused before any payload exists.
+func TestFinalizeAutoManifestRefusesAChangelogEntryOnAFailureTransition(t *testing.T) {
+	repositoryRoot, messagePath, entryPath, emitPath, _ := changelogEntryFixture(t, "## 1.0.1 — Failed Work (2026-12-08)")
+	errorPath := filepath.Join(filepath.Dir(emitPath), "error.txt")
+	if err := os.WriteFile(errorPath, []byte("it failed\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result := runAutoManifest(repositoryRoot, "--auto-manifest", "REQ-760", "--transition", "fail", "--failure-type", "code", "--failure-error-file", errorPath,
+		"--message-file", messagePath, "--provenance", "primary_commit", "--changelog-entry", entryPath, "--emit", emitPath)
+	if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-AUTO-INPUT" || !strings.Contains(findingText(result), "--changelog-entry") {
+		t.Fatalf("expected one FINALIZATION-AUTO-INPUT refusal naming --changelog-entry, got %s", findingText(result))
+	}
+	assertNothingWritten(t, repositoryRoot, "REQ-760", emitPath)
+	assertNoReleaseFolder(t, emitPath)
+}
+
+// Pins review C3: only the first line of the entry was checked, so a second
+// release heading in the file went into the changelog as a second release.
+func TestFinalizeAutoManifestRefusesAnEntryWithTwoReleaseHeadings(t *testing.T) {
+	repositoryRoot, messagePath, entryPath, emitPath, implementationHash := changelogEntryFixture(t, "## 1.0.1 — Two Headings (2026-12-08)")
+	if err := os.WriteFile(entryPath, []byte("## 1.0.1 — Two Headings (2026-12-08)\n\nBody.\n\n## 9.0.0 — Smuggled (2026-12-08)\n\nMore.\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...)
+	if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-AUTO-RELEASE-ENTRY" {
+		t.Fatalf("expected one FINALIZATION-AUTO-RELEASE-ENTRY refusal, got %s", findingText(result))
+	}
+	assertNothingWritten(t, repositoryRoot, "REQ-760", emitPath)
+	assertNoReleaseFolder(t, emitPath)
+}
+
+// Pins review C3: a heading-shaped line inside a fenced code block of the
+// changelog is not an entry; inserting above it would put the entry in the block.
+func TestFinalizeAutoManifestInsertsAboveTheFirstRealEntryNotAFencedHeading(t *testing.T) {
+	const heading = "## 1.0.1 — Fence Aware (2026-12-08)"
+	repositoryRoot, messagePath, entryPath, emitPath, implementationHash := changelogEntryFixture(t, heading)
+	rewriteChangelogs(t, repositoryRoot, "# Changelog\n\n```\n## 9.9.9 Example\n```\n\n## 1.0.0 — Seed\n")
+	result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("auto-manifest result = %s", findingText(result))
+	}
+	payload, err := os.ReadFile(emittedRelease(t, emitPath).Release.Changelogs[0].NewPayload.SourcePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "# Changelog\n\n```\n## 9.9.9 Example\n```\n\n" + heading + "\n\nThe command builds the release itself.\n\n- Every mirror moves with it.\n\n## 1.0.0 — Seed\n"
+	if string(payload) != want {
+		t.Fatalf("new changelog = %q, want %q", payload, want)
+	}
+}
+
+// Pins review C4: ownership came from path spelling, so a workspace member's
+// VERSION in a consumer repository became a maintainer mirror. Only a module
+// root declared in suite/modules.tsv makes a maintainer mirror.
+func TestFinalizeAutoManifestKeepsAConsumerWorkspaceMemberProjectOwned(t *testing.T) {
+	repositoryRoot, _ := seedPlannedReleaseFinalization(t)
+	writeFinalizationFile(t, repositoryRoot, "package.json", `{"name":"app","workspaces":["packages/*"]}`)
+	writeFinalizationFile(t, repositoryRoot, "packages/child/package.json", `{"name":"child"}`)
+	writeFinalizationFile(t, repositoryRoot, "packages/child/VERSION", "1.0.0\n")
+	runFinalizationGit(t, repositoryRoot, "add", ".")
+	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed workspace member")
+	scratch := t.TempDir()
+	messagePath, entryPath, emitPath := filepath.Join(scratch, "message.txt"), filepath.Join(scratch, "entry.md"), filepath.Join(scratch, "manifest.json")
+	for path, contents := range map[string]string{messagePath: "[REQ-760] finalize planned release\n", entryPath: "## 1.0.1 — Consumer Release (2026-12-08)\n\nDone.\n"} {
+		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	result := runAutoManifest(repositoryRoot, "--auto-manifest", "REQ-760", "--transition", "complete", "--terminal-status", "completed", "--message-file", messagePath,
+		"--provenance", "primary_commit", "--changelog-entry", entryPath, "--emit", emitPath)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("consumer auto-manifest result = %s", findingText(result))
+	}
+	release := emittedRelease(t, emitPath).Release
+	if release.MaintainerRelease || len(release.RequiredMirrors) != 0 || !slices.Equal(release.ProjectOwnedTargets, []string{"CHANGELOG.md", "VERSION", "packages/child/VERSION"}) {
+		t.Fatalf("consumer ownership: maintainer=%t, mirrors=%v, project-owned=%v", release.MaintainerRelease, release.RequiredMirrors, release.ProjectOwnedTargets)
 	}
 }
