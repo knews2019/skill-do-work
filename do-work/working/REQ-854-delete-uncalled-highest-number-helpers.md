@@ -1,7 +1,7 @@
 ---
 id: REQ-854
 title: '[impact-negligible] Delete the uncalled highest-retired-number helpers'
-status: pending
+status: claimed
 created_at: 2026-12-08T09:46:13Z
 user_request: UR-235
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-mechanical
 related: [REQ-852, REQ-853]
 batch: retire-busy-checkout
 write_set: [skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go, skills/do-work-board/tools/queue-kanban/retired_records.go]
+claimed_at: 2026-12-08T11:58:51Z
 ---
 # Delete the Uncalled Highest-Retired-Number Helpers
 ## What
