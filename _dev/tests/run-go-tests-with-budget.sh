@@ -83,6 +83,18 @@ PY
     "$module_directory" "$elapsed_seconds" "$test_status" >&2
 fi
 
+if [ -n "${DO_WORK_TEST_DURATION_LOG:-}" ] && [ -n "${DO_WORK_TEST_RUN_ID:-}" ] && [ -n "${DO_WORK_TEST_REPO_ROOT:-}" ]; then
+  budget_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  duration_log_dir="$(dirname -- "$DO_WORK_TEST_DURATION_LOG")"
+  [ -d "$duration_log_dir" ] || mkdir -p -- "$duration_log_dir"
+  # Source in a subshell so test-duration-log.sh remains the single owner of
+  # the header text and atomic header creation without leaking variables here.
+  # shellcheck source=_dev/tests/test-duration-log.sh
+  (
+    source "$budget_script_dir/test-duration-log.sh"
+  )
+fi
+
 python3 - "$result_file" "$module_directory" "$test_budget_seconds" "$elapsed_seconds" "$test_status" "$excluded_test_prefixes" <<'PY'
 import json
 import os

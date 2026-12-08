@@ -147,4 +147,49 @@ if [ "$skip_status" -ne 0 ]; then
   exit 1
 fi
 
+# A fresh duration log created by the budget runner must carry a valid header.
+fresh_duration_log="$fixture_root/fresh-test-durations.tsv"
+DO_WORK_TEST_DURATION_LOG="$fresh_duration_log" \
+  DO_WORK_TEST_RUN_ID="fresh-log-run" \
+  DO_WORK_TEST_OTHER_GATE_PROCESSES=0 \
+  DO_WORK_TEST_REPO_ROOT="$fixture_root" \
+  DO_WORK_TEST_ENFORCE_BUDGET=yes \
+  DO_WORK_TEST_FILE_BUDGET_SECONDS=30 \
+  bash "$budget_runner" "$fixture_root" -run '^TestPassingFile$' ./... >/dev/null
+
+fresh_header_status=0
+fresh_header_output="$(
+  # shellcheck source=_dev/tests/test-duration-log.sh
+  DO_WORK_TEST_DURATION_LOG="$fresh_duration_log" \
+    DO_WORK_TEST_RUN_ID="fresh-log-check" \
+    source "$repo_root/_dev/tests/test-duration-log.sh" 2>&1
+)" || fresh_header_status=$?
+if [ "$fresh_header_status" -ne 0 ]; then
+  printf 'FAIL: budget runner created a fresh duration log that failed header check: %s\n' \
+    "$fresh_header_output" >&2
+  exit 1
+fi
+
+expected_header="$(printf 'run_id\tfile\tseconds\tother_gate_processes')"
+if [ "$(sed -n '1p' "$fresh_duration_log")" != "$expected_header" ]; then
+  printf 'FAIL: fresh duration log line 1 was <%s>; expected <%s>\n' \
+    "$(sed -n '1p' "$fresh_duration_log")" "$expected_header" >&2
+  exit 1
+fi
+
+DO_WORK_TEST_DURATION_LOG="$fresh_duration_log" \
+  DO_WORK_TEST_RUN_ID="fresh-log-second-run" \
+  DO_WORK_TEST_OTHER_GATE_PROCESSES=0 \
+  DO_WORK_TEST_REPO_ROOT="$fixture_root" \
+  DO_WORK_TEST_ENFORCE_BUDGET=yes \
+  DO_WORK_TEST_FILE_BUDGET_SECONDS=30 \
+  bash "$budget_runner" "$fixture_root" -run '^TestPassingFile$' ./... >/dev/null
+
+if [ "$(grep -c -F "$expected_header" "$fresh_duration_log")" -ne 1 ] || \
+  [ "$(wc -l < "$fresh_duration_log" | tr -d ' ')" -ne 3 ]; then
+  printf 'FAIL: appending to existing valid duration log duplicated header or dropped rows:\n%s\n' \
+    "$(cat "$fresh_duration_log")" >&2
+  exit 1
+fi
+
 printf 'Go test budget behavior probes passed.\n'
