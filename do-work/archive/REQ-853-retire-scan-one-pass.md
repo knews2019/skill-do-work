@@ -1,7 +1,7 @@
 ---
 id: REQ-853
 title: 'Retire reference scan reads each text file once'
-status: pending
+status: cancelled
 created_at: 2026-12-08T09:46:13Z
 user_request: UR-235
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 related: [REQ-852, REQ-854]
 batch: retire-busy-checkout
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go]
+completed_at: 2026-12-08T09:51:21Z
 ---
 # Retire Reference Scan Reads Each Text File Once
 ## What
@@ -45,3 +46,9 @@ See `do-work/user-requests/UR-235/input.md` for complete verbatim input.
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: Finding C3, source: do-work/inbox/2026-12-07_do-work-upstream-suggestion-retire-commit-only-its-paths-and-fast-scan.md — "scan only for candidates that have no hold, skip binary files, and read each file once, collecting `do-work/archive/UR-<n>` and `REQ-<n>-` tokens into a map lookup. `--commit` should not build the full plan twice." Severity: none given. The last sentence was not accepted: the second build is the recheck and stays.*
+
+## Cancelled
+
+- **When:** 2026-12-08T09:51:21Z
+- **Why:** speed only, retire runs rarely; revisit if the preview blocks real work
+- **Decided by:** user, via `do-work abandon`
