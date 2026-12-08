@@ -12,8 +12,8 @@ import (
 // CommitExactPaths commits the current changes at an explicit path allowlist.
 // It is intentionally separate from ExecuteTransaction: the caller already
 // owns the worktree mutations and needs Git to commit them without treating
-// those bytes as a fresh transaction target. Unrelated unstaged work remains
-// untouched, while any pre-existing staged entry refuses the operation.
+// those bytes as a fresh transaction target. Rollback unstages these paths, so they must
+// have no staged changes at entry.
 func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string, message string, postCommitVerify func(context.Context, string) error) TransactionResult {
 	result := TransactionResult{
 		Outcome:  resultmodel.OutcomeSuccess,
@@ -34,12 +34,12 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 	if strings.TrimSpace(message) == "" {
 		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, "an exact-path commit requires a non-empty message")
 	}
-	empty, err := indexIsEmpty(ctx, resolvedRoot)
+	empty, err := indexIsEmpty(ctx, resolvedRoot, normalizedPaths...)
 	if err != nil {
 		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, err.Error())
 	}
 	if !empty {
-		return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, "an exact-path commit requires an empty existing index")
+		return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, "an exact commit path already has staged changes", normalizedPaths...)
 	}
 
 	dirtyPaths := make([]string, 0, len(normalizedPaths))
@@ -65,7 +65,7 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 		return rolledBackExactCommit(result, FailureCommit, err, dirtyPaths)
 	}
 	beforeCommit = strings.TrimSpace(beforeCommit)
-	if _, err := runGit(ctx, resolvedRoot, "commit", "-m", message); err != nil {
+	if _, err := runGit(ctx, resolvedRoot, append([]string{"commit", "--only", "-m", message, "--"}, dirtyPaths...)...); err != nil {
 		afterCommit, afterError := runGit(ctx, resolvedRoot, "rev-parse", "HEAD")
 		if afterError == nil && strings.TrimSpace(afterCommit) != beforeCommit {
 			return committedRisk(result, "Git reported a commit failure after HEAD advanced", strings.TrimSpace(afterCommit))
@@ -82,11 +82,6 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 	commitSHA = strings.TrimSpace(commitSHA)
 	result.CommitSHA = commitSHA
 	result.RevertArgv = []string{"git", "revert", commitSHA}
-	if empty, indexError := indexIsEmpty(ctx, resolvedRoot); indexError != nil {
-		return committedRisk(result, indexError.Error(), commitSHA)
-	} else if !empty {
-		return committedRisk(result, "the Git index is not empty after the exact-path commit", commitSHA)
-	}
 	committed, err := committedPaths(ctx, resolvedRoot, commitSHA)
 	if err != nil {
 		return committedRisk(result, err.Error(), commitSHA)

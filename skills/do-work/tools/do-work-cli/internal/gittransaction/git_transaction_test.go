@@ -570,18 +570,47 @@ func TestDryRunDoesNotMutateAndCannotCommit(t *testing.T) {
 	}
 }
 
-func TestCommitRequiresInitiallyEmptyIndex(t *testing.T) {
+func TestTransactionLeavesFileStagedDuringMutation(t *testing.T) {
 	repositoryRoot := newRepository(t)
-	writeFile(t, repositoryRoot, "staged.txt", "staged\n")
-	runFixtureGit(t, repositoryRoot, "add", "staged.txt")
-	result := ExecuteTransaction(context.Background(), TransactionOptions{
-		RepositoryRoot: repositoryRoot,
-		TargetPaths:    []string{"target.txt"},
-		Commit:         true,
-		CommitMessage:  "target change",
-	}, func(*MutationRecorder) error { return nil })
-	if resultmodel.ExitCode(result.Outcome) != 1 || result.Failure == nil || result.Failure.Kind != FailureDirtyIndex {
-		t.Fatalf("result = %#v", result)
+	writeFile(t, repositoryRoot, "target.txt", "initial\n")
+	commitAll(t, repositoryRoot, "seed")
+	result := ExecuteTransaction(t.Context(), TransactionOptions{
+		RepositoryRoot: repositoryRoot, TargetPaths: []string{"target.txt"},
+		Commit: true, CommitMessage: "target change",
+	}, func(recorder *MutationRecorder) error {
+		writeFile(t, repositoryRoot, "other.txt", "other writer\n")
+		runFixtureGit(t, repositoryRoot, "add", "other.txt")
+		writeFile(t, repositoryRoot, "target.txt", "updated\n")
+		return recorder.RecordTouched("target.txt")
+	})
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("outcome = %s, failure = %+v", result.Outcome, result.Failure)
+	}
+	if got := commitPaths(t, repositoryRoot, result.CommitSHA); !equalStrings(got, []string{"target.txt"}) {
+		t.Errorf("committed paths = %v", got)
+	}
+	if staged := runFixtureGit(t, repositoryRoot, "diff", "--cached", "--name-only"); staged != "other.txt" {
+		t.Errorf("staged paths = %q", staged)
+	}
+}
+
+func TestCommitPreservesStagedDeletionAtUntrackedOptIn(t *testing.T) {
+	root := newRepository(t)
+	writeFile(t, root, "target.txt", "tracked\n")
+	commitAll(t, root, "seed")
+	runFixtureGit(t, root, "rm", "--cached", "--", "target.txt")
+	result := ExecuteTransaction(t.Context(), TransactionOptions{
+		RepositoryRoot: root, TargetPaths: []string{"target.txt"}, ExistingUntrackedTargetPaths: []string{"target.txt"},
+		Commit: true, CommitMessage: "update",
+	}, func(*MutationRecorder) error {
+		t.Fatal("mutation ran with a staged deletion on its target")
+		return nil
+	})
+	if result.Outcome != resultmodel.OutcomeRefused {
+		t.Fatalf("outcome = %s, failure = %+v", result.Outcome, result.Failure)
+	}
+	if staged := runFixtureGit(t, root, "diff", "--cached", "--name-status"); staged != "D\ttarget.txt" {
+		t.Errorf("staged change = %q", staged)
 	}
 }
 

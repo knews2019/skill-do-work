@@ -282,6 +282,8 @@ func TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks(t *testing.T
 	writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-010-next.md", retireRequest("REQ-010", "pending", "UR-010", "", retireAlphaPrime, ""))
 	commitCleanupFixture(t, repositoryRoot)
 	headBefore := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+	writeCleanupFile(t, repositoryRoot, "other.txt", "staged work\n")
+	runCleanupGit(t, repositoryRoot, "add", "other.txt")
 	liveBefore := retireTreeBytes(t, repositoryRoot)
 
 	result, _, output := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
@@ -289,7 +291,12 @@ func TestRetireCommitRemovesFolderWritesLookupLinesAndRepointsLinks(t *testing.T
 		t.Fatalf("commits made = %s, want 1; codes %v\n%s", count, retireCodes(result), output)
 	}
 	requireNoDeletingNextArgv(t, result)
-	requireEmptyIndex(t, repositoryRoot)
+	if len(retireFindingsFor(result, "RETIRE-COMMITTED", "")) != 1 {
+		t.Fatalf("retire outcome = %s, findings = %v", result.Outcome, retireCodes(result))
+	}
+	if staged := runCleanupGit(t, repositoryRoot, "diff", "--cached", "--name-only"); staged != "other.txt" {
+		t.Errorf("staged paths = %q", staged)
+	}
 	for _, removed := range []string{"do-work/archive/UR-001", "do-work/archive/REQ-006-loose.md"} {
 		if !pathAbsent(t, repositoryRoot, removed) {
 			t.Errorf("%s is still on disk", removed)
@@ -566,6 +573,26 @@ func TestRetireRefusesUnreadableInputs(t *testing.T) {
 				requireEmptyIndex(t, repositoryRoot)
 			}
 		})
+	}
+}
+
+func TestRetireReportsRevertWhenCommitVerificationFails(t *testing.T) {
+	repositoryRoot := retireBaseFixture(t)
+	commitCleanupFixture(t, repositoryRoot)
+	writeCleanupFile(t, repositoryRoot, "extra.txt", "extra hook change\n")
+	hookPath := filepath.Join(repositoryRoot, ".git", "hooks", "pre-commit")
+	if err := os.WriteFile(hookPath, []byte("#!/bin/sh\ngit add -- extra.txt\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	result, _, _ := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+	failures := retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")
+	if result.Outcome != resultmodel.OutcomeRisk || len(failures) != 1 {
+		t.Fatalf("outcome = %s, findings = %v", result.Outcome, retireCodes(result))
+	}
+	sha := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+	reason := failures[0].AutomationStopReason
+	if !strings.Contains(reason, "commit landed") || !strings.Contains(reason, "git revert "+sha) {
+		t.Errorf("stop reason = %q", reason)
 	}
 }
 

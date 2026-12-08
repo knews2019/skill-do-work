@@ -236,7 +236,7 @@ func TestRetireMixedSummaryKeepsCandidateKinds(t *testing.T) {
 }
 
 func TestRetireStandaloneTransactionGuards(t *testing.T) {
-	for _, mode := range []string{"rollback", "stale ownership", "dirty document", "staged unrelated"} {
+	for _, mode := range []string{"rollback", "stale ownership", "dirty document", "staged document"} {
 		t.Run(mode, func(t *testing.T) {
 			root := retireStandaloneFixture(t)
 			const recordPath = "do-work/archive/legacy/REQ-901-old.md"
@@ -263,9 +263,9 @@ func TestRetireStandaloneTransactionGuards(t *testing.T) {
 				}
 			case "dirty document":
 				writeCleanupFile(t, root, "docs/guide.md", "[old](../"+recordPath+")\nlocal note\n")
-			case "staged unrelated":
-				writeCleanupFile(t, root, "local.txt", "keep staged\n")
-				runCleanupGit(t, root, "add", "local.txt")
+			case "staged document":
+				writeCleanupFile(t, root, "docs/guide.md", "[old](../"+recordPath+")\nstaged note\n")
+				runCleanupGit(t, root, "add", "docs/guide.md")
 			}
 			t.Cleanup(func() { beforeRetireDelete = nil; afterRetirePlan = nil })
 			before := retireTreeBytes(t, root)

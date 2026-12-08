@@ -122,11 +122,10 @@ func readDoctorFixture(t *testing.T, path string) []byte {
 	return contents
 }
 
-func TestRepairTimestampsRefusesDirtyTargetAndCommitWithDirtyIndex(t *testing.T) {
+func TestRepairTimestampsRefusesDirtyTarget(t *testing.T) {
 	repositoryRoot := t.TempDir()
 	initDoctorGit(t, repositoryRoot)
 	writeDoctorFixture(t, repositoryRoot, "do-work/queue/REQ-031-time.md", doctorRequest("REQ-031", "pending", "created_at: 2099-01-01T00:00:00Z\n", "Body"))
-	writeDoctorFixture(t, repositoryRoot, "unrelated.txt", "first\n")
 	commitDoctorFixture(t, repositoryRoot, "fixture")
 	requestPath := filepath.Join(repositoryRoot, "do-work/queue/REQ-031-time.md")
 	requestBytes, err := os.ReadFile(requestPath)
@@ -151,42 +150,8 @@ func TestRepairTimestampsRefusesDirtyTargetAndCommitWithDirtyIndex(t *testing.T)
 		!reflect.DeepEqual(dirtyTargetFinding.VerificationArgv, []string{"git", "diff", "--quiet", "--exit-code", "--", "do-work/queue/REQ-031-time.md"}) {
 		t.Fatalf("dirty target remediation = %#v", dirtyTargetFinding)
 	}
-	if err := os.WriteFile(filepath.Join(repositoryRoot, "unrelated.txt"), []byte("staged\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	command := exec.Command("git", "-C", repositoryRoot, "add", "unrelated.txt")
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("stage: %v: %s", err, output)
-	}
-	dirtyTargetBytes, err := os.ReadFile(requestPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	snapshot, _ = repositorymodel.DiscoverRepository(repositoryRoot)
-	plans, _ = BuildTimestampPlan(context.Background(), snapshot, time.Date(2026, 8, 30, 20, 0, 0, 0, time.UTC))
-	result = ApplyTimestampPlan(context.Background(), snapshot, plans, RepairOptions{Commit: true})
-	if result.Outcome != "refused" {
-		t.Fatalf("dirty index result = %#v", result)
-	}
-	if len(result.Findings) != 1 {
-		t.Fatalf("dirty index findings = %#v", result.Findings)
-	}
-	finding := result.Findings[0]
-	if finding.Code != "GIT-DIRTY-INDEX" ||
-		!reflect.DeepEqual(finding.Evidence, []string{"--commit requires an empty existing index"}) ||
-		!reflect.DeepEqual(finding.NextArgv, []string{"git", "diff", "--cached", "--name-only"}) ||
-		!reflect.DeepEqual(finding.VerificationArgv, []string{"git", "diff", "--cached", "--quiet", "--exit-code"}) {
-		t.Fatalf("dirty index remediation = %#v", finding)
-	}
-	if len(result.Changes) != 0 {
-		t.Fatalf("dirty index refusal reported changes = %#v", result.Changes)
-	}
-	retainedTargetBytes, err := os.ReadFile(requestPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(retainedTargetBytes, dirtyTargetBytes) {
-		t.Fatalf("dirty target changed during index refusal: got %q, want %q", retainedTargetBytes, dirtyTargetBytes)
+	if got := readDoctorFixture(t, requestPath); !bytes.Equal(got, append(requestBytes, []byte("dirty\n")...)) {
+		t.Fatalf("dirty target changed during refusal: %q", got)
 	}
 }
 
@@ -208,6 +173,10 @@ func TestRepairTimestampsDryRunAndCommitTouchOnlyTheExactTarget(t *testing.T) {
 	if dryRunResult.Outcome != "success" || !bytes.Equal(original, afterDryRun) || len(dryRunResult.Changes) != 1 {
 		t.Fatalf("dry run result=%#v changed=%t", dryRunResult, !bytes.Equal(original, afterDryRun))
 	}
+	writeDoctorFixture(t, repositoryRoot, "unrelated.txt", "staged work\n")
+	if output, err := exec.Command("git", "-C", repositoryRoot, "add", "unrelated.txt").CombinedOutput(); err != nil {
+		t.Fatalf("stage: %v: %s", err, output)
+	}
 	commitResult := ApplyTimestampPlan(context.Background(), snapshot, plans, RepairOptions{Commit: true})
 	if commitResult.Outcome != "success" {
 		t.Fatalf("commit result = %#v", commitResult)
@@ -216,6 +185,9 @@ func TestRepairTimestampsDryRunAndCommitTouchOnlyTheExactTarget(t *testing.T) {
 	output, err := command.Output()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if staged, err := exec.Command("git", "-C", repositoryRoot, "diff", "--cached", "--name-only").Output(); err != nil || string(staged) != "unrelated.txt\n" {
+		t.Fatalf("staged paths = %q, err = %v", staged, err)
 	}
 	if string(output) != relativePath+"\n" {
 		t.Fatalf("committed paths = %q", output)

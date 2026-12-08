@@ -65,7 +65,7 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 			result.Findings = append(result.Findings, refusedGroupFinding(group, collisionPath, "destination already exists; cleanup never overwrites"))
 			continue
 		}
-		preflight := gittransaction.PreflightTargets(ctx, plan.RepositoryRoot, targetPaths, options.Commit)
+		preflight := gittransaction.PreflightTargets(ctx, plan.RepositoryRoot, targetPaths, false)
 		if preflight.Failure != nil {
 			if preflight.Failure.Kind == gittransaction.FailureDirtyTarget && isUntrackedConsumedScratch(ctx, plan.RepositoryRoot, group) {
 				if options.Commit {
