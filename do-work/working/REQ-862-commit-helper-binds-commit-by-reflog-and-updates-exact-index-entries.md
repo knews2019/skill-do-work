@@ -1,7 +1,7 @@
 ---
 id: REQ-862
 title: '[impact-critical] Review fix: commit helper finds its commit by reflog action and updates exact index entries only'
-status: pending
+status: claimed
 domain: backend
 created_at: 2026-12-08T13:41:44Z
 user_request: UR-235
@@ -10,6 +10,7 @@ review_generated: true
 impact: impact-critical
 effort_estimate: effort-substantive
 tdd: true
+claimed_at: 2026-12-08T13:42:33Z
 ---
 
 # Review Fix: Commit Helper Finds Its Commit by Reflog Action and Updates Exact Index Entries Only
