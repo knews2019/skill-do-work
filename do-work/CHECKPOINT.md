@@ -7,7 +7,6 @@ queue_state: [4 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
-- REQ-855: Addendum: handoff survey checks the main checkout's own commits and caps each commit list — claimed 2026-12-08T09:59:05Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 - REQ-856: [impact-negligible] Addendum: delete the unreachable serial-remainder branch from queue selection — claimed 2026-12-08T10:06:15Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 

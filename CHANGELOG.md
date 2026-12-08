@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.4 — Session Handoff Surveys the Main Checkout's Own Commits (2026-12-08)
+
+The session-handoff survey now lists commits on the main checkout's own branch that the integration branch does not have, as it already did for every linked worktree. Before, work committed on a feature branch in the main checkout was missing from the handoff.
+
+- Each commit list stops at 20 commits and states the full count, so a long-lived branch no longer floods the handoff.
+
 ## 0.342.3 — Hidden Secret Files Under `do-work/` Are Protected Again (2026-12-08)
 
 0.342.1 dropped every untracked hidden file under `do-work/`, so a hidden `.env` there no longer made new files ambiguous, and a plain-named copy of it could be committed. Protected inventory now drops a hidden file under `do-work/` only when it is not secret-shaped, or when it is an editor's hidden copy of a request record.
