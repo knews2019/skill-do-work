@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.2 — Report Dates on Gallery Cards (2026-12-08)
+
+Each repository report card in the gallery now shows its date under the title, with the time when the report's folder name has one. You no longer need to open a report to learn when it was built.
+
+- A report without a dated folder name shows no date line.
+
 ## 0.342.1 — Drop Hidden Editor Swap Files Under `do-work/` (2026-12-08)
 
 Protected inventory again drops all untracked hidden files under `do-work/` as editor or operating-system metadata, so opening a credential-named request record in an editor no longer blocks finalization.
