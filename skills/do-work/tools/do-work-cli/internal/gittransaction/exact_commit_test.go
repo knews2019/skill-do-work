@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -91,6 +92,81 @@ func TestFormatterHookKeepsOwnedIndexInSync(t *testing.T) {
 			}
 			if got := runFixtureGit(t, root, "show", ":other.txt"); got != "staged" {
 				t.Errorf("unrelated staged bytes = %q", got)
+			}
+		})
+	}
+}
+
+// A hook or another session can stage a FILE at an ancestor path of an owned path. Restoring the
+// owned entry would evict that staged file from the index, so the resync must leave the index alone
+// and report the committed-state risk with the conflicting path named.
+func TestOwnedIndexResyncKeepsForeignStagedAncestorFile(t *testing.T) {
+	for _, mode := range []string{"transaction", "exact"} {
+		t.Run(mode, func(t *testing.T) {
+			root := newRepository(t)
+			writeFile(t, root, "reports/candidate/index.html", "original\n")
+			commitAll(t, root, "seed")
+			hook := "#!/bin/sh\nrm -rf reports/candidate && printf 'staged file\\n' >reports/candidate && git add -- reports/candidate && printf 'later bytes\\n' >reports/candidate\n"
+			if err := os.WriteFile(filepath.Join(root, ".git", "hooks", "post-commit"), []byte(hook), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			targets := []string{"reports/candidate/index.html"}
+			var result TransactionResult
+			if mode == "exact" {
+				writeFile(t, root, "reports/candidate/index.html", "edit\n")
+				result = CommitExactPaths(t.Context(), root, targets, "edit", nil)
+			} else {
+				result = ExecuteTransaction(t.Context(), TransactionOptions{
+					RepositoryRoot: root, TargetPaths: targets, Commit: true, CommitMessage: "edit",
+				}, func(recorder *MutationRecorder) error {
+					writeFile(t, root, "reports/candidate/index.html", "edit\n")
+					return recorder.RecordTouched("reports/candidate/index.html")
+				})
+			}
+			if result.Outcome != resultmodel.OutcomeRisk || result.Failure == nil || result.Failure.Kind != FailureCommittedRisk {
+				t.Fatalf("conflicting staged ancestor must report committed risk: %+v", result)
+			}
+			if !strings.Contains(result.Failure.Reason, "reports/candidate") {
+				t.Errorf("reason does not name the conflicting path: %q", result.Failure.Reason)
+			}
+			if result.CommitSHA == "" || result.CommitSHA != runFixtureGit(t, root, "rev-parse", "HEAD") {
+				t.Errorf("commit id = %q, want HEAD", result.CommitSHA)
+			}
+			if got := runFixtureGit(t, root, "show", ":reports/candidate"); got != "staged file" {
+				t.Errorf("foreign staged file bytes = %q", got)
+			}
+			if got := runFixtureGit(t, root, "ls-files", "--stage", "--", "reports"); !strings.HasSuffix(got, "\treports/candidate") {
+				t.Errorf("index entries under reports = %q", got)
+			}
+		})
+	}
+}
+
+// The commit id comes from git plumbing, so an output encoding that changes the text
+// `git commit` prints cannot make a landed commit unidentifiable.
+func TestCommitIdSurvivesUTF16LogOutputEncoding(t *testing.T) {
+	for _, mode := range []string{"transaction", "exact"} {
+		t.Run(mode, func(t *testing.T) {
+			root := newRepository(t)
+			writeFile(t, root, "owned.txt", "original\n")
+			commitAll(t, root, "seed")
+			runFixtureGit(t, root, "config", "i18n.logOutputEncoding", "UTF-16")
+			targets := []string{"owned.txt"}
+			var result TransactionResult
+			if mode == "exact" {
+				writeFile(t, root, "owned.txt", "edit\n")
+				result = CommitExactPaths(t.Context(), root, targets, "edit", nil)
+			} else {
+				result = ExecuteTransaction(t.Context(), TransactionOptions{
+					RepositoryRoot: root, TargetPaths: targets, Commit: true, CommitMessage: "edit",
+				}, func(recorder *MutationRecorder) error {
+					writeFile(t, root, "owned.txt", "edit\n")
+					return recorder.RecordTouched("owned.txt")
+				})
+			}
+			head := runFixtureGit(t, root, "rev-parse", "HEAD")
+			if result.Outcome != resultmodel.OutcomeSuccess || result.CommitSHA != head {
+				t.Fatalf("outcome = %s, commit = %q, want %q, failure = %+v", result.Outcome, result.CommitSHA, head, result.Failure)
 			}
 		})
 	}
