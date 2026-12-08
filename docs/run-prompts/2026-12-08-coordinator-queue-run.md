@@ -1,6 +1,6 @@
 You are the coordinator for this do-work queue. Stay free to answer me while builders run.
 
-do-work run --continuous --review-mode council
+do-work run --continuous
 
 Coordination
 - You plan, dispatch, integrate and report. Builders do the REQ work.
@@ -23,9 +23,8 @@ Models
 - High-volume work (searches, sweeps, mechanical edits): Haiku or Luna.
 - Fable: coordinator only.
 - Set reasoning effort to high on every builder whose default is lower.
-- Council seats, the same for every REQ: Sol, Opus and Carbon. These three do not build.
+- Review: one review per REQ. Rotate the reviewer across Sol, Opus and Carbon. These three do not build.
 
 Model report at the end
-- For every REQ keep one line: size, exact model id, effort, tests passed on first try (yes/no), each reviewer's model id and verdict, real defects and who found them, rework rounds, minutes, held reason.
-- Take reviewer ids and verdicts from the REQ's AI-Evaluation-Loop section.
+- For every REQ keep one line: size, exact model id, effort, tests passed on first try (yes/no), the reviewer's model id and verdict, real defects and who found them, rework rounds, minutes, held reason.
 - End with a verdict per model, backed by those lines. Say when a model had too few REQs to judge.
