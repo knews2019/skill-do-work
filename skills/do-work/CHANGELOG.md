@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.5 — Remove an Unreachable Queue-Selection Branch (2026-12-08)
+
+Deleted the serial-remainder branch that 0.342.0 added to queue selection. It could never run, because a plain queue pass already excludes the only case it handled. Queue selection behaves exactly as before.
+
 ## 0.342.4 — Session Handoff Surveys the Main Checkout's Own Commits (2026-12-08)
 
 The session-handoff survey now lists commits on the main checkout's own branch that the integration branch does not have, as it already did for every linked worktree. Before, work committed on a feature branch in the main checkout was missing from the handoff.
