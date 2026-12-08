@@ -1,7 +1,7 @@
 ---
 id: REQ-859
 title: 'finalize --auto-manifest builds the release part from a changelog-entry file'
-status: pending
+status: claimed
 created_at: 2026-12-08T10:52:39Z
 user_request: UR-237
 domain: backend
@@ -13,6 +13,7 @@ tdd: true
 maintenance: false
 related: [REQ-858, REQ-860]
 batch: retro-fixes-2026-12-08
+claimed_at: 2026-12-08T11:58:56Z
 ---
 # finalize --auto-manifest Builds the Release Part From a Changelog-Entry File
 
