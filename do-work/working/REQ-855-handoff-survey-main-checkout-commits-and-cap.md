@@ -13,7 +13,18 @@ maintenance: false
 addendum_to: REQ-849
 related: [REQ-856, REQ-857]
 batch: review-fixes-2026-12-08
+route: A
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-08T09:59:25Z
+  basis:
+    - Route A
+    - 3-file write set
+    - 3 acceptance criteria
 claimed_at: 2026-12-08T09:59:05Z
+dispatch_at: 2026-12-08T09:59:47Z
+builder_handback_at: 2026-12-08T10:02:15Z
 ---
 # Addendum: Handoff Survey Checks the Main Checkout's Own Commits and Caps Each Commit List
 
