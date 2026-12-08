@@ -18,6 +18,10 @@ type handoffWorktreeRecord struct {
 	branch string
 }
 
+// handoffCommitListLimit caps the commits listed per worktree, so one long branch cannot push
+// the main checkout's dirty files past an agent's tool-output limit. The ahead count stays exact.
+const handoffCommitListLimit = 20
+
 type handoffCommitRecord struct {
 	sha     string
 	subject string
@@ -65,9 +69,7 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 	// Emit linked worktrees first (commits ahead + status) so they are never buried
 	// behind the 15 main-branch commits or main-tree dirty files.
 	for _, linked := range worktrees[min(1, len(worktrees)):] {
-		findings = append(findings, worktreeHeaderFinding(linked))
-		findings = append(findings, surveyLinkedWorktreeCommits(executionContext.RepositoryRoot, integrationBranch, linked)...)
-		findings = append(findings, surveyWorktreeStatus(executionContext.RepositoryRoot, mainRoot, linked)...)
+		findings = append(findings, surveyWorktree(executionContext.RepositoryRoot, mainRoot, integrationBranch, linked)...)
 	}
 
 	// Keep the worktree-agent-* branch check for orphaned branches whose worktree folder is gone.
@@ -92,10 +94,9 @@ func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, argum
 		findings = append(findings, resultmodel.CommandFinding{Code: "HANDOFF-RECENT-COMMIT", Severity: resultmodel.SeverityInfo, AffectedIDs: []string{commit.sha}, Evidence: []string{"subject=" + commit.subject}, Fixability: resultmodel.FixabilityAutomatic, VerificationArgv: []string{"git", "show", "--stat", commit.sha}})
 	}
 
+	// The main checkout gets the same survey as a linked one, printed last.
 	if len(worktrees) > 0 {
-		mainWorktree := worktrees[0]
-		findings = append(findings, worktreeHeaderFinding(mainWorktree))
-		findings = append(findings, surveyWorktreeStatus(executionContext.RepositoryRoot, mainRoot, mainWorktree)...)
+		findings = append(findings, surveyWorktree(executionContext.RepositoryRoot, mainRoot, integrationBranch, worktrees[0])...)
 	}
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings}
 }
@@ -149,7 +150,14 @@ func worktreeHeaderFinding(record handoffWorktreeRecord) resultmodel.CommandFind
 	}
 }
 
-func surveyLinkedWorktreeCommits(repositoryRoot, integrationBranch string, record handoffWorktreeRecord) []resultmodel.CommandFinding {
+// surveyWorktree is the one survey every checkout gets: header, commits ahead, then status.
+func surveyWorktree(repositoryRoot, mainRoot, integrationBranch string, record handoffWorktreeRecord) []resultmodel.CommandFinding {
+	findings := []resultmodel.CommandFinding{worktreeHeaderFinding(record)}
+	findings = append(findings, surveyWorktreeCommits(repositoryRoot, integrationBranch, record)...)
+	return append(findings, surveyWorktreeStatus(repositoryRoot, mainRoot, record)...)
+}
+
+func surveyWorktreeCommits(repositoryRoot, integrationBranch string, record handoffWorktreeRecord) []resultmodel.CommandFinding {
 	if record.head == "" || strings.Trim(record.head, "0") == "" {
 		return []resultmodel.CommandFinding{{
 			Code:             "HANDOFF-WORKTREE-AHEAD",
@@ -171,7 +179,7 @@ func surveyLinkedWorktreeCommits(repositoryRoot, integrationBranch string, recor
 			AffectedPaths:        []string{record.path},
 			Evidence:             []string{"worktree=" + record.path, "error=" + singleLineText(err.Error())},
 			Fixability:           resultmodel.FixabilityManual,
-			AutomationStopReason: "linked worktree commits could not be read; inspect before handoff",
+			AutomationStopReason: "worktree commits could not be read; inspect before handoff",
 			NextArgv:             []string{"git", "log", "--oneline", commitRange},
 			VerificationArgv:     []string{"git", "rev-list", "--count", commitRange},
 		}}
@@ -190,10 +198,13 @@ func surveyLinkedWorktreeCommits(repositoryRoot, integrationBranch string, recor
 	if aheadCount > 0 {
 		aheadFinding.Severity = resultmodel.SeverityWarning
 		aheadFinding.Fixability = resultmodel.FixabilityManual
-		aheadFinding.AutomationStopReason = "linked worktree has unmerged commits ahead of " + integrationBranch
+		aheadFinding.AutomationStopReason = "worktree has unmerged commits ahead of " + integrationBranch
 		aheadFinding.NextArgv = []string{"git", "log", "--oneline", commitRange}
+		// git log lists newest first, so the cap keeps the newest commits; NextArgv lists them all.
+		commits = commits[:min(aheadCount, handoffCommitListLimit)]
+		aheadFinding.Evidence = append(aheadFinding.Evidence, "listed="+strconv.Itoa(len(commits)))
 	}
-	findings := make([]resultmodel.CommandFinding, 0, 1+aheadCount)
+	findings := make([]resultmodel.CommandFinding, 0, 1+len(commits))
 	findings = append(findings, aheadFinding)
 	for _, commit := range commits {
 		findings = append(findings, resultmodel.CommandFinding{
