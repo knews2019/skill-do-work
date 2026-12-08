@@ -200,24 +200,6 @@ func (records RetiredRecords) HasID(id string) bool {
 	return records.HasUserRequest(number)
 }
 
-// HighestRequestNumber returns the highest retired REQ number, or zero when empty.
-func (records RetiredRecords) HighestRequestNumber() int {
-	highest := 0
-	for number := range records.requestNumbers {
-		highest = max(highest, number)
-	}
-	return highest
-}
-
-// HighestUserRequestNumber returns the highest retired UR number, or zero when empty.
-func (records RetiredRecords) HighestUserRequestNumber() int {
-	highest := 0
-	for number := range records.userRequestNumbers {
-		highest = max(highest, number)
-	}
-	return highest
-}
-
 // IsRetiredID recognizes an id in a readable retired list and is consulted only when no on-disk record exists.
 func (snapshot *RepositorySnapshot) IsRetiredID(id string) bool {
 	return snapshot != nil && snapshot.RetiredReadError == "" && snapshot.Retired.HasID(id)

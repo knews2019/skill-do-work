@@ -75,12 +75,3 @@ func (records retiredRecords) HighestRequestNumber() int {
 	}
 	return highest
 }
-
-// HighestUserRequestNumber returns the highest retired UR number, or zero when empty.
-func (records retiredRecords) HighestUserRequestNumber() int {
-	highest := 0
-	for number := range records.userRequestNumbers {
-		highest = max(highest, number)
-	}
-	return highest
-}

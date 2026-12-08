@@ -315,8 +315,8 @@ func TestRetireMixedAliasesPreservePhysicalPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	records := repositorymodel.ParseRetiredRecords(string(contents))
-	if records.HighestRequestNumber() != 901 || records.HighestUserRequestNumber() != 5 {
-		t.Fatalf("retired ID maxima lost: %v", records.IDKeys())
+	if !slices.Equal(records.IDKeys(), []string{"REQ-2", "REQ-901", "UR-5"}) {
+		t.Fatalf("unexpected retired IDs: %v", records.IDKeys())
 	}
 	if lookup, found := records.Lookup("UR-005"); !found || lookup.Path != parentPath+"/" {
 		t.Fatalf("canonical identity replaced physical path: %+v", lookup)
