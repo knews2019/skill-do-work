@@ -76,24 +76,41 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 	return result
 }
 
-// The transaction's own commit is the oldest commit after headBefore (the whole history on an
-// unborn branch): git creates it before any post-commit hook can add another. It is read from
-// git's object graph, never from the text `git commit` prints, which an output encoding or
-// locale can change. It returns "" when that commit does not have headBefore as its parent.
-func ownCommitID(ctx context.Context, root, headBefore string) string {
+// A commit is the transaction's own only when the commit proves it: it is new since headBefore
+// (reachable from HEAD, not from headBefore), its message is the one passed to `git commit`, and
+// it changes every committed path. A hook may add paths to the commit; the caller still reports
+// that as a committed-state risk, so the commit stays identified. Exactly one such commit is
+// accepted; none or several return "". It is read from git's objects, never from the text `git commit` prints, which an
+// output encoding or locale can change.
+func ownCommitID(ctx context.Context, root, headBefore, message string, paths []string) string {
+	ctx = context.WithoutCancel(ctx)
 	revisions := []string{"HEAD"}
 	if headBefore != "" {
 		revisions = []string{headBefore + "..HEAD"}
 	}
-	output, err := runGit(context.WithoutCancel(ctx), root, append([]string{"rev-list", "--parents", "--reverse", "--first-parent"}, revisions...)...)
+	listed, err := runGit(ctx, root, append([]string{"rev-list", "--reverse"}, revisions...)...)
 	if err != nil {
 		return ""
 	}
-	fields := strings.Fields(strings.SplitN(output, "\n", 2)[0])
-	if len(fields) == 0 || strings.Join(fields[1:], " ") != headBefore {
-		return ""
+	own := ""
+	for _, candidate := range strings.Fields(listed) {
+		raw, err := runGit(ctx, root, "cat-file", "commit", candidate)
+		if err != nil {
+			return ""
+		}
+		_, body, _ := strings.Cut(raw, "\n\n")
+		if strings.TrimSpace(body) != strings.TrimSpace(message) {
+			continue
+		}
+		if changed, err := committedPaths(ctx, root, candidate); err != nil || !containsAll(changed, paths) {
+			continue
+		}
+		if own != "" {
+			return ""
+		}
+		own = candidate
 	}
-	return fields[0]
+	return own
 }
 
 // Only a failure before a commit could have landed returns an error to roll back.
@@ -108,7 +125,7 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 		}
 		return result, err
 	}
-	sha := ownCommitID(ctx, root, headBefore)
+	sha := ownCommitID(ctx, root, headBefore, message, paths)
 	if sha == "" {
 		return committedRisk(result, "Git committed the changes but the transaction could not identify its commit.", ""), nil
 	}
@@ -146,7 +163,15 @@ func reconcileCommittedIndex(ctx context.Context, root, sha string, paths []stri
 	if currentHeadDespiteCancellation(ctx, root) != sha {
 		return errors.New("HEAD changed before the formatted index entries could be restored")
 	}
+	// Ownership comes from the allowlist, never from what the diff returns: a staged entry below
+	// an owned path shows up in a pathspec diff but is not owned.
 	restorePaths := splitNUL(differences)
+	ownedSet := stringSet(paths)
+	for _, path := range restorePaths {
+		if _, owned := ownedSet[path]; !owned {
+			return fmt.Errorf("staged index entry %q is not one of the owned paths %q; the index was left unchanged", path, paths)
+		}
+	}
 	if err := requireNoForeignIndexEntries(ctx, root, restorePaths); err != nil {
 		return err
 	}
@@ -164,28 +189,39 @@ func reconcileCommittedIndex(ctx context.Context, root, sha string, paths []stri
 	return nil
 }
 
-// Restoring an owned entry evicts any index entry that cannot coexist with it: a staged file at
-// an ancestor path, or staged entries below the owned path. Those belong to someone else, so the
-// restore must not run when one exists. Ordinary staged files elsewhere never conflict.
+// Restoring an owned entry evicts a staged file at one of its ancestor paths, which belongs to
+// someone else, so the restore must not run when one exists. Entries below an owned path need no
+// check here: the scoped diff reports them and reconcileCommittedIndex refuses them as not owned.
 func requireNoForeignIndexEntries(ctx context.Context, root string, ownedPaths []string) error {
-	lookup := append([]string{"ls-files", "-z", "--"}, ownedPaths...)
+	ancestors := map[string]struct{}{}
 	for _, owned := range ownedPaths {
 		for slash := strings.LastIndex(owned, "/"); slash > 0; slash = strings.LastIndex(owned[:slash], "/") {
-			lookup = append(lookup, owned[:slash])
+			ancestors[owned[:slash]] = struct{}{}
 		}
 	}
-	output, err := runGit(ctx, root, lookup...)
+	if len(ancestors) == 0 {
+		return nil
+	}
+	output, err := runGit(ctx, root, append([]string{"ls-files", "-z", "--"}, sortedKeys(ancestors)...)...)
 	if err != nil {
 		return err
 	}
 	for _, entry := range splitNUL(output) {
-		for _, owned := range ownedPaths {
-			if entry != owned && (strings.HasPrefix(entry, owned+"/") || strings.HasPrefix(owned, entry+"/")) {
-				return fmt.Errorf("staged index entry %q conflicts with owned path %q; the index was left unchanged", entry, owned)
-			}
+		if _, conflict := ancestors[entry]; conflict {
+			return fmt.Errorf("staged index entry %q conflicts with an owned path below it; the index was left unchanged", entry)
 		}
 	}
 	return nil
+}
+
+func containsAll(have, want []string) bool {
+	haveSet := stringSet(have)
+	for _, path := range want {
+		if _, ok := haveSet[path]; !ok {
+			return false
+		}
+	}
+	return true
 }
 
 func unstageExactPaths(ctx context.Context, repositoryRoot string, paths []string) {
