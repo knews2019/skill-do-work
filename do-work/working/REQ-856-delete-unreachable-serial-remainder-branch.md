@@ -1,7 +1,7 @@
 ---
 id: REQ-856
 title: '[impact-negligible] Addendum: delete the unreachable serial-remainder branch from queue selection'
-status: pending
+status: claimed
 created_at: 2026-12-08T09:57:41Z
 user_request: UR-236
 domain: general
@@ -13,6 +13,7 @@ maintenance: false
 addendum_to: REQ-851
 related: [REQ-855, REQ-857]
 batch: review-fixes-2026-12-08
+claimed_at: 2026-12-08T10:06:15Z
 ---
 # Addendum: Delete the Unreachable Serial-Remainder Branch From Queue Selection
 
