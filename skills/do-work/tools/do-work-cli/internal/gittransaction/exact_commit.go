@@ -2,6 +2,7 @@ package gittransaction
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"strings"
@@ -76,39 +77,30 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 	return result
 }
 
-// A commit is the transaction's own only when the commit proves it: it is new since headBefore
-// (reachable from HEAD, not from headBefore), its message is the one passed to `git commit`, and
-// it changes every committed path. A hook may add paths to the commit; the caller still reports
-// that as a committed-state risk, so the commit stays identified. Exactly one such commit is
-// accepted; none or several return "". It is read from git's objects, never from the text `git commit` prints, which an
-// output encoding or locale can change.
-func ownCommitID(ctx context.Context, root, headBefore, message string, paths []string) string {
+// The transaction's own commit is the OLDEST HEAD reflog entry written under its unique
+// GIT_REFLOG_ACTION. Git writes that entry for the commit it creates before any post-commit hook
+// runs; a hook's own commits inherit the variable but come later, and another session's commits
+// carry another action. The message, the printed summary and the shape of history are never read,
+// so message hooks, message cleanup and an output encoding cannot hide the commit. The result is
+// named for revert only while it is still in HEAD's history. An unreadable or missing entry
+// (reflog disabled or expired) or a rewritten-away commit returns "".
+func ownCommitID(ctx context.Context, root, reflogAction, headAfter string) string {
 	ctx = context.WithoutCancel(ctx)
-	revisions := []string{"HEAD"}
-	if headBefore != "" {
-		revisions = []string{headBefore + "..HEAD"}
-	}
-	listed, err := runGit(ctx, root, append([]string{"rev-list", "--reverse"}, revisions...)...)
+	reflog, err := runGit(ctx, root, "log", "-g", "--encoding=UTF-8", "--format=%H %gs", "HEAD", "--")
 	if err != nil {
 		return ""
 	}
 	own := ""
-	for _, candidate := range strings.Fields(listed) {
-		raw, err := runGit(ctx, root, "cat-file", "commit", candidate)
-		if err != nil {
-			return ""
+	for _, line := range strings.Split(reflog, "\n") {
+		if id, subject, found := strings.Cut(line, " "); found && strings.HasPrefix(subject, reflogAction+":") {
+			own = id
 		}
-		_, body, _ := strings.Cut(raw, "\n\n")
-		if strings.TrimSpace(body) != strings.TrimSpace(message) {
-			continue
-		}
-		if changed, err := committedPaths(ctx, root, candidate); err != nil || !containsAll(changed, paths) {
-			continue
-		}
-		if own != "" {
-			return ""
-		}
-		own = candidate
+	}
+	if own == "" || headAfter == "" {
+		return ""
+	}
+	if _, err := runGit(ctx, root, "merge-base", "--is-ancestor", own, headAfter); err != nil {
+		return ""
 	}
 	return own
 }
@@ -116,8 +108,9 @@ func ownCommitID(ctx context.Context, root, headBefore, message string, paths []
 // Only a failure before a commit could have landed returns an error to roll back.
 func commitStagedPaths(ctx context.Context, result TransactionResult, paths []string, message, headBefore string, verify func(context.Context, string) error) (TransactionResult, error) {
 	root := result.RepositoryRoot
+	reflogAction := "do-work-commit-" + rand.Text()
 	args := append([]string{"commit", "--only", "-m", message, "--"}, paths...)
-	_, err := runGit(ctx, root, args...)
+	_, err := runGitWithEnvironment(ctx, root, []string{"GIT_REFLOG_ACTION=" + reflogAction}, args...)
 	headAfter := currentHeadDespiteCancellation(ctx, root)
 	if err != nil {
 		if headAfter != headBefore {
@@ -125,7 +118,7 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 		}
 		return result, err
 	}
-	sha := ownCommitID(ctx, root, headBefore, message, paths)
+	sha := ownCommitID(ctx, root, reflogAction, headAfter)
 	if sha == "" {
 		return committedRisk(result, "Git committed the changes but the transaction could not identify its commit.", ""), nil
 	}
@@ -139,7 +132,7 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 	if !equalStrings(committed, paths) {
 		return committedRisk(result, fmt.Sprintf("committed paths %q do not match exact paths %q", committed, paths), sha), nil
 	}
-	if err := reconcileCommittedIndex(ctx, root, sha, paths); err != nil {
+	if err := syncOwnedIndexEntries(ctx, root, sha, paths); err != nil {
 		return committedRisk(result, err.Error(), sha), nil
 	}
 	if verify != nil {
@@ -152,76 +145,63 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 	return result, nil
 }
 
-// A formatter hook can update the partial commit's temporary index while the real index
-// retains the pre-hook bytes. Repair only differing owned entries and leave the worktree alone.
-func reconcileCommittedIndex(ctx context.Context, root, sha string, paths []string) error {
-	diffArgs := append([]string{"diff", "--cached", "--no-renames", "--name-only", "-z", sha, "--"}, paths...)
-	differences, err := runGit(ctx, root, diffArgs...)
-	if err != nil || differences == "" {
-		return err
-	}
-	if currentHeadDespiteCancellation(ctx, root) != sha {
-		return errors.New("HEAD changed before the formatted index entries could be restored")
-	}
-	// Ownership comes from the allowlist, never from what the diff returns: a staged entry below
-	// an owned path shows up in a pathspec diff but is not owned.
-	restorePaths := splitNUL(differences)
-	ownedSet := stringSet(paths)
-	for _, path := range restorePaths {
-		if _, owned := ownedSet[path]; !owned {
-			return fmt.Errorf("staged index entry %q is not one of the owned paths %q; the index was left unchanged", path, paths)
-		}
-	}
-	if err := requireNoForeignIndexEntries(ctx, root, restorePaths); err != nil {
-		return err
-	}
-	restoreArgs := append([]string{"restore", "--staged", "--source=" + sha, "--"}, restorePaths...)
-	if _, err := runGit(ctx, root, restoreArgs...); err != nil {
-		return err
-	}
-	differences, err = runGit(ctx, root, diffArgs...)
+// A formatter hook can update the partial commit's temporary index while the real index retains
+// the pre-hook bytes. Each owned path whose index entry differs from the committed one gets exactly
+// the committed entry (or loses its entry when the commit has none); no other path is named to
+// git, and the worktree is never touched. `update-index --add` without `--replace` refuses an
+// entry that conflicts with one at an ancestor or descendant path, so a foreign entry (a staged
+// file above, an intent-to-add or submodule entry below) cannot be evicted, and a refusal leaves
+// the index as it was. `--force-remove` drops only the exact path it is given.
+func syncOwnedIndexEntries(ctx context.Context, root, sha string, paths []string) error {
+	committedListing, err := runGit(ctx, root, append([]string{"ls-tree", "-r", "-z", sha, "--"}, paths...)...)
 	if err != nil {
 		return err
 	}
-	if differences != "" {
-		return fmt.Errorf("staged paths %q still differ from commit %s", splitNUL(differences), sha)
+	stagedListing, err := runGit(ctx, root, append([]string{"ls-files", "-s", "-z", "--"}, paths...)...)
+	if err != nil {
+		return err
 	}
-	return nil
-}
-
-// Restoring an owned entry evicts a staged file at one of its ancestor paths, which belongs to
-// someone else, so the restore must not run when one exists. Entries below an owned path need no
-// check here: the scoped diff reports them and reconcileCommittedIndex refuses them as not owned.
-func requireNoForeignIndexEntries(ctx context.Context, root string, ownedPaths []string) error {
-	ancestors := map[string]struct{}{}
-	for _, owned := range ownedPaths {
-		for slash := strings.LastIndex(owned, "/"); slash > 0; slash = strings.LastIndex(owned[:slash], "/") {
-			ancestors[owned[:slash]] = struct{}{}
+	committed := entriesByPath(committedListing, 2)
+	staged := entriesByPath(stagedListing, 1)
+	var removals, additions []string
+	for _, path := range paths {
+		switch entry, inCommit := committed[path]; {
+		case inCommit && staged[path] != entry:
+			additions = append(additions, "--cacheinfo", entry+","+path)
+		case !inCommit && staged[path] != "":
+			removals = append(removals, path)
 		}
 	}
-	if len(ancestors) == 0 {
+	if len(removals) == 0 && len(additions) == 0 {
 		return nil
 	}
-	output, err := runGit(ctx, root, append([]string{"ls-files", "-z", "--"}, sortedKeys(ancestors)...)...)
-	if err != nil {
-		return err
+	if currentHeadDespiteCancellation(ctx, root) != sha {
+		return errors.New("HEAD changed before the committed index entries could be written")
 	}
-	for _, entry := range splitNUL(output) {
-		if _, conflict := ancestors[entry]; conflict {
-			return fmt.Errorf("staged index entry %q conflicts with an owned path below it; the index was left unchanged", entry)
+	if len(removals) > 0 {
+		if _, err := runGit(ctx, root, append([]string{"update-index", "--force-remove", "--"}, removals...)...); err != nil {
+			return fmt.Errorf("the index entries of the owned paths could not be brought in line with the commit; no entry of another path was changed: %w", err)
+		}
+	}
+	if len(additions) > 0 {
+		if _, err := runGit(ctx, root, append([]string{"update-index", "--add"}, additions...)...); err != nil {
+			return fmt.Errorf("the index entries of the owned paths could not be brought in line with the commit; git refuses to replace an entry of another path, so none was changed: %w", err)
 		}
 	}
 	return nil
 }
 
-func containsAll(have, want []string) bool {
-	haveSet := stringSet(have)
-	for _, path := range want {
-		if _, ok := haveSet[path]; !ok {
-			return false
+// entriesByPath reads `ls-tree -r -z` (objectField 2) or `ls-files -s -z` (objectField 1) output
+// into path -> "mode,object", the form `update-index --cacheinfo` takes before its path.
+func entriesByPath(listing string, objectField int) map[string]string {
+	entries := map[string]string{}
+	for _, record := range strings.Split(listing, "\x00") {
+		fields, path, found := strings.Cut(record, "\t")
+		if parts := strings.Fields(fields); found && len(parts) > objectField {
+			entries[path] = parts[0] + "," + parts[objectField]
 		}
 	}
-	return true
+	return entries
 }
 
 func unstageExactPaths(ctx context.Context, repositoryRoot string, paths []string) {
