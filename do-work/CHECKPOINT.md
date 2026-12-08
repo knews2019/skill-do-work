@@ -9,4 +9,3 @@ queue_state: [4 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 
 
-- REQ-857: [impact-rule-change] Restart and remediation never mistake an earlier merge for an empty hand-back — claimed 2026-12-08T10:13:26Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2

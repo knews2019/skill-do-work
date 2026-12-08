@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.6 — Restarts and Review Fixes No Longer Read an Earlier Merge as an Empty Hand-Back (2026-12-08)
+
+Two cases in the work loop merged a builder branch that was already merged, got `Already up to date.`, and stopped on a false empty hand-back.
+
+- After a failed review, the first hand-back is renamed aside before the fix build, so the fix is really built and merged.
+- A session that crashed after the merge commit now resumes at the Implementation Summary with the existing merge range instead of merging again.
+
 ## 0.342.5 — Remove an Unreachable Queue-Selection Branch (2026-12-08)
 
 Deleted the serial-remainder branch that 0.342.0 added to queue selection. It could never run, because a plain queue pass already excludes the only case it handled. Queue selection behaves exactly as before.
