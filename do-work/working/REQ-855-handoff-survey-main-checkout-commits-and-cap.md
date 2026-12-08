@@ -1,7 +1,7 @@
 ---
 id: REQ-855
 title: 'Addendum: handoff survey checks the main checkout''s own commits and caps each commit list'
-status: pending
+status: claimed
 created_at: 2026-12-08T09:57:41Z
 user_request: UR-236
 domain: general
@@ -13,6 +13,7 @@ maintenance: false
 addendum_to: REQ-849
 related: [REQ-856, REQ-857]
 batch: review-fixes-2026-12-08
+claimed_at: 2026-12-08T09:59:05Z
 ---
 # Addendum: Handoff Survey Checks the Main Checkout's Own Commits and Caps Each Commit List
 
