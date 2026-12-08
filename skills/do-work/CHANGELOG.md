@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.8 — Delete Three Uncalled Highest-Number Helpers (2026-12-08)
+
+Removed three helper functions that read the highest retired request number and had no caller, two in the command-line tool and one in the board tool. Their tests now use the remaining lookup. Nothing a user runs behaves differently.
+
 ## 0.342.7 — Every Resume Recovers the Merge Range From the First Merge (2026-12-08)
 
 The restart rule from 0.342.6 covered only a crash right after the merge commit. A session that crashed after a review fix landed, but before the re-merge, could still take the wrong starting commit.
