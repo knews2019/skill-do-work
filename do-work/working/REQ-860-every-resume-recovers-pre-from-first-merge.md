@@ -1,7 +1,7 @@
 ---
 id: REQ-860
 title: '[impact-rule-change] Addendum: every resume recovers the starting commit from the REQ''s first merge'
-status: pending
+status: claimed
 created_at: 2026-12-08T10:52:39Z
 user_request: UR-237
 domain: general
@@ -13,6 +13,7 @@ maintenance: false
 addendum_to: REQ-857
 related: [REQ-858, REQ-859]
 batch: retro-fixes-2026-12-08
+claimed_at: 2026-12-08T11:58:57Z
 ---
 # Addendum: Every Resume Recovers the Starting Commit From the REQ's First Merge
 
