@@ -11,7 +11,6 @@ queue_state: [2 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 - REQ-854: [impact-negligible] Delete the uncalled highest-retired-number helpers — claimed 2026-12-08T11:58:51Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
-- REQ-858: Go-test duration writer creates the log header, so fresh checkouts stop failing heavy lanes — claimed 2026-12-08T11:58:56Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
 - REQ-859: finalize --auto-manifest builds the release part from a changelog-entry file — claimed 2026-12-08T11:58:56Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
 
