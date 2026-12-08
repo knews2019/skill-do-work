@@ -52,21 +52,17 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	if refusal, refused := refuseFreshSelectionOverUnfinishedClaims(executionContextRoot, options, ownedUnfinished); refused {
 		return refusal
 	}
-	selectionResult := selectQueueAdvance(snapshot, options.selection)
+	selectionResult := selectQueueAdvance(snapshot, options.selection, options.fixedScope)
 	selectionResult.RepositoryRoot = executionContextRoot
 	if selectionResult.Outcome == resultmodel.OutcomeFailure {
 		return selectionResult
 	}
-	var serialRemainder []resultmodel.SelectionRecord
-	if !options.fixedScope {
-		serialRemainder = nextselection.KeepFirstSelection(&selectionResult)
-	}
 	graph := dependencygraph.BuildGraph(snapshot)
 	if len(options.members) == 0 {
-		options.members = freezeQueueMembers(snapshot, selectionResult, options.selection, serialRemainder)
+		options.members = freezeQueueMembers(snapshot, selectionResult, options.selection)
 	} else {
 		if options.continuous {
-			options.members = admitQueueMembers(options.members, freezeQueueMembers(snapshot, selectionResult, options.selection, nil))
+			options.members = admitQueueMembers(options.members, freezeQueueMembers(snapshot, selectionResult, options.selection))
 		}
 		options.members = admitQueueMembers(options.members, gateRepairsForMembers(snapshot, selectionResult, options.members))
 	}
@@ -525,9 +521,15 @@ func parseQueueAdvanceOptions(arguments []string) (queueAdvanceOptions, error) {
 	return options, nil
 }
 
-// selectQueueAdvance observes all ready records before serial dispatch or replay.
-func selectQueueAdvance(snapshot *repositorymodel.RepositorySnapshot, options nextselection.SelectionOptions) resultmodel.CommandResult {
-	return nextselection.SelectUnbounded(snapshot, dependencygraph.BuildGraph(snapshot), options, func(probeBytes []byte, timeoutSeconds int) (int, error) {
+// selectQueueAdvance observes the queue for one pass. A fixed-scope run needs
+// the complete ready projection to freeze and replay its members; the plain
+// serial loop takes next's one-record default.
+func selectQueueAdvance(snapshot *repositorymodel.RepositorySnapshot, options nextselection.SelectionOptions, fixedScope bool) resultmodel.CommandResult {
+	selector := nextselection.Select
+	if fixedScope {
+		selector = nextselection.SelectUnbounded
+	}
+	return selector(snapshot, dependencygraph.BuildGraph(snapshot), options, func(probeBytes []byte, timeoutSeconds int) (int, error) {
 		return nextselection.RunBlockedProbeAtRoot(snapshot.RepositoryRoot, probeBytes, timeoutSeconds)
 	})
 }
@@ -537,7 +539,7 @@ func selectQueueAdvance(snapshot *repositorymodel.RepositorySnapshot, options ne
 // token names its requests whether they are ready or not, so a targeted run
 // owns what it set aside. Any run owns an open record it holds this pass, a
 // dependency cycle or an archive collision; nothing else it set aside is its.
-func freezeQueueMembers(snapshot *repositorymodel.RepositorySnapshot, selection resultmodel.CommandResult, options nextselection.SelectionOptions, serialRemainder []resultmodel.SelectionRecord) []string {
+func freezeQueueMembers(snapshot *repositorymodel.RepositorySnapshot, selection resultmodel.CommandResult, options nextselection.SelectionOptions) []string {
 	targeted := len(options.TargetTokens) > 0
 	members := []string{}
 	seen := map[string]bool{}
@@ -558,12 +560,6 @@ func freezeQueueMembers(snapshot *repositorymodel.RepositorySnapshot, selection 
 		held := exclusion.Code == "DEPENDENCY-CYCLE" || openArchiveCollision(exclusion.RequestID)
 		if held || (targeted && exclusion.Code != "TARGET-NOT-FOUND") {
 			appendMember(exclusion.RequestID, exclusion.RequestPath)
-		}
-	}
-	// Plain advance also holds archive collisions below its first ready record.
-	for _, record := range serialRemainder {
-		if openArchiveCollision(record.RequestID) {
-			appendMember(record.RequestID, record.RequestPath)
 		}
 	}
 	return members
