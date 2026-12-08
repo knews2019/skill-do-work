@@ -458,9 +458,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** none yet.
 
 ### Every guard runs before the first write
-- **Rule:** The transaction checks the root, the targets, the dirt rules and, with `--commit`, the empty index and the commit message, all before the first change. A dry run runs the same checks and writes nothing. A dry run with `--commit` is refused. A command that must claim something outside the transaction first runs the same checks read-only through the target preflight.
+- **Rule:** Before writing, the transaction checks the root, targets and dirt rules. Commit mode also requires a non-blank message and checks for staged changes at its declared paths. A dry run performs the target checks without writing. Combining dry-run and commit modes is refused. A command that claims directories before its transaction checks its commit preconditions before creating those directories.
 - **Reason:** A guard that runs after the first write can refuse the transaction and still leave files behind.
-- **Proof:** `gittransaction` `TestDryRunDoesNotMutateAndCannotCommit`, `TestCommitRequiresInitiallyEmptyIndex`, `TestPublicTargetPreflightReportsOnlyTheDirtyExactGroup` and `TestPublicTargetPreflightPrioritizesCommitGuardOverUntrackedTarget`.
+- **Proof:** `gittransaction` `TestDryRunDoesNotMutateAndCannotCommit`, `TestCommitPreservesStagedDeletionAtUntrackedOptIn` and `TestPublicTargetPreflightReportsOnlyTheDirtyExactGroup`. See also `toolboxcommands` `TestArchitectureMergeLeavesNoReportDirectories`.
 
 ### A target with uncommitted work is refused, other dirt is allowed
 - **Rule:** A target that has uncommitted changes, or that exists untracked, is refused as `dirty_target` and nothing runs. Uncommitted changes in other paths do not stop the transaction and are never touched. A Git warning printed on stderr does not count as dirt.
@@ -478,9 +478,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `gittransaction` `TestAnUnrecordedCreationIsRolledBackRatherThanReportedAsSuccess`.
 
 ### A commit holds exactly the changed targets
-- **Rule:** With `--commit`, the index must be empty before the transaction starts and the message must not be blank. The commit stages only targets that changed, never private targets. After the commit the index must be empty again and the commit must list exactly those paths.
+- **Rule:** Commit mode stages and commits only changed, committable targets. Private files stay out of the commit. The resulting commit must contain exactly the planned paths. Their index entries must match the commit, including edits made by a formatter hook. Another session’s staged changes at other paths stay staged.
 - **Reason:** Unrelated staged work must never ride along in a do-work commit.
-- **Proof:** `gittransaction` `TestCommitRequiresInitiallyEmptyIndex`, `TestSuccessfulCommitLandsExactlyTheDeclaredTargets` and `TestExistingUntrackedMoveCommitStagesOnlyTheDestination`.
+- **Proof:** `gittransaction` `TestTransactionLeavesFileStagedDuringMutation`, `TestFormatterHookKeepsOwnedIndexInSync`, `TestSuccessfulCommitLandsExactlyTheDeclaredTargets` and `TestExistingUntrackedMoveCommitStagesOnlyTheDestination`.
 
 ### A failure before the commit restores every target
 - **Rule:** When the writing step or the commit fails, rollback restores each tracked target from `HEAD`, restores opted-in targets to their exact saved bytes and mode, unstages what the transaction staged, and removes what it created. Unrelated changes and unrelated staged work stay as they were.
@@ -498,7 +498,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `gittransaction` `TestPreCommitFailureRestoresTrackedAndRemovesOnlyCreatedTargets` (rolled back) and `TestIncompleteRollbackReportsRiskWithoutRecursiveDeletion` (risk).
 
 ### A landed commit is never undone
-- **Rule:** When a check after the commit fails, the result is `committed_state_risk` with the commit id and the argv `git revert <commit>`. The program never rewrites history. When Git reports a commit failure but `HEAD` moved, the commit counts as landed.
+- **Rule:** A failed post-commit check reports `committed_state_risk`. A known commit ID gives the recovery command `git revert <commit>`. If Git fails and HEAD changes, the transaction stops rollback. When it cannot identify its own commit, it reports uncertainty and omits the revert command.
 - **Reason:** Rolling back the worktree after a real commit would call committed bytes an old state and hide the commit.
 - **Proof:** `gittransaction` `TestCommitContainsOnlyChangedTargetsAndPostCommitFailureReportsRevert` and `TestCancelledCommitThatLandsReportsCommittedRisk`.
 
@@ -508,9 +508,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `gittransaction` `TestCancelledCommitKillsTermDeafHookBeforeReturning` and `TestCancelledCommitThatLandsReportsCommittedRisk`.
 
 ### An exact-path commit commits only the named changed paths
-- **Rule:** Committing changes that already exist in the worktree needs an empty index, a non-blank message, and at least one named path with a pending change. It commits only the named paths that changed. Unrelated unstaged work stays in the worktree. When staging or the commit fails, the named paths are unstaged again.
+- **Rule:** An exact-path commit requires a non-blank message and at least one named path with a pending change. The named paths must have no staged changes at entry so rollback can unstage them. Only changed named paths enter the commit. Unrelated staged and unstaged work stays in place.
 - **Reason:** A command that wrote its own bytes earlier still needs a commit that cannot pick up anything else.
-- **Proof:** `gittransaction` `TestCommitExactPathsLeavesUnrelatedWorktreeChangesUntouched`.
+- **Proof:** `gittransaction` `TestCommitExactPathsLeavesUnrelatedWorktreeChangesUntouched`, `TestCommitExactPathsPreservesPartiallyStagedTarget` and `TestFormatterHookKeepsOwnedIndexInSync`.
 
 ### Each failure becomes one complete finding
 - **Rule:** A failed transaction produces one finding. Its code is `GIT-` plus the failure kind in capitals, for example `GIT-DIRTY-TARGET`. It also carries a severity, a fixability, a stop reason, the affected paths, a next argv that names the running command and holds no placeholder, and a verification argv. When no exact next command exists (outside a Git repository the program cannot know which repository was meant), the next argv is empty and the stop reason says what to do. A kind with no template produces `GIT-UNMAPPED-FAILURE`. After a finished rollback the result lists no changes. Otherwise each change is listed as created or modified, with "left in the worktree" or "committed in <commit>".
@@ -803,9 +803,9 @@ The rule for choosing the next number, and the board's `next-req` reservation, l
 ## doctor --repair-timestamps
 
 ### Repair touches only clean tracked files
-- **Rule:** Repair refuses a file that is dirty, untracked or not a regular file (`GIT-DIRTY-TARGET`). With `--commit`, it refuses when the index already holds staged changes (`GIT-DIRTY-INDEX`). Each file is checked on its own, so other files still repair. When every file is refused, the result is `refused` with exit 1.
+- **Rule:** Repair checks each target independently. A dirty, untracked or non-regular file is refused. A dirty target reports `GIT-DIRTY-TARGET`. Eligible files can still be repaired and committed while another session has unrelated staged changes. When every file is refused, the result is `refused` with exit 1.
 - **Reason:** Only bytes that Git can restore may be rewritten, so a rollback is always exact.
-- **Proof:** `doctor` `TestRepairTimestampsRefusesDirtyTargetAndCommitWithDirtyIndex`.
+- **Proof:** `doctor` `TestRepairTimestampsRefusesDirtyTarget` and `TestRepairTimestampsDryRunAndCommitTouchOnlyTheExactTarget`.
 
 ### Dry run plans, commit records one exact commit
 - **Rule:** `--dry-run` writes nothing and lists each planned change with its source. `--commit` makes one commit, `do-work: repair request timestamps`, that holds only the repaired files.

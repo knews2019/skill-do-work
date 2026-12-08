@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -64,38 +65,85 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 		unstageExactPaths(ctx, resolvedRoot, dirtyPaths)
 		return rolledBackExactCommit(result, FailureCommit, err, dirtyPaths)
 	}
-	beforeCommit = strings.TrimSpace(beforeCommit)
-	if _, err := runGit(ctx, resolvedRoot, append([]string{"commit", "--only", "-m", message, "--"}, dirtyPaths...)...); err != nil {
-		afterCommit, afterError := runGit(ctx, resolvedRoot, "rev-parse", "HEAD")
-		if afterError == nil && strings.TrimSpace(afterCommit) != beforeCommit {
-			return committedRisk(result, "Git reported a commit failure after HEAD advanced", strings.TrimSpace(afterCommit))
-		}
+	result, err = commitStagedPaths(ctx, result, dirtyPaths, message, strings.TrimSpace(beforeCommit), postCommitVerify)
+	if err != nil {
 		unstageExactPaths(ctx, resolvedRoot, dirtyPaths)
 		return rolledBackExactCommit(result, FailureCommit, err, dirtyPaths)
 	}
-	commitSHA, err := runGit(ctx, resolvedRoot, "rev-parse", "HEAD")
-	if err != nil {
-		// "HEAD" is deliberate: a non-empty PrimaryCommit blocks rollback of a commit that landed
-		// (finalization_apply.go, near line 30).
-		return committedRisk(result, "the exact-path commit succeeded but its ID could not be read", "HEAD")
-	}
-	commitSHA = strings.TrimSpace(commitSHA)
-	result.CommitSHA = commitSHA
-	result.RevertArgv = []string{"git", "revert", commitSHA}
-	committed, err := committedPaths(ctx, resolvedRoot, commitSHA)
-	if err != nil {
-		return committedRisk(result, err.Error(), commitSHA)
-	}
-	if !equalStrings(committed, dirtyPaths) {
-		return committedRisk(result, fmt.Sprintf("committed paths %q do not match exact dirty paths %q", committed, dirtyPaths), commitSHA)
-	}
-	if postCommitVerify != nil {
-		if err := postCommitVerify(ctx, commitSHA); err != nil {
-			return committedRisk(result, err.Error(), commitSHA)
-		}
+	if result.Failure != nil {
+		return result
 	}
 	result.ChangedPaths = append([]string(nil), dirtyPaths...)
 	return result
+}
+
+// Git prints its own commit ID in the summary, even if a post-commit hook advances HEAD.
+// core.abbrev=no requests the full SHA-1 or SHA-256 ID. Hook output goes to stderr.
+var commitSummaryID = regexp.MustCompile(`^\[[^\n]*? ([0-9a-f]{40}|[0-9a-f]{64})\](?: |\n|$)`)
+
+// Only a failure before a commit could have landed returns an error to roll back.
+func commitStagedPaths(ctx context.Context, result TransactionResult, paths []string, message, headBefore string, verify func(context.Context, string) error) (TransactionResult, error) {
+	root := result.RepositoryRoot
+	args := append([]string{"-c", "core.abbrev=no", "-c", "color.ui=never", "commit", "--only", "-m", message, "--"}, paths...)
+	summary, err := runGit(ctx, root, args...)
+	headAfter := currentHeadDespiteCancellation(ctx, root)
+	if err != nil {
+		if headAfter != headBefore {
+			return committedRisk(result, "Git reported a commit failure after HEAD changed. The transaction could not identify its commit.", ""), nil
+		}
+		return result, err
+	}
+	match := commitSummaryID.FindStringSubmatch(summary)
+	if match == nil {
+		return committedRisk(result, "Git committed the changes but the transaction could not identify its commit.", ""), nil
+	}
+	sha := match[1]
+	if headAfter != sha {
+		return committedRisk(result, "HEAD changed after the transaction committed", sha), nil
+	}
+	committed, err := committedPaths(ctx, root, sha)
+	if err != nil {
+		return committedRisk(result, err.Error(), sha), nil
+	}
+	if !equalStrings(committed, paths) {
+		return committedRisk(result, fmt.Sprintf("committed paths %q do not match exact paths %q", committed, paths), sha), nil
+	}
+	if err := reconcileCommittedIndex(ctx, root, sha, paths); err != nil {
+		return committedRisk(result, err.Error(), sha), nil
+	}
+	if verify != nil {
+		if err := verify(ctx, sha); err != nil {
+			return committedRisk(result, err.Error(), sha), nil
+		}
+	}
+	result.CommitSHA = sha
+	result.RevertArgv = []string{"git", "revert", sha}
+	return result, nil
+}
+
+// A formatter hook can update the partial commit's temporary index while the real index
+// retains the pre-hook bytes. Repair only differing owned entries and leave the worktree alone.
+func reconcileCommittedIndex(ctx context.Context, root, sha string, paths []string) error {
+	diffArgs := append([]string{"diff", "--cached", "--no-renames", "--name-only", "-z", sha, "--"}, paths...)
+	differences, err := runGit(ctx, root, diffArgs...)
+	if err != nil || differences == "" {
+		return err
+	}
+	if currentHeadDespiteCancellation(ctx, root) != sha {
+		return errors.New("HEAD changed before the formatted index entries could be restored")
+	}
+	restoreArgs := append([]string{"restore", "--staged", "--source=" + sha, "--"}, splitNUL(differences)...)
+	if _, err := runGit(ctx, root, restoreArgs...); err != nil {
+		return err
+	}
+	differences, err = runGit(ctx, root, diffArgs...)
+	if err != nil {
+		return err
+	}
+	if differences != "" {
+		return fmt.Errorf("staged paths %q still differ from commit %s", splitNUL(differences), sha)
+	}
+	return nil
 }
 
 func unstageExactPaths(ctx context.Context, repositoryRoot string, paths []string) {

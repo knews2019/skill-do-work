@@ -93,8 +93,11 @@ var failureTemplates = map[FailureKind]findingTemplate{
 	FailureCommittedRisk: {
 		severity:             resultmodel.SeverityError,
 		fixability:           resultmodel.FixabilityManual,
-		automationStopReason: "the commit landed but its contents could not be verified; history is never rewritten",
+		automationStopReason: "the transaction could not verify the commit. Inspect the repository history before recovery",
 		remediation: func(_ string, result TransactionResult) ([]string, []string) {
+			if result.CommitSHA == "" {
+				return []string{"git", "reflog"}, []string{"git", "status", "--short"}
+			}
 			return result.RevertArgv, []string{"git", "show", "--stat", result.CommitSHA}
 		},
 	},

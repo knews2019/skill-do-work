@@ -190,6 +190,13 @@ func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate s
 		}
 		return preflight
 	}
+	if commit {
+		if err := checkArchitecturePartialCommit(ctx.RepositoryRoot); err != nil {
+			result := architectureFailure(err.Error())
+			result.Outcome = resultmodel.OutcomeRefused
+			return result
+		}
+	}
 	if parentErr := rootedMkdirAll(ctx.RepositoryRoot, filepath.ToSlash(filepath.Dir(relative)), 0o755); parentErr != nil {
 		return architectureFailure(parentErr.Error())
 	}
@@ -223,4 +230,30 @@ func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate s
 		result.ExactTextOutput = &output
 	}
 	return result
+}
+
+// Git permits unrelated staged work in a partial commit, but an unfinished merge or
+// cherry-pick prevents it. Check before the first directory claim in this worktree.
+func checkArchitecturePartialCommit(root string) error {
+	unmerged, err := exec.Command("git", "-C", root, "ls-files", "--unmerged").Output()
+	if err != nil {
+		return fmt.Errorf("inspect unmerged paths: %w", err)
+	}
+	if len(unmerged) > 0 {
+		return errors.New("resolve the unmerged index entries before publishing a report commit")
+	}
+	gitDir, err := exec.Command("git", "-C", root, "rev-parse", "--absolute-git-dir").Output()
+	if err != nil {
+		return fmt.Errorf("locate worktree Git directory: %w", err)
+	}
+	for _, marker := range []string{"MERGE_HEAD", "CHERRY_PICK_HEAD"} {
+		_, err := os.Lstat(filepath.Join(strings.TrimSuffix(string(gitDir), "\n"), marker))
+		if err == nil {
+			return fmt.Errorf("finish the Git operation recorded by %s before publishing a report commit", marker)
+		}
+		if !os.IsNotExist(err) {
+			return fmt.Errorf("inspect %s: %w", marker, err)
+		}
+	}
+	return nil
 }

@@ -37,6 +37,30 @@ func TestReviewPrimaryCommitFailurePreservesCommittedRisk(t *testing.T) {
 	assertReviewCommittedRisk(t, repositoryRoot, committed, result)
 }
 
+func TestUnidentifiedPrimaryCommitHoldsJournalWithoutRevert(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("requires a Unix executable Git hook")
+	}
+	root, manifest := seedPlannedFinalization(t, ProvenancePrimaryCommit)
+	installReviewPrimaryHook(t, root, "foreign=$(git commit-tree HEAD^{tree} -p HEAD -m foreign)\ngit update-ref HEAD \"$foreign\"\nexit 1\n")
+	ctx := commandruntime.ExecutionContext{RepositoryRoot: root}
+	result := handleFinalize(ctx, []string{"--manifest", manifest})
+	for _, attempt := range []string{"initial", "resumed"} {
+		wantOutcome := resultmodel.OutcomeRisk
+		if attempt == "resumed" {
+			result = handleRecoverFinalization(ctx, nil)
+			wantOutcome = resultmodel.OutcomeSuccess // recovery sets the held request aside
+		}
+		if result.Outcome != wantOutcome || result.Rollback.Status == resultmodel.RollbackSucceeded || len(result.Finalizations) != 1 {
+			t.Fatalf("%s: lost committed risk: %+v", attempt, result)
+		}
+		record := result.Finalizations[0]
+		if record.PrimaryCommit != "" || record.CreatedPrimaryCommit != "" || !reflect.DeepEqual(record.NextArgv, []string{"git", "reflog"}) {
+			t.Fatalf("%s: unidentified commit = %q, next = %v", attempt, record.PrimaryCommit, record.NextArgv)
+		}
+	}
+}
+
 func TestReviewPrimaryCommitRejectsHookContentChanges(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("requires a Unix executable Git hook")
@@ -95,7 +119,8 @@ func assertReviewCommittedRisk(t *testing.T, repositoryRoot, committed string, r
 	if err != nil || journal.PrimaryCommit != committed || journal.Phase != PhaseReleaseApplied {
 		t.Fatalf("persisted committed-risk evidence: journal=%#v error=%v", journal, err)
 	}
-	if status := runFinalizationGit(t, repositoryRoot, "status", "--porcelain=v1"); status != "" {
+	statusArgs := append([]string{"status", "--porcelain=v1", "--"}, journal.EffectiveCommitPaths...)
+	if status := runFinalizationGit(t, repositoryRoot, statusArgs...); status != "" {
 		t.Fatalf("failed verification rolled committed lifecycle bytes back: %q", status)
 	}
 	recovered := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, nil)
@@ -111,7 +136,7 @@ func assertReviewCommittedRisk(t *testing.T, repositoryRoot, committed string, r
 	if len(recovered.Findings) != 1 || !reflect.DeepEqual(recovered.Findings[0].NextArgv, wantRevert) {
 		t.Errorf("recovery set-aside finding lost revert action: %#v", recovered.Findings)
 	}
-	if status := runFinalizationGit(t, repositoryRoot, "status", "--porcelain=v1"); status != "" {
+	if status := runFinalizationGit(t, repositoryRoot, statusArgs...); status != "" {
 		t.Fatalf("recovery rolled back committed lifecycle bytes: %q", status)
 	}
 }

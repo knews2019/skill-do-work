@@ -685,45 +685,16 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 	if _, err := runGit(ctx, repositoryRoot, append([]string{"add", "-A", "--"}, commitPaths...)...); err != nil {
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureCommit, err)
 	}
-	headBeforeCommit := currentHeadDespiteCancellation(ctx, repositoryRoot)
-	if _, err := runGit(ctx, repositoryRoot, append([]string{"commit", "--only", "-m", options.CommitMessage, "--"}, commitPaths...)...); err != nil {
-		// A reported commit failure does not prove nothing was committed. A hook
-		// can pass and the ref update land before the failure is observed, which
-		// cancellation makes reachable: the hook's own descendants are killed,
-		// the hook still exits zero, and git finishes the commit while the
-		// caller is already unwinding. Rolling the worktree back from the new
-		// HEAD would restore committed bytes and call it a preimage, so an
-		// advanced HEAD is a committed-state risk instead — the same answer
-		// CommitExactPaths gives.
-		if headAfterCommit := currentHeadDespiteCancellation(ctx, repositoryRoot); headAfterCommit != "" && headAfterCommit != headBeforeCommit {
-			return committedRisk(result, "Git reported a commit failure after HEAD advanced", headAfterCommit)
-		}
+	headBefore := currentHeadDespiteCancellation(ctx, repositoryRoot)
+	result, err = commitStagedPaths(ctx, result, commitPaths, options.CommitMessage, headBefore, options.PostCommitVerify)
+	if err != nil {
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureCommit, err)
 	}
-	commitSHA, err := runGit(ctx, repositoryRoot, "rev-parse", "HEAD")
-	if err != nil {
-		// "HEAD" is deliberate: a non-empty CommitSHA tells callers (cleanup_apply.go, doctor_repair.go,
-		// publication_commands.go) that a commit landed, so they report it instead of a clean rollback.
-		return committedRisk(result, "the commit succeeded but its ID could not be read", "HEAD")
-	}
-	commitSHA = strings.TrimSpace(commitSHA)
-	result.CommitSHA = commitSHA
-	result.RevertArgv = []string{"git", "revert", commitSHA}
-	committedPaths, verifyErr := committedPaths(ctx, repositoryRoot, commitSHA)
-	if verifyErr != nil {
-		return committedRisk(result, verifyErr.Error(), commitSHA)
-	}
-	if !equalStrings(committedPaths, commitPaths) {
-		return committedRisk(result,
-			fmt.Sprintf("committed paths %q do not match exact committable paths %q", committedPaths, commitPaths), commitSHA)
-	}
-	if options.PostCommitVerify != nil {
-		if verifyErr := options.PostCommitVerify(ctx, commitSHA); verifyErr != nil {
-			return committedRisk(result, verifyErr.Error(), commitSHA)
-		}
+	if result.Failure != nil {
+		return result
 	}
 	if verifyError := verifyPublishedPrivateTargets(root, states, recorder, changedPaths); verifyError != nil {
-		return committedRisk(result, verifyError.Error(), commitSHA)
+		return committedRisk(result, verifyError.Error(), result.CommitSHA)
 	}
 	return result
 }
@@ -1415,10 +1386,8 @@ func isMissingPathError(err error) bool {
 	return os.IsNotExist(err) || errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ENOENT)
 }
 
-// currentHeadDespiteCancellation reads HEAD ignoring cancellation, because its
-// only caller needs the answer precisely when the surrounding context is
-// already cancelled. An empty string means HEAD does not resolve — an unborn
-// branch answers that way — which is still comparable against a later read.
+// A cancelled commit may already have advanced HEAD. Read it even during cancellation
+// to decide whether rollback is safe. An unborn branch returns an empty string.
 func currentHeadDespiteCancellation(ctx context.Context, repositoryRoot string) string {
 	output, err := runGit(context.WithoutCancel(ctx), repositoryRoot, "rev-parse", "HEAD")
 	if err != nil {
@@ -1439,7 +1408,9 @@ func committedPaths(ctx context.Context, repositoryRoot, commitSHA string) ([]st
 
 func committedRisk(result TransactionResult, reason, commitSHA string) TransactionResult {
 	result.CommitSHA = commitSHA
-	result.RevertArgv = []string{"git", "revert", commitSHA}
+	if commitSHA != "" {
+		result.RevertArgv = []string{"git", "revert", commitSHA}
+	}
 	return failTransaction(result, resultmodel.OutcomeRisk, FailureCommittedRisk, reason)
 }
 
