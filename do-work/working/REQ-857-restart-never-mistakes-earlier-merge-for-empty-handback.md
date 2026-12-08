@@ -1,7 +1,7 @@
 ---
 id: REQ-857
 title: '[impact-rule-change] Restart and remediation never mistake an earlier merge for an empty hand-back'
-status: pending
+status: claimed
 created_at: 2026-12-08T09:57:41Z
 user_request: UR-236
 domain: general
@@ -12,6 +12,7 @@ tdd: false
 maintenance: false
 related: [REQ-855, REQ-856]
 batch: review-fixes-2026-12-08
+claimed_at: 2026-12-08T10:13:26Z
 ---
 # Restart and Remediation Never Mistake an Earlier Merge for an Empty Hand-Back
 
