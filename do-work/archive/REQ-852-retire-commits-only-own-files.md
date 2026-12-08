@@ -1,7 +1,7 @@
 ---
 id: REQ-852
 title: 'Retire and exact-path commits take only their own files'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-08T09:46:13Z
 user_request: UR-235
 domain: backend
@@ -30,6 +30,11 @@ integration_at: 2026-12-08T12:13:33Z
 review_at: 2026-12-08T12:21:33Z
 remediation_at: 2026-12-08T12:36:01Z
 re_review_at: 2026-12-08T12:53:58Z
+commit: aeea6e8402b05ce1ba0505e1b91150463bbb173c
+heavy_verified_at: 2026-12-08T12:51:37Z
+heavy_verified_revision: aeea6e8402b05ce1ba0505e1b91150463bbb173c
+completed_at: 2026-12-08T12:56:57Z
+release_at: 2026-12-08T12:56:57Z
 ---
 # Retire and Exact-Path Commits Take Only Their Own Files
 ## What
@@ -100,18 +105,79 @@ See `do-work/user-requests/UR-235/input.md` for complete verbatim input.
 - **Repository gate:** `bash _dev/tests/maintainer-verify.sh` exited 0 in 173 seconds at `aeea6e84`, the re-merge of the fix round. It ran in the detached drain-head checkout and `record-green-gate` saved it; `advance` matched it as `exact_revision_match`. This was the first gate run for this request, so gate passed on first try: yes.
 - **Builder's focused tests:** not green on the first try in the first build and in the fix round (one compile error in a new test, then green).
 
-## Held (2026-12-08T12:53:58Z)
+## Review
 
-**Held by the coordinator.** Held means: the request stays claimed in the working folder, its code is merged on main, and it is not finalized or released until the question below has an answer. Reason: the run rule says a new must-fix after the single fix round holds the request. The first reviews (`do-work/runs/work-2026-12-08-115857/REQ-852-review-sonnet.md` APPROVE, `do-work/runs/work-2026-12-08-115857/REQ-852-review-sol.md` REQUEST-CHANGES) led to fix commit `5cb4de27`. Sol's check of that fix (`do-work/runs/work-2026-12-08-115857/REQ-852-recheck-sol.md`) confirmed the three original defects fixed and found two new ones in the fix itself:
+**Overall: 50%** | 2026-12-08T12:56:46Z
 
-1. (impact-critical) The new owned-index resync can evict another session's staged entry when that entry is a file at an ancestor path of an owned path (a post-commit hook staged `reports/candidate` as a file while the commit owned `reports/candidate/index.html`). The command still reports success. `exact_commit.go:127`.
-2. (impact-user-visible) With `git config i18n.logOutputEncoding UTF-16` the commit lands but the code cannot read the commit id from git's summary and reports `committed_state_risk` (exit 4). `exact_commit.go:82`.
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 75% |
+| Code Quality | 60% |
+| Test Adequacy | 80% |
+| Scope | 95% |
+| Risk | Critical |
+| Acceptance | Fail |
 
-Both need unusual setups (a hook that stages a file over a directory path; a UTF-16 log encoding). Gate and all six heavy lanes are green at `aeea6e84`, which contains this code.
+**Important findings (each with its recorded impact token — this is the durable audit record the judgment mandates):**
 
-## Open Questions
+- F1. A successful commit can leave a reverse change staged on an owned path — impact-critical
+- F2. Architecture leaves report directories after reporting rollback — impact-user-visible → report only
+- F3. Retire can direct users to revert another session’s commit — impact-critical
+- F4. Current instructions and proof references still describe the old whole-index rule — impact-rule-change → report only
 
-- [ ] **Q-01** — REQ-852 (retire and exact-path commits take only their own files) has two new must-fix findings after its single fix round, both in the fix itself. How should it close?
-  Recommended: one more fix round with the same builder, then a Sol check of only that fix. Value: finding 1 can drop another session's staged work without a warning, which is exactly what this request exists to prevent; the fix is small (read the commit id with `git rev-parse` of the commit git created instead of parsing its summary, and refuse or skip the resync when an owned path collides with a staged ancestor). Risk: about 20 more minutes and a third review round.
-  Also: archive as `completed-with-issues` and capture the two findings as a new critical follow-up request. Value: closes the run today, matches the skill's own rule after one failed remediation. Risk: the code on main keeps the staged-entry loss until the follow-up is built.
-  Also: revert the fix commit `5cb4de27` and ship the first build. Value: removes both new defects. Risk: brings back the three defects of the first review (reverse change left staged after a formatter hook, wrong revert target, leftover report folders).
+**Minor findings:** F5 pre-existing BKB stage race, impact-user-visible → report only. F6 pre-existing exact rollback reporting gap, impact-user-visible → report only. F7 pinned checklist incomplete, impact-negligible → report only.  
+**Acceptance:** Fail — Local implementation and integration passed the captured RED/GREEN but reproduced F1–F3 through CLI entry points.  
+**Restatement sweep:** redefined staged-index preconditions, post-commit guarantees, dirty-index diagnostics, and retire revert guidance. Stale current references are listed in F4.  
+**Suggested testing:** 3 items  
+**Follow-ups created:** None (caller-owned evidence-only review)
+
+*Reviewed by review-work action*
+
+**Second blind review (`claude-sonnet-5-5`, `do-work/runs/work-2026-12-08-115857/REQ-852-review-sonnet.md`):** APPROVE, 92%. It confirmed the captured staging cases in a scratch repository and found the stale rule text (`core-cli.md`, `cleanup.md:251`, the CLI prime).
+
+**Fix round and fix check:** fix commit `5cb4de27` addressed F1, F2, F3 and the rule text of F4. Sol's check of only that fix (`do-work/runs/work-2026-12-08-115857/REQ-852-recheck-sol.md`): all three original defects fixed, two new findings in the fix itself:
+- The owned-index resync can evict another session's staged file at an ancestor path of an owned path and still report success (`exact_commit.go:127`) — impact-critical → REQ-861
+- With `i18n.logOutputEncoding UTF-16` the commit lands but the commit id cannot be read from git's summary, and the command reports `committed_state_risk` (`exact_commit.go:82`) — impact-user-visible → report only (also covered by REQ-861, same code)
+- Cleanup labels an unidentified landed commit `rollback incomplete` (`cleanup_apply.go:179`) — impact-user-visible → report only
+- Two test assertions were narrowed to owned paths and prove less than before (`review_regressions_test.go:122`, `git_transaction_cancellation_test.go:181`) — impact-negligible → report only
+
+**Follow-ups created:** ⚠ CRITICAL review finding auto-queued as REQ-861.
+
+## Heavy Verification Plan
+
+- **Base revision:** `b619077366cf0be5f321e90d4de65887a813bab6`
+- **Target revision:** `aeea6e8402b05ce1ba0505e1b91150463bbb173c`
+- **Lanes held for the drain at queue exhaustion:**
+  - `queue-kanban-javascript` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — reasons: coverage is uncertain for: do-work/runs/work-2026-12-08-115857/REQ-859-probe.sh
+  - `queue-kanban-browser` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — reasons: coverage is uncertain for: do-work/runs/work-2026-12-08-115857/REQ-859-probe.sh
+  - `do-work-cli-integrations` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — reasons: coverage is uncertain for: do-work/runs/work-2026-12-08-115857/REQ-859-probe.sh
+  - `staged-skills` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: coverage is uncertain for: do-work/runs/work-2026-12-08-115857/REQ-859-probe.sh
+  - `updater` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — reasons: coverage is uncertain for: do-work/runs/work-2026-12-08-115857/REQ-859-probe.sh
+  - `installer` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — reasons: coverage is uncertain for: do-work/runs/work-2026-12-08-115857/REQ-859-probe.sh
+
+## Heavy Verification Result
+
+- **Target revision:** `aeea6e8402b05ce1ba0505e1b91150463bbb173c`
+- **Execution revision:** `aeea6e8402b05ce1ba0505e1b91150463bbb173c` (one drain for the whole run, in the detached drain-head checkout, 2026-12-08T12:51Z)
+- `queue-kanban-javascript`: exit 0, 8 s, executed, not skipped
+- `queue-kanban-browser`: exit 0, 68 s, executed, not skipped
+- `do-work-cli-integrations`: exit 0, 118 s, executed, not skipped
+- `staged-skills`: exit 0, 46 s, executed, not skipped
+- `updater`: exit 0, 91 s, executed, not skipped
+- `installer`: exit 0, 50 s, executed, not skipped
+
+## Remediation
+
+- **Attempt 1 (first build, merge `947af706`):** the blind reviews found three code defects (a reverse change left staged after a formatter hook; a revert message that could name a foreign commit; report folders left after a rollback) and stale rule text.
+- **Attempt 2 (the one fix round, commit `5cb4de27`, merge `aeea6e84`):** all of the above fixed and confirmed by Sol. The fix itself has two new defects (see Review).
+- **Coordinator decision (DECIDE & STATE, 2026-12-08):** the run prompt says a new must-fix after the fix round holds the request, and I first held it with an open question. The run's stop condition requires an empty queue and forbids waiting for an answer, and the skill's own rule for a request that still fails after one remediation is `completed-with-issues` with critical findings queued. I follow the skill's rule: this request is archived as `completed-with-issues`, and the critical finding is queued as REQ-861 (the owned-index resync keeps foreign staged entries and reads the commit id from git), which this same run builds next. The alternative the maintainer may still choose: revert `5cb4de27`, which removes the two new defects and brings back the three earlier ones.
+
+## Timing
+
+Observed 2026-12-08T12:01:26Z to 2026-12-08T12:13:33Z: 12m 07s total, 12m 07s attributed across 1 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 12m 07s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 12m 07s, outcome success.

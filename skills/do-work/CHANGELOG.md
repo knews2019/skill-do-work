@@ -10,6 +10,17 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.10 — Retire and Exact-Path Commits Take Only Their Own Files (2026-12-08)
+
+The CLI's two commit helpers now commit only the paths they own. Files that another session has staged stay staged and are never swept into the commit. Before, such a file either rode along into the commit or made the command refuse.
+
+- Retire, cleanup, timestamp repair, finalization and the publish commands no longer require an empty index. Their checks look only at their own paths.
+- When a pre-commit hook reformats an owned file, the staged copy is brought in line with the commit, so no reverse change stays staged.
+- When a retire commit lands but its check fails, the message names that commit for `git revert`. When the commit cannot be identified, it points to `git reflog` and gives no revert command.
+- The architecture publish refuses before it creates folders when a merge is unfinished.
+
+Known issue, queued as its own request: the step that realigns the staged copy can drop another session's staged file at a parent path of an owned file.
+
 ## 0.342.9 — The CLI Builds a Release From One Changelog Entry File (2026-12-08)
 
 Finalization no longer needs a hand-built release manifest for an ordinary release. Write the changelog entry to a file and pass it with `finalize --auto-manifest --changelog-entry <entry.md>`.
