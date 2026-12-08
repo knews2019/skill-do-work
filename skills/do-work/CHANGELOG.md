@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.11 — Index Repair Keeps Another Session's Staged Files in Two More Cases (2026-12-08)
+
+Follow-up to 0.342.10. After a commit, the CLI's commit helper brings its own staged files in line with the new commit.
+
+- A file that another session staged at a parent path of an owned file, or below a deleted owned path, is now kept. The command reports a risk result that names the path.
+- The commit id comes from git's history, not from the text git prints, so a UTF-16 log encoding no longer breaks it.
+
+Known issues, queued as one request: a commit-message hook that changes the message (for example a sign-off) makes the helper report that it cannot identify its commit, which can stop finalization in manual hold. Entries that git's diff does not list below an owned path can still be dropped.
+
 ## 0.342.10 — Retire and Exact-Path Commits Take Only Their Own Files (2026-12-08)
 
 The CLI's two commit helpers now commit only the paths they own. Files that another session has staged stay staged and are never swept into the commit. Before, such a file either rode along into the commit or made the command refuse.
