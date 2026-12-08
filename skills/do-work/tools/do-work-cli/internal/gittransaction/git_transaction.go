@@ -1425,8 +1425,16 @@ func failTransaction(result TransactionResult, outcome resultmodel.CommandOutcom
 // folding the two streams together makes a warning read as content and a clean target
 // read as dirty. stderr is kept for the error text and nothing else.
 func runGit(ctx context.Context, repositoryRoot string, args ...string) (string, error) {
+	return runGitWithEnvironment(ctx, repositoryRoot, nil, args...)
+}
+
+// runGitWithEnvironment adds KEY=value entries to the inherited environment of one git call.
+func runGitWithEnvironment(ctx context.Context, repositoryRoot string, environment []string, args ...string) (string, error) {
 	commandArgs := append([]string{"-C", repositoryRoot, "--literal-pathspecs"}, args...)
 	command := exec.CommandContext(ctx, "git", commandArgs...)
+	if len(environment) > 0 {
+		command.Env = append(os.Environ(), environment...)
+	}
 	configureCancellableProcessGroup(command)
 	var standardOutput bytes.Buffer
 	var standardError bytes.Buffer
