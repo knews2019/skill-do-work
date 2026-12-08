@@ -57,10 +57,10 @@ var failureTemplates = map[FailureKind]findingTemplate{
 	FailureDirtyIndex: {
 		severity:             resultmodel.SeverityWarning,
 		fixability:           resultmodel.FixabilityRefused,
-		automationStopReason: "--commit needs an empty index so the commit can hold exactly the declared targets",
-		remediation: func(string, TransactionResult) ([]string, []string) {
-			return []string{"git", "diff", "--cached", "--name-only"},
-				[]string{"git", "diff", "--cached", "--quiet", "--exit-code"}
+		automationStopReason: "review the staged changes before retrying this operation",
+		remediation: func(_ string, result TransactionResult) ([]string, []string) {
+			return gitPathArgv([]string{"git", "diff", "--cached", "--name-only"}, result.Failure.Paths),
+				gitPathArgv([]string{"git", "diff", "--cached", "--quiet", "--exit-code"}, result.Failure.Paths)
 		},
 	},
 	FailureMutation: {

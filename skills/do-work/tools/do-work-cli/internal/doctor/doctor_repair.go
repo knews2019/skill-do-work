@@ -121,7 +121,7 @@ func ApplyTimestampPlan(ctx context.Context, snapshot *repositorymodel.Repositor
 	result.RepositoryRoot = snapshot.RepositoryRoot
 	eligiblePlans := []TimestampRepairPlan{}
 	for _, plan := range plans {
-		preflight := gittransaction.PreflightTargets(ctx, snapshot.RepositoryRoot, []string{plan.RelativePath}, options.Commit)
+		preflight := gittransaction.PreflightTargets(ctx, snapshot.RepositoryRoot, []string{plan.RelativePath}, false)
 		if preflight.Failure != nil {
 			preflightResult := gittransaction.BuildCommandResult("doctor", gittransaction.TransactionResult{
 				Outcome:        resultmodel.OutcomeRefused,

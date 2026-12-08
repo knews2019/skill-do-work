@@ -613,12 +613,13 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 		if options.CommitExistingDirtyTargets && len(allowedDirtyTargets) == 0 {
 			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, "dirty-target commit authority requires at least one exact dirty target")
 		}
-		empty, indexErr := indexIsEmpty(ctx, repositoryRoot)
+		// An opted-in untracked target can have a staged deletion. Rollback must preserve it.
+		empty, indexErr := indexIsEmpty(ctx, repositoryRoot, targetPaths...)
 		if indexErr != nil {
 			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, indexErr.Error())
 		}
 		if !empty {
-			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, "--commit requires an empty existing index")
+			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, "a transaction target already has staged changes", targetPaths...)
 		}
 		if strings.TrimSpace(options.CommitMessage) == "" {
 			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, "--commit requires a non-empty commit message")
@@ -685,7 +686,7 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureCommit, err)
 	}
 	headBeforeCommit := currentHeadDespiteCancellation(ctx, repositoryRoot)
-	if _, err := runGit(ctx, repositoryRoot, "commit", "-m", options.CommitMessage); err != nil {
+	if _, err := runGit(ctx, repositoryRoot, append([]string{"commit", "--only", "-m", options.CommitMessage, "--"}, commitPaths...)...); err != nil {
 		// A reported commit failure does not prove nothing was committed. A hook
 		// can pass and the ref update land before the failure is observed, which
 		// cancellation makes reachable: the hook's own descendants are killed,
@@ -693,7 +694,7 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 		// caller is already unwinding. Rolling the worktree back from the new
 		// HEAD would restore committed bytes and call it a preimage, so an
 		// advanced HEAD is a committed-state risk instead — the same answer
-		// ExecuteExactCommit gives.
+		// CommitExactPaths gives.
 		if headAfterCommit := currentHeadDespiteCancellation(ctx, repositoryRoot); headAfterCommit != "" && headAfterCommit != headBeforeCommit {
 			return committedRisk(result, "Git reported a commit failure after HEAD advanced", headAfterCommit)
 		}
@@ -708,11 +709,6 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 	commitSHA = strings.TrimSpace(commitSHA)
 	result.CommitSHA = commitSHA
 	result.RevertArgv = []string{"git", "revert", commitSHA}
-	if empty, indexErr := indexIsEmpty(ctx, repositoryRoot); indexErr != nil {
-		return committedRisk(result, indexErr.Error(), commitSHA)
-	} else if !empty {
-		return committedRisk(result, "the Git index is not empty after the exact-path commit", commitSHA)
-	}
 	committedPaths, verifyErr := committedPaths(ctx, repositoryRoot, commitSHA)
 	if verifyErr != nil {
 		return committedRisk(result, verifyErr.Error(), commitSHA)

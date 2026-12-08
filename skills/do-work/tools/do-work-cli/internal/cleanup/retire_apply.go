@@ -108,6 +108,7 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		}
 		if transaction.CommitSHA != "" {
 			finding.Evidence = append(finding.Evidence, "commit="+transaction.CommitSHA)
+			finding.AutomationStopReason = "the retire commit landed. To undo it, run git revert " + transaction.CommitSHA
 		}
 		if result.Outcome == resultmodel.OutcomeSuccess {
 			result.Outcome = resultmodel.OutcomeFailure

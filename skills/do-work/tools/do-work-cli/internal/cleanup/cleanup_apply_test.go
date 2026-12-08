@@ -117,24 +117,6 @@ func TestCleanupPreflightRemediationMatchesEveryReachableFailureKind(t *testing.
 			wantNextArgv:      []string{"git", "status", "--short", "--", "target.txt"},
 			wantVerifyArgv:    []string{"git", "diff", "--quiet", "--exit-code", "--", "target.txt"},
 		},
-		{
-			name:       "dirty index",
-			groupCode:  "DIRTY-INDEX-GROUP",
-			affectedID: "REQ-504",
-			setup: func(t *testing.T) (CleanupPlan, ApplyOptions) {
-				repositoryRoot := cleanupRepository(t)
-				writeCleanupFile(t, repositoryRoot, "target.txt", "original\n")
-				writeCleanupFile(t, repositoryRoot, "unrelated.txt", "original\n")
-				commitCleanupFixture(t, repositoryRoot)
-				writeCleanupFile(t, repositoryRoot, "unrelated.txt", "staged\n")
-				runCleanupGit(t, repositoryRoot, "add", "unrelated.txt")
-				return CleanupPlan{RepositoryRoot: repositoryRoot, Groups: []OperationGroup{{Code: "DIRTY-INDEX-GROUP", AffectedID: "REQ-504", Operations: []CleanupOperation{{Kind: OperationReplace, SourcePath: "target.txt", Contents: []byte("replacement\n")}}}}}, ApplyOptions{Commit: true, CommitMessage: "cleanup"}
-			},
-			wantFailureCode: "GIT-DIRTY-INDEX",
-			wantReason:      "--commit requires an empty existing index",
-			wantNextArgv:    []string{"git", "diff", "--cached", "--name-only"},
-			wantVerifyArgv:  []string{"git", "diff", "--cached", "--quiet", "--exit-code"},
-		},
 	}
 
 	for _, test := range tests {
@@ -591,6 +573,8 @@ func TestConsumedUntrackedRunCommitRefusesScratchOnlyAndMixedDeletion(t *testing
 				writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-206-done.md", cleanupRequest("REQ-206", "completed", ""))
 			}
 			commitCleanupFixture(t, repositoryRoot)
+			writeCleanupFile(t, repositoryRoot, "README.md", "another writer\n")
+			runCleanupGit(t, repositoryRoot, "add", "README.md")
 			originalHead := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
 
 			scratchContents := map[string][]byte{
@@ -633,6 +617,9 @@ func TestConsumedUntrackedRunCommitRefusesScratchOnlyAndMixedDeletion(t *testing
 				}
 			}
 
+			if staged := runCleanupGit(t, repositoryRoot, "diff", "--cached", "--name-only"); staged != "README.md" {
+				t.Errorf("staged paths = %q", staged)
+			}
 			currentHead := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
 			if test.withTracked {
 				if currentHead == originalHead {
@@ -645,65 +632,6 @@ func TestConsumedUntrackedRunCommitRefusesScratchOnlyAndMixedDeletion(t *testing
 				t.Fatalf("scratch-only refusal changed HEAD from %s to %s", originalHead, currentHead)
 			}
 		})
-	}
-}
-
-func TestConsumedUntrackedRunCommitRefusesDirtyIndexBeforeDeletion(t *testing.T) {
-	repositoryRoot := cleanupRepository(t)
-	writeCleanupFile(t, repositoryRoot, "unrelated.txt", "initial\n")
-	commitCleanupFixture(t, repositoryRoot)
-
-	scratchContents := map[string][]byte{
-		"do-work/runs/spent/manifest.md": []byte("Status: consumed\n"),
-		"do-work/runs/spent/output.txt":  []byte("spent\n"),
-	}
-	for relativePath, contents := range scratchContents {
-		writeCleanupFile(t, repositoryRoot, relativePath, string(contents))
-	}
-	writeCleanupFile(t, repositoryRoot, "unrelated.txt", "staged user work\n")
-	runCleanupGit(t, repositoryRoot, "add", "unrelated.txt")
-
-	snapshot, discoveryErr := repositorymodel.DiscoverRepository(repositoryRoot)
-	if discoveryErr != nil {
-		t.Fatal(discoveryErr)
-	}
-	plan := BuildPlan(snapshot)
-	result := ApplyPlan(context.Background(), plan, ApplyOptions{Commit: true, CommitMessage: "cleanup spent scratch"})
-	if result.Outcome != resultmodel.OutcomeFindings {
-		t.Errorf("commit result = %#v", result)
-	}
-	foundCommitGuard := false
-	for _, finding := range result.Findings {
-		if finding.Code == "CLEANUP-GROUP-REFUSED" && strings.Contains(strings.Join(finding.Evidence, " "), "--commit requires an empty existing index") {
-			foundCommitGuard = true
-			if !reflect.DeepEqual(finding.NextArgv, []string{"git", "diff", "--cached", "--name-only"}) ||
-				!reflect.DeepEqual(finding.VerificationArgv, []string{"git", "diff", "--cached", "--quiet", "--exit-code"}) {
-				t.Errorf("commit guard remediation = next %#v verify %#v", finding.NextArgv, finding.VerificationArgv)
-			}
-		}
-	}
-	if !foundCommitGuard {
-		t.Errorf("commit guard refusal missing: %#v", result.Findings)
-	}
-	scratchRetained := true
-	for relativePath, wantContents := range scratchContents {
-		contents, readErr := os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(relativePath)))
-		if readErr != nil || !reflect.DeepEqual(contents, wantContents) {
-			t.Errorf("scratch %s = %q, %v; want byte-for-byte %q", relativePath, contents, readErr, wantContents)
-			scratchRetained = false
-		}
-	}
-	if !scratchRetained {
-		return
-	}
-
-	runCleanupGit(t, repositoryRoot, "restore", "--staged", "--", "unrelated.txt")
-	result = ApplyPlan(context.Background(), plan, ApplyOptions{})
-	if result.Outcome != resultmodel.OutcomeSuccess {
-		t.Fatalf("non-commit cleanup result = %#v", result)
-	}
-	if _, statErr := os.Stat(filepath.Join(repositoryRoot, "do-work/runs/spent")); !os.IsNotExist(statErr) {
-		t.Fatalf("spent scratch remained eligible without --commit: %v", statErr)
 	}
 }
 

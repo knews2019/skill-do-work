@@ -199,14 +199,17 @@ func TestRemediationF9ReplaceAndMoveRollbackRestoreBytesAndModes(t *testing.T) {
 }
 
 func TestRemediationF9CommitGuardsAndPostCommitRiskExposeExactRevert(t *testing.T) {
-	t.Run("dirty index refused", func(t *testing.T) {
+	t.Run("unrelated staged file stays staged", func(t *testing.T) {
 		root := initializedGitRepository(t)
 		writeFixture(t, root, "staged.txt", []byte("staged\n"), 0o644)
 		runGitFixture(t, root, "add", "staged.txt")
 		plan := finalizePlan(PublicationPlan{Operation: OperationCaptureFiles, RepositoryRoot: root, CommitMessage: "publication", Mutations: []PlannedMutation{{Kind: MutationCreate, Path: "target.txt", Contents: []byte("target\n"), Mode: 0o644}}})
 		result := ApplyPlan(t.Context(), plan, false, true)
-		if result.Outcome != resultmodel.OutcomeRefused {
-			t.Fatalf("dirty index result = %#v", result)
+		if result.Outcome != resultmodel.OutcomeSuccess {
+			t.Fatalf("publication result = %#v", result)
+		}
+		if staged := runGitOutputFixture(t, root, "diff", "--cached", "--name-only"); staged != "staged.txt" {
+			t.Errorf("staged paths = %q", staged)
 		}
 	})
 
