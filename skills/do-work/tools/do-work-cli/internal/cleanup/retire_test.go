@@ -576,6 +576,45 @@ func TestRetireRefusesUnreadableInputs(t *testing.T) {
 	}
 }
 
+func TestRetireRevertAfterForeignCommit(t *testing.T) {
+	root := retireBaseFixture(t)
+	commitCleanupFixture(t, root)
+	writeCleanupFile(t, root, "foreign.txt", "other session\n")
+	hook := "#!/bin/sh\ngit -c core.hooksPath=/dev/null add -- foreign.txt && git -c core.hooksPath=/dev/null commit --only -qm foreign -- foreign.txt\n"
+	if err := os.WriteFile(filepath.Join(root, ".git", "hooks", "post-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	result, _, _ := runRetireCLI(t, root, "json", "retire", "--commit")
+	if got := runCleanupGit(t, root, "log", "-1", "--format=%s"); got != "foreign" {
+		t.Fatalf("post-commit hook did not advance HEAD: %q", got)
+	}
+	own := runCleanupGit(t, root, "rev-parse", "HEAD^")
+	failures := retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")
+	if result.Outcome != resultmodel.OutcomeRisk || len(failures) != 1 {
+		t.Fatalf("outcome = %s, findings = %v", result.Outcome, retireCodes(result))
+	}
+	if reason := failures[0].AutomationStopReason; !strings.Contains(reason, "git revert "+own) {
+		t.Fatalf("stop reason = %q, want retire commit %s", reason, own)
+	}
+}
+
+func TestRetireOmitsRevertForUnknownCommit(t *testing.T) {
+	root := retireBaseFixture(t)
+	commitCleanupFixture(t, root)
+	hook := "#!/bin/sh\nforeign=$(git commit-tree HEAD^{tree} -p HEAD -m foreign) && git update-ref HEAD \"$foreign\"\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(root, ".git", "hooks", "pre-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	result, _, _ := runRetireCLI(t, root, "json", "retire", "--commit")
+	failures := retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")
+	if result.Outcome != resultmodel.OutcomeRisk || len(failures) != 1 || runCleanupGit(t, root, "log", "-1", "--format=%s") != "foreign" {
+		t.Fatalf("outcome = %s, findings = %v", result.Outcome, retireCodes(result))
+	}
+	if reason := failures[0].AutomationStopReason; strings.Contains(reason, "git revert") || !strings.Contains(reason, "identify") {
+		t.Errorf("ambiguous commit stop reason = %q", reason)
+	}
+}
+
 func TestRetireReportsRevertWhenCommitVerificationFails(t *testing.T) {
 	repositoryRoot := retireBaseFixture(t)
 	commitCleanupFixture(t, repositoryRoot)

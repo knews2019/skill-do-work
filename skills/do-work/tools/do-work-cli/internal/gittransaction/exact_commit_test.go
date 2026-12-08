@@ -2,6 +2,8 @@ package gittransaction
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -52,5 +54,44 @@ func TestCommitExactPathsPreservesPartiallyStagedTarget(t *testing.T) {
 	}
 	if got := readFile(t, root, "owned.txt"); got != "unstaged\n" {
 		t.Errorf("worktree bytes = %q", got)
+	}
+}
+
+func TestFormatterHookKeepsOwnedIndexInSync(t *testing.T) {
+	for _, mode := range []string{"transaction", "exact"} {
+		t.Run(mode, func(t *testing.T) {
+			root := newRepository(t)
+			writeFile(t, root, "owned.txt", "original\n")
+			commitAll(t, root, "seed")
+			writeFile(t, root, "other.txt", "staged\n")
+			runFixtureGit(t, root, "add", "other.txt")
+			writeFile(t, root, "other.txt", "unstaged\n")
+			hook := "#!/bin/sh\nprintf 'formatted\\n' >owned.txt && git add -- owned.txt\n"
+			if err := os.WriteFile(filepath.Join(root, ".git", "hooks", "pre-commit"), []byte(hook), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			targets := []string{"owned.txt"}
+			var result TransactionResult
+			if mode == "exact" {
+				writeFile(t, root, "owned.txt", "edit\n")
+				result = CommitExactPaths(t.Context(), root, targets, "edit", nil)
+			} else {
+				result = ExecuteTransaction(t.Context(), TransactionOptions{
+					RepositoryRoot: root, TargetPaths: targets, Commit: true, CommitMessage: "edit",
+				}, func(recorder *MutationRecorder) error {
+					writeFile(t, root, "owned.txt", "edit\n")
+					return recorder.RecordTouched("owned.txt")
+				})
+			}
+			if result.Outcome != resultmodel.OutcomeSuccess || runFixtureGit(t, root, "show", "HEAD:owned.txt") != "formatted" {
+				t.Fatalf("formatted commit failed: %+v", result)
+			}
+			if got := runFixtureGit(t, root, "status", "--short"); got != "AM other.txt" {
+				t.Errorf("status after formatted commit = %q", got)
+			}
+			if got := runFixtureGit(t, root, "show", ":other.txt"); got != "staged" {
+				t.Errorf("unrelated staged bytes = %q", got)
+			}
+		})
 	}
 }

@@ -248,7 +248,7 @@ do-work/archive/
 
 ## Commit (Git repos only)
 
-Use the canonical command's `--commit` option for one guarded commit of the exact eligible move, repair and link paths. It refuses overlapping dirty targets or unrelated staged changes and rolls back a failed transaction. Do not reproduce its staging or commit with a broad directory command. Non-rollback scratch/worktree operations retain the separate-run restrictions stated above.
+Use the canonical command's `--commit` option for one guarded commit of the exact eligible move, repair and link paths. It refuses overlapping dirty targets, leaves unrelated staged changes in the index, and rolls back a failure before the commit. Do not reproduce its staging or commit with a broad directory command. Non-rollback scratch/worktree operations retain the separate-run restrictions stated above.
 
 ## What This Action Does NOT Do
 

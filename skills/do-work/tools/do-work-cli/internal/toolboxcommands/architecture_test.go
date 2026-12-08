@@ -3,6 +3,7 @@ package toolboxcommands
 import (
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -155,5 +156,36 @@ func TestArchitecturePublishCommitCommitsPublishedBundle(t *testing.T) {
 	}
 	if staged := strings.TrimSpace(toolboxTestGit(t, repository, "diff", "--cached", "--name-only")); staged != "unrelated" {
 		t.Errorf("staged paths changed: %q", staged)
+	}
+}
+
+func TestArchitectureMergeLeavesNoReportDirectories(t *testing.T) {
+	root := toolboxTestRepository(t)
+	draft := filepath.Join(root, "draft.html")
+	if err := os.WriteFile(draft, []byte("report"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	toolboxTestGit(t, root, "add", "draft.html")
+	toolboxTestGit(t, root, "commit", "-qm", "base")
+	base := strings.TrimSpace(toolboxTestGit(t, root, "rev-parse", "HEAD"))
+	for _, branch := range []string{"left", "right"} {
+		toolboxTestGit(t, root, "checkout", "-qb", branch, base)
+		if err := os.WriteFile(filepath.Join(root, "conflict"), []byte(branch), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		toolboxTestGit(t, root, "add", "conflict")
+		toolboxTestGit(t, root, "commit", "-qm", branch)
+	}
+	if err := exec.Command("git", "-C", root, "merge", "left").Run(); err == nil || toolboxTestGit(t, root, "ls-files", "-u") == "" {
+		t.Fatal("fixture did not create an unmerged index")
+	}
+	for _, state := range []string{"unmerged", "resolved merge"} {
+		if state == "resolved merge" {
+			toolboxTestGit(t, root, "add", "conflict")
+		}
+		result := architecturePublish(commandruntime.ExecutionContext{RepositoryRoot: root}, draft, "reports/candidate", false, true)
+		if _, err := os.Lstat(filepath.Join(root, "reports")); !os.IsNotExist(err) || result.Outcome != resultmodel.OutcomeRefused {
+			t.Fatalf("%s: reports stat = %v, outcome = %s", state, err, result.Outcome)
+		}
 	}
 }

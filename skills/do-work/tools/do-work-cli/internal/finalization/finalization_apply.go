@@ -24,6 +24,10 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
+// Older journals use HEAD as a nonempty hold when Git cannot identify the primary commit.
+// It must never be published as a commit ID or used as a revert target.
+const unidentifiedPrimaryCommit = "HEAD"
+
 var afterFinalizationPhase = func(Phase) error { return nil }
 
 func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal, resumed bool) (result resultmodel.CommandResult) {
@@ -148,9 +152,13 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 			journal.PrimaryCommit = transaction.CommitSHA
 			journal.CreatedPrimaryCommit = transaction.CommitSHA
 			if transaction.Failure != nil {
-				if transaction.CommitSHA != "" {
+				if transaction.Failure.Kind == gittransaction.FailureCommittedRisk && journal.PrimaryCommit == "" {
+					// Keep the journal on manual hold even when Git could not identify the commit.
+					journal.PrimaryCommit = unidentifiedPrimaryCommit
+				}
+				if journal.PrimaryCommit != "" {
 					if err := writeJournal(journal); err != nil {
-						return finalizationFailure(journal, resumed, "FINALIZATION-JOURNAL-WRITE", transaction.Failure.Reason+"; preserve primary commit "+transaction.CommitSHA+": "+err.Error(), transaction.Failure.Paths)
+						return finalizationFailure(journal, resumed, "FINALIZATION-JOURNAL-WRITE", transaction.Failure.Reason+"; could not persist the journal hold: "+err.Error(), transaction.Failure.Paths)
 					}
 				}
 				return finalizationFailure(journal, resumed, "FINALIZATION-PRIMARY-COMMIT", transaction.Failure.Reason, transaction.Failure.Paths)
@@ -668,8 +676,14 @@ func finalizationFailure(journal *Journal, resumed bool, code, reason string, pa
 	if journal.Phase == PhaseReleaseApplied && journal.PrimaryCommit != "" {
 		outcome = resultmodel.OutcomeRisk
 		fixability = resultmodel.FixabilityManual
-		record.NextArgv = []string{"git", "revert", journal.PrimaryCommit}
-		reason += "; preserve unverified primary commit " + journal.PrimaryCommit
+		if journal.PrimaryCommit == unidentifiedPrimaryCommit {
+			record.PrimaryCommit, record.CreatedPrimaryCommit = "", ""
+			record.NextArgv = []string{"git", "reflog"}
+			reason += ". The primary commit could not be identified."
+		} else {
+			record.NextArgv = []string{"git", "revert", journal.PrimaryCommit}
+			reason += "; preserve unverified primary commit " + journal.PrimaryCommit
+		}
 	}
 	return resultmodel.CommandResult{Outcome: outcome, Findings: []resultmodel.CommandFinding{{
 		Code: code, Severity: resultmodel.SeverityError, AffectedIDs: []string{journal.Manifest.RequestID}, AffectedPaths: paths,

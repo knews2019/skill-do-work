@@ -178,11 +178,12 @@ func TestCancelledCommitThatLandsReportsCommittedRisk(t *testing.T) {
 	if result.Failure == nil || result.Failure.Kind != FailureCommittedRisk {
 		t.Fatalf("failure = %#v, want kind %q", result.Failure, FailureCommittedRisk)
 	}
-	if result.CommitSHA != head {
-		t.Errorf("commit SHA = %q, want the advanced HEAD %q", result.CommitSHA, head)
-	}
-	if len(result.RevertArgv) != 3 || result.RevertArgv[2] != head {
-		t.Errorf("revert argv = %v, want git revert %s", result.RevertArgv, head)
+	if result.CommitSHA == "" {
+		if len(result.RevertArgv) != 0 {
+			t.Errorf("unidentified commit offered a revert: %v", result.RevertArgv)
+		}
+	} else if result.CommitSHA != head || len(result.RevertArgv) != 3 || result.RevertArgv[2] != head {
+		t.Errorf("identified commit = %q, revert = %v, want %s", result.CommitSHA, result.RevertArgv, head)
 	}
 	if contents := readFile(t, repositoryRoot, "tracked.txt"); contents != "updated\n" {
 		t.Errorf("committed bytes were unwound as a preimage restore: %q", contents)
