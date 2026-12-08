@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.12 — The Commit Helper Finds Its Own Commit by a Reflog Marker and Writes Exact Index Entries (2026-12-08)
+
+Replaces the two guessing steps that 0.342.10 and 0.342.11 added after a commit, and closes their known issues.
+
+- The helper marks its `git commit` call in git's reflog and finds its own commit by that marker. It no longer reads the commit message, so a sign-off hook, a prefix hook or git's message cleanup cannot make a valid commit look unidentified, and another session's commit is not mistaken for its own.
+- The helper writes exact index entries in one git call that refuses a conflicting entry. Another session's staged files below or above an owned path are never dropped, and a refusal changes nothing.
+- Finalization no longer stops in manual hold in a repository with a commit-message hook.
+
+Known issue, report only: when another session commits within milliseconds before the helper's own commit and a pre-commit hook resets or stashes, the risk message can name that other commit.
+
 ## 0.342.11 — Index Repair Keeps Another Session's Staged Files in Two More Cases (2026-12-08)
 
 Follow-up to 0.342.10. After a commit, the CLI's commit helper brings its own staged files in line with the new commit.
