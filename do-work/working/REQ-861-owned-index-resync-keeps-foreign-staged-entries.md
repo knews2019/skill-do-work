@@ -1,7 +1,7 @@
 ---
 id: REQ-861
 title: '[impact-critical] Review fix: owned-index resync keeps foreign staged entries and reads the commit id from git'
-status: pending
+status: claimed
 domain: backend
 created_at: 2026-12-08T12:56:46Z
 user_request: UR-235
@@ -10,6 +10,7 @@ review_generated: true
 impact: impact-critical
 effort_estimate: effort-mechanical
 tdd: true
+claimed_at: 2026-12-08T12:57:10Z
 ---
 
 # Review Fix: Owned-Index Resync Keeps Foreign Staged Entries and Reads the Commit Id From Git
