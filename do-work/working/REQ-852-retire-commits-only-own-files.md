@@ -1,7 +1,7 @@
 ---
 id: REQ-852
 title: 'Retire and exact-path commits take only their own files'
-status: pending
+status: claimed
 created_at: 2026-12-08T09:46:13Z
 user_request: UR-235
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 related: [REQ-853, REQ-854]
 batch: retire-busy-checkout
 write_set: [skills/do-work/tools/do-work-cli/internal/gittransaction/git_transaction.go, skills/do-work/tools/do-work-cli/internal/gittransaction/exact_commit.go, skills/do-work/tools/do-work-cli/internal/gittransaction/git_transaction_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_apply.go]
+claimed_at: 2026-12-08T11:58:38Z
 ---
 # Retire and Exact-Path Commits Take Only Their Own Files
 ## What
