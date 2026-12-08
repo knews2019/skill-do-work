@@ -107,6 +107,7 @@ func TestInventoryRequestRecordNames(t *testing.T) {
 		".env",
 		"do-work/working/private.pem",
 		"do-work/archive/UR-123/secret.env",
+		"do-work/archive/UR-123/.env",
 		"examples/do-work/working/REQ-123-credential.md",
 		"do-work/archive-backup/REQ-123-credential.md",
 		"do-work/notes/REQ-123-credential.md",

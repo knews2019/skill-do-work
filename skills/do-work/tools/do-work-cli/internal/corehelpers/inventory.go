@@ -164,12 +164,15 @@ func parseInventoryBytes(output []byte) ([]inventoryRow, error) {
 // operating-system or editor metadata (Finder's .DS_Store, an editor swapfile),
 // never pipeline state. Dropping it at this one chokepoint keeps every
 // consumer — finalization discovery, commit safety, the inventory command —
-// from reading a stray (including a swapfile for a credential-named REQ) as an
-// excluded file or interrupted finalization and stopping the run.
+// from reading a stray as interrupted finalization and stopping the run.
+// A secret-shaped hidden file such as .env is kept, so it is still excluded
+// and still makes new additions ambiguous. An editor's hidden copy of a
+// credential-named REQ is dropped anyway, because its name is the record's.
 // Hidden directories are untouched: do-work/.req-reservations/NNN markers are
 // queue metadata that still must be listed and committed.
 func untrackedDoWorkMetadata(status, path string) bool {
-	return status == "??" && strings.HasPrefix(path, "do-work/") && strings.HasPrefix(filepath.Base(path), ".")
+	return status == "??" && strings.HasPrefix(path, "do-work/") && strings.HasPrefix(filepath.Base(path), ".") &&
+		(!secretPath(path) || requestRecordEditorCopyPattern.MatchString(path))
 }
 
 func classifyInventory(status, path, origin string) string {
@@ -193,7 +196,13 @@ func classifyInventory(status, path, origin string) string {
 }
 
 // Git porcelain reports repository-relative, slash-separated paths.
-var requestRecordPathPattern = regexp.MustCompile(`^do-work/(queue|working|archive|user-requests)/([^/]+/)*REQ-[0-9]+-[^/]+\.md$`)
+const requestRecordFolders = `^do-work/(queue|working|archive|user-requests)/([^/]+/)*`
+
+var requestRecordPathPattern = regexp.MustCompile(requestRecordFolders + `REQ-[0-9]+-[^/]+\.md$`)
+
+// requestRecordEditorCopyPattern matches an editor's hidden working copy of a
+// request record, such as vim's .REQ-123-rotate-the-api-credential.md.swp.
+var requestRecordEditorCopyPattern = regexp.MustCompile(requestRecordFolders + `\.REQ-[0-9]+-[^/]+\.md[^/]*$`)
 
 func secretPath(path string) bool {
 	if path == "" || requestRecordPathPattern.MatchString(path) {

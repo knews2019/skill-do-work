@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.342.3 — Hidden Secret Files Under `do-work/` Are Protected Again (2026-12-08)
+
+0.342.1 dropped every untracked hidden file under `do-work/`, so a hidden `.env` there no longer made new files ambiguous, and a plain-named copy of it could be committed. Protected inventory now drops a hidden file under `do-work/` only when it is not secret-shaped, or when it is an editor's hidden copy of a request record.
+
+- A vim swap file beside a credential-named request record still does not block finalization.
+- Restored the hidden `.env` inventory test that 0.342.1 removed, and added a finalization test for the copy case.
+
 ## 0.342.2 — Report Dates on Gallery Cards (2026-12-08)
 
 Each repository report card in the gallery now shows its date under the title, with the time when the report's folder name has one. You no longer need to open a report to learn when it was built.

@@ -133,6 +133,29 @@ func TestFinalizationIgnoresCredentialNamedEditorSwapFile(t *testing.T) {
 	}
 }
 
+// Pins the 0.342.1 regression: dropping every hidden file under do-work/ also
+// dropped a hidden .env, so a plain-named copy of it was committed.
+func TestFinalizationRefusesCopyBesideHiddenSecretUnderDoWork(t *testing.T) {
+	repositoryRoot, manifestPath := seedPlannedFinalization(t, ProvenancePrimaryCommit)
+	manifest, _, err := decodeManifest(repositoryRoot, manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const contents = "synthetic hidden secret fixture\n"
+	writeFinalizationFile(t, repositoryRoot, "do-work/archive/UR-123/.env", contents)
+	writeFinalizationFile(t, repositoryRoot, "plain-copy.txt", contents)
+	manifest.CommitPaths = append(manifest.CommitPaths, "plain-copy.txt")
+	beforeHead := runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD")
+
+	result := runAutoManifest(repositoryRoot, "--manifest", writeClosureManifest(t, manifest))
+	if result.Outcome == resultmodel.OutcomeSuccess {
+		t.Fatalf("finalization committed a new file beside a hidden secret under do-work/")
+	}
+	if head := runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"); head != beforeHead {
+		t.Fatalf("refusal moved HEAD from %s to %s", beforeHead, head)
+	}
+}
+
 func seedModifiedCredentialRecord(t *testing.T) string {
 	t.Helper()
 	repositoryRoot := newFinalizationRepository(t)
