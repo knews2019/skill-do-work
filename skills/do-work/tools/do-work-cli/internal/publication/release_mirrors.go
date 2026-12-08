@@ -65,6 +65,32 @@ func undeclaredReleaseMirrors(repositoryRoot, oldVersion string, declared map[st
 	return undeclared, nil
 }
 
+// DiscoverReleaseMirrors lists every tracked release mirror the planner would
+// demand for a release off oldVersion: owned VERSION files and version.md lines
+// on oldVersion, and owned changelogs byte-identical to changelogPreimage. A
+// release builder declares exactly this set, so build-time and plan-time
+// discovery cannot disagree.
+func DiscoverReleaseMirrors(repositoryRoot, oldVersion string, changelogPreimage []byte) ([]string, *Refusal) {
+	return undeclaredReleaseMirrors(repositoryRoot, oldVersion, map[string]bool{}, changelogPreimage)
+}
+
+// ReplaceMirrorVersion returns a VERSION file or version.md with only its
+// version value moved from oldVersion to newVersion, the same value
+// plainVersionFileValue reads.
+func ReplaceMirrorVersion(path string, contents []byte, oldVersion, newVersion string) []byte {
+	if filepath.Base(path) != "version.md" {
+		return bytes.Replace(contents, []byte(oldVersion), []byte(newVersion), 1)
+	}
+	lines := strings.Split(string(contents), "\n")
+	for index, line := range lines {
+		if strings.HasPrefix(line, currentVersionLinePrefix) {
+			lines[index] = currentVersionLinePrefix + newVersion
+			break
+		}
+	}
+	return []byte(strings.Join(lines, "\n"))
+}
+
 // worktreeReleaseImage adapts the working tree to the shared ownership reader.
 // The planner judges the state it is about to rewrite, not HEAD, so a topology
 // declaration staged for this release counts the moment it is on disk.

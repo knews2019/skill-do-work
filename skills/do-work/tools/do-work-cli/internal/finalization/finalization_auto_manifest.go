@@ -6,18 +6,25 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/publication"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 // autoManifestOptions are the inputs of finalize --auto-manifest. The judged
 // fields (transition, terminal status, message, provenance, release manifest,
 // failure fields) always come from the action; the command never invents them.
+// The release part comes from one of two inputs: a hand-built --release-manifest,
+// or --changelog-entry, from which the command builds the release itself.
 // Writer and extra paths are mechanical overrides; --emit is required. Extra
 // paths and earlier merge hashes repeat, one value per flag.
 type autoManifestOptions struct {
@@ -28,6 +35,7 @@ type autoManifestOptions struct {
 	Provenance         string
 	ImplementationHash string
 	ReleaseManifest    string
+	ChangelogEntry     string
 	FailureType        string
 	FailureErrorFile   string
 	Writer             string
@@ -41,7 +49,7 @@ func parseAutoManifestArguments(arguments []string) (autoManifestOptions, error)
 	singleValueFlags := map[string]*string{
 		"--auto-manifest": &options.RequestID, "--transition": &options.Transition, "--terminal-status": &options.TerminalStatus,
 		"--message-file": &options.MessageFile, "--provenance": &options.Provenance, "--implementation-hash": &options.ImplementationHash,
-		"--release-manifest": &options.ReleaseManifest, "--failure-type": &options.FailureType, "--failure-error-file": &options.FailureErrorFile,
+		"--release-manifest": &options.ReleaseManifest, "--changelog-entry": &options.ChangelogEntry, "--failure-type": &options.FailureType, "--failure-error-file": &options.FailureErrorFile,
 		"--writer": &options.Writer, "--emit": &options.EmitPath,
 	}
 	for index := 0; index < len(arguments); index++ {
@@ -97,6 +105,8 @@ func judgedInputProblem(options autoManifestOptions) string {
 		return "--provenance primary_commit or --provenance supplied_commit is required"
 	case options.Provenance == ProvenanceSuppliedCommit && options.ImplementationHash == "":
 		return "--implementation-hash is required with --provenance supplied_commit"
+	case options.ReleaseManifest != "" && options.ChangelogEntry != "":
+		return "--release-manifest and --changelog-entry are mutually exclusive: pass a hand-built release manifest or an entry file, not both"
 	case options.EmitPath == "":
 		return "--emit <path> is required: pass the emitted manifest to advance --finalization-manifest"
 	}
@@ -198,6 +208,22 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 	if err := validateProvenance(repositoryRoot, manifest); err != nil {
 		return autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-AUTO-INPUT", err.Error())
 	}
+	// The built release folder is output of this command: a refusal after it is
+	// written removes it, so a refusal leaves nothing behind.
+	builtReleaseFolder, manifestEmitted := "", false
+	defer func() {
+		if builtReleaseFolder != "" && !manifestEmitted {
+			_ = os.RemoveAll(builtReleaseFolder)
+		}
+	}()
+	if options.ChangelogEntry != "" {
+		releasePath, refusal := buildReleaseFromChangelogEntry(repositoryRoot, requestID, options.ChangelogEntry, options.EmitPath)
+		if refusal != nil {
+			return *refusal
+		}
+		builtReleaseFolder = filepath.Dir(releasePath)
+		manifest.ReleaseManifestPath, manifest.ReleaseAt = releasePath, completedAt
+	}
 	// Preflight (c): the draft runs the shared planner core dry to learn the
 	// required commit paths. Nil manifest bytes never match a journal digest.
 	_, _, requiredPaths, err := prepareManifestJournal(repositoryRoot, manifest, nil, true)
@@ -225,11 +251,157 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 	if err != nil {
 		return commandFailure(repositoryRoot, CommandFinalize, "FINALIZATION-EMIT", err.Error())
 	}
+	manifestEmitted = true
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, RepositoryRoot: repositoryRoot, Findings: []resultmodel.CommandFinding{{
 		Code: "FINALIZATION-MANIFEST-EMITTED", Severity: resultmodel.SeverityInfo, AffectedIDs: []string{requestID}, AffectedPaths: []string{emitPath},
 		Evidence:   []string{"emitted " + emitPath + " after every finalize check passed without a journal", "commit_paths: " + strings.Join(manifest.CommitPaths, ", ")},
 		Fixability: resultmodel.FixabilityAutomatic,
 	}}}
+}
+
+var (
+	changelogEntryHeading = regexp.MustCompile(`^## (\d+\.\d+\.\d+) — (.+) \((\d{4}-\d{2}-\d{2})\)$`)
+	changelogEntryAnchor  = regexp.MustCompile(`(?m)^## \d+\.\d+\.\d+(?: .*)?$`)
+)
+
+// buildReleaseFromChangelogEntry builds the release part from one changelog-entry
+// file whose first line is `## X.Y.Z — Title (YYYY-MM-DD)`. The version comes from
+// the live root VERSION, the mirror set from the release planner's own discovery
+// (so nothing here lists a mirror), and the insertion point is the newest entry
+// heading of the root CHANGELOG.md. Payloads and release.json go into a folder
+// beside the emitted manifest; the dry run of the shared planner then checks the
+// release exactly as it checks a hand-built one. A refusal writes nothing.
+func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, emitArgument string) (string, *resultmodel.CommandResult) {
+	refuse := func(code, reason string, paths ...string) (string, *resultmodel.CommandResult) {
+		refusal := autoManifestRefusal(repositoryRoot, requestID, code, reason, paths...)
+		return "", &refusal
+	}
+	entryPath, err := containedOrAbsolute(repositoryRoot, entryArgument)
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "--changelog-entry: "+err.Error())
+	}
+	entryBytes, err := os.ReadFile(entryPath)
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "--changelog-entry: "+err.Error())
+	}
+	entryText := strings.TrimRight(string(entryBytes), " \t\r\n")
+	headingLine, _, _ := strings.Cut(entryText, "\n")
+	heading := changelogEntryHeading.FindStringSubmatch(strings.TrimRight(headingLine, "\r"))
+	if heading == nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "the first line of the changelog entry must be `## X.Y.Z — Title (YYYY-MM-DD)`, found: "+headingLine, entryPath)
+	}
+	newVersion, entryTitle := heading[1], heading[2]
+
+	versionBytes, err := os.ReadFile(filepath.Join(repositoryRoot, "VERSION"))
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-VERSION", "read the live VERSION: "+err.Error(), "VERSION")
+	}
+	oldVersion := strings.TrimSpace(string(versionBytes))
+	if !isNextPatchOrMinor(oldVersion, newVersion) {
+		return refuse("FINALIZATION-AUTO-RELEASE-VERSION", fmt.Sprintf("the entry heading names %s, which is not the next patch or minor after the live VERSION %s", newVersion, oldVersion), entryPath, "VERSION")
+	}
+	changelogPreimage, err := os.ReadFile(filepath.Join(repositoryRoot, "CHANGELOG.md"))
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "read the live CHANGELOG.md: "+err.Error(), "CHANGELOG.md")
+	}
+	anchorLocation := changelogEntryAnchor.FindIndex(changelogPreimage)
+	if anchorLocation == nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "CHANGELOG.md has no `## X.Y.Z` entry heading to insert the new entry above", "CHANGELOG.md")
+	}
+	anchor := strings.TrimRight(string(changelogPreimage[anchorLocation[0]:anchorLocation[1]]), "\r")
+	newChangelog := string(changelogPreimage[:anchorLocation[0]]) + entryText + "\n\n" + string(changelogPreimage[anchorLocation[0]:])
+
+	mirrors, mirrorRefusal := publication.DiscoverReleaseMirrors(repositoryRoot, oldVersion, changelogPreimage)
+	if mirrorRefusal != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-MIRRORS", mirrorRefusal.Code+": "+mirrorRefusal.Reason, mirrorRefusal.Paths...)
+	}
+	if !slices.Contains(mirrors, "VERSION") || !slices.Contains(mirrors, "CHANGELOG.md") {
+		return refuse("FINALIZATION-AUTO-RELEASE-MIRRORS", "the root VERSION and CHANGELOG.md must be tracked release files on "+oldVersion+"; discovered: "+strings.Join(mirrors, ", "))
+	}
+
+	// Everything above is a pure check. From here the command writes, into a
+	// folder named after the emitted file so a repeated run replaces it.
+	emitPath, err := containedOrAbsolute(repositoryRoot, emitArgument)
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "--emit: "+err.Error())
+	}
+	folder := emitPath + ".release"
+	if err := os.RemoveAll(folder); err == nil {
+		err = os.MkdirAll(folder, 0o700)
+	}
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "prepare "+folder+": "+err.Error())
+	}
+	built := false
+	defer func() {
+		if !built {
+			_ = os.RemoveAll(folder)
+		}
+	}()
+	payloadCount := 0
+	writePayload := func(label string, contents []byte) (publication.PayloadFile, error) {
+		payloadCount++
+		path := filepath.Join(folder, fmt.Sprintf("%s-%03d", label, payloadCount))
+		return publication.PayloadFile{SourcePath: path, SHA256: digestBytes(contents)}, os.WriteFile(path, contents, 0o600)
+	}
+
+	release := publication.ReleaseManifest{OldVersion: oldVersion, NewVersion: newVersion}
+	var changelogExpected, changelogNew publication.PayloadFile
+	if changelogExpected, err = writePayload("changelog-expected", changelogPreimage); err == nil {
+		changelogNew, err = writePayload("changelog-new", []byte(newChangelog))
+	}
+	for _, path := range mirrors {
+		if err != nil {
+			break
+		}
+		if strings.HasPrefix(filepath.Base(path), "CHANGELOG") {
+			release.Changelogs = append(release.Changelogs, publication.ChangelogTarget{Path: path, ExpectedPayload: changelogExpected, NewPayload: changelogNew,
+				InsertionAnchor: anchor, EntryKey: "## " + newVersion + " ", EntryTitle: entryTitle})
+		} else {
+			var current []byte
+			if current, err = os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(path))); err != nil {
+				break
+			}
+			target := publication.ReleaseTarget{Path: path, OldVersion: oldVersion, NewVersion: newVersion}
+			if target.ExpectedPayload, err = writePayload("version-expected", current); err == nil {
+				target.NewPayload, err = writePayload("version-new", publication.ReplaceMirrorVersion(path, current, oldVersion, newVersion))
+			}
+			release.Targets = append(release.Targets, target)
+		}
+		// A root file is the project's own; any other mirror is a suite-maintainer mirror.
+		if strings.Contains(path, "/") {
+			release.RequiredMirrors = append(release.RequiredMirrors, path)
+		} else {
+			release.ProjectOwnedTargets = append(release.ProjectOwnedTargets, path)
+		}
+	}
+	sort.Strings(release.RequiredMirrors)
+	release.MaintainerRelease = len(release.RequiredMirrors) > 0
+	var releaseBytes []byte
+	if err == nil {
+		releaseBytes, err = json.Marshal(publication.Manifest{Operation: publication.OperationRelease, Release: &release})
+	}
+	releasePath := filepath.Join(folder, "release.json")
+	if err == nil {
+		err = os.WriteFile(releasePath, releaseBytes, 0o600)
+	}
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "write the release payloads beside --emit: "+err.Error())
+	}
+	built = true
+	return releasePath, nil
+}
+
+// isNextPatchOrMinor reports whether newVersion is the live version's next patch
+// (X.Y.Z+1) or next minor (X.Y+1.0). Anything else, including a major bump, is
+// not built by the command and goes through a hand-built release manifest.
+func isNextPatchOrMinor(oldVersion, newVersion string) bool {
+	oldParts, oldParsed := sharedprimitives.ParseSemanticVersion(oldVersion)
+	newParts, newParsed := sharedprimitives.ParseSemanticVersion(newVersion)
+	if !oldParsed || !newParsed || oldParts[0] != newParts[0] {
+		return false
+	}
+	return newParts[1] == oldParts[1] && newParts[2] == oldParts[2]+1 || newParts[1] == oldParts[1]+1 && newParts[2] == 0
 }
 
 // readJudgedText reads an action-authored text input. Trailing newlines are
