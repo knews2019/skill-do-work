@@ -50,6 +50,7 @@ type reportGalleryRepositoryCard struct {
 	TextKicker                      string
 	TextPreview                     []string // paragraphs of a Markdown report's text cover
 	Search                          string   // lower-cased title, entry path and kind for the in-page search
+	Date, DateLabel                 string   // catalog date (YYYY-MM-DD[THH:MM[:SS]]) and its readable form; empty when undated
 	Starter                         reportGalleryStarter
 	Review                          *reportGalleryReview
 	Worked                          *workedReportCard
@@ -124,7 +125,7 @@ func renderReportGalleryPage(layout *template.Template, repositoryRoot string, r
 			continue
 		}
 		seenReports[bundle.Entry] = true
-		card := reportGalleryRepositoryCard{Worked: workedByReport[bundle.Entry]}
+		card := reportGalleryRepositoryCard{Worked: workedByReport[bundle.Entry], Date: bundle.Date, DateLabel: reportGalleryDateLabel(bundle.Date)}
 		if live != nil {
 			card.Review = live.Reviews[bundle.Entry]
 		}
@@ -289,6 +290,19 @@ func reportGalleryMonthOf(date string) (key, label string) {
 		}
 	}
 	return "undated", "Undated"
+}
+
+// reportGalleryDateLabel shows a catalog date on its card, as "7 Dec 2026" or "7 Dec 2026, 19:42".
+func reportGalleryDateLabel(date string) string {
+	for _, layout := range []string{"2006-01-02T15:04:05", "2006-01-02T15:04", time.DateOnly} {
+		if parsed, err := time.Parse(layout, date); err == nil {
+			if layout == time.DateOnly {
+				return parsed.Format("2 Jan 2006")
+			}
+			return parsed.Format("2 Jan 2006, 15:04")
+		}
+	}
+	return ""
 }
 
 func reportGalleryKinds(bundles []reportBundle) []reportGalleryKind {

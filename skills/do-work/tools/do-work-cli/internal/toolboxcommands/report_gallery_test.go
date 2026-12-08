@@ -690,6 +690,7 @@ func TestAIReportGalleryHTMLCardWithoutPreviewShowsPlaceholder(t *testing.T) {
 
 // G1-G3 markup plus C4 and C5: closed month groups newest first with counts,
 // undated last, a search box the script reveals, clamped titles, white page.
+// Each dated card shows its date, so nobody has to open a report to learn when it was built.
 func TestAIReportGalleryGroupsReportsByMonthNewestFirst(t *testing.T) {
 	root := t.TempDir()
 	const (
@@ -741,6 +742,7 @@ func TestAIReportGalleryGroupsReportsByMonthNewestFirst(t *testing.T) {
 		`data-search="second december report ` + decemberSecond + ` root cause"`,
 		`event.key === 'Escape'`,
 		`<h3 title="First December report">First December report</h3>`,
+		`<p class="report-date"><time datetime="2026-12-02T09:00">2 Dec 2026, 09:00</time></p>`,
 		`-webkit-line-clamp: 3;`,
 		`--ground: #ffffff; --panel: #fbfbf9;`,
 		`--ground: #171c1a; --panel: #1e2522;`,
@@ -751,6 +753,9 @@ func TestAIReportGalleryGroupsReportsByMonthNewestFirst(t *testing.T) {
 	}
 	if strings.Contains(page, "Design unavailable") {
 		t.Error("a card without a starter should simply omit Use this design")
+	}
+	if got := strings.Count(page, `class="report-date"`); got != 3 {
+		t.Errorf("dated cards = %d; want 3, and the undated card shows no date line", got)
 	}
 }
 

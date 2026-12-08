@@ -65,7 +65,8 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
 .copy-icon::after { left: 4px; top: 3px; background: var(--ground); }
 .report-link { flex: none; font: 600 .85rem/1.4 var(--sans); padding: .55rem 0; }
 .gallery-card p { margin: 0 0 .45rem; color: var(--subtle); line-height: 1.45; max-width: 52ch; }
-{{if .HasWorkedReports}}.worked-report .worked-kind { font: 700 .84rem/1.4 var(--sans); color: var(--accent); }
+{{if .Reports}}.gallery-card .report-date { margin: 0 0 .35rem; font: 600 .84rem/1.4 var(--sans); color: var(--subtle); }
+{{end}}{{if .HasWorkedReports}}.worked-report .worked-kind { font: 700 .84rem/1.4 var(--sans); color: var(--accent); }
 {{end}}.gallery-card details { background: none; border: 0; padding: 0; border-radius: 0; }
 .gallery-card summary { display: list-item; font: 600 .9rem var(--sans); width: fit-content; color: var(--accent); padding: .65rem 0; cursor: pointer; }
 .gallery-card details[open] summary { border: 0; margin: 0; }
@@ -326,7 +327,8 @@ if (typeof dialog.showModal === 'function') {
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-{{.Name}}" title="Copy report name"><span id="worked-name-{{.Name}}">{{.Name}}</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#{{.Name}}" aria-label="Permalink to {{.Name}}">#</a></div>
-        <p class="worked-kind">{{.Kind}}</p>
+{{if $.DateLabel}}        <p class="report-date"><time datetime="{{$.Date}}">{{$.DateLabel}}</time></p>
+{{end}}        <p class="worked-kind">{{.Kind}}</p>
         <p>{{.Subject}}</p>
         {{if $.Starter.Prompt}}<details><summary>Use this design</summary>
           {{template "starter-prompt" $.Starter}}
@@ -342,7 +344,8 @@ if (typeof dialog.showModal === 'function') {
 {{else}}        <a class="sample-cover placeholder-cover" href="{{.Report}}" aria-label="Open {{.Title}}"><div class="sample-placeholder"><strong>{{.Title}}</strong><small>{{.Kind}}</small></div></a>
 {{end}}        <div class="card-heading"><h3 title="{{.Title}}">{{.Title}}</h3>
           <a class="report-link" href="{{.Report}}" aria-label="Open report — {{.Title}}">Open report ↗</a></div>
-{{if .UseWhen}}        <p>{{.UseWhen}}</p>
+{{if .DateLabel}}        <p class="report-date"><time datetime="{{.Date}}">{{.DateLabel}}</time></p>
+{{end}}{{if .UseWhen}}        <p>{{.UseWhen}}</p>
 {{end -}}
         {{if .Starter.Prompt}}<details><summary>Use this design</summary>
           {{template "starter-prompt" .Starter}}

@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 :root {
   color-scheme: light dark;
-  --ground: #faf9f5; --panel: #fffefa; --text: #232b28; --subtle: #535d56;
+  --ground: #ffffff; --panel: #fbfbf9; --text: #232b28; --subtle: #535d56;
   --edge: #cccfc5; --accent: #285949; --wash: #e9eee7;
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --serif: "Iowan Old Style", "Baskerville", Georgia, serif;
@@ -36,13 +36,31 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
 .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8rem clamp(16px, 1.55vw, 32px); align-items: start; }
 .gallery-card { min-width: 0; scroll-margin-top: 1rem; }
 .gallery-card:target { outline: 2px solid var(--accent); outline-offset: 6px; }
-.sample-cover { display: block; position: relative; background: var(--panel); border: 1px solid var(--edge); border-radius: .4rem; overflow: hidden; }
+.sample-cover { display: block; position: relative; background: var(--panel); border: 1px solid var(--edge); border-radius: .4rem; overflow: hidden; text-decoration: none; }
 .sample-cover:hover { border-color: var(--accent); }
 .sample-cover span { position: absolute; bottom: .5rem; right: .5rem; border: 1px solid #c4c9c3; background: #fff; color: #20382c; padding: .25rem .55rem; border-radius: .25rem; font: 600 .78rem/1.4 var(--sans); }
 .sample-preview { display: block; width: 100%; height: auto; aspect-ratio: 1040 / 740; object-fit: cover; object-position: top; }
 .card-heading { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; margin: .55rem 0 .1rem; }
-.gallery .card-heading h3 { margin: 0; min-width: 0; font-size: clamp(1.5rem, 2vw, 2.15rem); letter-spacing: -.025em; }
+.gallery .card-heading h3 { margin: 0; min-width: 0; font-size: clamp(1.2rem, 1.4vw, 1.5rem); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .generated-design .card-heading h3 { overflow-wrap: anywhere; }
+.sample-text, .sample-placeholder { aspect-ratio: 1040 / 740; overflow: hidden; padding: 1.1rem 1.2rem; }
+.sample-text { font: .92rem/1.5 var(--sans); color: var(--text); -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.gallery-card .sample-text p { margin: 0 0 .6rem; color: inherit; max-width: none; line-height: inherit; }
+.gallery-card .sample-text .text-kicker { font: 700 .74rem/1.4 var(--sans); color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.sample-placeholder { display: flex; flex-direction: column; justify-content: center; gap: .45rem; color: var(--subtle); font-family: var(--sans); }
+.sample-placeholder strong { font: 600 1.05rem/1.35 var(--serif); color: var(--text); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sample-placeholder small { font-size: .82rem; }
+.gallery-search { margin: 0 0 1rem; max-width: 32rem; }
+.gallery-search input { width: 100%; padding: .6rem .75rem; font: 1rem var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--edge); border-radius: .4rem; }
+.gallery-search p { margin: .35rem 0 0; min-height: 1.4em; color: var(--subtle); font-size: .9rem; }
+ 
+.report-month { background: none; border: 0; border-top: 1px solid var(--edge); border-radius: 0; padding: 0; margin: 0; }
+.report-month:last-child { border-bottom: 1px solid var(--edge); }
+.report-month > summary { display: list-item; padding: .75rem 0; cursor: pointer; font: inherit; }
+.gallery .report-month > summary h2, .gallery .report-month > summary h3 { display: inline; margin: 0 .35rem 0 0; font: 600 1.05rem/1.3 var(--sans); letter-spacing: 0; }
+.month-count { color: var(--subtle); font-size: .9rem; }
+.report-month[open] > summary { margin-bottom: .5rem; border: 0; }
+.report-month > .gallery-grid { padding-bottom: 1.6rem; }
 .name-copy { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; background: none; color: inherit; font: inherit; text-align: left; border: 0; padding: .15rem 0; cursor: copy; overflow-wrap: anywhere; }
 .name-copy:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .14em; }
 .name-copy:disabled { opacity: 1; cursor: text; }
@@ -51,6 +69,7 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
 .copy-icon::after { left: 4px; top: 3px; background: var(--ground); }
 .report-link { flex: none; font: 600 .85rem/1.4 var(--sans); padding: .55rem 0; }
 .gallery-card p { margin: 0 0 .45rem; color: var(--subtle); line-height: 1.45; max-width: 52ch; }
+.gallery-card .report-date { margin: 0 0 .35rem; font: 600 .84rem/1.4 var(--sans); color: var(--subtle); }
 .worked-report .worked-kind { font: 700 .84rem/1.4 var(--sans); color: var(--accent); }
 .gallery-card details { background: none; border: 0; padding: 0; border-radius: 0; }
 .gallery-card summary { display: list-item; font: 600 .9rem var(--sans); width: fit-content; color: var(--accent); padding: .65rem 0; cursor: pointer; }
@@ -107,14 +126,18 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
   </header>
   <section class="samples" id="generated-designs" aria-labelledby="generated-designs-title">
     <div class="section-note" id="worked-reports"><h2 id="generated-designs-title">Repository reports</h2></div>
-    <div class="gallery-grid">
+    <div class="gallery-search" hidden><input type="search" id="report-search" placeholder="Search reports" aria-label="Search reports by title, path or kind" aria-describedby="report-search-status"><p id="report-search-status" role="status"></p></div>
+    <div class="report-months">
+    <details class="report-month" data-month="2026-11"><summary><h3>November 2026</h3> <span class="month-count" data-total="20">20 reports</span></summary>
+      <div class="gallery-grid">
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ranked edits with an archived example ai-reports/2026-11-26_0128_proposal-instruction-maintenance/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-11-26_0128_proposal-instruction-maintenance/index.html" aria-label="Open Ranked edits with an archived example">
           <img class="sample-preview" src="previews/ai-reports/2026-11-26_0128_proposal-instruction-maintenance/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Ranked edits with an archived example</h3>
+        <div class="card-heading"><h3 title="Ranked edits with an archived example">Ranked edits with an archived example</h3>
           <a class="report-link" href="../../ai-reports/2026-11-26_0128_proposal-instruction-maintenance/index.html" aria-label="Open report — Ranked edits with an archived example">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-26T01:28">26 Nov 2026, 01:28</time></p>
         <p>A maintainer needs to decide which instruction to narrow and see what the existing checks actually caught.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-0">do-work-toolbox ai-report --design &#34;report:2026-11-26_0128_proposal-instruction-maintenance&#34;</code>
@@ -123,12 +146,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="restart decision with fixture evidence ai-reports/2026-11-26_0041_proposal-repository-fix-priorities/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-11-26_0041_proposal-repository-fix-priorities/index.html" aria-label="Open Restart decision with fixture evidence">
           <img class="sample-preview" src="previews/ai-reports/2026-11-26_0041_proposal-repository-fix-priorities/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Restart decision with fixture evidence</h3>
+        <div class="card-heading"><h3 title="Restart decision with fixture evidence">Restart decision with fixture evidence</h3>
           <a class="report-link" href="../../ai-reports/2026-11-26_0041_proposal-repository-fix-priorities/index.html" aria-label="Open report — Restart decision with fixture evidence">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-26T00:41">26 Nov 2026, 00:41</time></p>
         <p>A maintainer needs to choose the smallest safe change and inspect the cases that justify it.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-1">do-work-toolbox ai-report --design &#34;report:2026-11-26_0041_proposal-repository-fix-priorities&#34;</code>
@@ -137,12 +161,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="audit with a decision matrix ai-reports/2026-11-26_0010_proposal-repository-audit/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-11-26_0010_proposal-repository-audit/index.html" aria-label="Open Audit with a decision matrix">
           <img class="sample-preview" src="previews/ai-reports/2026-11-26_0010_proposal-repository-audit/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Audit with a decision matrix</h3>
+        <div class="card-heading"><h3 title="Audit with a decision matrix">Audit with a decision matrix</h3>
           <a class="report-link" href="../../ai-reports/2026-11-26_0010_proposal-repository-audit/index.html" aria-label="Open report — Audit with a decision matrix">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-26T00:10">26 Nov 2026, 00:10</time></p>
         <p>A maintainer needs to distinguish a verified fix from a possible file move.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-2">do-work-toolbox ai-report --design &#34;report:2026-11-26_0010_proposal-repository-audit&#34;</code>
@@ -151,12 +176,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="child cpu seconds per elapsed second ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit/index.html" aria-label="Open Child CPU seconds per elapsed second">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Child CPU seconds per elapsed second</h3>
+        <div class="card-heading"><h3 title="Child CPU seconds per elapsed second">Child CPU seconds per elapsed second</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit/index.html" aria-label="Open report — Child CPU seconds per elapsed second">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T15:59">19 Nov 2026, 15:59</time></p>
         <p>Readers need to compare raw durations alongside a ratio of group medians.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-3">do-work-toolbox ai-report --design &#34;report:2026-11-19_1559_req748-r2-cpu-elapsed-audit&#34;</code>
@@ -165,12 +191,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="finalization across individual runs ai-reports/2026-11-19_1559_req748-r2-latency-ranking/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_1559_req748-r2-latency-ranking/index.html" aria-label="Open Finalization Across Individual Runs">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_1559_req748-r2-latency-ranking/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Finalization Across Individual Runs</h3>
+        <div class="card-heading"><h3 title="Finalization Across Individual Runs">Finalization Across Individual Runs</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_1559_req748-r2-latency-ranking/index.html" aria-label="Open report — Finalization Across Individual Runs">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T15:59">19 Nov 2026, 15:59</time></p>
         <p>Check whether the highest median also leads across individual runs.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-4">do-work-toolbox ai-report --design &#34;report:2026-11-19_1559_req748-r2-latency-ranking&#34;</code>
@@ -179,12 +206,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="where the median falls ai-reports/2026-11-19_1559_req748-r2-replicate-variability/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_1559_req748-r2-replicate-variability/index.html" aria-label="Open Where the median falls">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_1559_req748-r2-replicate-variability/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Where the median falls</h3>
+        <div class="card-heading"><h3 title="Where the median falls">Where the median falls</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_1559_req748-r2-replicate-variability/index.html" aria-label="Open report — Where the median falls">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T15:59">19 Nov 2026, 15:59</time></p>
         <p>Readers need to compare median shifts with individual timings and observed spreads.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-5">do-work-toolbox ai-report --design &#34;report:2026-11-19_1559_req748-r2-replicate-variability&#34;</code>
@@ -193,12 +221,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="tool shares with a case ledger ai-reports/2026-11-19_1559_req748-r2-tool-invocation-counts/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_1559_req748-r2-tool-invocation-counts/index.html" aria-label="Open Tool shares with a case ledger">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_1559_req748-r2-tool-invocation-counts/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Tool shares with a case ledger</h3>
+        <div class="card-heading"><h3 title="Tool shares with a case ledger">Tool shares with a case ledger</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_1559_req748-r2-tool-invocation-counts/index.html" aria-label="Open report — Tool shares with a case ledger">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T15:59">19 Nov 2026, 15:59</time></p>
         <p>Readers need to check which cases contribute to each category total.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-6">do-work-toolbox ai-report --design &#34;report:2026-11-19_1559_req748-r2-tool-invocation-counts&#34;</code>
@@ -207,12 +236,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="signed gaps against cold medians ai-reports/2026-11-19_1559_req748-r2-warm-cold-labels/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_1559_req748-r2-warm-cold-labels/index.html" aria-label="Open Signed gaps against cold medians">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_1559_req748-r2-warm-cold-labels/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Signed gaps against cold medians</h3>
+        <div class="card-heading"><h3 title="Signed gaps against cold medians">Signed gaps against cold medians</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_1559_req748-r2-warm-cold-labels/index.html" aria-label="Open report — Signed gaps against cold medians">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T15:59">19 Nov 2026, 15:59</time></p>
         <p>Readers need to compare absolute and proportional changes across groups with different baselines.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-7">do-work-toolbox ai-report --design &#34;report:2026-11-19_1559_req748-r2-warm-cold-labels&#34;</code>
@@ -221,12 +251,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="two clocks at the command line ai-reports/2026-11-19_0154_req748-cpu-elapsed-audit/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_0154_req748-cpu-elapsed-audit/index.html" aria-label="Open Two clocks at the command line">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_0154_req748-cpu-elapsed-audit/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Two clocks at the command line</h3>
+        <div class="card-heading"><h3 title="Two clocks at the command line">Two clocks at the command line</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_0154_req748-cpu-elapsed-audit/index.html" aria-label="Open report — Two clocks at the command line">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T01:54">19 Nov 2026, 01:54</time></p>
         <p>Readers need to compare how the same selections rank on two measures.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-8">do-work-toolbox ai-report --design &#34;report:2026-11-19_0154_req748-cpu-elapsed-audit&#34;</code>
@@ -235,12 +266,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="the finalization gap ai-reports/2026-11-19_0154_req748-latency-ranking/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_0154_req748-latency-ranking/index.html" aria-label="Open The Finalization Gap">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_0154_req748-latency-ranking/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>The Finalization Gap</h3>
+        <div class="card-heading"><h3 title="The Finalization Gap">The Finalization Gap</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_0154_req748-latency-ranking/index.html" aria-label="Open report — The Finalization Gap">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T01:54">19 Nov 2026, 01:54</time></p>
         <p>Choose which measured operation to investigate first.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-9">do-work-toolbox ai-report --design &#34;report:2026-11-19_0154_req748-latency-ranking&#34;</code>
@@ -249,12 +281,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="the range behind the middle ai-reports/2026-11-19_0154_req748-replicate-variability/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_0154_req748-replicate-variability/index.html" aria-label="Open The range behind the middle">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_0154_req748-replicate-variability/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>The range behind the middle</h3>
+        <div class="card-heading"><h3 title="The range behind the middle">The range behind the middle</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_0154_req748-replicate-variability/index.html" aria-label="Open report — The range behind the middle">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T01:54">19 Nov 2026, 01:54</time></p>
         <p>Readers need to compare individual observations behind a summary.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-10">do-work-toolbox ai-report --design &#34;report:2026-11-19_0154_req748-replicate-variability&#34;</code>
@@ -263,12 +296,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="case shares by tool ai-reports/2026-11-19_0154_req748-tool-invocation-counts/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_0154_req748-tool-invocation-counts/index.html" aria-label="Open Case shares by tool">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_0154_req748-tool-invocation-counts/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Case shares by tool</h3>
+        <div class="card-heading"><h3 title="Case shares by tool">Case shares by tool</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_0154_req748-tool-invocation-counts/index.html" aria-label="Open report — Case shares by tool">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T01:54">19 Nov 2026, 01:54</time></p>
         <p>Which selection accounts for the largest part of each category?</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-11">do-work-toolbox ai-report --design &#34;report:2026-11-19_0154_req748-tool-invocation-counts&#34;</code>
@@ -277,12 +311,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="the warm-label split ai-reports/2026-11-19_0154_req748-warm-cold-labels/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-11-19_0154_req748-warm-cold-labels/index.html" aria-label="Open The warm-label split">
           <img class="sample-preview" src="previews/ai-reports/2026-11-19_0154_req748-warm-cold-labels/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>The warm-label split</h3>
+        <div class="card-heading"><h3 title="The warm-label split">The warm-label split</h3>
           <a class="report-link" href="../../ai-reports/2026-11-19_0154_req748-warm-cold-labels/index.html" aria-label="Open report — The warm-label split">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-19T01:54">19 Nov 2026, 01:54</time></p>
         <p>Readers need to compare two groups across several selections.</p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-12">do-work-toolbox ai-report --design &#34;report:2026-11-19_0154_req748-warm-cold-labels&#34;</code>
@@ -291,12 +326,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="memory-note-routing">
+      <article class="gallery-card worked-report" data-gallery-card id="memory-note-routing" data-search="memory-note-routing where each memory note should go ai-reports/2026-11-15_0137_proposal-req-725-memory-note-destinations/index.html proposal">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-11-15_0137_proposal-REQ-725-memory-note-destinations/index.html" aria-label="Open Where each memory note should go">
           <img class="sample-preview" src="previews/memory-note-routing.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-memory-note-routing" title="Copy report name"><span id="worked-name-memory-note-routing">memory-note-routing</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#memory-note-routing" aria-label="Permalink to memory-note-routing">#</a></div>
+        <p class="report-date"><time datetime="2026-11-15T01:37">15 Nov 2026, 01:37</time></p>
         <p class="worked-kind">Proposal</p>
         <p>Where each memory note should go</p>
         <details><summary>Use this design</summary>
@@ -305,12 +341,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="tinka-review">
+      <article class="gallery-card worked-report" data-gallery-card id="tinka-review" data-search="tinka-review tinka as a review canvas for report bundles ai-reports/2026-11-14_1547_proposal-tinka-review-surface/index.html proposal">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-11-14_1547_proposal-tinka-review-surface/index.html" aria-label="Open Tinka as a review canvas for report bundles">
           <img class="sample-preview" src="previews/tinka-review.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-tinka-review" title="Copy report name"><span id="worked-name-tinka-review">tinka-review</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#tinka-review" aria-label="Permalink to tinka-review">#</a></div>
+        <p class="report-date"><time datetime="2026-11-14T15:47">14 Nov 2026, 15:47</time></p>
         <p class="worked-kind">Proposal</p>
         <p>Tinka as a review canvas for report bundles</p>
         <details><summary>Use this design</summary>
@@ -319,24 +356,26 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="tinka as a review canvas for ai-report bundles ai-reports/2026-11-14_1452_proposal-tinka-review-surface/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-11-14_1452_proposal-tinka-review-surface/index.html" aria-label="Open Tinka as a review canvas for ai-report bundles">
           <img class="sample-preview" src="previews/ai-reports/2026-11-14_1452_proposal-tinka-review-surface/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Tinka as a review canvas for ai-report bundles</h3>
+        <div class="card-heading"><h3 title="Tinka as a review canvas for ai-report bundles">Tinka as a review canvas for ai-report bundles</h3>
           <a class="report-link" href="../../ai-reports/2026-11-14_1452_proposal-tinka-review-surface/index.html" aria-label="Open report — Tinka as a review canvas for ai-report bundles">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-14T14:52">14 Nov 2026, 14:52</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-15">do-work-toolbox ai-report --design &#34;report:2026-11-14_1452_proposal-tinka-review-surface&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-15" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="phase-by-phase">
+      <article class="gallery-card worked-report" data-gallery-card id="phase-by-phase" data-search="phase-by-phase work procedures loaded by phase ai-reports/2026-11-11_1411_commit-22f82fed-work-procedures-load-by-phase/index.html completed work">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-11-11_1411_commit-22f82fed-work-procedures-load-by-phase/index.html" aria-label="Open Work procedures loaded by phase">
           <img class="sample-preview" src="previews/phase-by-phase.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-phase-by-phase" title="Copy report name"><span id="worked-name-phase-by-phase">phase-by-phase</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#phase-by-phase" aria-label="Permalink to phase-by-phase">#</a></div>
+        <p class="report-date"><time datetime="2026-11-11T14:11">11 Nov 2026, 14:11</time></p>
         <p class="worked-kind">Completed work</p>
         <p>Work procedures loaded by phase</p>
         <details><summary>Use this design</summary>
@@ -345,48 +384,57 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ai-evaluation-loop — tstack opportunities for do-work ai-reports/2026-11-04_1747_proposal-tstack-review-workflows-rev1/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-11-04_1747_proposal-tstack-review-workflows-rev1/index.html" aria-label="Open AI-Evaluation-Loop — tstack opportunities for do-work">
           <img class="sample-preview" src="previews/ai-reports/2026-11-04_1747_proposal-tstack-review-workflows-rev1/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>AI-Evaluation-Loop — tstack opportunities for do-work</h3>
+        <div class="card-heading"><h3 title="AI-Evaluation-Loop — tstack opportunities for do-work">AI-Evaluation-Loop — tstack opportunities for do-work</h3>
           <a class="report-link" href="../../ai-reports/2026-11-04_1747_proposal-tstack-review-workflows-rev1/index.html" aria-label="Open report — AI-Evaluation-Loop — tstack opportunities for do-work">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-04T17:47">4 Nov 2026, 17:47</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-17">do-work-toolbox ai-report --design &#34;report:2026-11-04_1747_proposal-tstack-review-workflows-rev1&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-17" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ai-evaluation-loop — tstack opportunities for do-work ai-reports/2026-11-04_1524_proposal-tstack-review-workflows/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-11-04_1524_proposal-tstack-review-workflows/index.html" aria-label="Open AI-Evaluation-Loop — tstack opportunities for do-work">
           <img class="sample-preview" src="previews/ai-reports/2026-11-04_1524_proposal-tstack-review-workflows/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>AI-Evaluation-Loop — tstack opportunities for do-work</h3>
+        <div class="card-heading"><h3 title="AI-Evaluation-Loop — tstack opportunities for do-work">AI-Evaluation-Loop — tstack opportunities for do-work</h3>
           <a class="report-link" href="../../ai-reports/2026-11-04_1524_proposal-tstack-review-workflows/index.html" aria-label="Open report — AI-Evaluation-Loop — tstack opportunities for do-work">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-04T15:24">4 Nov 2026, 15:24</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-18">do-work-toolbox ai-report --design &#34;report:2026-11-04_1524_proposal-tstack-review-workflows&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-18" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="presentation style gallery: one bug, eight ways to explain it ai-reports/2026-11-02_1757_presentation-style-gallery/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-11-02_1757_presentation-style-gallery/index.html" aria-label="Open Presentation style gallery: one bug, eight ways to explain it">
           <img class="sample-preview" src="previews/ai-reports/2026-11-02_1757_presentation-style-gallery/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Presentation style gallery: one bug, eight ways to explain it</h3>
+        <div class="card-heading"><h3 title="Presentation style gallery: one bug, eight ways to explain it">Presentation style gallery: one bug, eight ways to explain it</h3>
           <a class="report-link" href="../../ai-reports/2026-11-02_1757_presentation-style-gallery/index.html" aria-label="Open report — Presentation style gallery: one bug, eight ways to explain it">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-11-02T17:57">2 Nov 2026, 17:57</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-19">do-work-toolbox ai-report --design &#34;report:2026-11-02_1757_presentation-style-gallery&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-19" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="checkout-control-repo">
+      </div>
+    </details>
+    <details class="report-month" data-month="2026-10"><summary><h3>October 2026</h3> <span class="month-count" data-total="3">3 reports</span></summary>
+      <div class="gallery-grid">
+
+      <article class="gallery-card worked-report" data-gallery-card id="checkout-control-repo" data-search="checkout-control-repo a control repository for parallel checkouts ai-reports/2026-10_3-reports/2026-10-27_2356_checkout-copies-control-repo/index.html proposal">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-10_3-reports/2026-10-27_2356_checkout-copies-control-repo/index.html" aria-label="Open A control repository for parallel checkouts">
           <img class="sample-preview" src="previews/checkout-control-repo.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-checkout-control-repo" title="Copy report name"><span id="worked-name-checkout-control-repo">checkout-control-repo</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#checkout-control-repo" aria-label="Permalink to checkout-control-repo">#</a></div>
+        <p class="report-date"><time datetime="2026-10-27T23:56">27 Oct 2026, 23:56</time></p>
         <p class="worked-kind">Proposal</p>
         <p>A control repository for parallel checkouts</p>
         <details><summary>Use this design</summary>
@@ -395,12 +443,13 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="second-opinion">
+      <article class="gallery-card worked-report" data-gallery-card id="second-opinion" data-search="second-opinion guarded report rebuilds across models ai-reports/2026-10_3-reports/2026-10-15_1731_req-698-ai-report-second-opinion/index.html completed work">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-10_3-reports/2026-10-15_1731_REQ-698-ai-report-second-opinion/index.html" aria-label="Open Guarded report rebuilds across models">
           <img class="sample-preview" src="previews/second-opinion.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-second-opinion" title="Copy report name"><span id="worked-name-second-opinion">second-opinion</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#second-opinion" aria-label="Permalink to second-opinion">#</a></div>
+        <p class="report-date"><time datetime="2026-10-15T17:31">15 Oct 2026, 17:31</time></p>
         <p class="worked-kind">Completed work</p>
         <p>Guarded report rebuilds across models</p>
         <details><summary>Use this design</summary>
@@ -409,84 +458,96 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="req-632 activity correlation determinism ai-reports/2026-10_3-reports/2026-10-09_1916_req-632-activity-correlation-determinism/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-10_3-reports/2026-10-09_1916_REQ-632-activity-correlation-determinism/index.html" aria-label="Open REQ-632 Activity Correlation Determinism">
           <img class="sample-preview" src="previews/ai-reports/2026-10_3-reports/2026-10-09_1916_REQ-632-activity-correlation-determinism/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>REQ-632 Activity Correlation Determinism</h3>
+        <div class="card-heading"><h3 title="REQ-632 Activity Correlation Determinism">REQ-632 Activity Correlation Determinism</h3>
           <a class="report-link" href="../../ai-reports/2026-10_3-reports/2026-10-09_1916_REQ-632-activity-correlation-determinism/index.html" aria-label="Open report — REQ-632 Activity Correlation Determinism">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-10-09T19:16">9 Oct 2026, 19:16</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-22">do-work-toolbox ai-report --design &#34;report:2026-10-09_1916_REQ-632-activity-correlation-determinism&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-22" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      </div>
+    </details>
+    <details class="report-month" data-month="2026-09"><summary><h3>September 2026</h3> <span class="month-count" data-total="18">18 reports</span></summary>
+      <div class="gallery-grid">
+
+      <article class="gallery-card generated-design" data-search="verification review · req-624 ai-reports/2026-09_18-reports/2026-09-09_1224_req-624-verification-review/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-09_1224_REQ-624-verification-review/index.html" aria-label="Open Verification review · REQ-624">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-09_1224_REQ-624-verification-review/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Verification review · REQ-624</h3>
+        <div class="card-heading"><h3 title="Verification review · REQ-624">Verification review · REQ-624</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-09_1224_REQ-624-verification-review/index.html" aria-label="Open report — Verification review · REQ-624">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-09T12:24">9 Sep 2026, 12:24</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-23">do-work-toolbox ai-report --design &#34;report:2026-09-09_1224_REQ-624-verification-review&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-23" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="do-work cleanup in pictures ai-reports/2026-09_18-reports/2026-09-09_0052_do-work-improvement-review-pictures/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-09_0052_do-work-improvement-review-pictures/index.html" aria-label="Open Do-work cleanup in pictures">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-09_0052_do-work-improvement-review-pictures/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Do-work cleanup in pictures</h3>
+        <div class="card-heading"><h3 title="Do-work cleanup in pictures">Do-work cleanup in pictures</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-09_0052_do-work-improvement-review-pictures/index.html" aria-label="Open report — Do-work cleanup in pictures">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-09T00:52">9 Sep 2026, 00:52</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-24">do-work-toolbox ai-report --design &#34;report:2026-09-09_0052_do-work-improvement-review-pictures&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-24" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="do-work: three practical improvements ai-reports/2026-09_18-reports/2026-09-09_0044_do-work-improvement-review-simple/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-09_0044_do-work-improvement-review-simple/index.html" aria-label="Open Do-work: three practical improvements">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-09_0044_do-work-improvement-review-simple/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Do-work: three practical improvements</h3>
+        <div class="card-heading"><h3 title="Do-work: three practical improvements">Do-work: three practical improvements</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-09_0044_do-work-improvement-review-simple/index.html" aria-label="Open report — Do-work: three practical improvements">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-09T00:44">9 Sep 2026, 00:44</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-25">do-work-toolbox ai-report --design &#34;report:2026-09-09_0044_do-work-improvement-review-simple&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-25" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="do-work improvement review · rev-v2 · 9 september 2026 ai-reports/2026-09_18-reports/2026-09-09_0013_do-work-improvement-review-rev-v2/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-09_0013_do-work-improvement-review-rev-v2/index.html" aria-label="Open Do-work improvement review · rev-v2 · 9 September 2026">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-09_0013_do-work-improvement-review-rev-v2/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Do-work improvement review · rev-v2 · 9 September 2026</h3>
+        <div class="card-heading"><h3 title="Do-work improvement review · rev-v2 · 9 September 2026">Do-work improvement review · rev-v2 · 9 September 2026</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-09_0013_do-work-improvement-review-rev-v2/index.html" aria-label="Open report — Do-work improvement review · rev-v2 · 9 September 2026">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-09T00:13">9 Sep 2026, 00:13</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-26">do-work-toolbox ai-report --design &#34;report:2026-09-09_0013_do-work-improvement-review-rev-v2&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-26" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="do-work improvement review · 8 september 2026 ai-reports/2026-09_18-reports/2026-09-08_2327_do-work-improvement-review/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-08_2327_do-work-improvement-review/index.html" aria-label="Open Do-work improvement review · 8 September 2026">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-08_2327_do-work-improvement-review/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Do-work improvement review · 8 September 2026</h3>
+        <div class="card-heading"><h3 title="Do-work improvement review · 8 September 2026">Do-work improvement review · 8 September 2026</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-08_2327_do-work-improvement-review/index.html" aria-label="Open report — Do-work improvement review · 8 September 2026">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-08T23:27">8 Sep 2026, 23:27</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-27">do-work-toolbox ai-report --design &#34;report:2026-09-08_2327_do-work-improvement-review&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-27" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="cli-command-map">
+      <article class="gallery-card worked-report" data-gallery-card id="cli-command-map" data-search="cli-command-map a guide to the go cli and its commands ai-reports/2026-09_18-reports/2026-09-06_2113_do-work-cli-guide/index.html architecture">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-09_18-reports/2026-09-06_2113_do-work-cli-guide/index.html" aria-label="Open A guide to the Go CLI and its commands">
           <img class="sample-preview" src="previews/cli-command-map.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-cli-command-map" title="Copy report name"><span id="worked-name-cli-command-map">cli-command-map</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#cli-command-map" aria-label="Permalink to cli-command-map">#</a></div>
+        <p class="report-date"><time datetime="2026-09-06T21:13">6 Sep 2026, 21:13</time></p>
         <p class="worked-kind">Architecture</p>
         <p>A guide to the Go CLI and its commands</p>
         <details><summary>Use this design</summary>
@@ -495,36 +556,39 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="do-work architecture — folders, technology, examples ai-reports/2026-09_18-reports/2026-09-06_1740_architecture-report/index.html architecture report">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-06_1740_architecture-report/index.html" aria-label="Open do-work architecture — folders, technology, examples">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-06_1740_architecture-report/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>do-work architecture — folders, technology, examples</h3>
+        <div class="card-heading"><h3 title="do-work architecture — folders, technology, examples">do-work architecture — folders, technology, examples</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-06_1740_architecture-report/index.html" aria-label="Open report — do-work architecture — folders, technology, examples">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-06T17:40">6 Sep 2026, 17:40</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-29">do-work-toolbox ai-report --design &#34;report:2026-09-06_1740_architecture-report&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-29" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="do-work architecture · 6 september 2026 ai-reports/2026-09_18-reports/2026-09-06_1708_architecture-report/index.html architecture report">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-06_1708_architecture-report/index.html" aria-label="Open do-work architecture · 6 September 2026">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-06_1708_architecture-report/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>do-work architecture · 6 September 2026</h3>
+        <div class="card-heading"><h3 title="do-work architecture · 6 September 2026">do-work architecture · 6 September 2026</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-06_1708_architecture-report/index.html" aria-label="Open report — do-work architecture · 6 September 2026">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-06T17:08">6 Sep 2026, 17:08</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-30">do-work-toolbox ai-report --design &#34;report:2026-09-06_1708_architecture-report&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-30" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="request-lifecycle">
+      <article class="gallery-card worked-report" data-gallery-card id="request-lifecycle" data-search="request-lifecycle four skill packages and a request’s lifecycle ai-reports/2026-09_18-reports/2026-09-06_1706_architecture-report/index.html architecture">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-09_18-reports/2026-09-06_1706_architecture-report/index.html" aria-label="Open Four skill packages and a request’s lifecycle">
           <img class="sample-preview" src="previews/request-lifecycle.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-request-lifecycle" title="Copy report name"><span id="worked-name-request-lifecycle">request-lifecycle</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#request-lifecycle" aria-label="Permalink to request-lifecycle">#</a></div>
+        <p class="report-date"><time datetime="2026-09-06T17:06">6 Sep 2026, 17:06</time></p>
         <p class="worked-kind">Architecture</p>
         <p>Four skill packages and a request’s lifecycle</p>
         <details><summary>Use this design</summary>
@@ -533,72 +597,78 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="test efficiency · r1 implementation review ai-reports/2026-09_18-reports/2026-09-06_1606_test-efficiency-improvement-proposal/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-06_1606_test-efficiency-improvement-proposal/index.html" aria-label="Open Test efficiency · R1 implementation review">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-06_1606_test-efficiency-improvement-proposal/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Test efficiency · R1 implementation review</h3>
+        <div class="card-heading"><h3 title="Test efficiency · R1 implementation review">Test efficiency · R1 implementation review</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-06_1606_test-efficiency-improvement-proposal/index.html" aria-label="Open report — Test efficiency · R1 implementation review">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-06T16:06">6 Sep 2026, 16:06</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-32">do-work-toolbox ai-report --design &#34;report:2026-09-06_1606_test-efficiency-improvement-proposal&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-32" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="verify findings — slim band gallery ai-reports/2026-09_18-reports/2026-09-05_1800_req-588-verify-findings-slim-band-gallery/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-05_1800_REQ-588-verify-findings-slim-band-gallery/index.html" aria-label="Open Verify Findings — Slim Band Gallery">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-05_1800_REQ-588-verify-findings-slim-band-gallery/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Verify Findings — Slim Band Gallery</h3>
+        <div class="card-heading"><h3 title="Verify Findings — Slim Band Gallery">Verify Findings — Slim Band Gallery</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-05_1800_REQ-588-verify-findings-slim-band-gallery/index.html" aria-label="Open report — Verify Findings — Slim Band Gallery">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-05T18:00">5 Sep 2026, 18:00</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-33">do-work-toolbox ai-report --design &#34;report:2026-09-05_1800_REQ-588-verify-findings-slim-band-gallery&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-33" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="verify findings — a slim band, three mockups ai-reports/2026-09_18-reports/2026-09-05_1740_req-588-verify-findings-compact-mockups/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-05_1740_REQ-588-verify-findings-compact-mockups/index.html" aria-label="Open Verify Findings — A Slim Band, Three Mockups">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-05_1740_REQ-588-verify-findings-compact-mockups/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Verify Findings — A Slim Band, Three Mockups</h3>
+        <div class="card-heading"><h3 title="Verify Findings — A Slim Band, Three Mockups">Verify Findings — A Slim Band, Three Mockups</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-05_1740_REQ-588-verify-findings-compact-mockups/index.html" aria-label="Open report — Verify Findings — A Slim Band, Three Mockups">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-05T17:40">5 Sep 2026, 17:40</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-34">do-work-toolbox ai-report --design &#34;report:2026-09-05_1740_REQ-588-verify-findings-compact-mockups&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-34" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="activity view — one scroll, three mockups ai-reports/2026-09_18-reports/2026-09-05_1520_activity-view-double-scroll-mockups/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-05_1520_activity-view-double-scroll-mockups/index.html" aria-label="Open Activity View — One Scroll, Three Mockups">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-05_1520_activity-view-double-scroll-mockups/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Activity View — One Scroll, Three Mockups</h3>
+        <div class="card-heading"><h3 title="Activity View — One Scroll, Three Mockups">Activity View — One Scroll, Three Mockups</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-05_1520_activity-view-double-scroll-mockups/index.html" aria-label="Open report — Activity View — One Scroll, Three Mockups">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-05T15:20">5 Sep 2026, 15:20</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-35">do-work-toolbox ai-report --design &#34;report:2026-09-05_1520_activity-view-double-scroll-mockups&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-35" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="verify findings — one warning line, three mockups ai-reports/2026-09_18-reports/2026-09-05_1445_req-588-verify-findings-row-mockups/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-05_1445_REQ-588-verify-findings-row-mockups/index.html" aria-label="Open Verify Findings — One Warning Line, Three Mockups">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-05_1445_REQ-588-verify-findings-row-mockups/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Verify Findings — One Warning Line, Three Mockups</h3>
+        <div class="card-heading"><h3 title="Verify Findings — One Warning Line, Three Mockups">Verify Findings — One Warning Line, Three Mockups</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-05_1445_REQ-588-verify-findings-row-mockups/index.html" aria-label="Open report — Verify Findings — One Warning Line, Three Mockups">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-05T14:45">5 Sep 2026, 14:45</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-36">do-work-toolbox ai-report --design &#34;report:2026-09-05_1445_REQ-588-verify-findings-row-mockups&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-36" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="queue-refills">
+      <article class="gallery-card worked-report" data-gallery-card id="queue-refills" data-search="queue-refills why the queue refills as fast as it drains ai-reports/2026-09_18-reports/2026-09-03_2145_do-work-velocity-and-pending-queue-speed/index.html root cause">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-09_18-reports/2026-09-03_2145_do-work-velocity-and-pending-queue-speed/index.html" aria-label="Open Why the queue refills as fast as it drains">
           <img class="sample-preview" src="previews/queue-refills.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-queue-refills" title="Copy report name"><span id="worked-name-queue-refills">queue-refills</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#queue-refills" aria-label="Permalink to queue-refills">#</a></div>
+        <p class="report-date"><time datetime="2026-09-03T21:45">3 Sep 2026, 21:45</time></p>
         <p class="worked-kind">Root cause</p>
         <p>Why the queue refills as fast as it drains</p>
         <details><summary>Use this design</summary>
@@ -607,144 +677,159 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="the maintainer gate: what six and a half minutes buy ai-reports/2026-09_18-reports/2026-09-03_0010_maintainer-verify-gate-cost-analysis/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-03_0010_maintainer-verify-gate-cost-analysis/index.html" aria-label="Open The Maintainer Gate: What Six and a Half Minutes Buy">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-03_0010_maintainer-verify-gate-cost-analysis/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>The Maintainer Gate: What Six and a Half Minutes Buy</h3>
+        <div class="card-heading"><h3 title="The Maintainer Gate: What Six and a Half Minutes Buy">The Maintainer Gate: What Six and a Half Minutes Buy</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-03_0010_maintainer-verify-gate-cost-analysis/index.html" aria-label="Open report — The Maintainer Gate: What Six and a Half Minutes Buy">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-03T00:10">3 Sep 2026, 00:10</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-38">do-work-toolbox ai-report --design &#34;report:2026-09-03_0010_maintainer-verify-gate-cost-analysis&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-38" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="simplifying the do-work orchestrator ai-reports/2026-09_18-reports/2026-09-02_1651_orchestrator-simplification-analysis/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-02_1651_orchestrator-simplification-analysis/index.html" aria-label="Open Simplifying the do-work Orchestrator">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-02_1651_orchestrator-simplification-analysis/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Simplifying the do-work Orchestrator</h3>
+        <div class="card-heading"><h3 title="Simplifying the do-work Orchestrator">Simplifying the do-work Orchestrator</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-02_1651_orchestrator-simplification-analysis/index.html" aria-label="Open report — Simplifying the do-work Orchestrator">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-02T16:51">2 Sep 2026, 16:51</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-39">do-work-toolbox ai-report --design &#34;report:2026-09-02_1651_orchestrator-simplification-analysis&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-39" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="queue analysis — where the time goes, and what to drop ai-reports/2026-09_18-reports/2026-09-01_0927_queue-analysis-time-cost-disposition/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-09_18-reports/2026-09-01_0927_queue-analysis-time-cost-disposition/index.html" aria-label="Open Queue Analysis — Where the Time Goes, and What to Drop">
           <img class="sample-preview" src="previews/ai-reports/2026-09_18-reports/2026-09-01_0927_queue-analysis-time-cost-disposition/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Queue Analysis — Where the Time Goes, and What to Drop</h3>
+        <div class="card-heading"><h3 title="Queue Analysis — Where the Time Goes, and What to Drop">Queue Analysis — Where the Time Goes, and What to Drop</h3>
           <a class="report-link" href="../../ai-reports/2026-09_18-reports/2026-09-01_0927_queue-analysis-time-cost-disposition/index.html" aria-label="Open report — Queue Analysis — Where the Time Goes, and What to Drop">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-09-01T09:27">1 Sep 2026, 09:27</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-40">do-work-toolbox ai-report --design &#34;report:2026-09-01_0927_queue-analysis-time-cost-disposition&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-40" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      </div>
+    </details>
+    <details class="report-month" data-month="2026-08"><summary><h3>August 2026</h3> <span class="month-count" data-total="18">18 reports</span></summary>
+      <div class="gallery-grid">
+
+      <article class="gallery-card generated-design" data-search="architecture report · do-work suite · 96b28269 ai-reports/2026-08_18-reports/2026-08-30_1839_architecture-report/index.html architecture report">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-30_1839_architecture-report/index.html" aria-label="Open Architecture Report · do-work suite · 96b28269">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-30_1839_architecture-report/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Architecture Report · do-work suite · 96b28269</h3>
+        <div class="card-heading"><h3 title="Architecture Report · do-work suite · 96b28269">Architecture Report · do-work suite · 96b28269</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-30_1839_architecture-report/index.html" aria-label="Open report — Architecture Report · do-work suite · 96b28269">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-30T18:39">30 Aug 2026, 18:39</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-41">do-work-toolbox ai-report --design &#34;report:2026-08-30_1839_architecture-report&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-41" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="architecture report — do-work suite · 641231f5 ai-reports/2026-08_18-reports/2026-08-27_1522_architecture-report/index.html architecture report">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-27_1522_architecture-report/index.html" aria-label="Open Architecture Report — do-work suite · 641231f5">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-27_1522_architecture-report/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Architecture Report — do-work suite · 641231f5</h3>
+        <div class="card-heading"><h3 title="Architecture Report — do-work suite · 641231f5">Architecture Report — do-work suite · 641231f5</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-27_1522_architecture-report/index.html" aria-label="Open report — Architecture Report — do-work suite · 641231f5">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-27T15:22">27 Aug 2026, 15:22</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-42">do-work-toolbox ai-report --design &#34;report:2026-08-27_1522_architecture-report&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-42" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="do-work suite · architecture · 27 august 2026 ai-reports/2026-08_18-reports/2026-08-27_1508_architecture-report/index.html architecture report">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-27_1508_architecture-report/index.html" aria-label="Open Do-work suite · Architecture · 27 August 2026">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-27_1508_architecture-report/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Do-work suite · Architecture · 27 August 2026</h3>
+        <div class="card-heading"><h3 title="Do-work suite · Architecture · 27 August 2026">Do-work suite · Architecture · 27 August 2026</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-27_1508_architecture-report/index.html" aria-label="Open report — Do-work suite · Architecture · 27 August 2026">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-27T15:08">27 Aug 2026, 15:08</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-43">do-work-toolbox ai-report --design &#34;report:2026-08-27_1508_architecture-report&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-43" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="timeline panning, not card dragging · req-341 / req-375 ai-reports/2026-08_18-reports/2026-08-27_1428_req-341-timeline-drag-evidence/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-27_1428_req-341-timeline-drag-evidence/index.html" aria-label="Open Timeline panning, not card dragging · REQ-341 / REQ-375">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-27_1428_req-341-timeline-drag-evidence/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Timeline panning, not card dragging · REQ-341 / REQ-375</h3>
+        <div class="card-heading"><h3 title="Timeline panning, not card dragging · REQ-341 / REQ-375">Timeline panning, not card dragging · REQ-341 / REQ-375</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-27_1428_req-341-timeline-drag-evidence/index.html" aria-label="Open report — Timeline panning, not card dragging · REQ-341 / REQ-375">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-27T14:28">27 Aug 2026, 14:28</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-44">do-work-toolbox ai-report --design &#34;report:2026-08-27_1428_req-341-timeline-drag-evidence&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-44" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
-        <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-26_1709_architecture-report/architecture-report.md" aria-label="Open Architecture Report — skill-do-work">
-          <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-26_1709_architecture-report/architecture-report.md.png" loading="lazy" alt="" width="1040" height="740">
-        </a>
-        <div class="card-heading"><h3>Architecture Report — skill-do-work</h3>
+      <article class="gallery-card generated-design" data-search="architecture report — skill-do-work ai-reports/2026-08_18-reports/2026-08-26_1709_architecture-report/architecture-report.md architecture report">
+        <a class="sample-cover text-cover" href="../../ai-reports/2026-08_18-reports/2026-08-26_1709_architecture-report/architecture-report.md" aria-label="Open Architecture Report — skill-do-work"><div class="sample-text"><p>verified-at: 3c876ec · 2026-08-26 · 0.238.0 · prior: none</p><p>Every claim below is labelled VERIFIED (anchored at path:line or quoted command output) or INFERRED (with its basis stated). Structural claims a reader might doubt carry a Reproduce: line.</p><p>first report — no prior baseline.</p><p>Top two levels, one line each.</p><p>VERIFIED — find . -maxdepth 2 against the tree at 3c876ec; package roles at skills/do-work/SKILL.md:9-14; the manifest&#39;s exclusivity at CLAUDE.md:64.</p><p>INFERRED — the &#34;who reads it&#34; column, from each directory&#39;s own header prose and its citations, not from an access trace.</p><p>CoreRouter…</p></div><span>Markdown</span></a>
+        <div class="card-heading"><h3 title="Architecture Report — skill-do-work">Architecture Report — skill-do-work</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-26_1709_architecture-report/architecture-report.md" aria-label="Open report — Architecture Report — skill-do-work">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-26T17:09">26 Aug 2026, 17:09</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-45">do-work-toolbox ai-report --design &#34;report:2026-08-26_1709_architecture-report&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-45" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="durations panel — improvement proposal ai-reports/2026-08_18-reports/2026-08-23_2200_durations-panel-improvement-proposal/index.html proposal">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-23_2200_durations-panel-improvement-proposal/index.html" aria-label="Open Durations Panel — Improvement Proposal">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-23_2200_durations-panel-improvement-proposal/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Durations Panel — Improvement Proposal</h3>
+        <div class="card-heading"><h3 title="Durations Panel — Improvement Proposal">Durations Panel — Improvement Proposal</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-23_2200_durations-panel-improvement-proposal/index.html" aria-label="Open report — Durations Panel — Improvement Proposal">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-23T22:00">23 Aug 2026, 22:00</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-46">do-work-toolbox ai-report --design &#34;report:2026-08-23_2200_durations-panel-improvement-proposal&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-46" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="remaining work and the req treadmill — do-work queue analysis, 2026-08-20 ai-reports/2026-08_18-reports/2026-08-20_1131_remaining-work-and-the-req-treadmill/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-20_1131_remaining-work-and-the-req-treadmill/index.html" aria-label="Open Remaining Work and the REQ Treadmill — do-work queue analysis, 2026-08-20">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-20_1131_remaining-work-and-the-req-treadmill/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Remaining Work and the REQ Treadmill — do-work queue analysis, 2026-08-20</h3>
+        <div class="card-heading"><h3 title="Remaining Work and the REQ Treadmill — do-work queue analysis, 2026-08-20">Remaining Work and the REQ Treadmill — do-work queue analysis, 2026-08-20</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-20_1131_remaining-work-and-the-req-treadmill/index.html" aria-label="Open report — Remaining Work and the REQ Treadmill — do-work queue analysis, 2026-08-20">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-20T11:31">20 Aug 2026, 11:31</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-47">do-work-toolbox ai-report --design &#34;report:2026-08-20_1131_remaining-work-and-the-req-treadmill&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-47" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="durations label face — robustness options ai-reports/2026-08_18-reports/2026-08-19_1345_durations-label-face-robustness/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-19_1345_durations-label-face-robustness/index.html" aria-label="Open Durations Label Face — Robustness Options">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-19_1345_durations-label-face-robustness/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Durations Label Face — Robustness Options</h3>
+        <div class="card-heading"><h3 title="Durations Label Face — Robustness Options">Durations Label Face — Robustness Options</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-19_1345_durations-label-face-robustness/index.html" aria-label="Open report — Durations Label Face — Robustness Options">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-19T13:45">19 Aug 2026, 13:45</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-48">do-work-toolbox ai-report --design &#34;report:2026-08-19_1345_durations-label-face-robustness&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-48" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="overflow-labels">
+      <article class="gallery-card worked-report" data-gallery-card id="overflow-labels" data-search="overflow-labels why labels collide above the duration ceiling ai-reports/2026-08_18-reports/2026-08-18_1000_durations-lane-legibility-alternatives/index.html root cause">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-08_18-reports/2026-08-18_1000_durations-lane-legibility-alternatives/index.html" aria-label="Open Why labels collide above the duration ceiling">
           <img class="sample-preview" src="previews/overflow-labels.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-overflow-labels" title="Copy report name"><span id="worked-name-overflow-labels">overflow-labels</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#overflow-labels" aria-label="Permalink to overflow-labels">#</a></div>
+        <p class="report-date"><time datetime="2026-08-18T10:00">18 Aug 2026, 10:00</time></p>
         <p class="worked-kind">Root cause</p>
         <p>Why labels collide above the duration ceiling</p>
         <details><summary>Use this design</summary>
@@ -753,36 +838,39 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ur-048 — estimator calibration and anomaly surfacing ai-reports/2026-08_18-reports/2026-08-17_1401_ur-048-estimator-calibration-and-anomaly-surfacing/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-17_1401_UR-048-estimator-calibration-and-anomaly-surfacing/index.html" aria-label="Open UR-048 — Estimator Calibration and Anomaly Surfacing">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-17_1401_UR-048-estimator-calibration-and-anomaly-surfacing/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>UR-048 — Estimator Calibration and Anomaly Surfacing</h3>
+        <div class="card-heading"><h3 title="UR-048 — Estimator Calibration and Anomaly Surfacing">UR-048 — Estimator Calibration and Anomaly Surfacing</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-17_1401_UR-048-estimator-calibration-and-anomaly-surfacing/index.html" aria-label="Open report — UR-048 — Estimator Calibration and Anomaly Surfacing">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-17T14:01">17 Aug 2026, 14:01</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-50">do-work-toolbox ai-report --design &#34;report:2026-08-17_1401_UR-048-estimator-calibration-and-anomaly-surfacing&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-50" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ur-047 — p50 active-duration estimation ai-reports/2026-08_18-reports/2026-08-17_0034_ur-047-p50-active-duration-estimation/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-17_0034_UR-047-p50-active-duration-estimation/index.html" aria-label="Open UR-047 — P50 Active-Duration Estimation">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-17_0034_UR-047-p50-active-duration-estimation/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>UR-047 — P50 Active-Duration Estimation</h3>
+        <div class="card-heading"><h3 title="UR-047 — P50 Active-Duration Estimation">UR-047 — P50 Active-Duration Estimation</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-17_0034_UR-047-p50-active-duration-estimation/index.html" aria-label="Open report — UR-047 — P50 Active-Duration Estimation">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-17T00:34">17 Aug 2026, 00:34</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-51">do-work-toolbox ai-report --design &#34;report:2026-08-17_0034_UR-047-p50-active-duration-estimation&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-51" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card worked-report" data-gallery-card id="release-dossier">
+      <article class="gallery-card worked-report" data-gallery-card id="release-dossier" data-search="release-dossier board client modules and deployment evidence ai-reports/2026-08_18-reports/2026-08-15_1834_ur-044-board-client-modules/index.html completed work">
         <a class="sample-cover" data-gallery-preview href="../../ai-reports/2026-08_18-reports/2026-08-15_1834_UR-044-board-client-modules/index.html" aria-label="Open Board client modules and deployment evidence">
           <img class="sample-preview" src="previews/release-dossier.png" loading="lazy" alt="" width="900" height="560" style="aspect-ratio: 900 / 560">
         </a>
         <div class="card-heading"><h3><button class="name-copy" data-gallery-name type="button" disabled data-copy="worked-name-release-dossier" title="Copy report name"><span id="worked-name-release-dossier">release-dossier</span><i class="copy-icon" aria-hidden="true"></i></button></h3>
           <a class="report-link" href="#release-dossier" aria-label="Permalink to release-dossier">#</a></div>
+        <p class="report-date"><time datetime="2026-08-15T18:34">15 Aug 2026, 18:34</time></p>
         <p class="worked-kind">Completed work</p>
         <p>Board client modules and deployment evidence</p>
         <details><summary>Use this design</summary>
@@ -791,126 +879,143 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="repository review — skill-do-work2 ai-reports/2026-08_18-reports/2026-08-14_1959_audit-repository-review/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-14_1959_audit-repository-review/index.html" aria-label="Open Repository review — skill-do-work2">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-14_1959_audit-repository-review/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Repository review — skill-do-work2</h3>
+        <div class="card-heading"><h3 title="Repository review — skill-do-work2">Repository review — skill-do-work2</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-14_1959_audit-repository-review/index.html" aria-label="Open report — Repository review — skill-do-work2">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-14T19:59">14 Aug 2026, 19:59</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-53">do-work-toolbox ai-report --design &#34;report:2026-08-14_1959_audit-repository-review&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-53" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="when green tests prove too little — req-176 ai-reports/2026-08_18-reports/2026-08-14_1953_req-176-test-effectiveness-gap/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-14_1953_REQ-176-test-effectiveness-gap/index.html" aria-label="Open When Green Tests Prove Too Little — REQ-176">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-14_1953_REQ-176-test-effectiveness-gap/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>When Green Tests Prove Too Little — REQ-176</h3>
+        <div class="card-heading"><h3 title="When Green Tests Prove Too Little — REQ-176">When Green Tests Prove Too Little — REQ-176</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-14_1953_REQ-176-test-effectiveness-gap/index.html" aria-label="Open report — When Green Tests Prove Too Little — REQ-176">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-14T19:53">14 Aug 2026, 19:53</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-54">do-work-toolbox ai-report --design &#34;report:2026-08-14_1953_REQ-176-test-effectiveness-gap&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-54" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="maintainability-audit spec — validation report ai-reports/2026-08_18-reports/2026-08-13_2200_maintainability-audit-spec-validation/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-13_2200_maintainability-audit-spec-validation/index.html" aria-label="Open Maintainability-Audit Spec — Validation Report">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-13_2200_maintainability-audit-spec-validation/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Maintainability-Audit Spec — Validation Report</h3>
+        <div class="card-heading"><h3 title="Maintainability-Audit Spec — Validation Report">Maintainability-Audit Spec — Validation Report</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-13_2200_maintainability-audit-spec-validation/index.html" aria-label="Open report — Maintainability-Audit Spec — Validation Report">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-13T22:00">13 Aug 2026, 22:00</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-55">do-work-toolbox ai-report --design &#34;report:2026-08-13_2200_maintainability-audit-spec-validation&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-55" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ur-026 — by ur recent-window report ai-reports/2026-08_18-reports/2026-08-06_2248_ur-026-by-ur-recent-window/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-06_2248_UR-026-by-ur-recent-window/index.html" aria-label="Open UR-026 — By UR recent-window report">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-06_2248_UR-026-by-ur-recent-window/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>UR-026 — By UR recent-window report</h3>
+        <div class="card-heading"><h3 title="UR-026 — By UR recent-window report">UR-026 — By UR recent-window report</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-06_2248_UR-026-by-ur-recent-window/index.html" aria-label="Open report — UR-026 — By UR recent-window report">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-06T22:48">6 Aug 2026, 22:48</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-56">do-work-toolbox ai-report --design &#34;report:2026-08-06_2248_UR-026-by-ur-recent-window&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-56" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ai report: august 6, 2026 deployments ai-reports/2026-08_18-reports/2026-08-06_2241_today-deployments-report/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-06_2241_today-deployments-report/index.html" aria-label="Open AI Report: August 6, 2026 Deployments">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-06_2241_today-deployments-report/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>AI Report: August 6, 2026 Deployments</h3>
+        <div class="card-heading"><h3 title="AI Report: August 6, 2026 Deployments">AI Report: August 6, 2026 Deployments</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-06_2241_today-deployments-report/index.html" aria-label="Open report — AI Report: August 6, 2026 Deployments">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-06T22:41">6 Aug 2026, 22:41</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-57">do-work-toolbox ai-report --design &#34;report:2026-08-06_2241_today-deployments-report&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-57" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="exclusive-session pipeline — simplification analysis ai-reports/2026-08_18-reports/2026-08-01_1231_lock-simplification-analysis/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-08_18-reports/2026-08-01_1231_lock-simplification-analysis/index.html" aria-label="Open Exclusive-Session Pipeline — Simplification Analysis">
           <img class="sample-preview" src="previews/ai-reports/2026-08_18-reports/2026-08-01_1231_lock-simplification-analysis/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Exclusive-Session Pipeline — Simplification Analysis</h3>
+        <div class="card-heading"><h3 title="Exclusive-Session Pipeline — Simplification Analysis">Exclusive-Session Pipeline — Simplification Analysis</h3>
           <a class="report-link" href="../../ai-reports/2026-08_18-reports/2026-08-01_1231_lock-simplification-analysis/index.html" aria-label="Open report — Exclusive-Session Pipeline — Simplification Analysis">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-08-01T12:31">1 Aug 2026, 12:31</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-58">do-work-toolbox ai-report --design &#34;report:2026-08-01_1231_lock-simplification-analysis&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-58" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      </div>
+    </details>
+    <details class="report-month" data-month="2026-07"><summary><h3>July 2026</h3> <span class="month-count" data-total="4">4 reports</span></summary>
+      <div class="gallery-grid">
+
+      <article class="gallery-card generated-design" data-search="do-work delivery report — parallel execution &#43; deep-review batch (ur-007 / ur-008) ai-reports/2026-07_4-reports/2026-07-29_1937_ur-007-008-deep-review-batch/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-07_4-reports/2026-07-29_1937_UR-007-008-deep-review-batch/index.html" aria-label="Open do-work delivery report — parallel execution &#43; deep-review batch (UR-007 / UR-008)">
           <img class="sample-preview" src="previews/ai-reports/2026-07_4-reports/2026-07-29_1937_UR-007-008-deep-review-batch/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>do-work delivery report — parallel execution &#43; deep-review batch (UR-007 / UR-008)</h3>
+        <div class="card-heading"><h3 title="do-work delivery report — parallel execution &#43; deep-review batch (UR-007 / UR-008)">do-work delivery report — parallel execution &#43; deep-review batch (UR-007 / UR-008)</h3>
           <a class="report-link" href="../../ai-reports/2026-07_4-reports/2026-07-29_1937_UR-007-008-deep-review-batch/index.html" aria-label="Open report — do-work delivery report — parallel execution &#43; deep-review batch (UR-007 / UR-008)">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-07-29T19:37">29 Jul 2026, 19:37</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-59">do-work-toolbox ai-report --design &#34;report:2026-07-29_1937_UR-007-008-deep-review-batch&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-59" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="ur-006 — context-engineering alignment ai-reports/2026-07_4-reports/2026-07-28_0104_ur-006-context-engineering-alignment/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-07_4-reports/2026-07-28_0104_UR-006-context-engineering-alignment/index.html" aria-label="Open UR-006 — Context-Engineering Alignment">
           <img class="sample-preview" src="previews/ai-reports/2026-07_4-reports/2026-07-28_0104_UR-006-context-engineering-alignment/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>UR-006 — Context-Engineering Alignment</h3>
+        <div class="card-heading"><h3 title="UR-006 — Context-Engineering Alignment">UR-006 — Context-Engineering Alignment</h3>
           <a class="report-link" href="../../ai-reports/2026-07_4-reports/2026-07-28_0104_UR-006-context-engineering-alignment/index.html" aria-label="Open report — UR-006 — Context-Engineering Alignment">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-07-28T01:04">28 Jul 2026, 01:04</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-60">do-work-toolbox ai-report --design &#34;report:2026-07-28_0104_UR-006-context-engineering-alignment&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-60" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="what shipped — do-work 0.137.0 → 0.145.0 ai-reports/2026-07_4-reports/2026-07-27_1726_ur-006-context-engineering-slimming/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-07_4-reports/2026-07-27_1726_UR-006-context-engineering-slimming/index.html" aria-label="Open What shipped — do-work 0.137.0 → 0.145.0">
           <img class="sample-preview" src="previews/ai-reports/2026-07_4-reports/2026-07-27_1726_UR-006-context-engineering-slimming/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>What shipped — do-work 0.137.0 → 0.145.0</h3>
+        <div class="card-heading"><h3 title="What shipped — do-work 0.137.0 → 0.145.0">What shipped — do-work 0.137.0 → 0.145.0</h3>
           <a class="report-link" href="../../ai-reports/2026-07_4-reports/2026-07-27_1726_UR-006-context-engineering-slimming/index.html" aria-label="Open report — What shipped — do-work 0.137.0 → 0.145.0">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-07-27T17:26">27 Jul 2026, 17:26</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-61">do-work-toolbox ai-report --design &#34;report:2026-07-27_1726_UR-006-context-engineering-slimming&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-61" hidden>Copy starter prompt</button>
         </details>
       </article>
 
-      <article class="gallery-card generated-design">
+      <article class="gallery-card generated-design" data-search="why do-work is useful — auto-ticketing, mechanism by mechanism ai-reports/2026-07_4-reports/2026-07-14_2055_why-do-work-useful/index.html completed work">
         <a class="sample-cover" href="../../ai-reports/2026-07_4-reports/2026-07-14_2055_why-do-work-useful/index.html" aria-label="Open Why do-work is useful — auto-ticketing, mechanism by mechanism">
           <img class="sample-preview" src="previews/ai-reports/2026-07_4-reports/2026-07-14_2055_why-do-work-useful/index.html.png" loading="lazy" alt="" width="1040" height="740">
         </a>
-        <div class="card-heading"><h3>Why do-work is useful — auto-ticketing, mechanism by mechanism</h3>
+        <div class="card-heading"><h3 title="Why do-work is useful — auto-ticketing, mechanism by mechanism">Why do-work is useful — auto-ticketing, mechanism by mechanism</h3>
           <a class="report-link" href="../../ai-reports/2026-07_4-reports/2026-07-14_2055_why-do-work-useful/index.html" aria-label="Open report — Why do-work is useful — auto-ticketing, mechanism by mechanism">Open report ↗</a></div>
+        <p class="report-date"><time datetime="2026-07-14T20:55">14 Jul 2026, 20:55</time></p>
 <details><summary>Use this design</summary>
           <code class="design-prompt" id="generated-prompt-62">do-work-toolbox ai-report --design &#34;report:2026-07-14_2055_why-do-work-useful&#34;</code>
           <button class="prompt-copy" type="button" data-copy="generated-prompt-62" hidden>Copy starter prompt</button>
         </details>
       </article>
 
+      </div>
+    </details>
     </div>
   </section>
 
@@ -921,8 +1026,8 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
     </ul>
   </section>
   <section class="samples" id="samples" aria-labelledby="samples-title">
-    <div class="section-note"><h2 id="samples-title">Sample designs</h2>
-      <p>Select a page to preview it. Click a design name to copy it.</p></div>
+    <details class="report-month sample-group"><summary><h2 id="samples-title">Sample designs</h2> <span class="month-count">· 11 designs</span></summary>
+    <div class="section-note"><p>Select a page to preview it. Click a design name to copy it.</p></div>
     <div class="gallery-grid">
       <article class="gallery-card" id="sample-before-and-after">
         <a class="sample-cover" href="../../skills/do-work-toolbox/docs/report-gallery/before-and-after/preview.png" aria-label="Preview Before and After" data-preview>
@@ -1069,6 +1174,7 @@ body { margin: 0; font: 16px/1.5 var(--sans); }
         </details>
       </article>
     </div>
+    </details>
   </section>
 
   <section class="gallery-add" id="add-sample" aria-labelledby="add-sample-title">
@@ -1116,6 +1222,63 @@ for (const button of document.querySelectorAll('[data-copy]')) {
     const message = button.classList.contains('name-copy') ? 'Copied “' + target.textContent + '”.' : 'Copied.';
     announce(success ? message : 'Text selected. Use your keyboard to copy.');
   });
+}
+{
+  
+  
+  
+  const openLinkTarget = () => {
+    let id;
+    
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    const groups = [];
+    for (let group = target.closest('details'); group; group = group.parentElement.closest('details')) groups.push(group);
+    const inner = target.querySelector(':scope > .sample-group');
+    if (inner) groups.push(inner);
+    const closed = groups.filter(group => !group.open);
+    for (const group of closed) group.open = true;
+    if (closed.length) target.scrollIntoView();
+  };
+  openLinkTarget();
+  addEventListener('hashchange', openLinkTarget);
+  
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && link.hash === location.hash) openLinkTarget();
+  });
+}
+{
+  
+  
+  const search = document.getElementById('report-search');
+  const searchStatus = document.getElementById('report-search-status');
+  const months = [...document.querySelectorAll('.report-month[data-month]')];
+  const reportCount = count => count + (count === 1 ? ' report' : ' reports');
+  const filterReports = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let matches = 0;
+    for (const month of months) {
+      const cards = [...month.querySelectorAll('[data-search]')];
+      let shown = 0;
+      for (const card of cards) {
+        card.hidden = !words.every(word => card.dataset.search.includes(word));
+        if (!card.hidden) shown++;
+      }
+      matches += shown;
+      month.hidden = words.length > 0 && shown === 0;
+      month.open = words.length > 0 && shown > 0;
+      month.querySelector('.month-count').textContent = words.length ? shown + ' of ' + cards.length : reportCount(cards.length);
+    }
+    searchStatus.textContent = !words.length ? '' : matches === 0 ? 'No report matches' : matches === 1 ? '1 report matches' : matches + ' reports match';
+  };
+  search.addEventListener('input', filterReports);
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { search.value = ''; filterReports(); }
+  });
+  if (search.value) filterReports(); 
+  search.parentElement.hidden = false;
 }
 const dialog = document.querySelector('.gallery-dialog');
 if (typeof dialog.showModal === 'function') {
