@@ -812,6 +812,8 @@ crew_loads = [
     (shared_path, "skills/do-work/actions/review-work.md", "2", r"^(?:[0-9]+[a-z]?\. )?(?:\*\*)?(?:Always load|Read)(?:\*\*)? `crew-members/shared-principles\.md`"),
     (supply_path, work_path, "6", r"^(?:[0-9]+[a-z]?\. )?\*\*Conditionally load\*\* `crew-members/supply-chain\.md`"),
     (supply_path, "skills/do-work/actions/work-planning-reference.md", "4", r"Spawn a \*\*Plan agent\*\* with[^\n]*`crew-members/supply-chain\.md` when the REQ creates"),
+    ("skills/do-work/crew-members/go-style.md", work_path, "6", r"^(?:[0-9]+[a-z]?\. )?\*\*Conditionally load\*\* `crew-members/go-style\.md`"),
+    ("skills/do-work/crew-members/go-style.md", "skills/do-work/actions/work-planning-reference.md", "4", r"Spawn a \*\*Plan agent\*\* with[^\n]*`crew-members/go-style\.md` when the REQ writes"),
 ]
 source_files = {str(p.relative_to(repo_root)): p.read_text() for p in (repo_root / "skills").rglob("*.md")}
 
@@ -878,7 +880,7 @@ fixture_row = '| "The queue needs a shortcut" | Keep its request boundary | Pres
 fixture_sources = {"first.md": "## Common Rationalizations\n" + fixture_row,
                    "second.md": "## Common Rationalizations\n" + fixture_row}
 assert shared_contract_errors(source_files, rationalization_rows(fixture_sources)), "copied cross-file row survived"
-print("crew-member loads (shared principles, supply chain) and mutations passed; near_identical_cross_file_pairs 0")
+print("crew-member loads (shared principles, supply chain, go style) and mutations passed; near_identical_cross_file_pairs 0")
 PY_SHARED_PRINCIPLES
 then
   fail_count=$((fail_count + 1))

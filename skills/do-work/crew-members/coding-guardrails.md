@@ -139,6 +139,9 @@ tables and columns, CLI flags, env vars, CSS classes, template names.
 - **Single-word-by-design is exempt.** CLI subcommands and Make/just targets are already
   two words where they're invoked (`do-work run`) — don't "fix" them, and don't let a
   conventions review flag them.
+- **Package-qualified Go names count the package.** A reader always meets an exported Go
+  name through its package, so `billing.Charge` is the two words; the package name itself
+  still says what the package provides.
 
 **Precedence against §3:** this rule governs names *you introduce*; §3 (match existing
 style) still governs code that's already there. A host codebase with shorter names than

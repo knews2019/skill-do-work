@@ -103,6 +103,7 @@ This action fans its six review dimensions out to sub-agents rather than running
 
 - Read all resolved `prime-*.md` files — these define the project's conventions, architecture, and known patterns
 - Read any `crew-members/*.md` files if present — these contain domain-specific standards
+- If the scope includes `.go` files, read `../../do-work/crew-members/go-style.md` — the Go style rules; its **Which Rules Apply** section says which parts fit the code under review
 - Check for linter configs (`.eslintrc*`, `.prettierrc*`, `biome.json`, `rustfmt.toml`, `.rubocop.yml`, `ruff.toml`, etc.) — note what the project already enforces automatically
 - Check for CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Makefile`, etc.) — understand what's already validated in the pipeline
 
