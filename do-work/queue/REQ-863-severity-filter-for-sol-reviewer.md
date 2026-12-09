@@ -29,9 +29,27 @@ The user: "otherwise its just being too pedantic and blocking everything".
 **GREEN when:** The shipped instructions make the parent classify that finding below the blocking bar, record it as report only with the reviewer's own rating kept, and treat the verdict as non-blocking; a finding that meets the bar (wrong behavior, unmet requirement, data loss or damage, broken entry path) still blocks.
 **Validation:** Inferred during capture
 ## Open Questions
-- [ ] Should the filter apply only to Sol, or to every reviewer seat (council members, ordinary review subagents)?
+- [x] Should the filter apply only to Sol, or to every reviewer seat (council members, ordinary review subagents)? → Every reviewer: one blocking bar, defined once, applied by the orchestrating agent to all findings, including Round 1 reviews and fix checks.
   Recommended: every reviewer, with one blocking bar defined once; Sol is the reviewer that exposed the gap, and a model-specific rule goes stale when the model changes.
   Also: Sol only, as the user's words name it.
+  Answered 2026-12-09 by the user at capture time (ask-user tool). Reason: the rule survives model changes, and builders meet the same bar in Round 1 and at the fix check.
+## Addendum (2026-12-09)
+
+User added context on a December 8 run in another project (full text in UR-239 (context on the December 8 run where the Sol fix check jammed the board), `do-work/user-requests/UR-239/input.md`). Summary:
+
+- That run reviewed Round 1 with a softer model and used `gpt-6.2-sol` only for the fix check after the single fix round. The run's own rule archived a REQ as `failed` when the fix check still found a must-fix.
+- Sol has no severity filter: it gave a one-sentence doc overstatement, a 5-line test-fixture flaw, or an edge case that cannot cause a wrong result the same `NEW-MUST-FIX` weight as a real bug. It returned `NEW-MUST-FIX` on 26 of 28 fix checks, and 24 REQs became `failed`.
+- The board keeps every archived `failed` card under Needs input · Blocked until `do-work abandon`, so the run left 39 stalled cards.
+- Sol also found real defects on complex builds, so the goal is a filter, not removing Sol.
+
+Scope decided with the user (ask-user tool, 2026-12-09):
+
+- **Added requirement:** review findings never mark a REQ `failed`. This covers the first review, a fix check, and any coordinator rule in a run prompt. When blocking findings remain after the allowed fix round, the REQ ends `completed-with-issues` and the findings stay in its Review section, routed by impact as today (`skills/do-work/actions/work-review-reference.md` already does this for ordinary review). The shipped skill must state it as a rule a coordinated run cannot override, so a run prompt cannot recreate the 24 failed cards.
+- **Reach:** the severity filter applies to every reviewer, not only Sol (Open Questions above).
+- **Out of scope:** the board's rule that shows `failed` cards under Needs input · Blocked stays as it is, because it is right for real failures. The Round 1 reviewer change the user already approved is tracked elsewhere and is not part of this REQ.
+
+Extra RED/GREEN case: a coordinated run whose fix check returns a must-fix after the one fix round. RED today: nothing shipped stops the run's own rule from archiving it as `failed`. GREEN: the shipped instructions require `completed-with-issues` with the findings kept in the Review section, and a finding below the blocking bar (for example, a doc sentence that overstates working code) does not count as a must-fix.
+
 ## AI Execution State (P-A-U Loop)
 - [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
 - [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
