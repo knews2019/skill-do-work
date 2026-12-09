@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.343.0 — Go Style Rules Load Whenever a Task Writes Go (2026-12-09)
+
+Go code written by do-work now follows one written style, adapted from the Laravel Go starter app and framework.
+
+- The new `crew-members/go-style.md` loads when a REQ writes or changes Go, in the plan agent, at implementation, and in the toolbox code review when `.go` files are in scope.
+- Formatting, comments, handler order, input, context, errors, database and test rules apply to every Go change.
+- The App Shape section (folder layout, the seven handler names, `services.From(ctx)`) applies only to a new Go service or one that already uses it. An existing Go project keeps its own layout.
+- Naming rules: a package-qualified Go name such as `billing.Charge` now counts as the two words that names with reach need.
+
 ## 0.342.12 — The Commit Helper Finds Its Own Commit by a Reflog Marker and Writes Exact Index Entries (2026-12-08)
 
 Replaces the two guessing steps that 0.342.10 and 0.342.11 added after a commit, and closes their known issues.
