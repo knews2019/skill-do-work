@@ -28,3 +28,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:18Z gate 1 green at 66e7f485 (127 s, first try); test-gate phase satisfied. Heavy lane staged-skills started.
 - 15:19Z heavy lane staged-skills executed and green at 66e7f485 (31 s).
 - 15:28Z Carbon review (about 12 minutes): REQUEST-CHANGES. Coordinator applied the Blocking bar: F1 (ordinary orchestrated reviewer still writes `## Review` itself) blocks; F2 to F5 report only, F2 fixed by the coordinator at the rule-baseline step. One fix round sent to the same Terra builder thread, same worktree. First hand-back renamed REQ-863-handback-1.md.
+- 15:30Z fix handed back (terra, about 2 minutes, commit da5b3eff, one sentence in review-work.md).
