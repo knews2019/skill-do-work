@@ -20,6 +20,9 @@ estimate:
     - trivial short-circuit
 claimed_at: 2026-12-10T15:56:15Z
 route: A
+review_at: 2026-12-10T16:17:58Z
+remediation_at: 2026-12-10T16:17:58Z
+re_review_at: 2026-12-10T16:17:58Z
 ---
 # Addendum: Retire Reports Success When Its Commit Landed
 ## What
@@ -60,3 +63,45 @@ REQ-852 (commit aeea6e84, review fixes REQ-861 and REQ-862) made both commit hel
 ## Qualification
 
 Passed — qualify record satisfied for merge range `0db2aeec..e72d9a85`. Route A: no Scope comparison.
+
+## Review
+
+**Overall: 50% (Sol)** | 2026-12-10T16:17:58Z
+
+Reviewer, blind: `gpt-6.2-sol` (effort high) REQUEST-CHANGES. A `gemini-4-carbon` review was started and then cancelled at the maintainer's request (Gemini weekly quota at 3%), so Sol took Carbon's place under the run prompt. Full report: `do-work/runs/work-2026-12-10-150622/REQ-865-review-sol.md`.
+
+| Dimension | Sol |
+|-----------|-----|
+| Requirements | 67% |
+| Code Quality | 60% |
+| Test Adequacy | 65% |
+| Scope | 95% |
+| Risk | Low |
+| Acceptance | Fail |
+
+**Parent decision under the Blocking bar:** F1 and F2 block. F1 is wrong behaviour: a change reported `applied` while the file stayed in place. F2 is an unmet requirement: `cleanup --commit` exited 1 when its only finding was the new warning. F3 to F6 are below the bar and stay report only with Sol's ratings kept.
+
+**Important findings:**
+- F1: retire and cleanup label a change `applied` after a landed commit even when the commit omitted it — impact-user-visible. Blocking; one fix round. Fix check: the restored-source cases are fixed; one cleanup case remains (a hook that drops the archive copy from the commit still reports `applied move`, `cleanup_apply.go:268`). Left open after the allowed fix round, so the request ends `completed-with-issues`.
+- F2: `cleanup --commit` returned `findings`, exit 1, on a lone `CLEANUP-COMMIT-WARNING` — impact-user-visible. Blocking; fixed (fix check passed through the CLI handler).
+
+**Minor findings:**
+- F3: retire put `git revert <sha>` in `next_argv`, which renders as `next:` — impact-user-visible → report only
+- F4: `actions/retire.md`, `actions/cleanup.md`, `docs/cleanup-guide.md` and `docs/product-requirements/core-cli.md` do not tell the reporter to surface the commit warning — impact-rule-change → report only
+- F5: unidentified cleanup labels the move `rollback incomplete` and suggests another dry run (pre-existing) — impact-user-visible → report only
+- F6: weak test assertions (`len(Evidence) > 0`, no `git reflog` argv check, loops that pass on an empty list) — impact-negligible → report only
+
+**Acceptance:** Partial — the named GREEN cases pass, F2 is fixed through the CLI, and the restored-source F1 cases are fixed; the dropped-destination cleanup case of F1 remains.
+**Restatement sweep:** F3 and F4 list the restatements of the old outcome.
+**Suggested testing:** a cleanup fixture whose pre-commit hook unstages the archive copy, asserting the move is not labelled `applied`.
+**Follow-ups created:** None (F1 remainder is impact-user-visible, kept visible in this Review for the maintainer to capture; F3 to F6 report only)
+
+**Fix check (2026-12-10T16:17:58Z):** `gpt-6.2-sol` (effort high), blind, range `e9f6fbf9..df4058cd`: VERDICT NOT-FIXED for one remaining F1 case; F2 fixed (`do-work/runs/work-2026-12-10-150622/REQ-865-recheck-sol.md`).
+
+*Reviewed by review-work action (gpt-6.2-sol), Blocking bar applied by the coordinator*
+
+## Remediation
+
+**Attempt 1 (first build):** `claude-sonnet-5-5` (high), commit `7f169370`, merged `0db2aeec..e72d9a85`. Sol review: REQUEST-CHANGES with two blocking findings (F1 `applied` label without a verified postcondition, F2 cleanup CLI exit 1 on a lone warning).
+
+**Attempt 2 (one fix round):** the same Sonnet builder thread in the same worktree, commit `ebb46f3f`, re-merged `e9f6fbf9..df4058cd` (cumulative range `0db2aeec..df4058cd`, with REQ-866 merged after it). F2 fixed; F1 fixed for restored sources but not for a move whose archive copy a hook drops from the commit. Result: one blocking finding remains after the allowed fix round, so the request completes as `completed-with-issues`.
