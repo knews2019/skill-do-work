@@ -52,11 +52,28 @@ The question named them as:
 **GREEN when:** The command refuses with a typed finding that names the emit path, and no release folder exists afterwards. The same call with an `--emit` outside the repository still emits a manifest that finalizes to `cleanup_complete`. An entry file holding a second `## X.Y.Z` line inside a fenced block is refused.
 **Validation:** Inferred during capture.
 
+## Decisions
+
+- **D-01** (DECIDE & STATE, builder): the in-repository `--emit` guard applies only to `--changelog-entry`. Reason: only that route creates the release payload folder beside the emitted manifest; a hand-built `--release-manifest` run uses payloads the caller already supplied.
+- **D-02** (DECIDE & STATE, builder): both folders are resolved with `filepath.EvalSymlinks`, and the emit folder and its ancestors are compared with the repository root by filesystem identity. Reason: a test showed that on macOS a differently capitalized path names the same folder, so resolved path strings can differ.
+
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Red-green plan from the request: a test per fix, then the smallest guard and the scanner deletion (hand-back D-01, D-02).
+- [x] **[APPLY]:** Two files changed in commit 6fe7aecd, inside the request's named package.
+- [x] **[UNIFY]:** git diff --stat main...HEAD reviewed; go build, go vet, gofmt and the focused finalization tests passed.
 
 ## Full Context
 
 See `do-work/user-requests/UR-240/input.md` for complete verbatim input.
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go` (modified)
+
+**What was done:** `finalize --auto-manifest --changelog-entry` now refuses an `--emit` folder that is the repository root or inside it, before any write, with a finding that names the path. The fenced-block scanner is deleted, so a second `## X.Y.Z` line in an entry file is refused whether fenced or not. Builder: `gpt-6.2-astra` (effort high), hand-back `do-work/runs/work-2026-12-10-150622/REQ-864-handback.md`, merge range `19dd12c3..6f56e936`.
+
+## Qualification
+
+Passed — qualify record satisfied for merge range `19dd12c3..6f56e936`. Route A: no Scope comparison.
