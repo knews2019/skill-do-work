@@ -14,7 +14,7 @@ Build: Astra `gpt-6.2-astra`, Sonnet `claude-sonnet-5-5`, Neon `gemini-4-neon`, 
 
 | REQ | Route | Builder model (effort) | Operative name | Hand-back | Dispatch | Status |
 |---|---|---|---|---|---|---|
-| REQ-863 | B | codex gpt-6.1-terra (high) | worktree-agent-REQ-863-severity-filter-for-sol-reviewer | do-work/runs/work-2026-12-10-150622/REQ-863-handback.md | 2026-12-10T15:11:30Z | building |
+| REQ-863 | B | codex gpt-6.1-terra (high) | worktree-agent-REQ-863-severity-filter-for-sol-reviewer | do-work/runs/work-2026-12-10-150622/REQ-863-handback.md | 2026-12-10T15:11:30Z | archived 0.344.0 |
 | REQ-864 | A | codex gpt-6.2-astra (high) | worktree-agent-REQ-864-changelog-entry-refuses-emit-inside-repo-drops-fence-scanner | do-work/runs/work-2026-12-10-150622/REQ-864-handback.md | 2026-12-10T15:33Z | building |
 
 Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only instruction prose, so it gets no second Sol review.
@@ -33,3 +33,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:31Z re-merged ce24043e..e89c4777 (cumulative range 2b8aeb02..e89c4777). Sol fix check (gpt-6.2-sol, high) and gate 2 plus heavy lane at e89c4777 started.
 - 15:31Z REQ-864 (UR-240, addendum to REQ-859) arrived mid-run and was claimed by the continuous continuation. Route A, estimate 5 minutes (trivial). Builder: gpt-6.2-astra (high). Reviews: Carbon, plus a second Sol review (code that writes release files).
 - 15:33Z Sol fix check (about 3 minutes): FIXED. Gate 2 green at e89c4777 (135 s), staged-skills green (31 s). Rule baseline in docs/product-requirements/work-pipeline.md updated by the coordinator (Carbon F2). Finalizing REQ-863 as completed, release 0.344.0.
+- 15:38Z REQ-863 archived as completed (0.344.0, commit 2ef4dc46, closes UR-238); worktree and branch removed by worktree cleanup. UR-239 (context folded into REQ-863) stays open: finalization did not close it.
