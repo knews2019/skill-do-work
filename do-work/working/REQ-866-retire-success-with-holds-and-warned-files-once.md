@@ -40,7 +40,21 @@ A retire plan that was built, and a retire commit that landed, report `success` 
 ## Required Lessons — Dropped for Budget
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — cost 10,000; matched family `status-as-phase-marker` (an outcome that encodes something other than the result); the satellite is `slugged: partial`, so only the bare form is legal and it exceeds the 2,000 budget.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Builder read the request and `planResult`, wrote the failing tests first (hand-back `do-work/runs/work-2026-12-10-150622/REQ-866-handback.md`).
+- [x] **[APPLY]:** Commit `1afd29a5`: the write_set files plus `retire_standalone_test.go` (D-01).
+- [x] **[UNIFY]:** `go build`, `go vet ./internal/cleanup/`, `gofmt -l internal/cleanup` clean; `go test -p 1 ./internal/cleanup/ -run 'Retire'` ok; every changed file re-read.
 *Source: maintainer's choice "Success fix + one-line warning list" (UR-242), adopting Finding C2 from do-work/inbox/2026-12-10_do-work-upstream-suggestion-retire-commits-the-approved-batch.md — "a held candidate must not turn the outcome into `findings`. A plan that was built, and a commit that landed, report `success`; holds and warnings stay as findings." Severity: none given. Surface-cost: N/A.*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_standalone_test.go` (modified, outside write_set: two all-held standalone tests pinned the old exit 1; builder D-01, accepted by the coordinator as a direct consequence of the requirement)
+- `skills/do-work/actions/retire.md` (modified)
+
+**What was done:** a held candidate no longer sets `OutcomeFindings` in `planResult`, so a retire plan built without a refusal, and a `--commit` that lands, report `success` (exit 0) while every `RETIRE-HELD-*` and `RETIRE-WARN-CODE-REFERENCE` finding stays in the result. Refusals keep exit 1. `retire.md` Step 2 now lists each warned file once, with the candidates that name it. Builder: `gemini-4-neon` (effort high; provider reported `gemini-4-neon-high`), hand-back `do-work/runs/work-2026-12-10-150622/REQ-866-handback.md`, merge range `c1092fe9..c03eb38e` (merged on top of the REQ-865 fix; focused `Retire|Cleanup|Committed` tests pass on the combined tree, 35.6 s).
+
+## Qualification
+
+Passed — qualify record satisfied for merge range `c1092fe9..c03eb38e`. Route A: no Scope comparison. One file outside write_set (`retire_standalone_test.go`, builder D-01) accepted: its two tests pinned the old outcome the request changes.
