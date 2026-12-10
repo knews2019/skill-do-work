@@ -1,7 +1,7 @@
 ---
 id: REQ-863
 title: 'Severity filter so the Sol reviewer blocks only on real defects'
-status: claimed
+status: completed
 created_at: 2026-12-09T13:34:17Z
 user_request: UR-238
 domain: general
@@ -24,6 +24,14 @@ required_lessons: [_dev/primes/lessons-action-files.md#restated-mechanism-unchec
 claimed_at: 2026-12-10T15:06:22Z
 route: B
 review_at: 2026-12-10T15:28:43Z
+remediation_at: 2026-12-10T15:34:28Z
+re_review_at: 2026-12-10T15:34:28Z
+kb_status: pending
+commit: e89c477790121ecb0f289ee007a088016972f929
+heavy_verified_at: 2026-12-10T15:33:20Z
+heavy_verified_revision: e89c477790121ecb0f289ee007a088016972f929
+completed_at: 2026-12-10T15:35:26Z
+release_at: 2026-12-10T15:35:26Z
 ---
 # Severity Filter So the Sol Reviewer Blocks Only on Real Defects
 ## What
@@ -230,6 +238,8 @@ Passed — qualify and scope-drift records satisfied for merge range `2b8aeb02..
 
 **Repository gate:** `bash _dev/tests/maintainer-verify.sh` at merge `66e7f485`, run from the detached drain-head checkout: exit 0, 127 s, first try. The green-gate record is satisfied for that revision.
 
+**Repository gate after the fix round:** `bash _dev/tests/maintainer-verify.sh` at re-merge `e89c4777` from the drain-head checkout: exit 0, 135 s, first try.
+
 ## Review
 
 **Overall: 78%** | 2026-12-10T15:28:43Z
@@ -264,3 +274,35 @@ Reviewer: `gemini-4-carbon` (effort high; provider reported `gemini-4-carbon-hig
 **Follow-ups created:** None (F1 goes to remediation; 4 findings report only)
 
 *Reviewed by review-work action (gemini-4-carbon), Blocking bar applied by the coordinator*
+
+**Fix check (2026-12-10T15:34:28Z):** `gpt-6.2-sol` (effort high), blind, range `ce24043e..e89c4777`: VERDICT FIXED, no findings (`do-work/runs/work-2026-12-10-150622/REQ-863-recheck-sol.md`). F1 is closed; no blocking finding remains.
+
+## Remediation
+
+**Attempt 1 (first build):** `gpt-6.1-terra` (high), commit `676b9ed1`, merged `2b8aeb02..66e7f485`. Carbon review: REQUEST-CHANGES with one blocking finding (F1, ordinary orchestrated reviewer still wrote `## Review` itself).
+
+**Attempt 2 (one fix round):** the same Terra builder thread in the same worktree, commit `da5b3eff`, re-merged `ce24043e..e89c4777` (cumulative range `2b8aeb02..e89c4777`). The orchestrated reviewer now returns its Review block to the parent; standalone review still writes its own. Sol fix check: FIXED. Result: no blocking finding remains, so the request completes as `completed`.
+
+## Heavy Verification Plan
+
+- **Base revision:** `2b8aeb02b410c2a3f1ec5edc53d6f616e21f1cf0`
+- **Target revision:** `e89c477790121ecb0f289ee007a088016972f929`
+- **Planned per merge commit and unioned:** the cumulative range also holds a sibling capture commit (`a3829141`, UR-240) whose reservation file leaves coverage uncertain, so each REQ-863 merge was planned on its own first-parent range: `2b8aeb02..66e7f485` and `ce24043e..e89c4777`. Both select only `staged-skills`.
+- **Lanes:**
+  - `staged-skills` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: the nine changed instruction files match subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `e89c477790121ecb0f289ee007a088016972f929`
+- **Execution revision:** `e89c477790121ecb0f289ee007a088016972f929` (detached drain-head checkout, 2026-12-10)
+- `staged-skills`: exit 0, 31 s, executed, not skipped (also exit 0, 31 s at the first merge `66e7f485`)
+
+## Lessons Learned
+
+**What worked:** A search helper listed every file that restates the review outcome rules before the build, so the builder changed nine files in one pass and the blind review found only one gap.
+**What didn't:** The first build moved the decision about which findings block from the reviewer to the parent, but left the reviewer writing the `## Review` section. A decision and the record of it must move together.
+**Worth knowing:** When a rule changes who decides, sweep every place where the old decider also writes, not only the sentences that state the rule. The rule baseline in `docs/product-requirements/work-pipeline.md` restated the same rules and was updated at this step.
+
+## Orientation
+
+The **Blocking bar** in `skills/do-work/actions/review-work.md` is the one home for which review findings block approval and for the rule that review findings never mark a request `failed`. The ordinary review, the AI-Evaluation-Loop, Failure Classification, the error table and both user guides point to it, and the orchestrating parent writes every orchestrated `## Review`.

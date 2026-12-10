@@ -32,3 +32,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:30Z fix handed back (terra, about 2 minutes, commit da5b3eff, one sentence in review-work.md).
 - 15:31Z re-merged ce24043e..e89c4777 (cumulative range 2b8aeb02..e89c4777). Sol fix check (gpt-6.2-sol, high) and gate 2 plus heavy lane at e89c4777 started.
 - 15:31Z REQ-864 (UR-240, addendum to REQ-859) arrived mid-run and was claimed by the continuous continuation. Route A, estimate 5 minutes (trivial). Builder: gpt-6.2-astra (high). Reviews: Carbon, plus a second Sol review (code that writes release files).
+- 15:33Z Sol fix check (about 3 minutes): FIXED. Gate 2 green at e89c4777 (135 s), staged-skills green (31 s). Rule baseline in docs/product-requirements/work-pipeline.md updated by the coordinator (Carbon F2). Finalizing REQ-863 as completed, release 0.344.0.

@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.344.0 — Reviews Block Only on Real Defects, and Review Findings Never Fail a Request (2026-12-10)
+
+A strict reviewer can no longer stall a run on small findings. The orchestrating agent now decides which findings block approval.
+
+- A new **Blocking bar** in `actions/review-work.md` is the one rule for every review: the ordinary review, each AI-Evaluation-Loop seat, and every fix check. A finding blocks approval only when it shows wrong behavior, an unmet requirement, data loss or damage, or a broken entry path.
+- Findings below the bar stay in the Review section as report only, with the reviewer's own rating kept. A request-changes verdict that rests only on such findings no longer blocks approval.
+- The review score is now a record only. A low score or an `Acceptance = Fail` label no longer starts a fix round by itself; blocking findings do.
+- Review findings never mark a request `failed`. Blocking findings left after the allowed fix round end the request `completed-with-issues`, and a coordinated run's prompt cannot override this.
+
 ## 0.343.0 — Go Style Rules Load Whenever a Task Writes Go (2026-12-09)
 
 Go code written by do-work now follows one written style, adapted from the Laravel Go starter app and framework.
