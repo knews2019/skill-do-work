@@ -1,7 +1,7 @@
 ---
 id: REQ-865
 title: 'Addendum: retire reports success when its commit landed'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-10T15:52:26Z
 user_request: UR-241
 addendum_to: REQ-852
@@ -25,6 +25,10 @@ remediation_at: 2026-12-10T16:17:58Z
 re_review_at: 2026-12-10T16:17:58Z
 kb_status: pending
 commit: df4058cd9e3019ffae554aa89774397184c9fc87
+heavy_verified_at: 2026-12-10T16:24:14Z
+heavy_verified_revision: df4058cd9e3019ffae554aa89774397184c9fc87
+completed_at: 2026-12-10T16:24:25Z
+release_at: 2026-12-10T16:24:25Z
 ---
 # Addendum: Retire Reports Success When Its Commit Landed
 ## What
@@ -113,6 +117,26 @@ Reviewer, blind: `gpt-6.2-sol` (effort high) REQUEST-CHANGES. A `gemini-4-carbon
 **Attempt 1 (first build):** `claude-sonnet-5-5` (high), commit `7f169370`, merged `0db2aeec..e72d9a85`. Sol review: REQUEST-CHANGES with two blocking findings (F1 `applied` label without a verified postcondition, F2 cleanup CLI exit 1 on a lone warning).
 
 **Attempt 2 (one fix round):** the same Sonnet builder thread in the same worktree, commit `ebb46f3f`, re-merged `e9f6fbf9..df4058cd` (cumulative range `0db2aeec..df4058cd`, with REQ-866 merged after it). F2 fixed; F1 fixed for restored sources but not for a move whose archive copy a hook drops from the commit. Result: one blocking finding remains after the allowed fix round, so the request completes as `completed-with-issues`.
+
+## Heavy Verification Plan
+
+- **Base revision:** `0db2aeec868e30ab32bda63c277cd8df6ba31630`
+- **Target revision:** `df4058cd9e3019ffae554aa89774397184c9fc87`
+- **Planned per merge commit and unioned:** the cumulative range also holds run-artifact commits, so each REQ-865 merge was planned on its own first-parent range: `0db2aeec..e72d9a85` and `e9f6fbf9..df4058cd`. Both select the same four lanes.
+- **Lanes:**
+  - `do-work-cli-integrations` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — reasons: the changed Go files match subtree `skills/do-work/tools/do-work-cli`
+  - `staged-skills` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: the changed Go files match subtree `skills`
+  - `updater` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — reasons: the changed Go files match subtree `skills/do-work/tools/do-work-cli`
+  - `installer` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — reasons: the changed Go files match subtree `skills/do-work/tools/do-work-cli`
+
+## Heavy Verification Result
+
+- **Target revision:** `df4058cd9e3019ffae554aa89774397184c9fc87`
+- **Execution revision:** `df4058cd9e3019ffae554aa89774397184c9fc87` (detached drain-head checkout, 2026-12-10)
+- `do-work-cli-integrations`: exit 0, 94 s, executed, not skipped
+- `staged-skills`: exit 0, 37 s, executed, not skipped
+- `updater`: exit 0, 79 s, executed, not skipped
+- `installer`: exit 0, 41 s, executed, not skipped
 
 ## Lessons Learned
 

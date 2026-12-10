@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.344.3 — Retire and Cleanup Report Success When Their Commit Landed (2026-12-10)
+
+When a retire or cleanup commit lands but a check after the commit fails, the command no longer says the work is at risk. It reports what happened.
+
+- `retire --commit` and `cleanup --commit` now report `success` when their commit landed and its id is known. One warning finding (`RETIRE-COMMIT-WARNING`, `CLEANUP-COMMIT-WARNING`) carries the reason and the exact `git revert <sha>` to undo it. Retire also removes the emptied archive folders, as on the clean path.
+- A change is labelled `applied` only when its result is really there: a deleted file is gone, a moved file left its source and reached its destination. A change that did not land is named in the warning instead.
+- `cleanup --commit` keeps `success` and exit 0 when the commit warning is its only finding.
+- A commit whose id cannot be found still reports `committed_state_risk` and points to `git reflog`.
+- Known gap: if a hook drops the archive copy from a cleanup commit while the file stays on disk, the move is still labelled `applied`.
+
 ## 0.344.2 — Changelog Entry Releases Refuse an Emit Path Inside the Repository (2026-12-10)
 
 A release built from a changelog entry can no longer write its manifest into the repository and then stop `recover`.

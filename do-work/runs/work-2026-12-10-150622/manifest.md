@@ -61,3 +61,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 16:17Z REQ-865 fix re-merged e9f6fbf9..df4058cd; Sol fix check and gate started. REQ-866 merged c1092fe9..c03eb38e (clean, combined focused tests ok), qualify satisfied; Sol review dispatched (no Gemini).
 - 16:18Z REQ-865 Sol fix check: NOT-FIXED for one F1 case (cleanup move whose archive copy a hook drops from the commit); F2 fixed. One fix round used, so REQ-865 ends completed-with-issues per the Blocking bar.
 - 16:20Z REQ-866 Sol review: APPROVE, 98%, two report-only findings. Gate and heavy lanes at c03eb38e queued after REQ-865 heavy lanes.
+- 16:24Z REQ-865 heavy lanes green at df4058cd (four lanes). Finalizing REQ-865 as completed-with-issues (one F1 case open after the fix round), release 0.344.3.
