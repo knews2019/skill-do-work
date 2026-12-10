@@ -52,3 +52,5 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 16:01Z REQ-865 builder (Sonnet) handed back 7f169370 (4 files, +57/-29).
 - 16:02Z REQ-865 merged 0db2aeec..e72d9a85, qualify satisfied; Carbon and Sol blind reviews dispatched.
 - 16:03Z REQ-866 (retire success with holds; warned files once) claimed, route A, estimate 5 min; worktree created on top of REQ-865; builder Neon dispatched.
+- 16:08Z REQ-865 Sol review: REQUEST-CHANGES (F1 applied label without postcondition, F2 cleanup CLI exit 1 on warning only). Waiting for Carbon.
+- 16:08Z REQ-866 builder (Neon, provider reported gemini-4-neon-high) handed back 1afd29a5. Merge held until the REQ-865 fix round lands (both touch retire_test.go; REQ-866 amends REQ-865).
