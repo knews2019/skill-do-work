@@ -651,6 +651,35 @@ func TestRetireReportsRevertWhenCommitVerificationFails(t *testing.T) {
 	}
 }
 
+// A known commit id does not prove the deletions applied. A hook that restores a file into the
+// commit leaves it in HEAD and in the worktree, so that deletion is not labelled applied and the
+// warning names it.
+func TestRetireDoesNotLabelAppliedWhatTheCommitRestored(t *testing.T) {
+	repositoryRoot := retireBaseFixture(t)
+	commitCleanupFixture(t, repositoryRoot)
+	const restored = "do-work/archive/UR-001/REQ-001-x.md"
+	hook := "#!/bin/sh\ngit restore --source=HEAD --staged --worktree -- " + restored + "\n"
+	if err := os.WriteFile(filepath.Join(repositoryRoot, ".git", "hooks", "pre-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	result, _, _ := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+	warnings := retireFindingsFor(result, "RETIRE-COMMIT-WARNING", "")
+	if len(warnings) != 1 || len(retireFindingsFor(result, "RETIRE-COMMITTED", "")) != 1 {
+		t.Fatalf("outcome = %s, findings = %v", result.Outcome, retireCodes(result))
+	}
+	if !slices.Contains(warnings[0].AffectedPaths, restored) {
+		t.Errorf("warning paths = %v, want %s named", warnings[0].AffectedPaths, restored)
+	}
+	for _, change := range result.Changes {
+		if change.Path == restored && change.Detail == "applied" {
+			t.Errorf("restored deletion labelled applied: %#v", change)
+		}
+		if change.Path != restored && change.Kind == "delete" && change.Detail != "applied" {
+			t.Errorf("verified deletion not applied: %#v", change)
+		}
+	}
+}
+
 // A partial run would leave lookup lines without deletions or deletions without lines. One
 // failing delete must roll every change back and commit nothing.
 func TestRetireCommitRollsBackWhenAnyDeleteFails(t *testing.T) {

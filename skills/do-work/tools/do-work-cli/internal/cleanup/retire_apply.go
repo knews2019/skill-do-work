@@ -122,8 +122,17 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 			removeEmptyRetiredDirectories(filepath.Join(plan.repositoryRoot, filepath.FromSlash(candidate.boundaryPath)))
 		}
 	}
+	// A known commit id does not prove each deletion applied: after a failed check, a deletion
+	// counts as applied only when the path is gone from HEAD and the worktree.
+	unapplied := []string{}
 	for index := range result.Changes {
-		result.Changes[index].Detail = "applied"
+		change := &result.Changes[index]
+		if transaction.Failure != nil && change.Kind == "delete" && pathPresentInHeadOrWorktree(ctx, plan.repositoryRoot, change.Path) {
+			change.Detail = "not applied"
+			unapplied = append(unapplied, change.Path)
+			continue
+		}
+		change.Detail = "applied"
 	}
 	result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-COMMITTED", Severity: resultmodel.SeverityInfo,
 		AffectedIDs: candidateIDs, AffectedPaths: []string{retiredListPath},
@@ -132,7 +141,8 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		Fixability: resultmodel.FixabilityAutomatic, NextArgv: []string{"git", "show", "--stat", transaction.CommitSHA}, VerificationArgv: retireDryRunArgv})
 	if transaction.Failure != nil {
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-COMMIT-WARNING", Severity: resultmodel.SeverityWarning,
-			AffectedIDs: candidateIDs, AffectedPaths: transaction.Failure.Paths, Evidence: []string{transaction.Failure.Reason, "commit=" + transaction.CommitSHA},
+			AffectedIDs: candidateIDs, AffectedPaths: append(slices.Clone(transaction.Failure.Paths), unapplied...),
+			Evidence:   append([]string{transaction.Failure.Reason, "commit=" + transaction.CommitSHA}, unappliedEvidence(unapplied)...),
 			Fixability: resultmodel.FixabilityManual, AutomationStopReason: "the retire commit landed, but a check after it failed. To undo it, run git revert " + transaction.CommitSHA,
 			NextArgv: []string{"git", "revert", transaction.CommitSHA}, VerificationArgv: []string{"git", "show", "--stat", transaction.CommitSHA}})
 	}

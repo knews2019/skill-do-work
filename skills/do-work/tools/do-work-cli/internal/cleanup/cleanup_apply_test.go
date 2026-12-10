@@ -661,6 +661,56 @@ func TestCleanupReportsSuccessWhenCommitLandedWithKnownID(t *testing.T) {
 	}
 }
 
+// The commit id does not prove the move applied. A hook that restores the queue source into the
+// commit leaves both copies, so the move is not labelled applied and the warning names it.
+func TestCleanupDoesNotLabelAppliedAMoveWhoseSourceWasRestored(t *testing.T) {
+	repositoryRoot := cleanupRepository(t)
+	writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-211-done.md", cleanupRequest("REQ-211", "completed", ""))
+	commitCleanupFixture(t, repositoryRoot)
+	hook := "#!/bin/sh\ngit restore --source=HEAD --staged --worktree -- do-work/queue/REQ-211-done.md\n"
+	if err := os.WriteFile(filepath.Join(repositoryRoot, ".git", "hooks", "pre-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, _ := repositorymodel.DiscoverRepository(repositoryRoot)
+	result := ApplyPlan(context.Background(), BuildPlan(snapshot), ApplyOptions{Commit: true, CommitMessage: "cleanup"})
+	if len(result.Findings) != 1 || result.Findings[0].Code != "CLEANUP-COMMIT-WARNING" {
+		t.Fatalf("outcome = %s, findings = %#v", result.Outcome, result.Findings)
+	}
+	if !slices.Contains(result.Findings[0].AffectedPaths, "do-work/archive/REQ-211-done.md") {
+		t.Errorf("warning paths = %v, want the unapplied move named", result.Findings[0].AffectedPaths)
+	}
+	for _, change := range result.Changes {
+		if strings.HasPrefix(change.Detail, "applied") {
+			t.Errorf("move with a restored source labelled applied: %#v", change)
+		}
+	}
+}
+
+// The CLI handler ran its own findings check after ApplyPlan and turned the lone warning into
+// outcome findings and exit 1.
+func TestCleanupCommandKeepsSuccessForLoneCommitWarning(t *testing.T) {
+	repositoryRoot := cleanupRepository(t)
+	writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-211-done.md", cleanupRequest("REQ-211", "completed", ""))
+	writeCleanupFile(t, repositoryRoot, "extra.txt", "extra hook change\n")
+	commitCleanupFixture(t, repositoryRoot)
+	writeCleanupFile(t, repositoryRoot, "extra.txt", "changed by hook\n")
+	hook := "#!/bin/sh\ngit add -- extra.txt\n"
+	if err := os.WriteFile(filepath.Join(repositoryRoot, ".git", "hooks", "pre-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", "cleanup", "--commit")
+	codes := []string{}
+	for _, finding := range result.Findings {
+		codes = append(codes, finding.Code)
+	}
+	if !slices.Contains(codes, "CLEANUP-COMMIT-WARNING") {
+		t.Fatalf("no commit warning, codes %v\n%s", codes, output)
+	}
+	if result.Outcome != resultmodel.OutcomeSuccess || exitCode != 0 {
+		t.Fatalf("outcome = %s, exit %d, codes %v", result.Outcome, exitCode, codes)
+	}
+}
+
 // Two writers can race the same absent destination. The move used to register the
 // destination before creating it, so the loser's EEXIST rolled back by deleting the
 // winner's published file.
