@@ -23,6 +23,7 @@ write_set: [skills/do-work/actions/ai-evaluation-loop-reference.md, skills/do-wo
 required_lessons: [_dev/primes/lessons-action-files.md#restated-mechanism-unchecked, _dev/primes/lessons-action-files.md#cross-action-exception-closure, _dev/primes/lessons-action-files.md#status-as-phase-marker]
 claimed_at: 2026-12-10T15:06:22Z
 route: B
+review_at: 2026-12-10T15:28:43Z
 ---
 # Severity Filter So the Sol Reviewer Blocks Only on Real Defects
 ## What
@@ -64,9 +65,9 @@ Scope decided with the user (ask-user tool, 2026-12-09):
 Extra RED/GREEN case: a coordinated run whose fix check returns a must-fix after the one fix round. RED today: nothing shipped stops the run's own rule from archiving it as `failed`. GREEN: the shipped instructions require `completed-with-issues` with the findings kept in the Review section, and a finding below the blocking bar (for example, a doc sentence that overstates working code) does not count as a must-fix.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Exploration-guided: one home for the bar in review-work.md, pointers from eight files (hand-back Decisions D-02).
+- [x] **[APPLY]:** Nine instruction files changed in commit 676b9ed1, all inside the declared Scope.
+- [x] **[UNIFY]:** git diff --stat main...HEAD reviewed; contract-regressions.sh and shipped-package-reference-contract.sh passed; git grep shows no file still states the old rule.
 *Source: gpt 6.2 sol needs a severity filter, otherwise its just being too pedantic and blocking everything*
 
 ## Triage
@@ -197,3 +198,69 @@ Coordinator decision D-01 (DECIDE & STATE): blocking findings alone decide a fix
 2. A finding below the bar is recorded report-only with the reviewer's own rating kept, and a request-changes verdict that rests only on such findings does not block approval.
 3. A finding that meets the bar still blocks approval.
 4. Review findings never mark a REQ `failed`: blocking findings left after the allowed fix round end the REQ `completed-with-issues`, with the findings in its Review section, and a coordinated run's prompt cannot override this.
+
+## Decisions
+
+- **D-01** (DECIDE & STATE, coordinator): blocking findings alone decide a fix round in the ordinary review; the score stays an observation. Reason: the request says only findings above the bar can stop approval, and a score trigger would bring the pedantic-reviewer case back through the number.
+- **D-02** (DECIDE & STATE, builder): the bar lives in `skills/do-work/actions/review-work.md` under **Blocking bar**. Reason: both the ordinary review and a selected AI-Evaluation-Loop load that file, while the loop reference loads only for a selected loop.
+- **D-03** (DECIDE & STATE, builder): in orchestrated review the reviewer returns proposed follow-up routing and the parent creates follow-ups only after it applies the bar. Reason: a reviewer's own critical rating is kept, but a finding below the bar stays report only.
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/actions/review-work.md` (modified)
+- `skills/do-work/actions/ai-evaluation-loop-reference.md` (modified)
+- `skills/do-work/actions/work-review-reference.md` (modified)
+- `skills/do-work/actions/work.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/kb-lessons-handoff.md` (modified)
+- `skills/do-work/actions/worktree-isolation-reference.md` (modified)
+- `skills/do-work/docs/work-guide.md` (modified)
+- `skills/do-work/docs/review-work-guide.md` (modified)
+
+**What was done:** A new **Blocking bar** section in `review-work.md` defines the one bar the parent applies to every reviewer's findings and states that review findings never mark a REQ `failed`. The ordinary review, the AI-Evaluation-Loop, failure classification, the error table and both guides now point to it, and the review score no longer starts a fix round by itself. Builder: `gpt-6.1-terra` (effort high), hand-back `do-work/runs/work-2026-12-10-150622/REQ-863-handback.md`, merge range `2b8aeb02..66e7f485`.
+
+## Qualification
+
+Passed — qualify and scope-drift records satisfied for merge range `2b8aeb02..66e7f485`. All nine changed files are declared in `## Scope`; no declared file was left untouched.
+
+## Testing
+
+**Focused checks:** `bash do-work/runs/work-2026-12-10-150622/REQ-863-probe.sh` (contract regressions and shipped package reference contract) passed at pre-flight, in the builder's worktree, and in the test-gate probe.
+
+**Repository gate:** `bash _dev/tests/maintainer-verify.sh` at merge `66e7f485`, run from the detached drain-head checkout: exit 0, 127 s, first try. The green-gate record is satisfied for that revision.
+
+## Review
+
+**Overall: 78%** | 2026-12-10T15:28:43Z
+
+Reviewer: `gemini-4-carbon` (effort high; provider reported `gemini-4-carbon-high`), blind, verdict REQUEST-CHANGES. Full report: `do-work/runs/work-2026-12-10-150622/REQ-863-review-carbon.md`.
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 88% |
+| Code Quality | 84% |
+| Test Adequacy | 80% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Partial |
+
+**Parent decision under the Blocking bar:** F1 meets the bar (an unmet requirement on the ordinary review path), so it blocks and goes to one remediation round. F2 to F5 are below the bar and stay report only with the reviewer's ratings kept. F2 is still fixed by the coordinator at the rule-baseline step, because that step owns the product-requirements file.
+
+**Important findings:**
+- F1: `skills/do-work/actions/review-work.md:403` (Append to REQ File) still tells an ordinary orchestrated reviewer to append `## Review` itself, before the parent applies the Blocking bar; the parent's later append then conflicts — impact-critical (blocking, sent to remediation)
+
+**Minor findings:**
+- F2: `docs/product-requirements/work-pipeline.md:107,113` restate the retired score triggers and the unanimous-approval rule — impact-rule-change → report only (coordinator updates the rule baseline at Step 7.5)
+- F3: `skills/do-work/actions/review-work.md` templates still equate report only with noncritical (lines 265, 306, 399, 420, 427, 518) — impact-negligible → report only
+- F4: `skills/do-work/actions/work-reference.md:694` "before classifying review or fix-check findings" reads as if review findings still enter Failure Classification — impact-negligible → report only
+
+**Nit findings:**
+- F5: `skills/do-work/docs/work-guide.md:78` keeps "material defect" for `--jester`; `_dev/tests/instruction-reading-volume.py` (pre-existing failure, no gate runs it) flags reworded lines — impact-negligible → report only
+
+**Acceptance:** Partial — contract regressions, shipped reference contract and audit lock-ins pass at `66e7f485`; the loop path and the no-failed rule hold; the ordinary orchestrated path has the double write in F1.
+**Restatement sweep:** review approval and remediation gate, loop consensus rule, review-finding terminal status, auto-queue eligibility; F2 to F5 list what is left.
+**Suggested testing:** one sol-loop pass with a below-bar critical-rated finding; one ordinary orchestrated review that writes `## Review` once.
+**Follow-ups created:** None (F1 goes to remediation; 4 findings report only)
+
+*Reviewed by review-work action (gemini-4-carbon), Blocking bar applied by the coordinator*

@@ -24,3 +24,7 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:10Z Pre-flight satisfied (focused probe green, green-gate record matched). Builder brief corrected: the blocking bar's home must be a file every review loads, not the AI-Evaluation-Loop reference.
 - 15:11Z REQ-863 dispatched to gpt-6.1-terra (high).
 - 15:14Z REQ-863 handed back (terra, about 3 minutes, one commit 676b9ed1, 9 files).
+- 15:16Z merged 2b8aeb02..66e7f485; qualify and scope-drift satisfied. Carbon review (gemini-4-carbon, high) and gate 1 at 66e7f485 started.
+- 15:18Z gate 1 green at 66e7f485 (127 s, first try); test-gate phase satisfied. Heavy lane staged-skills started.
+- 15:19Z heavy lane staged-skills executed and green at 66e7f485 (31 s).
+- 15:28Z Carbon review (about 12 minutes): REQUEST-CHANGES. Coordinator applied the Blocking bar: F1 (ordinary orchestrated reviewer still writes `## Review` itself) blocks; F2 to F5 report only, F2 fixed by the coordinator at the rule-baseline step. One fix round sent to the same Terra builder thread, same worktree. First hand-back renamed REQ-863-handback-1.md.
