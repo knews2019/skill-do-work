@@ -400,7 +400,7 @@ Critical follow-up REQs go in `do-work/queue/` and are reported prominently as `
 
 ### Append to REQ File
 
-After generating the report, append a Review section to the REQ file (Route A: `actions/work.md` → **Request Files as Living Logs**) (in caller-owned evidence-only form, return it to the parent without writing) — its `<timestamp>` is the current UTC instant (Timestamp rule, `actions/work-reference.md`):
+After generating the report, prepare the Review section below (Route A: `actions/work.md` → **Request Files as Living Logs**). In orchestrated mode, including caller-owned evidence-only review, return it to the parent without writing it; the parent applies the Blocking bar before appending it. In standalone mode, append it to the REQ file. Its `<timestamp>` is the current UTC instant (Timestamp rule, `actions/work-reference.md`):
 
 ```markdown
 ## Review
