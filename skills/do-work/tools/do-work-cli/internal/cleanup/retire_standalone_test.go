@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
 // An old uncovered standalone record is eligible and owns only its file.
@@ -148,8 +149,8 @@ func TestRetireStandaloneSharesMemberSafeguards(t *testing.T) {
 						holds = append(holds, finding.Code)
 					}
 				}
-				if exit != 1 || !slices.Equal(holds, []string{row.code}) || len(result.Changes) != 0 {
-					t.Fatalf("%s: holds %v: %s", mode, holds, output)
+				if result.Outcome != resultmodel.OutcomeSuccess || exit != 0 || !slices.Equal(holds, []string{row.code}) || len(result.Changes) != 0 {
+					t.Fatalf("%s: outcome %s exit %d holds %v: %s", mode, result.Outcome, exit, holds, output)
 				}
 				summary := retireFindingsFor(result, "RETIRE-SUMMARY", "")
 				if len(summary) != 1 || !slices.Contains(summary[0].Evidence, "eligible_candidates=0") || !slices.Contains(summary[0].Evidence, "held_candidates=1") {
@@ -187,8 +188,8 @@ func TestRetireStandaloneNeverEscapesParentOwnership(t *testing.T) {
 			commitCleanupFixture(t, root)
 			before := retireTreeBytes(t, root)
 			result, exit, output := runRetireCLI(t, root, "json", "retire", "--commit")
-			if exit != 1 || len(result.Changes) != 0 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "")) != 0 {
-				t.Fatalf("parent escaped: %s", output)
+			if result.Outcome != resultmodel.OutcomeSuccess || exit != 0 || len(result.Changes) != 0 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "")) != 0 {
+				t.Fatalf("parent escaped: outcome %s exit %d: %s", result.Outcome, exit, output)
 			}
 			summary := retireFindingsFor(result, "RETIRE-SUMMARY", "")
 			if len(summary) != 1 || !slices.Contains(summary[0].Evidence, "work_items=1") {

@@ -236,8 +236,8 @@ func TestRetireDryRunIgnoresCoverageAndKeepsAgeAndHoldFolder(t *testing.T) {
 		if len(heldReasons) != 0 {
 			t.Errorf("%v: missing holds %v", arguments, heldReasons)
 		}
-		if result.Outcome != resultmodel.OutcomeFindings || exitCode != 1 {
-			t.Errorf("%v: outcome %s exit %d, want findings and 1\n%s", arguments, result.Outcome, exitCode, output)
+		if result.Outcome != resultmodel.OutcomeSuccess || exitCode != 0 {
+			t.Errorf("%v: outcome %s exit %d, want success and 0\n%s", arguments, result.Outcome, exitCode, output)
 		}
 		requireNoDeletingNextArgv(t, result)
 		requireSameTree(t, strings.Join(arguments, " "), treeBefore, retireTreeBytes(t, repositoryRoot))
@@ -562,8 +562,8 @@ func TestRetireRefusesUnreadableInputs(t *testing.T) {
 			for _, arguments := range [][]string{{"retire", "--dry-run"}, {"retire", "--commit"}} {
 				result, exitCode, output := runRetireCLI(t, repositoryRoot, "json", arguments...)
 				refusals := retireFindingsFor(result, refusalCase.code, "")
-				if len(refusals) != 1 || exitCode == 0 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "")) != 0 {
-					t.Fatalf("%v: exit %d, codes %v\n%s", arguments, exitCode, retireCodes(result), output)
+				if len(refusals) != 1 || result.Outcome != resultmodel.OutcomeRefused || exitCode != 1 || len(retireFindingsFor(result, "RETIRE-ELIGIBLE", "")) != 0 {
+					t.Fatalf("%v: outcome %s exit %d, codes %v\n%s", arguments, result.Outcome, exitCode, retireCodes(result), output)
 				}
 				requireNoDeletingNextArgv(t, result)
 				requireSameTree(t, strings.Join(arguments, " "), treeBefore, retireTreeBytes(t, repositoryRoot))
@@ -893,11 +893,44 @@ func TestRetireAgeHoldPreventsPlanningAndCommit(t *testing.T) {
 	head := runCleanupGit(t, root, "rev-parse", "HEAD")
 	for _, mode := range []string{"--dry-run", "--commit"} {
 		result, exit, _ := runRetireCLI(t, root, "json", "retire", mode)
-		if exit != 1 || len(retireFindingsFor(result, "RETIRE-HELD-TOO-RECENT", "UR-001")) != 1 || len(result.Changes) != 0 {
-			t.Errorf("%s exit %d: unexpected hold or changes: %v", mode, exit, retireCodes(result))
+		if result.Outcome != resultmodel.OutcomeSuccess || exit != 0 || len(retireFindingsFor(result, "RETIRE-HELD-TOO-RECENT", "UR-001")) != 1 || len(result.Changes) != 0 {
+			t.Errorf("%s outcome %s exit %d: unexpected hold or changes: %v", mode, result.Outcome, exit, retireCodes(result))
 		}
 	}
 	if runCleanupGit(t, root, "rev-parse", "HEAD") != head {
 		t.Error("HEAD moved despite age hold")
+	}
+}
+
+// A held candidate is a note, not a failure: dry-run and --commit both succeed (exit 0)
+// while keeping the hold and code-reference warning findings in the result.
+func TestRetirePlanAndCommitSucceedWithHeldCandidate(t *testing.T) {
+	repositoryRoot := retireBaseFixture(t)
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-002/input.md", retireInput("UR-002"))
+	writeCleanupFile(t, repositoryRoot, "do-work/archive/UR-002/REQ-002-x.md", retireRequest("REQ-002", "completed", "UR-002", retireRecentTime, retireAlphaPrime, ""))
+	writeCleanupFile(t, repositoryRoot, "scripts/check.sh", "cat do-work/archive/UR-001/input.md\n")
+	commitCleanupFixture(t, repositoryRoot)
+
+	planResult, planExit, planOutput := runRetireCLI(t, repositoryRoot, "json", "retire", "--dry-run")
+	if planResult.Outcome != resultmodel.OutcomeSuccess || planExit != 0 {
+		t.Fatalf("dry-run: outcome %s exit %d, want success and 0\n%s", planResult.Outcome, planExit, planOutput)
+	}
+	if len(retireFindingsFor(planResult, "RETIRE-ELIGIBLE", "UR-001")) != 1 ||
+		len(retireFindingsFor(planResult, "RETIRE-HELD-TOO-RECENT", "UR-002")) != 1 ||
+		len(retireFindingsFor(planResult, "RETIRE-WARN-CODE-REFERENCE", "UR-001")) != 1 {
+		t.Fatalf("dry-run findings = %v\n%s", retireCodes(planResult), planOutput)
+	}
+
+	commitResult, commitExit, commitOutput := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
+	if commitResult.Outcome != resultmodel.OutcomeSuccess || commitExit != 0 {
+		t.Fatalf("commit: outcome %s exit %d, want success and 0\n%s", commitResult.Outcome, commitExit, commitOutput)
+	}
+	if len(retireFindingsFor(commitResult, "RETIRE-COMMITTED", "")) != 1 ||
+		len(retireFindingsFor(commitResult, "RETIRE-HELD-TOO-RECENT", "UR-002")) != 1 ||
+		len(retireFindingsFor(commitResult, "RETIRE-WARN-CODE-REFERENCE", "UR-001")) != 1 {
+		t.Fatalf("commit findings = %v\n%s", retireCodes(commitResult), commitOutput)
+	}
+	if !pathAbsent(t, repositoryRoot, "do-work/archive/UR-001") || pathAbsent(t, repositoryRoot, "do-work/archive/UR-002/input.md") {
+		t.Fatalf("expected UR-001 retired and UR-002 kept")
 	}
 }
