@@ -12,7 +12,14 @@ effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 addendum_to: REQ-859
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-10T15:31:02Z
+  basis:
+    - trivial short-circuit
 claimed_at: 2026-12-10T15:30:48Z
+route: A
 ---
 # Addendum: Changelog-Entry Releases Refuse an Emit Path Inside the Repository and Drop the Fence Scanner
 

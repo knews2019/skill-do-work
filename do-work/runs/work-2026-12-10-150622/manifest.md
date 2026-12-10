@@ -2,7 +2,7 @@
 
 Prompt: docs/run-prompts/2026-12-08-coordinator-queue-run.md. Mode: continuous. The coordinator (claude-opus-5-5) plans, dispatches, integrates and reports. Builders, reviewers and helpers are T3 delegate threads.
 
-Continuation: `do-work-cli --format json advance --continuous --run-member REQ-863`
+Continuation: `do-work-cli --format json advance --continuous --run-member REQ-863 --run-member REQ-864`
 
 Gate: `bash _dev/tests/maintainer-verify.sh`, run in the background from `.git/work-run-work-2026-12-07-133239/drain-head`, one at a time.
 
@@ -15,6 +15,7 @@ Build: Astra `gpt-6.2-astra`, Sonnet `claude-sonnet-5-5`, Neon `gemini-4-neon`, 
 | REQ | Route | Builder model (effort) | Operative name | Hand-back | Dispatch | Status |
 |---|---|---|---|---|---|---|
 | REQ-863 | B | codex gpt-6.1-terra (high) | worktree-agent-REQ-863-severity-filter-for-sol-reviewer | do-work/runs/work-2026-12-10-150622/REQ-863-handback.md | 2026-12-10T15:11:30Z | building |
+| REQ-864 | A | codex gpt-6.2-astra (high) | worktree-agent-REQ-864-changelog-entry-refuses-emit-inside-repo-drops-fence-scanner | do-work/runs/work-2026-12-10-150622/REQ-864-handback.md | 2026-12-10T15:33Z | building |
 
 Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only instruction prose, so it gets no second Sol review.
 
@@ -29,3 +30,5 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:19Z heavy lane staged-skills executed and green at 66e7f485 (31 s).
 - 15:28Z Carbon review (about 12 minutes): REQUEST-CHANGES. Coordinator applied the Blocking bar: F1 (ordinary orchestrated reviewer still writes `## Review` itself) blocks; F2 to F5 report only, F2 fixed by the coordinator at the rule-baseline step. One fix round sent to the same Terra builder thread, same worktree. First hand-back renamed REQ-863-handback-1.md.
 - 15:30Z fix handed back (terra, about 2 minutes, commit da5b3eff, one sentence in review-work.md).
+- 15:31Z re-merged ce24043e..e89c4777 (cumulative range 2b8aeb02..e89c4777). Sol fix check (gpt-6.2-sol, high) and gate 2 plus heavy lane at e89c4777 started.
+- 15:31Z REQ-864 (UR-240, addendum to REQ-859) arrived mid-run and was claimed by the continuous continuation. Route A, estimate 5 minutes (trivial). Builder: gpt-6.2-astra (high). Reviews: Carbon, plus a second Sol review (code that writes release files).
