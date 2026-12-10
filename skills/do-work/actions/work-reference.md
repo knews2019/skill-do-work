@@ -691,7 +691,7 @@ Q-NN ids are unique within one REQ and never reused — an answered or reclaimed
 
 ## Failure Classification (Step 8)
 
-This classification runs at any generation: `review_generated: true` on the failed REQ does **not** suppress its failure follow-up. The critical-only automatic rule in `actions/review-work.md` Step 10 governs review findings, not failed-work recovery; a failed REQ with no successor would die silently.
+Apply `actions/review-work.md` → **Blocking bar** before classifying review or fix-check findings. This classification runs at any generation: `review_generated: true` on the failed REQ does **not** suppress its failure follow-up. The critical-only automatic rule in `actions/review-work.md` Step 10 governs review findings, not failed-work recovery; a failed REQ with no successor would die silently.
 
 Before classifying via the symptom table below, **check for upstream failure**. Cascades from a failed prerequisite often present as plausible-looking `code` or `spec` symptoms in the downstream REQ; misclassifying them sends the builder chasing phantom bugs in the wrong domain.
 

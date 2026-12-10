@@ -16,7 +16,7 @@ This file is not a standalone action — it is loaded by other actions as a refe
 Run after lesson capture completes in the calling action. Trigger conditions (all required):
 
 - The REQ has a `## Lessons Learned` section with at least one non-placeholder bullet (real content, not the `[bullet]` template stub).
-- Review completed and did not fail (no blocking `Important` findings). Soft findings are fine — the KB records *how the REQ landed*, not whether it was perfect.
+- Review completed with no blocking findings under `actions/review-work.md` → **Blocking bar**. Soft findings are fine — the KB records *how the REQ landed*, not whether it was perfect.
 - The REQ's `kb_status` frontmatter is either absent or set to `pending`. If it is already `promoted`, `declined`, or `skipped`, the handoff already ran — do not re-offer.
 
 Skip silently (set `kb_status: skipped`) when:
