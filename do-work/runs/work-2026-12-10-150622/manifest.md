@@ -62,3 +62,5 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 16:18Z REQ-865 Sol fix check: NOT-FIXED for one F1 case (cleanup move whose archive copy a hook drops from the commit); F2 fixed. One fix round used, so REQ-865 ends completed-with-issues per the Blocking bar.
 - 16:20Z REQ-866 Sol review: APPROVE, 98%, two report-only findings. Gate and heavy lanes at c03eb38e queued after REQ-865 heavy lanes.
 - 16:24Z REQ-865 heavy lanes green at df4058cd (four lanes). Finalizing REQ-865 as completed-with-issues (one F1 case open after the fix round), release 0.344.3.
+- 16:28Z REQ-866 gate 1 at c03eb38e: red only on the per-file budget (gittransaction/exact_commit_test.go 30.15 s, load 4.4), the fourth budget miss for that file this run. Retry at load < 4.
+- 16:35Z REQ-866 gate green on retry at c03eb38e (125 s, load < 4); heavy lanes all green. Finalizing REQ-866 as completed, release 0.344.4.

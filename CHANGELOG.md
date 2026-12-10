@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.344.4 — Retire Says Success When Some Requests Are Only Held (2026-12-10)
+
+A retire plan or commit with held requests no longer looks like a failure to a script.
+
+- `retire` and `retire --dry-run` now report `success` (exit 0) when the plan was built without a refusal, even if some candidates are held. Every `RETIRE-HELD-*` and `RETIRE-WARN-CODE-REFERENCE` finding stays in the result.
+- `retire --commit` reports `success` with `RETIRE-COMMITTED` when its commit lands, even when other candidates were held.
+- Refusals and failures keep their outcomes and exit 1.
+- The retire action's approval step lists each file named by a code-reference warning once, with the candidates that name it.
+
 ## 0.344.3 — Retire and Cleanup Report Success When Their Commit Landed (2026-12-10)
 
 When a retire or cleanup commit lands but a check after the commit fails, the command no longer says the work is at risk. It reports what happened.

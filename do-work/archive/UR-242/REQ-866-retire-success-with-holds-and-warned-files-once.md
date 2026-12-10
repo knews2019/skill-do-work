@@ -1,7 +1,7 @@
 ---
 id: REQ-866
 title: 'Addendum: retire says success when held requests are only notes, and lists each warned file once'
-status: claimed
+status: completed
 created_at: 2026-12-10T15:59:21Z
 user_request: UR-242
 addendum_to: REQ-865
@@ -20,6 +20,13 @@ estimate:
     - trivial short-circuit
 claimed_at: 2026-12-10T16:02:53Z
 route: A
+review_at: 2026-12-10T16:20:16Z
+kb_status: pending
+commit: c03eb38e7b808ff52f98f90bdd3b202566099a0a
+heavy_verified_at: 2026-12-10T16:35:50Z
+heavy_verified_revision: c03eb38e7b808ff52f98f90bdd3b202566099a0a
+completed_at: 2026-12-10T16:35:58Z
+release_at: 2026-12-10T16:35:58Z
 ---
 # Addendum: Retire Says Success When Held Requests Are Only Notes, and Lists Each Warned File Once
 ## What
@@ -58,3 +65,68 @@ A retire plan that was built, and a retire commit that landed, report `success` 
 ## Qualification
 
 Passed — qualify record satisfied for merge range `c1092fe9..c03eb38e`. Route A: no Scope comparison. One file outside write_set (`retire_standalone_test.go`, builder D-01) accepted: its two tests pinned the old outcome the request changes.
+
+## Testing
+
+**Focused tests:** `bash do-work/runs/work-2026-12-10-150622/REQ-866-probe.sh` runs the four tests this request added or changed (about 6 s). It passed in the test-gate probe at `c03eb38e`, on top of the REQ-865 fix. Red-green record: `TestRetirePlanAndCommitSucceedWithHeldCandidate` failed before the change (plan returned `findings`, exit 1) and passes after it; Sol reproduced the RED with the old `retire_commands.go` overlaid.
+
+**Repository gate:** `bash _dev/tests/maintainer-verify.sh` at `c03eb38e`, from the detached drain-head checkout. First run: exit 1, 123 s, only on a per-file time budget (`internal/gittransaction/exact_commit_test.go` 30.15 s against 30 s at load 4.4, a file this change does not touch). Retry at load below 4: exit 0, 125 s.
+
+## Review
+
+**Overall: 98% (Sol)** | 2026-12-10T16:20:16Z
+
+Reviewer, blind: `gpt-6.2-sol` (effort high) APPROVE. Sol took Carbon's place because the maintainer asked to ease up on Gemini models (weekly quota at 3%). Full report: `do-work/runs/work-2026-12-10-150622/REQ-866-review-sol.md`.
+
+| Dimension | Sol |
+|-----------|-----|
+| Requirements | 100% |
+| Code Quality | 100% |
+| Test Adequacy | 95% |
+| Scope | 95% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**Parent decision under the Blocking bar:** nothing blocks. Both findings are below the bar and stay report only with Sol's ratings kept.
+
+**Important findings:** None
+
+**Minor findings:**
+- F1: when every eligible candidate becomes held between preview and commit, the fresh `--commit` exits 0 with `RETIRE-SUMMARY` and no `RETIRE-COMMITTED`; `actions/retire.md` Step 4 could tell the agent to report the fresh holds (pre-existing) — impact-user-visible → report only
+- F2: the captured write_set omits `retire_standalone_test.go`, accepted at qualification — impact-negligible → report only
+
+**Acceptance:** Pass — the mixed-batch plan and commit exit 0 with holds and warnings kept; refusals keep exit 1; Step 2 lists each warned file once.
+**Restatement sweep:** no stale restatement of the old retire outcome found.
+**Suggested testing:** an installed-action run where two eligible candidates share one warned file and one candidate is held.
+**Follow-ups created:** None (2 findings report only)
+
+*Reviewed by review-work action (gpt-6.2-sol), Blocking bar applied by the coordinator*
+
+## Heavy Verification Plan
+
+- **Base revision:** `c1092fe9719f406dc85ef7d5db0ca7d3a4acde5b`
+- **Target revision:** `c03eb38e7b808ff52f98f90bdd3b202566099a0a`
+- **Lanes:**
+  - `do-work-cli-integrations` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — reasons: the changed files match subtree `skills/do-work/tools/do-work-cli`
+  - `staged-skills` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: the changed files match subtree `skills`
+  - `updater` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — reasons: the changed files match subtree `skills/do-work/tools/do-work-cli`
+  - `installer` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — reasons: the changed files match subtree `skills/do-work/tools/do-work-cli`
+
+## Heavy Verification Result
+
+- **Target revision:** `c03eb38e7b808ff52f98f90bdd3b202566099a0a`
+- **Execution revision:** `c03eb38e7b808ff52f98f90bdd3b202566099a0a` (detached drain-head checkout, 2026-12-10)
+- `do-work-cli-integrations`: exit 0, 86 s, executed, not skipped
+- `staged-skills`: exit 0, 31 s, executed, not skipped
+- `updater`: exit 0, 70 s, executed, not skipped
+- `installer`: exit 0, 42 s, executed, not skipped
+
+## Lessons Learned
+
+**What worked:** The request named the exact line that set the wrong outcome, so the build was a one-line deletion plus tests, and the review approved it on the first pass.
+**What didn't:** The captured write_set missed a standalone test file that pinned the old exit code, so the builder had to step outside it; the review accepted the step as a direct consequence.
+**Worth knowing:** When a change flips an outcome or exit code, search every test for the old value (here `exit != 1` and `OutcomeFindings`) before capture, so the write_set names all of them.
+
+## Orientation
+
+`planResult` in `skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go` no longer turns a held candidate into outcome `findings`: a retire plan built without a refusal, and a `--commit` that lands, report `success` (exit 0), while every `RETIRE-HELD-*` and `RETIRE-WARN-CODE-REFERENCE` finding stays in the result. Refusals keep exit 1. `skills/do-work/actions/retire.md` Step 2 lists each warned file once with the candidates that name it.
