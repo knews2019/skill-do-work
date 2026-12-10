@@ -46,3 +46,6 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:57Z re-merged 85037952..7b01d929 (cumulative 19dd12c3..7b01d929). Sol fix check, gate and heavy lanes at 7b01d929 started.
 - 15:58Z REQ-864 Sol fix check: FIXED, no findings (do-work/runs/work-2026-12-10-150622/REQ-864-recheck-sol.md).
 - 15:58Z REQ-865 (retire reports success when its commit landed) claimed, route A, estimate 5 min; worktree created; builder Sonnet dispatched.
+- 15:59Z REQ-864 gate 5 at 7b01d929: red on per-file budget only (gittransaction/exact_commit_test.go 39 s, not a REQ-864 file, load 4.7-6.9). Retry as gate 6.
+- 16:01Z REQ-864 gate 6 at 7b01d929: red on the same budget only (exact_commit_test.go 32.5 s, load 7.3). Heavy lanes now; gate 7 after load < 4.
+- 16:01Z REQ-865 builder (Sonnet) handed back 7f169370 (4 files, +57/-29).
