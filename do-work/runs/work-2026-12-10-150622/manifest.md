@@ -36,3 +36,7 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:38Z REQ-863 archived as completed (0.344.0, commit 2ef4dc46, closes UR-238); worktree and branch removed by worktree cleanup. UR-239 (context folded into REQ-863) stays open: finalization did not close it.
 - 15:38Z REQ-864 handed back (astra, about 7 minutes, tip 6fe7aecd, 2 Go files).
 - 15:43Z merged 19dd12c3..6f56e936; qualify satisfied. Carbon and Sol blind reviews and gate at HEAD started.
+- 15:43Z gate 3 at 0ce78415 red on a per-file time budget only (finalization_recovery_test.go 30.74 s, unrelated to REQ-864, both reviewers running Go tests). One retry queued for a quieter machine.
+- 15:45Z Sol review of REQ-864 (about 3 minutes): REQUEST-CHANGES (F1 output-file symlink into the repository, F2 exact repository root writes outside before failing, F3 minor). Waiting for Carbon before applying the Blocking bar.
+- 15:48Z gate retry green at 0ce78415 (151 s); test-gate phase satisfied. Heavy lanes do-work-cli-integrations, staged-skills, updater, installer started at 6f56e936.
+- 15:51Z Carbon review of REQ-864 (about 8 minutes): REQUEST-CHANGES, same defect as Sol. Blocking bar: B1 (repository root and symlinked output file) blocks; the rest report only. One fix round sent to the same Astra builder thread; first hand-back renamed REQ-864-handback-1.md.

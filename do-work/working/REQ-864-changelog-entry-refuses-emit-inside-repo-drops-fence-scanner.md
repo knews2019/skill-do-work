@@ -20,6 +20,7 @@ estimate:
     - trivial short-circuit
 claimed_at: 2026-12-10T15:30:48Z
 route: A
+review_at: 2026-12-10T15:53:08Z
 ---
 # Addendum: Changelog-Entry Releases Refuse an Emit Path Inside the Repository and Drop the Fence Scanner
 
@@ -77,3 +78,41 @@ See `do-work/user-requests/UR-240/input.md` for complete verbatim input.
 ## Qualification
 
 Passed — qualify record satisfied for merge range `19dd12c3..6f56e936`. Route A: no Scope comparison.
+
+## Testing
+
+**Focused tests:** `bash do-work/runs/work-2026-12-10-150622/REQ-864-probe.sh` (`go test -p 1 ./internal/finalization/ -run 'AutoManifest|ChangelogEntry|Release'`, about 21 s) passed in the builder's worktree and in the test-gate probe. The builder's red-green record: both new tests failed before the change and pass after it.
+
+**Repository gate:** `bash _dev/tests/maintainer-verify.sh` at `0ce78415` (merge `6f56e936` plus run artifacts), from the detached drain-head checkout. First run: exit 1, 157 s, only on a per-file time budget (`internal/finalization/finalization_recovery_test.go` 30.74 s against 30 s, a file this change does not touch) while both reviewers ran Go tests. Retry: exit 0, 151 s.
+
+## Review
+
+**Overall: 77% (Carbon), 60% (Sol)** | 2026-12-10T15:53:08Z
+
+Reviewers, both blind: `gemini-4-carbon` (effort high; provider reported `gemini-4-carbon-high`) REQUEST-CHANGES, and `gpt-6.2-sol` (effort high, second review because this code writes release files) REQUEST-CHANGES. Full reports: `do-work/runs/work-2026-12-10-150622/REQ-864-review-carbon.md` and `REQ-864-review-sol.md` in the same folder.
+
+| Dimension | Carbon | Sol |
+|-----------|-------|-----|
+| Requirements | 85% | 78% |
+| Code Quality | 82% | 72% |
+| Test Adequacy | 80% | 82% |
+| Scope | 100% | 100% |
+| Risk | Low | Critical |
+| Acceptance | Partial | Partial |
+
+**Parent decision under the Blocking bar:** B1 blocks. Both reviewers reproduced it independently, and it meets the bar twice: the request names the repository root as a refused `--emit`, and a symlinked output file writes a manifest inside the repository and then stops `recover`, the exact harm the request exists to prevent. Everything else is below the bar and stays report only with the reviewers' ratings kept.
+
+**Important findings:**
+- B1 (Carbon F1, Sol F1 and F2): the guard in `internal/finalization/finalization_auto_manifest.go` checks only the emit path's parent folder. `--emit <repositoryRoot>` writes temporary folders beside the repository and fails late with an untyped "is a directory"; a symlinked `--emit` file pointing into the repository writes the manifest there and `recover` then refuses — impact-critical (Sol's rating; Carbon rated it impact-user-visible). Blocking, sent to one remediation round.
+
+**Minor findings:**
+- Carbon F2: `containedOrAbsolute` refuses a relative `..` emit path that points outside the repository (pre-existing) — impact-user-visible → report only
+- Carbon F3: tests omit a `..` subcase and an unfenced-plus-fenced pair — impact-negligible → report only
+- Sol F3: insertion can land inside a fenced example in a consumer changelog whose fence precedes the first real release; the Changelog Entry Procedure (`skills/do-work/actions/work-reference.md:733`) and a code comment still describe the old behaviour — impact-user-visible → report only
+
+**Acceptance:** Partial — both reviewers confirmed the named refusal cases, the fence-scanner deletion, and an outside emit finalizing to `cleanup_complete`; B1 fails the pre-write refusal for the repository root and a symlinked output file.
+**Restatement sweep:** the emit rule was already stated in `work-finalization-reference.md` and `work-reference.md`; Sol F3 lists the stale insertion wording.
+**Suggested testing:** regression cases for `--emit <repositoryRoot>`, `--emit .` and a symlinked output file, with assertions that catch a write followed by cleanup.
+**Follow-ups created:** None (B1 goes to remediation; 3 findings report only)
+
+*Reviewed by review-work action (gemini-4-carbon and gpt-6.2-sol), Blocking bar applied by the coordinator*
