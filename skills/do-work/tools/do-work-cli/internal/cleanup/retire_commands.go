@@ -85,7 +85,6 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: []resultmodel.CommandFinding{}, Changes: []resultmodel.RecordedChange{}}
 	for _, candidate := range plan.candidates {
 		if len(candidate.holds) > 0 {
-			result.Outcome = resultmodel.OutcomeFindings
 			codes := make([]string, 0, len(candidate.holds))
 			for code := range candidate.holds {
 				codes = append(codes, code)
