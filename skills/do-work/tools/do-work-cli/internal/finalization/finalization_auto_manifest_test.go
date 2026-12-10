@@ -476,11 +476,18 @@ func TestFinalizeAutoManifestRefusesChangelogEntryEmitInsideRepository(t *testin
 	if err := os.Symlink(filepath.Join(repositoryRoot, "do-work", "working"), alias); err != nil {
 		t.Fatal(err)
 	}
-	for _, emit := range []string{
+	emitPaths := []string{
 		filepath.Join(repositoryRoot, "root.json"),
 		filepath.Join("do-work", "working", "nested.json"),
 		filepath.Join(alias, "linked.json"),
-	} {
+	}
+	// Some filesystems accept multiple case spellings of the same directory.
+	if caseAlias := strings.ToUpper(repositoryRoot); caseAlias != repositoryRoot {
+		if _, err := os.Stat(caseAlias); err == nil {
+			emitPaths = append(emitPaths, filepath.Join(caseAlias, "case.json"))
+		}
+	}
+	for _, emit := range emitPaths {
 		t.Run(filepath.Base(emit), func(t *testing.T) {
 			result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emit, implementationHash)...)
 			if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-AUTO-INPUT" || !slices.Contains(result.Findings[0].AffectedPaths, emit) {

@@ -356,12 +356,22 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 	if err != nil {
 		return refuse("FINALIZATION-AUTO-INPUT", "resolve repository root: "+err.Error(), emitArgument)
 	}
-	relativeFolder, err := filepath.Rel(resolvedRoot, emitFolder)
+	rootInfo, err := os.Stat(resolvedRoot)
 	if err != nil {
-		return refuse("FINALIZATION-AUTO-INPUT", "locate --emit folder relative to repository: "+err.Error(), emitArgument)
+		return refuse("FINALIZATION-AUTO-INPUT", "inspect repository root: "+err.Error(), emitArgument)
 	}
-	if filepath.IsLocal(relativeFolder) {
-		return refuse("FINALIZATION-AUTO-INPUT", "--emit must be outside the repository when building a release from --changelog-entry", emitArgument)
+	// Resolved paths can still spell the same directory with different case.
+	for ancestor := emitFolder; ; ancestor = filepath.Dir(ancestor) {
+		info, err := os.Stat(ancestor)
+		if err != nil {
+			return refuse("FINALIZATION-AUTO-INPUT", "inspect --emit folder ancestry: "+err.Error(), emitArgument)
+		}
+		if os.SameFile(rootInfo, info) {
+			return refuse("FINALIZATION-AUTO-INPUT", "--emit must be outside the repository when building a release from --changelog-entry", emitArgument)
+		}
+		if filepath.Dir(ancestor) == ancestor {
+			break
+		}
 	}
 
 	// Everything above is a pure check. From here the command writes, into a
