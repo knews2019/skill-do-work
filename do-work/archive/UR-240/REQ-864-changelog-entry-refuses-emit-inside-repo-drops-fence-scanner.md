@@ -1,7 +1,7 @@
 ---
 id: REQ-864
 title: 'Addendum: changelog-entry releases refuse an emit path inside the repository and drop the fence scanner'
-status: claimed
+status: completed
 created_at: 2026-12-10T15:27:26Z
 user_request: UR-240
 domain: backend
@@ -24,6 +24,11 @@ review_at: 2026-12-10T15:53:08Z
 remediation_at: 2026-12-10T15:58:24Z
 re_review_at: 2026-12-10T15:58:24Z
 kb_status: pending
+heavy_verified_at: 2026-12-10T16:05:00Z
+heavy_verified_revision: 7b01d929b3fa783799ce88582f4b647f7e06eabc
+commit: 7b01d929b3fa783799ce88582f4b647f7e06eabc
+completed_at: 2026-12-10T16:10:33Z
+release_at: 2026-12-10T16:10:33Z
 ---
 # Addendum: Changelog-Entry Releases Refuse an Emit Path Inside the Repository and Drop the Fence Scanner
 
@@ -88,6 +93,8 @@ Passed — qualify record satisfied for merge range `19dd12c3..6f56e936`. Route 
 
 **Repository gate:** `bash _dev/tests/maintainer-verify.sh` at `0ce78415` (merge `6f56e936` plus run artifacts), from the detached drain-head checkout. First run: exit 1, 157 s, only on a per-file time budget (`internal/finalization/finalization_recovery_test.go` 30.74 s against 30 s, a file this change does not touch) while both reviewers ran Go tests. Retry: exit 0, 151 s.
 
+**After the fix round (merge `7b01d929`):** the same focused probe passed in the builder's worktree and in Sol's fix check. Repository gate at `7b01d929` from the detached drain-head checkout: runs 5 and 6 exit 1 only on a per-file time budget for `internal/gittransaction/exact_commit_test.go` (39.07 s, then 32.46 s, against 30 s; a file this change does not touch) at load 4.7 to 7.3. Run 7 after the load fell below 4: exit 0, 136 s.
+
 ## Review
 
 **Overall: 77% (Carbon), 60% (Sol)** | 2026-12-10T15:53:08Z
@@ -127,6 +134,26 @@ Reviewers, both blind: `gemini-4-carbon` (effort high; provider reported `gemini
 **Attempt 1 (first build):** `gpt-6.2-astra` (high), commits `6fc7f0f1` and `6fe7aecd`, merged `19dd12c3..6f56e936`. Carbon and Sol reviews: REQUEST-CHANGES with one blocking finding (B1, the guard checked only the emit path's parent folder, so the repository root and a symlinked emit file slipped past it).
 
 **Attempt 2 (one fix round):** the same Astra builder thread in the same worktree, commit `6784d511`, re-merged `85037952..7b01d929` (cumulative range `19dd12c3..7b01d929`). The guard now refuses a directory or symlink emit target with `FINALIZATION-AUTO-INPUT` before any write, and resolves the path before the ancestor walk. Sol fix check: FIXED. Result: no blocking finding remains, so the request completes as `completed`.
+
+## Heavy Verification Plan
+
+- **Base revision:** `19dd12c37489e75230e4c9ad503eac48932d1a59`
+- **Target revision:** `7b01d929b3fa783799ce88582f4b647f7e06eabc`
+- **Planned per merge commit and unioned:** the cumulative range also holds sibling commits from other sessions, so each REQ-864 merge was planned on its own first-parent range: `19dd12c3..6f56e936` and `85037952..7b01d929`. Both select the same four lanes.
+- **Lanes:**
+  - `do-work-cli-integrations` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — reasons: the two changed Go files match subtree `skills/do-work/tools/do-work-cli`
+  - `staged-skills` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — reasons: the two changed Go files match subtree `skills`
+  - `updater` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — reasons: the two changed Go files match subtree `skills/do-work/tools/do-work-cli`
+  - `installer` — argv: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — reasons: the two changed Go files match subtree `skills/do-work/tools/do-work-cli`
+
+## Heavy Verification Result
+
+- **Target revision:** `7b01d929b3fa783799ce88582f4b647f7e06eabc`
+- **Execution revision:** `7b01d929b3fa783799ce88582f4b647f7e06eabc` (detached drain-head checkout, 2026-12-10)
+- `do-work-cli-integrations`: exit 0, 98 s, executed, not skipped
+- `staged-skills`: exit 0, 41 s, executed, not skipped
+- `updater`: exit 0, 73 s, executed, not skipped
+- `installer`: exit 0, 40 s, executed, not skipped
 
 ## Lessons Learned
 

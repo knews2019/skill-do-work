@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.344.2 — Changelog Entry Releases Refuse an Emit Path Inside the Repository (2026-12-10)
+
+A release built from a changelog entry can no longer write its manifest into the repository and then stop `recover`.
+
+- `finalize --auto-manifest --changelog-entry` now refuses an `--emit` path that is the repository root, inside the repository, a directory, or a symlink, with `FINALIZATION-AUTO-INPUT` naming the path. The refusal comes before any release folder, planner scratch file or manifest is written.
+- The path is resolved through symlinks before the check, so a link that points into the repository is refused too. An `--emit` outside the repository still builds a manifest that finalizes.
+- The fenced-block scanner for changelog entries is gone. An entry file with a second `## X.Y.Z` line is refused whether that line sits in a fenced example or not, and a new entry is inserted above the first release heading.
+
 ## 0.344.1 — Exact-Path Commits Identify Their Own Commit in Two More Cases (2026-12-10)
 
 The shared commit helper used by retire, finalization and other committing commands now names its own commit in two cases where it named none, or named the wrong one.

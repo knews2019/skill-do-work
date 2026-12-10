@@ -54,3 +54,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 16:03Z REQ-866 (retire success with holds; warned files once) claimed, route A, estimate 5 min; worktree created on top of REQ-865; builder Neon dispatched.
 - 16:08Z REQ-865 Sol review: REQUEST-CHANGES (F1 applied label without postcondition, F2 cleanup CLI exit 1 on warning only). Waiting for Carbon.
 - 16:08Z REQ-866 builder (Neon, provider reported gemini-4-neon-high) handed back 1afd29a5. Merge held until the REQ-865 fix round lands (both touch retire_test.go; REQ-866 amends REQ-865).
+- 16:10Z REQ-864 gate 7 green at 7b01d929 (136 s, load < 4); heavy lanes do-work-cli-integrations, staged-skills, updater, installer all green. Finalizing REQ-864 as completed, release 0.344.2.
