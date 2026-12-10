@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -635,7 +636,9 @@ func TestConsumedUntrackedRunCommitRefusesScratchOnlyAndMixedDeletion(t *testing
 	}
 }
 
-func TestCommittedRiskPreservesExactRevertArgvAndDoesNotClaimApplied(t *testing.T) {
+// A landed commit with a known id is a success plus one warning that names the revert. The
+// same failure with no commit id stays an error.
+func TestCleanupReportsSuccessWhenCommitLandedWithKnownID(t *testing.T) {
 	repositoryRoot := cleanupRepository(t)
 	writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-211-done.md", cleanupRequest("REQ-211", "completed", ""))
 	commitCleanupFixture(t, repositoryRoot)
@@ -643,15 +646,17 @@ func TestCommittedRiskPreservesExactRevertArgvAndDoesNotClaimApplied(t *testing.
 	result := ApplyPlan(context.Background(), BuildPlan(snapshot), ApplyOptions{Commit: true, CommitMessage: "cleanup", PostCommitVerify: func(context.Context, string) error {
 		return errors.New("forced post-commit risk")
 	}})
-	if result.Outcome != resultmodel.OutcomeRisk {
-		t.Fatalf("outcome = %s", result.Outcome)
+	sha := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+	if result.Outcome != resultmodel.OutcomeSuccess || len(result.Findings) != 1 {
+		t.Fatalf("outcome = %s, findings = %#v", result.Outcome, result.Findings)
 	}
-	if len(result.Findings) == 0 || len(result.Findings[len(result.Findings)-1].NextArgv) != 3 || result.Findings[len(result.Findings)-1].NextArgv[0] != "git" || result.Findings[len(result.Findings)-1].NextArgv[1] != "revert" {
-		t.Fatalf("revert evidence = %#v", result.Findings)
+	warning := result.Findings[0]
+	if warning.Severity != resultmodel.SeverityWarning || !slices.Equal(warning.NextArgv, []string{"git", "revert", sha}) || !slices.Contains(warning.Evidence, "forced post-commit risk") {
+		t.Fatalf("warning = %#v, want the reason and git revert %s", warning, sha)
 	}
 	for _, change := range result.Changes {
-		if strings.HasPrefix(change.Detail, "applied ") {
-			t.Fatalf("risk claimed applied: %#v", result.Changes)
+		if !strings.HasPrefix(change.Detail, "applied ") {
+			t.Fatalf("committed change is not applied: %#v", result.Changes)
 		}
 	}
 }
