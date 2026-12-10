@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/publication"
@@ -270,6 +271,9 @@ func changelogEntryArguments(messagePath, entryPath, emitPath, implementationHas
 func TestFinalizeAutoManifestBuildsTheReleaseFromAChangelogEntry(t *testing.T) {
 	const heading = "## 1.0.1 — Builds Release From Entry (2026-12-08)"
 	repositoryRoot, messagePath, entryPath, emitPath, implementationHash := changelogEntryFixture(t, heading)
+	if err := os.WriteFile(emitPath, []byte("previous manifest"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...)
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("auto-manifest --changelog-entry result = %s", findingText(result))
@@ -500,6 +504,67 @@ func TestFinalizeAutoManifestRefusesChangelogEntryEmitInsideRepository(t *testin
 			assertNothingWritten(t, repositoryRoot, "REQ-760", path)
 			assertNoReleaseFolder(t, path)
 		})
+	}
+}
+
+func TestFinalizeAutoManifestRefusesDirectoryOrSymlinkEmitBeforeWrites(t *testing.T) {
+	root, message, entry, outsideEmit, hash := changelogEntryFixture(t, "## 1.0.1 — Emit File (2026-12-10)")
+	scratch := filepath.Dir(outsideEmit)
+	liveTarget := filepath.Join(root, "do-work", "working", "live.json")
+	danglingTarget := filepath.Join(root, "do-work", "working", "absent.json")
+	if err := os.WriteFile(liveTarget, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for link, target := range map[string]string{"root-link": root, "live-link": liveTarget, "dangling-link": danglingTarget} {
+		if err := os.Symlink(target, filepath.Join(scratch, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	plannerScratch := t.TempDir()
+	t.Setenv("TMPDIR", plannerScratch)
+	for _, tc := range []struct{ name, emit string }{
+		{"root", root},
+		{"root slash", root + string(filepath.Separator)},
+		{"dot", "."},
+		{"outside directory", scratch},
+		{"root symlink", filepath.Join(scratch, "root-link")},
+		{"live symlink", filepath.Join(scratch, "live-link")},
+		{"dangling symlink", filepath.Join(scratch, "dangling-link")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Clean(tc.emit)
+			if path == "." {
+				path = root
+			}
+			// A create followed by cleanup still changes the parent directory's mtime.
+			parents := []string{filepath.Dir(path), plannerScratch}
+			stamp := time.Unix(1_000_000_000, 0)
+			for _, parent := range parents {
+				if err := os.Chtimes(parent, stamp, stamp); err != nil {
+					t.Fatal(err)
+				}
+			}
+			result := runAutoManifest(root, changelogEntryArguments(message, entry, tc.emit, hash)...)
+			if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-AUTO-INPUT" || !slices.Contains(result.Findings[0].AffectedPaths, tc.emit) {
+				t.Errorf("expected FINALIZATION-AUTO-INPUT naming %q, got %s", tc.emit, findingText(result))
+			}
+			for _, parent := range parents {
+				info, err := os.Stat(parent)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !info.ModTime().Equal(stamp) {
+					t.Errorf("refusal changed directory entries in %s", parent)
+				}
+			}
+			assertNoReleaseFolder(t, path)
+		})
+	}
+	if got, err := os.ReadFile(liveTarget); err != nil || string(got) != "original" {
+		t.Errorf("live symlink target changed (read error %v)", err)
+	}
+	if _, err := os.Lstat(danglingTarget); !os.IsNotExist(err) {
+		t.Errorf("dangling symlink target no longer absent (stat error %v)", err)
 	}
 }
 

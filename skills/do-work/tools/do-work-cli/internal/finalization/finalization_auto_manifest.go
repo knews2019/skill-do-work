@@ -346,11 +346,21 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 
 	emitPath, err := containedOrAbsolute(repositoryRoot, emitArgument)
 	if err != nil {
-		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "--emit: "+err.Error(), emitArgument)
+		return refuse("FINALIZATION-AUTO-INPUT", "--emit must name a file outside the repository", emitArgument)
 	}
-	emitFolder, err := filepath.EvalSymlinks(filepath.Dir(emitPath))
+	checkPath := emitPath
+	info, err := os.Lstat(emitPath)
+	switch {
+	case os.IsNotExist(err):
+		checkPath = filepath.Dir(emitPath)
+	case err != nil:
+		return refuse("FINALIZATION-AUTO-INPUT", "inspect --emit path: "+err.Error(), emitArgument)
+	case info.IsDir() || info.Mode()&os.ModeSymlink != 0:
+		return refuse("FINALIZATION-AUTO-INPUT", "--emit cannot name a directory or symlink", emitArgument)
+	}
+	resolvedEmit, err := filepath.EvalSymlinks(checkPath)
 	if err != nil {
-		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "resolve --emit folder (it must exist): "+err.Error(), emitArgument)
+		return refuse("FINALIZATION-AUTO-INPUT", "resolve --emit path (its folder must exist): "+err.Error(), emitArgument)
 	}
 	resolvedRoot, err := filepath.EvalSymlinks(repositoryRoot)
 	if err != nil {
@@ -361,10 +371,10 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 		return refuse("FINALIZATION-AUTO-INPUT", "inspect repository root: "+err.Error(), emitArgument)
 	}
 	// Resolved paths can still spell the same directory with different case.
-	for ancestor := emitFolder; ; ancestor = filepath.Dir(ancestor) {
+	for ancestor := resolvedEmit; ; ancestor = filepath.Dir(ancestor) {
 		info, err := os.Stat(ancestor)
 		if err != nil {
-			return refuse("FINALIZATION-AUTO-INPUT", "inspect --emit folder ancestry: "+err.Error(), emitArgument)
+			return refuse("FINALIZATION-AUTO-INPUT", "inspect --emit path: "+err.Error(), emitArgument)
 		}
 		if os.SameFile(rootInfo, info) {
 			return refuse("FINALIZATION-AUTO-INPUT", "--emit must be outside the repository when building a release from --changelog-entry", emitArgument)
