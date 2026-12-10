@@ -177,8 +177,9 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 	}
 	result.Rollback = transactionResult.Rollback
 	// A commit that landed with a known id is a success plus a warning, not a failure.
-	commitWarnings := 0
+	commitWarnings, commitWarningIndex := 0, 0
 	if transactionResult.Failure != nil && transactionResult.CommitSHA != "" {
+		commitWarningIndex = len(result.Findings)
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "CLEANUP-COMMIT-WARNING", Severity: resultmodel.SeverityWarning,
 			AffectedPaths: transactionResult.Failure.Paths, Evidence: []string{transactionResult.Failure.Reason, "commit=" + transactionResult.CommitSHA},
 			Fixability: resultmodel.FixabilityManual, AutomationStopReason: "the cleanup commit landed, but a check after it failed. To undo it, run git revert " + transactionResult.CommitSHA,
@@ -206,6 +207,9 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		result.Changes = proposedChanges
 	} else {
 		result.Changes = relabelChanges(proposedChanges, "applied")
+		if commitWarnings > 0 {
+			markUnappliedMoves(ctx, plan.RepositoryRoot, eligibleGroups, result.Changes, &result.Findings[commitWarningIndex])
+		}
 	}
 	markStaleRunChanges(result.Changes, staleTrackedGroups, "stale-run deletion", options.DryRun)
 	markStaleRunChanges(result.Changes, staleScratchGroups, "non-rollback stale-run deletion", options.DryRun)
@@ -249,6 +253,49 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		result.Outcome = resultmodel.OutcomeFindings
 	}
 	return result
+}
+
+// markUnappliedMoves undoes the "applied" label of a move whose postcondition fails after a
+// landed commit with a failed check: the source must be gone from HEAD and the worktree and the
+// destination must exist. Each such move is named in the warning.
+func markUnappliedMoves(ctx context.Context, repositoryRoot string, groups []OperationGroup, changes []resultmodel.RecordedChange, warning *resultmodel.CommandFinding) {
+	unapplied := []string{}
+	for _, group := range groups {
+		for _, operation := range group.Operations {
+			if operation.Kind != OperationMove {
+				continue
+			}
+			_, destinationError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(operation.DestinationPath)))
+			if destinationError == nil && !pathPresentInHeadOrWorktree(ctx, repositoryRoot, operation.SourcePath) {
+				continue
+			}
+			for index := range changes {
+				if changes[index].Kind == string(OperationMove) && changes[index].Path == operation.DestinationPath {
+					changes[index].Detail = "not applied" + strings.TrimPrefix(changes[index].Detail, "applied")
+				}
+			}
+			unapplied = append(unapplied, operation.DestinationPath)
+		}
+	}
+	warning.AffectedPaths = append(warning.AffectedPaths, unapplied...)
+	warning.Evidence = append(warning.Evidence, unappliedEvidence(unapplied)...)
+}
+
+// pathPresentInHeadOrWorktree reports whether a repository path still exists in the
+// worktree or in HEAD.
+func pathPresentInHeadOrWorktree(ctx context.Context, repositoryRoot, relativePath string) bool {
+	if _, statError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(relativePath))); statError == nil {
+		return true
+	}
+	return gitExitSuccess(ctx, repositoryRoot, "cat-file", "-e", "HEAD:"+relativePath)
+}
+
+func unappliedEvidence(paths []string) []string {
+	evidence := []string{}
+	for _, path := range paths {
+		evidence = append(evidence, "not applied: "+path)
+	}
+	return evidence
 }
 
 // splitStaleRunGroup divides a stale-run group by its planned split: tracked

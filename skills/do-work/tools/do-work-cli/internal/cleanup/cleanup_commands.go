@@ -93,7 +93,7 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 		worktreeChanges, worktreeFindings := ApplyWorktreeRepairs(context.Background(), snapshot.RepositoryRoot, WorktreeRepairOptions{DryRun: options.dryRun, DiscardNames: options.discardWorktrees})
 		result.Changes = append(result.Changes, worktreeChanges...)
 		result.Findings = append(result.Findings, worktreeFindings...)
-		if len(result.Findings) > 0 {
+		if len(worktreeFindings) > 0 {
 			result.Outcome = resultmodel.OutcomeFindings
 		}
 	}
