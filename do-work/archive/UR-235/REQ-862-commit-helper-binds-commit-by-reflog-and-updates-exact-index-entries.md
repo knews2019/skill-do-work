@@ -121,6 +121,8 @@ Found during review of REQ-861, in Sol's check of that request's single fix roun
 
 **Follow-ups created:** None (9 findings report only after the fix round; the two critical findings of the first review are fixed).
 
+**Later fix (2026-12-10):** the first report-only finding above (a foreign commit plus a resetting pre-commit hook names the foreign commit for revert) was fixed in 0.344.1, commit `83634eeb`.
+
 ## Heavy Verification Plan
 
 - **Base revision:** `a972afbe0524a0368efdbb4ea4fe2954375617b2`
