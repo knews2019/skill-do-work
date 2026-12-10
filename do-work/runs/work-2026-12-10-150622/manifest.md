@@ -64,3 +64,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 16:24Z REQ-865 heavy lanes green at df4058cd (four lanes). Finalizing REQ-865 as completed-with-issues (one F1 case open after the fix round), release 0.344.3.
 - 16:28Z REQ-866 gate 1 at c03eb38e: red only on the per-file budget (gittransaction/exact_commit_test.go 30.15 s, load 4.4), the fourth budget miss for that file this run. Retry at load < 4.
 - 16:35Z REQ-866 gate green on retry at c03eb38e (125 s, load < 4); heavy lanes all green. Finalizing REQ-866 as completed, release 0.344.4.
+- 16:36Z Queue empty (continuation stop_reason done). Run finished: REQ-863 0.344.0, REQ-864 0.344.2, REQ-865 0.344.3 (completed-with-issues), REQ-866 0.344.4.
