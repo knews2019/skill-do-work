@@ -23,6 +23,8 @@ route: A
 review_at: 2026-12-10T16:17:58Z
 remediation_at: 2026-12-10T16:17:58Z
 re_review_at: 2026-12-10T16:17:58Z
+kb_status: pending
+commit: df4058cd9e3019ffae554aa89774397184c9fc87
 ---
 # Addendum: Retire Reports Success When Its Commit Landed
 ## What
@@ -63,6 +65,12 @@ REQ-852 (commit aeea6e84, review fixes REQ-861 and REQ-862) made both commit hel
 ## Qualification
 
 Passed — qualify record satisfied for merge range `0db2aeec..e72d9a85`. Route A: no Scope comparison.
+
+## Testing
+
+**Focused tests:** `bash do-work/runs/work-2026-12-10-150622/REQ-865-probe.sh` runs the seven tests this request added or changed (about 3 s). It passed in the test-gate probe at `df4058cd`. The builder also ran the whole `internal/cleanup` package green after each round. Red-green record: the named tests failed before each change and pass after it. A first probe over the whole `Retire|Cleanup|Committed` set (about 36 s) timed out in the probe runner, so the probe names this request's tests only.
+
+**Repository gate:** `bash _dev/tests/maintainer-verify.sh` at `df4058cd` (the fix merge), from the detached drain-head checkout: exit 0, 137 s, first try.
 
 ## Review
 
@@ -105,3 +113,13 @@ Reviewer, blind: `gpt-6.2-sol` (effort high) REQUEST-CHANGES. A `gemini-4-carbon
 **Attempt 1 (first build):** `claude-sonnet-5-5` (high), commit `7f169370`, merged `0db2aeec..e72d9a85`. Sol review: REQUEST-CHANGES with two blocking findings (F1 `applied` label without a verified postcondition, F2 cleanup CLI exit 1 on a lone warning).
 
 **Attempt 2 (one fix round):** the same Sonnet builder thread in the same worktree, commit `ebb46f3f`, re-merged `e9f6fbf9..df4058cd` (cumulative range `0db2aeec..df4058cd`, with REQ-866 merged after it). F2 fixed; F1 fixed for restored sources but not for a move whose archive copy a hook drops from the commit. Result: one blocking finding remains after the allowed fix round, so the request completes as `completed-with-issues`.
+
+## Lessons Learned
+
+**What worked:** Sol reproduced both blocking defects through the built CLI with a real pre-commit hook, not only through unit calls, so the fix round had exact reproductions to aim at.
+**What didn't:** The first build treated a known commit id as proof that every planned change landed. The fix checked postconditions on disk, but a hook can still drop the archive copy from the commit while the file stays on disk, so one cleanup case stayed open after the allowed fix round.
+**Worth knowing:** After a commit whose path check failed, the only proof that a change landed is the commit tree itself. Check the deletion or move against the commit (`git cat-file -e <sha>:<path>` for a destination, its absence for a source), not against the worktree.
+
+## Orientation
+
+`retire --commit` (`internal/cleanup/retire_apply.go`) and `cleanup --commit` (`internal/cleanup/cleanup_apply.go`, outcome kept by `cleanup_commands.go`) report `success` with one warning finding (`RETIRE-COMMIT-WARNING`, `CLEANUP-COMMIT-WARNING`) when their commit landed with a known id but a post-commit check failed. The warning carries the reason and `git revert <sha>`. A change is labelled `applied` only when its postcondition holds; a commit with no known id still reports `committed_state_risk`. Known gap: a cleanup move whose archive copy a hook dropped from the commit is still labelled `applied` (see Review F1).
