@@ -57,3 +57,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 16:10Z REQ-864 gate 7 green at 7b01d929 (136 s, load < 4); heavy lanes do-work-cli-integrations, staged-skills, updater, installer all green. Finalizing REQ-864 as completed, release 0.344.2.
 - 16:12Z REQ-864 post-release contract check: the new lesson bullet used a repository-relative archive link that the installed package cannot resolve; rewritten in the satellite's shipped GitHub-link style; contract-regressions green. Worktree cleaned up.
 - 16:12Z User: ease up on Gemini (weekly quota 3%). Carbon review of REQ-865 cancelled; Sol's review stands alone. From now: no Gemini families (Carbon, Neon, Hydrogen); builders rotate Astra and Sonnet; Sol replaces Carbon as first reviewer. REQ-865 Blocking bar: F1 and F2 block; F3-F6 report only. Fix round sent to the Sonnet builder.
+- 16:15Z REQ-865 fix round handed back ebb46f3f (F1 postcondition-checked applied labels, F2 CLI outcome).
