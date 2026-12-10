@@ -40,3 +40,5 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:45Z Sol review of REQ-864 (about 3 minutes): REQUEST-CHANGES (F1 output-file symlink into the repository, F2 exact repository root writes outside before failing, F3 minor). Waiting for Carbon before applying the Blocking bar.
 - 15:48Z gate retry green at 0ce78415 (151 s); test-gate phase satisfied. Heavy lanes do-work-cli-integrations, staged-skills, updater, installer started at 6f56e936.
 - 15:51Z Carbon review of REQ-864 (about 8 minutes): REQUEST-CHANGES, same defect as Sol. Blocking bar: B1 (repository root and symlinked output file) blocks; the rest report only. One fix round sent to the same Astra builder thread; first hand-back renamed REQ-864-handback-1.md.
+- 15:56Z heavy lanes at 6f56e936 done (first build; will rerun at the fix merge).
+- 16:00Z fix handed back (astra, tip 6784d511).
