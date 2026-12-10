@@ -16,6 +16,7 @@ Build: Astra `gpt-6.2-astra`, Sonnet `claude-sonnet-5-5`, Neon `gemini-4-neon`, 
 |---|---|---|---|---|---|---|
 | REQ-863 | B | codex gpt-6.1-terra (high) | worktree-agent-REQ-863-severity-filter-for-sol-reviewer | do-work/runs/work-2026-12-10-150622/REQ-863-handback.md | 2026-12-10T15:11:30Z | archived 0.344.0 |
 | REQ-864 | A | codex gpt-6.2-astra (high) | worktree-agent-REQ-864-changelog-entry-refuses-emit-inside-repo-drops-fence-scanner | do-work/runs/work-2026-12-10-150622/REQ-864-handback.md | 2026-12-10T15:33Z | building |
+| REQ-865 | A | claudeAgent claude-sonnet-5-5 (high) | worktree-agent-REQ-865-retire-reports-success-when-commit-landed | do-work/runs/work-2026-12-10-150622/REQ-865-handback.md | 2026-12-10T16:05Z | building |
 
 Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only instruction prose, so it gets no second Sol review.
 
@@ -42,3 +43,6 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:51Z Carbon review of REQ-864 (about 8 minutes): REQUEST-CHANGES, same defect as Sol. Blocking bar: B1 (repository root and symlinked output file) blocks; the rest report only. One fix round sent to the same Astra builder thread; first hand-back renamed REQ-864-handback-1.md.
 - 15:56Z heavy lanes at 6f56e936 done (first build; will rerun at the fix merge).
 - 16:00Z fix handed back (astra, tip 6784d511).
+- 15:57Z re-merged 85037952..7b01d929 (cumulative 19dd12c3..7b01d929). Sol fix check, gate and heavy lanes at 7b01d929 started.
+- 15:58Z REQ-864 Sol fix check: FIXED, no findings (do-work/runs/work-2026-12-10-150622/REQ-864-recheck-sol.md).
+- 15:58Z REQ-865 (retire reports success when its commit landed) claimed, route A, estimate 5 min; worktree created; builder Sonnet dispatched.

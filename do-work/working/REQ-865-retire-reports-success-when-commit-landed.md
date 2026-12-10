@@ -12,7 +12,14 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go]
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-10T15:56:34Z
+  basis:
+    - trivial short-circuit
 claimed_at: 2026-12-10T15:56:15Z
+route: A
 ---
 # Addendum: Retire Reports Success When Its Commit Landed
 ## What
