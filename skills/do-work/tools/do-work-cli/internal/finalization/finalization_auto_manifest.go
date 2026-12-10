@@ -266,17 +266,12 @@ var (
 	changelogVersionLine  = regexp.MustCompile(`^## \d+\.\d+\.\d+(?: .*)?$`)
 )
 
-// releaseHeadingOffsets returns the byte offset of every `## X.Y.Z` heading line
-// outside fenced code blocks (a line opening with ``` or ~~~ toggles the fence).
+// releaseHeadingOffsets returns the byte offset of every `## X.Y.Z` heading line.
 func releaseHeadingOffsets(text string) []int {
 	offsets := []int{}
-	inFence := false
 	for offset, rest := 0, text; rest != ""; {
 		line, after, _ := strings.Cut(rest, "\n")
-		trimmed := strings.TrimLeft(line, " ")
-		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
-			inFence = !inFence
-		} else if !inFence && changelogVersionLine.MatchString(strings.TrimRight(line, "\r")) {
+		if changelogVersionLine.MatchString(strings.TrimRight(line, "\r")) {
 			offsets = append(offsets, offset)
 		}
 		offset += len(line) + 1
@@ -349,13 +344,29 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 		return refuse("FINALIZATION-AUTO-RELEASE-MIRRORS", "the root VERSION and CHANGELOG.md must be tracked release files on "+oldVersion+"; discovered: "+strings.Join(mirrors, ", "))
 	}
 
+	emitPath, err := containedOrAbsolute(repositoryRoot, emitArgument)
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "--emit: "+err.Error(), emitArgument)
+	}
+	emitFolder, err := filepath.EvalSymlinks(filepath.Dir(emitPath))
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "resolve --emit folder (it must exist): "+err.Error(), emitArgument)
+	}
+	resolvedRoot, err := filepath.EvalSymlinks(repositoryRoot)
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-INPUT", "resolve repository root: "+err.Error(), emitArgument)
+	}
+	relativeFolder, err := filepath.Rel(resolvedRoot, emitFolder)
+	if err != nil {
+		return refuse("FINALIZATION-AUTO-INPUT", "locate --emit folder relative to repository: "+err.Error(), emitArgument)
+	}
+	if filepath.IsLocal(relativeFolder) {
+		return refuse("FINALIZATION-AUTO-INPUT", "--emit must be outside the repository when building a release from --changelog-entry", emitArgument)
+	}
+
 	// Everything above is a pure check. From here the command writes, into a
 	// fresh folder beside the emitted file that only this run owns: an earlier
 	// emission or any other file of the same name is never replaced or removed.
-	emitPath, err := containedOrAbsolute(repositoryRoot, emitArgument)
-	if err != nil {
-		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "--emit: "+err.Error())
-	}
 	folder, err := os.MkdirTemp(filepath.Dir(emitPath), filepath.Base(emitPath)+".release-")
 	if err != nil {
 		return refuse("FINALIZATION-AUTO-RELEASE-ENTRY", "create the release folder beside --emit (its folder must exist): "+err.Error())
