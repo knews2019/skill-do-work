@@ -589,12 +589,12 @@ func TestRetireRevertAfterForeignCommit(t *testing.T) {
 		t.Fatalf("post-commit hook did not advance HEAD: %q", got)
 	}
 	own := runCleanupGit(t, root, "rev-parse", "HEAD^")
-	failures := retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")
-	if result.Outcome != resultmodel.OutcomeRisk || len(failures) != 1 {
+	committed := retireFindingsFor(result, "RETIRE-COMMITTED", "")
+	if result.Outcome != resultmodel.OutcomeSuccess || len(committed) != 1 || len(retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")) != 0 {
 		t.Fatalf("outcome = %s, findings = %v", result.Outcome, retireCodes(result))
 	}
-	if reason := failures[0].AutomationStopReason; !strings.Contains(reason, "git revert "+own) {
-		t.Fatalf("stop reason = %q, want retire commit %s", reason, own)
+	if !slices.Contains(committed[0].Evidence, "commit="+own) {
+		t.Fatalf("committed evidence = %v, want retire commit %s", committed[0].Evidence, own)
 	}
 }
 
@@ -615,6 +615,8 @@ func TestRetireOmitsRevertForUnknownCommit(t *testing.T) {
 	}
 }
 
+// A commit that landed with a known id is a success. The check after it is a warning that
+// names the reason and the revert, and the empty archive folders are removed as on a clean run.
 func TestRetireReportsRevertWhenCommitVerificationFails(t *testing.T) {
 	repositoryRoot := retireBaseFixture(t)
 	commitCleanupFixture(t, repositoryRoot)
@@ -624,14 +626,28 @@ func TestRetireReportsRevertWhenCommitVerificationFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, _, _ := runRetireCLI(t, repositoryRoot, "json", "retire", "--commit")
-	failures := retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")
-	if result.Outcome != resultmodel.OutcomeRisk || len(failures) != 1 {
+	sha := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
+	committed := retireFindingsFor(result, "RETIRE-COMMITTED", "")
+	if result.Outcome != resultmodel.OutcomeSuccess || len(committed) != 1 || len(retireFindingsFor(result, "RETIRE-TRANSACTION-FAILED", "")) != 0 {
 		t.Fatalf("outcome = %s, findings = %v", result.Outcome, retireCodes(result))
 	}
-	sha := runCleanupGit(t, repositoryRoot, "rev-parse", "HEAD")
-	reason := failures[0].AutomationStopReason
-	if !strings.Contains(reason, "commit landed") || !strings.Contains(reason, "git revert "+sha) {
-		t.Errorf("stop reason = %q", reason)
+	if !slices.Contains(committed[0].Evidence, "commit="+sha) {
+		t.Errorf("committed evidence = %v, want commit %s", committed[0].Evidence, sha)
+	}
+	warnings := retireFindingsFor(result, "RETIRE-COMMIT-WARNING", "")
+	if len(warnings) != 1 || warnings[0].Severity != resultmodel.SeverityWarning || !slices.Equal(warnings[0].NextArgv, []string{"git", "revert", sha}) || len(warnings[0].Evidence) == 0 {
+		t.Fatalf("warnings = %#v, want one warning with the reason and git revert %s", warnings, sha)
+	}
+	if !strings.Contains(warnings[0].AutomationStopReason, "git revert "+sha) {
+		t.Errorf("warning stop reason = %q", warnings[0].AutomationStopReason)
+	}
+	for _, change := range result.Changes {
+		if change.Detail != "applied" {
+			t.Errorf("change %#v is not applied", change)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "archive", "UR-001")); !os.IsNotExist(err) {
+		t.Errorf("empty retired folder remains: %v", err)
 	}
 }
 

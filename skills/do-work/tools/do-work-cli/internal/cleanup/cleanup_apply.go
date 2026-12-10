@@ -176,13 +176,19 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		})
 	}
 	result.Rollback = transactionResult.Rollback
-	if transactionResult.Failure != nil {
+	// A commit that landed with a known id is a success plus a warning, not a failure.
+	commitWarnings := 0
+	if transactionResult.Failure != nil && transactionResult.CommitSHA != "" {
+		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "CLEANUP-COMMIT-WARNING", Severity: resultmodel.SeverityWarning,
+			AffectedPaths: transactionResult.Failure.Paths, Evidence: []string{transactionResult.Failure.Reason, "commit=" + transactionResult.CommitSHA},
+			Fixability: resultmodel.FixabilityManual, AutomationStopReason: "the cleanup commit landed, but a check after it failed. To undo it, run git revert " + transactionResult.CommitSHA,
+			NextArgv: []string{"git", "revert", transactionResult.CommitSHA}, VerificationArgv: []string{"git", "show", "--stat", transactionResult.CommitSHA}})
+		commitWarnings = 1
+	} else if transactionResult.Failure != nil {
 		result.Outcome = transactionResult.Outcome
 		changeState := "not applied"
 		if transactionResult.Outcome == resultmodel.OutcomeRolledBack {
 			changeState = "rolled back"
-		} else if transactionResult.Outcome == resultmodel.OutcomeRisk && transactionResult.CommitSHA != "" {
-			changeState = "committed state at risk"
 		} else if transactionResult.Outcome == resultmodel.OutcomeRisk {
 			changeState = "rollback incomplete"
 		}
@@ -190,9 +196,6 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		markGroupChangeState(result.Changes, scratchGroups, "not applied")
 		markGroupChangeState(result.Changes, staleScratchGroups, "not applied")
 		nextArgv := []string{"do-work-cli", "cleanup", "--dry-run"}
-		if len(transactionResult.RevertArgv) > 0 {
-			nextArgv = append([]string(nil), transactionResult.RevertArgv...)
-		}
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "CLEANUP-TRANSACTION-" + strings.ToUpper(string(transactionResult.Failure.Kind)),
 			Severity: resultmodel.SeverityError, AffectedPaths: transactionResult.Failure.Paths, Evidence: []string{transactionResult.Failure.Reason, "commit=" + transactionResult.CommitSHA},
 			Fixability: resultmodel.FixabilityManual, AutomationStopReason: "the guarded cleanup transaction did not complete",
@@ -242,7 +245,7 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		removeEmptySourceDirectories(plan.RepositoryRoot, eligibleGroups)
 		removeTrackedStaleRunDirectories(plan.RepositoryRoot, staleTrackedGroups)
 	}
-	if len(result.Findings) > 0 {
+	if len(result.Findings) > commitWarnings {
 		result.Outcome = resultmodel.OutcomeFindings
 	}
 	return result

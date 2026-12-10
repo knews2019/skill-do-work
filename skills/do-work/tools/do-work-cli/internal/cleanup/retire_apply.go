@@ -88,7 +88,8 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		return verifyRetiredList(plan)
 	})
 	result.Rollback = transaction.Rollback
-	if transaction.Outcome != resultmodel.OutcomeSuccess || transaction.CommitSHA == "" {
+	// A commit that landed with a known id is a success, even when a check after it failed.
+	if transaction.CommitSHA == "" {
 		reason := "the transaction made no commit"
 		var failedPaths []string
 		if transaction.Failure != nil {
@@ -106,10 +107,7 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 				result.Outcome = resultmodel.OutcomeRefused
 			}
 		}
-		if transaction.CommitSHA != "" {
-			finding.Evidence = append(finding.Evidence, "commit="+transaction.CommitSHA)
-			finding.AutomationStopReason = "the retire commit landed. To undo it, run git revert " + transaction.CommitSHA
-		} else if transaction.Failure != nil && transaction.Failure.Kind == gittransaction.FailureCommittedRisk {
+		if transaction.Failure != nil && transaction.Failure.Kind == gittransaction.FailureCommittedRisk {
 			finding.AutomationStopReason = "retire could not identify its commit. Inspect the repository history before recovery."
 			finding.NextArgv = []string{"git", "reflog"}
 		}
@@ -132,6 +130,12 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		Evidence: []string{"commit=" + transaction.CommitSHA, "heading=" + repositorymodel.FormatRetiredBatchHeading(plan.batchCommit, plan.now),
 			"undo: git revert " + transaction.CommitSHA},
 		Fixability: resultmodel.FixabilityAutomatic, NextArgv: []string{"git", "show", "--stat", transaction.CommitSHA}, VerificationArgv: retireDryRunArgv})
+	if transaction.Failure != nil {
+		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-COMMIT-WARNING", Severity: resultmodel.SeverityWarning,
+			AffectedIDs: candidateIDs, AffectedPaths: transaction.Failure.Paths, Evidence: []string{transaction.Failure.Reason, "commit=" + transaction.CommitSHA},
+			Fixability: resultmodel.FixabilityManual, AutomationStopReason: "the retire commit landed, but a check after it failed. To undo it, run git revert " + transaction.CommitSHA,
+			NextArgv: []string{"git", "revert", transaction.CommitSHA}, VerificationArgv: []string{"git", "show", "--stat", transaction.CommitSHA}})
+	}
 	return result
 }
 
