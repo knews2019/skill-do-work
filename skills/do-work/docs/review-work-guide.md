@@ -37,7 +37,7 @@ The result covers only the delivery stages the review actually checked: implemen
 
 ## Scoring
 
-Ordinary review averages the percentage dimensions with qualitative modifiers. In a selected AI-Evaluation-Loop, scores are observations and never acceptance thresholds:
+Reviews average the percentage dimensions with qualitative modifiers. Scores are observations, as described in the [blocking bar](../actions/review-work.md#blocking-bar):
 
 | Range | Meaning |
 |-------|---------|
@@ -54,7 +54,7 @@ Includes anti-rationalization tables, red flags (patterns that trigger extra scr
 
 ## Follow-ups
 
-Every finding gets a recorded impact token (would anyone notice in real use? does the fix change a multi-site rule?). Only `impact-critical` findings generate follow-up REQs automatically. Every other finding stays in the report and its line ends `→ report only`; the review does not append to a sweep, `pending-answers` item, or prose backlog. To promote one later, run `do-work capture` with the complete finding line quoted as the capture source.
+The parent applies the [blocking bar](../actions/review-work.md#blocking-bar). Every finding gets a recorded impact token (would anyone notice in real use? does the fix change a multi-site rule?). Only blocking `impact-critical` findings generate follow-up REQs automatically. Every other finding stays in the report and its line ends `→ report only`; the review does not append to a sweep, `pending-answers` item, or prose backlog. To promote one later, run `do-work capture` with the complete finding line quoted as the capture source.
 
 ## Output
 
@@ -66,9 +66,9 @@ Select it through `do-work run REQ-042 --review-mode sol-loop` or `do-work run U
 
 In a selected loop, reviewers use caller-owned evidence-only review: independent read-only results, no REQ or follow-up writes. The parent validates findings, writes the durable ledger and Review, and owns the decision. Sol requires an actual verified GPT Sol invocation; council requires independent OpenAI, Anthropic and Google invocations with recorded model/identity evidence. A missing or failed required reviewer never approves.
 
-Approval needs the parent and every required reviewer on the same current candidate, including dirty and untracked implementation bytes, with no supported material finding unresolved. Later behavior changes invalidate it. The loop allows five total rounds and stops after two consecutive stalled rounds; only evidence-supported improvement resets stalls, never total rounds. A recoverable best checkpoint and counters survive recovery, and a restored candidate needs review within the remaining budget.
+Approval follows the [blocking bar](../actions/review-work.md#blocking-bar) and requires the parent to assess the same current candidate, including dirty and untracked implementation bytes, with every required reviewer's verdict. Later behavior changes invalidate it. The loop allows five total rounds and stops after two consecutive stalled rounds; only evidence-supported improvement resets stalls, never total rounds. A recoverable best checkpoint and counters survive recovery, and a restored candidate needs review within the remaining budget.
 
-The optional jester defaults to the latest available Gemini resolvable through the harness. It gets the same serious brief without being told its advisory role. Its scores never affect acceptance or council grades in PR descriptions, and a slow/missing reply never delays the loop. Validated material defects still enter the ledger on their evidence.
+The optional jester defaults to the latest available Gemini resolvable through the harness. It gets the same serious brief without being told its advisory role. Its scores never affect acceptance or council grades in PR descriptions, and a slow/missing reply never delays the loop. The parent validates advisory findings and applies the blocking bar.
 
 The parent reports **AI-Evaluation-Loop: approved** or **AI-Evaluation-Loop: unresolved / not approved** with candidate, identities, round/stall counts, remaining issues and checkpoint location. Unresolved selected review uses `completed-with-issues` without calling it approval; this existing status still satisfies dependencies and UR completion. See [installed usage and availability requirements](./work-guide.md#optional-ai-evaluation-loop) and [the full contract](../actions/ai-evaluation-loop-reference.md).
 

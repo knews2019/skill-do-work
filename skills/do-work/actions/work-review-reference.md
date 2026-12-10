@@ -4,7 +4,7 @@
 
 ### Step 7: Review
 
-**Selected AI-Evaluation-Loop:** Follow `actions/ai-evaluation-loop-reference.md` instead of the ordinary review dispatch, score branches and one-remediation policy below. The parent owns all writes and the final result. Required reviewer failure/missing evidence stays unresolved; standalone review and unselected runs remain unchanged. Keep the applicable no-op validator, restatement sweep, timestamp and impact-routing contracts below. After the selected result, continue at Step 7.5.
+**Selected AI-Evaluation-Loop:** Follow `actions/ai-evaluation-loop-reference.md` instead of the ordinary review dispatch, ordinary decision and one-remediation policy below. The parent owns all writes and the final result. Required reviewer failure/missing evidence stays unresolved; standalone review and unselected runs remain unchanged. Keep the applicable no-op validator, restatement sweep, timestamp and impact-routing contracts below. After the selected result, continue at Step 7.5.
 
 **Ordinary review:** Run actions/review-work.md in **orchestrated mode** against this REQ.
 
@@ -16,23 +16,16 @@ The review reads the REQ (in `do-work/working/`), the original UR, and the curre
 
 **How to run it:** Spawn an agent with actions/review-work.md file, the REQ path, and the `crew-members/[domain].md` file (normalize `domain` per the Schema Read Contract first; if the resolved domain has a matching file, load it; otherwise skip). In worktree dispatch mode, also pass this REQ's merge range `<pre>..<merge_hash>`. Or read actions/review-work.md file and follow its orchestrated-mode instructions in the current session.
 
-**For ordinary review, what happens next depends on the review result:**
+**For ordinary review:** The parent applies `actions/review-work.md` → **Blocking bar** to the first review and the fix check. Scores and verdicts are observations. Append the Review section to the REQ (Route A: `actions/work.md` → **Request Files as Living Logs**).
 
-- **Acceptance = Pass AND overall ≥ 75%**: Append the Review section to the REQ (Route A: `actions/work.md` → **Request Files as Living Logs**) and continue to archive as `completed`. Minor findings go in the report only.
-- **Acceptance = Partial OR overall 50-74%**: Append Review and continue to archive as `completed`. Every finding is impact-stamped per `actions/review-work.md` Step 10. Only `impact-critical` findings create automatic follow-up work; every noncritical line ends `→ report only` and stays in the Review section.
-- **Acceptance = Fail OR overall < 50%**: **Do NOT archive as completed.** Instead:
-  1. Append the Review section to the REQ.
-  2. Return to Step 6 (Implementation) with the review findings as context for the builder. Load `crew-members/debugging.md` for the remediation attempt — the builder needs structured debugging methodology, not just "try again."
-     In worktree dispatch mode, first rename the first attempt's hand-back to `REQ-NNN-handback-1.md` in the same run directory and pass it to the fix builder, whose new hand-back carries its `##` sections forward; otherwise **Late discovery of a hand-back** (`actions/work-implementation-reference.md`) rereads it and the fix is never built.
-  3. The builder gets **ONE remediation attempt**.
-  4. Re-run Steps 6.25 through 7 (Summary → Qualification → Testing → Review) on the remediated code.
-  5. If still failing after remediation: update frontmatter to `status: completed-with-issues`, `completed_at: <timestamp>` (current UTC instant — Timestamp rule, `actions/work-reference.md`), append a `## Remediation` section documenting both attempts, and route the remaining findings through `actions/review-work.md` Step 10. Only `impact-critical` findings auto-queue; the rest stay in the Review section. Then proceed to archive (Step 8) — the frontmatter is already set, so Step 8 should not overwrite it.
+- **No blocking findings:** Continue to archive as `completed`.
+- **Blocking findings:** Return to Step 6 for **ONE remediation attempt**, with the findings as context. Load `crew-members/debugging.md` for the builder. In worktree dispatch mode, first rename the first attempt's hand-back to `REQ-NNN-handback-1.md` in the same run directory and pass it to the fix builder, whose new hand-back carries its `##` sections forward; otherwise **Late discovery of a hand-back** (`actions/work-implementation-reference.md`) rereads it and the fix is never built. Re-run Steps 6.25 through 7 (Summary → Qualification → Testing → Review). Append a `## Remediation` section documenting both attempts. Apply the Blocking bar to the fix check and follow its status and finding-routing rule for any remaining findings. Submit the chosen status as Step 8 finalization intent and proceed to archive.
 
 After the first review result is recorded, stamp `review_at: <now>` using the Timestamp rule, regardless of its verdict. If remediation runs, stamp `remediation_at: <now>` only after that builder hand-back is successfully integrated, then stamp `re_review_at: <now>` only after the post-remediation review result is recorded. All three are written only if the field is absent (`frontmatter set` enforces this; **Stamps are append-only**, `actions/work-reference.md`). A passing first review leaves both remediation fields absent.
 
 The status `completed-with-issues` means the REQ was archived but has known unresolved problems. It counts toward UR completion for archiving purposes. Any critical follow-up remains queued; noncritical findings remain visible in the archived Review until a maintainer explicitly captures one. This status remains visible to recap and every completed-work presentation action; those readers inherit the Terminal-success status set from `actions/work-reference.md` rather than defining a caller-specific filter.
 
-**Automatic review follow-ups are based on impact, not score or severity.** Apply `actions/review-work.md` Step 10 to every finding. Detect an existing `addendum_to` cycle per Step 8 before creating a critical follow-up.
+Apply `actions/review-work.md` → **Blocking bar** and Step 10 to every finding. Detect an existing `addendum_to` cycle per Step 8 before creating a critical follow-up.
 
 **Calibrate depth to route:** Route A gets a quick scan (skip dimensions that don't apply). Route B gets a standard review. Route C gets a thorough review comparing against the plan.
 

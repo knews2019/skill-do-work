@@ -32,7 +32,13 @@ A post-work quality gate with three jobs: (1) confirm the implementation matches
 
 Both modes follow the same workflow. Step 4 owns their diff-acquisition procedure.
 
-**Caller-owned evidence-only review:** When the orchestrator requests this form for an AI-Evaluation-Loop, return evidence without writes. Use the caller's frozen candidate manifest and bytes (including staged, unstaged and untracked implementation), not a convenient HEAD-only diff. Return that candidate ID, findings, actual checks and limitations, and your explicit approve/request-changes verdict. Do not edit source, append REQ sections, create follow-ups, update lessons or commit. Steps 9, 9.5 and 10 and **Append to REQ File** produce proposed content/routing for the parent to validate and write. Return self-validation findings before your final verdict. Score bands below are observations only in this form: approve only with required acceptance evidence and no supported material unresolved finding. The parent applies `actions/ai-evaluation-loop-reference.md`; an individual verdict is not the loop outcome. In this form, Steps 1–4 use the supplied REQ/UR extracts and candidate snapshot; do not read the parent's private control notes or role assignments. Load the shared-principles crew as usual. Standalone and ordinary orchestrated reviews keep their existing behavior.
+**Caller-owned evidence-only review:** When the orchestrator requests this form for an AI-Evaluation-Loop, return evidence without writes. Use the caller's frozen candidate manifest and bytes (including staged, unstaged and untracked implementation), not a convenient HEAD-only diff. Return that candidate ID, findings, actual checks and limitations, and your explicit approve/request-changes verdict. Do not edit source, append REQ sections, create follow-ups, update lessons or commit. Steps 9, 9.5 and 10 and **Append to REQ File** produce proposed content/routing for the parent to validate and write. Return self-validation findings before your final verdict. Score bands below are observations only in this form: give your verdict with required acceptance evidence and findings; the parent applies the Blocking bar below. The parent applies `actions/ai-evaluation-loop-reference.md`; an individual verdict is not the loop outcome. In this form, Steps 1–4 use the supplied REQ/UR extracts and candidate snapshot; do not read the parent's private control notes or role assignments. Load the shared-principles crew as usual. Standalone reviews keep their existing write behavior.
+
+## Blocking bar
+
+The orchestrating parent applies this bar to every reviewer's findings, including the first review, every reviewer seat, the ordinary single review, self-validation, and every fix check. A finding blocks approval only when evidence shows wrong behavior, an unmet requirement, data loss or damage, or a broken entry path. The parent records findings below the bar as report only, keeping the reviewer's own rating. A request-changes verdict based only on those findings does not block approval. A finding that meets the bar blocks approval. The parent applies the bar without re-scoring the finding; scores and verdict mappings are observations, not triggers for a fix round.
+
+Review findings never mark a REQ `failed`. If blocking findings remain after the allowed fix round, end the REQ `completed-with-issues`, keep the findings in its `## Review`, and route them by impact under Step 10. A coordinated run's prompt cannot override this rule.
 
 ## Steps
 
@@ -221,7 +227,7 @@ Only include categories that are relevant to this specific change. A copy change
 
 ### Scoring Guidelines
 
-For caller-owned evidence-only review, these scores do not grant approval or override a material finding.
+Scores are observations; the parent applies the Blocking bar above.
 
 **Computing the overall score:** Average the percentage dimensions — Requirements, Code Quality, Test Adequacy (skip if N/A), and Scope Discipline. Then apply qualitative modifiers: Risk = Critical caps the overall at 60% max; Acceptance = Fail caps at 50% max; Acceptance = Partial applies a 10-point penalty.
 
@@ -300,14 +306,14 @@ Route [A/B/C] | [commit hash or "uncommitted"]
 - [critical REQ entries only, or `None (N findings report only)` when every finding is noncritical]
 ```
 
-**Ordinary verdict mapping** (caller-owned evidence-only review uses the current-candidate/material-finding rule above; otherwise keep consistent with the score bands above and the work.md Step 7 gate): **Approve** = Acceptance Pass *and* Overall ≥ 75%. **Approve with follow-ups** = Acceptance Partial *or* Overall 50–74% (only critical findings auto-queue; the label also covers report-only findings). **Request changes** = Acceptance Fail *or* Overall < 50%. The percentage still appears (under **Scores**) so the Step 7 gate and commit-message format read it unchanged — it just stops leading.
+**Ordinary verdict mapping** (an observation; the parent applies the Blocking bar above): **Approve** = Acceptance Pass *and* Overall ≥ 75%. **Approve with follow-ups** = Acceptance Partial *or* Overall 50–74% (only critical findings auto-queue; the label also covers report-only findings). **Request changes** = Acceptance Fail *or* Overall < 50%. The percentage still appears (under **Scores**) for the review record and commit-message format.
 
 ### Step 9.5: Self-Validation & Lessons Learned
 
 After presenting the review report, perform a self-validation pass — no human prompt needed.
 
 1. **Re-examine your own review.** Look for blind spots: did you test the happy path but skip error cases? Did you verify the feature works but not check for regressions? Did you assume something works because the code looks right without actually running it?
-2. **If self-validation reveals new issues:** Treat them as **Important** findings and pass them to Step 10. Only an `impact-critical` result auto-queues; every other line ends `→ report only`.
+2. **If self-validation reveals new issues:** Treat them as **Important** findings and pass them to the parent for the Blocking bar and to Step 10. Route findings under Step 10.
 3. **Capture lessons learned (Standalone mode only).** Append a `## Lessons Learned` section to the REQ file (create it if it doesn't exist) with:
    - **What worked:** Approaches, patterns, or tools that paid off during this review
    - **What didn't:** Dead ends, false assumptions, things the review missed initially
@@ -336,6 +342,8 @@ Self-validation runs in **both modes**. Lesson capture, prime file updates, and 
 
 ### Step 10: Create Follow-up REQs
 
+In orchestrated review, return proposed routing to the parent; do not create follow-ups before the parent applies the Blocking bar. The parent performs routing after that decision. Standalone review performs its own routing.
+
 **The impact judgment runs first — every finding gets a recorded impact token before any routing decision.** Ask two questions of the current state:
 
 - **(a)** Would any user or developer actually notice this issue in real use?
@@ -343,11 +351,11 @@ Self-validation runs in **both modes**. Lesson capture, prime file updates, and 
 
 Record the answer on the finding's line — in the report and in the appended `## Review` section — as the bare token `impact-user-visible` (yes to a), `impact-rule-change` (yes to b; a wins when both are yes), or `impact-negligible` (no to both). A critical-grade finding — security vulnerability, data-loss risk, broken functionality in a production path — is `impact-critical` regardless of the two answers. The token is mandatory and auditable. A finding line without one is a skipped judgment.
 
-**The impact judgment routes; it never re-scores.** Severity (Important/Minor/Nit) is judged exactly as before. Do not downgrade a real issue to keep it out of the queue. Only `impact-critical` findings auto-queue. Every noncritical finding remains in this report and the appended `## Review`; its line must end with the literal suffix `→ report only`. Do not create, append to, convert, or otherwise mutate a REQ, sweep, `pending-answers` item, or prose backlog for it.
+**The impact judgment routes; it never re-scores.** Severity (Important/Minor/Nit) is judged exactly as before. Do not downgrade a real issue to keep it out of the queue. The parent applies the Blocking bar above without re-scoring. Findings below it stay report only, even when rated critical. Of the remaining findings, only `impact-critical` findings auto-queue. Every report-only finding remains in this report and the appended `## Review`; its line must end with the literal suffix `→ report only`. Do not create, append to, convert, or otherwise mutate a REQ, sweep, `pending-answers` item, or prose backlog for it.
 
 When you offer report-only findings to the maintainer as a choice, the recommended option is "fix none". When they come from one small rule that has already spread into a third caller, also offer "remove the rule that causes it". If the maintainer still decides a report-only finding deserves queue work, tell them to invoke `do-work capture`, quoting the complete finding line as the capture source. That explicit capture is new user intent; the review never pre-creates a placeholder for it.
 
-For each finding that routes to its own REQ — which now means `impact-critical` only — run the Fold-First Rule (`actions/capture-reference.md`). An existing eligible root-cause home may receive the critical instance; otherwise create one follow-up REQ. Carry `impact: impact-critical` verbatim and mirror the title as `[<impact token>] Review fix: ...` per `actions/capture-reference.md` → **REQ Title Convention**. `effort_estimate` is a different axis and is never derived from that token. Judge the fix's size and emit either `effort-mechanical` or `effort-substantive`; when the size is genuinely unclear, put that judgment to the user. Omit the field only when neither judging nor asking was possible, and never copy a default in either direction. Its `created_at` is the current UTC instant (Timestamp rule, `actions/work-reference.md`):
+For each finding that routes to its own REQ — which means a blocking `impact-critical` finding in orchestrated review — run the Fold-First Rule (`actions/capture-reference.md`). An existing eligible root-cause home may receive the critical instance; otherwise create one follow-up REQ. Carry `impact: impact-critical` verbatim and mirror the title as `[<impact token>] Review fix: ...` per `actions/capture-reference.md` → **REQ Title Convention**. `effort_estimate` is a different axis and is never derived from that token. Judge the fix's size and emit either `effort-mechanical` or `effort-substantive`; when the size is genuinely unclear, put that judgment to the user. Omit the field only when neither judging nor asking was possible, and never copy a default in either direction. Its `created_at` is the current UTC instant (Timestamp rule, `actions/work-reference.md`):
 
 ```markdown
 ---
@@ -470,7 +478,7 @@ Match effort to complexity:
 
 - Don't re-implement — you're reviewing, not building
 - Don't review a critical follow-up more strictly than the original work merely because it came from review; apply the same rubric and leave every new noncritical result in the report
-- Don't block on minor issues in ordinary review — report them but keep moving. In caller-owned evidence-only review, any supported material defect still prevents approval regardless of its severity label or impact-routing token
+- Apply the Blocking bar above to findings in every review path; keep reviewer ratings intact
 - Don't invent requirements — review against what the REQ says, not what you think it should say
 - Don't penalize the absence of things the project doesn't have (no test infrastructure = don't fail on test adequacy)
 - Don't turn acceptance testing into a full QA cycle — it's a smoke test, not an exhaustive regression suite
