@@ -1,0 +1,54 @@
+---
+id: REQ-864
+title: 'Addendum: changelog-entry releases refuse an emit path inside the repository and drop the fence scanner'
+status: pending
+created_at: 2026-12-10T15:27:26Z
+user_request: UR-240
+domain: backend
+prime_files: [_dev/primes/prime-releases.md, skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
+required_lessons: [_dev/primes/lessons-releases.md]
+impact: impact-user-visible
+effort_estimate: effort-mechanical
+tdd: true
+maintenance: false
+addendum_to: REQ-859
+---
+# Addendum: Changelog-Entry Releases Refuse an Emit Path Inside the Repository and Drop the Fence Scanner
+
+## What
+
+Two fixes to REQ-859 (`finalize --auto-manifest --changelog-entry` builds the release payloads from one entry file). F1: refuse an `--emit` path inside the repository before anything is written, so the payload folder can never land in the repository and stop `recover`. F2: delete the fenced-code-block scanner from the release-heading search, because it is the last open review finding and this repository's changelog has no fenced blocks.
+
+## Detailed Requirements
+
+The user picked both fixes after a code review on 2026-12-10:
+
+> F1 emit guard (Recommended), F2 delete fence scanner
+
+The question named them as:
+
+> F1 = refuse an --emit path inside the repository; F2 = delete the fenced-code-block scanner.
+
+### Capturer's notes, not the user's words
+
+- **F1 evidence.** `containedOrAbsolute` (`internal/finalization/finalization_journal.go:358`) resolves a relative `--emit` inside the repository. `buildReleaseFromChangelogEntry` then creates `<emit>.release-<random>/` beside it (`finalization_auto_manifest.go`, the `os.MkdirTemp` call). REQ-859's Sol review (`do-work/runs/work-2026-12-08-115857/REQ-859-review-sol.md`, F5) reproduced it: with `--emit do-work/working/manifest.json` the command succeeds, then `recover` refuses with `FINALIZATION-DISCOVERY-AMBIGUOUS`, and the generated payload files alone still trigger it. `actions/work-reference.md` (Changelog Entry Procedure) and `actions/work-finalization-reference.md` Step 8 item 5 already say `--emit` goes outside the repository; the code does not check it.
+- **F1 shape (a suggestion, the builder decides).** With `--changelog-entry`, refuse an `--emit` whose folder is the repository root or inside it, as one more case in `judgedInputProblem` or at the top of `buildReleaseFromChangelogEntry`, before any write. Compare symlink-resolved paths (`filepath.EvalSymlinks` on the emit folder and the repository root), because on macOS `/tmp` resolves to `/private/tmp`. Whether a hand-built `--release-manifest` run gets the same guard is the builder's call; record it in `## Decisions`.
+- **F2 evidence.** `releaseHeadingOffsets` toggles a fence on any line that starts with three backticks or tildes. Sol's fix check (`do-work/runs/work-2026-12-08-115857/REQ-859-recheck-sol.md`) still found unusual fences it mis-reads. `CHANGELOG.md` has zero fenced lines (checked 2026-12-10).
+- **F2 shape.** Delete the fence handling and match `## X.Y.Z` heading lines directly. An entry file with a second heading line, fenced or not, is then refused, which is the safe direction. Delete the tests that pin the fence behavior and keep one test that a second heading in the entry file is refused.
+- Keep everything else REQ-859 built: mirror discovery through the planner, the per-run release folder, the refusals.
+
+## Red-Green Proof
+
+**RED prompt/case:** A Go test in `internal/finalization/` runs `finalize --auto-manifest REQ-NNN --transition complete --terminal-status completed … --changelog-entry <entry.md> --emit <path inside the fixture repository>`.
+**Why RED now:** The command succeeds and writes `<emit>.release-*/` inside the repository.
+**GREEN when:** The command refuses with a typed finding that names the emit path, and no release folder exists afterwards. The same call with an `--emit` outside the repository still emits a manifest that finalizes to `cleanup_complete`. An entry file holding a second `## X.Y.Z` line inside a fenced block is refused.
+**Validation:** Inferred during capture.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+## Full Context
+
+See `do-work/user-requests/UR-240/input.md` for complete verbatim input.
