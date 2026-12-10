@@ -1,7 +1,7 @@
 ---
 id: REQ-863
 title: 'Severity filter so the Sol reviewer blocks only on real defects'
-status: pending
+status: claimed
 created_at: 2026-12-09T13:34:17Z
 user_request: UR-238
 domain: general
@@ -10,6 +10,7 @@ tdd: false
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+claimed_at: 2026-12-10T15:06:22Z
 ---
 # Severity Filter So the Sol Reviewer Blocks Only on Real Defects
 ## What
