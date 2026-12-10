@@ -248,6 +248,23 @@ func TestOwnCommitIdIgnoresForeignAndRewrittenCommits(t *testing.T) {
 			t.Fatalf("own commit not named: err = %v, result = %+v, head = %s", err, result, head)
 		}
 	})
+	// Before 0.344.1 the hook's reset entry, tagged with the helper's action and pointing at the
+	// foreign commit, was taken as the own commit, and the foreign commit was named for revert.
+	t.Run("foreign commit and a resetting pre-commit hook", func(t *testing.T) {
+		root := seed(t)
+		recorded := runFixtureGit(t, root, "rev-parse", "HEAD")
+		writeFile(t, root, "foreign.txt", "other session\n")
+		runFixtureGit(t, root, "commit", "-q", "-m", "foreign", "--", "foreign.txt")
+		foreign := runFixtureGit(t, root, "rev-parse", "HEAD")
+		installHook(t, root, "pre-commit", "git reset -q --soft HEAD\n")
+		writeFile(t, root, "owned.txt", "edit\n")
+		runFixtureGit(t, root, "add", "--", "owned.txt")
+		result, err := commitStagedPaths(t.Context(), TransactionResult{RepositoryRoot: root, Outcome: resultmodel.OutcomeSuccess}, []string{"owned.txt"}, "edit", recorded, nil)
+		head := runFixtureGit(t, root, "rev-parse", "HEAD")
+		if err != nil || result.CommitSHA != head || head == foreign || result.Failure != nil {
+			t.Fatalf("own commit not named: err = %v, result = %+v, head = %s, foreign = %s", err, result, head, foreign)
+		}
+	})
 	hooks := map[string]string{
 		"hook amends the message":  "git -c core.hooksPath=/dev/null commit -q --amend -m rewritten\n",
 		"hook resets and replaces": "git -c core.hooksPath=/dev/null reset -q --soft HEAD^ && git -c core.hooksPath=/dev/null commit -q -m replacement -- owned.txt\n",
@@ -267,6 +284,27 @@ func TestOwnCommitIdIgnoresForeignAndRewrittenCommits(t *testing.T) {
 			}
 			if result.Failure == nil || !strings.Contains(result.Failure.Reason, "identify") {
 				t.Errorf("failure = %+v", result.Failure)
+			}
+		})
+	}
+}
+
+// Before 0.344.1 a repository with core.logAllRefUpdates=false and no HEAD reflog got every commit
+// reported as unidentified, with no revert command, although the commit landed.
+func TestOwnCommitIdWithReflogDisabled(t *testing.T) {
+	for _, mode := range []string{"exact", "transaction"} {
+		t.Run(mode, func(t *testing.T) {
+			root := newRepository(t)
+			writeFile(t, root, "owned.txt", "before\n")
+			commitAll(t, root, "seed")
+			runFixtureGit(t, root, "config", "core.logAllRefUpdates", "false")
+			if err := os.RemoveAll(filepath.Join(root, ".git", "logs")); err != nil {
+				t.Fatal(err)
+			}
+			result := commitOwnedPath(t, root, mode, "owned.txt", "after\n", "edit")
+			head := runFixtureGit(t, root, "rev-parse", "HEAD")
+			if result.Outcome != resultmodel.OutcomeSuccess || result.CommitSHA != head {
+				t.Fatalf("commit not identified: %+v, head = %s", result, head)
 			}
 		})
 	}

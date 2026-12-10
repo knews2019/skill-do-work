@@ -80,12 +80,16 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 // The transaction's own commit is the OLDEST HEAD reflog entry under its unique GIT_REFLOG_ACTION
 // that points at a commit that did not exist before the call: not headBefore and not reachable
 // from it. A hook inherits the action, so a formatter's `git reset` or `git stash` writes an entry
-// of its own, but it points at the commit that was already HEAD. Git writes the commit's entry
-// before any post-commit hook runs, a hook's own later commits come after it, and another
-// session's commits carry another action. The message, the printed summary and the shape of
-// history are never read, so message hooks, message cleanup and an output encoding cannot hide the
-// commit. The result is named for revert only while it is still in HEAD's history. An unreadable or
-// missing entry (reflog disabled or expired) or a rewritten-away commit returns "".
+// of its own, but it points at the commit that was already HEAD, so it repeats the id of the entry
+// just before it. That also holds when another session committed after headBefore was read: the
+// hook's entry repeats that foreign commit, and a commit never repeats its predecessor's id. Git
+// writes the commit's entry before any post-commit hook runs, a hook's own later commits come
+// after it, and another session's commits carry another action. The message, the printed summary
+// and the shape of history are never read, so message hooks, message cleanup and an output
+// encoding cannot hide the commit. The result is named for revert only while it is still in HEAD's
+// history. An unreadable or missing entry (reflog expired) or a rewritten-away commit returns "".
+// commitStagedPaths forces the reflog on for its commit, so a repository that disables it still
+// records the entry.
 func ownCommitID(ctx context.Context, root, reflogAction, headBefore, headAfter string) string {
 	ctx = context.WithoutCancel(ctx)
 	reflog, err := runGit(ctx, root, "log", "-g", "--encoding=UTF-8", "--format=%H %gs", "HEAD", "--")
@@ -93,9 +97,15 @@ func ownCommitID(ctx context.Context, root, reflogAction, headBefore, headAfter 
 		return ""
 	}
 	entries := strings.Split(reflog, "\n")
+	previousID := ""
 	for index := len(entries) - 1; index >= 0; index-- {
 		id, subject, found := strings.Cut(entries[index], " ")
-		if !found || !strings.HasPrefix(subject, reflogAction+":") {
+		if !found {
+			continue
+		}
+		repeatsPrevious := id == previousID
+		previousID = id
+		if repeatsPrevious || !strings.HasPrefix(subject, reflogAction+":") {
 			continue
 		}
 		if headBefore != "" {
@@ -115,7 +125,8 @@ func ownCommitID(ctx context.Context, root, reflogAction, headBefore, headAfter 
 func commitStagedPaths(ctx context.Context, result TransactionResult, paths []string, message, headBefore string, verify func(context.Context, string) error) (TransactionResult, error) {
 	root := result.RepositoryRoot
 	reflogAction := "do-work-commit-" + rand.Text()
-	args := append([]string{"commit", "--only", "-m", message, "--"}, paths...)
+	// Without a HEAD reflog the commit could not be found, so this one commit always writes one.
+	args := append([]string{"-c", "core.logAllRefUpdates=true", "commit", "--only", "-m", message, "--"}, paths...)
 	_, err := runGitWithEnvironment(ctx, root, []string{"GIT_REFLOG_ACTION=" + reflogAction}, args...)
 	headAfter := currentHeadDespiteCancellation(ctx, root)
 	if err != nil {

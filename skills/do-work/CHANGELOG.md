@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.344.1 — Exact-Path Commits Identify Their Own Commit in Two More Cases (2026-12-10)
+
+The shared commit helper used by retire, finalization and other committing commands now names its own commit in two cases where it named none, or named the wrong one.
+
+- A repository with the HEAD reflog turned off (`core.logAllRefUpdates=false`) no longer gets every commit reported as unidentified with no revert command. The helper's own commit always writes its reflog entry.
+- When another session commits just before the helper and a pre-commit hook resets or stashes, the helper no longer names the other session's commit for revert.
+
 ## 0.344.0 — Reviews Block Only on Real Defects, and Review Findings Never Fail a Request (2026-12-10)
 
 A strict reviewer can no longer stall a run on small findings. The orchestrating agent now decides which findings block approval.
