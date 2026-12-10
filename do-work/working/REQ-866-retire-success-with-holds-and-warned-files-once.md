@@ -1,7 +1,7 @@
 ---
 id: REQ-866
 title: 'Addendum: retire says success when held requests are only notes, and lists each warned file once'
-status: pending
+status: claimed
 created_at: 2026-12-10T15:59:21Z
 user_request: UR-242
 addendum_to: REQ-865
@@ -12,6 +12,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/actions/retire.md]
+claimed_at: 2026-12-10T16:02:53Z
 ---
 # Addendum: Retire Says Success When Held Requests Are Only Notes, and Lists Each Warned File Once
 ## What
