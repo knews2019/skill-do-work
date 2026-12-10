@@ -14,9 +14,13 @@ Build: Astra `gpt-6.2-astra`, Sonnet `claude-sonnet-5-5`, Neon `gemini-4-neon`, 
 
 | REQ | Route | Builder model (effort) | Operative name | Hand-back | Dispatch | Status |
 |---|---|---|---|---|---|---|
-| REQ-863 | B | codex gpt-6.1-terra (high) | worktree-agent-REQ-863-severity-filter-for-sol-reviewer | do-work/runs/work-2026-12-10-150622/REQ-863-handback.md | pending | exploring |
+| REQ-863 | B | codex gpt-6.1-terra (high) | worktree-agent-REQ-863-severity-filter-for-sol-reviewer | do-work/runs/work-2026-12-10-150622/REQ-863-handback.md | 2026-12-10T15:11:30Z | building |
 
 Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only instruction prose, so it gets no second Sol review.
 
 ## Log
 - 15:06Z REQ-863 claimed (Route B, estimate 25 minutes). Exploration by claude-haiku-5-5 helper started.
+- 15:08Z Exploration done (haiku, about 3 minutes): nine files restate the review outcome rules; no shipped rule names `failed` for a review. Coordinator decision D-01: blocking findings alone decide a fix round, the score stays an observation.
+- 15:10Z Pre-flight satisfied (focused probe green, green-gate record matched). Builder brief corrected: the blocking bar's home must be a file every review loads, not the AI-Evaluation-Loop reference.
+- 15:11Z REQ-863 dispatched to gpt-6.1-terra (high).
+- 15:14Z REQ-863 handed back (terra, about 3 minutes, one commit 676b9ed1, 9 files).
