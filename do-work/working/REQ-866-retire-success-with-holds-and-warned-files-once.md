@@ -12,7 +12,14 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_commands.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/actions/retire.md]
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-10T16:03:06Z
+  basis:
+    - trivial short-circuit
 claimed_at: 2026-12-10T16:02:53Z
+route: A
 ---
 # Addendum: Retire Says Success When Held Requests Are Only Notes, and Lists Each Warned File Once
 ## What

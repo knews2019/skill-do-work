@@ -17,6 +17,7 @@ Build: Astra `gpt-6.2-astra`, Sonnet `claude-sonnet-5-5`, Neon `gemini-4-neon`, 
 | REQ-863 | B | codex gpt-6.1-terra (high) | worktree-agent-REQ-863-severity-filter-for-sol-reviewer | do-work/runs/work-2026-12-10-150622/REQ-863-handback.md | 2026-12-10T15:11:30Z | archived 0.344.0 |
 | REQ-864 | A | codex gpt-6.2-astra (high) | worktree-agent-REQ-864-changelog-entry-refuses-emit-inside-repo-drops-fence-scanner | do-work/runs/work-2026-12-10-150622/REQ-864-handback.md | 2026-12-10T15:33Z | building |
 | REQ-865 | A | claudeAgent claude-sonnet-5-5 (high) | worktree-agent-REQ-865-retire-reports-success-when-commit-landed | do-work/runs/work-2026-12-10-150622/REQ-865-handback.md | 2026-12-10T16:05Z | building |
+| REQ-866 | A | antigravity gemini-4-neon (high) | worktree-agent-REQ-866-retire-success-with-holds-and-warned-files-once | do-work/runs/work-2026-12-10-150622/REQ-866-handback.md | 2026-12-10T16:25Z | building |
 
 Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only instruction prose, so it gets no second Sol review.
 
@@ -50,3 +51,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 16:01Z REQ-864 gate 6 at 7b01d929: red on the same budget only (exact_commit_test.go 32.5 s, load 7.3). Heavy lanes now; gate 7 after load < 4.
 - 16:01Z REQ-865 builder (Sonnet) handed back 7f169370 (4 files, +57/-29).
 - 16:02Z REQ-865 merged 0db2aeec..e72d9a85, qualify satisfied; Carbon and Sol blind reviews dispatched.
+- 16:03Z REQ-866 (retire success with holds; warned files once) claimed, route A, estimate 5 min; worktree created on top of REQ-865; builder Neon dispatched.
