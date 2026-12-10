@@ -1,7 +1,7 @@
 ---
 id: REQ-865
 title: 'Addendum: retire reports success when its commit landed'
-status: pending
+status: claimed
 created_at: 2026-12-10T15:52:26Z
 user_request: UR-241
 addendum_to: REQ-852
@@ -12,6 +12,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/tools/do-work-cli/internal/cleanup/retire_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go, skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go]
+claimed_at: 2026-12-10T15:56:15Z
 ---
 # Addendum: Retire Reports Success When Its Commit Landed
 ## What

@@ -9,3 +9,5 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 
 - REQ-864: Addendum: changelog-entry releases refuse an emit path inside the repository and drop the fence scanner — claimed 2026-12-10T15:30:48Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
+
+- REQ-865: Addendum: retire reports success when its commit landed — claimed 2026-12-10T15:56:15Z — writer: t2s-Virtual-Machine.local:/Users/t2/Desktop/e1-experimental-repos/skill-do-work2
