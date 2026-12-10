@@ -21,6 +21,9 @@ estimate:
 claimed_at: 2026-12-10T15:30:48Z
 route: A
 review_at: 2026-12-10T15:53:08Z
+remediation_at: 2026-12-10T15:58:24Z
+re_review_at: 2026-12-10T15:58:24Z
+kb_status: pending
 ---
 # Addendum: Changelog-Entry Releases Refuse an Emit Path Inside the Repository and Drop the Fence Scanner
 
@@ -115,4 +118,22 @@ Reviewers, both blind: `gemini-4-carbon` (effort high; provider reported `gemini
 **Suggested testing:** regression cases for `--emit <repositoryRoot>`, `--emit .` and a symlinked output file, with assertions that catch a write followed by cleanup.
 **Follow-ups created:** None (B1 goes to remediation; 3 findings report only)
 
+**Fix check (2026-12-10T15:58:24Z):** `gpt-6.2-sol` (effort high), blind, range `85037952..7b01d929`: VERDICT FIXED, no findings (`do-work/runs/work-2026-12-10-150622/REQ-864-recheck-sol.md`). B1 is closed; no blocking finding remains.
+
 *Reviewed by review-work action (gemini-4-carbon and gpt-6.2-sol), Blocking bar applied by the coordinator*
+
+## Remediation
+
+**Attempt 1 (first build):** `gpt-6.2-astra` (high), commits `6fc7f0f1` and `6fe7aecd`, merged `19dd12c3..6f56e936`. Carbon and Sol reviews: REQUEST-CHANGES with one blocking finding (B1, the guard checked only the emit path's parent folder, so the repository root and a symlinked emit file slipped past it).
+
+**Attempt 2 (one fix round):** the same Astra builder thread in the same worktree, commit `6784d511`, re-merged `85037952..7b01d929` (cumulative range `19dd12c3..7b01d929`). The guard now refuses a directory or symlink emit target with `FINALIZATION-AUTO-INPUT` before any write, and resolves the path before the ancestor walk. Sol fix check: FIXED. Result: no blocking finding remains, so the request completes as `completed`.
+
+## Lessons Learned
+
+**What worked:** Two blind reviewers on different model families reproduced the same escape (B1) on their own, which made the blocking call easy to justify. The fix round stayed in the same builder thread and worktree and took one commit.
+**What didn't:** The first guard checked only the parent folder of the `--emit` path. A path that is itself the repository root, or a symlink into the repository, passed the check and wrote files before failing late.
+**Worth knowing:** A guard on a write target must judge the target itself: refuse a directory or symlink with `os.Lstat`, resolve the path with `filepath.EvalSymlinks`, and only then walk ancestors. A parent-folder check alone misses the root and every link.
+
+## Orientation
+
+`buildReleaseFromChangelogEntry` in `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` refuses an `--emit` path inside the repository with `FINALIZATION-AUTO-INPUT` before any release folder, planner scratch or manifest is written. It rejects a directory or symlink target, resolves the path, and walks its ancestors with `os.SameFile` against the repository root. New changelog entries insert above the first release heading; the old fence scanner is gone.
