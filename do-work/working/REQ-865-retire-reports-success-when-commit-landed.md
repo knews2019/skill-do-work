@@ -42,7 +42,21 @@ REQ-852 (commit aeea6e84, review fixes REQ-861 and REQ-862) made both commit hel
 ## Required Lessons — Dropped for Budget
 - `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` — cost 10,000; matched families `guard-on-one-entry-path` (cleanup shares the condition) and `destructive-next-argv` (the revert command); the satellite is `slugged: partial`, so only the bare form is legal and it exceeds the 2,000 budget.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** Builder read the request and both callers, wrote the failing tests first, then changed the two callers only (hand-back `do-work/runs/work-2026-12-10-150622/REQ-865-handback.md`).
+- [x] **[APPLY]:** Commit `7f169370`, only the four write_set files; `internal/gittransaction` untouched.
+- [x] **[UNIFY]:** `git diff --stat main...HEAD` 4 files +57/-29; every file re-read; `go build`, `go vet ./internal/cleanup/`, `gofmt -l internal/cleanup` clean; `go test -p 1 ./internal/cleanup/` ok.
 *Source: Finding F5, source: user (validate-feedback on do-work/inbox/2026-12-07_do-work-upstream-suggestion-retire-commit-only-its-paths-and-fast-scan.md) — "report success when the retire commit landed". Severity: none given. Surface-cost: N/A.*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go` (modified)
+
+**What was done:** when the retire or cleanup commit landed and its id is known, both now report `success` plus one warning finding (`RETIRE-COMMIT-WARNING`, `CLEANUP-COMMIT-WARNING`) that carries the post-commit reason and `git revert <sha>`. Retire also removes the emptied archive folders and relabels the changes "applied", as on the clean path. `committed_state_risk` stays only for a commit with no known id. The shared `gittransaction` helpers are unchanged. Builder decisions (hand-back D-01 to D-06): `TestRetireRevertAfterForeignCommit` also flips to success because the own commit id is still known; cleanup's end rule ignores this one warning when choosing `findings`; the old cleanup test pinning the risk outcome is replaced; cleanup's unknown-id side has no test (retire pins it). Builder: `claude-sonnet-5-5` (effort high), hand-back `do-work/runs/work-2026-12-10-150622/REQ-865-handback.md`, merge range `0db2aeec..e72d9a85`.
+
+## Qualification
+
+Passed — qualify record satisfied for merge range `0db2aeec..e72d9a85`. Route A: no Scope comparison.
