@@ -34,3 +34,4 @@ Reviews: gemini-4-carbon (high) reviews every REQ blind. REQ-863 changes only in
 - 15:31Z REQ-864 (UR-240, addendum to REQ-859) arrived mid-run and was claimed by the continuous continuation. Route A, estimate 5 minutes (trivial). Builder: gpt-6.2-astra (high). Reviews: Carbon, plus a second Sol review (code that writes release files).
 - 15:33Z Sol fix check (about 3 minutes): FIXED. Gate 2 green at e89c4777 (135 s), staged-skills green (31 s). Rule baseline in docs/product-requirements/work-pipeline.md updated by the coordinator (Carbon F2). Finalizing REQ-863 as completed, release 0.344.0.
 - 15:38Z REQ-863 archived as completed (0.344.0, commit 2ef4dc46, closes UR-238); worktree and branch removed by worktree cleanup. UR-239 (context folded into REQ-863) stays open: finalization did not close it.
+- 15:38Z REQ-864 handed back (astra, about 7 minutes, tip 6fe7aecd, 2 Go files).
