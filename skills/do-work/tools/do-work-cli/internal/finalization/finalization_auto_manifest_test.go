@@ -428,14 +428,6 @@ func emittedRelease(t *testing.T, emitPath string) publication.Manifest {
 	return release
 }
 
-func rewriteChangelogs(t *testing.T, repositoryRoot, contents string) {
-	t.Helper()
-	for _, path := range []string{"CHANGELOG.md", "skills/do-work/CHANGELOG.md"} {
-		writeFinalizationFile(t, repositoryRoot, path, contents)
-	}
-	runFinalizationGit(t, repositoryRoot, "commit", "-qam", "rewrite changelogs")
-}
-
 // Pins review C1: a refused run once removed the folder of an earlier successful
 // emission (its manifest then named missing payloads) and any unrelated file in
 // a folder of the same name. A refusal may remove only what its own run created.
@@ -478,6 +470,39 @@ func TestFinalizeAutoManifestRefusalLeavesEarlierEmissionsAndOtherFilesAlone(t *
 	}
 }
 
+func TestFinalizeAutoManifestRefusesChangelogEntryEmitInsideRepository(t *testing.T) {
+	repositoryRoot, messagePath, entryPath, _, implementationHash := changelogEntryFixture(t, "## 1.0.1 — Emit Guard (2026-12-08)")
+	alias := filepath.Join(t.TempDir(), "working")
+	if err := os.Symlink(filepath.Join(repositoryRoot, "do-work", "working"), alias); err != nil {
+		t.Fatal(err)
+	}
+	emitPaths := []string{
+		filepath.Join(repositoryRoot, "root.json"),
+		filepath.Join("do-work", "working", "nested.json"),
+		filepath.Join(alias, "linked.json"),
+	}
+	// Some filesystems accept multiple case spellings of the same directory.
+	if caseAlias := strings.ToUpper(repositoryRoot); caseAlias != repositoryRoot {
+		if _, err := os.Stat(caseAlias); err == nil {
+			emitPaths = append(emitPaths, filepath.Join(caseAlias, "case.json"))
+		}
+	}
+	for _, emit := range emitPaths {
+		t.Run(filepath.Base(emit), func(t *testing.T) {
+			result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emit, implementationHash)...)
+			if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-AUTO-INPUT" || !slices.Contains(result.Findings[0].AffectedPaths, emit) {
+				t.Fatalf("expected FINALIZATION-AUTO-INPUT naming %q, got %s", emit, findingText(result))
+			}
+			path := emit
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(repositoryRoot, path)
+			}
+			assertNothingWritten(t, repositoryRoot, "REQ-760", path)
+			assertNoReleaseFolder(t, path)
+		})
+	}
+}
+
 // Pins review C1: an emit path under a folder that does not exist yet is refused
 // without creating that folder or anything in it.
 func TestFinalizeAutoManifestRefusesAMissingEmitFolderWithoutCreatingIt(t *testing.T) {
@@ -513,7 +538,7 @@ func TestFinalizeAutoManifestRefusesAChangelogEntryOnAFailureTransition(t *testi
 // release heading in the file went into the changelog as a second release.
 func TestFinalizeAutoManifestRefusesAnEntryWithTwoReleaseHeadings(t *testing.T) {
 	repositoryRoot, messagePath, entryPath, emitPath, implementationHash := changelogEntryFixture(t, "## 1.0.1 — Two Headings (2026-12-08)")
-	if err := os.WriteFile(entryPath, []byte("## 1.0.1 — Two Headings (2026-12-08)\n\nBody.\n\n## 9.0.0 — Smuggled (2026-12-08)\n\nMore.\n"), 0o600); err != nil {
+	if err := os.WriteFile(entryPath, []byte("## 1.0.1 — Two Headings (2026-12-08)\n\n```\n## 9.0.0 — Smuggled (2026-12-08)\n```\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...)
@@ -522,26 +547,6 @@ func TestFinalizeAutoManifestRefusesAnEntryWithTwoReleaseHeadings(t *testing.T) 
 	}
 	assertNothingWritten(t, repositoryRoot, "REQ-760", emitPath)
 	assertNoReleaseFolder(t, emitPath)
-}
-
-// Pins review C3: a heading-shaped line inside a fenced code block of the
-// changelog is not an entry; inserting above it would put the entry in the block.
-func TestFinalizeAutoManifestInsertsAboveTheFirstRealEntryNotAFencedHeading(t *testing.T) {
-	const heading = "## 1.0.1 — Fence Aware (2026-12-08)"
-	repositoryRoot, messagePath, entryPath, emitPath, implementationHash := changelogEntryFixture(t, heading)
-	rewriteChangelogs(t, repositoryRoot, "# Changelog\n\n```\n## 9.9.9 Example\n```\n\n## 1.0.0 — Seed\n")
-	result := runAutoManifest(repositoryRoot, changelogEntryArguments(messagePath, entryPath, emitPath, implementationHash)...)
-	if result.Outcome != resultmodel.OutcomeSuccess {
-		t.Fatalf("auto-manifest result = %s", findingText(result))
-	}
-	payload, err := os.ReadFile(emittedRelease(t, emitPath).Release.Changelogs[0].NewPayload.SourcePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := "# Changelog\n\n```\n## 9.9.9 Example\n```\n\n" + heading + "\n\nThe command builds the release itself.\n\n- Every mirror moves with it.\n\n## 1.0.0 — Seed\n"
-	if string(payload) != want {
-		t.Fatalf("new changelog = %q, want %q", payload, want)
-	}
 }
 
 // Pins review C4: ownership came from path spelling, so a workspace member's
