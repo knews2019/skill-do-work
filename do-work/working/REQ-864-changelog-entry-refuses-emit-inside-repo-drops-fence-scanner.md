@@ -1,7 +1,7 @@
 ---
 id: REQ-864
 title: 'Addendum: changelog-entry releases refuse an emit path inside the repository and drop the fence scanner'
-status: pending
+status: claimed
 created_at: 2026-12-10T15:27:26Z
 user_request: UR-240
 domain: backend
@@ -12,6 +12,7 @@ effort_estimate: effort-mechanical
 tdd: true
 maintenance: false
 addendum_to: REQ-859
+claimed_at: 2026-12-10T15:30:48Z
 ---
 # Addendum: Changelog-Entry Releases Refuse an Emit Path Inside the Repository and Drop the Fence Scanner
 
