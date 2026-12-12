@@ -17,6 +17,13 @@ kanban-static:
 kanban-summary:
     cd "{{justfile_directory()}}/.claude/skills/do-work-board/tools/queue-kanban" && go build -o queue-kanban . && ./queue-kanban summary --repo-root "{{justfile_directory()}}"
 
+# Count individual REQs eligible for retirement without deleting anything (requires jq)
+do-work-retire-count:
+    #!/usr/bin/env bash
+    set -eo pipefail
+    project_root="{{justfile_directory()}}"; bash "$project_root/.claude/skills/do-work/tools/do-work-cli.sh" --repo-root "$project_root" --format json retire --dry-run |
+      jq -e 'select(.outcome == "success") | [.findings[] | select(.code == "RETIRE-ELIGIBLE") | .affected_ids[] | select(startswith("REQ-"))] | unique | length'
+
 # Run deterministic core operations through the installed canonical command platform
 [positional-arguments]
 do-work-cleanup *args:

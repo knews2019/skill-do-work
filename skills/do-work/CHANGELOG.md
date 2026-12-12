@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.345.0 — Count Requests Ready for Retirement (2026-12-12)
+
+Run `just do-work-retire-count` to see how many individual REQs qualify for retirement without deleting anything. The recipe requires `jq`.
+
 ## 0.344.4 — Retire Says Success When Some Requests Are Only Held (2026-12-10)
 
 A retire plan or commit with held requests no longer looks like a failure to a script.

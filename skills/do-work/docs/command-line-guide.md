@@ -19,9 +19,11 @@ just memory-recall "deployment decision"
 just audit-metrics inventory --exclude-path do-work/
 ```
 
+Run `just do-work-retire-count` to print the number of distinct REQs eligible under the default 30-day retirement rule. It uses `jq` to read the dry run and never deletes files. A parent group with two eligible REQs contributes two to the count.
+
 The managed section currently publishes these command families:
 
-- Core lifecycle and maintenance: `do-work-cleanup`, `do-work-doctor`, `do-work-next`, `do-work-claim`, `do-work-complete`, `do-work-fail`, `do-work-cancel`, `do-work-unblock`, `do-work-answer`, `do-work-capture-files`, `do-work-defer-gate`, `do-work-release`, and `do-work-update`.
+- Core lifecycle and maintenance: `do-work-cleanup`, `do-work-retire-count`, `do-work-doctor`, `do-work-next`, `do-work-claim`, `do-work-complete`, `do-work-fail`, `do-work-cancel`, `do-work-unblock`, `do-work-answer`, `do-work-capture-files`, `do-work-defer-gate`, `do-work-release`, and `do-work-update`.
 - Knowledge: `bkb-init`, `bkb-status`, `bkb-lint-structure`, `dream-scan`, the `interview-*` recipes, and the `memory-*` recipes.
 - Toolbox: `do-work-note`, `architecture-report-preflight`, `generate-report-image`, `generate-report-image-batch`, `publish-portfolio-summary`, `install-last30days`, and `audit-metrics`. The `ai-report-*` toolbox CLI verbs have no recipe; actions call them through `do-work-cli.sh`.
 - Board and compatibility: `run-kanban`, `run-kanban-cli`, `kanban-static`, `kanban-summary`, and the update compatibility alias `run-do-work-update`.
