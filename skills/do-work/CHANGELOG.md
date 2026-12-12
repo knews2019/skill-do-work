@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.345.2 — Retirement Count Passes the Folder Structure Check (2026-12-12)
+
+`folder-structure-check` no longer flags the installed `do-work-retire-count` recipe. The recipe calls a shared script to count eligible requests without deleting files.
+
 ## 0.345.1 — Cleanup Report Is Easier to Read (2026-12-12)
 
 Text output now prints the shared `fixability`, `stopped` and `verify` lines once for a run of findings with the same code, and blank lines separate the groups. Stale-run findings show a short reason and a size such as `4.2 MB` instead of `bytes=4450418`.

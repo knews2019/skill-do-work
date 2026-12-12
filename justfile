@@ -19,10 +19,7 @@ kanban-summary:
 
 # Count individual REQs eligible for retirement without deleting anything (requires jq)
 do-work-retire-count:
-    #!/usr/bin/env bash
-    set -eo pipefail
-    project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" --format json retire --dry-run |
-      jq -e 'select(.outcome == "success") | [.findings[] | select(.code == "RETIRE-ELIGIBLE") | .affected_ids[] | select(startswith("REQ-"))] | unique | length'
+    @bash skills/do-work/tools/do-work-retire-count.sh {{quote(justfile_directory())}}
 
 # Run deterministic core operations through the canonical command platform
 [positional-arguments]
