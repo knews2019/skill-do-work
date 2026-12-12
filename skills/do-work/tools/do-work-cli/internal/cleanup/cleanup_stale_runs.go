@@ -117,8 +117,8 @@ func evaluateStaleRun(ctx context.Context, snapshot *repositorymodel.RepositoryS
 		return evaluation
 	}
 	evaluation.Eligible = true
-	evaluation.Reason = fmt.Sprintf("stale: the manifest names only stopped archived requests (%s); no queue or working request names the run or those requests; no checkpoint claim holds them; unchanged for %d days",
-		requestSummary, int(idle/(24*time.Hour)))
+	evaluation.Reason = fmt.Sprintf("stale for %d days: its requests are archived (%s), and no queue, working request or checkpoint claim names them",
+		int(idle/(24*time.Hour)), requestSummary)
 	return evaluation
 }
 
@@ -217,7 +217,15 @@ func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName st
 		}
 	}
 
-	summaries := make([]string, 0, len(manifestIDs))
+	// One entry per status in first-seen order, such as "REQ-1, REQ-2 completed".
+	var statusOrder []string
+	idsByStatus := map[string][]string{}
+	addSummary := func(requestID, status string) {
+		if _, seen := idsByStatus[status]; !seen {
+			statusOrder = append(statusOrder, status)
+		}
+		idsByStatus[status] = append(idsByStatus[status], requestID)
+	}
 	for _, requestID := range manifestIDs {
 		files := requestsByID[requestID]
 		switch {
@@ -228,7 +236,7 @@ func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName st
 			if claims := snapshot.CheckpointClaimsByID[requestID]; len(claims) > 0 {
 				return "", fmt.Sprintf("%s has a checkpoint claim (do-work/%s line %d)", requestID, claims[0].RelativePath, claims[0].SourceLine)
 			}
-			summaries = append(summaries, requestID+" retired")
+			addSummary(requestID, "retired")
 			continue
 		case len(files) == 0:
 			return "", requestID + " was not found in queue, working or archive"
@@ -248,9 +256,13 @@ func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName st
 			claim := snapshot.CheckpointClaimsByID[requestID][0]
 			return "", fmt.Sprintf("%s has a checkpoint claim (do-work/%s line %d)", requestID, claim.RelativePath, claim.SourceLine)
 		}
-		summaries = append(summaries, requestID+" "+status)
+		addSummary(requestID, status)
 	}
-	return strings.Join(summaries, ", "), ""
+	summaries := make([]string, 0, len(statusOrder))
+	for _, status := range statusOrder {
+		summaries = append(summaries, strings.Join(idsByStatus[status], ", ")+" "+status)
+	}
+	return strings.Join(summaries, "; "), ""
 }
 
 // classifyStaleRunFiles splits the run's regular files into tracked and
@@ -530,10 +542,11 @@ func StaleRunReports(evaluations []StaleRunEvaluation) []resultmodel.CommandFind
 	if !anyEligible {
 		return nil
 	}
-	var findings []resultmodel.CommandFinding
+	// Stale runs first, held runs after, so each kind renders as one group.
+	var findings, heldFindings []resultmodel.CommandFinding
 	for _, evaluation := range evaluations {
 		finding := resultmodel.CommandFinding{Severity: resultmodel.SeverityInfo, AffectedPaths: []string{evaluation.RunDirectory},
-			Evidence: []string{evaluation.Reason, fmt.Sprintf("bytes=%d", evaluation.ByteCount)}, Fixability: resultmodel.FixabilityManual,
+			Evidence: []string{evaluation.Reason, "size " + FormatByteSize(evaluation.ByteCount)}, Fixability: resultmodel.FixabilityManual,
 			VerificationArgv: []string{"do-work-cli", "cleanup", "--dry-run"}}
 		switch {
 		case evaluation.Eligible:
@@ -544,10 +557,27 @@ func StaleRunReports(evaluations []StaleRunEvaluation) []resultmodel.CommandFind
 		case evaluation.ReportHeld:
 			finding.Code = "CLEANUP-STALE-RUN-HELD"
 			finding.AutomationStopReason = "cleanup keeps this old run until the hold reason clears"
+			heldFindings = append(heldFindings, finding)
+			continue
 		default:
 			continue
 		}
 		findings = append(findings, finding)
 	}
-	return findings
+	return append(findings, heldFindings...)
+}
+
+// FormatByteSize renders a byte count for people: "512 B", "4.2 MB".
+func FormatByteSize(byteCount int64) string {
+	if byteCount < 1024 {
+		return fmt.Sprintf("%d B", byteCount)
+	}
+	size, unit := float64(byteCount)/1024, "KB"
+	for _, larger := range []string{"MB", "GB", "TB"} {
+		if size < 1024 {
+			break
+		}
+		size, unit = size/1024, larger
+	}
+	return fmt.Sprintf("%.1f %s", size, unit)
 }

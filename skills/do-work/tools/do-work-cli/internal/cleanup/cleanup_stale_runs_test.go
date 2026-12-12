@@ -147,8 +147,8 @@ func TestCleanupReportsStaleRunsWithoutDeleting(t *testing.T) {
 					continue
 				}
 				evidence := strings.Join(finding.Evidence, "\n")
-				if finding.Severity != resultmodel.SeverityInfo || !strings.Contains(evidence, fmt.Sprintf("bytes=%d", fixture.byteCount(runName))) || !strings.Contains(evidence, requestID) {
-					t.Errorf("stale candidate %s report = %#v; want info, bytes=%d and %s", runName, finding, fixture.byteCount(runName), requestID)
+				if finding.Severity != resultmodel.SeverityInfo || !strings.Contains(evidence, "size "+FormatByteSize(int64(fixture.byteCount(runName)))) || !strings.Contains(evidence, requestID) {
+					t.Errorf("stale candidate %s report = %#v; want info, size %s and %s", runName, finding, FormatByteSize(int64(fixture.byteCount(runName))), requestID)
 				}
 				// A loop replays next_argv literally; a deleting argv there would sweep without the user's consent.
 				if len(finding.NextArgv) != 0 || !strings.Contains(finding.AutomationStopReason, "--sweep-stale-runs") {

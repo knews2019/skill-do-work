@@ -776,3 +776,30 @@ func TestSecondOpinionJSONKeepsEveryBackendAndJudgeEvidence(t *testing.T) {
 		t.Fatalf("text=%q err=%v", rendered, err)
 	}
 }
+
+// Pins the readable cleanup report: seven stale runs used to repeat the same
+// three trailer lines seven times. Grouping must print them once while every
+// finding line stays, in order, for readers that scan for it.
+func TestTextRendererPrintsSharedTrailerOncePerGroup(t *testing.T) {
+	shared := CommandFinding{Code: "CLEANUP-STALE-RUN", Severity: SeverityInfo, Fixability: FixabilityManual,
+		AutomationStopReason: "the user decides", VerificationArgv: []string{"do-work-cli", "cleanup", "--dry-run"}}
+	first, second, held := shared, shared, shared
+	first.Evidence, first.AffectedPaths = []string{"run one"}, []string{"do-work/runs/one"}
+	second.Evidence, second.AffectedPaths = []string{"run two"}, []string{"do-work/runs/two"}
+	held.Code, held.AutomationStopReason, held.Evidence = "CLEANUP-STALE-RUN-HELD", "kept", []string{"run three"}
+	output, err := RenderResult(CommandResult{Command: "cleanup", Outcome: OutcomeSuccess, Findings: []CommandFinding{first, second, held}}, FormatText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(output)
+	if count := strings.Count(text, "  stopped: the user decides\n"); count != 1 {
+		t.Errorf("shared stop reason printed %d times, want 1:\n%s", count, text)
+	}
+	if !strings.Contains(text, "the 2 CLEANUP-STALE-RUN findings above share:\n") || !strings.Contains(text, "  stopped: kept\n") {
+		t.Errorf("group header or the held finding's own trailer is missing:\n%s", text)
+	}
+	one, two := strings.Index(text, "finding CLEANUP-STALE-RUN [info]: run one"), strings.Index(text, "finding CLEANUP-STALE-RUN [info]: run two")
+	if one < 0 || two < one {
+		t.Errorf("finding lines lost or reordered:\n%s", text)
+	}
+}

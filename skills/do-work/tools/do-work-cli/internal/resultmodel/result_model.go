@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -1192,28 +1193,7 @@ func renderText(result CommandResult) []byte {
 	if len(result.AvailableCommands) > 0 {
 		fmt.Fprintf(&output, "available commands: %s\n", strings.Join(result.AvailableCommands, ", "))
 	}
-	for _, finding := range result.Findings {
-		fmt.Fprintf(&output, "finding %s [%s]: %s\n", finding.Code, finding.Severity, strings.Join(finding.Evidence, "; "))
-		if len(finding.AffectedIDs) > 0 {
-			fmt.Fprintf(&output, "  ids: %s\n", strings.Join(finding.AffectedIDs, ", "))
-		}
-		if len(finding.AffectedPaths) > 0 {
-			fmt.Fprintf(&output, "  paths: %s\n", strings.Join(finding.AffectedPaths, ", "))
-		}
-		fmt.Fprintf(&output, "  fixability: %s\n", finding.Fixability)
-		if finding.AutomationStopReason != "" {
-			fmt.Fprintf(&output, "  stopped: %s\n", finding.AutomationStopReason)
-		}
-		if len(finding.NextArgv) > 0 {
-			fmt.Fprintf(&output, "  next: %s\n", joinArgv(finding.NextArgv))
-		}
-		if finding.NextJustRecipe != "" {
-			fmt.Fprintf(&output, "  just: just %s\n", finding.NextJustRecipe)
-		}
-		if len(finding.VerificationArgv) > 0 {
-			fmt.Fprintf(&output, "  verify: %s\n", joinArgv(finding.VerificationArgv))
-		}
-	}
+	renderFindingGroups(&output, result.Findings)
 	if result.Advance != nil {
 		advance := result.Advance
 		fmt.Fprintf(&output, "advance %s [%s, %s, route %s]: %s\n", advance.RequestID, advance.TreeSection, advance.Status, advance.Route, advance.Phase)
@@ -1506,6 +1486,62 @@ func renderText(result CommandResult) []byte {
 		fmt.Fprintf(&output, "  rollback error: %s\n", rollbackError)
 	}
 	return []byte(output.String())
+}
+
+// renderFindingGroups prints consecutive findings that share every trailer
+// (code, severity, fixability, stop reason, next and verify commands) as one
+// group. Each finding keeps its own "finding" line, ids and paths, in order;
+// the shared trailer prints once after the group instead of once per finding.
+// With more than one finding, blank lines set the groups apart.
+func renderFindingGroups(output *strings.Builder, findings []CommandFinding) {
+	for start := 0; start < len(findings); {
+		end := start + 1
+		for end < len(findings) && sameFindingTrailer(findings[start], findings[end]) {
+			end++
+		}
+		if len(findings) > 1 {
+			output.WriteString("\n")
+		}
+		for _, finding := range findings[start:end] {
+			fmt.Fprintf(output, "finding %s [%s]: %s\n", finding.Code, finding.Severity, strings.Join(finding.Evidence, "; "))
+			if len(finding.AffectedIDs) > 0 {
+				fmt.Fprintf(output, "  ids: %s\n", strings.Join(finding.AffectedIDs, ", "))
+			}
+			if len(finding.AffectedPaths) > 0 {
+				fmt.Fprintf(output, "  paths: %s\n", strings.Join(finding.AffectedPaths, ", "))
+			}
+		}
+		if end-start > 1 {
+			fmt.Fprintf(output, "the %d %s findings above share:\n", end-start, findings[start].Code)
+		}
+		renderFindingTrailer(output, findings[start])
+		start = end
+	}
+	if len(findings) > 1 {
+		output.WriteString("\n")
+	}
+}
+
+func sameFindingTrailer(left, right CommandFinding) bool {
+	return left.Code == right.Code && left.Severity == right.Severity && left.Fixability == right.Fixability &&
+		left.AutomationStopReason == right.AutomationStopReason && left.NextJustRecipe == right.NextJustRecipe &&
+		slices.Equal(left.NextArgv, right.NextArgv) && slices.Equal(left.VerificationArgv, right.VerificationArgv)
+}
+
+func renderFindingTrailer(output *strings.Builder, finding CommandFinding) {
+	fmt.Fprintf(output, "  fixability: %s\n", finding.Fixability)
+	if finding.AutomationStopReason != "" {
+		fmt.Fprintf(output, "  stopped: %s\n", finding.AutomationStopReason)
+	}
+	if len(finding.NextArgv) > 0 {
+		fmt.Fprintf(output, "  next: %s\n", joinArgv(finding.NextArgv))
+	}
+	if finding.NextJustRecipe != "" {
+		fmt.Fprintf(output, "  just: just %s\n", finding.NextJustRecipe)
+	}
+	if len(finding.VerificationArgv) > 0 {
+		fmt.Fprintf(output, "  verify: %s\n", joinArgv(finding.VerificationArgv))
+	}
 }
 
 func joinArgv(argv []string) string {
