@@ -1,7 +1,7 @@
 ---
 id: REQ-868
 title: 'Check upstream changes during catch-up'
-status: pending
+status: claimed
 created_at: 2026-12-18T12:12:36Z
 user_request: UR-243
 domain: general
@@ -15,6 +15,7 @@ related: [REQ-867]
 batch: read-only-catch-up
 depends_on: [REQ-867]
 write_set: [skills/do-work/actions/catch-up.md]
+claimed_at: 2026-12-18T12:29:28Z
 ---
 # Check Upstream Changes During Catch-Up
 
