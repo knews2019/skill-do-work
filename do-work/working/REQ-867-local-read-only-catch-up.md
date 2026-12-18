@@ -1,7 +1,7 @@
 ---
 id: REQ-867
 title: 'Give a read-only catch-up on an old thread'
-status: pending
+status: claimed
 created_at: 2026-12-18T12:12:36Z
 user_request: UR-243
 domain: general
@@ -14,6 +14,7 @@ effort_estimate: effort-substantive
 related: [REQ-868]
 batch: read-only-catch-up
 write_set: [skills/do-work/actions/catch-up.md, skills/do-work/SKILL.md, skills/do-work/actions/help.md, skills/do-work/next-steps.md, _dev/tests/staged-skills-contract.sh]
+claimed_at: 2026-12-18T12:13:36Z
 ---
 # Give a Read-Only Catch-Up on an Old Thread
 
