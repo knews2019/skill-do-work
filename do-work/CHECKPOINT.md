@@ -8,4 +8,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 ## In Progress (interrupted)
 
 
-- REQ-868: Check upstream changes during catch-up — claimed 2026-12-18T12:29:28Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

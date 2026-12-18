@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.347.0 — Catch-Up Checks What Landed Upstream (2026-12-18)
+
+Catch-up can now spot an upstream fix, overlapping work or a changed API before you resume an old plan.
+
+- It checks the Git remote and GitHub independently when available, including a pull request’s base when it differs from the default branch.
+- With limited access, you still get a local briefing that identifies any missing evidence. No login is required.
+
 ## 0.346.0 — Catch Up on an Old Thread (2026-12-18)
 
 Use `do-work catch-up` to see what the task was, where it stands, what remains and one recommended next step.

@@ -158,9 +158,9 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Catch up on a task without changing it
 
-- **Rule:** An explicit REQ or UR takes priority over thread context. Check every member and current integration behavior before trusting a stale handoff. Ask once if the task is ambiguous. Return the goal, an evidence-based verdict, remaining work and one recommendation. Leave the queue, checkout, Git metadata and external state untouched.
+- **Rule:** An explicit REQ or UR takes priority over thread context. Check every member and current integration behavior before trusting a stale handoff. Use remote Git and provider evidence independently when available. Distinguish cached data from the live default and pull request base, and state uncertainty when a gap could change the verdict. Ask once if the task is ambiguous. Return the goal, an evidence-based verdict, remaining work and one recommendation. Leave the queue, checkout, Git metadata and external state untouched.
 - **Reason:** Old instructions can restart completed work. Even a helper that leaves a clean checkout can move refs or claim work.
-- **Proof:** The staged routing contract checks all four triggers, placement and explicit capture. Replay the completed report trial against its older restart prompt and compare refs, index, working files, records and journals before and after.
+- **Proof:** The staged routing contract checks all four triggers, placement and explicit capture. Compare a stale checkout with a non-default pull request base and a reverted fix on a test remote. Replay the completed report trial against its older restart prompt and compare refs, index, working files, records and journals before and after.
 
 ### Keep inspection, cleanup and retirement distinct
 
