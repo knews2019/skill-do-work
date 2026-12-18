@@ -1,7 +1,7 @@
 ---
 name: do-work
 description: Core request capture, queue orchestration, verification, review, and maintenance for the modular do-work suite
-argument-hint: "capture-request: <task> | run [REQ|UR] [--continuous] [--review-mode sol-loop|council [--jester]] | run-with-recovery [REQ|UR] | run-simple-reqs | verify-requests [REQ|UR|--against source] | review-work [REQ|UR] | clarify | stakeholder-answers [REQ] | abandon [REQ|UR] | cleanup | retire [--older-than Nd] | commit | forensics | status [REQ] [--watch] | roadmap | trace <url|image|text|UR-NNN> | handoff | version | update | recap | help"
+argument-hint: "capture-request: <task> | run [REQ|UR] [--continuous] [--review-mode sol-loop|council [--jester]] | run-with-recovery [REQ|UR] | run-simple-reqs | verify-requests [REQ|UR|--against source] | review-work [REQ|UR] | clarify | stakeholder-answers [REQ] | abandon [REQ|UR] | cleanup | retire [--older-than Nd] | commit | forensics | status [REQ] [--watch] | catch-up [REQ|UR] | roadmap | trace <url|image|text|UR-NNN> | handoff | version | update | recap | help"
 ---
 
 # Do-Work Core Skill
@@ -45,6 +45,7 @@ Check these patterns in order; first match wins.
 | `retire`, `retire old requests`, `delete old requests`, `remove old requests`, `show a retired REQ` | `./actions/retire.md` |
 | `commit`, `commit changes`, `save changes` | `./actions/commit.md` |
 | `forensics`, `diagnose`, `health check` | `./actions/forensics.md` |
+| `catch-up`, `catch up`, `catch me up`, `where did we leave off` as the whole command, optionally followed by one REQ or UR id | `./actions/catch-up.md` |
 | `roadmap`, `queue-status`, `where are we`, `what's left` | `./actions/roadmap.md` |
 | `version`, `update`, `updates`, `what version`, `what's new`, `what's changed`, `release notes`, `history`, `recap` | `./actions/version.md` |
 | `trace`, `is this captured`, `already implemented`, `how much of it is implemented`, `didn't we have a request`, or `coverage` together with a spec, URL, image or UR target | `./actions/trace.md` |

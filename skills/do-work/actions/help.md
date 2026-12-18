@@ -26,6 +26,7 @@ do-work — core request and queue orchestration
   do-work commit                    Build focused, traceable commits
   do-work forensics                 Diagnose queue and archive integrity
   do-work status [REQ] [--watch]    Show each in-flight REQ's class, ETA, and remedy
+  do-work catch-up [REQ|UR]         Check whether an old plan still holds, without changing anything
   do-work roadmap [scope]           Summarize ready, blocked, stale, and completed work
   do-work trace <url|image|text|UR-NNN>
                                       Show how much of a spec is captured and built, then ask before capturing the gaps

@@ -37,6 +37,7 @@ core_files=(
   skills/do-work/actions/cleanup.md
   skills/do-work/actions/retire.md
   skills/do-work/actions/commit.md
+  skills/do-work/actions/catch-up.md
   skills/do-work/actions/roadmap.md
   skills/do-work/actions/forensics.md
   skills/do-work/actions/version.md
@@ -299,9 +300,7 @@ do
   fi
 done
 
-# Both routing contracts below read the same section, so it is extracted once. sed exits
-# non-zero on an unreadable SKILL.md and prints nothing if either heading is ever renamed;
-# either way the two tests would pass on absent evidence, so the capture is guarded for both.
+# Extract the routing section once. Guard against passing on an absent router.
 core_routing_section=''
 if ! core_routing_section="$(sed -n '/^## Routing/,/^## Dispatch/p' "$repo_root/skills/do-work/SKILL.md")"; then
   fail 'could not read the core Routing section of skills/do-work/SKILL.md'
@@ -310,6 +309,37 @@ elif [ -z "$core_routing_section" ]; then
 fi
 if grep -Eq '^\|[^|]*`(pipeline|full)`' <<<"$core_routing_section"; then
   fail 'core router must not retain the pipeline/full compatibility route'
+fi
+# A lost briefing trigger can turn a read-only question into a new queue entry.
+if ! python3 - "$core_routing_section" "$repo_root/skills/do-work/actions/help.md" <<'PY'
+import pathlib
+import re
+import sys
+
+routes = {}
+targets = {}
+for index, row in enumerate(sys.argv[1].splitlines()):
+    if row.startswith("|"):
+        _, triggers, target, *_ = row.split("|")
+        targets.setdefault(target.strip(), index)
+        for trigger in re.findall(r"`([^`]+)`", triggers):
+            routes.setdefault(trigger, (index, target.strip()))
+
+def route_index(trigger, action):
+    if trigger not in routes or routes[trigger][1] != f"`./actions/{action}.md`":
+        raise SystemExit(f"missing or misrouted trigger: {trigger} should route to {action}.md")
+    return routes[trigger][0]
+
+route_index("capture-request:", "capture")
+boundary = min(route_index("roadmap", "roadmap"), targets["`./actions/capture.md`"])
+for trigger in ("catch-up", "catch up", "catch me up", "where did we leave off"):
+    if route_index(trigger, "catch-up") >= boundary:
+        raise SystemExit(f"{trigger} must precede roadmap and capture")
+if "do-work catch-up [REQ|UR]" not in pathlib.Path(sys.argv[2]).read_text():
+    raise SystemExit("missing catch-up usage in core help")
+PY
+then
+  fail 'core catch-up routing or help is incomplete'
 fi
 if grep -Fq 'do-work/pipeline.json' "$repo_root/.gitignore" \
   || grep -Fq 'do-work/pipeline.json' "$repo_root/skills/do-work/hooks/session-start.sh"; then
