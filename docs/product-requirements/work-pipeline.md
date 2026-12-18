@@ -156,6 +156,12 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** Cancellation should stop work without erasing its history or interrupting a different builder.
 - **Proof:** In a scratch queue cancel a failed REQ, inspect its failure evidence, then try the same ID with two copies present and expect refusal. `TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord` checks answer disposition.
 
+### Catch up on a task without changing it
+
+- **Rule:** An explicit REQ or UR takes priority over thread context. Check every member and current integration behavior before trusting a stale handoff. Ask once if the task is ambiguous. Return the goal, an evidence-based verdict, remaining work and one recommendation. Leave the queue, checkout, Git metadata and external state untouched.
+- **Reason:** Old instructions can restart completed work. Even a helper that leaves a clean checkout can move refs or claim work.
+- **Proof:** The staged routing contract checks all four triggers, placement and explicit capture. Replay the completed report trial against its older restart prompt and compare refs, index, working files, records and journals before and after.
+
 ### Keep inspection, cleanup and retirement distinct
 
 - **Rule:** Roadmap reports state and feasibility with evidence. Forensics reports observed and unverified checks under the [diagnostic rules](core-cli.md#running-doctor). Cleanup reconciles the archive and reports stale runs; explicit flags or target-specific consent govern destructive exceptions. Standalone commit groups accumulated changes without taking over a pending lifecycle transaction. Retirement previews finished parent groups and standalone REQs older than the cutoff (30 days by default), checks for holds, and retires only an approved batch. Preserve lookups in Git, verify the project after retirement, and seek consent before a revert. The [preview contract](core-cli.md#retirement-plans) defines its counts, holds and warnings.

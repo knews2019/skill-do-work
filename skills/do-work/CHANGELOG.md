@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.346.0 — Catch Up on an Old Thread (2026-12-18)
+
+Use `do-work catch-up` to see what the task was, where it stands, what remains and one recommended next step.
+
+- Add a REQ or UR id to focus the briefing. Without one, catch-up uses the conversation and checkout.
+- It checks local code and request history against old instructions. It leaves files, Git and the queue alone.
+
 ## 0.345.2 — Retirement Count Passes the Folder Structure Check (2026-12-12)
 
 `folder-structure-check` no longer flags the installed `do-work-retire-count` recipe. The recipe calls a shared script to count eligible requests without deleting files.
