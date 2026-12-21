@@ -4,6 +4,23 @@
 
 ---
 
+## Report narration
+
+For each new primary page, including a revision or decision brief, write a short spoken version of the final story. Lead with the takeaway and the evidence for it. Explain what changes for the listener, any important uncertainty and what to do next. Use plain English, one short sentence per line, each under 240 characters. Check the script against the same sources as the page. Omit markup, raw links, internal logs and secrets. Never send raw evidence or HTML to the renderer.
+
+With `index.html` in the new bundle, pass the reviewed text on standard input. Replace the example with this report’s script. Keep the delimiter quoted and use a delimiter absent from the script.
+
+```bash
+"<skill-root>/../do-work/tools/do-work-cli.sh" --repo-root "<project-root>" --format json ai-report-narrate "ai-reports/<report-slug>" <<'NARRATION'
+The new search found all six reports in the test collection.
+You can now find a report by typing part of its title.
+NARRATION
+```
+
+Start with a readable page without controls. Add the kit’s `report-audio` block near the takeaway only if this call exits zero, `outcome` is `success` and `changes[].path` names this bundle’s `narration.mp3`. Keep both boundary comments. Check that the player and download use the same relative file. Leave playback at 1× and off until the reader presses play. The recording already includes the speech speed.
+
+Otherwise keep the text report without the block and say “Audio skipped” with the reason from `findings[].observed_evidence` or the launch diagnostic. Never infer success from an existing file. If the story changes, generate fresh narration in the new bundle under the [publication rules](completed-work-presentation-reference.md#collision-safe-publication). Second opinions use the [editor and launcher](ai-report.md#second-opinion-form) for their own page-specific audio.
+
 ## Image Generation Backend (Steps 4–5)
 
 The action can illustrate sections with generated raster images (architecture diagrams, concept visuals, or a hero/title image) when an image backend is available. The reporting agent remains the orchestrator: it writes sanitized prompts, places the results, builds the HTML, and falls back to its own SVG/Mermaid when no generator is present.
@@ -122,7 +139,7 @@ document.querySelectorAll('input[name="view"]').forEach(radio => {
 
 ## Output Format Template (Step 8)
 
-For creation/revision, a self-contained folder at `ai-reports/yyyy-mm-dd_hhmm_<slug>/` containing `index.html`, the kit's `presentation.css` and `presentation.js`, a `screenshots/` folder when authentic PNG/JPG captures are used, and a `generated/` folder when generated images were produced successfully. A non-visual report needs neither image folder when diagrams are inline. The HTML references every local image via relative `src`, and Step 8 prints a compact stdout summary.
+For creation/revision, a self-contained folder at `ai-reports/yyyy-mm-dd_hhmm_<slug>/` containing `index.html`, the kit's `presentation.css` and `presentation.js`, a `screenshots/` folder when authentic PNG/JPG captures are used, and a `generated/` folder when generated images were produced successfully. A non-visual report needs neither image folder when diagrams are inline. Successful [narration](#report-narration) adds `narration.mp3`. The HTML references every local image via relative `src`, and Step 8 prints a compact stdout summary.
 
 ## Proposal and Root-Cause Kinds
 

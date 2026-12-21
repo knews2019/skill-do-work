@@ -262,7 +262,7 @@ func handleAIReportSecondOpinion(execution commandruntime.ExecutionContext, args
 		row := resultmodel.AIReportSecondOpinionRun{BackendName: backend, RequestedModel: options.model, RunState: "failed", JudgeVerdict: "not-run", BannerState: "not-inserted", JudgeFindings: []resultmodel.AIReportSecondOpinionFinding{}, OutsidePaths: []string{}, SeenModels: []string{}, Preset: direction.Preset, PresetFile: direction.PresetFile, EditorDirection: direction.EditorDirection, BasePage: basePage}
 		switch {
 		case options.finalize != "":
-			secondOpinionFinalize(execution.RepositoryRoot, bundle, stageName, &row, &result)
+			secondOpinionFinalize(ctx, execution.RepositoryRoot, bundle, stageName, &row, &result)
 		case options.prepare:
 			// The session is the backend: its declared model is recorded as such, never probed through a subprocess.
 			row.ActualModel = options.model
@@ -573,7 +573,7 @@ func secondOpinionPrepare(repository, bundle, template string, direction secondO
 // secondOpinionFinalize is the session form's second phase: it re-checks the bundle against the prepare record and
 // publishes the page the agent wrote through the shared launcher tail. Only a never-written staging page is removed;
 // every other refusal keeps the page and reply stage on disk and names them.
-func secondOpinionFinalize(repository, bundle, stageName string, row *resultmodel.AIReportSecondOpinionRun, result *resultmodel.CommandResult) {
+func secondOpinionFinalize(ctx context.Context, repository, bundle, stageName string, row *resultmodel.AIReportSecondOpinionRun, result *resultmodel.CommandResult) {
 	fail := func(err error) { row.FailureReason = err.Error() }
 	if !secondOpinionStagePattern.MatchString(stageName) {
 		fail(errors.New("not a launcher-reserved staging page"))
@@ -631,7 +631,7 @@ func secondOpinionFinalize(repository, bundle, stageName string, row *resultmode
 		fail(err)
 		return
 	}
-	secondOpinionPublication(repository, bundle, stageName, after[stageName].data, string(reply), after["index.html"], []string{stageName, sidecar, replyStage}, "", record.Direction, row, result)
+	secondOpinionPublication(ctx, repository, bundle, stageName, after[stageName].data, string(reply), after["index.html"], []string{stageName, sidecar, replyStage}, "", record.Direction, row, result)
 }
 
 func secondOpinionRun(ctx context.Context, repository, bundle, executable, template string, direction secondOpinionDirection, row *resultmodel.AIReportSecondOpinionRun, result *resultmodel.CommandResult) {
@@ -790,19 +790,20 @@ func secondOpinionRun(ctx context.Context, repository, bundle, executable, templ
 	if unverified {
 		unverifiedModel = resolved
 	}
-	secondOpinionPublication(repository, realBundle, stageName, page, strings.ReplaceAll(reply, bundle, realBundle), realBefore["index.html"], []string{stageName}, unverifiedModel, direction, row, result)
+	secondOpinionPublication(ctx, repository, realBundle, stageName, page, strings.ReplaceAll(reply, bundle, realBundle), realBefore["index.html"], []string{stageName}, unverifiedModel, direction, row, result)
 }
 
 // secondOpinionPublication is the launcher tail shared by the exec path and the session finalize: backlink, sibling
-// names, direction and tree marks, page and reply publication, removal of the staging leaves, the render judge, the
+// names, narration, direction and tree marks, page and reply publication, removal of the staging leaves, the render judge, the
 // change-list check on a tree page, and the pass-gated banner (plain run) or iteration list (tree run).
 // unverifiedModel is the requested model whose identity the native evidence did not confirm (empty when verified):
 // the finished page is then kept under an -unverified name with no judge and no banner, never deleted.
-func secondOpinionPublication(repository, bundle, stageName string, page []byte, reply string, original secondOpinionFile, stageLeaves []string, unverifiedModel string, direction secondOpinionDirection, row *resultmodel.AIReportSecondOpinionRun, result *resultmodel.CommandResult) {
+func secondOpinionPublication(ctx context.Context, repository, bundle, stageName string, page []byte, reply string, original secondOpinionFile, stageLeaves []string, unverifiedModel string, direction secondOpinionDirection, row *resultmodel.AIReportSecondOpinionRun, result *resultmodel.CommandResult) {
 	fail := func(err error) { row.FailureReason = err.Error() }
 	relative, _ := filepath.Rel(repository, bundle)
 	// Strip launcher marks an editor copied from another page first: a header block ahead of the backlink fails its check.
 	page = secondOpinionDecorate(page, secondOpinionDirection{}, secondOpinionTreeMarks{})
+	page = secondOpinionStripBlocks(page, "<!-- report-audio -->", "<!-- /report-audio -->")
 	publishedModel := row.ActualModel
 	if unverifiedModel != "" {
 		publishedModel = unverifiedModel + "-unverified"
@@ -824,6 +825,23 @@ func secondOpinionPublication(repository, bundle, stageName string, page []byte,
 		fail(err)
 		return
 	}
+	pagePath := filepath.ToSlash(filepath.Join(relative, pageName))
+	page, speech, position := extractSecondOpinionNarration(page)
+	if unverifiedModel != "" {
+		row.FailureReason += "; Audio skipped for " + pagePath + " because the model was unverified"
+	} else if speech == nil {
+		result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, errors.New("no single narration script after the backlink")))
+	} else {
+		assetName := strings.TrimSuffix(strings.TrimPrefix(stageName, "."), ".html") + "-narration.mp3"
+		change, err := publishReportNarration(ctx, repository, bundle, assetName, speech)
+		if err != nil {
+			result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, err))
+		} else {
+			change.Detail += " for " + pagePath
+			result.Changes = append(result.Changes, change)
+			page = slices.Insert(page, position, narrationPlayer(assetName)...)
+		}
+	}
 	// The judge and the reader see the same decorated bytes; the header needs the id, so decoration follows naming.
 	page = secondOpinionDecorate(page, direction, secondOpinionTreeMarks{treeID: treeID, modelLabel: row.BackendName + " " + publishedModel, publishDate: time.Now().UTC().Format(time.DateOnly)})
 	publish := func(name string, data []byte) error {
@@ -838,7 +856,7 @@ func secondOpinionPublication(repository, bundle, stageName string, page []byte,
 		fail(err)
 		return
 	}
-	row.PagePath = filepath.ToSlash(filepath.Join(relative, pageName))
+	row.PagePath = pagePath
 	row.TreeID = treeID
 	// The editor knows the reserved stage name; the saved reply names its published page.
 	reply = strings.NewReplacer("file://"+filepath.ToSlash(filepath.Join(bundle, stageName)), pageName, filepath.Join(bundle, stageName), pageName, filepath.ToSlash(filepath.Join(bundle, stageName)), pageName, stageName, pageName).Replace(reply)

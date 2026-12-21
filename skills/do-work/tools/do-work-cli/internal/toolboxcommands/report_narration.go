@@ -1,0 +1,203 @@
+package toolboxcommands
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+)
+
+const maxNarrationScript = 1 << 20
+
+type narrationRecording struct {
+	OutputPath      string  `json:"outputPath"`
+	SpeechSpeed     float64 `json:"speechSpeed"`
+	DurationSeconds float64 `json:"durationSeconds"`
+}
+
+func handleAIReportNarrate(execution commandruntime.ExecutionContext, args []string) resultmodel.CommandResult {
+	if len(args) != 1 || args[0] == "" {
+		return usageResult(CommandAIReportNarrate, "Usage: ai-report-narrate <bundle-dir> with reviewed speech on stdin")
+	}
+	speech, err := io.ReadAll(io.LimitReader(os.Stdin, maxNarrationScript+1))
+	if err != nil {
+		speech = nil
+	}
+	ctx, stop, interrupted := mutationSignalContext()
+	defer stop()
+	change, err := publishReportNarration(ctx, execution.RepositoryRoot, args[0], "narration.mp3", speech)
+	if err != nil {
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, ExitCodeOverride: interrupted(), Findings: []resultmodel.CommandFinding{
+			narrationSkipped(CommandAIReportNarrate, "", err),
+		}}
+	}
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Changes: []resultmodel.RecordedChange{change}}
+}
+
+func narrationSkipped(command, page string, reason error) resultmodel.CommandFinding {
+	var paths []string
+	message := "Audio skipped"
+	if page != "" {
+		paths = []string{page}
+		message += " for " + page
+	}
+	return toolboxFinding(command, "AI-REPORT-NARRATION-SKIPPED", resultmodel.SeverityWarning, paths,
+		message+" ("+reason.Error()+")", resultmodel.FixabilityManual, "the report remains available as text")
+}
+
+func publishReportNarration(ctx context.Context, repository, bundle, audioName string, speech []byte) (resultmodel.RecordedChange, error) {
+	var change resultmodel.RecordedChange
+	if len(speech) > maxNarrationScript || len(bytes.TrimSpace(speech)) == 0 || !utf8.Valid(speech) ||
+		bytes.ContainsAny(speech, "<>\x00") || bytes.Contains(speech, []byte("://")) || bytes.Contains(bytes.ToLower(speech), []byte("www.")) {
+		return change, errors.New("provide plain speech without markup or links")
+	}
+	for line := range bytes.Lines(speech) {
+		if utf8.RuneCount(bytes.TrimRight(line, "\r\n")) >= 240 {
+			return change, errors.New("keep each sentence under 240 characters")
+		}
+	}
+
+	relative, absolute, err := repositoryPath(repository, bundle)
+	if err != nil || relative == "." {
+		return change, errors.New("the bundle must be inside the repository")
+	}
+	owned, err := os.Lstat(absolute)
+	if err != nil || !owned.IsDir() {
+		return change, errors.New("the bundle must be an existing directory")
+	}
+	if index, err := os.Lstat(filepath.Join(absolute, "index.html")); err != nil || !index.Mode().IsRegular() || index.Size() == 0 {
+		return change, errors.New("the bundle must contain a regular index.html")
+	}
+	if _, err := os.Lstat(filepath.Join(absolute, audioName)); !os.IsNotExist(err) {
+		return change, errors.New("the audio target is already occupied or inaccessible")
+	}
+
+	renderer, err := exec.LookPath("kokoro-say")
+	if err != nil {
+		home, homeErr := os.UserHomeDir()
+		if homeErr != nil || !filepath.IsAbs(home) {
+			return change, errors.New("kokoro-say is unavailable")
+		}
+		renderer, err = exec.LookPath(filepath.Join(home, ".local", "bin", "kokoro-say"))
+		if err != nil {
+			return change, errors.New("kokoro-say was not found on PATH or in ~/.local/bin")
+		}
+	}
+	bounded, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	var metadata narrationMetadata
+	run := runOwnedProcessIO(bounded, "", bytes.NewReader(speech), &metadata, renderer, "--voice", "af_heart", "--speed", "1.25", "--format", "mp3")
+	if run.Err != nil {
+		return change, errors.New("kokoro-say failed or was interrupted")
+	}
+	var recording narrationRecording
+	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != 1.25 || recording.DurationSeconds <= 0 ||
+		!filepath.IsAbs(recording.OutputPath) || !strings.EqualFold(filepath.Ext(recording.OutputPath), ".mp3") {
+		return change, errors.New("kokoro-say returned invalid recording metadata")
+	}
+	data, err := readNarrationMP3(recording.OutputPath)
+	if err != nil {
+		return change, err
+	}
+	if bounded.Err() != nil || rootedPublishInOwnedDirectory(repository, relative, owned, audioName, data, 0644) != nil {
+		return change, errors.New("could not safely publish a new recording")
+	}
+	return resultmodel.RecordedChange{
+		Path: filepath.ToSlash(filepath.Join(relative, audioName)), Kind: "created",
+		Detail: fmt.Sprintf("AI narration, %.2f seconds at %.2fx", recording.DurationSeconds, recording.SpeechSpeed),
+	}, nil
+}
+
+type narrationMetadata []byte
+
+func (output *narrationMetadata) Write(data []byte) (int, error) {
+	if len(*output)+len(data) > 64*1024 {
+		return 0, io.ErrShortWrite
+	}
+	*output = append(*output, data...)
+	return len(data), nil
+}
+
+func readNarrationMP3(path string) ([]byte, error) {
+	invalid := errors.New("kokoro-say did not produce a readable MP3")
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > 128<<20 {
+		return nil, invalid
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, invalid
+	}
+	defer file.Close()
+	if opened, err := file.Stat(); err != nil || !os.SameFile(info, opened) {
+		return nil, invalid
+	}
+	data, err := io.ReadAll(io.LimitReader(file, info.Size()+1))
+	if err != nil || int64(len(data)) != info.Size() || !hasMP3Frame(data) {
+		return nil, invalid
+	}
+	return data, nil
+}
+
+// Kokoro verifies decoding. Check the Layer III signature after any ID3v2 tag before copying its output.
+func hasMP3Frame(data []byte) bool {
+	offset := 0
+	if len(data) >= 10 && bytes.HasPrefix(data, []byte("ID3")) {
+		for _, sizeByte := range data[6:10] {
+			if sizeByte > 127 {
+				return false
+			}
+			offset = offset*128 + int(sizeByte)
+		}
+		offset += 10
+	}
+	return len(data) >= offset+4 && data[offset] == 0xff && data[offset+1]&0xe6 == 0xe2
+}
+
+// Strip scripts even on a skip. Only a single real comment after the backlink can authorize narration.
+func extractSecondOpinionNarration(page []byte) (clean, speech []byte, position int) {
+	var count, start int
+	for _, span := range secondOpinionHiddenHTML.FindAllIndex(page, -1) {
+		comment := page[span[0]:span[1]]
+		if !bytes.HasPrefix(comment, []byte("<!-- report-narration")) {
+			continue
+		}
+		count++
+		clean = append(clean, page[start:span[0]]...)
+		start = span[1]
+		position = len(clean)
+		if count == 1 && secondOpinionBacklink(clean) == nil {
+			comment = bytes.ReplaceAll(comment, []byte("\r\n"), []byte("\n"))
+			body, ok := bytes.CutPrefix(comment, []byte("<!-- report-narration\n"))
+			if ok && bytes.HasSuffix(body, []byte("\n-->")) {
+				speech = bytes.TrimSuffix(body, []byte("-->"))
+			}
+		}
+	}
+	if count == 0 {
+		return page, nil, 0
+	}
+	if count > 1 {
+		speech = nil
+	}
+	return append(clean, page[start:]...), speech, position
+}
+
+func narrationPlayer(assetName string) []byte {
+	return []byte(fmt.Sprintf(`<!-- report-audio --><div style="display:flex;flex-wrap:wrap;align-items:center;gap:.75rem">
+<audio controls preload="none" aria-label="AI narration of this report" src="%[1]s" style="max-width:100%%"></audio>
+<a href="%[1]s" download target="_blank" rel="noopener" title="If the MP3 opens, use Save As">Download MP3</a>
+<span>AI narration</span></div><!-- /report-audio -->`, html.EscapeString(assetName)))
+}

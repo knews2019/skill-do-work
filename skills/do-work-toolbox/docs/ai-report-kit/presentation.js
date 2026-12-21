@@ -88,7 +88,7 @@ window.addEventListener("scroll", () => { if (deckOn()) showHint(); }, { passive
 document.addEventListener("keydown", (event) => {
   // A stepper that handled the key has already called preventDefault.
   if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-  if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (event.target instanceof Element && event.target.closest("audio, input, textarea, select, [contenteditable]")) return;
   if (event.key === "d" || event.key === "D") { setDeck(!deckOn()); return; }
   if (!deckOn()) return;
   if (event.key === "Escape") { setDeck(false); return; }

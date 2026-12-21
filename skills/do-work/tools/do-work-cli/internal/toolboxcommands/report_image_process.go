@@ -3,6 +3,7 @@ package toolboxcommands
 import (
 	"context"
 	"errors"
+	"io"
 	"os/exec"
 	"time"
 
@@ -33,11 +34,17 @@ func configureOwnedProcess(command *exec.Cmd) error {
 }
 
 func runOwnedProcess(ctx context.Context, directory string, argv ...string) ownedProcessResult {
+	return runOwnedProcessIO(ctx, directory, nil, nil, argv...)
+}
+
+func runOwnedProcessIO(ctx context.Context, directory string, input io.Reader, output io.Writer, argv ...string) ownedProcessResult {
 	if len(argv) == 0 {
 		return ownedProcessResult{Status: 2, Err: errors.New("an executable is required")}
 	}
 	command := exec.Command(argv[0], argv[1:]...)
 	command.Dir = directory
+	command.Stdin, command.Stdout = input, output
+	command.WaitDelay = reportImageGracePeriod
 	if err := ctx.Err(); err != nil {
 		return ownedProcessResult{Status: 1, Interrupted: true, Err: err}
 	}

@@ -14,6 +14,7 @@ ai-reports/
     index.html
     presentation.css   # copied from the kit
     presentation.js    # copied from the kit
+    narration.mp3      # when local speech generation succeeds
     screenshots/   # only when authentic captures are used
     generated/     # only when generated visuals succeed
 ```
@@ -21,6 +22,24 @@ ai-reports/
 The HTML uses relative paths for local media, so the folder travels as one unit. Existing output paths are never overwritten; a same-name run receives a numeric suffix. Prior reports remain unchanged, except for the launcher-owned links added by the second-opinion form below.
 
 This action produces only report-bundle artifacts (a revise also regenerates the report catalog). It does not create a Markdown client brief, a separate `.single.html` explainer, video, Remotion/MP4 output, a `--with-video` variant, publishing, hosting, or automatic video behavior.
+
+## Listen to a report
+
+Press **Play** near the takeaway to hear a short AI narration, or choose **Download MP3**. If your browser opens the MP3 in a new tab, choose **Save As** or right-click the link and choose **Save link as**. The recording travels with the report. You can listen offline without installing anything. Revisions and second opinions get their own narration when generated.
+
+### Set up local speech generation
+
+On the computer that writes reports, put an executable named `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`. This is a local wrapper around Kokoro. The tested setup uses Node 22 or newer, `kokoro-js` 1.2.1, the quantized `onnx-community/Kokoro-82M-v1.0-ONNX` model (q8 on CPU), the Heart voice and FFmpeg. The suite does not install a voice, download a model or require an API key.
+
+To check a compatible wrapper, run this from the same environment as the reporting agent.
+
+```bash
+kokoro-say --voice af_heart --speed 1.25 --format mp3 <<'NARRATION'
+This is a test of report narration.
+NARRATION
+```
+
+Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, checks the MP3 decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path, `speechSpeed` is 1.25 and `durationSeconds` is the recording length. The report uses a copy at normal playback speed. If speech generation is unavailable or fails, the writer tells you why it skipped audio and delivers the readable page without controls.
 
 ## Two Evidence Modes
 
@@ -172,4 +191,4 @@ Inside an agent session the caller passes its own CLI and known active model. If
 
 The report may sit directly under `ai-reports/` or inside a month folder. The default `latest` uses the freshly rebuilt catalog order and current revision chain without changing the catalog files. Uncommitted changes outside the selected bundle do not block a run. Subprocess backends probe and generate in a temporary detached Git worktree with an exact copy of the current bundle, including uncommitted additions, edits and deletions. A filesystem snapshot taken before any backend probe detects outside-bundle changes even if the backend commits them or Git ignores them. `outside_paths` names those paths in the isolated worktree, never pre-existing dirt in the real checkout. Only allowed new regular files are copied back for publication; finished refusal pages are retained in the real bundle and named in the result. The worktree is removed after process cleanup on success, refusal, backend failure, timeout or interrupt; cleanup failures are reported. Session prepare/finalize keep bundle preservation checks but do not check outside Git status. Existing backend permission flags are unchanged. A worktree is not a security boundary: an unrestricted backend can still write elsewhere using absolute paths. For backends the launcher runs, native backend metadata verifies model identity; default resolution can require a short read-only model turn. While such a backend works, the command prints a progress line every 30 seconds and the backend's own output on stderr, so you can tell a working backend from a stuck one. Each new page starts with a link to `index.html`, after the launcher header on a directed or tree page. The original and existing assets are protected by preservation checks. After the new page passes the render judge, the launcher inserts a small marker-wrapped link immediately after the original's opening body tag; for a page in the iteration tree it instead rebuilds one list of every iteration there, and a change list whose links do not resolve counts as a failed check. A failed, skipped or errored check adds no banner. Re-inserting a banner for the same filename changes nothing; a new plain generation gets a new suffix and banner.
 
-The reply lists page/reply paths, actual models, all judge verdicts, clarity changes, corrections and open questions. The [action](../actions/ai-report.md#second-opinion-form) owns the command contract and the [prompt](ai-report-second-opinion-prompt.md) contains the complete editorial rules. Standalone binaries need `DO_WORK_AI_REPORT_SECOND_OPINION_PROMPT` set to that trusted installed prompt; the suite launcher sets it automatically.
+The reply lists page and reply paths, actual models, judge verdicts, recordings or skip reasons, clarity changes, corrections and open questions. Unverified pages stay text-only. The [action](../actions/ai-report.md#second-opinion-form) owns the command contract and the [prompt](ai-report-second-opinion-prompt.md) contains the complete editorial rules. Standalone binaries need `DO_WORK_AI_REPORT_SECOND_OPINION_PROMPT` set to that trusted installed prompt; the suite launcher sets it automatically.
