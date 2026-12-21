@@ -149,6 +149,7 @@ func TestReportNarrationRejectsFailedOrInvalidOutputWithoutExposingSpeech(t *tes
 			if !strings.Contains(strings.Join(result.Findings[0].Evidence, " "), "Audio skipped") || strings.Contains(strings.ToLower(fmt.Sprint(result)), "private") {
 				t.Fatalf("missing reason or leaked speech: %+v", result)
 			}
+			checkNarrationSkip(t, result.Findings[0])
 			if _, err := os.Lstat(filepath.Join(bundle, "narration.mp3")); !os.IsNotExist(err) {
 				t.Fatal("unexpected audio file")
 			}
@@ -156,6 +157,13 @@ func TestReportNarrationRejectsFailedOrInvalidOutputWithoutExposingSpeech(t *tes
 				t.Fatal("text report lost")
 			}
 		})
+	}
+}
+
+func checkNarrationSkip(t *testing.T, warning resultmodel.CommandFinding) {
+	t.Helper()
+	if len(warning.NextArgv) != 0 || len(warning.VerificationArgv) != 0 {
+		t.Errorf("a narration skip cannot be retried without the original script: %+v", warning)
 	}
 }
 
@@ -218,10 +226,17 @@ func TestReportNarrationSessionJudgesFreshAudioOrPlainText(t *testing.T) {
 			if audio != "" || strings.Contains(judged, ".mp3") || len(result.Findings) != 1 || !strings.Contains(strings.Join(result.Findings[0].Evidence, " "), row.PagePath) {
 				t.Fatalf("skip lost page identity or retained audio: %s %+v", judged, result)
 			}
+			checkNarrationSkip(t, result.Findings[0])
+			if result.ExactTextOutput == nil || !strings.Contains(*result.ExactTextOutput, result.Findings[0].Evidence[0]) {
+				t.Errorf("text summary omitted narration skip reason for %s", row.PagePath)
+			}
 			continue
 		}
 		if !strings.HasPrefix(audio, stage.AssetPrefix) || audio == lastAudio {
 			t.Fatalf("no page-specific recording: %s, %s", audio, lastAudio)
+		}
+		if result.ExactTextOutput == nil || !strings.Contains(*result.ExactTextOutput, filepath.ToSlash(filepath.Join(filepath.Dir(row.PagePath), audio))) {
+			t.Errorf("text summary omitted recording for %s", row.PagePath)
 		}
 		for _, fragment := range []string{`<audio controls preload="none"`, `aria-label="AI narration of this report"`, `src="` + audio + `"`, `href="` + audio + `"`, `download target="_blank" rel="noopener"`, "Download MP3"} {
 			if !strings.Contains(judged, fragment) {
