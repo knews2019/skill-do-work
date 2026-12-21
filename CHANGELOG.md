@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.347.1 — Green Repair Gates Check the Cause First (2026-12-21)
+
+A repair for a flaky gate failure no longer closes as fixed just because the gate passed once.
+
+- When a repair's gate is already green before any edit, the run now looks for the cause of the recorded failure first.
+- If the cause is still in the code, the repair builds the fix, with a test that fails every time without it.
+- If a later commit removed the cause, or no cause is found, the repair still closes with no change. Its Testing section names that commit, or says the failure may return.
+
 ## 0.347.0 — Catch-Up Checks What Landed Upstream (2026-12-18)
 
 Catch-up can now spot an upstream fix, overlapping work or a changed API before you resume an old plan.
