@@ -22,6 +22,12 @@ The [report action](../../skills/do-work-toolbox/actions/ai-report.md) publishes
 - **Reason:** A reader can open a specific immutable report and inspect the evidence behind it.
 - **Proof:** Run the writer twice for the same target and time. Expect distinct directories, no overwritten artifact and no template placeholders.
 
+### Listen to the current story
+
+- **Rule:** Generate a short, evidence-based narration for each new report page with the local Kokoro wrapper. Pair the recording with its own story, including when revising a report, generating a gallery candidate or writing a second opinion. Give the reader a labeled player and a download that work offline. Never autoplay. If narration is unavailable, keep the page readable, omit the controls and disclose the skip.
+- **Reason:** A reader can listen without access to the author’s machine and can trust the recording to describe the page at hand.
+- **Proof:** Move a narrated bundle and play and download the same MP3. Generate another report without a renderer and verify the text remains usable with no stale audio link.
+
 ### Judge rendered pages
 
 - **Rule:** Serve the physical bundle locally and check the requested HTML in place. Capture wide and phone layouts in both themes. Horizontal overflow or a broken local resource fails. Record skipped and error verdicts distinctly and disclose unavailable visual verification. Save judge evidence outside the bundle. For a revision, verify any expected prior-bundle link separately.
