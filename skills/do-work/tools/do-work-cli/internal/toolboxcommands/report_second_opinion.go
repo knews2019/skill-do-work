@@ -259,6 +259,7 @@ func handleAIReportSecondOpinion(execution commandruntime.ExecutionContext, args
 	}
 	var summary strings.Builder
 	for _, backend := range backends {
+		firstChange, firstFinding := len(result.Changes), len(result.Findings)
 		row := resultmodel.AIReportSecondOpinionRun{BackendName: backend, RequestedModel: options.model, RunState: "failed", JudgeVerdict: "not-run", BannerState: "not-inserted", JudgeFindings: []resultmodel.AIReportSecondOpinionFinding{}, OutsidePaths: []string{}, SeenModels: []string{}, Preset: direction.Preset, PresetFile: direction.PresetFile, EditorDirection: direction.EditorDirection, BasePage: basePage}
 		switch {
 		case options.finalize != "":
@@ -283,6 +284,16 @@ func handleAIReportSecondOpinion(execution commandruntime.ExecutionContext, args
 		fmt.Fprintf(&summary, "%s: %s; model=%s; page=%s; reply=%s; judge=%s; banner=%s", row.BackendName, row.RunState, row.ActualModel, row.PagePath, row.ReplyPath, row.JudgeVerdict, row.BannerState)
 		if row.FailureReason != "" {
 			fmt.Fprintf(&summary, "; %s", row.FailureReason)
+		}
+		for _, change := range result.Changes[firstChange:] {
+			if strings.HasSuffix(change.Path, "-narration.mp3") {
+				fmt.Fprintf(&summary, "; audio=%s", change.Path)
+			}
+		}
+		for _, finding := range result.Findings[firstFinding:] {
+			if finding.Code == narrationSkippedCode {
+				fmt.Fprintf(&summary, "; %s", strings.Join(finding.Evidence, " "))
+			}
 		}
 		summary.WriteByte('\n')
 		if row.RunState != "ran" && row.RunState != "excluded" && row.RunState != "prepared" || row.RunState == "ran" && row.JudgeVerdict != "pass" {

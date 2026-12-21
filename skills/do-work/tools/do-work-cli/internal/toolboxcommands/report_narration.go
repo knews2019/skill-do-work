@@ -20,6 +20,7 @@ import (
 )
 
 const maxNarrationScript = 1 << 20
+const narrationSkippedCode = "AI-REPORT-NARRATION-SKIPPED"
 
 type narrationRecording struct {
 	OutputPath      string  `json:"outputPath"`
@@ -53,8 +54,11 @@ func narrationSkipped(command, page string, reason error) resultmodel.CommandFin
 		paths = []string{page}
 		message += " for " + page
 	}
-	return toolboxFinding(command, "AI-REPORT-NARRATION-SKIPPED", resultmodel.SeverityWarning, paths,
+	warning := toolboxFinding(command, narrationSkippedCode, resultmodel.SeverityWarning, paths,
 		message+" ("+reason.Error()+")", resultmodel.FixabilityManual, "the report remains available as text")
+	// Replaying a bare command cannot recover the reviewed script and might launch another editor.
+	warning.NextArgv, warning.VerificationArgv = nil, nil
+	return warning
 }
 
 func publishReportNarration(ctx context.Context, repository, bundle, audioName string, speech []byte) (resultmodel.RecordedChange, error) {
