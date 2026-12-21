@@ -1,0 +1,248 @@
+package toolboxcommands
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+)
+
+const narrationMP3 = "ID3\x04\x00\x00\x00\x00\x00\x00\xff\xfb\x90\x64fake audio"
+
+func fakeNarrationRenderer(t *testing.T, bin string) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if bin == "" {
+		bin = filepath.Join(home, ".local", "bin")
+		if err := os.MkdirAll(bin, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	script := `#!/bin/sh
+printf '%s\n' "$@" > "$HOME/args"
+/bin/cat > "$HOME/speech"
+printf '%s\n' 'private backend diagnostics' >&2
+printf '%s\n' "$RENDER_JSON"
+exit "$RENDER_STATUS"
+`
+	if err := os.WriteFile(filepath.Join(bin, "kokoro-say"), []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(home, "speech with spaces.mp3")
+	secondOpinionWriteTestFile(t, output, narrationMP3)
+	t.Setenv("RENDER_JSON", fmt.Sprintf(`{"outputPath":%q,"speechSpeed":1.25,"durationSeconds":6.15}`, output))
+	t.Setenv("RENDER_STATUS", "0")
+	return output
+}
+
+func invokeReportNarration(t *testing.T, root, bundle, script string) resultmodel.CommandResult {
+	t.Helper()
+	handler := Handlers()["ai-report-narrate"]
+	if handler == nil {
+		t.Fatal("ai-report-narrate is not registered")
+	}
+	input := filepath.Join(t.TempDir(), "script")
+	secondOpinionWriteTestFile(t, input, script)
+	file, err := os.Open(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	previous := os.Stdin
+	os.Stdin = file
+	defer func() { os.Stdin = previous }()
+	return handler(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{bundle})
+}
+
+func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {
+	for _, location := range []string{"PATH", "home"} {
+		t.Run(location, func(t *testing.T) {
+			root := t.TempDir()
+			writeReportIndexFiles(t, root, map[string]string{"new report/index.html": "Text"})
+			const bundle = "ai-reports/new report"
+			bin := t.TempDir()
+			t.Setenv("PATH", bin)
+			if location == "home" {
+				bin = ""
+			}
+			source := fakeNarrationRenderer(t, bin)
+			const script = "The figure rose by ten percent.\nThe label reads $(echo literal).\n"
+			result := invokeReportNarration(t, root, bundle, script)
+			if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 1 || result.Changes[0].Path != bundle+"/narration.mp3" {
+				t.Fatalf("no current narration: %+v", result)
+			}
+			target := filepath.Join(root, result.Changes[0].Path)
+			secondOpinionWriteTestFile(t, source, narrationMP3+"second")
+			retry := invokeReportNarration(t, root, bundle, script)
+			if len(retry.Changes) != 0 || len(retry.Findings) == 0 || retry.Outcome == resultmodel.OutcomeSuccess {
+				t.Fatalf("existing audio claimed as current: %+v", retry)
+			}
+			for path, want := range map[string]string{
+				target: narrationMP3,
+				filepath.Join(root, bundle, "index.html"):  "Text",
+				filepath.Join(os.Getenv("HOME"), "args"):   "--voice\naf_heart\n--speed\n1.25\n--format\nmp3\n",
+				filepath.Join(os.Getenv("HOME"), "speech"): script,
+			} {
+				if data, err := os.ReadFile(path); err != nil || string(data) != want {
+					t.Errorf("%s = %q, %v, want %q", path, data, err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestReportNarrationRejectsFailedOrInvalidOutputWithoutExposingSpeech(t *testing.T) {
+	for _, failure := range []string{"absent", "exit", "bad JSON", "wrong speed", "no duration", "missing", "empty", "wrong content", "symlink", "linked index", "long line", "markup", "raw link", "blank"} {
+		t.Run(failure, func(t *testing.T) {
+			root := t.TempDir()
+			writeReportIndexFiles(t, root, map[string]string{"story/index.html": "Text"})
+			bundle := filepath.Join(root, "ai-reports", "story")
+			bin := t.TempDir()
+			t.Setenv("PATH", bin)
+			output := fakeNarrationRenderer(t, bin)
+			speech := "Private speech."
+			switch failure {
+			case "absent":
+				t.Setenv("PATH", t.TempDir())
+			case "exit":
+				t.Setenv("RENDER_STATUS", "7")
+			case "bad JSON":
+				t.Setenv("RENDER_JSON", os.Getenv("RENDER_JSON")+" Private speech.")
+			case "wrong speed":
+				t.Setenv("RENDER_JSON", strings.Replace(os.Getenv("RENDER_JSON"), "1.25", "0.93", 1))
+			case "no duration":
+				t.Setenv("RENDER_JSON", strings.Replace(os.Getenv("RENDER_JSON"), "6.15", "0", 1))
+			case "missing", "symlink", "linked index":
+				if failure == "linked index" {
+					output = filepath.Join(bundle, "index.html")
+				}
+				if err := os.Rename(output, output+".original"); err != nil {
+					t.Fatal(err)
+				}
+				if failure != "missing" {
+					if err := os.Symlink(output+".original", output); err != nil {
+						t.Fatal(err)
+					}
+				}
+			case "empty":
+				secondOpinionWriteTestFile(t, output, "")
+			case "wrong content":
+				secondOpinionWriteTestFile(t, output, "Private speech.")
+			case "long line":
+				speech = strings.Repeat("x", 240)
+			case "markup":
+				speech = "<p>Private speech.</p>"
+			case "raw link":
+				speech = "https://example.test/"
+			case "blank":
+				speech = " \n"
+			}
+			result := invokeReportNarration(t, root, bundle, speech)
+			if result.Outcome != resultmodel.OutcomeFindings || len(result.Changes) != 0 || len(result.Findings) != 1 || result.Findings[0].Code != "AI-REPORT-NARRATION-SKIPPED" {
+				t.Fatalf("no skip finding: %+v", result)
+			}
+			if !strings.Contains(strings.Join(result.Findings[0].Evidence, " "), "Audio skipped") || strings.Contains(strings.ToLower(fmt.Sprint(result)), "private") {
+				t.Fatalf("missing reason or leaked speech: %+v", result)
+			}
+			if _, err := os.Lstat(filepath.Join(bundle, "narration.mp3")); !os.IsNotExist(err) {
+				t.Fatal("unexpected audio file")
+			}
+			if data, err := os.ReadFile(filepath.Join(bundle, "index.html")); err != nil || string(data) != "Text" {
+				t.Fatal("text report lost")
+			}
+		})
+	}
+}
+
+func TestReportNarrationSessionJudgesFreshAudioOrPlainText(t *testing.T) {
+	root, bundle := secondOpinionFixture(t)
+	fakeNarrationRenderer(t, os.Getenv("PATH"))
+	previousJudge := secondOpinionJudge
+	t.Cleanup(func() { secondOpinionJudge = previousJudge })
+	var judged string
+	secondOpinionJudge = func(_ string, page []byte) (string, []resultmodel.AIReportSecondOpinionFinding) {
+		judged = string(page)
+		return "pass", nil
+	}
+
+	const opening = `<html><body><p>Original report: <a href="index.html">index.html</a></p><h1>New story</h1>`
+	const copied = `<!-- report-audio --><audio src="narration.mp3"></audio><a href="narration.mp3">Old</a><!-- /report-audio -->`
+	lastAudio := ""
+	for _, story := range []string{"First version.", "New evidence.", "Renderer failed.", ""} {
+		prepared := secondOpinionInvoke(t, root, "--prepare", "--backend", "claude", "--model", "session-model")
+		stage := prepared.AIReportSecondOpinion.BackendRuns[0]
+		marker := ""
+		if story != "" {
+			marker = "<!-- report-narration\n" + story + "\n-->"
+		}
+		if story == "New evidence." {
+			marker = strings.ReplaceAll(marker, "\n", "\r\n")
+		}
+		if story == "Renderer failed." {
+			t.Setenv("RENDER_STATUS", "1")
+		}
+		secondOpinionWriteTestFile(t, stage.StagingPage, opening+copied+marker+"</body></html>")
+		secondOpinionWriteTestFile(t, stage.StagingReply, "New story.")
+		result := secondOpinionInvoke(t, root, "--finalize", stage.StagingPage)
+		row := result.AIReportSecondOpinion.BackendRuns[0]
+		page, err := os.ReadFile(filepath.Join(root, row.PagePath))
+		if result.Outcome != resultmodel.OutcomeSuccess || row.JudgeVerdict != "pass" || err != nil || string(page) != judged || !strings.Contains(judged, "New story") {
+			t.Fatalf("published text differs from judged page: %v, %+v", err, result)
+		}
+		if strings.Contains(judged, "report-narration") || strings.Contains(judged, `"narration.mp3"`) || strings.Contains(judged, "autoplay") {
+			t.Fatalf("published a script or stale controls: %s", judged)
+		}
+		speech := filepath.Join(os.Getenv("HOME"), "speech")
+		data, err := os.ReadFile(speech)
+		if story == "" {
+			if !os.IsNotExist(err) {
+				t.Fatal("rendered without a script")
+			}
+		} else if err != nil || strings.TrimSpace(string(data)) != story {
+			t.Fatalf("wrong script: %q, %v", data, err)
+		} else if err := os.Remove(speech); err != nil {
+			t.Fatal(err)
+		}
+		audio := ""
+		for _, change := range result.Changes {
+			if strings.HasSuffix(change.Path, ".mp3") {
+				audio = filepath.Base(change.Path)
+			}
+		}
+		if story == "" || story == "Renderer failed." {
+			if audio != "" || strings.Contains(judged, ".mp3") || len(result.Findings) != 1 || !strings.Contains(strings.Join(result.Findings[0].Evidence, " "), row.PagePath) {
+				t.Fatalf("skip lost page identity or retained audio: %s %+v", judged, result)
+			}
+			continue
+		}
+		if !strings.HasPrefix(audio, stage.AssetPrefix) || audio == lastAudio {
+			t.Fatalf("no page-specific recording: %s, %s", audio, lastAudio)
+		}
+		for _, fragment := range []string{`<audio controls preload="none"`, `aria-label="AI narration of this report"`, `src="` + audio + `"`, `href="` + audio + `"`, `download target="_blank" rel="noopener"`, "Download MP3"} {
+			if !strings.Contains(judged, fragment) {
+				t.Fatalf("missing %q in %s", fragment, judged)
+			}
+		}
+		if data, err := os.ReadFile(filepath.Join(bundle, audio)); err != nil || string(data) != narrationMP3 {
+			t.Fatalf("missing recording: %q, %v", data, err)
+		}
+		lastAudio = audio
+	}
+}
+
+func TestReportNarrationNativeOpinionUsesItsOwnScript(t *testing.T) {
+	root, _ := secondOpinionFixture(t)
+	fakeNarrationRenderer(t, os.Getenv("PATH"))
+	secondOpinionFakeCodex(t, `printf '<html><body><p>Original report: <a href="index.html">index.html</a></p><h1>Next</h1><!-- report-narration\nNative page.\n--></body></html>' > "$output"`)
+	result := secondOpinionInvoke(t, root, "--backend", "codex")
+	row := result.AIReportSecondOpinion.BackendRuns[0]
+	page, err := os.ReadFile(filepath.Join(root, row.PagePath))
+	if err != nil || !strings.Contains(string(page), `src="codex-actual-model-1-`) || strings.Contains(string(page), "Native page.") {
+		t.Fatalf("native page audio missing: %s %v %+v", page, err, row)
+	}
+}
