@@ -1,7 +1,7 @@
 ---
 id: REQ-870
 title: 'Generate voice narration for ai-report'
-status: pending
+status: claimed
 created_at: 2026-12-21T18:54:41Z
 user_request: UR-245
 domain: general
@@ -11,6 +11,7 @@ tdd: false
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+claimed_at: 2026-12-21T19:08:15Z
 ---
 # Generate Voice Narration for ai-report
 
