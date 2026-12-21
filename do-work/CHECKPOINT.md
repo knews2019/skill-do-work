@@ -7,4 +7,3 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
-- REQ-870: Generate voice narration for ai-report — claimed 2026-12-21T19:08:15Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

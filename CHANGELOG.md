@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.348.0 — Listen to AI Reports (2026-12-21)
+
+Open a new report and press Play to hear the takeaway and the evidence behind it. The MP3 travels with the report, so you can listen offline or save a separate copy.
+
+- Report writers use the local Kokoro voice when available. Revisions and verified second opinions get fresh recordings.
+- If speech generation fails or the tool is missing, the writer explains why it skipped audio and delivers the text without broken controls.
+
 ## 0.347.1 — Green Repair Gates Check the Cause First (2026-12-21)
 
 A repair for a flaky gate failure no longer closes as fixed just because the gate passed once.
