@@ -1,7 +1,7 @@
 ---
 id: REQ-869
 title: 'Green repair gate must check the cause before closing with no change'
-status: pending
+status: claimed
 created_at: 2026-12-21T09:17:00Z
 user_request: UR-244
 domain: general
@@ -12,6 +12,7 @@ maintenance: true
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 write_set: [skills/do-work/actions/work-reference.md, skills/do-work/actions/work-exploration-reference.md]
+claimed_at: 2026-12-21T09:21:08Z
 ---
 # Green Repair Gate Must Check the Cause Before Closing With No Change
 
