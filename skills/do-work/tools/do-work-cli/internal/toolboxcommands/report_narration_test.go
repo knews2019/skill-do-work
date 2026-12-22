@@ -364,3 +364,18 @@ func TestReportNarrationPreservesConcurrentEdits(t *testing.T) {
 		t.Fatalf("concurrent edit lost: %v %s %+v", err, got, res)
 	}
 }
+
+func TestReportNarrationPreservesEvidenceAndExamples(t *testing.T) {
+	const story = `<body><p title='<audio controls src="narration.mp3"></audio>'>Here is the <a href="interview.mp3" download>original interview</a> in Mandarin.</p>`
+	for _, block := range []string{
+		`<audio src="old.mp3"></audio><a href="old.mp3">Download MP3</a>`,
+		`<a href="old.mp3">Old recording</a><audio controls><source src="./old.mp3"></audio>`,
+		`<a href="prior-narration.mp3">Listen</a>`,
+		string(narrationPlayer("narration.mp3")),
+	} {
+		clean, _ := cleanNarrationControls([]byte(story + block + "</body>"))
+		if string(clean) != story+"</body>" {
+			t.Errorf("changed evidence or left stale audio: %s", clean)
+		}
+	}
+}

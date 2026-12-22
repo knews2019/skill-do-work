@@ -341,7 +341,8 @@ func TestReportNarrationMovesOfflineAndRejectsBadRecording(t *testing.T) {
 	requireJudgeBrowser(t)
 	browser := discoverJudgeBrowser()
 	root := t.TempDir()
-	writeReportIndexFiles(t, root, map[string]string{"new/index.html": "<!doctype html><body>New story<!-- report-audio-slot --></body>"})
+	const story = `<!doctype html><body>New story <a href="interview.mp3" download>Source interview</a>`
+	writeReportIndexFiles(t, root, map[string]string{"new/index.html": story + "<!-- report-audio-slot --></body>", "new/interview.mp3": narrationMP3})
 	bin := t.TempDir()
 	home := os.Getenv("HOME")
 	output := fakeNarrationRenderer(t, bin)
@@ -351,7 +352,7 @@ func TestReportNarrationMovesOfflineAndRejectsBadRecording(t *testing.T) {
 	secondOpinionWriteTestFile(t, output, narrationMP3[:5]+strings.Repeat("x", 100))
 	res := invokeReportNarration(t, root, "ai-reports/new", "An invalid recording.")
 	page, err := os.ReadFile(filepath.Join(root, "ai-reports/new/index.html"))
-	if err != nil || len(res.Findings) != 1 || res.Findings[0].Code != narrationSkippedCode || string(page) != "<!doctype html><body>New story</body>" {
+	if err != nil || len(res.Findings) != 1 || res.Findings[0].Code != narrationSkippedCode || string(page) != story+"</body>" {
 		t.Fatalf("unplayable output needs text and a skip: %v %s %+v", err, page, res)
 	}
 	secondOpinionWriteTestFile(t, output, narrationMP3)
