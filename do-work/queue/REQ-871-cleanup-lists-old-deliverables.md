@@ -49,7 +49,7 @@ REQ-781 (cleanup lists and sweeps stale run directories) shipped in commit `c241
 ## Constraints
 
 - Delete nothing by default and add no deleting flag. `--sweep-stale-runs` keeps its present meaning.
-- The repository walk must keep skipping `deliverables` (`skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go:188`). The report makes its own listing of the folder. `internal/heavyverification/fast_stage_evidence.go:66-72` says why the folder stays unread by the board walk.
+- The repository walk must keep skipping `deliverables` (`skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go:188`). The report makes its own listing of the folder. `internal/heavyverification/fast_stage_evidence.go:64-69` says why the folder stays unread by the board walk.
 - Queue rules do not change. Run folders without a root `manifest.md` stay kept.
 
 ## Builder Guidance
