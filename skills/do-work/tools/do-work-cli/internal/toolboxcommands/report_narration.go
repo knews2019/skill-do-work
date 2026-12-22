@@ -8,9 +8,12 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -38,13 +41,63 @@ func handleAIReportNarrate(execution commandruntime.ExecutionContext, args []str
 	}
 	ctx, stop, interrupted := mutationSignalContext()
 	defer stop()
-	change, err := publishReportNarration(ctx, execution.RepositoryRoot, args[0], "narration.mp3", speech)
+	changes, err := narratePrimaryPage(ctx, execution.RepositoryRoot, args[0], speech)
+	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Changes: changes}
 	if err != nil {
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, ExitCodeOverride: interrupted(), Findings: []resultmodel.CommandFinding{
-			narrationSkipped(CommandAIReportNarrate, "", err),
-		}}
+		result.Outcome = resultmodel.OutcomeFindings
+		result.ExitCodeOverride = interrupted()
+		result.Findings = []resultmodel.CommandFinding{narrationSkipped(CommandAIReportNarrate, "", err)}
 	}
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Changes: []resultmodel.RecordedChange{change}}
+	return result
+}
+
+func narratePrimaryPage(ctx context.Context, repository, bundle string, speech []byte) ([]resultmodel.RecordedChange, error) {
+	relative, _, err := repositoryPath(repository, bundle)
+	if err != nil || relative == "." {
+		return nil, errors.New("the bundle must be inside the repository")
+	}
+	index := filepath.ToSlash(filepath.Join(relative, "index.html"))
+	info, err := os.Lstat(filepath.Join(repository, index))
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("the bundle must contain a regular index.html")
+	}
+	before, err := rootedReadFile(repository, index)
+	if err != nil || len(before) == 0 {
+		return nil, errors.New("could not read the report page")
+	}
+	// An occupied recording may have been copied with the page. Never
+	// overwrite it or attach it to the new story.
+	const asset = "narration.mp3"
+	page, position := cleanNarrationControls(before)
+	page, change, skip := narratePage(ctx, repository, bundle, asset, speech, page, position)
+	var changes []resultmodel.RecordedChange
+	if skip == nil {
+		changes = append(changes, change)
+	}
+	if !bytes.Equal(before, page) {
+		err = rootedPublishFileChecked(repository, index, page, info.Mode().Perm(), true, func(current []byte) error {
+			now, err := os.Lstat(filepath.Join(repository, index))
+			if err != nil || !os.SameFile(info, now) || info.Mode() != now.Mode() || !bytes.Equal(before, current) {
+				return errors.New("the page changed during narration")
+			}
+			return nil
+		})
+		if err != nil {
+			return changes, errors.New("could not safely update the narration controls")
+		}
+		changes = append(changes, resultmodel.RecordedChange{Path: index, Kind: "modified", Detail: "report narration controls"})
+	}
+	return changes, skip
+}
+
+// Editors provide speech. Only a new recording can put controls on the cleaned page.
+func narratePage(ctx context.Context, repository, bundle, asset string, speech, page []byte, position int) ([]byte, resultmodel.RecordedChange, error) {
+	candidate := slices.Concat(page[:position], narrationPlayer(asset), page[position:])
+	change, err := publishReportNarration(ctx, repository, bundle, asset, speech, candidate)
+	if err != nil {
+		return page, change, err
+	}
+	return candidate, change, nil
 }
 
 func narrationSkipped(command, page string, reason error) resultmodel.CommandFinding {
@@ -61,7 +114,7 @@ func narrationSkipped(command, page string, reason error) resultmodel.CommandFin
 	return warning
 }
 
-func publishReportNarration(ctx context.Context, repository, bundle, audioName string, speech []byte) (resultmodel.RecordedChange, error) {
+func publishReportNarration(ctx context.Context, repository, bundle, audioName string, speech, candidate []byte) (resultmodel.RecordedChange, error) {
 	var change resultmodel.RecordedChange
 	if len(speech) > maxNarrationScript || len(bytes.TrimSpace(speech)) == 0 || !utf8.Valid(speech) ||
 		bytes.ContainsAny(speech, "<>\x00") || bytes.Contains(speech, []byte("://")) || bytes.Contains(bytes.ToLower(speech), []byte("www.")) {
@@ -113,6 +166,9 @@ func publishReportNarration(ctx context.Context, repository, bundle, audioName s
 	}
 	data, err := readNarrationMP3(recording.OutputPath)
 	if err != nil {
+		return change, err
+	}
+	if err := checkRecordingPlayback(candidate, audioName, data); err != nil {
 		return change, err
 	}
 	if bounded.Err() != nil || rootedPublishInOwnedDirectory(repository, relative, owned, audioName, data, 0644) != nil {
@@ -167,7 +223,65 @@ func hasMP3Frame(data []byte) bool {
 		}
 		offset += 10
 	}
-	return len(data) >= offset+4 && data[offset] == 0xff && data[offset+1]&0xe6 == 0xe2
+	return len(data) > offset+4 && data[offset] == 0xff && data[offset+1]&0xe6 == 0xe2
+}
+
+// The old kit and launcher used different wrappers. Recognize their controls
+// independently of comments, including a player with a nested source element.
+var (
+	narrationControl = regexp.MustCompile(`(?is)<audio\b` + reportGalleryTagAttrs + `>.*?</audio\s*>|<a\b(` + reportGalleryTagAttrs + `)>.*?</a\s*>`)
+	narrationWrapper = regexp.MustCompile(`(?is)<div\b` + reportGalleryTagAttrs + `>\s*(?:<strong>\s*Listen to the report\s*</strong>\s*)?<span>\s*AI narration\s*</span>\s*</div\s*>`)
+	narrationMarker  = regexp.MustCompile(`(?i)^<!--\s*/?\s*report-audio\s*-->$`)
+)
+
+// Preserve offsets into the original bytes so examples in scripts and unrelated
+// downloads survive. A missing slot puts a primary player just inside the body.
+func cleanNarrationControls(page []byte) ([]byte, int) {
+	visible := secondOpinionVisibleHTML(page)
+	var clean []byte
+	start := 0
+	for _, match := range narrationControl.FindAllSubmatchIndex(visible, -1) {
+		if match[2] >= 0 {
+			attrs := galleryVisualAttrs(string(page[match[2]:match[3]]))
+			target, _ := url.Parse(attrs["href"])
+			_, download := attrs["download"]
+			if target == nil || !strings.HasSuffix(strings.ToLower(target.Path), ".mp3") ||
+				(!download && !strings.HasSuffix(strings.ToLower(target.Path), "narration.mp3")) {
+				continue
+			}
+		}
+		clean = append(clean, page[start:match[0]]...)
+		start = match[1]
+	}
+	page = append(clean, page[start:]...)
+	if start > 0 {
+		// Remove only a now-empty narration caption, never an editor's prose.
+		for _, span := range slices.Backward(narrationWrapper.FindAllIndex(secondOpinionVisibleHTML(page), -1)) {
+			page = slices.Delete(page, span[0], span[1])
+		}
+	}
+	position := -1
+	clean, start = nil, 0
+	for _, span := range secondOpinionHiddenHTML.FindAllIndex(page, -1) {
+		token := page[span[0]:span[1]]
+		slot := string(token) == "<!-- report-audio-slot -->"
+		if !slot && !narrationMarker.Match(token) {
+			continue
+		}
+		clean = append(clean, page[start:span[0]]...)
+		start = span[1]
+		if slot && position < 0 {
+			position = len(clean)
+		}
+	}
+	clean = append(clean, page[start:]...)
+	if position < 0 {
+		position = len(clean)
+		if body := secondOpinionBodyTag.FindIndex(secondOpinionVisibleHTML(clean)); body != nil {
+			position = body[1]
+		}
+	}
+	return clean, position
 }
 
 // Strip scripts even on a skip. Only a single real comment after the backlink can authorize narration.

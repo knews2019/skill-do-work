@@ -6,7 +6,7 @@
 
 ## Report narration
 
-For each new primary page, including a revision or decision brief, write a short spoken version of the final story. Lead with the takeaway and the evidence for it. Explain what changes for the listener, any important uncertainty and what to do next. Use plain English, one short sentence per line, each under 240 characters. Check the script against the same sources as the page. Omit markup, raw links, internal logs and secrets. Never send raw evidence or HTML to the renderer.
+For each new primary page, including a revision, decision brief or gallery candidate, write a short spoken version of the final story. Lead with the takeaway and the evidence for it. Explain what changes for the listener, any important uncertainty and what to do next. Use plain English, one short sentence per line, each under 240 characters. Check the script against the same sources as the page. Omit markup, raw links, internal logs and secrets. Never send raw evidence or HTML to the renderer.
 
 With `index.html` in the new bundle, pass the reviewed text on standard input. Replace the example with this report’s script. Keep the delimiter quoted and use a delimiter absent from the script.
 
@@ -17,9 +17,9 @@ You can now find a report by typing part of its title.
 NARRATION
 ```
 
-Start with a readable page without controls. Add the kit’s `report-audio` block near the takeaway only if this call exits zero, `outcome` is `success` and `changes[].path` names this bundle’s `narration.mp3`. Keep both boundary comments. Check that the player and download use the same relative file. Leave playback at 1× and off until the reader presses play. The recording already includes the speech speed.
+Write only the speech. Leave `<!-- report-audio-slot -->` near the takeaway and omit prior audio assets, players and downloads. The publisher removes inherited narration controls and, when a browser is available, checks that the new recording plays. It inserts one labeled player and a matching relative download. Playback starts at 1× when the reader presses play. Pass empty input if no script is available so the publisher can still remove copied controls.
 
-Otherwise keep the text report without the block and say “Audio skipped” with the reason from `findings[].observed_evidence` or the launch diagnostic. Never infer success from an existing file. If the story changes, generate fresh narration in the new bundle under the [publication rules](completed-work-presentation-reference.md#collision-safe-publication). Second opinions use the [editor and launcher](ai-report.md#second-opinion-form) for their own page-specific audio.
+Report the MP3 only when this call exits zero, `outcome` is `success` and `changes[].path` names this bundle’s `narration.mp3`. Otherwise keep the text and say “Audio skipped” with the reason from `findings[].observed_evidence` or the launch diagnostic. Never infer success from an existing file. If the story changes, generate fresh narration in the new bundle under the [publication rules](completed-work-presentation-reference.md#collision-safe-publication). Second opinions use the [editor and launcher](ai-report.md#second-opinion-form) for their own page-specific audio.
 
 ## Image Generation Backend (Steps 4–5)
 

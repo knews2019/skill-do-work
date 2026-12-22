@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -313,5 +314,70 @@ func TestAIReportJudgeRefusesMissingOrOutsidePage(t *testing.T) {
 				t.Fatalf("page %q: the bundle changed", testCase.page)
 			}
 		})
+	}
+}
+
+func TestReportNarrationJudgeRequiresPlayableMP3(t *testing.T) {
+	requireJudgeBrowser(t)
+	const name = "narration.mp3"
+	page := "<!doctype html><body>" + string(narrationPlayer(name)) + "</body>"
+	for _, test := range []struct{ name, html, data string }{
+		{"truncated", page, narrationMP3[:4]},
+		{"duplicate", page + string(narrationPlayer(name)), narrationMP3},
+		{"mismatch", strings.Replace(page, `href="narration.mp3"`, `href="other.mp3"`, 1), narrationMP3},
+		{"autoplay", strings.Replace(page, "audio controls", "audio controls autoplay", 1), narrationMP3},
+		{"stalled", page + `<script>document.querySelector("audio").play=async()=>{}</script>`, narrationMP3},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, report, _, _ := runJudgeOnBundle(t, test.html, map[string][]byte{name: []byte(test.data), "other.mp3": []byte(narrationMP3)})
+			if report.Verdict != "fail" || len(report.Findings) != 1 || report.Findings[0].Kind != "AI-REPORT-JUDGE-NARRATION" || report.Findings[0].Detail == "" {
+				t.Fatalf("expected one narration finding: %+v", report)
+			}
+		})
+	}
+}
+
+func TestReportNarrationMovesOfflineAndRejectsBadRecording(t *testing.T) {
+	requireJudgeBrowser(t)
+	browser := discoverJudgeBrowser()
+	root := t.TempDir()
+	writeReportIndexFiles(t, root, map[string]string{"new/index.html": "<!doctype html><body>New story<!-- report-audio-slot --></body>"})
+	bin := t.TempDir()
+	home := os.Getenv("HOME")
+	output := fakeNarrationRenderer(t, bin)
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	aiReportJudgeBrowserAppPaths = []string{browser}
+	secondOpinionWriteTestFile(t, output, narrationMP3[:5]+strings.Repeat("x", 100))
+	res := invokeReportNarration(t, root, "ai-reports/new", "An invalid recording.")
+	page, err := os.ReadFile(filepath.Join(root, "ai-reports/new/index.html"))
+	if err != nil || len(res.Findings) != 1 || res.Findings[0].Code != narrationSkippedCode || string(page) != "<!doctype html><body>New story</body>" {
+		t.Fatalf("unplayable output needs text and a skip: %v %s %+v", err, page, res)
+	}
+	secondOpinionWriteTestFile(t, output, narrationMP3)
+	if res := invokeReportNarration(t, root, "ai-reports/new", "The current story."); res.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("narrate: %+v", res)
+	}
+	moved := filepath.Join(root, "moved report")
+	if err := os.Rename(filepath.Join(root, "ai-reports/new"), moved); err != nil {
+		t.Fatal(err)
+	}
+	session, err := startJudgeBrowser(browser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.stop()
+	if err := session.attachToPage(); err != nil {
+		t.Fatal(err)
+	}
+	location := (&url.URL{Scheme: "file", Path: filepath.ToSlash(filepath.Join(moved, "index.html"))}).String()
+	if err := session.loadCapturePage(location, 390, 844, "light", false); err != nil {
+		t.Fatal(err)
+	}
+	if state, err := session.evaluate(`document.querySelectorAll("audio").length`); err != nil || string(state) != "1" {
+		t.Fatalf("missing player: %s %v", state, err)
+	}
+	if detail, err := session.checkNarration("narration.mp3"); err != nil || detail != "" {
+		t.Fatalf("offline playback: %s %v", detail, err)
 	}
 }

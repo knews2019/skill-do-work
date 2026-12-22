@@ -814,7 +814,7 @@ func secondOpinionPublication(ctx context.Context, repository, bundle, stageName
 	relative, _ := filepath.Rel(repository, bundle)
 	// Strip launcher marks an editor copied from another page first: a header block ahead of the backlink fails its check.
 	page = secondOpinionDecorate(page, secondOpinionDirection{}, secondOpinionTreeMarks{})
-	page = secondOpinionStripBlocks(page, "<!-- report-audio -->", "<!-- /report-audio -->")
+	page, _ = cleanNarrationControls(page)
 	publishedModel := row.ActualModel
 	if unverifiedModel != "" {
 		publishedModel = unverifiedModel + "-unverified"
@@ -844,13 +844,13 @@ func secondOpinionPublication(ctx context.Context, repository, bundle, stageName
 		result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, errors.New("no single narration script after the backlink")))
 	} else {
 		assetName := strings.TrimSuffix(strings.TrimPrefix(stageName, "."), ".html") + "-narration.mp3"
-		change, err := publishReportNarration(ctx, repository, bundle, assetName, speech)
+		var change resultmodel.RecordedChange
+		page, change, err = narratePage(ctx, repository, bundle, assetName, speech, page, position)
 		if err != nil {
 			result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, err))
 		} else {
 			change.Detail += " for " + pagePath
 			result.Changes = append(result.Changes, change)
-			page = slices.Insert(page, position, narrationPlayer(assetName)...)
 		}
 	}
 	// The judge and the reader see the same decorated bytes; the header needs the id, so decoration follows naming.
