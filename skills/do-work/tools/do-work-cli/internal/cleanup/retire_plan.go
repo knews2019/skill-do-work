@@ -67,6 +67,8 @@ type retirePlan struct {
 	retiredKeys      []string // ids already listed, as RetiredRecords.IDKeys
 	retiredAfter     []byte
 	deletePaths      []string
+	deliverables     []deliverableEntry
+	deliverableFiles map[string]fs.FileInfo
 	documentRewrites map[string][]byte
 	documentPaths    []string
 	blobPrefix       string // first-party blob-URL prefix from the origin remote, or ""
@@ -105,7 +107,8 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 		evaluateRetireCandidate(snapshot, gitState, candidate, cutoff)
 		archived = append(archived, candidate)
 	}
-	references, scanError := scanRetireReferences(snapshot.RepositoryRoot, plan.blobPrefix, gitState.trackedPaths, archived)
+	entries := deliverableEntries(snapshot, now)
+	references, scanError := scanRetireReferences(snapshot.RepositoryRoot, plan.blobPrefix, gitState.trackedPaths, archived, entries)
 	if scanError != nil {
 		return nil, retireRefusal("RETIRE-REFERENCE-SCAN-FAILED", nil, scanError.Error())
 	}
@@ -118,6 +121,8 @@ func buildRetirePlan(ctx context.Context, repositoryRoot string, now time.Time, 
 	if len(plan.eligible) == 0 {
 		return plan, nil
 	}
+	plan.deliverableFiles = make(map[string]fs.FileInfo)
+	plan.addDeliverables(entries, snapshot, gitState)
 	if planError := plan.planChanges(references); planError != nil {
 		return nil, retireRefusal("RETIRE-INPUT-UNREADABLE", nil, planError.Error())
 	}
@@ -150,7 +155,7 @@ type retireGitState struct {
 	repositoryRoot string
 	head           string
 	trackedPaths   map[string]bool // the index, from git ls-files
-	headPaths      map[string]bool // HEAD's tree under do-work/archive
+	headPaths      map[string]bool // HEAD's archive and deliverable paths
 	dirtyPaths     []string        // the shared dirt reader's answer
 }
 
@@ -178,7 +183,7 @@ func readRetireGitState(ctx context.Context, repositoryRoot string) (retireGitSt
 	for _, trackedPath := range splitZero(tracked) {
 		state.trackedPaths[trackedPath] = true
 	}
-	inHead, err := cleanupGit(ctx, repositoryRoot, "ls-tree", "-r", "-z", "--name-only", state.head, "--", "do-work/archive")
+	inHead, err := cleanupGit(ctx, repositoryRoot, "ls-tree", "-r", "-z", "--name-only", state.head, "--", "do-work/archive", "do-work/deliverables")
 	if err != nil {
 		return state, err
 	}
@@ -488,7 +493,7 @@ type retireMarkdownReference struct {
 // scanRetireReferences reads every tracked file outside do-work/ once (D-09). Markdown
 // files yield their link targets and src values; any other file is searched as text for the
 // candidate's paths for advisory code-reference findings. It returns the Markdown bytes for the link rewrite.
-func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[string]bool, candidates []*retireCandidate) (map[string][]byte, error) {
+func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[string]bool, candidates []*retireCandidate, entries []deliverableEntry) (map[string][]byte, error) {
 	markdownContents := map[string][]byte{}
 	type codePatterns struct {
 		folderPattern *regexp.Regexp
@@ -527,6 +532,7 @@ func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[st
 		if readError != nil {
 			return nil, readError
 		}
+		holdReferencedDeliverables(entries, documentPath, contents)
 		if strings.HasSuffix(strings.ToLower(documentPath), ".md") {
 			markdownContents[documentPath] = contents
 			references := retireMarkdownReferences(contents, documentPath, blobPrefix)
