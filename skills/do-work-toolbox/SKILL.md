@@ -1,7 +1,7 @@
 ---
 name: do-work-toolbox
-description: ai-report gallery, ai-report gallery generate, ai-report second-opinion, generate a second opinion, second opinion preset. Optional reviews, discovery, presentation, reporting, repository utilities, and companion installers for the modular do-work suite
-argument-hint: "periodic-check | validate-feedback | code-review | maintainability-audit | architecture-report | ui-review | journey-qa | ai-report | present-work | present-video | slop-check | source-audit | release-check | quick-wins | scan-ideas | deep-explore | prime | inspect | note | stray-check | folder-structure | tidy-repo | tutorial | install | help"
+description: ai-report gallery, ai-report gallery generate, ai-report second-opinion, generate a second opinion, second opinion preset. Use narrate for a standalone spoken MP3. Optional reviews, discovery, presentation, reporting, repository utilities, and companion installers for the modular do-work suite
+argument-hint: "periodic-check | validate-feedback | code-review | maintainability-audit | architecture-report | ui-review | journey-qa | ai-report | narrate | present-work | present-video | slop-check | source-audit | release-check | quick-wins | scan-ideas | deep-explore | prime | inspect | note | stray-check | folder-structure | tidy-repo | tutorial | install | help"
 ---
 
 # Do-Work Toolbox Skill
@@ -23,6 +23,7 @@ Before invoking AGY / Antigravity CLI, read [the AGY usage prime](./docs/prime-a
 | `ui-review`, `review ui`, `design audit` | `./actions/ui-review.md` |
 | `journey-qa`, `journey qa`, `user journey` | `./actions/journey-qa.md` |
 | `ai-report`, `showcase`, `visual report`, `proof of work`, `report index`, `report gallery`, `ai-report gallery add`, `ai-report gallery generate`, `organize reports`, `is there a report on`, `ai-report judge`, `render check`, `judge report`, `revise the report`, `update the report`, `proposal report`, `root cause report`, `options report`, `ai-report second-opinion`, `generate a second opinion`, `second opinion preset` | `./actions/ai-report.md` |
+| `narrate`, `spoken summary` | `./actions/narrate.md` |
 | `present-work`, `portfolio`, `work portfolio` | `./actions/present-work.md` |
 | `present-video`, `remotion`, `video walkthrough` | `./actions/present-video.md` |
 | `slop-check`, `anti-slop` | `./actions/slop-check.md` |

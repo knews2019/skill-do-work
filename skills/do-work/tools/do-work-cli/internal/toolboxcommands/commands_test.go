@@ -7,7 +7,7 @@ func TestHandlersRegisterCanonicalToolboxCommands(t *testing.T) {
 	expected := []string{
 		CommandNote, CommandPeriodicCheck,
 		CommandArchitecture,
-		CommandAIReportIndex, CommandAIReportGallery, CommandAIReportNarrate,
+		CommandAIReportIndex, CommandAIReportGallery, CommandAIReportNarrate, CommandNarrate,
 		CommandReportImage, CommandReportImageBatch, CommandPortfolio, CommandLast30Days, CommandAuditMetrics,
 		CommandAIReportJudge, CommandAIReportSecondOpinion, CommandAIReportOrganize, CommandFolderStructureCheck,
 	}
