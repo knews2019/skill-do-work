@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.350.0 — Retire Deliverables with Their Requests (2026-12-22)
+
+The retirement preview now shows which deliverables would go, how much space they occupy and why others stay. Check the list before approving it, especially for finished video projects.
+
+- Only unchanged, tracked files can go. The whole entry stays if it has an open mention, a local edit, an untracked file or a reference from outside `do-work/`.
+- The action checks your approved list before removal. A single `git revert` restores the requests and their deliverables together.
+
 ## 0.349.0 — See Old Deliverables During Cleanup (2026-12-22)
 
 You can now see how much space old reports, logs and other deliverables occupy. Cleanup lists each entry after the run folders and leaves it in place.
