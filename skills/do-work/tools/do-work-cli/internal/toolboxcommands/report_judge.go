@@ -578,8 +578,10 @@ func (session *judgeBrowserSession) checkNarration(expected string) (string, err
 	value, err := session.evaluateScript(`(async () => {
   const expected = `+string(name)+`;
   const players = document.querySelectorAll("audio");
+  const sources = new Set(Array.from(document.querySelectorAll("audio[src], audio source[src]"),
+    element => element.src.split("#")[0]));
   const links = Array.from(document.querySelectorAll("a[href]")).filter(a =>
-    /[.]mp3$/i.test(a.pathname) && (a.hasAttribute("download") || /narration[.]mp3$/i.test(a.pathname)));
+    sources.has(a.href.split("#")[0]) || /(?:^|\/|-)narration[.]mp3$/i.test(a.pathname));
   if (!expected && !players.length && !links.length) return "";
   if (players.length !== 1 || links.length !== 1) return "Expected one narration player and one MP3 download";
   const player = players[0], link = links[0], src = player.getAttribute("src");

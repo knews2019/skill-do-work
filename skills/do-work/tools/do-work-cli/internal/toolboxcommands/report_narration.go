@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -226,43 +227,74 @@ func hasMP3Frame(data []byte) bool {
 	return len(data) > offset+4 && data[offset] == 0xff && data[offset+1]&0xe6 == 0xe2
 }
 
-// The old kit and launcher used different wrappers. Recognize their controls
-// independently of comments, including a player with a nested source element.
+// Consume entire tags, including quoted attributes, so a literal example in
+// a tooltip cannot become a player. Raw script and style bodies stay opaque.
+const narrationOtherTag = `</?[a-z][\w:-]*` + reportGalleryTagAttrs + `>`
+
 var (
-	narrationControl = regexp.MustCompile(`(?is)<audio\b` + reportGalleryTagAttrs + `>.*?</audio\s*>|<a\b(` + reportGalleryTagAttrs + `)>.*?</a\s*>`)
-	narrationWrapper = regexp.MustCompile(`(?is)<div\b` + reportGalleryTagAttrs + `>\s*(?:<strong>\s*Listen to the report\s*</strong>\s*)?<span>\s*AI narration\s*</span>\s*</div\s*>`)
+	narrationAsset   = regexp.MustCompile(`(?i)(?:^|/|-)narration[.]mp3$`)
+	narrationControl = regexp.MustCompile(`(?is)<(audio)\b` + reportGalleryTagAttrs + `>.*?</audio\s*>|<a\b(` + reportGalleryTagAttrs + `)>.*?</a\s*>|` + narrationOtherTag)
+	narrationSource  = regexp.MustCompile(`(?is)<(?:audio|source)\b(` + reportGalleryTagAttrs + `)>|` + narrationOtherTag)
+	narrationWrapper = regexp.MustCompile(`(?is)(<div\b` + reportGalleryTagAttrs + `>\s*(?:<strong>\s*Listen to the report\s*</strong>\s*)?<span>\s*AI narration\s*</span>\s*</div\s*>)|` + narrationToken.String())
 	narrationMarker  = regexp.MustCompile(`(?i)^<!--\s*/?\s*report-audio\s*-->$`)
+	narrationToken   = regexp.MustCompile(`(?is)` + secondOpinionHiddenHTML.String() + `|` + narrationOtherTag)
 )
 
-// Preserve offsets into the original bytes so examples in scripts and unrelated
-// downloads survive. A missing slot puts a primary player just inside the body.
+func narrationURL(raw string) string {
+	target, err := url.Parse(raw)
+	if err != nil || raw == "" {
+		return ""
+	}
+	// Match ./old.mp3 and old.mp3 and ignore playback fragments.
+	target.Fragment = ""
+	target.Path = path.Clean(target.Path)
+	return target.String()
+}
+
+// Match downloads by the publisher's file names or a player's actual source,
+// never by the download attribute alone. A report can cite an MP3 as evidence.
 func cleanNarrationControls(page []byte) ([]byte, int) {
 	visible := secondOpinionVisibleHTML(page)
+	controls := narrationControl.FindAllSubmatchIndex(visible, -1)
+	sources := make(map[string]bool)
+	for _, match := range controls {
+		if match[2] < 0 {
+			continue
+		}
+		for _, tag := range narrationSource.FindAllSubmatch(visible[match[0]:match[1]], -1) {
+			if source := narrationURL(galleryVisualAttrs(string(tag[1]))["src"]); source != "" {
+				sources[source] = true
+			}
+		}
+	}
 	var clean []byte
 	start := 0
-	for _, match := range narrationControl.FindAllSubmatchIndex(visible, -1) {
-		if match[2] >= 0 {
-			attrs := galleryVisualAttrs(string(page[match[2]:match[3]]))
-			target, _ := url.Parse(attrs["href"])
-			_, download := attrs["download"]
-			if target == nil || !strings.HasSuffix(strings.ToLower(target.Path), ".mp3") ||
-				(!download && !strings.HasSuffix(strings.ToLower(target.Path), "narration.mp3")) {
+	for _, match := range controls {
+		if match[4] >= 0 {
+			attrs := galleryVisualAttrs(string(page[match[4]:match[5]]))
+			href := attrs["href"]
+			target, _ := url.Parse(href)
+			if !sources[narrationURL(href)] && (target == nil || !narrationAsset.MatchString(target.Path)) {
 				continue
 			}
+		} else if match[2] < 0 {
+			continue
 		}
 		clean = append(clean, page[start:match[0]]...)
 		start = match[1]
 	}
 	page = append(clean, page[start:]...)
 	if start > 0 {
-		// Remove only a now-empty narration caption, never an editor's prose.
-		for _, span := range slices.Backward(narrationWrapper.FindAllIndex(secondOpinionVisibleHTML(page), -1)) {
-			page = slices.Delete(page, span[0], span[1])
+		// The kit and launcher used two slightly different caption wrappers.
+		for _, span := range slices.Backward(narrationWrapper.FindAllSubmatchIndex(page, -1)) {
+			if span[2] >= 0 {
+				page = slices.Delete(page, span[0], span[1])
+			}
 		}
 	}
 	position := -1
 	clean, start = nil, 0
-	for _, span := range secondOpinionHiddenHTML.FindAllIndex(page, -1) {
+	for _, span := range narrationToken.FindAllIndex(page, -1) {
 		token := page[span[0]:span[1]]
 		slot := string(token) == "<!-- report-audio-slot -->"
 		if !slot && !narrationMarker.Match(token) {
