@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ai-report-gallery-sample" content="verdict-with-checks">
+<meta name="ai-report-gallery-reason" content="The headline carries the verdict and its figure, four named checks sit right under it, and the full check record is behind one disclosure.">
+<title>AI reports now come with a voice · REQ-870</title>
+<link rel="stylesheet" href="presentation.css">
+<style>
+  .checks { list-style: none; margin: 1.4em 0; padding: 0; display: grid; gap: 14px 26px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .checks li { border-left: 5px solid var(--proof); padding: 2px 0 2px 14px; min-width: 0; }
+  .checks strong { display: block; font-family: var(--display); font-size: 1.08rem; }
+  .callout-ring { fill: none; stroke: var(--change); stroke-width: 7; }
+  .callout-dot { fill: var(--change); }
+  svg text.callout-number { fill: var(--on-role); font: 800 34px var(--display); }
+  .replay pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .record { width: 100%; border-collapse: collapse; }
+  .record th, .record td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); }
+  .record th[scope="row"] { min-width: 9rem; }
+  @media (max-width: 700px) {
+    .record thead { display: none; }
+    .record tr, .record th, .record td { display: block; border: 0; padding: 2px 0; }
+    .record tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  }
+  .depth-three pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #another-layout pre { margin-bottom: 1.8em; }
+  .limits { padding-left: 1.2em; }
+  .limits li { margin-bottom: .6em; }
+</style>
+</head>
+<body>
+<nav class="topbar"><strong>Voice narration for AI reports</strong><span class="spacer"></span><button class="btn deck-toggle" type="button" id="deck-toggle" aria-pressed="false">Deck mode (D)</button></nav>
+<div class="page">
+
+<header class="band depth-one" id="depth-1">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i></i><i></i></span>Depth 1 of 3: the answer</p>
+  <h1>AI reports now come with a voice, and all four checks passed.</h1>
+  <p class="sub measure">Each new report gets a short spoken summary that you can play or download. <span class="term" data-def="A free text-to-speech model. It runs on your own computer and needs no account or API key.">Kokoro</span> makes the recording on your own computer, and the file is saved in the report’s folder. If Kokoro is missing or fails, you still get the full page, and the report writer says why there is no audio.</p>
+  <!-- report-audio -->
+  <div class="jump" style="margin-bottom:1em">
+    <strong>Listen to the report</strong>
+    <audio controls preload="none" aria-label="AI narration of this report" src="narration.mp3" style="max-width:100%"></audio>
+    <a class="btn" href="narration.mp3" download target="_blank" rel="noopener" title="If the MP3 opens, use Save As">Download MP3</a>
+    <span>AI narration</span>
+  </div>
+  <!-- /report-audio -->
+  <ul class="checks" aria-label="The four checks behind the verdict">
+    <li><strong>It travels</strong>A moved report still played offline.<br><span class="chip">REQ-870 · Testing</span></li>
+    <li><strong>The voice fits the page</strong>A second opinion got its own recording.<br><span class="chip">REQ-870 · Testing</span></li>
+    <li><strong>It fails safely</strong>With no voice, the page stayed readable.<br><span class="chip">Run again 22 Dec 2026</span></li>
+    <li><strong>Nothing else broke</strong>1,661 automated tests passed.<br><span class="chip">maintainer-verify · exit 0</span></li>
+  </ul>
+  <p class="measure"><strong>Where it is now:</strong> version 0.348.0, committed on the main branch of this computer. It was not yet pushed to GitHub when this report was written.</p>
+  <p><span class="chip">release 327b8255</span><span class="chip">code acc57263</span><span class="chip">14 files changed</span></p>
+  <ul class="legend" aria-label="Color key">
+    <li class="role-cause">Cause</li>
+    <li class="role-problem">Problem</li>
+    <li class="role-change">Change</li>
+    <li class="role-effect">Effect</li>
+    <li class="role-proof">Proof</li>
+  </ul>
+  <nav class="jump" aria-label="Go deeper"><span>Go deeper:</span><a class="btn" href="#why">Why it happened</a><a class="btn" href="#how">Where in the code</a><a class="btn" href="#proof">The proof</a><a class="btn" href="#fallback">When the voice is missing</a><a class="btn" href="#depth-3">Every detail</a><a class="btn" href="#another-layout">Another layout or method</a></nav>
+</header>
+
+<section class="band" id="why" data-stepper aria-labelledby="why-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Depth 2 of 3: why it happened</p>
+  <div class="chain-head">
+    <h2 id="why-heading">From one short request to a voice on every new report</h2>
+    <p class="note">Click a card, use the buttons, or press the arrow keys. Each card says why the next one happened.</p>
+  </div>
+  <div class="step-controls">
+    <button class="btn" type="button" data-step-prev>Previous link</button>
+    <button class="btn primary" type="button" data-step-next>Next link</button>
+    <span class="step-label" data-step-label aria-live="polite"></span>
+  </div>
+  <div class="chain">
+    <div class="link">
+      <article class="node role-cause" data-step>
+        <span class="step-number">1</span>
+        <span class="tag">Cause</span>
+        <h3>You asked for a voice</h3>
+        <p>The request was one line: “ai-report should also have voice generated”.</p>
+        <span class="chip">UR-245 · input.md</span>
+      </article>
+    </div>
+    <div class="link">
+      <div class="joint" data-at="2" aria-hidden="true"><span class="word">yet</span><span class="pipe" style="--from: var(--cause); --to: var(--problem)"></span></div>
+      <article class="node role-problem" data-step>
+        <span class="step-number">2</span>
+        <span class="tag">Problem</span>
+        <h3>Reports could only be read</h3>
+        <p>The report writer made a page and pictures, but no sound. None of the reports saved before this one has a recording.</p>
+        <span class="chip">REQ-870 · Red-Green Proof</span><span class="chip">0 MP3 files in ai-reports/, 22 Dec</span>
+      </article>
+    </div>
+    <div class="link">
+      <div class="joint" data-at="3" aria-hidden="true"><span class="word">so</span><span class="pipe" style="--from: var(--problem); --to: var(--change)"></span></div>
+      <article class="node role-change" data-step>
+        <span class="step-number">3</span>
+        <span class="tag">Change</span>
+        <h3>A new step turns a script into an MP3</h3>
+        <p>The writer prepares a short plain-English script. One new command sends it to Kokoro and saves the recording beside the page.</p>
+        <span class="chip">17b62d4b</span><span class="chip">report_narration.go:31</span>
+      </article>
+    </div>
+    <div class="link">
+      <div class="joint" data-at="4" aria-hidden="true"><span class="word">but</span><span class="pipe" style="--from: var(--change); --to: var(--problem)"></span></div>
+      <article class="node role-problem" data-step>
+        <span class="step-number">4</span>
+        <span class="tag">Problem</span>
+        <h3>The first review found two faults</h3>
+        <p>The skip message suggested a retry that could not work. The text summary for a <span class="term" data-def="A new version of a report page, written by another AI model and saved next to the original.">second opinion</span> did not say if audio was made.</p>
+        <span class="chip">REQ-870 · Review of 7b40c9e4</span>
+      </article>
+    </div>
+    <div class="link">
+      <div class="joint" data-at="5" aria-hidden="true"><span class="word">fix</span><span class="pipe" style="--from: var(--problem); --to: var(--change)"></span></div>
+      <article class="node role-change" data-step>
+        <span class="step-number">5</span>
+        <span class="tag">Change</span>
+        <h3>Both faults were fixed before release</h3>
+        <p>The bad retry is gone. The summary now names the recording or the reason for each page. A second review approved it.</p>
+        <span class="chip">81d926d0</span><span class="chip">REQ-870 · Independent fix check</span>
+      </article>
+    </div>
+    <div class="link">
+      <div class="joint" data-at="6" aria-hidden="true"><span class="word">now</span><span class="pipe" style="--from: var(--change); --to: var(--effect)"></span></div>
+      <article class="node role-effect" data-step>
+        <span class="step-number">6</span>
+        <span class="tag">Effect</span>
+        <h3>You can listen, or you know why not</h3>
+        <p>A new page has a player, or it has no player and the writer states the reason. The writer’s rules forbid linking an old or failed recording.</p>
+        <span class="chip">ai-report-reference.md:20–22</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how" data-stepper tabindex="0" aria-labelledby="how-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Depth 2 of 3: where in the code</p>
+  <h2 id="how-heading">One path to a recording, three exits to plain text</h2>
+  <p class="measure">New reports, revisions, gallery pages and second opinions all use the same function, <code>publishReportNarration</code>.</p>
+  <div class="step-controls">
+    <button class="btn" type="button" data-step-prev>Previous step</button>
+    <button class="btn primary" type="button" data-step-next>Next step</button>
+    <span class="step-label" data-step-label aria-live="polite"></span>
+  </div>
+  <div class="flow">
+    <figure class="diagram" style="margin:0">
+      <svg viewBox="0 0 520 548" role="img" aria-labelledby="how-diagram-title">
+        <title id="how-diagram-title">A script goes through a text check, Kokoro and a recording check. If all three succeed, the page gets a player. If any one fails, the page stays text only and the reason is reported.</title>
+        <defs>
+          <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="m-muted"/></marker>
+          <marker id="arrow-problem" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="m-problem"/></marker>
+          <marker id="arrow-effect" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="m-effect"/></marker>
+        </defs>
+        <g class="cause" data-at="1">
+          <rect class="box" x="6" y="6" width="272" height="70" rx="14"/>
+          <text class="label" x="142" y="36" text-anchor="middle">Short script</text>
+          <text class="small" x="142" y="59" text-anchor="middle">written for this page</text>
+        </g>
+        <g data-at="2"><path class="wire" d="M142 76 V114" marker-end="url(#arrow-muted)"/></g>
+        <g class="change" data-at="2">
+          <rect class="box" x="6" y="118" width="272" height="70" rx="14"/>
+          <text class="label" x="142" y="148" text-anchor="middle">Is it plain speech?</text>
+          <text class="small" x="142" y="171" text-anchor="middle">short lines, no links or markup</text>
+        </g>
+        <g data-at="3">
+          <path class="wire" d="M142 188 V226" marker-end="url(#arrow-muted)"/>
+          <text class="small" x="154" y="213">yes</text>
+        </g>
+        <g class="change" data-at="3">
+          <rect class="box" x="6" y="230" width="272" height="70" rx="14"/>
+          <text class="label" x="142" y="260" text-anchor="middle">Kokoro reads it aloud</text>
+          <text class="small" x="142" y="283" text-anchor="middle">on this computer</text>
+        </g>
+        <g data-at="4">
+          <path class="wire" d="M142 300 V338" marker-end="url(#arrow-muted)"/>
+          <text class="small" x="154" y="325">finished</text>
+        </g>
+        <g class="change" data-at="4">
+          <rect class="box" x="6" y="342" width="272" height="70" rx="14"/>
+          <text class="label" x="142" y="372" text-anchor="middle">Is it a valid MP3?</text>
+          <text class="small" x="142" y="395" text-anchor="middle">right speed, real audio</text>
+        </g>
+        <g class="effect" data-at="5">
+          <path class="wire" d="M142 412 V462" marker-end="url(#arrow-effect)"/>
+          <text class="small" x="154" y="443">yes</text>
+          <rect class="box" x="6" y="466" width="272" height="74" rx="14"/>
+          <text class="label" x="142" y="498" text-anchor="middle">Page with a player</text>
+          <text class="small" x="142" y="521" text-anchor="middle">narration.mp3 beside it</text>
+        </g>
+        <g class="problem" data-at="6">
+          <path class="wire" d="M278 153 H366" marker-end="url(#arrow-problem)"/>
+          <path class="wire" d="M278 265 H366" marker-end="url(#arrow-problem)"/>
+          <path class="wire" d="M278 377 H366" marker-end="url(#arrow-problem)"/>
+          <text class="small" x="318" y="143" text-anchor="middle">no</text>
+          <text class="small" x="318" y="255" text-anchor="middle">missing</text>
+          <text class="small" x="318" y="287" text-anchor="middle">or fails</text>
+          <text class="small" x="318" y="367" text-anchor="middle">no</text>
+          <rect class="box" x="370" y="118" width="144" height="294" rx="14"/>
+          <text class="label" x="442" y="244" text-anchor="middle">Text only</text>
+          <text class="small" x="442" y="272" text-anchor="middle">“Audio skipped”</text>
+          <text class="small" x="442" y="294" text-anchor="middle">and the reason</text>
+        </g>
+      </svg>
+      <figcaption class="synthetic">Drawn by hand from the code at acc57263. It explains the flow and is not a capture.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li class="node role-cause" data-step>
+        <span class="tag">Cause</span>
+        <h3><span class="num">1</span>The page’s story is final</h3>
+        <p>The writer turns it into a short script. A changed story needs a new script and a new recording.</p>
+        <span class="chip">ai-report-reference.md:9, 22</span>
+      </li>
+      <li class="node role-change" data-step>
+        <span class="tag">Change</span>
+        <h3><span class="num">2</span>The command checks the script</h3>
+        <p>It refuses links, markup, empty text and any line of 240 characters or more.</p>
+        <span class="chip">report_narration.go:66–74</span>
+      </li>
+      <li class="node role-change" data-step>
+        <span class="tag">Change</span>
+        <h3><span class="num">3</span>Kokoro makes the recording</h3>
+        <p>It uses the Heart voice at 1.25 times normal speed. After ten minutes the command stops waiting.</p>
+        <span class="chip">report_narration.go:91–108</span>
+      </li>
+      <li class="node role-change" data-step>
+        <span class="tag">Change</span>
+        <h3><span class="num">4</span>The command checks the recording</h3>
+        <p>It checks the reported speed and length, and that the file starts with real MP3 data.</p>
+        <span class="chip">report_narration.go:109–117, 137–171</span>
+      </li>
+      <li class="node role-effect" data-step>
+        <span class="tag">Effect</span>
+        <h3><span class="num">5</span>The page gets its player</h3>
+        <p>The MP3 is saved next to the page and never replaces an existing file. Playback waits for you to press Play.</p>
+        <span class="chip">report_narration.go:87, 118</span><span class="chip">skeleton.html:23–30</span>
+      </li>
+      <li class="node role-problem" data-step>
+        <span class="tag">Problem</span>
+        <h3><span class="num">6</span>Or it stays a text page</h3>
+        <p>Any failed check ends here. The player is left out, so there is no broken button.</p>
+        <span class="chip">report_narration.go:50–62</span>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="proof" aria-labelledby="proof-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Depth 2 of 3: the proof</p>
+  <h2 id="proof-heading">The top of the page now has a Play button</h2>
+  <p class="measure">Both pictures are real captures of the top of a report, at the same window size. They show two different reports, so compare the controls and not the text.</p>
+  <div class="row">
+    <figure class="shot" style="flex: 1 1 520px; margin: 0">
+      <a href="screenshots/before-report-without-audio.png" target="_blank" rel="noopener"><img src="screenshots/before-report-without-audio.png" width="2000" height="1240" alt="Top of a report from 26 November 2026. It has a headline, text, two source labels and three jump buttons, and no audio player."></a>
+      <figcaption><strong>Before.</strong> A report published on 26 November 2026. You can read it, but there is nothing to play. Captured in Chrome on 22 December 2026.</figcaption>
+    </figure>
+    <figure class="shot" style="flex: 1 1 520px; margin: 0">
+      <div style="position:relative">
+        <a href="screenshots/after-report-with-player.png" target="_blank" rel="noopener"><img src="screenshots/after-report-with-player.png" width="2000" height="1240" alt="Top of the example report made with this change. Under the text there is an audio player, a Download MP3 button and the label AI narration."></a>
+        <svg viewBox="0 0 2000 1240" aria-hidden="true">
+          <rect class="callout-ring" x="380" y="612" width="608" height="118" rx="59"/>
+          <circle class="callout-dot" cx="860" cy="764" r="30"/><text class="callout-number" x="860" y="772" text-anchor="middle">1</text>
+          <rect class="callout-ring" x="1002" y="628" width="308" height="88" rx="24"/>
+          <circle class="callout-dot" cx="1156" cy="760" r="30"/><text class="callout-number" x="1156" y="772" text-anchor="middle">2</text>
+          <circle class="callout-dot" cx="1423" cy="760" r="30"/><text class="callout-number" x="1423" y="772" text-anchor="middle">3</text>
+        </svg>
+      </div>
+      <figcaption><strong>After.</strong> The example page made while building this feature. <strong>1</strong> Play it here. <strong>2</strong> Save the MP3. <strong>3</strong> The label says the voice is AI. Captured in Chrome on 22 December 2026. The numbered marks were added for this report.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band replay" id="fallback" data-stepper aria-labelledby="fallback-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Depth 2 of 3: the proof, continued</p>
+  <h2 id="fallback-heading">With no voice, you get the page and the reason</h2>
+  <p class="measure">This is the same command twice. The first run hides Kokoro from it. The second run lets it find Kokoro.</p>
+  <div class="step-controls">
+    <button class="btn" type="button" data-step-prev>Previous note</button>
+    <button class="btn primary" type="button" data-step-next>Next note</button>
+    <span class="step-label" data-step-label aria-live="polite"></span>
+  </div>
+  <div class="row">
+    <div class="screen" style="flex: 3 1 560px">
+<pre class="terminal"><span class="prompt">$</span> env HOME="$empty_home" PATH=/usr/bin:/bin "$cli" --format text ai-report-narrate ai-reports/demo &lt; script.txt
+ai-report-narrate: findings
+<span class="line role-problem" data-at="1"><span class="badge" aria-hidden="true">1</span>finding AI-REPORT-NARRATION-SKIPPED [warning]: Audio skipped (kokoro-say was not found on PATH or in ~/.local/bin)</span>
+  fixability: manual
+<span class="line role-effect" data-at="2"><span class="badge" aria-hidden="true">2</span>  stopped: the report remains available as text</span>
+<span class="prompt">$</span> echo "exit $?"
+exit 1
+<span class="prompt">$</span> ls ai-reports/demo
+index.html
+
+<span class="prompt">$</span> "$cli" --format text ai-report-narrate ai-reports/demo &lt; script.txt
+ai-report-narrate: success
+<span class="line role-proof" data-at="3"><span class="badge" aria-hidden="true">3</span>change ai-reports/demo/narration.mp3 [created]: AI narration, 2.25 seconds at 1.25x</span>
+<span class="prompt">$</span> echo "exit $?"
+exit 0
+<span class="prompt">$</span> ls ai-reports/demo
+index.html
+narration.mp3</pre>
+      <p class="note">Run on 22 December 2026 in a throwaway repository, with a two-line test script. <code>$cli</code> is the do-work command and <code>$empty_home</code> is an empty folder. One line in each run that only prints the folder path is left out.</p>
+    </div>
+    <ol class="notes" style="flex: 2 1 300px">
+      <li class="node role-problem" data-step>
+        <div class="note-head"><span class="badge">1</span><h3>The reason is named</h3><span class="tag">Problem</span></div>
+        <p>The message says what was missing and where the command looked.</p>
+        <span class="chip">AI-REPORT-NARRATION-SKIPPED</span>
+      </li>
+      <li class="node role-effect" data-step>
+        <div class="note-head"><span class="badge">2</span><h3>The page is safe</h3><span class="tag">Effect</span></div>
+        <p>The page had the same checksum before and after the failed run.</p>
+        <span class="chip">shasum 1985d0af, before and after</span>
+      </li>
+      <li class="node role-proof" data-step>
+        <div class="note-head"><span class="badge">3</span><h3>The normal case works</h3><span class="tag">Proof</span></div>
+        <p>With Kokoro present, the same command saved a recording next to the page.</p>
+        <span class="chip">exit 0 · narration.mp3</span>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band depth-three" id="depth-3" aria-labelledby="depth-3-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>Depth 3 of 3: every detail, folded</p>
+  <h2 id="depth-3-heading">The details</h2>
+  <p class="step-controls"><button class="btn" type="button" id="open-all">Open all details</button></p>
+  <details>
+    <summary>Every check, including the ones that failed first</summary>
+    <table class="record">
+      <thead><tr><th>Check</th><th>What was done</th><th>Result</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">It travels</th><td>Moved a report with a 17.26-second recording to a folder with a space in its name. Opened it in Chrome with no network requests.</td><td>Played, paused and jumped to another point. Over HTTP, the downloaded MP3 matched the original byte for byte.</td><td>REQ-870, Testing, 21 Dec</td></tr>
+        <tr><th scope="row">This page travels too</th><td>Copied this report to another folder and opened it in Chrome with the network off. Pressed Play from a script, then jumped near the end.</td><td>The 52.28-second recording did not start by itself, ran at normal speed and reached the end. No request left the computer.</td><td>Run for this report, 22 Dec</td></tr>
+        <tr><th scope="row">The voice fits the page</th><td>Made a second opinion of a report that already had audio.</td><td>It got its own 5.99-second recording. The first recording did not change.</td><td>REQ-870, Testing, 21 Dec</td></tr>
+        <tr><th scope="row">It fails safely</th><td>Ran with Kokoro missing, and with a Kokoro that stops with an error.</td><td>The page stayed readable and the skip was reported. The missing case was run again on 22 Dec with the same result.</td><td>REQ-870, Testing. Terminal output above</td></tr>
+        <tr><th scope="row">Bad recordings are refused</th><td>Automated tests used a stand-in for Kokoro. It returned a wrong speed, no length, an empty file, wrong content and other bad results.</td><td>Each one was refused. All four narration tests passed again on 22 Dec on the current code.</td><td>report_narration_test.go</td></tr>
+        <tr><th scope="row">Layout and keys</th><td>Checked light and dark themes at 320, 390 and 1440 pixels. Used Space and the arrow keys on the player in deck mode.</td><td>Nothing ran off the page. The keys controlled the player and did not change the slide.</td><td>REQ-870, Testing. presentation.js:91</td></tr>
+        <tr><th scope="row">Nothing else broke</th><td>Ran the full test script on the final code, then four longer suites.</td><td>Passed: 447 board tests, 1,214 command tests and all four longer suites.</td><td>REQ-870, Testing and Heavy Verification Result</td></tr>
+        <tr><th scope="row">First full run</th><td>Ran the full test script on the first version.</td><td>Failed. Three existing test files went over the 30-second limit per file. The run on the final code passed with the same limit and fewer packages at once.</td><td>REQ-870, Testing</td></tr>
+        <tr><th scope="row">First race check</th><td>Looked for timing errors between parallel tasks.</td><td>Failed once with a cut-off message, then passed in full. The cause of the first failure is not known.</td><td>REQ-870, Testing</td></tr>
+      </tbody>
+    </table>
+  </details>
+  <details>
+    <summary>Limits you should know</summary>
+    <ul class="limits measure">
+      <li><strong>L1. You need Kokoro to make audio.</strong> do-work does not install it. A reader needs nothing, because the MP3 is in the folder. <span class="chip">ai-report-guide.md, “Set up local speech generation”</span></li>
+      <li><strong>L2. Browser playback was tested only in Chrome.</strong> The record has no Safari or Firefox test. <span class="chip">REQ-870 · Testing</span></li>
+      <li><strong>L3. A report opened from disk does not download directly.</strong> Chrome opens the MP3 in a new tab, and you choose Save As there. <span class="chip">REQ-870 · D-04</span></li>
+      <li><strong>L4. Older reports stay silent.</strong> The change did not touch them. A revision of an old report gets a voice. <span class="chip">REQ-870 · Scope</span></li>
+      <li><strong>L5. The record has no listening review.</strong> Heart at 1.25 times normal speed is the preset you already use. The tests prove that a recording plays, not that it is pleasant or clear. <span class="chip">No listening review in REQ-870</span></li>
+      <li><strong>L6. Kokoro keeps its own copy of every recording.</strong> On this Mac the copies are in <code>~/Music/Kokoro</code>, and do-work does not remove them. <span class="chip">narrate.mjs:63</span></li>
+    </ul>
+  </details>
+  <details>
+    <summary>Key files and commits</summary>
+    <dl class="files">
+      <dt>toolboxcommands/report_narration.go</dt><dd>New. Checks the script, runs Kokoro, checks the MP3 and saves it.</dd>
+      <dt>toolboxcommands/report_narration_test.go</dt><dd>New. Four tests for good, missing and broken recordings.</dd>
+      <dt>toolboxcommands/report_second_opinion.go</dt><dd>Gives each second opinion its own recording and reports the result.</dd>
+      <dt>toolboxcommands/report_image_process.go</dt><dd>Lets the existing program runner send text in and read the answer.</dd>
+      <dt>ai-report-kit/skeleton.html</dt><dd>Holds the player, the download link and the “AI narration” label.</dd>
+      <dt>ai-report-kit/presentation.js</dt><dd>Keeps Space and the arrow keys for the player when it is selected.</dd>
+      <dt>actions/ai-report.md and two reference files</dt><dd>Tell the writer when to make the audio and what to say if it is skipped.</dd>
+      <dt>docs/ai-report-guide.md</dt><dd>Explains how to listen and how to set up Kokoro.</dd>
+    </dl>
+    <p>Go files are in <code>skills/do-work/tools/do-work-cli/internal/</code>. The other files are in <code>skills/do-work-toolbox/</code>.</p>
+    <p><span class="chip">a8535f41 writer and page</span><span class="chip">17b62d4b command</span><span class="chip">7b40c9e4 first merge</span><span class="chip">81d926d0 fixes</span><span class="chip">acc57263 final merge</span><span class="chip">327b8255 release</span></p>
+    <p>The feature code on 22 December is the same as at acc57263. Only the version and changelog files changed after it.</p>
+  </details>
+  <details>
+    <summary>Check it yourself</summary>
+    <p>Test the voice on its own. <span class="ran">Run on 2026-12-22: PASS.</span></p>
+<pre><code>kokoro-say --voice af_heart --speed 1.25 --format mp3 &lt;&lt;'NARRATION'
+This is a test of report narration.
+NARRATION</code></pre>
+    <p>Run the narration tests. <span class="ran">Run on 2026-12-22: PASS, 4 tests.</span></p>
+<pre><code>go test -C skills/do-work/tools/do-work-cli ./internal/toolboxcommands -count=1 -v -run '^TestReportNarration'</code></pre>
+    <p>See the whole change, across both merges. <span class="ran">Run on 2026-12-22.</span></p>
+<pre><code>git diff 5008abea..acc57263</code></pre>
+    <p>Run the full test script. <span class="ran">Run on 2026-12-21 at acc57263: PASS in 384 seconds.</span> Not run again for this report.</p>
+<pre><code>GOFLAGS=-p=2 bash _dev/tests/maintainer-verify.sh</code></pre>
+  </details>
+  <details>
+    <summary>Lessons and open questions</summary>
+    <ul class="limits measure">
+      <li>Test the audio after you move the folder. That is how a reader will use it.</li>
+      <li>Test the text summary as well as the data output. The skip warning was in one and missing from the other.</li>
+      <li>When the player is selected, check the slide and the playback position together. The same keys can move both.</li>
+    </ul>
+    <p>REQ-870 records no open questions. Its lessons are not yet saved to the knowledge base. <span class="chip">REQ-870 · Lessons Learned, kb_status: pending</span></p>
+  </details>
+</section>
+
+<section class="band" id="another-layout" aria-labelledby="another-layout-heading">
+  <h2 id="another-layout-heading">Try another layout or teaching method</h2>
+  <p class="measure"><strong>Before and After.</strong> This layout would show a silent report and a report with a voice as one comparison. It makes the reader’s gain clearer than a list of checks does.</p>
+<pre><code>ai-report second-opinion --preset visual --editor-direction 'Put the report without audio and the report with audio side by side at the same width, list what a reader can do with each one, and place the test that proves it next to every difference.' 'ai-reports/2026-12-22_1540_REQ-870-ai-report-voice-narration'</code></pre>
+  <p class="measure"><strong>System Map.</strong> This layout would start from the shared recording step and show every kind of page that uses it. It helps a developer who wants to add another one.</p>
+<pre><code>ai-report second-opinion --preset schematics --editor-direction 'Start from the shared narration function, draw one branch for each kind of page that calls it, label each branch with the condition that selects it, and show the file where each result is saved.' 'ai-reports/2026-12-22_1540_REQ-870-ai-report-voice-narration'</code></pre>
+  <p class="measure"><strong>Teaching method: quiz me.</strong> The main thing to learn here is when a page gets a voice and when it does not. Short questions about real cases, such as “Kokoro is missing, what do you see?”, test exactly that.</p>
+  <p class="note">To build that as a new page too, give an agent this line:</p>
+<pre><code>ai-report second-opinion --preset quizme 'ai-reports/2026-12-22_1540_REQ-870-ai-report-voice-narration'</code></pre>
+</section>
+
+<footer class="band note measure">
+  <p>Written by an AI agent on 22 December 2026 from the archived request REQ-870, its commits, the current code and new test runs on the same day. The two screenshots are real captures. The flow diagram is hand-drawn. The voice in the player is AI, made by Kokoro from a script written for this page.</p>
+</footer>
+
+</div>
+<div class="deck-hint" aria-live="polite" id="deck-hint">Deck mode</div>
+<script src="presentation.js"></script>
+</body>
+</html>
