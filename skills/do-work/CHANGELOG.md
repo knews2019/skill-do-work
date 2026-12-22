@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.351.2 — One Speed for Every Narration (2026-12-22)
+
+New AI reports, revisions, gallery candidates and second opinions now use the same 2× speech speed as standalone recordings. The speed is built into the MP3, so keep playback at 1×.
+
 ## 0.351.1 — Faster Standalone Narration (2026-12-22)
 
 `do-work-toolbox narrate` now records at 2× speed. Leave your player at 1× to hear the faster reading. Automatic AI report narration stays at 1.25×.

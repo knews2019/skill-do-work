@@ -24,7 +24,7 @@ The [report action](../../skills/do-work-toolbox/actions/ai-report.md) publishes
 
 ### Listen to the current story
 
-- **Rule:** Generate a short, evidence-based narration for each new report page with the local Kokoro wrapper. Pair the recording with its own story, including when revising a report, generating a gallery candidate or writing a second opinion. Give the reader a labeled player and a download that work offline. Never autoplay. If narration is unavailable, keep the page readable, omit the controls and disclose the skip.
+- **Rule:** Generate a short, evidence-based narration for each new report page with the local Kokoro wrapper. Use the same 2× recording speed as standalone narration and leave the player at 1×. Pair the recording with its own story, including when revising a report, generating a gallery candidate or writing a second opinion. Give the reader a labeled player and a download that work offline. Never autoplay. If narration is unavailable, keep the page readable, omit the controls and disclose the skip.
 - **Reason:** A reader can listen without access to the author’s machine and can trust the recording to describe the page at hand.
 - **Proof:** Move a narrated bundle and play and download the same MP3. Generate another report without a renderer and verify the text remains usable with no stale audio link.
 

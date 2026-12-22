@@ -53,7 +53,6 @@ func TestNarrateNeverLinksFailedOrStaleAudio(t *testing.T) {
 			bin := t.TempDir()
 			t.Setenv("PATH", bin)
 			output := fakeNarrationRenderer(t, bin)
-			setNarrationMetadata(t, output, 2)
 			script := "Private speech."
 			var args []string
 			switch scenario {

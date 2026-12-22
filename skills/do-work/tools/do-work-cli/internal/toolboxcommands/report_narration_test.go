@@ -44,7 +44,7 @@ exit "$RENDER_STATUS"
 	}
 	output := filepath.Join(home, "speech with spaces.mp3")
 	secondOpinionWriteTestFile(t, output, narrationMP3)
-	setNarrationMetadata(t, output, 1.25)
+	setNarrationMetadata(t, output, 2)
 	t.Setenv("RENDER_STATUS", "0")
 	return output
 }
@@ -108,7 +108,7 @@ func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {
 			for path, want := range map[string]string{
 				target:                                   narrationMP3,
 				index:                                    "Text",
-				filepath.Join(os.Getenv("HOME"), "args"): "--voice\naf_heart\n--speed\n1.25\n--format\nmp3\n",
+				filepath.Join(os.Getenv("HOME"), "args"): "--voice\naf_heart\n--speed\n2\n--format\nmp3\n",
 				filepath.Join(os.Getenv("HOME"), "speech"): script,
 			} {
 				if data, err := os.ReadFile(path); err != nil || string(data) != want {
@@ -137,7 +137,7 @@ func TestReportNarrationRejectsFailedOrInvalidOutputWithoutExposingSpeech(t *tes
 			case "bad JSON":
 				t.Setenv("RENDER_JSON", os.Getenv("RENDER_JSON")+" Private speech.")
 			case "wrong speed":
-				t.Setenv("RENDER_JSON", strings.Replace(os.Getenv("RENDER_JSON"), "1.25", "0.93", 1))
+				setNarrationMetadata(t, output, 1.25)
 			case "no duration":
 				t.Setenv("RENDER_JSON", strings.Replace(os.Getenv("RENDER_JSON"), "6.15", "0", 1))
 			case "missing", "symlink", "linked index":
@@ -245,6 +245,9 @@ func TestReportNarrationSessionJudgesFreshAudioOrPlainText(t *testing.T) {
 		for _, change := range result.Changes {
 			if strings.HasSuffix(change.Path, ".mp3") {
 				audio = filepath.Base(change.Path)
+				if !strings.Contains(change.Detail, "at 2.00x") {
+					t.Errorf("unexpected second opinion speed: %s", change.Detail)
+				}
 			}
 		}
 		if story == "" || story == "Renderer failed." {

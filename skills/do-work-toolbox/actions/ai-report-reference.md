@@ -17,7 +17,7 @@ You can now find a report by typing part of its title.
 NARRATION
 ```
 
-Write only the speech. Leave `<!-- report-audio-slot -->` near the takeaway and omit prior audio assets, players and downloads. The publisher removes inherited narration controls and, when a browser is available, checks that the new recording plays. It inserts one labeled player and a matching relative download. Playback starts at 1× when the reader presses play. Pass empty input if no script is available so the publisher can still remove copied controls.
+Write only the speech. Leave `<!-- report-audio-slot -->` near the takeaway and omit prior audio assets, players and downloads. The publisher removes inherited narration controls and, when a browser is available, checks that the new recording plays. It inserts one labeled player and a matching relative download. The MP3 already contains 2× speech, so playback starts at 1× when the reader presses play. Pass empty input if no script is available so the publisher can still remove copied controls.
 
 Report the MP3 only when this call exits zero, `outcome` is `success` and `changes[].path` names this bundle’s `narration.mp3`. Otherwise keep the text and say “Audio skipped” with the reason from `findings[].observed_evidence` or the launch diagnostic. Never infer success from an existing file. If the story changes, generate fresh narration in the new bundle under the [publication rules](completed-work-presentation-reference.md#collision-safe-publication). Second opinions use the [editor and launcher](ai-report.md#second-opinion-form) for their own page-specific audio.
 

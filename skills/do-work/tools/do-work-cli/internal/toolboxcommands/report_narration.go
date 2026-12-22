@@ -118,7 +118,7 @@ func publishReportNarration(ctx context.Context, repository, bundle, audioName s
 
 	bounded, cancel := context.WithTimeout(ctx, narrationTimeout)
 	defer cancel()
-	recording, err := renderNarration(bounded, speech, 1.25)
+	recording, err := renderNarration(bounded, speech)
 	if err != nil {
 		return change, err
 	}
