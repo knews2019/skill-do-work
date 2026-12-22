@@ -163,6 +163,7 @@ toolbox_actions=(
   journey-qa
   present-work
   ai-report
+  narrate
   present-video
   slop-check
   source-audit
@@ -231,6 +232,7 @@ for sibling_script_contract in \
   'skills/do-work-toolbox/actions/present-work.md|<core-skill-root>/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/install.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/ai-report-reference.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
+  'skills/do-work-toolbox/actions/narrate.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/architecture-report.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh'
 do
   caller_path="${sibling_script_contract%%|*}"

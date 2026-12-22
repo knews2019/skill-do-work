@@ -23,6 +23,7 @@ func fakeNarrationRenderer(t *testing.T, bin string) string {
 	t.Setenv("HOME", home)
 	t.Setenv("NARRATION_TEST_HOME", home)
 	t.Setenv("EDIT_INDEX", "")
+	t.Setenv("RENDER_TARGET", "")
 	if bin == "" {
 		bin = filepath.Join(home, ".local", "bin")
 		if err := os.MkdirAll(bin, 0755); err != nil {
@@ -33,6 +34,7 @@ func fakeNarrationRenderer(t *testing.T, bin string) string {
 if test -n "$EDIT_INDEX"; then printf 'Newer story' > "$EDIT_INDEX"; fi
 printf '%s\n' "$@" > "$NARRATION_TEST_HOME/args"
 /bin/cat > "$NARRATION_TEST_HOME/speech"
+if test -n "$RENDER_TARGET"; then /bin/cat "$NARRATION_TEST_HOME/speech with spaces.mp3" > "$RENDER_TARGET" || exit 1; fi
 printf '%s\n' 'private backend diagnostics' >&2
 printf '%s\n' "$RENDER_JSON"
 exit "$RENDER_STATUS"
@@ -49,9 +51,14 @@ exit "$RENDER_STATUS"
 
 func invokeReportNarration(t *testing.T, root, bundle, script string) resultmodel.CommandResult {
 	t.Helper()
-	handler := Handlers()["ai-report-narrate"]
+	return invokeNarration(t, root, "ai-report-narrate", script, bundle)
+}
+
+func invokeNarration(t *testing.T, root, command, script string, args ...string) resultmodel.CommandResult {
+	t.Helper()
+	handler := Handlers()[command]
 	if handler == nil {
-		t.Fatal("ai-report-narrate is not registered")
+		t.Fatalf("%s is not registered", command)
 	}
 	input := filepath.Join(t.TempDir(), "script")
 	secondOpinionWriteTestFile(t, input, script)
@@ -63,7 +70,7 @@ func invokeReportNarration(t *testing.T, root, bundle, script string) resultmode
 	previous := os.Stdin
 	os.Stdin = file
 	defer func() { os.Stdin = previous }()
-	return handler(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{bundle})
+	return handler(commandruntime.ExecutionContext{RepositoryRoot: root}, args)
 }
 
 func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {

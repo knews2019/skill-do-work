@@ -27,6 +27,8 @@ This action produces only report-bundle artifacts (a revise also regenerates the
 
 Press **Play** near the takeaway to hear a short AI narration, or choose **Download MP3**. If your browser opens the MP3 in a new tab, choose **Save As** or right-click the link and choose **Save link as**. The recording travels with the report. You can listen offline without installing anything. Revisions, gallery candidates and second opinions each get their own recording. When a compatible browser is available, the publisher checks that playback advances. If narration is missing or fails the check, you get the text without listening controls and a reason in the summary.
 
+For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-reports/bridge-update/index.html` with your report’s path. [Narrate](../actions/narrate.md) leaves the page and its player unchanged. It can also read supplied text, a Markdown file or a request. Long sources get a short spoken summary by default.
+
 ### Set up local speech generation
 
 On the computer that writes reports, put an executable named `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`. This is a local wrapper around Kokoro. The tested setup uses Node 22 or newer, `kokoro-js` 1.2.1, the quantized `onnx-community/Kokoro-82M-v1.0-ONNX` model (q8 on CPU), the Heart voice and FFmpeg. The suite does not install a voice, download a model or require an API key.
@@ -39,7 +41,7 @@ This is a test of report narration.
 NARRATION
 ```
 
-Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, checks the MP3 decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path, `speechSpeed` is 1.25 and `durationSeconds` is the recording length. The report uses a copy at normal playback speed. If speech generation is unavailable or fails, the writer tells you why it skipped audio and delivers the readable page without controls.
+Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, writes a new MP3 at a unique path for each run, checks it decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path, `speechSpeed` is 1.25 and `durationSeconds` is the recording length. Standalone narration links directly to that file. The report uses a copy at normal playback speed. If speech generation is unavailable or fails, the writer tells you why it skipped audio and delivers the readable page without controls.
 
 ## Two Evidence Modes
 

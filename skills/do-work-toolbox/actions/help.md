@@ -23,6 +23,7 @@ do-work-toolbox — reviews, reports, discovery, and repository utilities
   ai-report judge <dir> [--page <file.html>]  Render-check a report bundle (widths, themes, links)
   ai-report revise <dir|latest>  New revision; the old report is kept
   ai-report --kind proposal|root-cause <target>  Decision brief for open work
+  narrate <text|file|REQ|UR>     Make a standalone MP3. Long sources get a short summary.
   present-work all|portfolio     Refresh the cross-project portfolio
   present-video [REQ|UR]         Source-only Remotion video walkthrough
   slop-check [target]            Validate a draft against anti-slop principles

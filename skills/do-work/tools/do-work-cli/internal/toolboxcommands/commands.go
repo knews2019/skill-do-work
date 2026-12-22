@@ -14,6 +14,7 @@ const (
 	CommandAIReportIndex         = "ai-report-index"
 	CommandAIReportGallery       = "ai-report-gallery"
 	CommandAIReportNarrate       = "ai-report-narrate"
+	CommandNarrate               = "narrate"
 	CommandReportImage           = "generate-report-image"
 	CommandReportImageBatch      = "generate-report-image-batch"
 	CommandPortfolio             = "publish-portfolio-summary"
@@ -32,6 +33,7 @@ func Handlers() map[string]commandruntime.CommandHandler {
 		CommandAIReportIndex:         handleAIReportIndex,
 		CommandAIReportGallery:       handleAIReportGallery,
 		CommandAIReportNarrate:       handleAIReportNarrate,
+		CommandNarrate:               handleNarrate,
 		CommandReportImage:           handleReportImage,
 		CommandReportImageBatch:      handleReportImageBatch,
 		CommandPortfolio:             handlePortfolio,
