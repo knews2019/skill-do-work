@@ -532,10 +532,14 @@ func scanRetireReferences(repositoryRoot, blobPrefix string, trackedPaths map[st
 		if readError != nil {
 			return nil, readError
 		}
-		holdReferencedDeliverables(entries, documentPath, contents)
-		if strings.HasSuffix(strings.ToLower(documentPath), ".md") {
+		isMarkdown := strings.HasSuffix(strings.ToLower(documentPath), ".md")
+		var references []retireMarkdownReference
+		if isMarkdown || (len(entries) > 0 && bytes.Contains(contents, []byte("deliverables"))) {
+			references = retireMarkdownReferences(contents, documentPath, blobPrefix)
+			holdReferencedDeliverables(entries, documentPath, contents, references)
+		}
+		if isMarkdown {
 			markdownContents[documentPath] = contents
-			references := retireMarkdownReferences(contents, documentPath, blobPrefix)
 			for _, candidate := range candidates {
 				holdLinkedCandidate(candidate, references)
 			}
