@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.349.0 — See Old Deliverables During Cleanup (2026-12-22)
+
+You can now see how much space old reports, logs and other deliverables occupy. Cleanup lists each entry after the run folders and leaves it in place.
+
+- The list covers entries unchanged for 14 days whose requests have stopped. An open mention or checkpoint claim keeps an entry off the list.
+- Even a finished video can appear here. The stale-run sweep leaves deliverables alone.
+
 ## 0.348.0 — Listen to AI Reports (2026-12-21)
 
 Open a new report and press Play to hear the takeaway and the evidence behind it. The MP3 travels with the report, so you can listen offline or save a separate copy.

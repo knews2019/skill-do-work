@@ -7,7 +7,6 @@ queue_state: [0 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 ## In Progress (interrupted)
 
-- REQ-871: Addendum: cleanup lists old deliverables — claimed 2026-12-22T14:02:58Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-872: Addendum: retire deletes the deliverables of the requests it removes — claimed 2026-12-22T14:15:04Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
