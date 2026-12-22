@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.350.1 — Listen to the Current Report (2026-12-22)
+
+A rewritten report could play an older version of the story. The publisher now gives each page one player and a download for its own recording.
+
+- Revisions, gallery candidates and second opinions leave the original recording alone.
+- When a browser is available, the publisher checks that playback advances. If speech generation or playback fails, you get a readable page without listening controls and a reason in the summary.
+
 ## 0.350.0 — Retire Deliverables with Their Requests (2026-12-22)
 
 The retirement preview now shows which deliverables would go, how much space they occupy and why others stay. Check the list before approving it, especially for finished video projects.
