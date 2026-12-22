@@ -1,7 +1,7 @@
 ---
 id: REQ-871
 title: 'Addendum: cleanup lists old deliverables'
-status: pending
+status: claimed
 created_at: 2026-12-22T13:45:25Z
 user_request: UR-246
 addendum_to: REQ-781
@@ -23,6 +23,7 @@ estimate:
     - 9 acceptance criteria
     - cross-route regression gates
     - full-suite verification
+claimed_at: 2026-12-22T14:02:58Z
 ---
 # Addendum: Cleanup Lists Old Deliverables
 
