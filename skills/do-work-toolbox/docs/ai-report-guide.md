@@ -25,7 +25,7 @@ This action produces only report-bundle artifacts (a revise also regenerates the
 
 ## Listen to a report
 
-Press **Play** near the takeaway to hear a short AI narration, or choose **Download MP3**. If your browser opens the MP3 in a new tab, choose **Save As** or right-click the link and choose **Save link as**. The recording travels with the report. You can listen offline without installing anything. Revisions and second opinions get their own narration when generated.
+Press **Play** near the takeaway to hear a short AI narration, or choose **Download MP3**. If your browser opens the MP3 in a new tab, choose **Save As** or right-click the link and choose **Save link as**. The recording travels with the report. You can listen offline without installing anything. Revisions, gallery candidates and second opinions each get their own recording. When a compatible browser is available, the publisher checks that playback advances. If narration is missing or fails the check, you get the text without listening controls and a reason in the summary.
 
 ### Set up local speech generation
 

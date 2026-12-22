@@ -24,10 +24,11 @@ import (
 // ai-report-judge serves one report bundle on a loopback port, renders one of
 // its pages in place (index.html, or the page --page names) in a headless
 // Chromium-family engine at a wide and a phone width in light and dark, and fails
-// on horizontal overflow or a same-origin href/src that answers 400 or more.
+// on overflow, broken local links or unusable narration.
 // Captures and judge.json go outside the bundle.
 
 const (
+	judgeCodeNarration  = "AI-REPORT-JUDGE-NARRATION"
 	judgeCodeOverflow   = "AI-REPORT-JUDGE-OVERFLOW"
 	judgeCodeBrokenLink = "AI-REPORT-JUDGE-BROKEN-LINK"
 	judgeCodeSkipped    = "AI-REPORT-JUDGE-SKIPPED"
@@ -169,14 +170,11 @@ func handleAIReportJudge(ctx commandruntime.ExecutionContext, args []string) res
 // every path, because each is closed by a defer set right after it starts.
 // page is the slash-separated path of the page to render, relative to bundle.
 func judgeRender(report *judgeReport, bundle, page, output, browser string) error {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	origin, server, err := startJudgeServer(http.FileServer(http.Dir(bundle)))
 	if err != nil {
-		return fmt.Errorf("open the bundle server: %w", err)
+		return err
 	}
-	server := &http.Server{Handler: http.FileServer(http.Dir(bundle))}
 	defer server.Close()
-	go func() { _ = server.Serve(listener) }()
-	origin := "http://" + listener.Addr().String()
 	report.ServedURL = origin + "/" + (&url.URL{Path: page}).EscapedPath()
 
 	session, err := startJudgeBrowser(browser)
@@ -203,6 +201,13 @@ func judgeRender(report *judgeReport, bundle, page, output, browser string) erro
 			}
 			if links == nil {
 				// Collected once, in the first (wide light) pass.
+				detail, err := session.checkNarration("")
+				if err != nil {
+					return err
+				}
+				if detail != "" {
+					report.Findings = append(report.Findings, judgeFinding{Kind: judgeCodeNarration, Detail: detail})
+				}
 				linksJSON, err := session.evaluate(`Array.from(document.querySelectorAll("[href],[src]")).flatMap(function (element) {
   return ["href", "src"].filter(function (name) { return element.hasAttribute(name); }).map(function (name) {
     var value = element.getAttribute(name), resolved = "";
@@ -516,10 +521,113 @@ func (session *judgeBrowserSession) attachToPage() error {
 	}
 }
 
+func startJudgeServer(handler http.Handler) (string, *http.Server, error) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", nil, fmt.Errorf("open the bundle server: %w", err)
+	}
+	server := &http.Server{Handler: handler}
+	go func() { _ = server.Serve(listener) }()
+	return "http://" + listener.Addr().String(), server, nil
+}
+
+// Test the proposed page and rendered bytes before publishing either. Serve
+// just these two resources on loopback, without exposing the local filesystem.
+func checkRecordingPlayback(page []byte, name string, data []byte) error {
+	browser := discoverJudgeBrowser()
+	if browser == "" {
+		return nil // Kokoro still verifies decoding on hosts without Chromium.
+	}
+	origin, server, err := startJudgeServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/index.html":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write(page)
+		case "/" + name:
+			http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	if err != nil {
+		return errors.New("could not stage the playback check")
+	}
+	defer server.Close()
+	session, err := startJudgeBrowser(browser)
+	if err != nil {
+		return errors.New("could not start the playback check")
+	}
+	defer session.stop()
+	location := origin + "/index.html"
+	if session.attachToPage() != nil || session.loadCapturePage(location, 800, 600, "light", false) != nil {
+		return errors.New("could not load the playback check")
+	}
+	detail, err := session.checkNarration(name)
+	if err != nil {
+		return errors.New("could not verify playback in the browser")
+	}
+	if detail != "" {
+		return errors.New(detail)
+	}
+	return nil
+}
+
+// An HTTP success or a fulfilled play() promise alone cannot establish playback.
+func (session *judgeBrowserSession) checkNarration(expected string) (string, error) {
+	name, _ := json.Marshal(expected)
+	value, err := session.evaluateScript(`(async () => {
+  const expected = `+string(name)+`;
+  const players = document.querySelectorAll("audio");
+  const links = Array.from(document.querySelectorAll("a[href]")).filter(a =>
+    /[.]mp3$/i.test(a.pathname) && (a.hasAttribute("download") || /narration[.]mp3$/i.test(a.pathname)));
+  if (!expected && !players.length && !links.length) return "";
+  if (players.length !== 1 || links.length !== 1) return "Expected one narration player and one MP3 download";
+  const player = players[0], link = links[0], src = player.getAttribute("src");
+  if (!src || (expected && src !== expected) || !/^[^:/\\?#]+[.]mp3$/i.test(src) || src !== link.getAttribute("href") ||
+      !link.hasAttribute("download") || link.href !== player.src || link.origin !== location.origin ||
+      !player.controls || !player.getAttribute("aria-label")?.trim() || player.autoplay ||
+      !player.paused || player.playbackRate !== 1 || player.defaultPlaybackRate !== 1)
+    return "Expected labeled, manual narration at normal speed and a matching relative MP3 download";
+  const muted = player.muted;
+  player.muted = true;
+  let timeout, poll;
+  try {
+    const start = player.currentTime;
+    return await Promise.race([
+      Promise.all([player.play(), new Promise(resolve => {
+        poll = setInterval(() => {
+          if (player.currentTime > start && player.playbackRate === 1) resolve();
+        }, 40);
+      })]).then(() => ""),
+      new Promise(resolve => {timeout = setTimeout(() => resolve("Narration playhead did not advance"), 4000);})
+    ]);
+  } catch {
+    return "The browser could not play the narration MP3";
+  } finally {
+    clearInterval(poll);
+    clearTimeout(timeout);
+    player.pause();
+    player.currentTime = 0;
+    player.muted = muted;
+  }
+})()`, true)
+	if err != nil {
+		return "", err
+	}
+	var detail string
+	err = json.Unmarshal(value, &detail)
+	return detail, err
+}
+
 // evaluate runs one expression in the page and returns its value as JSON.
 func (session *judgeBrowserSession) evaluate(expression string) (json.RawMessage, error) {
+	return session.evaluateScript(expression, false)
+}
+
+// Only the playback probe simulates the reader pressing Play.
+func (session *judgeBrowserSession) evaluateScript(expression string, userGesture bool) (json.RawMessage, error) {
 	evaluationJSON, err := session.call("Runtime.evaluate",
-		map[string]any{"expression": expression, "returnByValue": true, "awaitPromise": true}, true)
+		map[string]any{"expression": expression, "returnByValue": true, "awaitPromise": true, "userGesture": userGesture}, true)
 	if err != nil {
 		return nil, err
 	}
