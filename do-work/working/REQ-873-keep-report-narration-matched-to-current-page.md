@@ -1,7 +1,7 @@
 ---
 id: REQ-873
 title: 'Addendum: keep AI report narration matched to the current page'
-status: pending
+status: claimed
 created_at: 2026-12-22T14:09:00Z
 user_request: UR-248
 addendum_to: REQ-870
@@ -12,6 +12,7 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+claimed_at: 2026-12-22T14:27:10Z
 ---
 # Addendum: Keep AI Report Narration Matched to the Current Page
 
