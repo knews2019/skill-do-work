@@ -92,12 +92,12 @@ func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {
 			source := fakeNarrationRenderer(t, bin)
 			const script = "The figure rose by ten percent.\nThe label reads $(echo literal).\n"
 			result := invokeReportNarration(t, root, bundle, script)
-			if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 2 || result.Changes[0].Path != bundle+"/narration.mp3" || result.Changes[1].Path != bundle+"/index.html" {
+			if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 4 || result.Changes[0].Path != bundle+"/new-report-narration.mp3" || result.Changes[1].Path != bundle+"/new-report-narration.speech.txt" || result.Changes[3].Path != bundle+"/index.html" {
 				t.Fatalf("no current narration: %+v", result)
 			}
 			target := filepath.Join(root, result.Changes[0].Path)
 			index := filepath.Join(root, bundle, "index.html")
-			if got, err := os.ReadFile(index); err != nil || string(got) != "Text"+string(narrationPlayer("narration.mp3")) {
+			if got, err := os.ReadFile(index); err != nil || string(got) != "Text"+string(recordedPlayer("new-report-narration.mp3", "", []byte(narrationMP3), []byte(script))) {
 				t.Fatal("primary player missing")
 			}
 			secondOpinionWriteTestFile(t, source, narrationMP3+"second")
@@ -106,7 +106,9 @@ func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {
 				t.Fatalf("existing audio claimed as current: %+v", retry)
 			}
 			for path, want := range map[string]string{
-				target:                                   narrationMP3,
+				target: narrationMP3,
+				filepath.Join(root, bundle, "new-report-narration.speech.txt"): script,
+				filepath.Join(root, bundle, ".gitignore"):                      "/*-narration.mp3\n",
 				index:                                    "Text",
 				filepath.Join(os.Getenv("HOME"), "args"): "--voice\naf_heart\n--speed\n2\n--format\nmp3\n",
 				filepath.Join(os.Getenv("HOME"), "speech"): script,
@@ -175,7 +177,7 @@ func TestReportNarrationRejectsFailedOrInvalidOutputWithoutExposingSpeech(t *tes
 				t.Fatalf("missing reason or leaked speech: %+v", result)
 			}
 			checkNarrationSkip(t, result.Findings[0])
-			if _, err := os.Lstat(filepath.Join(bundle, "narration.mp3")); !os.IsNotExist(err) {
+			if _, err := os.Lstat(filepath.Join(bundle, "story-narration.mp3")); !os.IsNotExist(err) {
 				t.Fatal("unexpected audio file")
 			}
 			if data, err := os.ReadFile(filepath.Join(bundle, "index.html")); err != nil || string(data) != "Text" {
@@ -259,6 +261,9 @@ func TestReportNarrationSessionJudgesFreshAudioOrPlainText(t *testing.T) {
 				t.Errorf("text summary omitted narration skip reason for %s", row.PagePath)
 			}
 			continue
+		}
+		if script, err := os.ReadFile(filepath.Join(bundle, strings.TrimSuffix(audio, ".mp3")+".speech.txt")); err != nil || string(script) != story+"\n" {
+			t.Fatalf("missing second opinion speech: %q, %v", script, err)
 		}
 		if !strings.HasPrefix(audio, stage.AssetPrefix) || audio == lastAudio {
 			t.Fatalf("no page-specific recording: %s, %s", audio, lastAudio)
@@ -357,7 +362,7 @@ func TestReportNarrationPrimaryReplacesCopiedControls(t *testing.T) {
 		got, err := os.ReadFile(filepath.Join(root, "ai-reports", "new", "index.html"))
 		want := start + end
 		if speech != "" {
-			want = start + string(narrationPlayer("narration.mp3")) + end
+			want = start + string(recordedPlayer("new-narration.mp3", "", []byte(narrationMP3), []byte(speech))) + end
 		}
 		if err != nil || string(got) != want || (speech == "") != (len(res.Findings) == 1) {
 			t.Fatalf("wrong page on speech %q: %v %s %+v", speech, err, got, res)
@@ -386,11 +391,74 @@ func TestReportNarrationPreservesEvidenceAndExamples(t *testing.T) {
 		`<audio src="old.mp3"></audio><a href="old.mp3">Download MP3</a>`,
 		`<a href="old.mp3">Old recording</a><audio controls><source src="./old.mp3"></audio>`,
 		`<a href="prior-narration.mp3">Listen</a>`,
-		string(narrationPlayer("narration.mp3")),
+		string(recordedPlayer("narration.mp3", "", []byte(narrationMP3), nil)),
 	} {
 		clean, _ := cleanNarrationControls([]byte(story + block + "</body>"))
 		if string(clean) != story+"</body>" {
 			t.Errorf("changed evidence or left stale audio: %s", clean)
 		}
+	}
+}
+
+func TestReportNarrationKeepsExactSpeechInGitAndAudioOut(t *testing.T) {
+	root, bundle := secondOpinionFixture(t)
+	fakeNarrationRenderer(t, os.Getenv("PATH"))
+	ignore := filepath.Join(bundle, ".gitignore")
+	secondOpinionWriteTestFile(t, ignore, "old.log")
+	speech := "Wait... really?\nYes — right now!\n"
+	result := invokeReportNarration(t, root, bundle, speech)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("%+v", result)
+	}
+	toolboxTestGit(t, root, "add", "--", "ai-reports")
+	files := toolboxTestGit(t, root, "ls-files", "--", "ai-reports")
+	if strings.Contains(files, ".mp3") || !strings.Contains(files, "2026-10-15_1200-example-narration.speech.txt") || !strings.Contains(files, ".gitignore") {
+		t.Fatalf("wrong staged files: %s", files)
+	}
+	if data, err := os.ReadFile(ignore); err != nil || string(data) != "old.log\n/*-narration.mp3\n" {
+		t.Fatalf("lost existing ignores: %s %v", data, err)
+	}
+	if got := toolboxTestGit(t, root, "show", ":"+result.Changes[1].Path); got != speech {
+		t.Fatalf("speech changed: %q", got)
+	}
+}
+
+func TestReportNarrationGalleryReviewSurvivesFreshCheckout(t *testing.T) {
+	root := t.TempDir()
+	bin := t.TempDir()
+	t.Setenv("PATH", bin)
+	fakeNarrationRenderer(t, bin)
+	writeReportIndexFiles(t, root, map[string]string{"news/index.html": "Story"})
+	res := invokeReportNarration(t, root, "ai-reports/news", "This is the news.")
+	if res.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("%+v", res)
+	}
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	digest := func() string {
+		h, err := reportGenerationDigest(repo, "ai-reports/news/index.html")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	before := digest()
+	name := filepath.Join(root, res.Changes[0].Path)
+	secondOpinionWriteTestFile(t, name, "someone else's audio")
+	if digest() == before {
+		t.Fatal("changed audio was ignored")
+	}
+	if err := os.Remove(name); err != nil {
+		t.Fatal(err)
+	}
+	if digest() != before {
+		t.Fatal("missing ignored audio invalidated the review")
+	}
+	secondOpinionWriteTestFile(t, filepath.Join(root, res.Changes[1].Path), "changed")
+	if digest() == before {
+		t.Fatal("changed speech was ignored")
 	}
 }

@@ -31,7 +31,7 @@ Follow the [editing guide](../../do-work/crew-members/anti-slop.md). Keep short,
 
 Use plain English with one short sentence per line, each under 240 characters. Omit markup, raw links, internal logs and secrets. Never pipe a raw document into speech generation. Stop if there is no suitable speech.
 
-### Step 3. Generate one MP3
+### Step 3. Generate the local MP3 and speech file
 
 Resolve `<skill-root>` to the installed toolbox directory and `<project-root>` to the project. Pass the reviewed script on standard input. Replace the example lines and use a quoted delimiter absent from the script.
 
@@ -44,6 +44,8 @@ NARRATION
 
 ## Output Format
 
-Only on exit zero with `outcome` equal to `success` and a single `created` MP3 in `changes`, return a clickable local link using the absolute `changes[0].path`. Identify the source, say whether it is a reading or a summary and include the duration from `changes[0].detail`. Standalone narration is recorded at 2× speed. Leave the player at 1×.
+On exit zero with `outcome` equal to `success`, link both local files from `changes`. The MP3 is `changes[0].path`. Its matching `.speech.txt` at `changes[1].path` preserves the exact text sent to Kokoro, including punctuation and line breaks. Keep both local, even when the input is a report. Never offer publishing or stage either file in Git.
 
-Otherwise explain why no recording could be verified using `findings[].observed_evidence` or the launch error. For missing Kokoro, point to [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation). Never link a previous file, install software or send the text to an external service.
+Identify the source, say whether it is a reading or a summary and include the duration from `changes[0].detail`. Standalone narration is recorded at 2× speed. Leave the player at 1×.
+
+On failure explain which output could not be verified using `findings[].observed_evidence` or the launch error. For missing Kokoro, point to [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation). Never link a previous file, install software or send the text to an external service.

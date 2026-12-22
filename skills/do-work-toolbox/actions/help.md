@@ -13,6 +13,7 @@ do-work-toolbox — reviews, reports, discovery, and repository utilities
   ui-review [scope]              Read-only UI quality review
   journey-qa <target> [--brief]  Check whole user journeys; classify each result
   ai-report [REQ|UR]             Detailed stakeholder HTML for one completed item
+  ai-report publish-audio <page> Preview report audio and ask before deploying the whole site
   ai-report index|find <topic>   Catalog report bundles; find reports on a topic
   ai-report --design "<name>" [target]  Use a gallery design for the latest or specified work
   ai-report gallery              Regenerate the report samples, kinds, and presets page
@@ -23,7 +24,7 @@ do-work-toolbox — reviews, reports, discovery, and repository utilities
   ai-report judge <dir> [--page <file.html>]  Render-check a report bundle (widths, themes, links)
   ai-report revise <dir|latest>  New revision; the old report is kept
   ai-report --kind proposal|root-cause <target>  Decision brief for open work
-  narrate <text|file|REQ|UR>     Make a standalone MP3. Long sources get a short summary.
+  narrate <text|file|REQ|UR>     Save a local MP3 and speech text. Summarize long sources.
   present-work all|portfolio     Refresh the cross-project portfolio
   present-video [REQ|UR]         Source-only Remotion video walkthrough
   slop-check [target]            Validate a draft against anti-slop principles

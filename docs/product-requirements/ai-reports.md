@@ -24,9 +24,9 @@ The [report action](../../skills/do-work-toolbox/actions/ai-report.md) publishes
 
 ### Listen to the current story
 
-- **Rule:** Generate a short, evidence-based narration for each new report page with the local Kokoro wrapper. Use the same 2× recording speed as standalone narration and leave the player at 1×. Pair the recording with its own story, including when revising a report, generating a gallery candidate or writing a second opinion. Give the reader a labeled player and a download that work offline. Never autoplay. If narration is unavailable, keep the page readable, omit the controls and disclose the skip.
+- **Rule:** Generate a short, evidence-based narration for each new report page with the local Kokoro wrapper. Use the same 2× recording speed as standalone narration and leave the player at 1×. Pair the recording with its own story, including when revising a report, generating a gallery candidate or writing a second opinion. Keep a descriptively named MP3 locally, ignore it in Git and save the exact synthesis input in a matching `.speech.txt`. Offer publication for report audio only. Preview the selected MP3s and ask before each full deployment of the existing `ai-reports-published` Pages site. After verifying the public bytes, point the labeled player and download at the same HTTPS URL. Keep local playback available. Never autoplay. If narration is unavailable, keep the page readable, omit the controls and disclose the skip.
 - **Reason:** A reader can listen without access to the author’s machine and can trust the recording to describe the page at hand.
-- **Proof:** Move a narrated bundle and play and download the same MP3. Generate another report without a renderer and verify the text remains usable with no stale audio link.
+- **Proof:** Stage the bundle and check that Git includes the script and excludes the MP3. Verify that an approved deployment links both controls to matching audio and that failed verification preserves local links. Generate another report without a renderer and verify the text remains usable with no stale audio link.
 
 ### Judge rendered pages
 

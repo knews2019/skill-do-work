@@ -585,11 +585,17 @@ func (session *judgeBrowserSession) checkNarration(expected string) (string, err
   if (!expected && !players.length && !links.length) return "";
   if (players.length !== 1 || links.length !== 1) return "Expected one narration player and one MP3 download";
   const player = players[0], link = links[0], src = player.getAttribute("src");
-  if (!src || (expected && src !== expected) || !/^[^:/\\?#]+[.]mp3$/i.test(src) || src !== link.getAttribute("href") ||
-      !link.hasAttribute("download") || link.href !== player.src || link.origin !== location.origin ||
+  const local = /^[^:/\\?#]+[.]mp3$/i.test(src) && link.origin === location.origin;
+  const hosted = /^[a-f0-9]{64}$/.test(player.dataset.mp3Sha256) &&
+    /^[A-Za-z0-9._-]+-narration[.]mp3$/.test(player.dataset.local) &&
+    src === "`+reportAudioBase+`" + player.dataset.mp3Sha256 + "-" + player.dataset.local;
+  if (!src || (expected && src !== expected) || !(local || hosted) || src !== link.getAttribute("href") ||
+      !link.hasAttribute("download") || link.href !== player.src ||
       !player.controls || !player.getAttribute("aria-label")?.trim() || player.autoplay ||
       !player.paused || player.playbackRate !== 1 || player.defaultPlaybackRate !== 1)
-    return "Expected labeled, manual narration at normal speed and a matching relative MP3 download";
+    return "Expected labeled, manual narration at normal speed and a matching MP3 download";
+  if (!expected && local && player.dataset.local)
+    return "Public narration was unavailable. The player switched to its local copy.";
   const muted = player.muted;
   player.muted = true;
   let timeout, poll;
@@ -600,7 +606,7 @@ func (session *judgeBrowserSession) checkNarration(expected string) (string, err
         poll = setInterval(() => {
           if (player.currentTime > start && player.playbackRate === 1) resolve();
         }, 40);
-      })]).then(() => ""),
+      })]).then(() => player.currentSrc === link.href && player.getAttribute("src") === src ? "" : "Narration source changed during playback"),
       new Promise(resolve => {timeout = setTimeout(() => resolve("Narration playhead did not advance"), 4000);})
     ]);
   } catch {

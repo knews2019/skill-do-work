@@ -24,10 +24,15 @@ func TestNarrateReturnsEachNewMP3WithoutCreatingAReport(t *testing.T) {
 		t.Setenv("RENDER_TARGET", target)
 		setNarrationMetadata(t, target, 2)
 		result := invokeNarration(t, root, "narrate", script)
-		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 1 || result.Changes[0].Path != target || result.Changes[0].Kind != "created" || !strings.Contains(result.Changes[0].Detail, "6.15 seconds at 2.00x") {
+		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 2 || result.Changes[0].Path != target || result.Changes[0].Kind != "created" || !strings.Contains(result.Changes[0].Detail, "6.15 seconds at 2.00x") {
 			t.Fatalf("no standalone MP3: %+v", result)
 		}
+		transcript := filepath.Join(home, fmt.Sprintf("recording %d.speech.txt", i))
+		if result.Changes[1].Path != transcript {
+			t.Fatalf("missing speech path: %+v", result.Changes)
+		}
 		for path, want := range map[string]string{
+			transcript:                             script,
 			filepath.Join(home, "args"):            "--voice\naf_heart\n--speed\n2\n--format\nmp3\n",
 			filepath.Join(home, "speech"):          script,
 			source:                                 notes,
@@ -83,5 +88,20 @@ func TestNarrateNeverLinksFailedOrStaleAudio(t *testing.T) {
 				t.Fatalf("expected %q without a bare replay: %+v", reason, finding)
 			}
 		})
+	}
+}
+
+func TestNarrateNeverOverwritesAnExistingSpeechFile(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("PATH", bin)
+	output := fakeNarrationRenderer(t, bin)
+	script := narrationSpeechPath(output)
+	secondOpinionWriteTestFile(t, script, "Original")
+	result := invokeNarration(t, t.TempDir(), "narrate", "Replacement")
+	if result.Outcome != resultmodel.OutcomeFailure || len(result.Changes) != 1 || result.Changes[0].Path != output {
+		t.Fatalf("expected a partial recording without overwriting the script: %+v", result)
+	}
+	if kept, err := os.ReadFile(script); err != nil || string(kept) != "Original" {
+		t.Fatalf("existing speech changed: %q %v", kept, err)
 	}
 }

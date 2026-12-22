@@ -748,7 +748,26 @@ type AIReportSecondOpinionFinding struct {
 	FindingDetail string `json:"detail,omitempty"`
 }
 
+// ReportAudioPublication distinguishes a local preview from a verified site update.
+type ReportAudioPublication struct {
+	PagesRoot  string            `json:"pages_root"`
+	ApprovalID string            `json:"approval_id"`
+	Deployed   bool              `json:"deployed"`
+	Files      []ReportAudioFile `json:"files"`
+}
+
+// ReportAudioFile pairs one generated report page with its public recording.
+type ReportAudioFile struct {
+	Page     string `json:"page"`
+	MP3      string `json:"mp3"`
+	URL      string `json:"url"`
+	Bytes    int    `json:"bytes"`
+	Verified bool   `json:"verified"`
+	Linked   bool   `json:"linked"`
+}
+
 type CommandResult struct {
+	ReportAudio           *ReportAudioPublication       `json:"report_audio,omitempty"`
 	AIReportSecondOpinion *AIReportSecondOpinionResult  `json:"ai_report_second_opinion,omitempty"`
 	SchemaVersion         int                           `json:"schema_version"`
 	Command               string                        `json:"command"`

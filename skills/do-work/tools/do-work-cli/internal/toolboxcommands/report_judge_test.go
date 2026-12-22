@@ -2,7 +2,9 @@ package toolboxcommands
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"io/fs"
@@ -320,12 +322,14 @@ func TestAIReportJudgeRefusesMissingOrOutsidePage(t *testing.T) {
 func TestReportNarrationJudgeRequiresPlayableMP3(t *testing.T) {
 	requireJudgeBrowser(t)
 	const name = "narration.mp3"
-	page := "<!doctype html><body>" + string(narrationPlayer(name)) + "</body>"
+	page := "<!doctype html><body>" + string(recordedPlayer(name, "", []byte(narrationMP3), nil)) + "</body>"
 	for _, test := range []struct{ name, html, data string }{
 		{"truncated", page, narrationMP3[:4]},
-		{"duplicate", page + string(narrationPlayer(name)), narrationMP3},
+		{"duplicate", page + string(recordedPlayer(name, "", []byte(narrationMP3), nil)), narrationMP3},
 		{"mismatch", strings.Replace(page, `href="narration.mp3"`, `href="other.mp3"`, 1), narrationMP3},
 		{"autoplay", strings.Replace(page, "audio controls", "audio controls autoplay", 1), narrationMP3},
+		{"wrong host", string(recordedPlayer("test-narration.mp3", "https://example.invalid/test-narration.mp3", []byte(narrationMP3), nil)), narrationMP3},
+		{"wrong digest", string(recordedPlayer("test-narration.mp3", reportAudioBase+strings.Repeat("0", 64)+"-test-narration.mp3", []byte(narrationMP3), nil)), narrationMP3},
 		{"stalled", page + `<script>document.querySelector("audio").play=async()=>{}</script>`, narrationMP3},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -378,7 +382,38 @@ func TestReportNarrationMovesOfflineAndRejectsBadRecording(t *testing.T) {
 	if state, err := session.evaluate(`document.querySelectorAll("audio").length`); err != nil || string(state) != "1" {
 		t.Fatalf("missing player: %s %v", state, err)
 	}
-	if detail, err := session.checkNarration("narration.mp3"); err != nil || detail != "" {
+	if detail, err := session.checkNarration("new-narration.mp3"); err != nil || detail != "" {
+		t.Fatalf("offline playback: %s %v", detail, err)
+	}
+}
+
+func TestReportAudioOfflineFallbackDoesNotMaskFailedHostedPlayback(t *testing.T) {
+	requireJudgeBrowser(t)
+	const name = "news-narration.mp3"
+	audio := []byte(narrationMP3)
+	hosted := fmt.Sprintf("%s%x-%s", reportAudioBase, sha256.Sum256(audio), name)
+	// Block all remote media in Chromium. A local copy can rescue a reader
+	// but should never make the judge report a passing hosted recording.
+	page := `<!doctype html><meta http-equiv="Content-Security-Policy" content="media-src 'self'"><body>` + string(recordedPlayer(name, hosted, audio, []byte("News.")))
+	root := t.TempDir()
+	secondOpinionWriteTestFile(t, filepath.Join(root, "index.html"), page)
+	secondOpinionWriteTestFile(t, filepath.Join(root, name), narrationMP3)
+	session, err := startJudgeBrowser(discoverJudgeBrowser())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.stop()
+	if err := session.attachToPage(); err != nil {
+		t.Fatal(err)
+	}
+	location := (&url.URL{Scheme: "file", Path: filepath.ToSlash(filepath.Join(root, "index.html"))}).String()
+	if err := session.loadCapturePage(location, 390, 844, "light", false); err != nil {
+		t.Fatal(err)
+	}
+	if detail, err := session.checkNarration(""); err != nil || detail == "" || strings.Contains(detail, "Expected") {
+		t.Fatalf("expected a hosted playback failure: %s %v", detail, err)
+	}
+	if detail, err := session.checkNarration(name); err != nil || detail != "" {
 		t.Fatalf("offline playback: %s %v", detail, err)
 	}
 }

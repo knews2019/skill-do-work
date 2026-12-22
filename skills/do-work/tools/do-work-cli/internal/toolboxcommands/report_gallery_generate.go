@@ -496,10 +496,11 @@ func readReportGenerationPage(repository *os.Root, report string) ([]byte, error
 	return readReportGenerationFile(repository, report)
 }
 
-// Hash every regular bundle file, including local assets and the generation
-// receipt. The factual review is the only excluded file because it stores this hash.
+// Include every asset once. A generated MP3 is already pinned in the HTML,
+// so a checkout without the ignored copy has the same review digest.
 func reportGenerationDigest(repository *os.Root, report string) (string, error) {
-	if _, err := readReportGenerationPage(repository, report); err != nil {
+	page, err := readReportGenerationPage(repository, report)
+	if err != nil {
 		return "", err
 	}
 	bundle, err := rootedfs.OpenRoot(repository, filepath.FromSlash(path.Dir(report)))
@@ -527,6 +528,9 @@ func reportGenerationDigest(repository *os.Root, report string) (string, error) 
 		fileDigest, err := hashReportGenerationFile(bundle, name)
 		if err != nil {
 			return err
+		}
+		if name == reportAudioName(path.Dir(report), "index.html") && bytes.Contains(page, []byte(`data-mp3-sha256="`+fileDigest+`"`)) {
+			return nil
 		}
 		fmt.Fprintf(digest, "%s\x00%s\n", name, fileDigest)
 		return nil

@@ -53,10 +53,25 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 	if err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(recording.data)) || info.ModTime().Before(started) {
 		return narrationFailure("kokoro-say returned a missing or stale recording")
 	}
+	audio := recording.change(recording.OutputPath)
+	script := narrationSpeechPath(audio.Path)
+	if err := rootedPublishFile(filepath.Dir(script), filepath.Base(script), speech, 0600, false); err != nil {
+		result := narrationFailure("recording saved, but could not safely create its speech file")
+		result.Changes = []resultmodel.RecordedChange{audio}
+		return result
+	}
 	return resultmodel.CommandResult{
 		Outcome: resultmodel.OutcomeSuccess,
-		Changes: []resultmodel.RecordedChange{recording.change(recording.OutputPath)},
+		Changes: []resultmodel.RecordedChange{audio, narrationSpeechChange(script)},
 	}
+}
+
+func narrationSpeechPath(audio string) string {
+	return strings.TrimSuffix(audio, filepath.Ext(audio)) + ".speech.txt"
+}
+
+func narrationSpeechChange(script string) resultmodel.RecordedChange {
+	return resultmodel.RecordedChange{Path: script, Kind: "created", Detail: "exact speech sent to Kokoro"}
 }
 
 func narrationFailure(reason string) resultmodel.CommandResult {

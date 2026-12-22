@@ -3,6 +3,7 @@ package toolboxcommands
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"html"
@@ -12,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -52,13 +54,9 @@ func narratePrimaryPage(ctx context.Context, repository, bundle string, speech [
 	}
 	// An occupied recording may have been copied with the page. Never
 	// overwrite it or attach it to the new story.
-	const asset = "narration.mp3"
+	asset := reportAudioName(relative, "index.html")
 	page, position := cleanNarrationControls(before)
-	page, change, skip := narratePage(ctx, repository, bundle, asset, speech, page, position)
-	var changes []resultmodel.RecordedChange
-	if skip == nil {
-		changes = append(changes, change)
-	}
+	page, changes, skip := narratePage(ctx, repository, bundle, asset, speech, page, position)
 	if !bytes.Equal(before, page) {
 		err = rootedPublishFileChecked(repository, index, page, info.Mode().Perm(), true, func(current []byte) error {
 			now, err := os.Lstat(filepath.Join(repository, index))
@@ -75,16 +73,6 @@ func narratePrimaryPage(ctx context.Context, repository, bundle string, speech [
 	return changes, skip
 }
 
-// Editors provide speech. Only a new recording can put controls on the cleaned page.
-func narratePage(ctx context.Context, repository, bundle, asset string, speech, page []byte, position int) ([]byte, resultmodel.RecordedChange, error) {
-	candidate := slices.Concat(page[:position], narrationPlayer(asset), page[position:])
-	change, err := publishReportNarration(ctx, repository, bundle, asset, speech, candidate)
-	if err != nil {
-		return page, change, err
-	}
-	return candidate, change, nil
-}
-
 func narrationSkipped(command, page string, reason error) resultmodel.CommandFinding {
 	var paths []string
 	message := "Audio skipped"
@@ -99,36 +87,95 @@ func narrationSkipped(command, page string, reason error) resultmodel.CommandFin
 	return warning
 }
 
-func publishReportNarration(ctx context.Context, repository, bundle, audioName string, speech, candidate []byte) (resultmodel.RecordedChange, error) {
-	var change resultmodel.RecordedChange
+func narratePage(ctx context.Context, repository, bundle, audioName string, speech, page []byte, position int) ([]byte, []resultmodel.RecordedChange, error) {
 	relative, absolute, err := repositoryPath(repository, bundle)
 	if err != nil || relative == "." {
-		return change, errors.New("the bundle must be inside the repository")
+		return page, nil, errors.New("the bundle must be inside the repository")
 	}
 	owned, err := os.Lstat(absolute)
 	if err != nil || !owned.IsDir() {
-		return change, errors.New("the bundle must be an existing directory")
+		return page, nil, errors.New("the bundle must be an existing directory")
 	}
 	if index, err := os.Lstat(filepath.Join(absolute, "index.html")); err != nil || !index.Mode().IsRegular() || index.Size() == 0 {
-		return change, errors.New("the bundle must contain a regular index.html")
+		return page, nil, errors.New("the bundle must contain a regular index.html")
 	}
-	if _, err := os.Lstat(filepath.Join(absolute, audioName)); !os.IsNotExist(err) {
-		return change, errors.New("the audio target is already occupied or inaccessible")
+	scriptName := narrationSpeechPath(audioName)
+	for _, name := range []string{audioName, scriptName} {
+		if _, err := os.Lstat(filepath.Join(absolute, name)); !os.IsNotExist(err) {
+			return page, nil, errors.New("the audio or speech target is already occupied or inaccessible")
+		}
 	}
 
 	bounded, cancel := context.WithTimeout(ctx, narrationTimeout)
 	defer cancel()
 	recording, err := renderNarration(bounded, speech)
 	if err != nil {
-		return change, err
+		return page, nil, err
 	}
+	player := recordedPlayer(audioName, "", recording.data, speech)
+	candidate := slices.Concat(page[:position], player, page[position:])
 	if err := checkRecordingPlayback(candidate, audioName, recording.data); err != nil {
-		return change, err
+		return page, nil, err
 	}
-	if bounded.Err() != nil || rootedPublishInOwnedDirectory(repository, relative, owned, audioName, recording.data, 0644) != nil {
-		return change, errors.New("could not safely publish a new recording")
+	if bounded.Err() != nil {
+		return page, nil, bounded.Err()
 	}
-	return recording.change(filepath.ToSlash(filepath.Join(relative, audioName))), nil
+	ignore, err := ensureAudioIgnore(repository, path.Join(relative, ".gitignore"), "/*-narration.mp3")
+	if err != nil {
+		return page, nil, err
+	}
+	if rootedPublishInOwnedDirectory(repository, relative, owned, scriptName, speech, 0644) != nil {
+		return page, ignore, errors.New("could not safely save narration speech")
+	}
+	changes := append([]resultmodel.RecordedChange{narrationSpeechChange(path.Join(relative, scriptName))}, ignore...)
+	if rootedPublishInOwnedDirectory(repository, relative, owned, audioName, recording.data, 0644) != nil {
+		return page, changes, errors.New("could not safely publish a new recording")
+	}
+	return candidate, append([]resultmodel.RecordedChange{recording.change(path.Join(relative, audioName))}, changes...), nil
+}
+
+var unsafeAudioLabel = regexp.MustCompile(`[^a-zA-Z0-9._-]+`)
+
+func reportAudioName(bundle, page string) string {
+	label := filepath.Base(bundle)
+	if page != "index.html" {
+		label = strings.TrimSuffix(strings.TrimPrefix(page, "index-"), ".html") + "-" + label
+	}
+	label = strings.Trim(unsafeAudioLabel.ReplaceAllString(label, "-"), ".-")
+	if label == "" {
+		label = "report"
+	}
+	return label[:min(len(label), 160)] + "-narration.mp3"
+}
+
+func ensureAudioIgnore(root, file, pattern string) ([]resultmodel.RecordedChange, error) {
+	before, err := rootedReadFile(root, file)
+	exists := err == nil
+	if err != nil && !os.IsNotExist(err) {
+		return nil, errors.New("cannot read the narration .gitignore safely")
+	}
+	if last := strings.TrimRight(string(before), "\r\n"); last == pattern || strings.HasSuffix(last, "\n"+pattern) {
+		return nil, nil
+	}
+	next := bytes.Clone(before)
+	if len(next) > 0 && next[len(next)-1] != '\n' {
+		next = append(next, '\n')
+	}
+	next = append(next, pattern+"\n"...)
+	err = rootedPublishFileChecked(root, file, next, 0644, exists, func(current []byte) error {
+		if !bytes.Equal(current, before) {
+			return errors.New("ignore rules changed")
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, errors.New("could not exclude narration MP3s from Git")
+	}
+	kind := "created"
+	if exists {
+		kind = "modified"
+	}
+	return []resultmodel.RecordedChange{{Path: file, Kind: kind, Detail: "keep narration MP3s out of Git"}}, nil
 }
 
 // Consume entire tags, including quoted attributes, so a literal example in
@@ -249,9 +296,18 @@ func extractSecondOpinionNarration(page []byte) (clean, speech []byte, position 
 	return append(clean, page[start:]...), speech, position
 }
 
-func narrationPlayer(assetName string) []byte {
+// Bind the local pair to this page, including punctuation and whitespace. A later
+// publishing pass must never upload a replacement file under an old approval.
+func recordedPlayer(local, hosted string, audio, speech []byte) []byte {
+	source := local
+	attributes := fmt.Sprintf(` data-mp3-sha256="%x" data-speech-sha256="%x"`, sha256.Sum256(audio), sha256.Sum256(speech))
+	if hosted != "" {
+		source = hosted
+		attributes += fmt.Sprintf(` data-local="%s" onerror="this.onerror=null;this.src=this.dataset.local;this.nextElementSibling.href=this.dataset.local"`, html.EscapeString(local))
+	}
+
 	return []byte(fmt.Sprintf(`<!-- report-audio --><div style="display:flex;flex-wrap:wrap;align-items:center;gap:.75rem">
-<audio controls preload="none" aria-label="AI narration of this report" src="%[1]s" style="max-width:100%%"></audio>
+<audio controls preload="none" aria-label="AI narration of this report" src="%[1]s" style="max-width:100%%"%[2]s></audio>
 <a href="%[1]s" download target="_blank" rel="noopener" title="If the MP3 opens, use Save As">Download MP3</a>
-<span>AI narration</span></div><!-- /report-audio -->`, html.EscapeString(assetName)))
+<span>AI narration</span></div><!-- /report-audio -->`, html.EscapeString(source), attributes))
 }

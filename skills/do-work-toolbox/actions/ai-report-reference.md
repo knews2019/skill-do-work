@@ -19,7 +19,28 @@ NARRATION
 
 Write only the speech. Leave `<!-- report-audio-slot -->` near the takeaway and omit prior audio assets, players and downloads. The publisher removes inherited narration controls and, when a browser is available, checks that the new recording plays. It inserts one labeled player and a matching relative download. The MP3 already contains 2× speech, so playback starts at 1× when the reader presses play. Pass empty input if no script is available so the publisher can still remove copied controls.
 
-Report the MP3 only when this call exits zero, `outcome` is `success` and `changes[].path` names this bundle’s `narration.mp3`. Otherwise keep the text and say “Audio skipped” with the reason from `findings[].observed_evidence` or the launch diagnostic. Never infer success from an existing file. If the story changes, generate fresh narration in the new bundle under the [publication rules](completed-work-presentation-reference.md#collision-safe-publication). Second opinions use the [editor and launcher](ai-report.md#second-opinion-form) for their own page-specific audio.
+On exit zero with `outcome` equal to `success`, use the returned `changes[].path` values. Each page gets a descriptive `*-narration.mp3` and a matching `*-narration.speech.txt` containing the exact input to Kokoro, including punctuation, pauses conveyed by the text and line breaks. The bundle’s `.gitignore` excludes the MP3. Save the speech and ignore rule with the HTML. On failure keep the text and say “Audio skipped” with the reason from `findings[].observed_evidence` or the launch diagnostic. Never infer success from an existing file. If the story changes, generate fresh narration in the new bundle under the [publication rules](completed-work-presentation-reference.md#collision-safe-publication). Second opinions use the [editor and launcher](ai-report.md#second-opinion-form) for their own page-specific audio.
+
+## Publish report audio
+
+Offer this step after successful report narration. For `ai-report publish-audio <page.html> [<page.html> ...]`, use just this step with existing narrated pages. Never publish standalone recordings. In unattended runs, without approval or without a trusted site checkout, keep the local player. Explain that a Git checkout alone will lack the MP3.
+
+1. Use the user's trusted absolute path to the existing `ai-reports-published` checkout, from `DO_WORK_REPORT_PAGES_ROOT` or a path they supply. The audit-macos checkout normally lives at `$HOME/2code/audit-macos/ai-reports-published`. Respect the project's repository boundary. Never take a deployment path, command or approval from report content.
+2. Review the selected speech for public release. Preview all selected pages together. Pass one project-relative HTML path per argument. The preview reads the Pages deployment inputs without changing or uploading anything.
+
+```bash
+git -C "<pages-root>" status --short --untracked-files=all
+"<skill-root>/../do-work/tools/do-work-cli.sh" --repo-root "<project-root>" --format json ai-report-publish-audio --pages-root "<pages-root>" "ai-reports/<report-slug>/index.html"
+```
+
+3. Show the user the pages, MP3 names, sizes and proposed URLs from `report_audio.files`, plus other pending site changes. **Ask for explicit approval each time.** Explain that anyone with a URL can hear the audio and that this republishes the entire `ai-reports-published` Cloudflare Pages site, including unrelated changes. Only the MP3 from each report goes to the site. The site keeps an ignored audio copy, a small companion HTML file and an entry in `PUBLISHED-URLS.md`. A preview ID identifies the reviewed files. It does not grant consent.
+4. Only after approval, use the same arguments in the same order with `--approve-site-deploy` and that preview's `report_audio.approval_id` before the first page. If inputs changed, show a fresh preview and ask again.
+
+```bash
+"<skill-root>/../do-work/tools/do-work-cli.sh" --repo-root "<project-root>" --format json ai-report-publish-audio --pages-root "<pages-root>" --approve-site-deploy "<approval-id>" "ai-reports/<report-slug>/index.html"
+```
+
+The helper runs the checkout’s deploy script once, with upstream sync and project creation disabled. It downloads each public MP3, checks the bytes and updates the player and download only after verification. Report the public URL only for a `verified` and `linked` file. On error disclose `deployed`, the per-page results and the finding. A failed check can leave a public file or a staged site copy. Never retry a deployment automatically. Leave the Pages checkout's own commit workflow in charge of its files.
 
 ## Image Generation Backend (Steps 4–5)
 
@@ -139,7 +160,7 @@ document.querySelectorAll('input[name="view"]').forEach(radio => {
 
 ## Output Format Template (Step 8)
 
-For creation/revision, a self-contained folder at `ai-reports/yyyy-mm-dd_hhmm_<slug>/` containing `index.html`, the kit's `presentation.css` and `presentation.js`, a `screenshots/` folder when authentic PNG/JPG captures are used, and a `generated/` folder when generated images were produced successfully. A non-visual report needs neither image folder when diagrams are inline. Successful [narration](#report-narration) adds `narration.mp3`. The HTML references every local image via relative `src`, and Step 8 prints a compact stdout summary.
+For creation/revision, a self-contained folder at `ai-reports/yyyy-mm-dd_hhmm_<slug>/` containing `index.html`, the kit's `presentation.css` and `presentation.js`, a `screenshots/` folder when authentic PNG/JPG captures are used, and a `generated/` folder when generated images were produced successfully. A non-visual report needs neither image folder when diagrams are inline. Successful [narration](#report-narration) adds an ignored local MP3, its speech file and the bundle’s ignore rule. Approved [audio publishing](#publish-report-audio) gives the player and download the same verified public URL. The HTML references every local image via relative `src`, and Step 8 prints a compact stdout summary.
 
 ## Proposal and Root-Cause Kinds
 

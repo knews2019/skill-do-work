@@ -843,12 +843,13 @@ func secondOpinionPublication(ctx context.Context, repository, bundle, stageName
 	} else if speech == nil {
 		result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, errors.New("no single narration script after the backlink")))
 	} else {
-		assetName := strings.TrimSuffix(strings.TrimPrefix(stageName, "."), ".html") + "-narration.mp3"
-		var change resultmodel.RecordedChange
-		page, change, err = narratePage(ctx, repository, bundle, assetName, speech, page, position)
+		assetName := reportAudioName(bundle, pageName)
+		var changes []resultmodel.RecordedChange
+		page, changes, err = narratePage(ctx, repository, bundle, assetName, speech, page, position)
 		if err != nil {
 			result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, err))
-		} else {
+		}
+		for _, change := range changes {
 			change.Detail += " for " + pagePath
 			result.Changes = append(result.Changes, change)
 		}

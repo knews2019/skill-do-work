@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.352.0 — Share Report Audio Without Committing MP3s (2026-12-22)
+
+AI reports keep a descriptive MP3 locally and save the exact spoken script beside it as `.speech.txt`. Git keeps the script and skips the audio. Standalone `narrate` returns both files locally.
+
+To make report audio available from a fresh checkout, review the publishing offer or run `do-work-toolbox ai-report publish-audio <page.html>`. Each deployment needs your approval because it republishes the entire shared Cloudflare Pages site. The player and download switch to the public URL once the hosted MP3 matches your local copy.
+
 ## 0.351.2 — One Speed for Every Narration (2026-12-22)
 
 New AI reports, revisions, gallery candidates and second opinions now use the same 2× speech speed as standalone recordings. The speed is built into the MP3, so keep playback at 1×.
