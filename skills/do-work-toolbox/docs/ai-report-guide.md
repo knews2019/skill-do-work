@@ -41,7 +41,9 @@ This is a test of report narration.
 NARRATION
 ```
 
-Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, writes a new MP3 at a unique path for each run, checks it decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path, `speechSpeed` is 1.25 and `durationSeconds` is the recording length. Standalone narration links directly to that file. The report uses a copy at normal playback speed. If speech generation is unavailable or fails, the writer tells you why it skipped audio and delivers the readable page without controls.
+Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, writes a new MP3 at a unique path for each run, checks it decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path and `durationSeconds` is the recording length. The returned `speechSpeed` must match the requested speed.
+
+Automatic report narration uses 1.25× and saves a copy in the report. Standalone `narrate` uses 2× and links directly to the MP3. Both speeds are built into the recording, so leave the player at 1×. If speech generation fails, the report writer explains why and delivers the readable page without controls.
 
 ## Two Evidence Modes
 

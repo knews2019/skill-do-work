@@ -44,6 +44,6 @@ NARRATION
 
 ## Output Format
 
-Only on exit zero with `outcome` equal to `success` and a single `created` MP3 in `changes`, return a clickable local link using the absolute `changes[0].path`. Identify the source, say whether it is a reading or a summary and include the duration from `changes[0].detail`. The recording already includes the speech speed. Play it at 1×.
+Only on exit zero with `outcome` equal to `success` and a single `created` MP3 in `changes`, return a clickable local link using the absolute `changes[0].path`. Identify the source, say whether it is a reading or a summary and include the duration from `changes[0].detail`. Standalone narration is recorded at 2× speed. Leave the player at 1×.
 
 Otherwise explain why no recording could be verified using `findings[].observed_evidence` or the launch error. For missing Kokoro, point to [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation). Never link a previous file, install software or send the text to an external service.

@@ -44,9 +44,14 @@ exit "$RENDER_STATUS"
 	}
 	output := filepath.Join(home, "speech with spaces.mp3")
 	secondOpinionWriteTestFile(t, output, narrationMP3)
-	t.Setenv("RENDER_JSON", fmt.Sprintf(`{"outputPath":%q,"speechSpeed":1.25,"durationSeconds":6.15}`, output))
+	setNarrationMetadata(t, output, 1.25)
 	t.Setenv("RENDER_STATUS", "0")
 	return output
+}
+
+func setNarrationMetadata(t *testing.T, output string, speed float64) {
+	t.Helper()
+	t.Setenv("RENDER_JSON", fmt.Sprintf(`{"outputPath":%q,"speechSpeed":%g,"durationSeconds":6.15}`, output, speed))
 }
 
 func invokeReportNarration(t *testing.T, root, bundle, script string) resultmodel.CommandResult {

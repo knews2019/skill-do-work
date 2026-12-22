@@ -14,9 +14,7 @@ import (
 func TestNarrateReturnsEachNewMP3WithoutCreatingAReport(t *testing.T) {
 	root, bin := t.TempDir(), t.TempDir()
 	t.Setenv("PATH", bin)
-	fixture := fakeNarrationRenderer(t, bin)
-	metadata := os.Getenv("RENDER_JSON")
-	home := filepath.Dir(fixture)
+	home := filepath.Dir(fakeNarrationRenderer(t, bin))
 	source := filepath.Join(root, "notes.md")
 	const notes = "# The bridge opens Monday\nThe east gate stays closed.\n## Construction history"
 	secondOpinionWriteTestFile(t, source, notes)
@@ -24,12 +22,13 @@ func TestNarrateReturnsEachNewMP3WithoutCreatingAReport(t *testing.T) {
 	for i, script := range []string{summary, "The sign reads $(echo literal).\n"} {
 		target := filepath.Join(home, fmt.Sprintf("recording %d.mp3", i))
 		t.Setenv("RENDER_TARGET", target)
-		t.Setenv("RENDER_JSON", strings.Replace(metadata, fixture, target, 1))
+		setNarrationMetadata(t, target, 2)
 		result := invokeNarration(t, root, "narrate", script)
-		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 1 || result.Changes[0].Path != target || result.Changes[0].Kind != "created" || !strings.Contains(result.Changes[0].Detail, "6.15") {
+		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 1 || result.Changes[0].Path != target || result.Changes[0].Kind != "created" || !strings.Contains(result.Changes[0].Detail, "6.15 seconds at 2.00x") {
 			t.Fatalf("no standalone MP3: %+v", result)
 		}
 		for path, want := range map[string]string{
+			filepath.Join(home, "args"):            "--voice\naf_heart\n--speed\n2\n--format\nmp3\n",
 			filepath.Join(home, "speech"):          script,
 			source:                                 notes,
 			target:                                 narrationMP3,
@@ -48,11 +47,13 @@ func TestNarrateReturnsEachNewMP3WithoutCreatingAReport(t *testing.T) {
 func TestNarrateNeverLinksFailedOrStaleAudio(t *testing.T) {
 	for scenario, reason := range map[string]string{
 		"missing": "not found", "failed": "failed", "blank": "plain speech", "bad audio": "readable MP3", "stale": "stale", "argument": "stdin",
+		"wrong speed": "invalid recording metadata",
 	} {
 		t.Run(scenario, func(t *testing.T) {
 			bin := t.TempDir()
 			t.Setenv("PATH", bin)
 			output := fakeNarrationRenderer(t, bin)
+			setNarrationMetadata(t, output, 2)
 			script := "Private speech."
 			var args []string
 			switch scenario {
@@ -60,6 +61,8 @@ func TestNarrateNeverLinksFailedOrStaleAudio(t *testing.T) {
 				t.Setenv("PATH", t.TempDir())
 			case "failed":
 				t.Setenv("RENDER_STATUS", "1")
+			case "wrong speed":
+				setNarrationMetadata(t, output, 1.25)
 			case "blank":
 				script = " \n"
 			case "bad audio":

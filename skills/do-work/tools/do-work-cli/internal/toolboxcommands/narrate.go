@@ -40,7 +40,7 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 
 	// Some filesystems record modification times only to the second.
 	started := time.Now().Truncate(time.Second)
-	recording, err := renderNarration(bounded, speech)
+	recording, err := renderNarration(bounded, speech, 2)
 	if err != nil {
 		result := narrationFailure(err.Error())
 		result.ExitCodeOverride = interrupted()
@@ -80,7 +80,7 @@ func readNarrationScript() []byte {
 	return speech
 }
 
-func renderNarration(ctx context.Context, speech []byte) (narrationRecording, error) {
+func renderNarration(ctx context.Context, speech []byte, speed float64) (narrationRecording, error) {
 	var recording narrationRecording
 	if len(speech) > maxNarrationScript || len(bytes.TrimSpace(speech)) == 0 || !utf8.Valid(speech) ||
 		bytes.ContainsAny(speech, "<>\x00") || bytes.Contains(speech, []byte("://")) || bytes.Contains(bytes.ToLower(speech), []byte("www.")) {
@@ -104,11 +104,11 @@ func renderNarration(ctx context.Context, speech []byte) (narrationRecording, er
 		}
 	}
 	var metadata narrationMetadata
-	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer, "--voice", "af_heart", "--speed", "1.25", "--format", "mp3")
+	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer, "--voice", "af_heart", "--speed", fmt.Sprint(speed), "--format", "mp3")
 	if run.Err != nil {
 		return recording, errors.New("kokoro-say failed or was interrupted")
 	}
-	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != 1.25 || recording.DurationSeconds <= 0 ||
+	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != speed || recording.DurationSeconds <= 0 ||
 		!filepath.IsAbs(recording.OutputPath) || !strings.EqualFold(filepath.Ext(recording.OutputPath), ".mp3") {
 		return recording, errors.New("kokoro-say returned invalid recording metadata")
 	}
