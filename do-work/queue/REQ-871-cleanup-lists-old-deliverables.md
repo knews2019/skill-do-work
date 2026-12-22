@@ -17,11 +17,11 @@ effort_estimate: effort-substantive
 
 ## What
 
-`cleanup` Pass 4 also lists each old entry directly under `do-work/deliverables/` with its size and the reason. An entry is old when every request named in its file or folder name is finished and nothing in it changed for 14 days. The list deletes nothing.
+`cleanup` Pass 4 also lists each old entry directly under `do-work/deliverables/` with its size and the reason. An entry is old when every request named in its file or folder name has stopped (completed, cancelled or failed) and nothing in it changed for 14 days. The list deletes nothing.
 
 ## Why
 
-No command names this folder, so files written for a request stay there after the request is archived or retired. In one consumer repo on 0.342.1 the folder held 85 entries and 241 MB. The entry names carried 33 request ids, and none of those requests was still in `queue/` or `working/`. The user found out from a disk check and had to delete by hand without knowing which requests were still open.
+Neither `cleanup` nor `retire` names this folder, so files written for a request stay there after the request is archived or retired. In one consumer repo on 0.342.1 the folder held 85 entries and 241 MB. The entry names carried 33 request ids, and none of those requests was still in `queue/` or `working/`. The user found out from a disk check and had to delete by hand without knowing which requests were still open.
 
 ## Prior Implementation
 
@@ -39,7 +39,7 @@ REQ-781 (cleanup lists and sweeps stale run directories) shipped in commit `c241
   - Every such id resolves to exactly one archived or retired request with a stopped status.
   - No queue request, working request or checkpoint claim names those ids.
   - Nothing in the entry changed for 14 days.
-- Report each old entry as `CLEANUP-OLD-DELIVERABLE` with its path, total bytes and reason.
+- Report each old entry as `CLEANUP-OLD-DELIVERABLE` with its path, total bytes and reason. In Pass 4 this list comes after the stale-run report.
 - Keep an entry and do not list it when its name carries no request id, or when any id in it is still queued, claimed or held.
 - Never list `do-work/deliverables/periodic-check/`.
 - The report never changes the exit status and names no deleting command in `next_argv`.
@@ -66,9 +66,9 @@ REQ-781 (cleanup lists and sweeps stale run directories) shipped in commit `c241
 
 **Why RED now:** Run on 2026-12-22 at 0.348.0 with this fixture. The command returned `success` with no findings, and its output never mentioned the folder.
 
-**GREEN when:** The run lists one `CLEANUP-OLD-DELIVERABLE` for `REQ-090-review.md` and one for `REQ-091-logs/`, each with its bytes, and exits with the same status as before. Every file is still there. `periodic-check/` is not listed. An entry is also not listed when its request is still in `do-work/queue/`, when its name has one finished id and one queued id, or when it changed in the last 14 days. A fixture with no old entry gives the same Pass 4 output as today. Go tests in `internal/cleanup` prove each case.
+**GREEN when:** The run lists one `CLEANUP-OLD-DELIVERABLE` for `REQ-090-review.md` and one for `REQ-091-logs/`, each with its bytes, and exits with the same status as before. An entry whose request exists only as a line in `do-work/archive/retired.md` is listed too. Every file is still there. `periodic-check/` is not listed. An entry is also not listed when its request is still in `do-work/queue/`, when its request is in `do-work/working/` or has a checkpoint claim, when its name has one finished id and one queued id, or when it changed in the last 14 days. A fixture with no old entry gives the same Pass 4 output as today. Go tests in `internal/cleanup` prove each case.
 
-**Validation:** Inferred during capture. The review file, the queued request, `periodic-check/` and the unchanged output come from the note's acceptance check. The folder entry, the two-id name and the recent change were added here from the note's rule.
+**Validation:** Inferred during capture. The review file, the queued request, `periodic-check/` and the unchanged output come from the note's acceptance check. The folder entry, the retired request, the claimed request, the two-id name and the recent change were added here from the note's rule.
 
 ## Required Lessons — Dropped for Budget
 
