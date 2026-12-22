@@ -60,11 +60,22 @@ func deliverableEntries(snapshot *repositorymodel.RepositorySnapshot, now time.T
 				break
 			}
 		}
-		if entry.hold == "" {
+		// WalkDir follows the starting path if it is a link. Reject it
+		// before walking and check that the inventory starts at this entry.
+		if entry.hold != "" {
+			entries = append(entries, entry)
+			continue
+		}
+		info, err := child.Info()
+		if err != nil || (!info.IsDir() && !info.Mode().IsRegular()) {
+			entry.hold = "not a readable regular file or directory"
+		} else {
 			inventory, newest, size, err := inventoryRunTree(root, relative)
 			switch {
 			case err != nil:
 				entry.hold = "cannot read the full entry safely: " + err.Error()
+			case !os.SameFile(info, inventory[0].info):
+				entry.hold = "entry changed while reading"
 			case now.Sub(newest) < staleRunIdleDuration:
 				entry.hold = "changed within the last 14 days"
 			default:
