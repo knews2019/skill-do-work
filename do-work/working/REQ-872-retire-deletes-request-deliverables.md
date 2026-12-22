@@ -1,7 +1,7 @@
 ---
 id: REQ-872
 title: 'Addendum: retire deletes the deliverables of the requests it removes'
-status: pending
+status: claimed
 created_at: 2026-12-22T13:53:04Z
 user_request: UR-247
 addendum_to: REQ-776
@@ -14,6 +14,7 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+claimed_at: 2026-12-22T14:15:04Z
 ---
 # Addendum: Retire Deletes the Deliverables of the Requests It Removes
 
