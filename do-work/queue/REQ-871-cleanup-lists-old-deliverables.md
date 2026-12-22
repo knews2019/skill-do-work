@@ -89,7 +89,7 @@ REQ-781 (cleanup lists and sweeps stale run directories) shipped in commit `c241
 
 ## Open Questions
 
-- [ ] When an open request mentions the number of an old request, should cleanup list the old request's files?
+- [x] When an open request mentions the number of an old request, should cleanup list the old request's files? → No. The files stay off the list while an open request mentions the number. The user accepted this as a stated condition of the follow-up question about retire. Deleting files is outside this request and is REQ-872 (retire deletes the deliverables of the requests it removes).
   Recommended: No. Keep them off the list, because follow-up work may still need them. This matches the note's words.
   Also: Yes, only the old request's own status counts.
 
@@ -103,3 +103,14 @@ REQ-781 (cleanup lists and sweeps stale run directories) shipped in commit `c241
 See `do-work/user-requests/UR-246/input.md` for complete verbatim input.
 
 *Source: do-work/inbox/2026-12-08_do-work-upstream-suggestion-cleanup-reports-old-deliverables.md*
+
+
+## Answer Notes
+
+- 2026-12-22 - [ ] When an open request mentions the number of an old request, should cleanup list the old request's files?: No. The files stay off the list while an open request mentions the number. The user accepted this as a stated condition of the follow-up question about retire. Deleting files is outside this request and is REQ-872 (retire deletes the deliverables of the requests it removes).
+> ```
+> Question 1, asked by the agent: Say REQ-090-review.md belongs to a finished request, REQ-090, but a request that is still open mentions REQ-090 in its text. Should cleanup list that file as old?
+> Answer 1, by the user: include it to do-work retire
+> Question 2, asked by the agent: What should `do-work retire` do with the files in do-work/deliverables/ that belong to an old finished request? In every option below, files stay while an open request still mentions their request number.
+> Answer 2, by the user: Retire deletes, cleanup lists (Recommended)
+> ```
