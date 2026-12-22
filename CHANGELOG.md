@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.351.0 — Listen Without Creating a Report (2026-12-22)
+
+Run `do-work-toolbox narrate notes.md` to get a link to a standalone MP3. Local Kokoro makes the recording and leaves the source unchanged.
+
+- You can also supply text, a request ID or an existing report.
+- Short text gets a reading. Long documents get a short spoken summary by default, so some details are left out.
+
 ## 0.350.1 — Listen to the Current Report (2026-12-22)
 
 A rewritten report could play an older version of the story. The publisher now gives each page one player and a download for its own recording.
