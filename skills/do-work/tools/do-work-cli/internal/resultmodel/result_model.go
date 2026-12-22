@@ -60,6 +60,7 @@ type CommandFinding struct {
 }
 
 type RecordedChange struct {
+	Voice  string `json:"voice,omitempty"`
 	Path   string `json:"path"`
 	Kind   string `json:"kind"`
 	Detail string `json:"detail"`
@@ -766,7 +767,17 @@ type ReportAudioFile struct {
 	Linked   bool   `json:"linked"`
 }
 
+// NarrationVoice describes the tested Kokoro catalog and this session's selection.
+type NarrationVoice struct {
+	ID        string `json:"id"`
+	Language  string `json:"language"`
+	Available bool   `json:"available"`
+	Allowed   bool   `json:"allowed"`
+	Active    bool   `json:"active"`
+}
+
 type CommandResult struct {
+	NarrationVoices       []NarrationVoice              `json:"narration_voices,omitempty"`
 	ReportAudio           *ReportAudioPublication       `json:"report_audio,omitempty"`
 	AIReportSecondOpinion *AIReportSecondOpinionResult  `json:"ai_report_second_opinion,omitempty"`
 	SchemaVersion         int                           `json:"schema_version"`

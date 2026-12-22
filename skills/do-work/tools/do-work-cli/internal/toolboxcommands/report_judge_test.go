@@ -382,7 +382,7 @@ func TestReportNarrationMovesOfflineAndRejectsBadRecording(t *testing.T) {
 	if state, err := session.evaluate(`document.querySelectorAll("audio").length`); err != nil || string(state) != "1" {
 		t.Fatalf("missing player: %s %v", state, err)
 	}
-	if detail, err := session.checkNarration("new-narration.mp3"); err != nil || detail != "" {
+	if detail, err := session.checkNarration("new-af_heart-narration.mp3"); err != nil || detail != "" {
 		t.Fatalf("offline playback: %s %v", detail, err)
 	}
 }

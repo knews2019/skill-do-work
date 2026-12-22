@@ -23,6 +23,7 @@ const narrationTimeout = 10 * time.Minute
 const narrationSpeed = 2
 
 type narrationRecording struct {
+	Voice           string `json:"voice"`
 	data            []byte
 	OutputPath      string  `json:"outputPath"`
 	SpeechSpeed     float64 `json:"speechSpeed"`
@@ -30,8 +31,15 @@ type narrationRecording struct {
 }
 
 func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel.CommandResult {
+	if len(args) == 1 && args[0] == "--list-voices" {
+		return listNarrationVoices()
+	}
 	if len(args) != 0 {
-		return narrationFailure("Usage: narrate with reviewed speech on stdin")
+		return narrationFailure("Usage: narrate with reviewed speech on stdin, or narrate --list-voices")
+	}
+	voice, err := chooseNarrationVoice()
+	if err != nil {
+		return narrationFailure(err.Error())
 	}
 	speech := readNarrationScript()
 	ctx, stop, interrupted := mutationSignalContext()
@@ -41,19 +49,18 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 
 	// Some filesystems record modification times only to the second.
 	started := time.Now().Truncate(time.Second)
-	recording, err := renderNarration(bounded, speech)
+	recording, err := renderNarration(bounded, speech, voice)
 	if err != nil {
 		result := narrationFailure(err.Error())
 		result.ExitCodeOverride = interrupted()
 		return result
 	}
 
-	// A standalone link names Kokoro's own output. Do not hand back a previous run's file.
-	info, err := os.Lstat(recording.OutputPath)
-	if err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(recording.data)) || info.ModTime().Before(started) {
-		return narrationFailure("kokoro-say returned a missing or stale recording")
+	path, err := recording.saveStandalone(started)
+	if err != nil {
+		return narrationFailure(err.Error())
 	}
-	audio := recording.change(recording.OutputPath)
+	audio := recording.change(path)
 	script := narrationSpeechPath(audio.Path)
 	if err := rootedPublishFile(filepath.Dir(script), filepath.Base(script), speech, 0600, false); err != nil {
 		result := narrationFailure("recording saved, but could not safely create its speech file")
@@ -83,8 +90,8 @@ func narrationFailure(reason string) resultmodel.CommandResult {
 
 func (recording narrationRecording) change(path string) resultmodel.RecordedChange {
 	return resultmodel.RecordedChange{
-		Path: path, Kind: "created",
-		Detail: fmt.Sprintf("AI narration, %.2f seconds at %.2fx", recording.DurationSeconds, recording.SpeechSpeed),
+		Path: path, Kind: "created", Voice: recording.Voice,
+		Detail: fmt.Sprintf("AI narration by %s, %.2f seconds at %.2fx", narrationVoiceLabel(recording.Voice), recording.DurationSeconds, recording.SpeechSpeed),
 	}
 }
 
@@ -96,7 +103,7 @@ func readNarrationScript() []byte {
 	return speech
 }
 
-func renderNarration(ctx context.Context, speech []byte) (narrationRecording, error) {
+func renderNarration(ctx context.Context, speech []byte, voice string) (narrationRecording, error) {
 	var recording narrationRecording
 	if len(speech) > maxNarrationScript || len(bytes.TrimSpace(speech)) == 0 || !utf8.Valid(speech) ||
 		bytes.ContainsAny(speech, "<>\x00") || bytes.Contains(speech, []byte("://")) || bytes.Contains(bytes.ToLower(speech), []byte("www.")) {
@@ -119,17 +126,110 @@ func renderNarration(ctx context.Context, speech []byte) (narrationRecording, er
 			return recording, errors.New("kokoro-say was not found on PATH or in ~/.local/bin")
 		}
 	}
-	var metadata narrationMetadata
-	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer, "--voice", "af_heart", "--speed", fmt.Sprint(narrationSpeed), "--format", "mp3")
-	if run.Err != nil {
-		return recording, errors.New("kokoro-say failed or was interrupted")
+	// Direct 2x synthesis clips words on the shared Kokoro installation.
+	// Its bundled encoder can instead double tempo after phoneme synthesis.
+	encoder := kokoroEncoder(renderer)
+	speed, format := narrationSpeed, "mp3"
+	if encoder != "" {
+		speed, format = 1, "wav"
 	}
-	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != narrationSpeed || recording.DurationSeconds <= 0 ||
-		!filepath.IsAbs(recording.OutputPath) || !strings.EqualFold(filepath.Ext(recording.OutputPath), ".mp3") {
+	started := time.Now().Truncate(time.Second)
+	var metadata narrationMetadata
+	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer, "--voice", voice, "--speed", fmt.Sprint(speed), "--format", format)
+	if run.Err != nil {
+		return recording, fmt.Errorf("kokoro-say failed or was interrupted using %s", voice)
+	}
+	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != float64(speed) || recording.DurationSeconds <= 0 ||
+		recording.Voice != "" && recording.Voice != voice || !filepath.IsAbs(recording.OutputPath) || !strings.EqualFold(filepath.Ext(recording.OutputPath), "."+format) {
 		return recording, errors.New("kokoro-say returned invalid recording metadata")
 	}
-	recording.data, err = readNarrationMP3(recording.OutputPath)
+	recording.Voice = voice
+	if encoder != "" {
+		err = recording.doubleTempo(ctx, encoder, started)
+	} else {
+		recording.data, err = readNarrationMP3(recording.OutputPath)
+	}
 	return recording, err
+}
+
+func kokoroEncoder(renderer string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || !filepath.IsAbs(home) {
+		return ""
+	}
+	bin := filepath.Join(home, ".local", "share", "kokoro", "bin")
+	installed, err := os.Stat(filepath.Join(bin, "narrate.mjs"))
+	actual, statErr := os.Stat(renderer)
+	if err != nil || statErr != nil || !os.SameFile(installed, actual) {
+		return ""
+	}
+	encoder, _ := exec.LookPath(filepath.Join(bin, "ffmpeg"))
+	return encoder
+}
+
+// Consume only a fresh WAV created by the shared wrapper. The encoded MP3
+// goes straight to its destination, leaving no extra recording in Music.
+func (r *narrationRecording) doubleTempo(ctx context.Context, encoder string, started time.Time) error {
+	source := r.OutputPath
+	home, err := os.UserHomeDir()
+	info, statErr := os.Lstat(source)
+	if err != nil || filepath.Dir(source) != filepath.Join(home, "Music", "Kokoro") ||
+		!strings.HasPrefix(filepath.Base(source), "session-") || !strings.HasSuffix(source, "-1x.wav") ||
+		statErr != nil || !info.Mode().IsRegular() || info.ModTime().Before(started) {
+		return errors.New("kokoro-say returned a missing or stale WAV")
+	}
+	wav, err := os.Open(source)
+	if err != nil {
+		return errors.New("cannot open the Kokoro WAV")
+	}
+	defer wav.Close()
+	if opened, err := wav.Stat(); err != nil || !os.SameFile(info, opened) {
+		return errors.New("the Kokoro WAV changed")
+	}
+	defer func() {
+		if now, err := os.Lstat(source); err == nil && os.SameFile(info, now) {
+			_ = os.Remove(source)
+		}
+	}()
+	var encoded bytes.Buffer
+	run := runOwnedProcessIO(ctx, "", wav, &encoded, encoder, "-v", "error", "-xerror", "-i", "pipe:0", "-af", "atempo=2", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1")
+	if run.Err != nil || encoded.Len() > 128<<20 || !hasMP3Frame(encoded.Bytes()) {
+		return errors.New("could not encode the narration at 2x")
+	}
+	r.data = encoded.Bytes()
+	r.SpeechSpeed = narrationSpeed
+	r.DurationSeconds /= narrationSpeed
+	return nil
+}
+
+func (r narrationRecording) saveStandalone(started time.Time) (string, error) {
+	dir := filepath.Dir(r.OutputPath)
+	base := filepath.Base(r.OutputPath)
+	if strings.HasSuffix(base, "-1x.wav") {
+		name := strings.TrimSuffix(base, "-1x.wav") + "-2x-" + r.Voice + ".mp3"
+		if err := rootedPublishFile(dir, name, r.data, 0600, false); err != nil {
+			return "", errors.New("could not safely save the voice-named MP3")
+		}
+		return filepath.Join(dir, name), nil
+	}
+	info, err := os.Lstat(r.OutputPath)
+	if err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(r.data)) || info.ModTime().Before(started) {
+		return "", errors.New("kokoro-say returned a missing or stale recording")
+	}
+	// Generic wrappers choose the original filename. Link exclusively before
+	// removing that name, so a collision never replaces an existing recording.
+	stem := strings.TrimSuffix(r.OutputPath, filepath.Ext(r.OutputPath))
+	if strings.HasSuffix(stem, "-"+r.Voice) {
+		return r.OutputPath, nil
+	}
+	target := stem + "-" + r.Voice + ".mp3"
+	if err := os.Link(r.OutputPath, target); err != nil {
+		return "", errors.New("could not safely name the MP3 with its voice")
+	}
+	if current, err := os.Lstat(r.OutputPath); err == nil && os.SameFile(info, current) {
+		_ = os.Remove(r.OutputPath)
+	}
+	return target, nil
 }
 
 type narrationMetadata []byte

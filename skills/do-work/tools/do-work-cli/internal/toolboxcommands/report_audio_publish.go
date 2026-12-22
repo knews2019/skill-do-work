@@ -161,7 +161,7 @@ func readReportAudio(repo, arg string) (entry resultmodel.ReportAudioFile, input
 	if err != nil {
 		return entry, input, err
 	}
-	name := reportAudioName(bundle, path.Base(page))
+	name := recordedReportAudioName(bundle, path.Base(page), input.page)
 	entry.Page, entry.MP3 = page, path.Join(bundle, name)
 	info, err = os.Lstat(filepath.Join(repo, entry.MP3))
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 25<<20 {

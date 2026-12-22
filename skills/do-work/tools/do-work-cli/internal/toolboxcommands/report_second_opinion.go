@@ -287,7 +287,7 @@ func handleAIReportSecondOpinion(execution commandruntime.ExecutionContext, args
 		}
 		for _, change := range result.Changes[firstChange:] {
 			if strings.HasSuffix(change.Path, "-narration.mp3") {
-				fmt.Fprintf(&summary, "; audio=%s", change.Path)
+				fmt.Fprintf(&summary, "; voice=%s; audio=%s", change.Voice, change.Path)
 			}
 		}
 		for _, finding := range result.Findings[firstFinding:] {
@@ -843,9 +843,8 @@ func secondOpinionPublication(ctx context.Context, repository, bundle, stageName
 	} else if speech == nil {
 		result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, errors.New("no single narration script after the backlink")))
 	} else {
-		assetName := reportAudioName(bundle, pageName)
 		var changes []resultmodel.RecordedChange
-		page, changes, err = narratePage(ctx, repository, bundle, assetName, speech, page, position)
+		page, changes, err = narratePage(ctx, repository, bundle, pageName, speech, page, position)
 		if err != nil {
 			result.Findings = append(result.Findings, narrationSkipped(CommandAIReportSecondOpinion, pagePath, err))
 		}

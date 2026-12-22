@@ -126,7 +126,7 @@ Read the typed `ai_report_second_opinion.runs` summary even when the command exi
 
 After all editors finish, [offer audio publishing](ai-report-reference.md#publish-report-audio) in one batch for the successful narrated pages. The calling agent handles approval. Editors never deploy.
 
-Finish with each page/reply path, backend/model, judge verdict and narration result (the page’s MP3 in `changes`, its `AI-REPORT-NARRATION-SKIPPED` finding or the unverified model reason), then quote each reply's 3–5 clarity changes, corrections and open questions. Report missing or failed runs too. Stop here; do not enter the ordinary report-creation steps. Re-inserting an existing filename's banner is idempotent; a fresh plain generation allocates a numeric suffix and therefore gets a new banner, while a fresh tree run gets a new tree id and the rebuilt iteration list.
+Finish with each page/reply path, backend/model, judge verdict and narration result (the page’s MP3, speech file and voice name with ID in `changes`, its `AI-REPORT-NARRATION-SKIPPED` finding or the unverified model reason), then quote each reply's 3–5 clarity changes, corrections and open questions. Report missing or failed runs too. Stop here; do not enter the ordinary report-creation steps. Re-inserting an existing filename's banner is idempotent; a fresh plain generation allocates a numeric suffix and therefore gets a new banner, while a fresh tree run gets a new tree id and the rebuilt iteration list.
 
 ## Steps
 
@@ -251,7 +251,7 @@ use_when: "The reader needs to see what changes at each handoff."
 
 Apply every current principle from `../../do-work/crew-members/anti-slop.md`; do not rely on a copied principle count. Verify each claim against the provenance ledger, lead with the verdict, compress repetition, disclose synthetic media, and remove any visual that only decorates.
 
-Once the claims are final, [generate narration](ai-report-reference.md#report-narration) for this page before judging it. When narration succeeds, [offer audio publishing](ai-report-reference.md#publish-report-audio). In Step 8 link the MP3 and its speech file and state whether playback uses Cloudflare or only the local copy. Explain any skip.
+Once the claims are final, [generate narration](ai-report-reference.md#report-narration) for this page before judging it. When narration succeeds, [offer audio publishing](ai-report-reference.md#publish-report-audio). In Step 8 name the voice and its ID, link the MP3 and its speech file and state whether playback uses Cloudflare or only the local copy. Explain any skip.
 
 Confirm the artifact boundary includes the report bundle, its gallery preview, and the regenerated catalog for the revise form. It must not create a Markdown client brief, a separate `.single.html` explainer, a video, Remotion/MP4 output, a `--with-video` path, or any automatic video behavior. Keep the report itself local. Only approved MP3s may go to the shared site.
 

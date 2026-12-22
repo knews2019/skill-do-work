@@ -69,9 +69,9 @@ func TestReportAudioApprovalBindsSiteRecordingAndPage(t *testing.T) {
 				page, _ := os.ReadFile(filepath.Join(root, args[2]))
 				secondOpinionWriteTestFile(t, filepath.Join(root, args[2]), string(page)+"Changed")
 			case "recording":
-				secondOpinionWriteTestFile(t, filepath.Join(bundle, "news-narration.mp3"), narrationMP3+"replacement")
+				secondOpinionWriteTestFile(t, filepath.Join(bundle, "news-af_heart-narration.mp3"), narrationMP3+"replacement")
 			case "speech":
-				secondOpinionWriteTestFile(t, filepath.Join(bundle, "news-narration.speech.txt"), "Different!")
+				secondOpinionWriteTestFile(t, filepath.Join(bundle, "news-af_heart-narration.speech.txt"), "Different!")
 			case "approval":
 				approved[3] = "yes"
 			case "standalone":
@@ -103,12 +103,13 @@ func TestReportAudioPublishesOnlyMP3sInOneVerifiedDeployment(t *testing.T) {
 	root, site, args := reportAudioFixture(t)
 	bundle := filepath.Join(root, "ai-reports/news")
 	name := "index-review-model.html"
-	local := reportAudioName(bundle, name)
+	local := reportAudioName(bundle, name, "am_michael")
 	speech := []byte("Another reading!\n")
 	secondOpinionWriteTestFile(t, filepath.Join(bundle, name), string(recordedPlayer(local, "", []byte(narrationMP3), speech)))
 	secondOpinionWriteTestFile(t, filepath.Join(bundle, local), narrationMP3)
 	secondOpinionWriteTestFile(t, filepath.Join(bundle, narrationSpeechPath(local)), string(speech))
 	args = append(args, "ai-reports/news/"+name)
+	t.Setenv("DO_WORK_NARRATION_VOICES", "am_puck") // Publishing must retain each original voice.
 	approved := approvedReportAudio(t, root, args)
 	count := 0
 	result := publishReportAudio(t.Context(), root, approved, reportAudioTransport(func(req *http.Request) *http.Response {
@@ -184,5 +185,17 @@ func TestReportAudioNeverLinksFailedOrUnverifiedDeployments(t *testing.T) {
 				t.Fatalf("incorrect failure state: %+v", result)
 			}
 		})
+	}
+}
+
+func TestReportAudioAcceptsEarlierPlayersWithoutVoiceNames(t *testing.T) {
+	root := t.TempDir()
+	const name = "news-narration.mp3"
+	speech := "Earlier report.\n"
+	page := string(recordedPlayer(name, "", []byte(narrationMP3), []byte(speech)))
+	writeReportIndexFiles(t, root, map[string]string{"news/index.html": page, "news/" + name: narrationMP3, "news/news-narration.speech.txt": speech})
+	file, _, err := readReportAudio(root, "ai-reports/news/index.html")
+	if err != nil || filepath.Base(file.MP3) != name {
+		t.Fatalf("earlier player: %+v %v", file, err)
 	}
 }

@@ -10,6 +10,12 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.353.0 — Recognize Your Favorite Narrators (2026-12-22)
+
+Each new narration picks one of ten English voices at random. The result names the voice, and both the MP3 and speech file include its ID. Reports also show the voice next to the player. Run `do-work-toolbox narrate --list-voices` to see the choices. Set `DO_WORK_NARRATION_VOICES` to a comma-separated selection of favorites to narrow the rotation.
+
+On the shared Kokoro setup, speech is recorded at normal speed and then sped up to 2×. This keeps sentence openings clearer.
+
 ## 0.352.0 — Share Report Audio Without Committing MP3s (2026-12-22)
 
 AI reports keep a descriptive MP3 locally and save the exact spoken script beside it as `.speech.txt`. Git keeps the script and skips the audio. Standalone `narrate` returns both files locally.

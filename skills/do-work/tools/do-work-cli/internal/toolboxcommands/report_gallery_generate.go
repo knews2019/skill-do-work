@@ -508,6 +508,7 @@ func reportGenerationDigest(repository *os.Root, report string) (string, error) 
 		return "", err
 	}
 	defer bundle.Close()
+	recording := recordedReportAudioName(path.Dir(report), "index.html", page)
 	digest := sha256.New()
 	err = fs.WalkDir(bundle.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -529,7 +530,7 @@ func reportGenerationDigest(repository *os.Root, report string) (string, error) 
 		if err != nil {
 			return err
 		}
-		if name == reportAudioName(path.Dir(report), "index.html") && bytes.Contains(page, []byte(`data-mp3-sha256="`+fileDigest+`"`)) {
+		if name == recording && bytes.Contains(page, []byte(`data-mp3-sha256="`+fileDigest+`"`)) {
 			return nil
 		}
 		fmt.Fprintf(digest, "%s\x00%s\n", name, fileDigest)

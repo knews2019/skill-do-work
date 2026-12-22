@@ -4,7 +4,13 @@
 
 ## Input
 
-Take one source from `$ARGUMENTS` after `narrate`. Other actions can pass their finished text here when the user asks for audio. For a new HTML report with its own player, use [ai-report](ai-report.md) instead.
+For `narrate --list-voices` or a request to list the available narration voices, run only the following read-only command. Show the active rotation first, then the remaining English voices and the model-only groups. Link the [voice list and favorites guide](../docs/narration-voices.md). Stop without generating speech.
+
+```bash
+"<skill-root>/../do-work/tools/do-work-cli.sh" --repo-root "<project-root>" --format text narrate --list-voices
+```
+
+For a recording, take one source from `$ARGUMENTS` after `narrate`. Other actions can pass their finished text here when the user asks for audio. For a new HTML report with its own player, use [ai-report](ai-report.md) instead.
 
 ```text
 do-work-toolbox narrate "Please meet at the west gate."
@@ -33,7 +39,7 @@ Use plain English with one short sentence per line, each under 240 characters. O
 
 ### Step 3. Generate the local MP3 and speech file
 
-Resolve `<skill-root>` to the installed toolbox directory and `<project-root>` to the project. Pass the reviewed script on standard input. Replace the example lines and use a quoted delimiter absent from the script.
+Resolve `<skill-root>` to the installed toolbox directory and `<project-root>` to the project. The renderer picks one random voice from the active [English rotation](../docs/narration-voices.md) for the whole recording. Pass the reviewed script on standard input. Replace the example lines and use a quoted delimiter absent from the script.
 
 ```bash
 "<skill-root>/../do-work/tools/do-work-cli.sh" --repo-root "<project-root>" --format json narrate <<'NARRATION'
@@ -46,6 +52,6 @@ NARRATION
 
 On exit zero with `outcome` equal to `success`, link both local files from `changes`. The MP3 is `changes[0].path`. Its matching `.speech.txt` at `changes[1].path` preserves the exact text sent to Kokoro, including punctuation and line breaks. Keep both local, even when the input is a report. Never offer publishing or stage either file in Git.
 
-Identify the source, say whether it is a reading or a summary and include the duration from `changes[0].detail`. Standalone narration is recorded at 2× speed. Leave the player at 1×.
+Identify the source and say whether it is a reading or summary. Always report the voice name, its exact ID from `changes[0].voice` and the duration in `changes[0].detail`. The MP3 and speech file both carry that ID. Standalone narration is recorded at 2× speed. Leave the player at 1×.
 
 On failure explain which output could not be verified using `findings[].observed_evidence` or the launch error. For missing Kokoro, point to [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation). Never link a previous file, install software or send the text to an external service.

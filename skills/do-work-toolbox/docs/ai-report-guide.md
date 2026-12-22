@@ -14,8 +14,8 @@ ai-reports/
     index.html
     presentation.css   # copied from the kit
     presentation.js    # copied from the kit
-    2026-06-02_1430_UR-007-add-user-avatar-narration.mp3         # local, ignored
-    2026-06-02_1430_UR-007-add-user-avatar-narration.speech.txt  # exact spoken script
+    2026-06-02_1430_UR-007-add-user-avatar-af_heart-narration.mp3         # local, ignored
+    2026-06-02_1430_UR-007-add-user-avatar-af_heart-narration.speech.txt  # exact spoken script
     .gitignore
     screenshots/   # only when authentic captures are used
     generated/     # only when generated visuals succeed
@@ -29,6 +29,8 @@ This action produces only report-bundle artifacts (a revise also regenerates the
 
 Press **Play** near the takeaway to hear a short AI narration, or choose **Download MP3**. If your browser opens the MP3 in a new tab, choose **Save As** or right-click the link and choose **Save link as**. Revisions, gallery candidates and second opinions each get their own recording. When a compatible browser is available, the publisher checks that playback advances. If narration is missing or fails the check, you get the text without listening controls and a reason in the summary.
 
+Each recording uses a random voice from the [English voice list](narration-voices.md). The player, result and both filenames identify it. Use `do-work-toolbox narrate --list-voices` to see the rotation and [choose favorites](narration-voices.md#keep-favorites) when you are ready.
+
 The MP3 stays on your machine, next to a `.speech.txt` file with the exact words, punctuation and line breaks sent to Kokoro. Git keeps the script and the ignore rule. Copy the MP3 alongside the page for offline listening.
 
 To make audio work from a fresh Git checkout, approve the publishing offer during report creation or run `do-work-toolbox ai-report publish-audio ai-reports/bridge-update/index.html` later. Supply the trusted Pages checkout path or set `DO_WORK_REPORT_PAGES_ROOT`. Review the public URLs and site changes before deciding. Each deployment republishes the entire `ai-reports-published` Cloudflare Pages site. Anyone with the URL can listen. Only the selected audio is copied from your report. Once the public recording matches the original, both the player and download use it. If you decline, the report keeps its local links.
@@ -37,9 +39,9 @@ For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-report
 
 ### Set up local speech generation
 
-On the computer that writes reports, put an executable named `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`. This is a local wrapper around Kokoro. The tested setup uses Node 22 or newer, `kokoro-js` 1.2.1, the quantized `onnx-community/Kokoro-82M-v1.0-ONNX` model (q8 on CPU), the Heart voice and FFmpeg. The suite does not install a voice, download a model or require an API key.
+On the computer that writes reports, put an executable named `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`. This is a local wrapper around Kokoro. The tested setup uses Node 22 or newer, `kokoro-js` 1.2.1, the quantized `onnx-community/Kokoro-82M-v1.0-ONNX` model (q8 on CPU), English voice presets and FFmpeg. The suite does not install a voice, download a model or require an API key.
 
-To check a compatible wrapper, run this from the same environment as the reporting agent.
+To test the complete setup and see which voice was selected, run `do-work-toolbox narrate "This is a test of report narration."`. For a direct check of the underlying wrapper using one example voice, run the following command.
 
 ```bash
 kokoro-say --voice af_heart --speed 2 --format mp3 <<'NARRATION'
@@ -48,6 +50,8 @@ NARRATION
 ```
 
 Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, writes a new MP3 at a unique path for each run, checks it decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path and `durationSeconds` is the recording length. The returned `speechSpeed` must match the requested speed.
+
+The shared Kokoro installation under `~/.local/share/kokoro` uses its bundled FFmpeg to double the tempo after generating normal-speed speech. This keeps more of the opening sounds of each sentence. Other wrappers get a direct request for a 2× MP3.
 
 All narration defaults to 2× speed, including standalone recordings, reports and second opinions. The speed is built into the MP3, so leave the player at 1×. Reports save a copy in the bundle. Standalone `narrate` links to the MP3 and the matching `.speech.txt`. Both stay local. If speech generation fails, the report writer explains why and delivers the readable page without controls.
 

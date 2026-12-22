@@ -54,9 +54,8 @@ func narratePrimaryPage(ctx context.Context, repository, bundle string, speech [
 	}
 	// An occupied recording may have been copied with the page. Never
 	// overwrite it or attach it to the new story.
-	asset := reportAudioName(relative, "index.html")
 	page, position := cleanNarrationControls(before)
-	page, changes, skip := narratePage(ctx, repository, bundle, asset, speech, page, position)
+	page, changes, skip := narratePage(ctx, repository, bundle, "index.html", speech, page, position)
 	if !bytes.Equal(before, page) {
 		err = rootedPublishFileChecked(repository, index, page, info.Mode().Perm(), true, func(current []byte) error {
 			now, err := os.Lstat(filepath.Join(repository, index))
@@ -87,7 +86,7 @@ func narrationSkipped(command, page string, reason error) resultmodel.CommandFin
 	return warning
 }
 
-func narratePage(ctx context.Context, repository, bundle, audioName string, speech, page []byte, position int) ([]byte, []resultmodel.RecordedChange, error) {
+func narratePage(ctx context.Context, repository, bundle, pageName string, speech, page []byte, position int) ([]byte, []resultmodel.RecordedChange, error) {
 	relative, absolute, err := repositoryPath(repository, bundle)
 	if err != nil || relative == "." {
 		return page, nil, errors.New("the bundle must be inside the repository")
@@ -99,6 +98,11 @@ func narratePage(ctx context.Context, repository, bundle, audioName string, spee
 	if index, err := os.Lstat(filepath.Join(absolute, "index.html")); err != nil || !index.Mode().IsRegular() || index.Size() == 0 {
 		return page, nil, errors.New("the bundle must contain a regular index.html")
 	}
+	voice, err := chooseNarrationVoice()
+	if err != nil {
+		return page, nil, err
+	}
+	audioName := reportAudioName(relative, pageName, voice)
 	scriptName := narrationSpeechPath(audioName)
 	for _, name := range []string{audioName, scriptName} {
 		if _, err := os.Lstat(filepath.Join(absolute, name)); !os.IsNotExist(err) {
@@ -108,7 +112,7 @@ func narratePage(ctx context.Context, repository, bundle, audioName string, spee
 
 	bounded, cancel := context.WithTimeout(ctx, narrationTimeout)
 	defer cancel()
-	recording, err := renderNarration(bounded, speech)
+	recording, err := renderNarration(bounded, speech, voice)
 	if err != nil {
 		return page, nil, err
 	}
@@ -136,7 +140,7 @@ func narratePage(ctx context.Context, repository, bundle, audioName string, spee
 
 var unsafeAudioLabel = regexp.MustCompile(`[^a-zA-Z0-9._-]+`)
 
-func reportAudioName(bundle, page string) string {
+func reportAudioName(bundle, page, voice string) string {
 	label := filepath.Base(bundle)
 	if page != "index.html" {
 		label = strings.TrimSuffix(strings.TrimPrefix(page, "index-"), ".html") + "-" + label
@@ -145,7 +149,23 @@ func reportAudioName(bundle, page string) string {
 	if label == "" {
 		label = "report"
 	}
-	return label[:min(len(label), 160)] + "-narration.mp3"
+	if voice == "" {
+		return label[:min(len(label), 160)] + "-narration.mp3"
+	}
+	// Leave room for the Pages hash and exclusive publish's temporary suffix.
+	return label[:min(len(label), 124)] + "-" + voice + "-narration.mp3"
+}
+
+// A later publish or gallery review must use the recorded voice, even
+// after the user changes favorites. Older players have no voice metadata.
+var recordedVoice = regexp.MustCompile(` data-narration-voice="([ab][fm]_[a-z]+)"`)
+var audioVoiceSuffix = regexp.MustCompile(`-([ab][fm]_[a-z]+)-narration[.]mp3$`)
+
+func recordedReportAudioName(bundle, page string, html []byte) string {
+	if m := recordedVoice.FindSubmatch(html); m != nil {
+		return reportAudioName(bundle, page, string(m[1]))
+	}
+	return reportAudioName(bundle, page, "")
 }
 
 func ensureAudioIgnore(root, file, pattern string) ([]resultmodel.RecordedChange, error) {
@@ -186,7 +206,7 @@ var (
 	narrationAsset   = regexp.MustCompile(`(?i)(?:^|/|-)narration[.]mp3$`)
 	narrationControl = regexp.MustCompile(`(?is)<(audio)\b` + reportGalleryTagAttrs + `>.*?</audio\s*>|<a\b(` + reportGalleryTagAttrs + `)>.*?</a\s*>|` + narrationOtherTag)
 	narrationSource  = regexp.MustCompile(`(?is)<(?:audio|source)\b(` + reportGalleryTagAttrs + `)>|` + narrationOtherTag)
-	narrationWrapper = regexp.MustCompile(`(?is)(<div\b` + reportGalleryTagAttrs + `>\s*(?:<strong>\s*Listen to the report\s*</strong>\s*)?<span>\s*AI narration\s*</span>\s*</div\s*>)|` + narrationToken.String())
+	narrationWrapper = regexp.MustCompile(`(?is)(<div\b` + reportGalleryTagAttrs + `>\s*(?:<strong>\s*Listen to the report\s*</strong>\s*)?<span>\s*AI narration(?: · [A-Za-z]+ \([ab][fm]_[a-z]+\))?\s*</span>\s*</div\s*>)|` + narrationToken.String())
 	narrationMarker  = regexp.MustCompile(`(?i)^<!--\s*/?\s*report-audio\s*-->$`)
 	narrationToken   = regexp.MustCompile(`(?is)` + secondOpinionHiddenHTML.String() + `|` + narrationOtherTag)
 )
@@ -301,6 +321,11 @@ func extractSecondOpinionNarration(page []byte) (clean, speech []byte, position 
 func recordedPlayer(local, hosted string, audio, speech []byte) []byte {
 	source := local
 	attributes := fmt.Sprintf(` data-mp3-sha256="%x" data-speech-sha256="%x"`, sha256.Sum256(audio), sha256.Sum256(speech))
+	caption := "AI narration"
+	if match := audioVoiceSuffix.FindStringSubmatch(local); match != nil {
+		attributes += ` data-narration-voice="` + match[1] + `"`
+		caption += " · " + narrationVoiceLabel(match[1])
+	}
 	if hosted != "" {
 		source = hosted
 		attributes += fmt.Sprintf(` data-local="%s" onerror="this.onerror=null;this.src=this.dataset.local;this.nextElementSibling.href=this.dataset.local"`, html.EscapeString(local))
@@ -309,5 +334,5 @@ func recordedPlayer(local, hosted string, audio, speech []byte) []byte {
 	return []byte(fmt.Sprintf(`<!-- report-audio --><div style="display:flex;flex-wrap:wrap;align-items:center;gap:.75rem">
 <audio controls preload="none" aria-label="AI narration of this report" src="%[1]s" style="max-width:100%%"%[2]s></audio>
 <a href="%[1]s" download target="_blank" rel="noopener" title="If the MP3 opens, use Save As">Download MP3</a>
-<span>AI narration</span></div><!-- /report-audio -->`, html.EscapeString(source), attributes))
+<span>%[3]s</span></div><!-- /report-audio -->`, html.EscapeString(source), attributes, caption))
 }

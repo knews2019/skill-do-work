@@ -6,6 +6,8 @@
 
 ## Report narration
 
+Each narration picks one random voice from the [English rotation](../docs/narration-voices.md). Report the name and exact ID from the MP3 change’s `detail` and `voice` fields. Keep the ID in the MP3 and speech filenames and in the player caption. Publishing uses the existing recording.
+
 For each new primary page, including a revision, decision brief or gallery candidate, write a short spoken version of the final story. Lead with the takeaway and the evidence for it. Explain what changes for the listener, any important uncertainty and what to do next. Use plain English, one short sentence per line, each under 240 characters. Check the script against the same sources as the page. Omit markup, raw links, internal logs and secrets. Never send raw evidence or HTML to the renderer.
 
 With `index.html` in the new bundle, pass the reviewed text on standard input. Replace the example with this report’s script. Keep the delimiter quoted and use a delimiter absent from the script.
