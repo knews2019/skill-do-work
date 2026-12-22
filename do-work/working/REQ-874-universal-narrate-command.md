@@ -1,7 +1,7 @@
 ---
 id: REQ-874
 title: 'Add a universal narrate command to do-work-toolbox'
-status: pending
+status: claimed
 created_at: 2026-12-22T16:03:27Z
 user_request: UR-249
 domain: general
@@ -11,6 +11,7 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
+claimed_at: 2026-12-22T16:13:51Z
 ---
 # Add a Universal Narrate Command to Do-Work Toolbox
 
