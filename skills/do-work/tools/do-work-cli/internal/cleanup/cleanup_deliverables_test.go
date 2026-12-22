@@ -82,6 +82,11 @@ func TestCleanupProtectsDeliverablesWithOpenOrUncertainOwners(t *testing.T) {
 		writeCleanupFile(t, root, folder+name, "data")
 	}
 	ageRunTree(t, root, folder, staleFixtureAge)
+	// WalkDir follows a link used as its starting point. The target's age
+	// and size must never qualify the link itself.
+	if err := os.Symlink("REQ-105", filepath.Join(root, folder, "REQ-105-link")); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now()
 	if err := os.Chtimes(filepath.Join(root, folder, "REQ-105-video/.cache/new"), now, now); err != nil {
 		t.Fatal(err)
