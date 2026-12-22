@@ -579,9 +579,16 @@ The install-level rules for the managed Just and `CLAUDE.md` sections live in [s
 
 ### Standalone retirement owns one archived record
 
-- **Rule:** Retirement discovers archived REQs outside parent groups, including legacy storage, and applies the same status, completion-date, age, dependency, identity, committed-state and reference checks as parent members. Supported cleanup repairs can satisfy these checks; retirement does not infer metadata. An explicit parent reference or physical parent-folder membership holds the record under that ownership even when the parent is missing or ambiguous. Numeric aliases compare as one identity while deletion and lookup retain the exact observed paths. An eligible standalone candidate owns only its file, preserves sibling evidence and writes only the existing REQ lookup row. Parent and standalone candidates share the atomic transaction, fresh-plan check, rollback and Git recovery.
+- **Rule:** Retirement discovers archived REQs outside parent groups, including legacy storage, and applies the same status, completion-date, age, dependency, identity, committed-state and reference checks as parent members. Supported cleanup repairs can satisfy these checks; retirement does not infer metadata. An explicit parent reference or physical parent-folder membership holds the record under that ownership even when the parent is missing or ambiguous. Numeric aliases compare as one identity while deletion and lookup retain the exact observed paths. Within the archive an eligible standalone candidate owns only its file, preserves sibling evidence and writes only the existing REQ lookup row. Parent and standalone candidates share the atomic transaction, fresh-plan check, rollback and Git recovery.
 - **Reason:** Older parentless work can leave the working tree without inventing parents, bypassing safeguards or deleting neighboring evidence.
 - **Proof:** `cleanup` `TestRetireStandaloneDryRunIgnoresCoverage`, `TestRetireStandaloneSharesMemberSafeguards`, `TestRetireStandaloneNeverEscapesParentOwnership`, `TestRetireAmbiguousParentDirectoryWithoutInput`, `TestRetireStandaloneTransactionGuards` and `TestRetireMixedAliasesPreservePhysicalPaths`.
+
+### Retirement includes only approved, recoverable deliverables
+
+- **Rule:** Cleanup lists old entries directly under `do-work/deliverables/` without deleting them. Each entry must name at least one request, unchanged for 14 days across the entire entry. Each ID must resolve to one archived or retired request that completed, was cancelled or failed. A checkpoint claim or open mention protects the entry.
+- **Rule:** Retire previews the path and bytes for each entry whose owners retire together or have already retired, with at least one retiring now. It keeps entries with local changes, untracked files or outside references and explains why. A held deliverable does not hold its owner. The action requires approval of the preview. The CLI checks the supplied preview identity and rechecks the plan before removing exact files in the same commit as the archived requests.
+- **Reason:** Old files can include finished products. A single revert must restore both the request records and their tracked deliverables.
+- **Proof:** `TestCleanupListsOldDeliverablesWithoutSweepingThem`, `TestCleanupProtectsDeliverablesWithOpenOrUncertainOwners`, `TestRetireDeliverablesPreviewCommitAndRevert`, `TestRetireDeliverableHoldsDoNotBlockRequests` and `TestRetireDeliverablesRefuseChangedPlanAndRollback`.
 
 ### Retirement counts include held records
 

@@ -49,18 +49,20 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 		candidateIDs = append(candidateIDs, candidate.candidateID)
 	}
 	planChange := ""
+	checked := false
 	transaction := gittransaction.ExecuteTransaction(ctx, gittransaction.TransactionOptions{
 		RepositoryRoot: plan.repositoryRoot, TargetPaths: targetPaths, Commit: true,
 		CommitMessage: fmt.Sprintf("do-work: retire %d archived candidates (%s)", len(candidateIDs), strings.Join(candidateIDs, ", ")),
 	}, func(recorder *gittransaction.MutationRecorder) error {
-		fresh, refusal := buildRetirePlan(ctx, plan.repositoryRoot, plan.now, plan.olderThanDays)
-		if refusal != nil {
-			planChange = refusal.Code + ": " + strings.Join(refusal.Evidence, "; ")
+		checked = true
+		if planChange = plan.recheck(ctx); planChange != "" {
 			return errRetirePlanChanged
 		}
-		if planChange = plan.differenceFrom(fresh); planChange != "" {
-			return errRetirePlanChanged
+		root, err := os.OpenRoot(plan.repositoryRoot)
+		if err != nil {
+			return err
 		}
+		defer root.Close()
 		if err := writeRetiredList(plan, recorder); err != nil {
 			return err
 		}
@@ -70,10 +72,17 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 					return err
 				}
 			}
+			if expected := plan.deliverableFiles[deletePath]; expected != nil {
+				info, err := root.Lstat(filepath.FromSlash(deletePath))
+				if err != nil || !os.SameFile(info, expected) || info.Mode() != expected.Mode() || info.Size() != expected.Size() || !info.ModTime().Equal(expected.ModTime()) {
+					planChange = deletePath + " changed before removal"
+					return errRetirePlanChanged
+				}
+			}
 			if err := recorder.RecordTouched(deletePath); err != nil {
 				return err
 			}
-			if err := os.Remove(filepath.Join(plan.repositoryRoot, filepath.FromSlash(deletePath))); err != nil {
+			if err := root.Remove(filepath.FromSlash(deletePath)); err != nil {
 				return err
 			}
 		}
@@ -90,6 +99,10 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 	result.Rollback = transaction.Rollback
 	// A commit that landed with a known id is a success, even when a check after it failed.
 	if transaction.CommitSHA == "" {
+		// A newly dirty target can fail Git preflight before the callback.
+		if !checked && len(plan.deliverableFiles) > 0 {
+			planChange = plan.recheck(ctx)
+		}
 		reason := "the transaction made no commit"
 		var failedPaths []string
 		if transaction.Failure != nil {
@@ -122,6 +135,7 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 			removeEmptyRetiredDirectories(filepath.Join(plan.repositoryRoot, filepath.FromSlash(candidate.boundaryPath)))
 		}
 	}
+	plan.removeEmptyDeliverableDirectories()
 	// A known commit id does not prove each deletion applied: after a failed check, a deletion
 	// counts as applied only when the path is gone from HEAD and the worktree.
 	unapplied := []string{}
@@ -149,6 +163,14 @@ func commitRetirePlan(ctx context.Context, plan *retirePlan, result resultmodel.
 	return result
 }
 
+func (plan *retirePlan) recheck(ctx context.Context) string {
+	fresh, refusal := buildRetirePlan(ctx, plan.repositoryRoot, plan.now, plan.olderThanDays)
+	if refusal != nil {
+		return refusal.Code + ": " + strings.Join(refusal.Evidence, "; ")
+	}
+	return plan.differenceFrom(fresh)
+}
+
 // differenceFrom names the first way a fresh plan differs from this one, or "" when the
 // commit, the eligible set, the inventories, the lookup text and every rewrite still match.
 func (plan *retirePlan) differenceFrom(fresh *retirePlan) string {
@@ -170,6 +192,20 @@ func (plan *retirePlan) differenceFrom(fresh *retirePlan) string {
 		return retiredListPath + " changed"
 	case !slices.Equal(plan.documentPaths, fresh.documentPaths):
 		return "the documents whose links point into the candidates changed"
+	}
+	if plan.expectedPlan() != fresh.expectedPlan() {
+		return "the deliverable inventory changed"
+	}
+	for i, entry := range plan.deliverables {
+		if entry.hold != "" {
+			continue
+		}
+		if i >= len(fresh.deliverables) || fresh.deliverables[i].path != entry.path {
+			return "the deliverable entries changed"
+		}
+		if reason := inventoryDifference(entry.inventory, fresh.deliverables[i].inventory); reason != "" {
+			return reason
+		}
 	}
 	for _, documentPath := range plan.documentPaths {
 		if !bytes.Equal(plan.documentRewrites[documentPath], fresh.documentRewrites[documentPath]) {

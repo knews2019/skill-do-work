@@ -22,6 +22,7 @@ var showIDPattern = regexp.MustCompile(`^(?:REQ|UR)-[0-9]+$`)
 
 type retireOptions struct {
 	commit        bool
+	expectedPlan  string
 	olderThanDays int
 }
 
@@ -41,6 +42,9 @@ func handleRetire(executionContext commandruntime.ExecutionContext, arguments []
 		}
 		return resultmodel.CommandResult{Outcome: outcome, Findings: []resultmodel.CommandFinding{*refusal}}
 	}
+	if options.expectedPlan != "" && options.expectedPlan != plan.expectedPlan() {
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{*retireRefusal("RETIRE-PLAN-CHANGED", retireDryRunArgv, "the approved file list changed. Preview the new plan before confirming again")}}
+	}
 	result := plan.planResult(options.commit)
 	if !options.commit || len(plan.eligible) == 0 {
 		return result
@@ -57,6 +61,12 @@ func parseRetireOptions(arguments []string) (retireOptions, error) {
 			dryRun = true
 		case "--commit":
 			options.commit = true
+		case "--expected-plan":
+			index++
+			if options.expectedPlan != "" || index >= len(arguments) || arguments[index] == "" {
+				return options, fmt.Errorf("--expected-plan requires one preview value")
+			}
+			options.expectedPlan = arguments[index]
 		case "--older-than":
 			index++
 			if ageGiven || index >= len(arguments) {
@@ -71,6 +81,9 @@ func parseRetireOptions(arguments []string) (retireOptions, error) {
 		default:
 			return options, fmt.Errorf("unknown retire argument %q", arguments[index])
 		}
+	}
+	if options.expectedPlan != "" && !options.commit {
+		return options, fmt.Errorf("--expected-plan requires --commit")
 	}
 	if dryRun && options.commit {
 		return options, fmt.Errorf("--dry-run and --commit cannot be combined")
@@ -127,6 +140,7 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 			})
 		}
 	}
+	deliverableCount := plan.reportDeliverables(&result)
 	parentGroups, standaloneCandidates := 0, 0
 	workItems := map[string]bool{}
 	for _, candidate := range plan.candidates {
@@ -159,8 +173,12 @@ func (plan *retirePlan) planResult(commit bool) resultmodel.CommandResult {
 		result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: documentPath, Kind: "rewrite-links", Detail: "planned"})
 	}
 	if !commit {
+		evidence := []string{fmt.Sprintf("%d candidates, %d files, batch commit %s", len(plan.eligible), len(plan.deletePaths), plan.batchCommit)}
+		if len(plan.deliverables) > 0 {
+			evidence = append(evidence, fmt.Sprintf("deliverables=%d", deliverableCount), "expected_plan="+plan.expectedPlan())
+		}
 		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "RETIRE-PLAN", Severity: resultmodel.SeverityInfo,
-			Evidence:   []string{fmt.Sprintf("%d candidates, %d files, batch commit %s", len(plan.eligible), len(plan.deletePaths), plan.batchCommit)},
+			Evidence:   evidence,
 			Fixability: resultmodel.FixabilityManual,
 			AutomationStopReason: fmt.Sprintf("%d candidates are eligible; `do-work-cli retire --commit` deletes these tracked files and commits; ask the user first",
 				len(plan.eligible)),
