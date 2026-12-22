@@ -338,6 +338,7 @@ func startTrustedInputBrowserSessionAtFragment(
 		"--disable-gpu",
 		"--no-sandbox",
 		"--disable-dev-shm-usage",
+		"--use-mock-keychain", // no macOS keychain dialog when HOME has no login keychain
 		"--user-data-dir=" + filepath.Join(scratchDirectory, "profile"),
 		"--remote-debugging-pipe",
 	}

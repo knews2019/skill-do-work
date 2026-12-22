@@ -405,8 +405,10 @@ func startJudgeBrowser(browser string) (*judgeBrowserSession, error) {
 		os.RemoveAll(profileDirectory)
 		return nil, fmt.Errorf("open the reply pipe: %w", err)
 	}
+	// The mock keychain keeps macOS from opening a "Keychain Not Found" dialog, which
+	// blocks the engine until someone answers it, when HOME has no login keychain.
 	browserCommand := exec.Command(browser, "--headless", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
-		"--hide-scrollbars", "--no-first-run", "--user-data-dir="+profileDirectory, "--remote-debugging-pipe", "about:blank")
+		"--use-mock-keychain", "--hide-scrollbars", "--no-first-run", "--user-data-dir="+profileDirectory, "--remote-debugging-pipe", "about:blank")
 	browserCommand.ExtraFiles = []*os.File{commandReader, replyWriter}
 	startError := browserCommand.Start()
 	// The child holds its own copies; ours close either way so EOF reaches it.

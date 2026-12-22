@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.353.1 — No Keychain Popup From Report Checks (2026-12-22)
+
+On macOS, checking a report with `HOME` set to a folder without a login keychain opened a "Keychain Not Found" dialog and stalled the check for 30 seconds. The headless browser now uses a mock keychain, so the dialog no longer appears and your real keychain is left alone.
+
 ## 0.353.0 — Recognize Your Favorite Narrators (2026-12-22)
 
 Each new narration picks one of ten English voices at random. The result names the voice, and both the MP3 and speech file include its ID. Reports also show the voice next to the player. Run `do-work-toolbox narrate --list-voices` to see the choices. Set `DO_WORK_NARRATION_VOICES` to a comma-separated selection of favorites to narrow the rotation.

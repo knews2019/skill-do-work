@@ -348,9 +348,9 @@ func TestReportNarrationMovesOfflineAndRejectsBadRecording(t *testing.T) {
 	const story = `<!doctype html><body>New story <a href="interview.mp3" download>Source interview</a>`
 	writeReportIndexFiles(t, root, map[string]string{"new/index.html": story + "<!-- report-audio-slot --></body>", "new/interview.mp3": narrationMP3})
 	bin := t.TempDir()
-	home := os.Getenv("HOME")
+	// HOME stays the renderer's empty folder: without --use-mock-keychain, macOS
+	// answers that with a keychain dialog and the browser stops replying.
 	output := fakeNarrationRenderer(t, bin)
-	t.Setenv("HOME", home)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	aiReportJudgeBrowserAppPaths = []string{browser}
 	secondOpinionWriteTestFile(t, output, narrationMP3[:5]+strings.Repeat("x", 100))
