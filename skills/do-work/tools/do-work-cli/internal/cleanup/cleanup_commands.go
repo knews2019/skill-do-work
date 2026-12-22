@@ -48,7 +48,8 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 		}
 	}
 	plan := BuildMetadataPlan(snapshot, repairs)
-	staleRuns := EvaluateStaleRuns(snapshot, time.Now())
+	now := time.Now()
+	staleRuns := EvaluateStaleRuns(snapshot, now)
 	if options.sweepStaleRuns {
 		AddStaleRunSweeps(&plan, staleRuns)
 	}
@@ -110,6 +111,7 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 		}
 	}
 	result.Findings = append(result.Findings, StaleRunReports(reportedRuns)...)
+	result.Findings = append(result.Findings, oldDeliverableReports(snapshot, now)...)
 	return result
 }
 

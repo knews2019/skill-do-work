@@ -33,6 +33,10 @@ An entirely untracked consumed run is spent scratch but has no Git rollback sour
 
 Every other run is checked for staleness. A run is stale when every REQ id in its root `manifest.md` is one archived REQ with a stopped status, no queue or working REQ names the run or those ids, no `CHECKPOINT.md` claim holds those ids, and nothing in the run changed for 14 days. A run with no manifest, or a manifest that names no REQ id, is never stale. Each cleanup call lists stale runs with their size and reason, and the old runs it keeps with theirs; the list never changes the exit status. Stale runs are deleted only when you pass `--sweep-stale-runs`, and `--dry-run --sweep-stale-runs` previews that. Just before deleting, cleanup checks each run again and keeps any run that changed.
 
+After the run list, look for `CLEANUP-OLD-DELIVERABLE`. It shows the path, total bytes and reason for each old file or folder directly under `do-work/deliverables/`. Nothing inside it has changed for at least 14 days. Every request number in its name belongs to an archived or retired request that completed, was cancelled or failed. A claim or a mention in an open request keeps the entry off the list. Entries without a request number, including `periodic-check/`, stay off it too.
+
+Cleanup leaves all deliverables in place. Check the contents before deciding what to keep. A finished video project can appear here.
+
 ### Pass 5: Remove orphaned worktrees
 Checks every linked checkout, including T3 and detached worktrees, plus leftover local `t3/*` and `worktree-agent-*` branches. Cleanup removes a clean candidate when merging its tip would leave the files on the integration branch, the branch checked out in the primary checkout, unchanged. This includes squash merges. The primary checkout, invoking checkout, a worktree on `main` and the `main` branch itself (even when the primary checkout is on another branch), locked worktrees, local edits and conflicting changes are protected. Cleanup also protects named do-work lanes with an active or ambiguous request. Use `cleanup --dry-run` to see each planned removal and retained candidate.
 

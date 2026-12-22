@@ -155,21 +155,46 @@ func inventoryRunTree(doWorkHandle *os.Root, runRelativePath string) ([]staleRun
 	return inventory, newest, byteCount, walkError
 }
 
-// staleRunHoldReason returns the first reason the run must stay, or a summary
-// of the requests that make it stale. The queue/working and checkpoint reads
-// are independent guards: either alone holds the run.
-func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName string, inventory []staleRunEntry) (string, string) {
+func unreadableClaimReason(snapshot *repositorymodel.RepositorySnapshot) string {
 	if !snapshot.CheckpointExists {
 		if _, statError := os.Lstat(filepath.Join(snapshot.DoWorkRoot, "CHECKPOINT.md")); !os.IsNotExist(statError) {
-			return "", "do-work/CHECKPOINT.md exists but could not be read, so a checkpoint claim cannot be ruled out"
+			return "do-work/CHECKPOINT.md exists but could not be read, so a checkpoint claim cannot be ruled out"
 		}
 	}
 	for _, warning := range snapshot.WarningMessages {
 		for _, section := range []string{"queue", "working"} {
 			if strings.HasPrefix(warning, "cannot inspect "+filepath.Join(snapshot.DoWorkRoot, section)) {
-				return "", "do-work/" + section + " could not be fully read: " + warning
+				return "do-work/" + section + " could not be fully read: " + warning
 			}
 		}
+	}
+	return ""
+}
+
+// A filename and frontmatter may disagree. Count both claims, but count a
+// single record only once when its two IDs agree.
+func pass4RequestClaims(snapshot *repositorymodel.RepositorySnapshot) map[string][]*repositorymodel.RequestFile {
+	requestsByID := map[string][]*repositorymodel.RequestFile{}
+	for _, requestFile := range snapshot.RequestFiles {
+		identities := map[string]bool{}
+		for _, idText := range []string{requestFile.FilenameID, requestFile.TypedRecord.RequestID} {
+			if requestID := normalizeRequestID(idText); requestID != "" {
+				identities[requestID] = true
+			}
+		}
+		for requestID := range identities {
+			requestsByID[requestID] = append(requestsByID[requestID], requestFile)
+		}
+	}
+	return requestsByID
+}
+
+// staleRunHoldReason returns the first reason the run must stay, or a summary
+// of the requests that make it stale. The queue/working and checkpoint reads
+// are independent guards: either alone holds the run.
+func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName string, inventory []staleRunEntry) (string, string) {
+	if reason := unreadableClaimReason(snapshot); reason != "" {
+		return "", reason
 	}
 	var manifest *repositorymodel.RunManifestFile
 	for index := range snapshot.RunManifestFiles {
@@ -194,17 +219,8 @@ func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName st
 	for _, collision := range snapshot.CollisionEntries {
 		collidingIDs[normalizeRequestID(collision.RequestID)] = true
 	}
-	requestsByID := map[string][]*repositorymodel.RequestFile{}
+	requestsByID := pass4RequestClaims(snapshot)
 	for _, requestFile := range snapshot.RequestFiles {
-		identities := map[string]bool{}
-		for _, idText := range []string{requestFile.FilenameID, requestFile.TypedRecord.RequestID} {
-			if requestID := normalizeRequestID(idText); requestID != "" {
-				identities[requestID] = true
-			}
-		}
-		for requestID := range identities {
-			requestsByID[requestID] = append(requestsByID[requestID], requestFile)
-		}
 		if requestFile.TreeSection != "queue" && requestFile.TreeSection != "working" {
 			continue
 		}
