@@ -549,7 +549,7 @@ func removeStaleRunDirectories(repositoryHandle *os.Root, evaluation *StaleRunEv
 }
 
 // StaleRunReports lists each stale run and, only when one exists, the hold
-// reasons of its old companions. With no stale run, Pass 4 output is unchanged.
+// reasons of its old companions. With no stale run, this report stays silent.
 func StaleRunReports(evaluations []StaleRunEvaluation) []resultmodel.CommandFinding {
 	anyEligible := false
 	for _, evaluation := range evaluations {
