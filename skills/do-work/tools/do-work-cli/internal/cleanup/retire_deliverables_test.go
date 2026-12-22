@@ -89,10 +89,10 @@ func TestRetireDeliverableHoldsDoNotBlockRequests(t *testing.T) {
 	writeCleanupFile(t, root, "do-work/queue/REQ-050-more.md", cleanupRequest("REQ-050", "pending", "")+"See REQ-902.\n")
 	writeCleanupFile(t, root, "do-work/archive/legacy/REQ-902-old.md", retireRequest("REQ-902", "completed", "", retireOldTime, nil, ""))
 	writeCleanupFile(t, root, "do-work/archive/legacy/REQ-903-new.md", retireRequest("REQ-903", "completed", "", retireRecentTime, nil, ""))
-	writeCleanupFile(t, root, "docs/refs.md", "[notes](../do-work/deliverables/REQ-901-notes.md#summary) [other](../do-work/deliverables/REQ-901-ok-other)")
-	writeCleanupFile(t, root, "site/index.html", `<video src="../do-work/deliverables/REQ-901-movie/video.mp4"></video>`)
+	writeCleanupFile(t, root, "docs/refs.md", "100% complete. [movie](../do-work/deliverables/REQ-901-final%20report.md) [notes](../do-work/deliverables/./REQ-901-notes.md#summary) [other](../do-work/deliverables/REQ-901-ok-other)")
+	writeCleanupFile(t, root, "site/index.html", `<video src="../do-work/deliverables/./REQ-901-movie/video.mp4"></video>`)
 	writeCleanupFile(t, root, ".gitignore", "*.private\n")
-	held := []string{"REQ-902-mention", "REQ-901-REQ-903", "REQ-901-dirty", "REQ-901-fresh", "REQ-901-notes.md", "REQ-901-movie/video.mp4", "REQ-901-mixed/tracked", "REQ-901-ignored/tracked", "REQ-901-missing/keep"}
+	held := []string{"REQ-902-mention", "REQ-901-REQ-903", "REQ-901-dirty", "REQ-901-fresh", "REQ-901-final report.md", "REQ-901-notes.md", "REQ-901-movie/video.mp4", "REQ-901-mixed/tracked", "REQ-901-ignored/tracked", "REQ-901-missing/keep"}
 	for _, name := range append(held, "REQ-901-missing/gone", "REQ-901-ok") {
 		writeCleanupFile(t, root, deliverablesDir+name, "original")
 	}

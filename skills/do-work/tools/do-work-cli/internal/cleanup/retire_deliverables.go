@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -79,18 +81,41 @@ func (entry deliverableEntry) gitHold(state retireGitState) string {
 	return ""
 }
 
-// Outside documents can reference deliverables from Markdown, HTML or
-// source code. Conservatively keep literal path references too.
-func holdReferencedDeliverables(entries []deliverableEntry, document string, contents []byte) {
+var deliverableHref = regexp.MustCompile(`(?i)\b(?:href|src)\s*=\s*["']([^"']+)["']`)
+
+// Decode one target at a time: an unrelated percent sign in prose must
+// never hide a link. Also protect literal path references in tracked code.
+func holdReferencedDeliverables(entries []deliverableEntry, document string, contents []byte, references []retireMarkdownReference) {
 	if len(entries) == 0 || !bytes.Contains(contents, []byte("deliverables")) {
 		return
 	}
-	text := strings.ReplaceAll(string(contents), "\\", "/")
-	if decoded, err := url.PathUnescape(text); err == nil && decoded != text {
-		text += "\n" + decoded
+	targets := map[string]bool{}
+	addTarget := func(raw string) {
+		raw, _, _ = strings.Cut(raw, "?")
+		raw, _, _ = strings.Cut(raw, "#")
+		if decoded, err := url.PathUnescape(raw); err == nil {
+			raw = decoded
+		}
+		resolved := strings.TrimPrefix(path.Clean(raw), "/")
+		if strings.HasPrefix(resolved, "do-work/deliverables/") {
+			name, _, _ := strings.Cut(strings.TrimPrefix(resolved, "do-work/deliverables/"), "/")
+			targets["do-work/deliverables/"+name] = true
+		}
 	}
+	for _, reference := range references {
+		addTarget(reference.resolvedPath)
+	}
+	for _, attribute := range deliverableHref.FindAllSubmatch(contents, -1) {
+		value := string(attribute[1])
+		if strings.HasPrefix(value, "/") {
+			addTarget(value)
+		} else {
+			addTarget(path.Join(path.Dir(document), value))
+		}
+	}
+	text := strings.ReplaceAll(string(contents), `\`, "/")
 	for i, entry := range entries {
-		if entry.hold == "" && mentionsDeliverablePath(text, entry.path) {
+		if entry.hold == "" && (targets[entry.path] || mentionsDeliverablePath(text, entry.path)) {
 			entries[i].hold = document + " references " + entry.path
 		}
 	}
