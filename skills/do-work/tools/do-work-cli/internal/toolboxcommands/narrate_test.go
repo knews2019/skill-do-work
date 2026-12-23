@@ -315,9 +315,12 @@ func TestNarrationVoiceChoicesNeverIncludeExcludedFiles(t *testing.T) {
 		seen[v.ID] = true
 	}
 	for range 100 {
-		id, err := chooseNarrationVoice()
+		id, err := chooseNarrationVoice(1)
 		if err != nil || !allowedNarrationVoices[id] {
 			t.Fatalf("unexpected selection %q %v", id, err)
+		}
+		if id, err = chooseNarrationVoice(reportNarrationSpeed); err != nil || !allowedNarrationVoices[id] || normalSpeedOnlyVoices[id] {
+			t.Fatalf("unexpected selection for a report %q %v", id, err)
 		}
 	}
 }

@@ -774,6 +774,8 @@ type NarrationVoice struct {
 	Available bool   `json:"available"`
 	Allowed   bool   `json:"allowed"`
 	Active    bool   `json:"active"`
+	// FasterRecordings reports whether a recording faster than 1x, such as a report, can get this voice.
+	FasterRecordings bool `json:"faster_recordings"`
 }
 
 type CommandResult struct {
