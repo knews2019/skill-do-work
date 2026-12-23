@@ -1,0 +1,19 @@
+This report asks one question about faster narration.
+How fast may the voice speak before the finished audio is sped up?
+The measured answer is: not faster than normal speed.
+Nine voices read the same twenty sentences at nine voice speeds.
+Two speech recognition models then wrote down what they heard.
+At a voice speed of one point two five, eight of the nine voices lost the first word of a sentence.
+At normal voice speed, no first word was lost.
+At double speed in total, two percent of the words were wrong when the voice stayed at normal speed.
+With the voice at one point two five, that share was five point six percent.
+So the recommendation is option one.
+Keep the voice at normal speed, and take all of the extra speed from the tempo step.
+That is the rule the open request already states, so nothing in it has to change.
+One thing is still uncertain.
+Speech recognition cannot hear whether the tempo step sounds rough.
+That part needs your ear.
+The page has a listening grid for it.
+Press a cell, and you hear one sentence in that mix.
+Move down a column to compare the mixes at the same total speed.
+Then choose option one, two or three.

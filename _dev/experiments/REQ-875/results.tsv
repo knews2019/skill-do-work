@@ -1,0 +1,637 @@
+voice	voice_speed	tempo	judge	target	final_speed	seconds	pause_seconds	words	wrong_words	openings_lost	lost_words
+af_alloy	1	1.000	small		1.000	68.09	0.590	196	0	0	
+af_alloy	1	1.000	tiny		1.000	68.09	0.590	196	0	0	
+af_alloy	1.1	1.000	small		1.062	64.13	0.330	196	0	0	
+af_alloy	1.1	1.000	tiny		1.062	64.13	0.330	196	1	0	
+af_alloy	1.15	1.000	small		1.094	62.23	0.310	196	0	0	
+af_alloy	1.15	1.000	tiny		1.094	62.23	0.310	196	0	0	
+af_alloy	1.2	1.000	small		1.143	59.56	0.290	196	1	0	
+af_alloy	1.2	1.000	tiny		1.143	59.56	0.290	196	0	0	
+af_alloy	1.25	1.000	small		1.184	57.49	0.290	196	1	0	
+af_alloy	1.25	1.000	tiny		1.184	57.49	0.290	196	1	0	
+af_alloy	1.3	1.000	small		1.227	55.48	0.320	196	2	1	a
+af_alloy	1.3	1.000	tiny		1.227	55.48	0.320	196	8	3	a if thirteen
+af_alloy	1.4	1.000	small		1.452	46.90	0.500	196	6	3	a in at
+af_alloy	1.4	1.000	tiny		1.452	46.90	0.500	196	19	5	a could thirteen in to
+af_alloy	1.5	1.000	small		1.531	44.47	0.450	196	12	8	a could it we in at to this
+af_alloy	1.5	1.000	tiny		1.531	44.47	0.450	196	25	9	a i if could thirteen we in to this
+af_alloy	2	1.000	small		1.849	36.82	0.290	196	32	18	the a an i if could thirteen it once we you he they in on at to this
+af_alloy	2	1.000	tiny		1.849	36.82	0.290	196	40	19	the a an i if could thirteen it once we you he they in on at to for this
+af_alloy	1	1.500	small	1.5	1.500	45.38	0.390	196	1	0	
+af_alloy	1	1.500	tiny	1.5	1.500	45.38	0.390	196	1	0	
+af_alloy	1.1	1.413	small	1.5	1.500	45.38	0.220	196	1	0	
+af_alloy	1.1	1.413	tiny	1.5	1.500	45.38	0.220	196	1	0	
+af_alloy	1.15	1.371	small	1.5	1.500	45.38	0.230	196	1	0	
+af_alloy	1.15	1.371	tiny	1.5	1.500	45.38	0.230	196	1	0	
+af_alloy	1.2	1.312	small	1.5	1.500	45.38	0.220	196	1	0	
+af_alloy	1.2	1.312	tiny	1.5	1.500	45.38	0.220	196	1	0	
+af_alloy	1.25	1.266	small	1.5	1.501	45.38	0.240	196	1	0	
+af_alloy	1.25	1.266	tiny	1.5	1.501	45.38	0.240	196	2	0	
+af_alloy	1.3	1.222	small	1.5	1.501	45.38	0.260	196	2	1	a
+af_alloy	1.3	1.222	tiny	1.5	1.501	45.38	0.260	196	9	4	a if thirteen we
+af_alloy	1.4	1.033	small	1.5	1.501	45.38	0.460	196	7	3	a it at
+af_alloy	1.4	1.033	tiny	1.5	1.501	45.38	0.460	196	16	5	a could thirteen in to
+af_alloy	1	1.750	small	1.75	1.750	38.90	0.330	196	1	0	
+af_alloy	1	1.750	tiny	1.75	1.750	38.90	0.330	196	1	0	
+af_alloy	1.1	1.648	small	1.75	1.750	38.90	0.190	196	1	0	
+af_alloy	1.1	1.648	tiny	1.75	1.750	38.90	0.190	196	1	0	
+af_alloy	1.15	1.599	small	1.75	1.750	38.90	0.190	196	1	0	
+af_alloy	1.15	1.599	tiny	1.75	1.750	38.90	0.190	196	2	0	
+af_alloy	1.2	1.531	small	1.75	1.750	38.90	0.190	196	1	0	
+af_alloy	1.2	1.531	tiny	1.75	1.750	38.90	0.190	196	1	0	
+af_alloy	1.25	1.478	small	1.75	1.751	38.90	0.200	196	1	0	
+af_alloy	1.25	1.478	tiny	1.75	1.751	38.90	0.200	196	2	0	
+af_alloy	1.3	1.426	small	1.75	1.751	38.89	0.220	196	3	2	a we
+af_alloy	1.3	1.426	tiny	1.75	1.751	38.89	0.220	196	10	4	a if thirteen we
+af_alloy	1.4	1.205	small	1.75	1.751	38.89	0.390	196	9	4	a could in at
+af_alloy	1.4	1.205	tiny	1.75	1.751	38.89	0.390	196	18	6	a if thirteen in on to
+af_alloy	1.5	1.143	small	1.75	1.751	38.89	0.380	196	16	9	a i could thirteen we in at to this
+af_alloy	1.5	1.143	tiny	1.75	1.751	38.89	0.380	196	25	12	a an i if could thirteen it we in at to this
+af_alloy	1	2.000	small	2	2.001	34.02	0.280	196	1	0	
+af_alloy	1	2.000	tiny	2	2.001	34.02	0.280	196	3	0	
+af_alloy	1.1	1.884	small	2	2.001	34.04	0.190	196	1	0	
+af_alloy	1.1	1.884	tiny	2	2.001	34.04	0.190	196	3	0	
+af_alloy	1.15	1.828	small	2	2.000	34.04	0.160	196	1	0	
+af_alloy	1.15	1.828	tiny	2	2.000	34.04	0.160	196	3	0	
+af_alloy	1.2	1.750	small	2	2.000	34.04	0.160	196	1	0	
+af_alloy	1.2	1.750	tiny	2	2.000	34.04	0.160	196	3	0	
+af_alloy	1.25	1.689	small	2	2.001	34.04	0.180	196	1	0	
+af_alloy	1.25	1.689	tiny	2	2.001	34.04	0.180	196	2	0	
+af_alloy	1.3	1.630	small	2	2.001	34.03	0.190	196	4	1	we
+af_alloy	1.3	1.630	tiny	2	2.001	34.03	0.190	196	14	4	a if thirteen we
+af_alloy	1.4	1.378	small	2	2.001	34.03	0.340	196	10	4	a it in at
+af_alloy	1.4	1.378	tiny	2	2.001	34.03	0.340	196	24	6	a could thirteen we in to
+af_alloy	1.5	1.306	small	2	2.001	34.03	0.330	196	30	9	a i could it we in at to this
+af_alloy	1.5	1.306	tiny	2	2.001	34.03	0.330	196	25	11	a i if could thirteen it we in at to this
+af_alloy	2	1.081	small	2	2.002	34.02	0.260	196	31	18	the a an i if could thirteen it once we you he they in on at to this
+af_alloy	2	1.081	tiny	2	2.002	34.02	0.260	196	43	18	the a an i if could thirteen it once we you he they in on to for this
+af_heart	1	1.000	small		1.000	59.03	0.270	196	0	0	
+af_heart	1	1.000	tiny		1.000	59.03	0.270	196	0	0	
+af_heart	1.1	1.000	small		1.047	56.38	0.260	196	0	0	
+af_heart	1.1	1.000	tiny		1.047	56.38	0.260	196	0	0	
+af_heart	1.15	1.000	small		1.081	54.63	0.250	196	0	0	
+af_heart	1.15	1.000	tiny		1.081	54.63	0.250	196	2	0	
+af_heart	1.2	1.000	small		1.117	52.84	0.260	196	0	0	
+af_heart	1.2	1.000	tiny		1.117	52.84	0.260	196	5	1	thirteen
+af_heart	1.25	1.000	small		1.149	51.39	0.250	196	2	1	thirteen
+af_heart	1.25	1.000	tiny		1.149	51.39	0.250	196	5	1	thirteen
+af_heart	1.3	1.000	small		1.186	49.77	0.260	196	0	0	
+af_heart	1.3	1.000	tiny		1.186	49.77	0.260	196	6	2	thirteen we
+af_heart	1.4	1.000	small		1.454	40.61	0.260	196	17	5	a in at to this
+af_heart	1.4	1.000	tiny		1.454	40.61	0.260	196	26	7	a could once in at to this
+af_heart	1.5	1.000	small		1.496	39.47	0.260	196	24	11	the a an i could it we they in to this
+af_heart	1.5	1.000	tiny		1.496	39.47	0.260	196	34	14	the a an i could thirteen it once we in on at to this
+af_heart	2	1.000	small		1.709	34.55	0.260	196	36	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_heart	2	1.000	tiny		1.709	34.55	0.260	196	49	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_heart	1	1.500	small	1.5	1.500	39.35	0.170	196	0	0	
+af_heart	1	1.500	tiny	1.5	1.500	39.35	0.170	196	1	0	
+af_heart	1.1	1.433	small	1.5	1.499	39.37	0.170	196	0	0	
+af_heart	1.1	1.433	tiny	1.5	1.499	39.37	0.170	196	1	0	
+af_heart	1.15	1.388	small	1.5	1.500	39.36	0.180	196	1	0	
+af_heart	1.15	1.388	tiny	1.5	1.500	39.36	0.180	196	4	0	
+af_heart	1.2	1.343	small	1.5	1.500	39.37	0.180	196	1	0	
+af_heart	1.2	1.343	tiny	1.5	1.500	39.37	0.180	196	6	1	thirteen
+af_heart	1.25	1.306	small	1.5	1.500	39.37	0.190	196	2	1	thirteen
+af_heart	1.25	1.306	tiny	1.5	1.500	39.37	0.190	196	6	1	thirteen
+af_heart	1.3	1.265	small	1.5	1.500	39.37	0.190	196	0	0	
+af_heart	1.3	1.265	tiny	1.5	1.500	39.37	0.190	196	7	2	thirteen we
+af_heart	1.4	1.032	small	1.5	1.501	39.33	0.240	196	15	4	a in to this
+af_heart	1.4	1.032	tiny	1.5	1.501	39.33	0.240	196	27	8	a could thirteen once in at to this
+af_heart	1	1.750	small	1.75	1.750	33.73	0.140	196	0	0	
+af_heart	1	1.750	tiny	1.75	1.750	33.73	0.140	196	4	0	
+af_heart	1.1	1.671	small	1.75	1.750	33.74	0.150	196	0	0	
+af_heart	1.1	1.671	tiny	1.75	1.750	33.74	0.150	196	5	0	
+af_heart	1.15	1.619	small	1.75	1.750	33.74	0.150	196	2	0	
+af_heart	1.15	1.619	tiny	1.75	1.750	33.74	0.150	196	5	0	
+af_heart	1.2	1.566	small	1.75	1.749	33.75	0.160	196	4	1	thirteen
+af_heart	1.2	1.566	tiny	1.75	1.749	33.75	0.160	196	9	2	a thirteen
+af_heart	1.25	1.523	small	1.75	1.750	33.73	0.160	196	2	1	thirteen
+af_heart	1.25	1.523	tiny	1.75	1.750	33.73	0.160	196	7	1	thirteen
+af_heart	1.3	1.475	small	1.75	1.749	33.75	0.170	196	3	1	we
+af_heart	1.3	1.475	tiny	1.75	1.749	33.75	0.170	196	9	2	thirteen we
+af_heart	1.4	1.204	small	1.75	1.751	33.72	0.200	196	18	4	a at to this
+af_heart	1.4	1.204	tiny	1.75	1.751	33.72	0.200	196	38	8	a if could thirteen in at to this
+af_heart	1.5	1.170	small	1.75	1.751	33.71	0.200	196	25	12	the a an i could it we they in at to this
+af_heart	1.5	1.170	tiny	1.75	1.751	33.71	0.200	196	41	15	the a an i if could thirteen it once we they in on to this
+af_heart	2	1.024	small	1.75	1.751	33.71	0.230	196	34	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_heart	2	1.024	tiny	1.75	1.751	33.71	0.230	196	46	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_heart	1	2.000	small	2	2.001	29.50	0.130	196	3	0	
+af_heart	1	2.000	tiny	2	2.001	29.50	0.130	196	8	0	
+af_heart	1.1	1.910	small	2	2.001	29.51	0.130	196	0	0	
+af_heart	1.1	1.910	tiny	2	2.001	29.51	0.130	196	8	0	
+af_heart	1.15	1.851	small	2	2.000	29.52	0.130	196	1	0	
+af_heart	1.15	1.851	tiny	2	2.000	29.52	0.130	196	9	1	at
+af_heart	1.2	1.790	small	2	1.999	29.53	0.130	196	4	1	thirteen
+af_heart	1.2	1.790	tiny	2	1.999	29.53	0.130	196	11	2	thirteen this
+af_heart	1.25	1.741	small	2	2.000	29.52	0.130	196	5	1	thirteen
+af_heart	1.25	1.741	tiny	2	2.000	29.52	0.130	196	16	4	a if thirteen this
+af_heart	1.3	1.686	small	2	2.000	29.52	0.150	196	3	1	we
+af_heart	1.3	1.686	tiny	2	2.000	29.52	0.150	196	49	8	a could thirteen we at to for this
+af_heart	1.4	1.376	small	2	2.001	29.50	0.170	196	25	7	a i could in at to this
+af_heart	1.4	1.376	tiny	2	2.001	29.50	0.170	196	34	7	a if could thirteen in to this
+af_heart	1.5	1.337	small	2	2.002	29.49	0.180	196	25	10	the a an i could it we in to this
+af_heart	1.5	1.337	tiny	2	2.002	29.49	0.180	196	48	14	a an i if could thirteen it once we they in on to this
+af_heart	2	1.170	small	2	2.002	29.49	0.200	196	37	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_heart	2	1.170	tiny	2	2.002	29.49	0.200	196	54	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_kore	1	1.000	small		1.000	60.59	0.310	196	0	0	
+af_kore	1	1.000	tiny		1.000	60.59	0.310	196	1	0	
+af_kore	1.1	1.000	small		1.056	57.36	0.320	196	1	0	
+af_kore	1.1	1.000	tiny		1.056	57.36	0.320	196	2	1	this
+af_kore	1.15	1.000	small		1.082	56.02	0.300	196	1	0	
+af_kore	1.15	1.000	tiny		1.082	56.02	0.300	196	3	1	the
+af_kore	1.2	1.000	small		1.120	54.11	0.350	196	5	4	a we they to
+af_kore	1.2	1.000	tiny		1.120	54.11	0.350	196	8	7	the a it we they to this
+af_kore	1.25	1.000	small		1.158	52.31	0.360	196	6	5	a we they at to
+af_kore	1.25	1.000	tiny		1.158	52.31	0.360	196	11	9	the a could thirteen it we in at to
+af_kore	1.3	1.000	small		1.193	50.78	0.350	196	6	4	the a it they
+af_kore	1.3	1.000	tiny		1.193	50.78	0.350	196	19	12	the a if could thirteen it we they in at to this
+af_kore	1.4	1.000	small		1.462	41.44	0.360	196	21	12	the a could it once we they in on at to this
+af_kore	1.4	1.000	tiny		1.462	41.44	0.360	196	39	15	the a if could thirteen it once that we they in on at to this
+af_kore	1.5	1.000	small		1.520	39.85	0.340	196	21	12	the a an i could it once they in at to this
+af_kore	1.5	1.000	tiny		1.520	39.85	0.340	196	48	18	the a an i if could thirteen it once that we they in on at to for this
+af_kore	2	1.000	small		1.752	34.58	0.300	196	38	18	the a an i if could thirteen it once that we he they in at to for this
+af_kore	2	1.000	tiny		1.752	34.58	0.300	196	64	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_kore	1	1.500	small	1.5	1.501	40.37	0.180	196	2	0	
+af_kore	1	1.500	tiny	1.5	1.501	40.37	0.180	196	4	0	
+af_kore	1.1	1.420	small	1.5	1.501	40.36	0.210	196	1	0	
+af_kore	1.1	1.420	tiny	1.5	1.501	40.36	0.210	196	1	0	
+af_kore	1.15	1.387	small	1.5	1.501	40.37	0.210	196	1	0	
+af_kore	1.15	1.387	tiny	1.5	1.501	40.37	0.210	196	3	1	the
+af_kore	1.2	1.340	small	1.5	1.501	40.36	0.240	196	5	4	a it they to
+af_kore	1.2	1.340	tiny	1.5	1.501	40.36	0.240	196	6	5	the a it we to
+af_kore	1.25	1.295	small	1.5	1.501	40.37	0.260	196	4	2	a they
+af_kore	1.25	1.295	tiny	1.5	1.501	40.37	0.260	196	13	8	the a thirteen it we in at to
+af_kore	1.3	1.257	small	1.5	1.501	40.36	0.250	196	4	2	the a
+af_kore	1.3	1.257	tiny	1.5	1.501	40.36	0.250	196	17	9	the a could thirteen it we at to this
+af_kore	1.4	1.026	small	1.5	1.501	40.37	0.330	196	18	13	the a if could it once we they in on at to this
+af_kore	1.4	1.026	tiny	1.5	1.501	40.37	0.330	196	37	15	the a i could thirteen it once that we they in on at to this
+af_kore	1	1.750	small	1.75	1.751	34.60	0.170	196	2	0	
+af_kore	1	1.750	tiny	1.75	1.751	34.60	0.170	196	4	0	
+af_kore	1.1	1.657	small	1.75	1.751	34.59	0.180	196	1	0	
+af_kore	1.1	1.657	tiny	1.75	1.751	34.59	0.180	196	4	0	
+af_kore	1.15	1.618	small	1.75	1.751	34.59	0.180	196	1	0	
+af_kore	1.15	1.618	tiny	1.75	1.751	34.59	0.180	196	8	1	this
+af_kore	1.2	1.563	small	1.75	1.751	34.60	0.210	196	6	4	a it they to
+af_kore	1.2	1.563	tiny	1.75	1.751	34.60	0.210	196	10	6	a could it we they to
+af_kore	1.25	1.511	small	1.75	1.751	34.61	0.210	196	7	5	a we they at to
+af_kore	1.25	1.511	tiny	1.75	1.751	34.61	0.210	196	28	7	a could thirteen we on at to
+af_kore	1.3	1.467	small	1.75	1.751	34.61	0.220	196	9	5	the a we they at
+af_kore	1.3	1.467	tiny	1.75	1.751	34.61	0.220	196	19	11	the a if could thirteen it we they in at to
+af_kore	1.4	1.197	small	1.75	1.751	34.60	0.280	196	22	10	the a could it we they in at to this
+af_kore	1.4	1.197	tiny	1.75	1.751	34.60	0.280	196	48	15	the a if could thirteen it once that we they in on at to this
+af_kore	1.5	1.151	small	1.75	1.751	34.60	0.270	196	30	13	the a an i could it once we they in at to this
+af_kore	1.5	1.151	tiny	1.75	1.751	34.60	0.270	196	53	15	a an i if could thirteen it once we they in on at to this
+af_kore	1	2.000	small	2	2.001	30.28	0.140	196	3	0	
+af_kore	1	2.000	tiny	2	2.001	30.28	0.140	196	8	1	this
+af_kore	1.1	1.893	small	2	2.001	30.27	0.160	196	3	0	
+af_kore	1.1	1.893	tiny	2	2.001	30.27	0.160	196	8	1	this
+af_kore	1.15	1.849	small	2	2.002	30.27	0.160	196	1	0	
+af_kore	1.15	1.849	tiny	2	2.002	30.27	0.160	196	8	1	this
+af_kore	1.2	1.786	small	2	2.002	30.27	0.180	196	3	2	they to
+af_kore	1.2	1.786	tiny	2	2.002	30.27	0.180	196	12	6	a it we they to this
+af_kore	1.25	1.727	small	2	2.000	30.29	0.190	196	9	6	a could we they at to
+af_kore	1.25	1.727	tiny	2	2.000	30.29	0.190	196	19	9	a could thirteen it we they at to this
+af_kore	1.3	1.676	small	2	2.000	30.29	0.190	196	12	8	the a could we they at to this
+af_kore	1.3	1.676	tiny	2	2.000	30.29	0.190	196	21	11	the a if could thirteen it we they at to this
+af_kore	1.4	1.368	small	2	2.001	30.28	0.250	196	27	11	the a if could it we they in at to this
+af_kore	1.4	1.368	tiny	2	2.001	30.28	0.250	196	45	16	the a i if could thirteen it once that we they in on at to this
+af_kore	1.5	1.315	small	2	2.001	30.28	0.240	196	30	13	the a an i could it once we they in at to this
+af_kore	1.5	1.315	tiny	2	2.001	30.28	0.240	196	55	15	the a an i if could thirteen it once we they in to for this
+af_kore	2	1.141	small	2	2.001	30.27	0.230	196	40	18	the a an i if could thirteen it once that we he they in at to for this
+af_kore	2	1.141	tiny	2	2.001	30.27	0.230	196	69	19	the a an i if could thirteen it once that we he they in on at to for this
+af_sarah	1	1.000	small		1.000	59.20	0.270	196	0	0	
+af_sarah	1	1.000	tiny		1.000	59.20	0.270	196	0	0	
+af_sarah	1.1	1.000	small		1.056	56.05	0.260	196	0	0	
+af_sarah	1.1	1.000	tiny		1.056	56.05	0.260	196	0	0	
+af_sarah	1.15	1.000	small		1.084	54.59	0.260	196	0	0	
+af_sarah	1.15	1.000	tiny		1.084	54.59	0.260	196	1	1	thirteen
+af_sarah	1.2	1.000	small		1.130	52.40	0.260	196	0	0	
+af_sarah	1.2	1.000	tiny		1.130	52.40	0.260	196	1	1	thirteen
+af_sarah	1.25	1.000	small		1.165	50.83	0.260	196	3	3	a it we
+af_sarah	1.25	1.000	tiny		1.165	50.83	0.260	196	9	7	a if thirteen it we to this
+af_sarah	1.3	1.000	small		1.209	48.95	0.270	196	7	7	the a an it we at to
+af_sarah	1.3	1.000	tiny		1.209	48.95	0.270	196	13	12	the a an if could thirteen it we you at to this
+af_sarah	1.4	1.000	small		1.459	40.57	0.270	196	18	13	the a an i could it we he they in at to this
+af_sarah	1.4	1.000	tiny		1.459	40.57	0.270	196	29	16	the a an i if could thirteen it we you he in on at to this
+af_sarah	1.5	1.000	small		1.513	39.13	0.270	196	23	18	the a an i if could thirteen it we you he they in on at to for this
+af_sarah	1.5	1.000	tiny		1.513	39.13	0.270	196	33	18	the a an i if could thirteen it we you he they in on at to for this
+af_sarah	2	1.000	small		1.759	33.66	0.260	196	45	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_sarah	2	1.000	tiny		1.759	33.66	0.260	196	56	20	the a an i if could thirteen it once that we you he they in on at to for this
+af_sarah	1	1.500	small	1.5	1.499	39.48	0.170	196	1	0	
+af_sarah	1	1.500	tiny	1.5	1.499	39.48	0.170	196	2	0	
+af_sarah	1.1	1.420	small	1.5	1.500	39.47	0.180	196	0	0	
+af_sarah	1.1	1.420	tiny	1.5	1.500	39.47	0.180	196	3	1	thirteen
+af_sarah	1.15	1.383	small	1.5	1.500	39.48	0.180	196	1	0	
+af_sarah	1.15	1.383	tiny	1.5	1.500	39.48	0.180	196	2	1	thirteen
+af_sarah	1.2	1.328	small	1.5	1.500	39.47	0.190	196	1	0	
+af_sarah	1.2	1.328	tiny	1.5	1.500	39.47	0.190	196	3	1	thirteen
+af_sarah	1.25	1.288	small	1.5	1.500	39.48	0.200	196	3	3	a it we
+af_sarah	1.25	1.288	tiny	1.5	1.500	39.48	0.200	196	7	6	a if thirteen it we to
+af_sarah	1.3	1.240	small	1.5	1.500	39.47	0.210	196	7	7	a an it we at to this
+af_sarah	1.3	1.240	tiny	1.5	1.500	39.47	0.210	196	15	13	the a an if could thirteen it we you in at to this
+af_sarah	1.4	1.028	small	1.5	1.500	39.46	0.260	196	19	13	the a an i could it we you they in at to this
+af_sarah	1.4	1.028	tiny	1.5	1.500	39.46	0.260	196	28	16	the a an i if could thirteen it we you he in on at to this
+af_sarah	1	1.750	small	1.75	1.750	33.83	0.150	196	1	0	
+af_sarah	1	1.750	tiny	1.75	1.750	33.83	0.150	196	14	1	at
+af_sarah	1.1	1.657	small	1.75	1.750	33.83	0.150	196	1	0	
+af_sarah	1.1	1.657	tiny	1.75	1.750	33.83	0.150	196	3	1	thirteen
+af_sarah	1.15	1.614	small	1.75	1.750	33.84	0.160	196	0	0	
+af_sarah	1.15	1.614	tiny	1.75	1.750	33.84	0.160	196	16	3	thirteen at this
+af_sarah	1.2	1.549	small	1.75	1.749	33.84	0.170	196	1	0	
+af_sarah	1.2	1.549	tiny	1.75	1.749	33.84	0.170	196	5	2	thirteen this
+af_sarah	1.25	1.503	small	1.75	1.749	33.84	0.170	196	4	4	the a it we
+af_sarah	1.25	1.503	tiny	1.75	1.749	33.84	0.170	196	24	9	a if could thirteen it we at to this
+af_sarah	1.3	1.447	small	1.75	1.750	33.83	0.180	196	7	7	the a an we in at to
+af_sarah	1.3	1.447	tiny	1.75	1.750	33.83	0.180	196	15	12	the a an if could thirteen it we in at to this
+af_sarah	1.4	1.199	small	1.75	1.749	33.84	0.220	196	30	13	the a an i could it we he they in at to this
+af_sarah	1.4	1.199	tiny	1.75	1.749	33.84	0.220	196	31	16	the a an i if could thirteen it we you he they in at to this
+af_sarah	1.5	1.157	small	1.75	1.749	33.84	0.220	196	24	18	the a an i if could thirteen it that we you he they in at to for this
+af_sarah	1.5	1.157	tiny	1.75	1.749	33.84	0.220	196	35	18	the a an i if could thirteen it that we you he they in at to for this
+af_sarah	1	2.000	small	2	2.000	29.59	0.130	196	1	0	
+af_sarah	1	2.000	tiny	2	2.000	29.59	0.130	196	10	0	
+af_sarah	1.1	1.894	small	2	1.999	29.61	0.130	196	1	0	
+af_sarah	1.1	1.894	tiny	2	1.999	29.61	0.130	196	13	1	thirteen
+af_sarah	1.15	1.844	small	2	2.000	29.60	0.130	196	0	0	
+af_sarah	1.15	1.844	tiny	2	2.000	29.60	0.130	196	7	1	this
+af_sarah	1.2	1.770	small	2	1.999	29.61	0.140	196	2	1	thirteen
+af_sarah	1.2	1.770	tiny	2	1.999	29.61	0.140	196	15	2	thirteen this
+af_sarah	1.25	1.717	small	2	1.999	29.61	0.150	196	7	4	a if thirteen this
+af_sarah	1.25	1.717	tiny	2	1.999	29.61	0.150	196	16	8	a an if could thirteen it we this
+af_sarah	1.3	1.654	small	2	2.000	29.60	0.160	196	11	10	the a an if could it we at to this
+af_sarah	1.3	1.654	tiny	2	2.000	29.60	0.160	196	17	12	the a an if could thirteen it we in at to this
+af_sarah	1.4	1.371	small	2	2.000	29.60	0.190	196	22	13	the a an i could thirteen it we they in at to this
+af_sarah	1.4	1.371	tiny	2	2.000	29.60	0.190	196	47	16	the a an i if could thirteen it we you he in on at to this
+af_sarah	1.5	1.322	small	2	1.999	29.61	0.190	196	30	17	the a an i if could thirteen it we you he they in at to for this
+af_sarah	1.5	1.322	tiny	2	1.999	29.61	0.190	196	40	18	the a an i if could thirteen it we you he they in on at to for this
+af_sarah	2	1.137	small	2	1.999	29.62	0.230	196	46	19	the a an i if could thirteen it once that we he they in on at to for this
+af_sarah	2	1.137	tiny	2	1.999	29.62	0.230	196	80	19	the a an i if could thirteen it once that we you he they in on to for this
+am_echo	1	1.000	small		1.000	64.88	0.260	196	0	0	
+am_echo	1	1.000	tiny		1.000	64.88	0.260	196	0	0	
+am_echo	1.1	1.000	small		1.055	61.49	0.260	196	0	0	
+am_echo	1.1	1.000	tiny		1.055	61.49	0.260	196	0	0	
+am_echo	1.15	1.000	small		1.086	59.77	0.260	196	0	0	
+am_echo	1.15	1.000	tiny		1.086	59.77	0.260	196	0	0	
+am_echo	1.2	1.000	small		1.132	57.33	0.250	196	0	0	
+am_echo	1.2	1.000	tiny		1.132	57.33	0.250	196	0	0	
+am_echo	1.25	1.000	small		1.182	54.87	0.250	196	1	1	we
+am_echo	1.25	1.000	tiny		1.182	54.87	0.250	196	1	1	we
+am_echo	1.3	1.000	small		1.226	52.93	0.250	196	1	1	we
+am_echo	1.3	1.000	tiny		1.226	52.93	0.250	196	5	4	a if thirteen we
+am_echo	1.4	1.000	small		1.484	43.72	0.260	196	6	6	a could we in at to
+am_echo	1.4	1.000	tiny		1.484	43.72	0.260	196	22	12	the a an if could thirteen it we in on at to
+am_echo	1.5	1.000	small		1.562	41.55	0.260	196	11	10	a an i could thirteen it in at to this
+am_echo	1.5	1.000	tiny		1.562	41.55	0.260	196	25	14	the a an i if could thirteen it we they in on at to
+am_echo	2	1.000	small		1.819	35.67	0.260	196	33	20	the a an i if could thirteen it once that we you he they in on at to for this
+am_echo	2	1.000	tiny		1.819	35.67	0.260	196	41	20	the a an i if could thirteen it once that we you he they in on at to for this
+am_echo	1	1.500	small	1.5	1.500	43.25	0.160	196	1	1	he
+am_echo	1	1.500	tiny	1.5	1.500	43.25	0.160	196	1	0	
+am_echo	1.1	1.422	small	1.5	1.500	43.24	0.170	196	0	0	
+am_echo	1.1	1.422	tiny	1.5	1.500	43.24	0.170	196	0	0	
+am_echo	1.15	1.382	small	1.5	1.500	43.26	0.180	196	0	0	
+am_echo	1.15	1.382	tiny	1.5	1.500	43.26	0.180	196	0	0	
+am_echo	1.2	1.325	small	1.5	1.500	43.25	0.180	196	0	0	
+am_echo	1.2	1.325	tiny	1.5	1.500	43.25	0.180	196	0	0	
+am_echo	1.25	1.269	small	1.5	1.500	43.25	0.180	196	3	3	could we he
+am_echo	1.25	1.269	tiny	1.5	1.500	43.25	0.180	196	2	2	could we
+am_echo	1.3	1.224	small	1.5	1.500	43.26	0.200	196	1	1	we
+am_echo	1.3	1.224	tiny	1.5	1.500	43.26	0.200	196	5	4	a if thirteen we
+am_echo	1	1.750	small	1.75	1.750	37.06	0.140	196	1	0	
+am_echo	1	1.750	tiny	1.75	1.750	37.06	0.140	196	3	0	
+am_echo	1.1	1.659	small	1.75	1.750	37.06	0.150	196	0	0	
+am_echo	1.1	1.659	tiny	1.75	1.750	37.06	0.150	196	2	0	
+am_echo	1.15	1.612	small	1.75	1.750	37.08	0.150	196	1	0	
+am_echo	1.15	1.612	tiny	1.75	1.750	37.08	0.150	196	1	0	
+am_echo	1.2	1.546	small	1.75	1.750	37.06	0.160	196	1	0	
+am_echo	1.2	1.546	tiny	1.75	1.750	37.06	0.160	196	1	0	
+am_echo	1.25	1.480	small	1.75	1.750	37.08	0.160	196	2	2	could we
+am_echo	1.25	1.480	tiny	1.75	1.750	37.08	0.160	196	2	2	could we
+am_echo	1.3	1.428	small	1.75	1.750	37.07	0.160	196	3	3	a could we
+am_echo	1.3	1.428	tiny	1.75	1.750	37.07	0.160	196	6	5	a if could thirteen we
+am_echo	1.4	1.179	small	1.75	1.750	37.08	0.200	196	7	6	a could we in at to
+am_echo	1.4	1.179	tiny	1.75	1.750	37.08	0.200	196	22	11	the a an if could thirteen we in on at to
+am_echo	1.5	1.121	small	1.75	1.750	37.07	0.210	196	13	11	a an i could thirteen it we they in at to
+am_echo	1.5	1.121	tiny	1.75	1.750	37.07	0.210	196	22	13	the a an i if could thirteen it we in on at to
+am_echo	1	2.000	small	2	2.000	32.44	0.120	196	1	0	
+am_echo	1	2.000	tiny	2	2.000	32.44	0.120	196	3	0	
+am_echo	1.1	1.896	small	2	2.000	32.43	0.130	196	1	0	
+am_echo	1.1	1.896	tiny	2	2.000	32.43	0.130	196	1	0	
+am_echo	1.15	1.842	small	2	2.000	32.44	0.130	196	1	0	
+am_echo	1.15	1.842	tiny	2	2.000	32.44	0.130	196	0	0	
+am_echo	1.2	1.767	small	2	2.000	32.44	0.130	196	1	0	
+am_echo	1.2	1.767	tiny	2	2.000	32.44	0.130	196	1	0	
+am_echo	1.25	1.692	small	2	2.000	32.44	0.140	196	3	2	could we
+am_echo	1.25	1.692	tiny	2	2.000	32.44	0.140	196	3	2	could we
+am_echo	1.3	1.632	small	2	2.000	32.43	0.140	196	2	1	could
+am_echo	1.3	1.632	tiny	2	2.000	32.43	0.140	196	9	6	a an if could thirteen we
+am_echo	1.4	1.348	small	2	2.000	32.44	0.180	196	24	5	a could in at to
+am_echo	1.4	1.348	tiny	2	2.000	32.44	0.180	196	25	13	the a an if could thirteen it once we in on at to
+am_echo	1.5	1.281	small	2	2.000	32.44	0.180	196	30	10	a an i could it we they in at to
+am_echo	1.5	1.281	tiny	2	2.000	32.44	0.180	196	25	13	the a an i if could thirteen it we in on at to
+am_echo	2	1.100	small	2	2.000	32.44	0.230	196	36	20	the a an i if could thirteen it once that we you he they in on at to for this
+am_echo	2	1.100	tiny	2	2.000	32.44	0.230	196	46	20	the a an i if could thirteen it once that we you he they in on at to for this
+am_michael	1	1.000	small		1.000	65.90	0.320	196	0	0	
+am_michael	1	1.000	tiny		1.000	65.90	0.320	196	0	0	
+am_michael	1.1	1.000	small		1.057	62.33	0.290	196	0	0	
+am_michael	1.1	1.000	tiny		1.057	62.33	0.290	196	0	0	
+am_michael	1.15	1.000	small		1.091	60.39	0.290	196	0	0	
+am_michael	1.15	1.000	tiny		1.091	60.39	0.290	196	0	0	
+am_michael	1.2	1.000	small		1.142	57.69	0.270	196	0	0	
+am_michael	1.2	1.000	tiny		1.142	57.69	0.270	196	2	1	thirteen
+am_michael	1.25	1.000	small		1.185	55.61	0.270	196	0	0	
+am_michael	1.25	1.000	tiny		1.185	55.61	0.270	196	1	1	thirteen
+am_michael	1.3	1.000	small		1.232	53.48	0.260	196	1	0	
+am_michael	1.3	1.000	tiny		1.232	53.48	0.260	196	2	1	thirteen
+am_michael	1.4	1.000	small		1.482	44.47	0.250	196	7	4	a could to this
+am_michael	1.4	1.000	tiny		1.482	44.47	0.250	196	18	7	a could thirteen once in to this
+am_michael	1.5	1.000	small		1.541	42.76	0.260	196	9	5	a could in to this
+am_michael	1.5	1.000	tiny		1.541	42.76	0.260	196	24	8	a if could thirteen once in to this
+am_michael	2	1.000	small		1.819	36.24	0.250	196	37	15	the a an i if could thirteen it once we he they in to this
+am_michael	2	1.000	tiny		1.819	36.24	0.250	196	44	19	the a an i if could thirteen it once we you he they in on at to for this
+am_michael	1	1.500	small	1.5	1.500	43.93	0.210	196	0	0	
+am_michael	1	1.500	tiny	1.5	1.500	43.93	0.210	196	0	0	
+am_michael	1.1	1.419	small	1.5	1.500	43.94	0.210	196	0	0	
+am_michael	1.1	1.419	tiny	1.5	1.500	43.94	0.210	196	0	0	
+am_michael	1.15	1.375	small	1.5	1.500	43.94	0.200	196	0	0	
+am_michael	1.15	1.375	tiny	1.5	1.500	43.94	0.200	196	3	1	thirteen
+am_michael	1.2	1.313	small	1.5	1.500	43.94	0.200	196	0	0	
+am_michael	1.2	1.313	tiny	1.5	1.500	43.94	0.200	196	1	1	this
+am_michael	1.25	1.266	small	1.5	1.500	43.94	0.210	196	0	0	
+am_michael	1.25	1.266	tiny	1.5	1.500	43.94	0.210	196	3	1	thirteen
+am_michael	1.3	1.217	small	1.5	1.500	43.94	0.210	196	1	0	
+am_michael	1.3	1.217	tiny	1.5	1.500	43.94	0.210	196	4	1	we
+am_michael	1	1.750	small	1.75	1.750	37.66	0.170	196	0	0	
+am_michael	1	1.750	tiny	1.75	1.750	37.66	0.170	196	2	0	
+am_michael	1.1	1.655	small	1.75	1.750	37.66	0.180	196	0	0	
+am_michael	1.1	1.655	tiny	1.75	1.750	37.66	0.180	196	3	0	
+am_michael	1.15	1.604	small	1.75	1.750	37.66	0.170	196	0	0	
+am_michael	1.15	1.604	tiny	1.75	1.750	37.66	0.170	196	2	1	thirteen
+am_michael	1.2	1.532	small	1.75	1.749	37.67	0.170	196	1	0	
+am_michael	1.2	1.532	tiny	1.75	1.749	37.67	0.170	196	1	1	this
+am_michael	1.25	1.477	small	1.75	1.750	37.67	0.180	196	0	0	
+am_michael	1.25	1.477	tiny	1.75	1.750	37.67	0.180	196	5	2	a thirteen
+am_michael	1.3	1.420	small	1.75	1.750	37.67	0.180	196	1	0	
+am_michael	1.3	1.420	tiny	1.75	1.750	37.67	0.180	196	10	3	thirteen we this
+am_michael	1.4	1.181	small	1.75	1.749	37.67	0.210	196	11	5	a could in to this
+am_michael	1.4	1.181	tiny	1.75	1.749	37.67	0.210	196	22	6	a could once in to this
+am_michael	1.5	1.135	small	1.75	1.750	37.67	0.220	196	16	7	a could thirteen we in to this
+am_michael	1.5	1.135	tiny	1.75	1.750	37.67	0.220	196	30	10	a an i if could thirteen we in to this
+am_michael	1	2.000	small	2	2.001	32.94	0.150	196	0	0	
+am_michael	1	2.000	tiny	2	2.001	32.94	0.150	196	7	1	this
+am_michael	1.1	1.891	small	2	2.001	32.94	0.150	196	0	0	
+am_michael	1.1	1.891	tiny	2	2.001	32.94	0.150	196	4	1	this
+am_michael	1.15	1.833	small	2	2.000	32.95	0.150	196	0	0	
+am_michael	1.15	1.833	tiny	2	2.000	32.95	0.150	196	24	3	at to this
+am_michael	1.2	1.751	small	2	2.000	32.96	0.150	196	2	1	this
+am_michael	1.2	1.751	tiny	2	2.000	32.96	0.150	196	26	4	thirteen at to this
+am_michael	1.25	1.688	small	2	2.000	32.96	0.160	196	3	1	thirteen
+am_michael	1.25	1.688	tiny	2	2.000	32.96	0.160	196	24	5	a thirteen at to this
+am_michael	1.3	1.623	small	2	2.000	32.96	0.160	196	3	2	we this
+am_michael	1.3	1.623	tiny	2	2.000	32.96	0.160	196	11	4	if thirteen we this
+am_michael	1.4	1.349	small	2	2.000	32.96	0.190	196	15	6	a could we in to this
+am_michael	1.4	1.349	tiny	2	2.000	32.96	0.190	196	31	7	a could thirteen we in to this
+am_michael	1.5	1.298	small	2	2.000	32.95	0.200	196	21	6	a could we in to this
+am_michael	1.5	1.298	tiny	2	2.000	32.95	0.200	196	41	10	a an if could thirteen once we in to this
+am_michael	2	1.100	small	2	2.000	32.94	0.220	196	37	17	the a an i if could thirteen it once we he they in on at to this
+am_michael	2	1.100	tiny	2	2.000	32.94	0.220	196	53	19	the a an i if could thirteen it once we you he they in on at to for this
+am_onyx	1	1.000	small		1.000	71.09	0.310	196	0	0	
+am_onyx	1	1.000	tiny		1.000	71.09	0.310	196	0	0	
+am_onyx	1.1	1.000	small		1.054	67.45	0.300	196	0	0	
+am_onyx	1.1	1.000	tiny		1.054	67.45	0.300	196	0	0	
+am_onyx	1.15	1.000	small		1.085	65.51	0.300	196	1	0	
+am_onyx	1.15	1.000	tiny		1.085	65.51	0.300	196	1	1	thirteen
+am_onyx	1.2	1.000	small		1.130	62.92	0.300	196	2	1	we
+am_onyx	1.2	1.000	tiny		1.130	62.92	0.300	196	3	2	thirteen we
+am_onyx	1.25	1.000	small		1.178	60.32	0.290	196	1	0	
+am_onyx	1.25	1.000	tiny		1.178	60.32	0.290	196	5	2	thirteen we
+am_onyx	1.3	1.000	small		1.221	58.21	0.270	196	2	1	we
+am_onyx	1.3	1.000	tiny		1.221	58.21	0.270	196	4	1	thirteen
+am_onyx	1.4	1.000	small		1.479	48.05	0.250	196	6	5	a could at to this
+am_onyx	1.4	1.000	tiny		1.479	48.05	0.250	196	19	7	a could thirteen we in to this
+am_onyx	1.5	1.000	small		1.542	46.10	0.250	196	18	10	a an i if could thirteen it at to this
+am_onyx	1.5	1.000	tiny		1.542	46.10	0.250	196	30	13	a an i if could thirteen it we they in at to this
+am_onyx	2	1.000	small		1.813	39.20	0.270	196	39	20	the a an i if could thirteen it once that we you he they in on at to for this
+am_onyx	2	1.000	tiny		1.813	39.20	0.270	196	54	19	the a an i if could thirteen it once that we he they in on at to for this
+am_onyx	1	1.500	small	1.5	1.501	47.37	0.290	196	1	1	he
+am_onyx	1	1.500	tiny	1.5	1.501	47.37	0.290	196	0	0	
+am_onyx	1.1	1.423	small	1.5	1.501	47.37	0.250	196	0	0	
+am_onyx	1.1	1.423	tiny	1.5	1.501	47.37	0.250	196	2	1	thirteen
+am_onyx	1.15	1.382	small	1.5	1.500	47.38	0.270	196	2	1	he
+am_onyx	1.15	1.382	tiny	1.5	1.500	47.38	0.270	196	1	1	thirteen
+am_onyx	1.2	1.328	small	1.5	1.500	47.38	0.210	196	2	0	
+am_onyx	1.2	1.328	tiny	1.5	1.500	47.38	0.210	196	5	2	thirteen we
+am_onyx	1.25	1.273	small	1.5	1.500	47.38	0.240	196	1	0	
+am_onyx	1.25	1.273	tiny	1.5	1.500	47.38	0.240	196	7	3	thirteen we this
+am_onyx	1.3	1.228	small	1.5	1.501	47.37	0.210	196	1	0	
+am_onyx	1.3	1.228	tiny	1.5	1.501	47.37	0.210	196	7	2	thirteen we
+am_onyx	1	1.750	small	1.75	1.751	40.60	0.380	196	0	0	
+am_onyx	1	1.750	tiny	1.75	1.751	40.60	0.380	196	0	0	
+am_onyx	1.1	1.660	small	1.75	1.751	40.60	0.230	196	0	0	
+am_onyx	1.1	1.660	tiny	1.75	1.751	40.60	0.230	196	1	1	thirteen
+am_onyx	1.15	1.613	small	1.75	1.751	40.61	0.210	196	1	0	
+am_onyx	1.15	1.613	tiny	1.75	1.751	40.61	0.210	196	3	1	thirteen
+am_onyx	1.2	1.549	small	1.75	1.750	40.61	0.240	196	3	2	we this
+am_onyx	1.2	1.549	tiny	1.75	1.750	40.61	0.240	196	5	3	thirteen we this
+am_onyx	1.25	1.485	small	1.75	1.750	40.61	0.200	196	1	1	this
+am_onyx	1.25	1.485	tiny	1.75	1.750	40.61	0.200	196	7	3	thirteen we this
+am_onyx	1.3	1.433	small	1.75	1.751	40.61	0.210	196	3	2	we this
+am_onyx	1.3	1.433	tiny	1.75	1.751	40.61	0.210	196	6	2	thirteen we
+am_onyx	1.4	1.183	small	1.75	1.751	40.60	0.200	196	9	6	a could we at to this
+am_onyx	1.4	1.183	tiny	1.75	1.751	40.60	0.200	196	31	9	a if could thirteen we in at to this
+am_onyx	1.5	1.135	small	1.75	1.750	40.62	0.210	196	18	11	a an i if could thirteen it we at to this
+am_onyx	1.5	1.135	tiny	1.75	1.750	40.62	0.210	196	31	12	a an i if could thirteen it we in at to this
+am_onyx	1	2.000	small	2	2.001	35.52	0.270	196	1	0	
+am_onyx	1	2.000	tiny	2	2.001	35.52	0.270	196	6	2	thirteen this
+am_onyx	1.1	1.898	small	2	2.001	35.52	0.320	196	1	0	
+am_onyx	1.1	1.898	tiny	2	2.001	35.52	0.320	196	4	1	thirteen
+am_onyx	1.15	1.843	small	2	2.000	35.54	0.210	196	1	0	
+am_onyx	1.15	1.843	tiny	2	2.000	35.54	0.210	196	5	2	thirteen this
+am_onyx	1.2	1.770	small	2	2.001	35.52	0.210	196	3	2	we this
+am_onyx	1.2	1.770	tiny	2	2.001	35.52	0.210	196	4	3	thirteen we this
+am_onyx	1.25	1.697	small	2	2.000	35.54	0.190	196	3	2	we this
+am_onyx	1.25	1.697	tiny	2	2.000	35.54	0.190	196	10	3	thirteen we this
+am_onyx	1.3	1.638	small	2	2.000	35.54	0.170	196	2	1	we
+am_onyx	1.3	1.638	tiny	2	2.000	35.54	0.170	196	9	3	thirteen we this
+am_onyx	1.4	1.352	small	2	2.000	35.54	0.180	196	16	7	a i could thirteen at to this
+am_onyx	1.4	1.352	tiny	2	2.000	35.54	0.180	196	31	9	a if could thirteen we in at to this
+am_onyx	1.5	1.297	small	2	2.000	35.54	0.190	196	18	10	a i if could thirteen it they at to this
+am_onyx	1.5	1.297	tiny	2	2.000	35.54	0.190	196	35	12	a an i if could thirteen we they in at to this
+am_onyx	2	1.103	small	2	2.001	35.53	0.230	196	38	17	the a an i if could thirteen it once that we he they in at to this
+am_onyx	2	1.103	tiny	2	2.001	35.53	0.230	196	55	18	the a an i if could thirteen once that we he they in on at to for this
+am_puck	1	1.000	small		1.000	59.80	0.400	196	1	0	
+am_puck	1	1.000	tiny		1.000	59.80	0.400	196	0	0	
+am_puck	1.1	1.000	small		1.058	56.51	0.390	196	1	0	
+am_puck	1.1	1.000	tiny		1.058	56.51	0.390	196	2	0	
+am_puck	1.15	1.000	small		1.090	54.84	0.390	196	0	0	
+am_puck	1.15	1.000	tiny		1.090	54.84	0.390	196	2	0	
+am_puck	1.2	1.000	small		1.140	52.46	0.330	196	6	5	a it we at to
+am_puck	1.2	1.000	tiny		1.140	52.46	0.330	196	12	7	the a could thirteen it we at
+am_puck	1.25	1.000	small		1.182	50.60	0.330	196	7	4	a thirteen we at
+am_puck	1.25	1.000	tiny		1.182	50.60	0.330	196	15	9	a if could thirteen it we at to this
+am_puck	1.3	1.000	small		1.223	48.90	0.330	196	8	7	the a could it we they at
+am_puck	1.3	1.000	tiny		1.223	48.90	0.330	196	16	10	the a if could thirteen it we they at to
+am_puck	1.4	1.000	small		1.478	40.45	0.290	196	22	13	the a an i if could it we they in at to this
+am_puck	1.4	1.000	tiny		1.478	40.45	0.290	196	41	15	a an i if could thirteen it that we they in on at to this
+am_puck	1.5	1.000	small		1.536	38.93	0.270	196	27	14	the a an i could thirteen it we they in at to for this
+am_puck	1.5	1.000	tiny		1.536	38.93	0.270	196	49	17	the a an i if could thirteen it that we they in on at to for this
+am_puck	2	1.000	small		1.738	34.40	0.280	196	50	19	the a an i if could thirteen it once that we you he they in at to for this
+am_puck	2	1.000	tiny		1.738	34.40	0.280	196	70	20	the a an i if could thirteen it once that we you he they in on at to for this
+am_puck	1	1.500	small	1.5	1.500	39.86	0.250	196	2	0	
+am_puck	1	1.500	tiny	1.5	1.500	39.86	0.250	196	2	0	
+am_puck	1.1	1.417	small	1.5	1.501	39.86	0.280	196	2	1	a
+am_puck	1.1	1.417	tiny	1.5	1.501	39.86	0.280	196	3	0	
+am_puck	1.15	1.376	small	1.5	1.501	39.85	0.280	196	3	0	
+am_puck	1.15	1.376	tiny	1.5	1.501	39.85	0.280	196	4	1	the
+am_puck	1.2	1.316	small	1.5	1.501	39.85	0.250	196	12	7	a i thirteen it we at this
+am_puck	1.2	1.316	tiny	1.5	1.501	39.85	0.250	196	18	10	the a could thirteen it we he at to this
+am_puck	1.25	1.269	small	1.5	1.501	39.85	0.270	196	7	4	a thirteen it at
+am_puck	1.25	1.269	tiny	1.5	1.501	39.85	0.270	196	17	8	a if could thirteen it we at to
+am_puck	1.3	1.227	small	1.5	1.501	39.85	0.260	196	7	7	the a could it we they at
+am_puck	1.3	1.227	tiny	1.5	1.501	39.85	0.260	196	18	9	the a if could thirteen it we they at
+am_puck	1	1.750	small	1.75	1.751	34.15	0.250	196	1	0	
+am_puck	1	1.750	tiny	1.75	1.751	34.15	0.250	196	7	0	
+am_puck	1.1	1.654	small	1.75	1.750	34.17	0.240	196	2	0	
+am_puck	1.1	1.654	tiny	1.75	1.750	34.17	0.240	196	8	3	a at this
+am_puck	1.15	1.605	small	1.75	1.750	34.17	0.240	196	2	0	
+am_puck	1.15	1.605	tiny	1.75	1.750	34.17	0.240	196	3	0	
+am_puck	1.2	1.535	small	1.75	1.751	34.16	0.220	196	9	5	a thirteen it we at
+am_puck	1.2	1.535	tiny	1.75	1.751	34.16	0.220	196	17	8	a could thirteen it we he at to
+am_puck	1.25	1.481	small	1.75	1.751	34.16	0.230	196	6	3	a it at
+am_puck	1.25	1.481	tiny	1.75	1.751	34.16	0.230	196	21	10	a if could thirteen it we he at to this
+am_puck	1.3	1.431	small	1.75	1.751	34.16	0.220	196	11	7	the a i could we they at
+am_puck	1.3	1.431	tiny	1.75	1.751	34.16	0.220	196	21	11	the a if could thirteen it we they at to this
+am_puck	1.4	1.184	small	1.75	1.751	34.16	0.230	196	32	12	the a i if could thirteen it they in at to this
+am_puck	1.4	1.184	tiny	1.75	1.751	34.16	0.230	196	53	14	the a an i if could thirteen that we they in on to this
+am_puck	1.5	1.139	small	1.75	1.751	34.15	0.230	196	32	15	the a an i if could thirteen it we they in at to for this
+am_puck	1.5	1.139	tiny	1.75	1.751	34.15	0.230	196	48	16	the a an i if could thirteen it we they in on at to for this
+am_puck	1	2.000	small	2	2.000	29.90	0.210	196	0	0	
+am_puck	1	2.000	tiny	2	2.000	29.90	0.210	196	12	2	at this
+am_puck	1.1	1.890	small	2	2.001	29.89	0.200	196	5	1	at
+am_puck	1.1	1.890	tiny	2	2.001	29.89	0.200	196	16	3	a at this
+am_puck	1.15	1.834	small	2	2.001	29.89	0.210	196	4	0	
+am_puck	1.15	1.834	tiny	2	2.001	29.89	0.210	196	14	3	a at this
+am_puck	1.2	1.755	small	2	2.001	29.89	0.190	196	15	6	a i could it at to
+am_puck	1.2	1.755	tiny	2	2.001	29.89	0.190	196	21	9	the could thirteen it we he at to this
+am_puck	1.25	1.692	small	2	2.001	29.89	0.200	196	13	6	a i could thirteen it at
+am_puck	1.25	1.692	tiny	2	2.001	29.89	0.200	196	56	11	a i if could thirteen it we he at for this
+am_puck	1.3	1.635	small	2	2.001	29.89	0.200	196	14	8	the a could it we they at this
+am_puck	1.3	1.635	tiny	2	2.001	29.89	0.200	196	27	12	the a if could thirteen it we he they at to this
+am_puck	1.4	1.353	small	2	2.001	29.88	0.190	196	35	14	the a an i if could thirteen it we they in at to this
+am_puck	1.4	1.353	tiny	2	2.001	29.88	0.190	196	63	14	a an i if could thirteen that we they in on at to this
+am_puck	1.5	1.302	small	2	2.001	29.89	0.210	196	31	15	the a an i if could thirteen it we they in at to for this
+am_puck	1.5	1.302	tiny	2	2.001	29.89	0.210	196	64	17	the a an i if could thirteen it that we they in on at to for this
+am_puck	2	1.150	small	2	2.001	29.89	0.230	196	57	18	the a an i if could thirteen it once that we he they in at to for this
+am_puck	2	1.150	tiny	2	2.001	29.89	0.230	196	75	19	the a an i if could thirteen it once that we he they in on at to for this
+bf_isabella	1	1.000	small		1.000	62.15	0.390	196	0	0	
+bf_isabella	1	1.000	tiny		1.000	62.15	0.390	196	0	0	
+bf_isabella	1.1	1.000	small		1.065	58.38	0.370	196	0	0	
+bf_isabella	1.1	1.000	tiny		1.065	58.38	0.370	196	0	0	
+bf_isabella	1.15	1.000	small		1.097	56.67	0.360	196	0	0	
+bf_isabella	1.15	1.000	tiny		1.097	56.67	0.360	196	0	0	
+bf_isabella	1.2	1.000	small		1.130	55.02	0.360	196	0	0	
+bf_isabella	1.2	1.000	tiny		1.130	55.02	0.360	196	0	0	
+bf_isabella	1.25	1.000	small		1.175	52.91	0.360	196	0	0	
+bf_isabella	1.25	1.000	tiny		1.175	52.91	0.360	196	2	1	if
+bf_isabella	1.3	1.000	small		1.205	51.58	0.360	196	1	0	
+bf_isabella	1.3	1.000	tiny		1.205	51.58	0.360	196	3	1	if
+bf_isabella	1.4	1.000	small		1.478	42.05	0.380	196	0	0	
+bf_isabella	1.4	1.000	tiny		1.478	42.05	0.380	196	16	7	a if could we they in at
+bf_isabella	1.5	1.000	small		1.533	40.53	0.370	196	2	2	a could
+bf_isabella	1.5	1.000	tiny		1.533	40.53	0.370	196	24	10	a an i if could thirteen we in at this
+bf_isabella	2	1.000	small		1.786	34.81	0.270	196	30	17	the a an i if could thirteen it once we you he they in at to this
+bf_isabella	2	1.000	tiny		1.786	34.81	0.270	196	48	17	a an i if could thirteen it once we you he in on at to for this
+bf_isabella	1	1.500	small	1.5	1.500	41.44	0.250	196	0	0	
+bf_isabella	1	1.500	tiny	1.5	1.500	41.44	0.250	196	0	0	
+bf_isabella	1.1	1.409	small	1.5	1.500	41.44	0.250	196	0	0	
+bf_isabella	1.1	1.409	tiny	1.5	1.500	41.44	0.250	196	1	0	
+bf_isabella	1.15	1.368	small	1.5	1.500	41.44	0.250	196	1	0	
+bf_isabella	1.15	1.368	tiny	1.5	1.500	41.44	0.250	196	1	0	
+bf_isabella	1.2	1.328	small	1.5	1.500	41.45	0.260	196	1	0	
+bf_isabella	1.2	1.328	tiny	1.5	1.500	41.45	0.260	196	0	0	
+bf_isabella	1.25	1.277	small	1.5	1.500	41.45	0.280	196	1	0	
+bf_isabella	1.25	1.277	tiny	1.5	1.500	41.45	0.280	196	3	1	if
+bf_isabella	1.3	1.245	small	1.5	1.500	41.44	0.280	196	1	0	
+bf_isabella	1.3	1.245	tiny	1.5	1.500	41.44	0.280	196	3	1	if
+bf_isabella	1	1.750	small	1.75	1.750	35.52	0.210	196	0	0	
+bf_isabella	1	1.750	tiny	1.75	1.750	35.52	0.210	196	3	0	
+bf_isabella	1.1	1.644	small	1.75	1.750	35.51	0.220	196	1	0	
+bf_isabella	1.1	1.644	tiny	1.75	1.750	35.51	0.220	196	1	0	
+bf_isabella	1.15	1.595	small	1.75	1.750	35.52	0.210	196	1	0	
+bf_isabella	1.15	1.595	tiny	1.75	1.750	35.52	0.210	196	1	0	
+bf_isabella	1.2	1.549	small	1.75	1.750	35.53	0.230	196	2	0	
+bf_isabella	1.2	1.549	tiny	1.75	1.750	35.53	0.230	196	5	0	
+bf_isabella	1.25	1.490	small	1.75	1.749	35.54	0.230	196	0	0	
+bf_isabella	1.25	1.490	tiny	1.75	1.749	35.54	0.230	196	5	1	if
+bf_isabella	1.3	1.452	small	1.75	1.749	35.53	0.240	196	2	0	
+bf_isabella	1.3	1.452	tiny	1.75	1.749	35.53	0.240	196	6	2	a if
+bf_isabella	1.4	1.184	small	1.75	1.749	35.53	0.320	196	1	1	could
+bf_isabella	1.4	1.184	tiny	1.75	1.749	35.53	0.320	196	18	5	if could we in at
+bf_isabella	1.5	1.141	small	1.75	1.749	35.53	0.320	196	4	2	a could
+bf_isabella	1.5	1.141	tiny	1.75	1.749	35.53	0.320	196	26	10	a an i if could thirteen we in at this
+bf_isabella	1	2.000	small	2	2.001	31.07	0.180	196	0	0	
+bf_isabella	1	2.000	tiny	2	2.001	31.07	0.180	196	2	0	
+bf_isabella	1.1	1.879	small	2	2.000	31.08	0.180	196	1	0	
+bf_isabella	1.1	1.879	tiny	2	2.000	31.08	0.180	196	6	1	a
+bf_isabella	1.15	1.823	small	2	2.001	31.07	0.190	196	1	0	
+bf_isabella	1.15	1.823	tiny	2	2.001	31.07	0.190	196	5	0	
+bf_isabella	1.2	1.770	small	2	2.000	31.07	0.200	196	1	0	
+bf_isabella	1.2	1.770	tiny	2	2.000	31.07	0.200	196	3	0	
+bf_isabella	1.25	1.702	small	2	2.000	31.07	0.200	196	2	0	
+bf_isabella	1.25	1.702	tiny	2	2.000	31.07	0.200	196	4	1	if
+bf_isabella	1.3	1.660	small	2	1.999	31.09	0.210	196	2	0	
+bf_isabella	1.3	1.660	tiny	2	1.999	31.09	0.210	196	11	2	if this
+bf_isabella	1.4	1.353	small	2	1.999	31.09	0.260	196	6	2	if could
+bf_isabella	1.4	1.353	tiny	2	1.999	31.09	0.260	196	34	9	a i if could we in at to this
+bf_isabella	1.5	1.304	small	2	1.999	31.09	0.270	196	7	2	a could
+bf_isabella	1.5	1.304	tiny	2	1.999	31.09	0.270	196	23	10	a an if could we in on at to this
+bf_isabella	2	1.120	small	2	2.002	31.04	0.240	196	32	16	the a an i if could thirteen it once we you he in at to this
+bf_isabella	2	1.120	tiny	2	2.002	31.04	0.240	196	45	17	a an i if could thirteen it once we you he in on at to for this
+bm_fable	1	1.000	small		1.000	72.65	0.250	196	0	0	
+bm_fable	1	1.000	tiny		1.000	72.65	0.250	196	0	0	
+bm_fable	1.1	1.000	small		1.063	68.35	0.240	196	0	0	
+bm_fable	1.1	1.000	tiny		1.063	68.35	0.240	196	0	0	
+bm_fable	1.15	1.000	small		1.101	66.02	0.240	196	2	0	
+bm_fable	1.15	1.000	tiny		1.101	66.02	0.240	196	3	0	
+bm_fable	1.2	1.000	small		1.144	63.53	0.240	196	2	0	
+bm_fable	1.2	1.000	tiny		1.144	63.53	0.240	196	4	1	if
+bm_fable	1.25	1.000	small		1.189	61.10	0.240	196	1	0	
+bm_fable	1.25	1.000	tiny		1.189	61.10	0.240	196	3	1	if
+bm_fable	1.3	1.000	small		1.230	59.09	0.240	196	2	1	we
+bm_fable	1.3	1.000	tiny		1.230	59.09	0.240	196	3	1	if
+bm_fable	1.4	1.000	small		1.469	49.44	0.240	196	5	4	a could we this
+bm_fable	1.4	1.000	tiny		1.469	49.44	0.240	196	14	5	a if could we this
+bm_fable	1.5	1.000	small		1.542	47.12	0.240	196	6	5	a i could we this
+bm_fable	1.5	1.000	tiny		1.542	47.12	0.240	196	25	10	the a i if could thirteen it in to this
+bm_fable	2	1.000	small		1.810	40.15	0.240	196	27	17	the a an i if could thirteen it once that we they in at to for this
+bm_fable	2	1.000	tiny		1.810	40.15	0.240	196	34	18	the a an i if could thirteen it once that we they in on at to for this
+bm_fable	1	1.500	small	1.5	1.501	48.42	0.150	196	2	0	
+bm_fable	1	1.500	tiny	1.5	1.501	48.42	0.150	196	1	0	
+bm_fable	1.1	1.411	small	1.5	1.501	48.41	0.150	196	2	0	
+bm_fable	1.1	1.411	tiny	1.5	1.501	48.41	0.150	196	2	0	
+bm_fable	1.15	1.363	small	1.5	1.500	48.43	0.160	196	4	1	we
+bm_fable	1.15	1.363	tiny	1.5	1.500	48.43	0.160	196	4	1	we
+bm_fable	1.2	1.312	small	1.5	1.501	48.42	0.160	196	2	0	
+bm_fable	1.2	1.312	tiny	1.5	1.501	48.42	0.160	196	8	2	if thirteen
+bm_fable	1.25	1.261	small	1.5	1.501	48.41	0.170	196	2	0	
+bm_fable	1.25	1.261	tiny	1.5	1.501	48.41	0.170	196	6	1	if
+bm_fable	1.3	1.220	small	1.5	1.500	48.42	0.180	196	5	2	if we
+bm_fable	1.3	1.220	tiny	1.5	1.500	48.42	0.180	196	7	2	if we
+bm_fable	1.4	1.021	small	1.5	1.501	48.41	0.230	196	5	3	could we this
+bm_fable	1.4	1.021	tiny	1.5	1.501	48.41	0.230	196	15	6	a if could we in this
+bm_fable	1	1.750	small	1.75	1.751	41.50	0.130	196	2	0	
+bm_fable	1	1.750	tiny	1.75	1.751	41.50	0.130	196	3	0	
+bm_fable	1.1	1.646	small	1.75	1.750	41.51	0.130	196	2	0	
+bm_fable	1.1	1.646	tiny	1.75	1.750	41.51	0.130	196	4	0	
+bm_fable	1.15	1.590	small	1.75	1.751	41.49	0.140	196	2	0	
+bm_fable	1.15	1.590	tiny	1.75	1.751	41.49	0.140	196	6	1	if
+bm_fable	1.2	1.530	small	1.75	1.751	41.50	0.140	196	2	0	
+bm_fable	1.2	1.530	tiny	1.75	1.751	41.50	0.140	196	8	1	if
+bm_fable	1.25	1.472	small	1.75	1.750	41.51	0.140	196	2	0	
+bm_fable	1.25	1.472	tiny	1.75	1.750	41.51	0.140	196	8	1	if
+bm_fable	1.3	1.423	small	1.75	1.750	41.51	0.150	196	2	1	we
+bm_fable	1.3	1.423	tiny	1.75	1.750	41.51	0.150	196	8	2	if we
+bm_fable	1.4	1.191	small	1.75	1.751	41.50	0.180	196	11	3	could we this
+bm_fable	1.4	1.191	tiny	1.75	1.751	41.50	0.180	196	20	6	a if could we in this
+bm_fable	1.5	1.135	small	1.75	1.751	41.50	0.200	196	12	6	a i could we to this
+bm_fable	1.5	1.135	tiny	1.75	1.751	41.50	0.200	196	26	10	the a i if could thirteen it in to this
+bm_fable	1	2.000	small	2	2.001	36.31	0.110	196	2	0	
+bm_fable	1	2.000	tiny	2	2.001	36.31	0.110	196	8	0	

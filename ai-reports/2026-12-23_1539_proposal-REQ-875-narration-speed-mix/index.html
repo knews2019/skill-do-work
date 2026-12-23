@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ai-report-kind" content="proposal">
+<meta name="ai-report-gallery-sample" content="decision-matrix">
+<meta name="ai-report-gallery-reason" content="Every option faces the same measures, as a decision matrix does, and the matrix is turned into a grid of playable recordings with two measures drawn on one shared axis.">
+<title>Narration speed mix · REQ-875</title>
+<link rel="stylesheet" href="presentation.css">
+<style>
+  .page .band { scroll-margin-top: 4.5rem; }
+  .btn[aria-pressed="true"] { background: var(--change); border-color: var(--change); color: var(--on-role); }
+
+  /* Listening bench */
+  .bench-controls { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin: 16px 0 10px; }
+  .bench-controls .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bench-controls .group > span { font-weight: 700; color: var(--muted); }
+  .bench-now { margin: 0 0 14px; padding: 10px 14px; border-left: 4px solid var(--proof); background: var(--code-bg); border-radius: 0 10px 10px 0; min-height: 3.2em; }
+  .bench-missing { border-left-color: var(--problem); }
+  .bench-grid { width: 100%; border-collapse: separate; border-spacing: 6px; table-layout: fixed; margin: 0 -6px; }
+  .bench-grid caption { caption-side: bottom; text-align: left; padding: 8px 6px 0; }
+  .bench-grid thead th { font: 700 .92rem var(--display); text-align: left; vertical-align: bottom; padding: 2px 6px; }
+  .bench-grid tbody th { text-align: left; padding: 4px 6px; vertical-align: middle; }
+  .bench-grid .asked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 750 1.15rem var(--display); }
+  .bench-grid .real { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+  .option-code { font: 700 .74rem var(--display); padding: 1px 7px; border-radius: 999px; background: var(--change); color: var(--on-role); }
+  .bench-grid td { padding: 0; border: 2px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--problem) calc(var(--heat, 0) * 1%), var(--surface)); }
+  .bench-grid td.empty { border-style: dashed; background: none; padding: 8px 10px; }
+  .bench-grid td.is-selected { border-color: var(--change); box-shadow: 0 0 0 3px var(--change); }
+  .cell { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 9px; align-items: center; padding: 9px 11px; min-height: 76px; color: var(--ink); text-decoration: none; border-radius: 10px; }
+  .cell:focus-visible { outline: 3px solid var(--change); outline-offset: 2px; }
+  .cell[aria-disabled="true"] { opacity: .45; }
+  .cell .play { grid-row: 1 / span 3; width: 0; height: 0; border-style: solid; border-width: 9px 0 9px 14px; border-color: transparent transparent transparent var(--ink); }
+  .is-selected .cell .play { border-left-color: var(--change); }
+  .cell .share { font: 750 1.3rem var(--display); line-height: 1.15; }
+  .cell .detail { grid-column: 2; font-size: .78rem; line-height: 1.3; color: color-mix(in srgb, var(--ink) 82%, transparent); overflow-wrap: anywhere; }
+  .heat-key { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; font-size: .88rem; color: var(--muted); }
+  .heat-key .ramp { width: 170px; height: 14px; border-radius: 7px; border: 1px solid var(--line); background: linear-gradient(90deg, var(--surface), color-mix(in srgb, var(--problem) 70%, var(--surface))); }
+  .script { list-style: none; margin: 0; padding: 0; counter-reset: sentence; display: flex; flex-direction: column; gap: 4px; }
+  .script li { counter-increment: sentence; }
+  .script button { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 2px solid transparent; border-radius: 10px; padding: 5px 10px 5px 2.6em; position: relative; cursor: pointer; }
+  .script button::before { content: counter(sentence); position: absolute; left: .7em; font: 700 .85rem var(--mono); color: var(--muted); top: .55em; }
+  .script button:hover { border-color: var(--line); }
+  .script button:focus-visible { outline: 3px solid var(--change); outline-offset: 1px; }
+  .script .is-current button { border-color: var(--change); background: color-mix(in srgb, var(--change) 10%, var(--surface)); }
+  .script .opening { font-weight: 700; }
+  .script .is-lost .opening { text-decoration: underline wavy var(--problem) 2px; text-underline-offset: 4px; }
+  .script .is-lost button::after { content: "first word not recognised"; margin-left: 8px; font: 700 .72rem var(--display); color: var(--on-role); background: var(--problem); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+
+  /* Options */
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 22px; margin-top: 18px; }
+  .option { min-width: 0; }
+  .option dl { margin: 0 0 12px; }
+  .option dt { font: 700 .9rem var(--display); color: var(--muted); margin-top: .7rem; }
+  .option dd { margin: 0; }
+  .option .figures { font-variant-numeric: tabular-nums; }
+  .recommend { margin-top: 26px; padding: 4px 0 4px 18px; border-left: 4px solid var(--change); }
+
+  /* Two measures on one axis */
+  .measure-chart { flex: 1 1 440px; min-width: 0; margin: 0; }
+  .measure-chart figcaption { margin-bottom: 6px; }
+  .measure-chart svg { display: block; width: 100%; height: auto; }
+  .grid-line { stroke: var(--line); stroke-width: 1; }
+  .axis { font-size: 14px; fill: var(--muted); }
+  .axis.option { font-size: 13px; font-weight: 700; fill: var(--ink); }
+  .value { font-size: 14px; font-weight: 700; fill: var(--ink); }
+  .series { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .series.plain { stroke: color-mix(in srgb, var(--proof) 45%, var(--surface)); stroke-dasharray: 2 7; }
+  .series.fast { stroke: var(--proof); }
+  .dot.plain { fill: var(--surface); stroke: color-mix(in srgb, var(--proof) 60%, var(--surface)); stroke-width: 3; }
+  .dot.fast { fill: var(--proof); }
+  .series-key { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; margin: 8px 0 0; padding: 0; font-size: .92rem; }
+  .series-key li { display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 30px; height: 0; border-top: 4px solid var(--proof); }
+  .swatch.plain { border-top: 4px dotted color-mix(in srgb, var(--proof) 60%, var(--surface)); }
+  .findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 18px; margin-top: 22px; }
+
+  /* Folded details */
+  .table-scroll { overflow-x: auto; }
+  .voice-table, .ledger { border-collapse: collapse; font-size: .9rem; }
+  .voice-table th, .voice-table td, .ledger th, .ledger td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .voice-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .voice-table .group th { padding-top: 16px; font-family: var(--display); }
+  .ledger td:last-child { font-family: var(--mono); font-size: .82rem; overflow-wrap: anywhere; }
+  .depth-three pre, #another-layout pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  @media (max-width: 700px) {
+    .bench-grid { border-spacing: 3px; margin: 0 -3px; }
+    .bench-grid thead th { font-size: .72rem; padding: 2px; }
+    .bench-grid tbody th { padding: 2px; }
+    .bench-grid .asked { font-size: .95rem; }
+    .bench-grid .real { font-size: .68rem; }
+    .cell { display: block; padding: 8px 4px; min-height: 0; text-align: center; }
+    .cell .play, .cell .detail { display: none; }
+    .cell .share { font-size: 1rem; }
+    .bench-grid td.empty { padding: 4px 2px; text-align: center; }
+    .bench-grid td.empty .note { font-size: .62rem; }
+  }
+</style>
+</head>
+<body>
+<nav class="topbar"><strong>Narration speed mix · REQ-875</strong><span class="spacer"></span><button class="btn deck-toggle" type="button" id="deck-toggle" aria-pressed="false">Deck mode (D)</button></nav>
+<div class="page">
+
+<header class="band depth-one" id="decision">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i></i><i></i></span>Depth 1 of 3: the decision · REQ-875 · 23 December 2026</p>
+  <h1>How fast may the voice speak before the audio is sped up?</h1>
+  <p class="sub measure">A faster narration can take its speed from two places. The <span class="term" data-def="How fast the voice tool is asked to speak. The speech itself is made at that speed.">voice speed</span> makes the voice tool speak faster. The <span class="term" data-def="Speeding up a finished recording without changing its pitch. No speech is made again.">tempo step</span> speeds up the finished audio. A test of nine voices says the voice should stay at 1×: at 1.25× eight of the nine voices lost the first word of a sentence, and at every total speed the 1× voice lost the fewest first words. Recommended: option O1, the voice at 1× and all the speed from the tempo step. Listen below before you decide.</p>
+  <!-- report-audio --><div style="display:flex;flex-wrap:wrap;align-items:center;gap:.75rem">
+<audio controls preload="none" aria-label="AI narration of this report" src="2026-12-23_1539_proposal-REQ-875-narration-speed-mix-bm_fable-narration.mp3" style="max-width:100%" data-mp3-sha256="169a8b5fffe5db96f0bf1e1b36fa70db84582f3f3219da9ad60d62f60bd946b3" data-speech-sha256="c86578a9489d852b909946573be4cf9a9f3487bdc352ad5e82b07fa9f02e1fb4" data-narration-voice="bm_fable"></audio>
+<a href="2026-12-23_1539_proposal-REQ-875-narration-speed-mix-bm_fable-narration.mp3" download target="_blank" rel="noopener" title="If the MP3 opens, use Save As">Download MP3</a>
+<span>AI narration · Fable (bm_fable)</span></div><!-- /report-audio -->
+  <p><a class="chip" href="#ledger">9 voices · 293 recordings · 2 recognition models</a><a class="chip" href="#ledger">_dev/experiments/REQ-875/results.tsv</a><a class="chip" href="#ledger">narrate.go:23, 131, 195</a></p>
+  <ul class="legend" aria-label="Color key">
+    <li class="role-problem">Problem: words got wrong</li>
+    <li class="role-change">Change: an option, or your selection</li>
+    <li class="role-proof">Proof: a measurement</li>
+  </ul>
+  <nav class="jump" aria-label="Go deeper"><span>Go deeper:</span><a class="btn" href="#bench">Listen</a><a class="btn" href="#options">Options</a><a class="btn" href="#recommendation">Recommendation</a><a class="btn" href="#evidence">Measurements</a><a class="btn" href="#depth-3">Every detail</a><a class="btn" href="#another-layout">Another layout or method</a></nav>
+</header>
+
+<section class="band" id="bench" aria-labelledby="bench-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Depth 2 of 3: listen</p>
+  <h2 id="bench-heading">Hear one sentence in every mix</h2>
+  <p class="measure">A row is the voice speed asked of the <span class="term" data-def="Kokoro, the program on this machine that turns text into speech.">voice tool</span>. A column is the total speed of the finished file. The figure in a cell is the share of words that <span class="term" data-def="A program that writes down the words it hears in a recording. Here it is a measuring tool: a word it gets wrong is a word that was hard to hear.">speech recognition</span> got wrong, so a darker cell is a worse mix. Press a cell, then move down its column. You hear the same sentence at the same total speed, made with more voice speed and less tempo. The proposed mix, voice at 1.25× with a tempo of about 1.5, is the cell in row 1.25× and column 1.75×. <button class="btn" type="button" data-bench-speed="1.25" data-bench-target="1.75">Play the proposed mix</button></p>
+  <p class="note measure">The three voices are Kore, which lost the most sentence openings at 1.25×, and Heart and Echo, which sit in the middle of the nine.</p>
+  <div class="bench-controls">
+    <div class="group" id="bench-voices"><span>Voice:</span></div>
+    <div class="group"><span>Sentence:</span><button class="btn" type="button" id="bench-previous">Previous</button><button class="btn primary" type="button" id="bench-replay">Play again</button><button class="btn" type="button" id="bench-next">Next</button></div>
+    <div class="group"><button class="btn" type="button" id="bench-whole" aria-pressed="false">Play the whole script</button></div>
+  </div>
+  <p class="bench-now" id="bench-now" aria-live="polite">Press a cell to hear that mix. The arrow keys move between cells.</p>
+  <noscript><p class="note">Without scripts, a cell opens its MP3 file in the first voice.</p></noscript>
+  <div class="row">
+    <div style="flex: 3 1 600px; min-width: 0">
+<!-- generated:bench-grid -->
+<table class="bench-grid">
+<caption class="note">Each cell is one way to make the recording. The big figure is the share of words that speech recognition got wrong, pooled over 9 voices and 2 recognition models. Press a cell to hear it.</caption>
+<thead><tr><th scope="col">Voice speed asked</th><th scope="col">No tempo step</th><th scope="col">1.5× in total</th><th scope="col">1.75× in total</th><th scope="col">2× in total</th></tr></thead>
+<tbody>
+<tr data-speed="1"><th scope="row"><span class="asked">1×<span class="option-code">O1</span></span><span class="real">really 1.00×</span></th>
+<td style="--heat: 3"><a class="cell" href="samples/af_kore-voice1.mp3" data-speed="1" data-target=""><span class="play" aria-hidden="true"></span><span class="share">0.1%</span><span class="detail">1.00× as spoken</span><span class="detail">0 of 360 openings lost</span></a></td>
+<td style="--heat: 10"><a class="cell" href="samples/af_kore-voice1-target1.5.mp3" data-speed="1" data-target="1.5"><span class="play" aria-hidden="true"></span><span class="share">0.5%</span><span class="detail">tempo 1.50</span><span class="detail">2 of 360 openings lost</span></a></td>
+<td style="--heat: 16"><a class="cell" href="samples/af_kore-voice1-target1.75.mp3" data-speed="1" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">1.2%</span><span class="detail">tempo 1.75</span><span class="detail">1 of 360 openings lost</span></a></td>
+<td style="--heat: 20"><a class="cell" href="samples/af_kore-voice1-target2.mp3" data-speed="1" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">2.0%</span><span class="detail">tempo 2.00</span><span class="detail">6 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="1.1"><th scope="row"><span class="asked">1.1×</span><span class="real">really 1.06×</span></th>
+<td style="--heat: 6"><a class="cell" href="samples/af_kore-voice1.1.mp3" data-speed="1.1" data-target=""><span class="play" aria-hidden="true"></span><span class="share">0.2%</span><span class="detail">1.06× as spoken</span><span class="detail">1 of 360 openings lost</span></a></td>
+<td style="--heat: 9"><a class="cell" href="samples/af_kore-voice1.1-target1.5.mp3" data-speed="1.1" data-target="1.5"><span class="play" aria-hidden="true"></span><span class="share">0.5%</span><span class="detail">tempo 1.42</span><span class="detail">3 of 360 openings lost</span></a></td>
+<td style="--heat: 14"><a class="cell" href="samples/af_kore-voice1.1-target1.75.mp3" data-speed="1.1" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">1.0%</span><span class="detail">tempo 1.66</span><span class="detail">5 of 360 openings lost</span></a></td>
+<td style="--heat: 21"><a class="cell" href="samples/af_kore-voice1.1-target2.mp3" data-speed="1.1" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">2.2%</span><span class="detail">tempo 1.89</span><span class="detail">9 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="1.15"><th scope="row"><span class="asked">1.15×<span class="option-code">O2</span></span><span class="real">really 1.09×</span></th>
+<td style="--heat: 8"><a class="cell" href="samples/af_kore-voice1.15.mp3" data-speed="1.15" data-target=""><span class="play" aria-hidden="true"></span><span class="share">0.3%</span><span class="detail">1.09× as spoken</span><span class="detail">3 of 360 openings lost</span></a></td>
+<td style="--heat: 13"><a class="cell" href="samples/af_kore-voice1.15-target1.5.mp3" data-speed="1.15" data-target="1.5"><span class="play" aria-hidden="true"></span><span class="share">0.8%</span><span class="detail">tempo 1.38</span><span class="detail">6 of 360 openings lost</span></a></td>
+<td style="--heat: 17"><a class="cell" href="samples/af_kore-voice1.15-target1.75.mp3" data-speed="1.15" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">1.4%</span><span class="detail">tempo 1.61</span><span class="detail">6 of 360 openings lost</span></a></td>
+<td style="--heat: 22"><a class="cell" href="samples/af_kore-voice1.15-target2.mp3" data-speed="1.15" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">2.4%</span><span class="detail">tempo 1.84</span><span class="detail">11 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="1.2"><th scope="row"><span class="asked">1.2×</span><span class="real">really 1.13×</span></th>
+<td style="--heat: 16"><a class="cell" href="samples/af_kore-voice1.2.mp3" data-speed="1.2" data-target=""><span class="play" aria-hidden="true"></span><span class="share">1.3%</span><span class="detail">1.13× as spoken</span><span class="detail">29 of 360 openings lost</span></a></td>
+<td style="--heat: 19"><a class="cell" href="samples/af_kore-voice1.2-target1.5.mp3" data-speed="1.2" data-target="1.5"><span class="play" aria-hidden="true"></span><span class="share">1.8%</span><span class="detail">tempo 1.33</span><span class="detail">31 of 360 openings lost</span></a></td>
+<td style="--heat: 21"><a class="cell" href="samples/af_kore-voice1.2-target1.75.mp3" data-speed="1.2" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">2.3%</span><span class="detail">tempo 1.55</span><span class="detail">34 of 360 openings lost</span></a></td>
+<td style="--heat: 27"><a class="cell" href="samples/af_kore-voice1.2-target2.mp3" data-speed="1.2" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">3.6%</span><span class="detail">tempo 1.77</span><span class="detail">39 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="1.25"><th scope="row"><span class="asked">1.25×<span class="option-code">O3</span></span><span class="real">really 1.18×</span></th>
+<td style="--heat: 20"><a class="cell" href="samples/af_kore-voice1.25.mp3" data-speed="1.25" data-target=""><span class="play" aria-hidden="true"></span><span class="share">2.0%</span><span class="detail">1.18× as spoken</span><span class="detail">45 of 360 openings lost</span></a></td>
+<td style="--heat: 21"><a class="cell" href="samples/af_kore-voice1.25-target1.5.mp3" data-speed="1.25" data-target="1.5"><span class="play" aria-hidden="true"></span><span class="share">2.3%</span><span class="detail">tempo 1.27</span><span class="detail">43 of 360 openings lost</span></a></td>
+<td style="--heat: 26"><a class="cell" href="samples/af_kore-voice1.25-target1.75.mp3" data-speed="1.25" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">3.5%</span><span class="detail">tempo 1.49</span><span class="detail">51 of 360 openings lost</span></a></td>
+<td style="--heat: 33"><a class="cell" href="samples/af_kore-voice1.25-target2.mp3" data-speed="1.25" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">5.6%</span><span class="detail">tempo 1.70</span><span class="detail">65 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="1.3"><th scope="row"><span class="asked">1.3×</span><span class="real">really 1.22×</span></th>
+<td style="--heat: 24"><a class="cell" href="samples/af_kore-voice1.3.mp3" data-speed="1.3" data-target=""><span class="play" aria-hidden="true"></span><span class="share">2.9%</span><span class="detail">1.22× as spoken</span><span class="detail">67 of 360 openings lost</span></a></td>
+<td style="--heat: 25"><a class="cell" href="samples/af_kore-voice1.3-target1.5.mp3" data-speed="1.3" data-target="1.5"><span class="play" aria-hidden="true"></span><span class="share">3.1%</span><span class="detail">tempo 1.23</span><span class="detail">63 of 360 openings lost</span></a></td>
+<td style="--heat: 28"><a class="cell" href="samples/af_kore-voice1.3-target1.75.mp3" data-speed="1.3" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">4.1%</span><span class="detail">tempo 1.43</span><span class="detail">79 of 360 openings lost</span></a></td>
+<td style="--heat: 35"><a class="cell" href="samples/af_kore-voice1.3-target2.mp3" data-speed="1.3" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">6.3%</span><span class="detail">tempo 1.64</span><span class="detail">94 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="1.4"><th scope="row"><span class="asked">1.4×</span><span class="real">really 1.48×</span></th>
+<td style="--heat: 43"><a class="cell" href="samples/af_kore-voice1.4.mp3" data-speed="1.4" data-target=""><span class="play" aria-hidden="true"></span><span class="share">9.4%</span><span class="detail">1.48× as spoken</span><span class="detail">152 of 360 openings lost</span></a></td>
+<td style="--heat: 46"><a class="cell" href="samples/af_kore-voice1.4-target1.5.mp3" data-speed="1.4" data-target="1.5"><span class="play" aria-hidden="true"></span><span class="share">11%</span><span class="detail">tempo 1.03 · 4 voices only</span><span class="detail">77 of 160 openings lost</span></a></td>
+<td style="--heat: 48"><a class="cell" href="samples/af_kore-voice1.4-target1.75.mp3" data-speed="1.4" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">12%</span><span class="detail">tempo 1.18</span><span class="detail">151 of 360 openings lost</span></a></td>
+<td style="--heat: 53"><a class="cell" href="samples/af_kore-voice1.4-target2.mp3" data-speed="1.4" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">15%</span><span class="detail">tempo 1.35</span><span class="detail">166 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="1.5"><th scope="row"><span class="asked">1.5×</span><span class="real">really 1.53×</span></th>
+<td style="--heat: 49"><a class="cell" href="samples/af_kore-voice1.5.mp3" data-speed="1.5" data-target=""><span class="play" aria-hidden="true"></span><span class="share">12%</span><span class="detail">1.53× as spoken</span><span class="detail">211 of 360 openings lost</span></a></td>
+<td class="empty"><span class="note">already faster</span></td>
+<td style="--heat: 52"><a class="cell" href="samples/af_kore-voice1.5-target1.75.mp3" data-speed="1.5" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">14%</span><span class="detail">tempo 1.14</span><span class="detail">219 of 360 openings lost</span></a></td>
+<td style="--heat: 57"><a class="cell" href="samples/af_kore-voice1.5-target2.mp3" data-speed="1.5" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">16%</span><span class="detail">tempo 1.30</span><span class="detail">212 of 360 openings lost</span></a></td>
+</tr>
+<tr data-speed="2"><th scope="row"><span class="asked">2×</span><span class="real">really 1.79×</span></th>
+<td style="--heat: 67"><a class="cell" href="samples/af_kore-voice2.mp3" data-speed="2" data-target=""><span class="play" aria-hidden="true"></span><span class="share">23%</span><span class="detail">1.79× as spoken</span><span class="detail">341 of 360 openings lost</span></a></td>
+<td class="empty"><span class="note">already faster</span></td>
+<td style="--heat: 63"><a class="cell" href="samples/af_heart-voice2-target1.75.mp3" data-speed="2" data-target="1.75"><span class="play" aria-hidden="true"></span><span class="share">20%</span><span class="detail">tempo 1.02 · 1 voice only</span><span class="detail">40 of 40 openings lost</span></a></td>
+<td style="--heat: 70"><a class="cell" href="samples/af_kore-voice2-target2.mp3" data-speed="2" data-target="2"><span class="play" aria-hidden="true"></span><span class="share">25%</span><span class="detail">tempo 1.12</span><span class="detail">332 of 360 openings lost</span></a></td>
+</tr>
+</tbody>
+</table>
+<!-- /generated:bench-grid -->
+      <p class="heat-key"><span>0% wrong</span><span class="ramp" aria-hidden="true"></span><span>25% wrong or more</span></p>
+    </div>
+    <div style="flex: 2 1 340px; min-width: 0">
+      <h3>The script, 20 sentences</h3>
+      <p class="note">Each sentence opens with a different short word, because short opening words are the ones a fast voice loses. Press a sentence to hear it in the selected mix.</p>
+<!-- generated:script -->
+<ol class="script">
+<li><button type="button" data-sentence="0"><span class="opening">The</span> bridge opens Monday at eight thirty.</button></li>
+<li><button type="button" data-sentence="1"><span class="opening">A</span> second crew checks the east gate before noon.</button></li>
+<li><button type="button" data-sentence="2"><span class="opening">An</span> earlier bug could leave the old recording on the new page.</button></li>
+<li><button type="button" data-sentence="3"><span class="opening">I</span> tested the fix, and the change now works.</button></li>
+<li><button type="button" data-sentence="4"><span class="opening">If</span> a check fails, keep the report and explain why it has no audio.</button></li>
+<li><button type="button" data-sentence="5"><span class="opening">Could</span> you ask Anna whether the importer writes to the staging database?</button></li>
+<li><button type="button" data-sentence="6"><span class="opening">Thirteen</span> crews checked sixty files, and thirty of them needed a second look.</button></li>
+<li><button type="button" data-sentence="7"><span class="opening">It</span> took fifteen minutes, not fifty.</button></li>
+<li><button type="button" data-sentence="8"><span class="opening">Once</span> the tests cover both failures, I would stop there.</button></li>
+<li><button type="button" data-sentence="9"><span class="opening">That</span> keeps the original history intact.</button></li>
+<li><button type="button" data-sentence="10"><span class="opening">We</span> ship on Friday unless the review finds a blocker.</button></li>
+<li><button type="button" data-sentence="11"><span class="opening">You</span> can hear the difference in the first word of each sentence.</button></li>
+<li><button type="button" data-sentence="12"><span class="opening">He</span> said the server was slow, but she measured it and found it was fine.</button></li>
+<li><button type="button" data-sentence="13"><span class="opening">They</span> moved the launch from March to April.</button></li>
+<li><button type="button" data-sentence="14"><span class="opening">In</span> the old version, the first word often went missing.</button></li>
+<li><button type="button" data-sentence="15"><span class="opening">On</span> a busy day, the queue holds about ninety requests.</button></li>
+<li><button type="button" data-sentence="16"><span class="opening">At</span> night the backup runs, and by morning it is done.</button></li>
+<li><button type="button" data-sentence="17"><span class="opening">To</span> check the result, play the file and read along.</button></li>
+<li><button type="button" data-sentence="18"><span class="opening">For</span> now, the default stays the same.</button></li>
+<li><button type="button" data-sentence="19"><span class="opening">This</span> sentence ends the test.</button></li>
+</ol>
+<!-- /generated:script -->
+    </div>
+  </div>
+</section>
+
+<section class="band" id="options" aria-labelledby="options-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Depth 2 of 3: options and recommendation</p>
+  <h2 id="options-heading">Three options, priced with the same measures</h2>
+  <p class="measure">Each option fixes one voice speed, and the tempo step supplies the rest. The figures are for a recording at 2× in total, the speed that report narration uses today. Each figure pools nine voices and two recognition models: 3,528 judged words and 360 judged sentence openings.</p>
+  <div class="options">
+    <article class="option node role-change">
+      <span class="tag">O1 · Recommended · smallest change</span>
+      <h3>Voice at 1×, then tempo 2.00</h3>
+      <dl>
+        <dt>What it does</dt><dd>The voice tool is always asked for 1×. A 2× recording is that audio after tempo 2.00.</dd>
+        <dt>Benefit</dt><dd>The fewest lost sentence openings at every total speed in the test, and the fewest wrong words at 2×. Tempo 2.00 gives exactly 2×, so the speed in the file name is true.</dd>
+        <dt>Risk</dt><dd>It uses the most tempo of the three. How the tempo step sounds was not measured, only whether words survive it.</dd>
+        <dt>Cost</dt><dd>Nothing beyond <span class="term" data-def="The open request to make standalone narration 1× by default and to let the caller choose a faster speed.">REQ-875</span> as written. Version 0.353.0 already works this way with the shared voice tool.</dd>
+        <dt>Measured at 2× in total</dt><dd class="figures">2.0% of words wrong · 6 of 360 openings lost · pause 0.15 s</dd>
+      </dl>
+      <p><a class="chip" href="#ledger">results.tsv · voice 1 · target 2</a><a class="chip" href="#ledger">narrate.go:131–135, 195</a></p>
+      <button class="btn" type="button" data-bench-speed="1" data-bench-target="2">Hear O1 at 2×</button>
+    </article>
+    <article class="option node role-change">
+      <span class="tag">O2</span>
+      <h3>Voice at 1.15×, then tempo 1.84</h3>
+      <dl>
+        <dt>What it does</dt><dd>The voice tool is asked for 1.15×, which is really 1.09×. Tempo 1.84 brings the recording to 2×.</dd>
+        <dt>Benefit</dt><dd>A little less tempo: 1.84 in place of 2.00. The pause between sentences is 0.01 s longer. No count of wrong words or lost openings improved.</dd>
+        <dt>Risk</dt><dd>It measured slightly worse than O1, and the edge is close. One step higher, at 1.2×, six of nine voices lose sentence openings.</dd>
+        <dt>Cost</dt><dd>Requirement 1 of REQ-875 must change. The voice tool does not speak at the speed asked, and the gap differs by voice. The code must measure each recording to reach the labelled speed, or accept a speed that is a few percent off.</dd>
+        <dt>Measured at 2× in total</dt><dd class="figures">2.4% of words wrong · 11 of 360 openings lost · pause 0.16 s</dd>
+      </dl>
+      <p><a class="chip" href="#ledger">results.tsv · voice 1.15 · target 2</a></p>
+      <button class="btn" type="button" data-bench-speed="1.15" data-bench-target="2">Hear O2 at 2×</button>
+    </article>
+    <article class="option node role-change">
+      <span class="tag">O3 · the proposed mix</span>
+      <h3>Voice at 1.25×, then tempo 1.70</h3>
+      <dl>
+        <dt>What it does</dt><dd>The voice tool is asked for 1.25×, which is really 1.18×. Tempo 1.70 brings the recording to 2×. With a tempo of 1.5 the total is 1.75×.</dd>
+        <dt>Benefit</dt><dd>The least tempo of the three, and a pause between sentences that is 0.03 s longer than in O1.</dd>
+        <dt>Risk</dt><dd>1.25× is not flawless. Before any tempo, eight of nine voices lost a sentence opening. Kore lost 14 of 40 and Puck 13 of 40.</dd>
+        <dt>Cost</dt><dd>The cost of O2, plus one more rule: keep the weaker voices out of faster recordings, or accept the lost words.</dd>
+        <dt>Measured at 2× in total</dt><dd class="figures">5.6% of words wrong · 65 of 360 openings lost · pause 0.18 s</dd>
+      </dl>
+      <p><a class="chip" href="#ledger">results.tsv · voice 1.25 · target 2</a><a class="chip" href="#listening-test">gemini-listening.json</a></p>
+      <button class="btn" type="button" data-bench-speed="1.25" data-bench-target="2">Hear O3 at 2×</button>
+    </article>
+  </div>
+  <div class="recommend measure" id="recommendation">
+    <h3>Recommendation: O1</h3>
+    <p>At 2× in total, each step of voice speed above 1× added wrong words: the share was 2.0%, 2.2%, 2.4%, 3.6% and 5.6% for voice speeds 1×, 1.1×, 1.15×, 1.2× and 1.25×. At 1.5× and 1.75× the first three voice speeds are within a few words of each other, and from 1.2× the wrong words rise there too. The 1× voice lost the fewest sentence openings at every total speed. The one thing that voice speed bought was a pause up to three hundredths of a second longer. <a class="chip" href="#ledger">results.tsv · target 2</a></p>
+    <p>O1 is also the rule that REQ-875 already states, so choosing it changes nothing in the request. The proposed mix did worse at its own speed: at 1.75× in total it had 3.5% of words wrong and 51 of 360 openings lost, against 1.2% and 1 of 360 for O1. <a class="chip" href="#ledger">results.tsv · target 1.75</a></p>
+    <p>Your ear can still overturn this. Speech recognition does not hear whether tempo 2.00 sounds rougher than tempo 1.84. If O2 sounds clearly better to you in the grid, it costs about four more wrong words in a thousand.</p>
+  </div>
+</section>
+
+<section class="band" id="evidence" aria-labelledby="evidence-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Depth 2 of 3: the measurements</p>
+  <h2 id="evidence-heading">On both lines, every step of voice speed adds wrong words</h2>
+  <p class="measure">Both charts share one axis: the voice speed asked. The dotted line is the recording as the voice spoke it. The solid line is the same recording after the tempo step brings it to 2× in total. O1, O2 and O3 mark the three options.</p>
+<!-- generated:charts -->
+<div class="row charts">
+<figure class="measure-chart"><figcaption><strong>Words that speech recognition got wrong</strong> <span class="note">share of all words, pooled over voices and models</span></figcaption>
+<svg viewBox="0 0 640 340" role="img" aria-labelledby="chart-wrong-title"><title id="chart-wrong-title">Words that speech recognition got wrong, by voice speed asked, with and without the tempo step</title>
+<line class="grid-line" x1="62" x2="564" y1="278.0" y2="278.0"/><text class="axis" x="52" y="283.0" text-anchor="end">0%</text>
+<line class="grid-line" x1="62" x2="564" y1="228.4" y2="228.4"/><text class="axis" x="52" y="233.4" text-anchor="end">5%</text>
+<line class="grid-line" x1="62" x2="564" y1="178.8" y2="178.8"/><text class="axis" x="52" y="183.8" text-anchor="end">10%</text>
+<line class="grid-line" x1="62" x2="564" y1="129.2" y2="129.2"/><text class="axis" x="52" y="134.2" text-anchor="end">15%</text>
+<line class="grid-line" x1="62" x2="564" y1="79.6" y2="79.6"/><text class="axis" x="52" y="84.6" text-anchor="end">20%</text>
+<line class="grid-line" x1="62" x2="564" y1="30.0" y2="30.0"/><text class="axis" x="52" y="35.0" text-anchor="end">25%</text>
+<text class="axis" x="62.0" y="302" text-anchor="middle">1×</text>
+<text class="axis option" x="62.0" y="321" text-anchor="middle">O1</text>
+<text class="axis" x="124.8" y="302" text-anchor="middle">1.1×</text>
+<text class="axis" x="187.5" y="302" text-anchor="middle">1.15×</text>
+<text class="axis option" x="187.5" y="321" text-anchor="middle">O2</text>
+<text class="axis" x="250.2" y="302" text-anchor="middle">1.2×</text>
+<text class="axis" x="313.0" y="302" text-anchor="middle">1.25×</text>
+<text class="axis option" x="313.0" y="321" text-anchor="middle">O3</text>
+<text class="axis" x="375.8" y="302" text-anchor="middle">1.3×</text>
+<text class="axis" x="438.5" y="302" text-anchor="middle">1.4×</text>
+<text class="axis" x="501.2" y="302" text-anchor="middle">1.5×</text>
+<text class="axis" x="564.0" y="302" text-anchor="middle">2×</text>
+<text class="axis" x="564" y="334" text-anchor="end">Voice speed asked</text>
+<polyline class="series plain" points="62.0,277.4 124.8,276.0 187.5,274.9 250.2,265.3 313.0,258.0 375.8,248.8 438.5,184.6 501.2,154.6 564.0,51.4"/>
+<circle class="dot plain" cx="62.0" cy="277.4" r="5"/>
+<circle class="dot plain" cx="124.8" cy="276.0" r="5"/>
+<circle class="dot plain" cx="187.5" cy="274.9" r="5"/>
+<circle class="dot plain" cx="250.2" cy="265.3" r="5"/>
+<circle class="dot plain" cx="313.0" cy="258.0" r="5"/>
+<circle class="dot plain" cx="375.8" cy="248.8" r="5"/>
+<circle class="dot plain" cx="438.5" cy="184.6" r="5"/>
+<circle class="dot plain" cx="501.2" cy="154.6" r="5"/>
+<circle class="dot plain" cx="564.0" cy="51.4" r="5"/>
+<polyline class="series fast" points="62.0,258.6 124.8,256.6 187.5,254.1 250.2,242.0 313.0,222.9 375.8,215.9 438.5,133.5 501.2,115.5 564.0,32.2"/>
+<circle class="dot fast" cx="62.0" cy="258.6" r="5"/>
+<circle class="dot fast" cx="124.8" cy="256.6" r="5"/>
+<circle class="dot fast" cx="187.5" cy="254.1" r="5"/>
+<circle class="dot fast" cx="250.2" cy="242.0" r="5"/>
+<circle class="dot fast" cx="313.0" cy="222.9" r="5"/>
+<circle class="dot fast" cx="375.8" cy="215.9" r="5"/>
+<circle class="dot fast" cx="438.5" cy="133.5" r="5"/>
+<circle class="dot fast" cx="501.2" cy="115.5" r="5"/>
+<circle class="dot fast" cx="564.0" cy="32.2" r="5"/>
+<text class="value" x="56.0" y="247.6" text-anchor="start">2.0%</text>
+<text class="value" x="187.5" y="243.1" text-anchor="middle">2.4%</text>
+<text class="value" x="313.0" y="211.9" text-anchor="middle">5.6%</text>
+<text class="value" x="575.0" y="37.2" text-anchor="start">24.8%</text>
+<text class="value" x="575.0" y="56.4" text-anchor="start">22.8%</text>
+</svg></figure>
+<figure class="measure-chart"><figcaption><strong>Pause between sentences</strong> <span class="note">seconds, median over voices</span></figcaption>
+<svg viewBox="0 0 640 340" role="img" aria-labelledby="chart-pause-title"><title id="chart-pause-title">Pause between sentences, by voice speed asked, with and without the tempo step</title>
+<line class="grid-line" x1="62" x2="564" y1="278.0" y2="278.0"/><text class="axis" x="52" y="283.0" text-anchor="end">0.00 s</text>
+<line class="grid-line" x1="62" x2="564" y1="216.0" y2="216.0"/><text class="axis" x="52" y="221.0" text-anchor="end">0.10 s</text>
+<line class="grid-line" x1="62" x2="564" y1="154.0" y2="154.0"/><text class="axis" x="52" y="159.0" text-anchor="end">0.20 s</text>
+<line class="grid-line" x1="62" x2="564" y1="92.0" y2="92.0"/><text class="axis" x="52" y="97.0" text-anchor="end">0.30 s</text>
+<line class="grid-line" x1="62" x2="564" y1="30.0" y2="30.0"/><text class="axis" x="52" y="35.0" text-anchor="end">0.40 s</text>
+<text class="axis" x="62.0" y="302" text-anchor="middle">1×</text>
+<text class="axis option" x="62.0" y="321" text-anchor="middle">O1</text>
+<text class="axis" x="124.8" y="302" text-anchor="middle">1.1×</text>
+<text class="axis" x="187.5" y="302" text-anchor="middle">1.15×</text>
+<text class="axis option" x="187.5" y="321" text-anchor="middle">O2</text>
+<text class="axis" x="250.2" y="302" text-anchor="middle">1.2×</text>
+<text class="axis" x="313.0" y="302" text-anchor="middle">1.25×</text>
+<text class="axis option" x="313.0" y="321" text-anchor="middle">O3</text>
+<text class="axis" x="375.8" y="302" text-anchor="middle">1.3×</text>
+<text class="axis" x="438.5" y="302" text-anchor="middle">1.4×</text>
+<text class="axis" x="501.2" y="302" text-anchor="middle">1.5×</text>
+<text class="axis" x="564.0" y="302" text-anchor="middle">2×</text>
+<text class="axis" x="564" y="334" text-anchor="end">Voice speed asked</text>
+<polyline class="series plain" points="62.0,85.8 124.8,92.0 187.5,92.0 250.2,98.2 313.0,98.2 375.8,110.6 438.5,110.6 501.2,110.6 564.0,110.6"/>
+<circle class="dot plain" cx="62.0" cy="85.8" r="5"/>
+<circle class="dot plain" cx="124.8" cy="92.0" r="5"/>
+<circle class="dot plain" cx="187.5" cy="92.0" r="5"/>
+<circle class="dot plain" cx="250.2" cy="98.2" r="5"/>
+<circle class="dot plain" cx="313.0" cy="98.2" r="5"/>
+<circle class="dot plain" cx="375.8" cy="110.6" r="5"/>
+<circle class="dot plain" cx="438.5" cy="110.6" r="5"/>
+<circle class="dot plain" cx="501.2" cy="110.6" r="5"/>
+<circle class="dot plain" cx="564.0" cy="110.6" r="5"/>
+<polyline class="series fast" points="62.0,185.0 124.8,178.8 187.5,178.8 250.2,178.8 313.0,166.4 375.8,172.6 438.5,160.2 501.2,154.0 564.0,135.4"/>
+<circle class="dot fast" cx="62.0" cy="185.0" r="5"/>
+<circle class="dot fast" cx="124.8" cy="178.8" r="5"/>
+<circle class="dot fast" cx="187.5" cy="178.8" r="5"/>
+<circle class="dot fast" cx="250.2" cy="178.8" r="5"/>
+<circle class="dot fast" cx="313.0" cy="166.4" r="5"/>
+<circle class="dot fast" cx="375.8" cy="172.6" r="5"/>
+<circle class="dot fast" cx="438.5" cy="160.2" r="5"/>
+<circle class="dot fast" cx="501.2" cy="154.0" r="5"/>
+<circle class="dot fast" cx="564.0" cy="135.4" r="5"/>
+<text class="value" x="56.0" y="74.8" text-anchor="start">0.31 s</text>
+<text class="value" x="56.0" y="207.0" text-anchor="start">0.15 s</text>
+<text class="value" x="187.5" y="81.0" text-anchor="middle">0.30 s</text>
+<text class="value" x="187.5" y="200.8" text-anchor="middle">0.16 s</text>
+<text class="value" x="313.0" y="87.2" text-anchor="middle">0.29 s</text>
+<text class="value" x="313.0" y="188.4" text-anchor="middle">0.18 s</text>
+<text class="value" x="575.0" y="115.6" text-anchor="start">0.27 s</text>
+<text class="value" x="575.0" y="140.4" text-anchor="start">0.23 s</text>
+</svg></figure>
+</div>
+<ul class="series-key" aria-label="Lines in both charts">
+<li><span class="swatch plain" aria-hidden="true"></span>No tempo step</li>
+<li><span class="swatch fast" aria-hidden="true"></span>Sped up to 2× in total</li>
+</ul>
+<!-- /generated:charts -->
+  <div class="findings">
+    <article class="node role-problem">
+      <span class="tag">F1 · Problem</span>
+      <h3>1.25× is not flawless</h3>
+      <p>As spoken at 1.25×, 45 of 360 sentence openings were not recognised, and eight of nine voices lost at least one. At 1× no opening was lost.</p>
+      <a class="chip" href="#ledger">results.tsv · voice 1.25 · no target</a>
+    </article>
+    <article class="node role-cause">
+      <span class="tag">F2 · Cause</span>
+      <h3>The voice tool does not speak at the speed asked</h3>
+      <p>Asked for 1.25×, the nine voices really spoke at 1.15× to 1.19×. So O3 removes only 15% of the tempo step, and pays for it with lost words.</p>
+      <a class="chip" href="#ledger">results.tsv · final_speed</a>
+    </article>
+    <article class="node role-problem">
+      <span class="tag">F3 · Problem</span>
+      <h3>Asking the voice for 2× loses nearly every opening</h3>
+      <p>With the voice asked for 2× and no tempo step, 22.8% of words were wrong and 341 of 360 openings were lost. Narration still takes this path when the voice tool is not the shared one.</p>
+      <a class="chip" href="#ledger">results.tsv · voice 2 · no target</a><a class="chip" href="#ledger">narrate.go:132</a>
+    </article>
+    <article class="node role-proof">
+      <span class="tag">F4 · Proof</span>
+      <h3>Speed itself costs clarity, in every mix</h3>
+      <p>With the voice at 1×, wrong words rose from 0.1% at 1× to 0.5% at 1.5×, 1.2% at 1.75× and 2.0% at 2×. Most of the rise came from the weaker of the two recognition models.</p>
+      <a class="chip" href="#ledger">results.tsv · voice 1</a>
+    </article>
+    <article class="node role-proof">
+      <span class="tag">F5 · Proof</span>
+      <h3>A different kind of listener agrees</h3>
+      <p>A Gemini model heard twelve unlabeled clips of two voices. With the voice at 1× and tempo to 2×, it heard every opening. With the voice at 1.25× and tempo to 2×, it heard 13 of Kore’s 20 openings clipped and 2 of Echo’s.</p>
+      <a class="chip" href="#listening-test">gemini-listening.json</a>
+    </article>
+  </div>
+</section>
+
+<section class="band depth-three" id="depth-3" aria-labelledby="depth-3-heading">
+  <p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>Depth 3 of 3: every detail, folded</p>
+  <h2 id="depth-3-heading">The details</h2>
+  <p class="step-controls"><button class="btn" type="button" id="open-all">Open all details</button></p>
+  <details id="ledger">
+    <summary>Evidence ledger: one source per claim</summary>
+    <div class="table-scroll">
+    <table class="ledger">
+      <thead><tr><th scope="col">Claim</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><td>Every pooled figure on this page: wrong words, lost openings, tempo, real speed and pause, for nine voices.</td><td>_dev/experiments/REQ-875/results.tsv (columns voice_speed, target, judge, wrong_words, openings_lost, tempo, final_speed, pause_seconds)</td></tr>
+        <tr><td>At 1.25× as spoken, 45 of 360 openings were lost and eight of nine voices lost one or more.</td><td>results.tsv, rows with voice_speed 1.25 and an empty target</td></tr>
+        <tr><td>At 2× in total, wrong words were 69, 76, 85, 128 and 196 of 3,528 for voice speeds 1, 1.1, 1.15, 1.2 and 1.25.</td><td>results.tsv, rows with target 2</td></tr>
+        <tr><td>At 1.75× in total, voice speed 1.25 had 124 wrong words and 51 lost openings. Voice speed 1 had 44 and 1.</td><td>results.tsv, rows with target 1.75</td></tr>
+        <tr><td>Lost openings for voice speeds 1, 1.1 and 1.15, of 360: 2, 3 and 6 at 1.5× in total, then 1, 5 and 6 at 1.75×, then 6, 9 and 11 at 2×.</td><td>results.tsv, column openings_lost</td></tr>
+        <tr><td>Wrong words for voice speeds 1, 1.1 and 1.15, of 3,528: 19, 16 and 29 at 1.5× in total, then 44, 34 and 50 at 1.75×.</td><td>results.tsv, rows with target 1.5 and 1.75</td></tr>
+        <tr><td>Asked for 1.25×, the voices spoke at 1.15× to 1.19×. Asked for 2×, they spoke at 1.71× to 1.85×.</td><td>results.tsv, column final_speed, rows with an empty target</td></tr>
+        <tr><td>Narration speed is fixed at 2 and the caller cannot choose it.</td><td>skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate.go:23, 33–39</td></tr>
+        <tr><td>With the shared voice tool, narration asks for 1× and doubles the tempo afterwards. With any other voice tool it asks the voice for 2×.</td><td>narrate.go:131–135, 195</td></tr>
+        <tr><td>The voice tool makes each sentence alone and keeps 0.08 s before its first sound and 0.16 s after its last.</td><td>~/.local/share/kokoro/bin/narrate.mjs:48–59</td></tr>
+        <tr><td>The blind listening test, clip by clip.</td><td>_dev/experiments/REQ-875/gemini-listening.json</td></tr>
+        <tr><td>REQ-875 requirement 1: the voice tool is never asked for a speed other than 1.</td><td>do-work/queue/REQ-875-standalone-narration-normal-speed-and-speed-option.md:67</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+  <details>
+    <summary>Every voice, every mix</summary>
+    <p class="measure">Each cell holds the wrong words of one recording, out of 196, for the small and the tiny recognition model. An empty cell means the mix does not exist for that voice, because its voice speed alone is already faster. A dash means the recording was not judged.</p>
+    <div class="table-scroll">
+<!-- generated:voice-table -->
+<table class="voice-table">
+<thead><tr><th scope="col">Voice</th><th scope="col">1×</th><th scope="col">1.1×</th><th scope="col">1.15×</th><th scope="col">1.2×</th><th scope="col">1.25×</th><th scope="col">1.3×</th><th scope="col">1.4×</th><th scope="col">1.5×</th><th scope="col">2×</th></tr></thead>
+<tbody>
+<tr class="group"><th scope="rowgroup" colspan="10">No tempo step: wrong words of 196, small / tiny model</th></tr>
+<tr><th scope="row">Alloy</th>
+<td>0 / 0</td>
+<td>0 / 1</td>
+<td>0 / 0</td>
+<td>1 / 0</td>
+<td>1 / 1</td>
+<td>2 / 8</td>
+<td>6 / 19</td>
+<td>12 / 25</td>
+<td>32 / 40</td>
+</tr>
+<tr><th scope="row">Heart</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 2</td>
+<td>0 / 5</td>
+<td>2 / 5</td>
+<td>0 / 6</td>
+<td>17 / 26</td>
+<td>24 / 34</td>
+<td>36 / 49</td>
+</tr>
+<tr><th scope="row">Kore</th>
+<td>0 / 1</td>
+<td>1 / 2</td>
+<td>1 / 3</td>
+<td>5 / 8</td>
+<td>6 / 11</td>
+<td>6 / 19</td>
+<td>21 / 39</td>
+<td>21 / 48</td>
+<td>38 / 64</td>
+</tr>
+<tr><th scope="row">Sarah</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 1</td>
+<td>0 / 1</td>
+<td>3 / 9</td>
+<td>7 / 13</td>
+<td>18 / 29</td>
+<td>23 / 33</td>
+<td>45 / 56</td>
+</tr>
+<tr><th scope="row">Echo</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>1 / 1</td>
+<td>1 / 5</td>
+<td>6 / 22</td>
+<td>11 / 25</td>
+<td>33 / 41</td>
+</tr>
+<tr><th scope="row">Michael</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 2</td>
+<td>0 / 1</td>
+<td>1 / 2</td>
+<td>7 / 18</td>
+<td>9 / 24</td>
+<td>37 / 44</td>
+</tr>
+<tr><th scope="row">Onyx</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>1 / 1</td>
+<td>2 / 3</td>
+<td>1 / 5</td>
+<td>2 / 4</td>
+<td>6 / 19</td>
+<td>18 / 30</td>
+<td>39 / 54</td>
+</tr>
+<tr><th scope="row">Puck</th>
+<td>1 / 0</td>
+<td>1 / 2</td>
+<td>0 / 2</td>
+<td>6 / 12</td>
+<td>7 / 15</td>
+<td>8 / 16</td>
+<td>22 / 41</td>
+<td>27 / 49</td>
+<td>50 / 70</td>
+</tr>
+<tr><th scope="row">Isabella</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 2</td>
+<td>1 / 3</td>
+<td>0 / 16</td>
+<td>2 / 24</td>
+<td>30 / 48</td>
+</tr>
+<tr><th scope="row">Fable (stopped early, not pooled)</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>2 / 3</td>
+<td>2 / 4</td>
+<td>1 / 3</td>
+<td>2 / 3</td>
+<td>5 / 14</td>
+<td>6 / 25</td>
+<td>27 / 34</td>
+</tr>
+<tr class="group"><th scope="rowgroup" colspan="10">1.5× in total: wrong words of 196, small / tiny model</th></tr>
+<tr><th scope="row">Alloy</th>
+<td>1 / 1</td>
+<td>1 / 1</td>
+<td>1 / 1</td>
+<td>1 / 1</td>
+<td>1 / 2</td>
+<td>2 / 9</td>
+<td>7 / 16</td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Heart</th>
+<td>0 / 1</td>
+<td>0 / 1</td>
+<td>1 / 4</td>
+<td>1 / 6</td>
+<td>2 / 6</td>
+<td>0 / 7</td>
+<td>15 / 27</td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Kore</th>
+<td>2 / 4</td>
+<td>1 / 1</td>
+<td>1 / 3</td>
+<td>5 / 6</td>
+<td>4 / 13</td>
+<td>4 / 17</td>
+<td>18 / 37</td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Sarah</th>
+<td>1 / 2</td>
+<td>0 / 3</td>
+<td>1 / 2</td>
+<td>1 / 3</td>
+<td>3 / 7</td>
+<td>7 / 15</td>
+<td>19 / 28</td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Echo</th>
+<td>1 / 1</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>3 / 2</td>
+<td>1 / 5</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Michael</th>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 3</td>
+<td>0 / 1</td>
+<td>0 / 3</td>
+<td>1 / 4</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Onyx</th>
+<td>1 / 0</td>
+<td>0 / 2</td>
+<td>2 / 1</td>
+<td>2 / 5</td>
+<td>1 / 7</td>
+<td>1 / 7</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Puck</th>
+<td>2 / 2</td>
+<td>2 / 3</td>
+<td>3 / 4</td>
+<td>12 / 18</td>
+<td>7 / 17</td>
+<td>7 / 18</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Isabella</th>
+<td>0 / 0</td>
+<td>0 / 1</td>
+<td>1 / 1</td>
+<td>1 / 0</td>
+<td>1 / 3</td>
+<td>1 / 3</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr><th scope="row">Fable (stopped early, not pooled)</th>
+<td>2 / 1</td>
+<td>2 / 2</td>
+<td>4 / 4</td>
+<td>2 / 8</td>
+<td>2 / 6</td>
+<td>5 / 7</td>
+<td>5 / 15</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="group"><th scope="rowgroup" colspan="10">1.75× in total: wrong words of 196, small / tiny model</th></tr>
+<tr><th scope="row">Alloy</th>
+<td>1 / 1</td>
+<td>1 / 1</td>
+<td>1 / 2</td>
+<td>1 / 1</td>
+<td>1 / 2</td>
+<td>3 / 10</td>
+<td>9 / 18</td>
+<td>16 / 25</td>
+<td></td>
+</tr>
+<tr><th scope="row">Heart</th>
+<td>0 / 4</td>
+<td>0 / 5</td>
+<td>2 / 5</td>
+<td>4 / 9</td>
+<td>2 / 7</td>
+<td>3 / 9</td>
+<td>18 / 38</td>
+<td>25 / 41</td>
+<td>34 / 46</td>
+</tr>
+<tr><th scope="row">Kore</th>
+<td>2 / 4</td>
+<td>1 / 4</td>
+<td>1 / 8</td>
+<td>6 / 10</td>
+<td>7 / 28</td>
+<td>9 / 19</td>
+<td>22 / 48</td>
+<td>30 / 53</td>
+<td></td>
+</tr>
+<tr><th scope="row">Sarah</th>
+<td>1 / 14</td>
+<td>1 / 3</td>
+<td>0 / 16</td>
+<td>1 / 5</td>
+<td>4 / 24</td>
+<td>7 / 15</td>
+<td>30 / 31</td>
+<td>24 / 35</td>
+<td></td>
+</tr>
+<tr><th scope="row">Echo</th>
+<td>1 / 3</td>
+<td>0 / 2</td>
+<td>1 / 1</td>
+<td>1 / 1</td>
+<td>2 / 2</td>
+<td>3 / 6</td>
+<td>7 / 22</td>
+<td>13 / 22</td>
+<td></td>
+</tr>
+<tr><th scope="row">Michael</th>
+<td>0 / 2</td>
+<td>0 / 3</td>
+<td>0 / 2</td>
+<td>1 / 1</td>
+<td>0 / 5</td>
+<td>1 / 10</td>
+<td>11 / 22</td>
+<td>16 / 30</td>
+<td></td>
+</tr>
+<tr><th scope="row">Onyx</th>
+<td>0 / 0</td>
+<td>0 / 1</td>
+<td>1 / 3</td>
+<td>3 / 5</td>
+<td>1 / 7</td>
+<td>3 / 6</td>
+<td>9 / 31</td>
+<td>18 / 31</td>
+<td></td>
+</tr>
+<tr><th scope="row">Puck</th>
+<td>1 / 7</td>
+<td>2 / 8</td>
+<td>2 / 3</td>
+<td>9 / 17</td>
+<td>6 / 21</td>
+<td>11 / 21</td>
+<td>32 / 53</td>
+<td>32 / 48</td>
+<td></td>
+</tr>
+<tr><th scope="row">Isabella</th>
+<td>0 / 3</td>
+<td>1 / 1</td>
+<td>1 / 1</td>
+<td>2 / 5</td>
+<td>0 / 5</td>
+<td>2 / 6</td>
+<td>1 / 18</td>
+<td>4 / 26</td>
+<td></td>
+</tr>
+<tr><th scope="row">Fable (stopped early, not pooled)</th>
+<td>2 / 3</td>
+<td>2 / 4</td>
+<td>2 / 6</td>
+<td>2 / 8</td>
+<td>2 / 8</td>
+<td>2 / 8</td>
+<td>11 / 20</td>
+<td>12 / 26</td>
+<td></td>
+</tr>
+<tr class="group"><th scope="rowgroup" colspan="10">2× in total: wrong words of 196, small / tiny model</th></tr>
+<tr><th scope="row">Alloy</th>
+<td>1 / 3</td>
+<td>1 / 3</td>
+<td>1 / 3</td>
+<td>1 / 3</td>
+<td>1 / 2</td>
+<td>4 / 14</td>
+<td>10 / 24</td>
+<td>30 / 25</td>
+<td>31 / 43</td>
+</tr>
+<tr><th scope="row">Heart</th>
+<td>3 / 8</td>
+<td>0 / 8</td>
+<td>1 / 9</td>
+<td>4 / 11</td>
+<td>5 / 16</td>
+<td>3 / 49</td>
+<td>25 / 34</td>
+<td>25 / 48</td>
+<td>37 / 54</td>
+</tr>
+<tr><th scope="row">Kore</th>
+<td>3 / 8</td>
+<td>3 / 8</td>
+<td>1 / 8</td>
+<td>3 / 12</td>
+<td>9 / 19</td>
+<td>12 / 21</td>
+<td>27 / 45</td>
+<td>30 / 55</td>
+<td>40 / 69</td>
+</tr>
+<tr><th scope="row">Sarah</th>
+<td>1 / 10</td>
+<td>1 / 13</td>
+<td>0 / 7</td>
+<td>2 / 15</td>
+<td>7 / 16</td>
+<td>11 / 17</td>
+<td>22 / 47</td>
+<td>30 / 40</td>
+<td>46 / 80</td>
+</tr>
+<tr><th scope="row">Echo</th>
+<td>1 / 3</td>
+<td>1 / 1</td>
+<td>1 / 0</td>
+<td>1 / 1</td>
+<td>3 / 3</td>
+<td>2 / 9</td>
+<td>24 / 25</td>
+<td>30 / 25</td>
+<td>36 / 46</td>
+</tr>
+<tr><th scope="row">Michael</th>
+<td>0 / 7</td>
+<td>0 / 4</td>
+<td>0 / 24</td>
+<td>2 / 26</td>
+<td>3 / 24</td>
+<td>3 / 11</td>
+<td>15 / 31</td>
+<td>21 / 41</td>
+<td>37 / 53</td>
+</tr>
+<tr><th scope="row">Onyx</th>
+<td>1 / 6</td>
+<td>1 / 4</td>
+<td>1 / 5</td>
+<td>3 / 4</td>
+<td>3 / 10</td>
+<td>2 / 9</td>
+<td>16 / 31</td>
+<td>18 / 35</td>
+<td>38 / 55</td>
+</tr>
+<tr><th scope="row">Puck</th>
+<td>0 / 12</td>
+<td>5 / 16</td>
+<td>4 / 14</td>
+<td>15 / 21</td>
+<td>13 / 56</td>
+<td>14 / 27</td>
+<td>35 / 63</td>
+<td>31 / 64</td>
+<td>57 / 75</td>
+</tr>
+<tr><th scope="row">Isabella</th>
+<td>0 / 2</td>
+<td>1 / 6</td>
+<td>1 / 5</td>
+<td>1 / 3</td>
+<td>2 / 4</td>
+<td>2 / 11</td>
+<td>6 / 34</td>
+<td>7 / 23</td>
+<td>32 / 45</td>
+</tr>
+<tr><th scope="row">Fable (stopped early, not pooled)</th>
+<td>2 / 8</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<!-- /generated:voice-table -->
+    </div>
+  </details>
+  <details id="listening-test">
+    <summary>The blind listening test, clip by clip</summary>
+    <p class="measure">A Gemini model received twelve MP3 clips named clip-01 to clip-12 and no word about how they were made. For each sentence it said whether the first word was fully audible. The mix of each clip was matched from a hidden key afterwards.</p>
+    <div class="table-scroll">
+    <table class="ledger">
+      <thead><tr><th scope="col">Voice</th><th scope="col">Mix</th><th scope="col">Openings not fully audible, of 20</th><th scope="col">Clarity, 1 to 5</th><th scope="col">Naturalness, 1 to 5</th></tr></thead>
+      <tbody>
+        <tr><td>Kore</td><td>voice 1×, no tempo</td><td>0</td><td>5</td><td>5</td></tr>
+        <tr><td>Kore</td><td>voice 1.15×, no tempo</td><td>1</td><td>5</td><td>4</td></tr>
+        <tr><td>Kore</td><td>voice 1.25×, no tempo</td><td>13</td><td>3</td><td>3</td></tr>
+        <tr><td>Kore</td><td>voice 1.5×, no tempo</td><td>17</td><td>2</td><td>2</td></tr>
+        <tr><td>Kore</td><td>voice 1×, tempo to 2× (O1)</td><td>0</td><td>4</td><td>2</td></tr>
+        <tr><td>Kore</td><td>voice 1.25×, tempo to 2× (O3)</td><td>13</td><td>3</td><td>1</td></tr>
+        <tr><td>Echo</td><td>voice 1×, no tempo</td><td>0</td><td>5</td><td>3</td></tr>
+        <tr><td>Echo</td><td>voice 1.15×, no tempo</td><td>0</td><td>5</td><td>5</td></tr>
+        <tr><td>Echo</td><td>voice 1.25×, no tempo</td><td>1</td><td>5</td><td>4</td></tr>
+        <tr><td>Echo</td><td>voice 1.5×, no tempo</td><td>18</td><td>2</td><td>2</td></tr>
+        <tr><td>Echo</td><td>voice 1×, tempo to 2× (O1)</td><td>0</td><td>4</td><td>2</td></tr>
+        <tr><td>Echo</td><td>voice 1.25×, tempo to 2× (O3)</td><td>2</td><td>4</td><td>2</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="measure">It described all four clips at 2× in total as very fast and rushed, with sentences that run into each other. <span class="chip">_dev/experiments/REQ-875/gemini-listening.json</span></p>
+  </details>
+  <details>
+    <summary>How it was measured, and how to check it</summary>
+    <p class="measure">One script of 20 sentences and 196 words was spoken by each voice at nine voice speeds. For each total speed of 1.5×, 1.75× and 2×, the tempo of every recording was raised until all recordings of that voice lasted equally long. Two local speech recognition models, Whisper small and Whisper tiny, wrote down each recording. A word counts as wrong when the transcript differs from the script at that word. An opening counts as lost when the first word of a sentence is not in the transcript.</p>
+    <p class="measure">The sample recordings on this page are MP3 files at 128 kbit/s, the encoding that narration uses. Git does not keep MP3 files, so a fresh checkout has this page without its sound. This one line runs the whole measurement again and rebuilds the samples: <span class="ran">Not run as one script. Its three steps ran one by one on 2026-12-23.</span></p>
+<pre><code>_dev/experiments/REQ-875/rebuild-listening-bench.sh</code></pre>
+    <p class="measure">It takes about 40 minutes. The first run of the measurement used 13 GB of memory, because the recognition library kept every freed buffer. The script now limits that to 1 GB, and no full run has tested the limit yet. The launcher says how to check the memory after the first voice.</p>
+    <p class="measure">To read the figures without running anything: <span class="ran">Run on 2026-12-23: 636 rows.</span></p>
+<pre><code>column -t -s $'\t' _dev/experiments/REQ-875/results.tsv | less -S</code></pre>
+  </details>
+  <details>
+    <summary>Limits: what was not checked</summary>
+    <p class="measure"><strong>L1.</strong> Speech recognition measures whether words can be recognised. It does not measure how pleasant a voice sounds, and it cannot tell whether the tempo step adds a rough sound. That part needs your ear.</p>
+    <p class="measure"><strong>L2.</strong> The test used one script with short sentences that each open with a different short word. Real narration has longer sentences, and the figures may differ there.</p>
+    <p class="measure"><strong>L3.</strong> Each mix was recorded once per voice. Two cells that differ by a few words out of 3,528 are not reliably different. The steady rise along the voice speeds is.</p>
+    <p class="measure"><strong>L4.</strong> The tenth voice of the rotation, Fable, was stopped early because the measuring script used too much memory. 25 of its 33 recordings were judged. They are in the table above and are not part of the pooled figures.</p>
+    <p class="measure"><strong>L5.</strong> A recognition model guesses likely words, so it can repair a clipped word. The counts of lost words are therefore a lower limit. In Kore’s recording at 1.25×, the Gemini listener heard 13 clipped openings, where the two recognition models missed 5 and 9.</p>
+    <p class="measure"><strong>L6.</strong> The Gemini listener heard the same script twelve times, so it knew the words after the first clip. Its ratings come from one run with one model.</p>
+    <p class="measure"><strong>L7.</strong> The pause is the quiet time below −45 dBFS between sentences. A voice with soft word endings shows a longer pause. Compare pauses within one voice, not between voices.</p>
+    <p class="measure"><strong>L8.</strong> Only the shared Kokoro install on this Mac was tested. Another voice tool or another model may behave differently.</p>
+    <p class="measure"><strong>L9.</strong> The 2× speed of report narration was not under review. F4 and the Gemini notes bear on it, and Q3 asks about it.</p>
+  </details>
+  <details>
+    <summary>Open questions</summary>
+    <p class="measure"><strong>Q1.</strong> Which option do you choose after listening: O1, O2 or O3?</p>
+    <p class="measure"><strong>Q2.</strong> Only if you choose O2 or O3: must a file reach its labelled speed exactly, which needs a measurement of each recording, or may it be a few percent off?</p>
+    <p class="measure"><strong>Q3.</strong> Every mix at 2× lost some clarity, and the Gemini listener called each 2× clip rushed. REQ-875 keeps reports at 2×. Should a later request test 1.5× or 1.75× for reports?</p>
+  </details>
+  <details>
+    <summary>Capture lines, one per option</summary>
+    <p class="measure">Each line records one choice as a request. This report did not run any of them.</p>
+<pre><code>do-work capture-request: For REQ-875, confirm option O1 of the narration speed mix report: the voice tool is always asked for speed 1, and the tempo step supplies all of a faster speed.
+
+do-work capture-request: For REQ-875, adopt option O2 of the narration speed mix report: make faster recordings from voice speed 1.15, raise the tempo to reach the chosen speed, and say how the file reaches the speed in its name.
+
+do-work capture-request: For REQ-875, adopt option O3 of the narration speed mix report: make faster recordings from voice speed 1.25, raise the tempo to reach the chosen speed, and say what happens with the voices that lose sentence openings at 1.25.</code></pre>
+  </details>
+</section>
+
+<section class="band" id="another-layout" aria-labelledby="another-layout-heading">
+  <h2 id="another-layout-heading">Try another layout or teaching method</h2>
+  <p class="measure"><strong>Before and After.</strong> This layout would put the old way to reach 2× and the recommended way side by side with the same measures and units. The size of the change would become the headline, in place of the choice between three options.</p>
+<pre><code>ai-report second-opinion --editor-direction 'Rebuild the page as a before-and-after comparison of two ways to reach 2x: the voice asked for 2x, and the voice at 1x followed by the tempo step. Give both sides the same measures and units, state the size and direction of each change, and say where the evidence ends.' 'ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix'</code></pre>
+  <p class="measure"><strong>Verdict with Checks.</strong> This layout would open with the verdict in one sentence and the figure that settles it, then name each check behind it: the two recognition models, the listening test and the pause measure.</p>
+<pre><code>ai-report second-opinion --editor-direction 'Open with the verdict in one sentence and the one figure that settles it. Then list each named check with its result, and fold the source rows and the calculation behind one disclosure.' 'ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix'</code></pre>
+  <p class="measure"><strong>Teaching method: predict, then check.</strong> A reader who knows which mix is playing hears what the labels suggest. A blind test removes that: the reader ranks the options by ear first and sees the mixes and figures afterwards.</p>
+  <p class="note">To build that as a new page too, give an agent this line:</p>
+<pre><code>ai-report second-opinion --editor-direction 'Turn the listening grid into a blind test. Play the three options at 2x in total under the names A, B and C in a random order, let the reader rank them by ear, then reveal which mix each one was together with its measured figures.' 'ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix'</code></pre>
+</section>
+
+<footer class="band note measure">
+  <p>Sources: the sweep output of 23 December 2026 in _dev/experiments/REQ-875/results.tsv, the listening test in gemini-listening.json in the same folder, and narrate.go and REQ-875 at commit eaafd304, all read on 23 December 2026. Every recording on this page is machine speech made for this test from a neutral script. The two charts are drawn by a script from results.tsv. Render check on 23 December 2026: pass, at 1440 and 390 pixels wide, in light and dark.</p>
+</footer>
+
+</div>
+<div class="deck-hint" aria-live="polite" id="deck-hint">Deck mode</div>
+<script src="presentation.js"></script>
+<script src="bench-data.js"></script>
+<script>
+// Listening bench: one shared player. A cell picks the mix, a script line picks the sentence.
+// Sound starts only when the reader presses something.
+(() => {
+  const data = window.NARRATION_BENCH;
+  const bench = document.getElementById("bench");
+  if (!data || !bench) return;
+  const audio = new Audio();
+  const cells = [...bench.querySelectorAll("a.cell")];
+  const lines = [...bench.querySelectorAll("[data-sentence]")];
+  const now = document.getElementById("bench-now");
+  const wholeButton = document.getElementById("bench-whole");
+  const state = { voice: data.voices[0].id, speed: null, target: null, sentence: 0, whole: false };
+  let stopAt = null;
+  let loaded = "";
+  let request = 0;
+
+  const nameOf = (speed, target) => `${state.voice}-voice${speed}${target ? "-target" + target : ""}`;
+  const current = () => (state.speed === null ? null : data.candidates[nameOf(state.speed, state.target)]);
+
+  const voiceGroup = document.getElementById("bench-voices");
+  const voiceButtons = data.voices.map((voice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn";
+    button.textContent = voice.name;
+    button.addEventListener("click", () => { state.voice = voice.id; play(); });
+    voiceGroup.append(button);
+    return button;
+  });
+
+  function describe(candidate) {
+    const voice = data.voices.find((item) => item.id === state.voice).name;
+    const spoken = data.candidates[nameOf(candidate.speed, "")];
+    const mix = candidate.target
+      ? `voice at ${candidate.speed}× (really ${spoken.final.toFixed(2)}×), then tempo ${candidate.tempo.toFixed(2)}, which gives ${candidate.target}× in total`
+      : `voice at ${candidate.speed}× (really ${candidate.final.toFixed(2)}×), no tempo step`;
+    const wrong = data.judges.map((judge) => `${candidate.wrong[judge]} (${judge} model)`).join(" and ");
+    return `${voice}: ${mix}. Wrong words in this recording, of ${data.words}: ${wrong}. Pause between sentences: ${candidate.pause.toFixed(2)} s.`;
+  }
+
+  function render() {
+    const candidate = current();
+    data.voices.forEach((voice, index) => voiceButtons[index].setAttribute("aria-pressed", String(voice.id === state.voice)));
+    for (const cell of cells) {
+      const mine = data.candidates[nameOf(cell.dataset.speed, cell.dataset.target)];
+      const selected = cell.dataset.speed === state.speed && cell.dataset.target === state.target;
+      cell.closest("td").classList.toggle("is-selected", selected);
+      if (selected) cell.setAttribute("aria-current", "true"); else cell.removeAttribute("aria-current");
+      if (mine) { cell.href = mine.file; cell.removeAttribute("aria-disabled"); } else cell.setAttribute("aria-disabled", "true");
+    }
+    for (const line of lines) {
+      const number = Number(line.dataset.sentence);
+      line.parentElement.classList.toggle("is-current", candidate !== null && number === state.sentence);
+      line.parentElement.classList.toggle("is-lost", Boolean(candidate && candidate.lost.includes(number)));
+    }
+    wholeButton.setAttribute("aria-pressed", String(state.whole));
+    now.classList.remove("bench-missing");
+    if (state.speed !== null) now.textContent = candidate ? describe(candidate) : "This voice has no recording for that mix: its voice speed alone is already faster.";
+  }
+
+  function watch() {
+    const candidate = current();
+    if (audio.paused || !candidate) return;
+    if (stopAt !== null && audio.currentTime >= stopAt - 0.01) { audio.pause(); return; }
+    if (state.whole) {
+      const number = candidate.bounds.findIndex((bound, index) => audio.currentTime >= bound && audio.currentTime < candidate.bounds[index + 1]);
+      if (number >= 0 && number !== state.sentence) { state.sentence = number; render(); }
+    }
+    requestAnimationFrame(watch);
+  }
+
+  function play() {
+    render();
+    const candidate = current();
+    const mine = ++request;
+    if (!candidate) { audio.pause(); return; }
+    const begin = () => {
+      if (mine !== request) return; // the reader has pressed something else since
+      audio.currentTime = candidate.bounds[state.sentence];
+      stopAt = state.whole ? null : candidate.bounds[state.sentence + 1];
+      audio.play().then(() => requestAnimationFrame(watch)).catch(() => {});
+    };
+    if (loaded === candidate.file && audio.readyState > 0) { begin(); return; }
+    loaded = candidate.file;
+    audio.addEventListener("loadedmetadata", begin, { once: true });
+    audio.src = candidate.file;
+    audio.load();
+  }
+
+  audio.addEventListener("error", () => {
+    loaded = "";
+    now.classList.add("bench-missing");
+    now.textContent = "The sample recordings are not in this folder. Git does not keep MP3 files. The command under Check it yourself, in the details below, builds them again.";
+  });
+
+  function select(speed, target) { state.speed = speed; state.target = target; play(); }
+  function moveSentence(offset) {
+    if (state.speed === null) return;
+    state.sentence = Math.min(Math.max(state.sentence + offset, 0), data.sentences.length - 1);
+    play();
+  }
+
+  for (const cell of cells) {
+    cell.addEventListener("click", (event) => { event.preventDefault(); select(cell.dataset.speed, cell.dataset.target); });
+  }
+  for (const line of lines) {
+    line.addEventListener("click", () => {
+      state.sentence = Number(line.dataset.sentence);
+      if (state.speed === null) select("1", "2"); else play();
+    });
+  }
+  document.getElementById("bench-previous").addEventListener("click", () => moveSentence(-1));
+  document.getElementById("bench-next").addEventListener("click", () => moveSentence(1));
+  document.getElementById("bench-replay").addEventListener("click", () => { if (state.speed === null) select("1", "2"); else play(); });
+  wholeButton.addEventListener("click", () => { state.whole = !state.whole; if (state.speed === null) render(); else play(); });
+
+  // An option card can send the reader to its own recording.
+  for (const button of document.querySelectorAll("[data-bench-speed]")) {
+    button.addEventListener("click", () => {
+      select(button.dataset.benchSpeed, button.dataset.benchTarget);
+      bench.querySelector(".is-selected a")?.focus({ preventScroll: true });
+      now.scrollIntoView({ block: "center" });
+    });
+  }
+
+  // Arrow keys walk the grid and play the cell they land on.
+  const grid = bench.querySelector(".bench-grid");
+  grid?.addEventListener("keydown", (event) => {
+    const offsets = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    const cell = event.target.closest("a.cell");
+    if (!cell || !offsets[event.key]) return;
+    const rows = [...grid.tBodies[0].rows];
+    const [rowOffset, columnOffset] = offsets[event.key];
+    const rowIndex = rows.indexOf(cell.closest("tr")) + rowOffset;
+    const columnIndex = cell.closest("td").cellIndex + columnOffset;
+    const next = rows[rowIndex]?.cells[columnIndex]?.querySelector("a.cell");
+    event.preventDefault();
+    if (!next) return;
+    next.focus();
+    select(next.dataset.speed, next.dataset.target);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
