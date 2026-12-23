@@ -35,6 +35,7 @@ The quoted block in the input is feedback that the user pasted on 2026-12-23. `d
 - Finding 1 needs no request. One step is left for the user: update the project `mon-server-activity`, which still runs 0.351.2.
 - Report narration keeps its 2× output.
 - No new service and no new dependency.
+- Later input: on 2026-12-23, after this capture, the user changed the 1× rule. A faster recording starts from voice speed 1.25, three voices are left out of faster recordings, and reports are made the same way at 2×. The user's words and answers are in REQ-875 (standalone narration at normal speed with a caller-chosen speed option), sections Addendum and Answer Notes. The verbatim input below is the capture-time input only.
 
 ## Full Verbatim Input
 > ```

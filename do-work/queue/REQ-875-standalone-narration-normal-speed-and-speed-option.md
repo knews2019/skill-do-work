@@ -142,6 +142,9 @@ Finding 1 ("generated an MP3 that sounded like it was swallowing words") got the
 - [~] What should happen when a faster recording is wanted and `DO_WORK_NARRATION_VOICES` names only voices among Kore, Puck and Sarah? → Builder decides
   Recommended: Stop with a message that names the voices a faster recording can use.
   Also: Pick from the seven other voices and say so in the result.
+- [~] Must a faster file reach the speed in its name exactly? → Builder decides
+  Recommended: Use one fixed tempo factor for all voices. The file is then up to about 3% off the speed in its name.
+  Also: Measure each recording. That needs a second synthesis at voice speed 1, so each faster recording takes about twice as long to make.
 
 ## Answer Notes
 
@@ -153,7 +156,9 @@ On 2026-12-23 the user answered the weak-voices question through the question to
 
 On 2026-12-23 the user answered the reports question through the question tool. The options were "Standalone only (Recommended)" and "Reports too". The user picked "Reports too": one method everywhere. The feedback had asked to leave report narration alone unless a change is explicitly included, and this answer includes it. Reports are 2×, so a report never gets Kore, Puck or Sarah. Out of scope: a change to the 2× speed of reports. The test showed that every mix loses some clarity at 2×, and that question was not asked.
 
-For the two questions left to the builder, three points are fixed whatever the builder chooses. The voice tool is never asked for more than 1.25, which is the user's answer. The result never names a speed far from the real speed of the file, which is a capture inference from the rule that the file name and the detail stay true. A report is never delivered at a speed other than 2×, which is the feedback's own text on reports.
+The third builder question is question Q2 of the report. It was not put to the user. The user's standing rule reads a numeric target as approximate unless the user calls it strict, so a file a few percent off its named speed is accepted.
+
+For the three questions left to the builder, three points are fixed whatever the builder chooses. The voice tool is never asked for more than 1.25, which is the user's answer. The result never names a speed far from the real speed of the file, which is a capture inference from the rule that the file name and the detail stay true. A report is never delivered at a speed other than 2×, which is the feedback's own text on reports.
 
 ## Dependencies
 
@@ -166,9 +171,12 @@ None. This is the only request from UR-250 (standalone narration at normal speed
 - The report tests use a voice tool that is not the shared install and expect `--speed 2` (`report_narration_test.go:114`). Requirement 1 changes what those tests must set up and expect: the voice tool is asked for 1.25. Their 2× result must stay.
 - Builder's choice: the name and form of the speed option, how values are checked, and how the tempo step takes its value. The feedback asks for "a faster speed". Speeds from 1 to 2 were measured. Nothing in the input asks for a speed below 1 or above 2.
 - The file name and the result detail carry the speed today (`narrate.go:94`, `narrate.go:209`). They name the chosen speed for every speed.
-- The voice tool does not speak at the speed asked. Asked for 1.25, the seven remaining voices really spoke at 1.15× to 1.19×, with a median of 1.18×. A fixed tempo of the chosen speed divided by 1.18 lands within about 3% of the chosen speed. That is close enough: the user's standing rule reads a numeric target as approximate unless it is called strict. Builder's choice: a fixed factor, or a measurement of each recording. A second synthesis only to learn the exact length would double the waiting time.
+- The voice tool does not speak at the speed asked. Asked for 1.25, the seven remaining voices really spoke at 1.15× to 1.19×, with a median of 1.18×. That figure includes the 0.24 s pauses, which do not shrink with the voice speed. The test script had short sentences, so the speech alone was near 1.20×, and a text with long sentences will be nearer that. A fixed tempo of the chosen speed divided by 1.18 lands within about 3% of the chosen speed. That is close enough: the user's standing rule reads a numeric target as approximate unless it is called strict. Builder's choice: a fixed factor, or a measurement of each recording. A second synthesis only to learn the exact length would double the waiting time.
 - A chosen speed below about 1.2× is slower than voice speed 1.25 really is. Builder's choice for that range. One simple rule is voice speed 1 and the tempo step.
 - Requirement 12 names three voices from one test. A list in code goes stale when the voices change. Say next to the list which test produced it (`_dev/experiments/REQ-875/results.tsv`). Update the comment "Auditioned at 2x" in `narration_voices.go` and the listening notes in `skills/do-work-toolbox/docs/narration-voices.md`.
+- The voice is picked before the speed is known today: `chooseNarrationVoice()` takes no argument (`narration_voices.go:75`), and both callers pick first (`narrate.go:40`, `report_narration.go:101`). Requirement 12 needs the pick to know whether the recording is faster than 1×.
+- `narrate --list-voices` prints one pool, "Random selection from …" (`narration_voices.go:83-104`). After this change one pool is no longer true. The listing must show which voices a faster recording can get. Builder's choice how. A new field on `NarrationVoice` lives in `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go:771`, which is outside the write list today. If you need it, add that file to `write_set` and write the reason here.
+- Recordings that Kore, Puck or Sarah already made stay valid. Publishing keeps each original voice and the player caption still names it (`report_narration.go:327`). `report_audio_publish_test.go:112` pins this with Puck and must pass unchanged. Requirement 12 limits new faster recordings only. It does not remove the three voices from `allowedNarrationVoices`.
 - A simpler variant would remove the three voices from the rotation at every speed. The user's answer keeps them for 1× recordings. Do not simplify this without asking.
 - Do not run `_dev/experiments/REQ-875/narration_speed_sweep.py` or `rebuild-listening-bench.sh` for this request. The first run held 13 GB of memory. The script now limits its buffer cache, and no full run has checked that limit.
 - The prescribed command in `skills/do-work-toolbox/actions/narrate.md` is the non-test caller of the new option. Say there when the agent passes it.
@@ -187,6 +195,7 @@ User added, after the capture:
 
 - The speed mix test above answered the first sentence. Voice speed 1.25 is not flawless: eight of nine voices lost a sentence opening.
 - The report was written and committed (`c72f28fc`). The user listened and then answered three questions. Answer Notes holds each answer with its options.
+- The report asked three questions. The user answered Q1 (which mix). Q2 (exact speed or a few percent off) is the third builder question under Open Questions. Q3 (should a later request test 1.5× or 1.75× for reports) was not asked and is not part of this request.
 - Resolved conflict: "The voice tool is never asked for a speed other than 1" (the user's first rule, former requirement 1) → voice speed 1.25 for every recording faster than 1×, then the tempo step.
 - Resolved conflict: "Preserve existing behavior for report narration" (finding 10) → reports keep 2× and are made by the new method, because the user chose "Reports too".
 - Resolved conflict: every recording picks from ten voices → a recording faster than 1× picks from seven (new requirement 12).
