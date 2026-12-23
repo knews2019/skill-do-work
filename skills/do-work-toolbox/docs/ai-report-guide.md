@@ -29,7 +29,7 @@ This action produces only report-bundle artifacts (a revise also regenerates the
 
 Press **Play** near the takeaway to hear a short AI narration, or choose **Download MP3**. If your browser opens the MP3 in a new tab, choose **Save As** or right-click the link and choose **Save link as**. Revisions, gallery candidates and second opinions each get their own recording. When a compatible browser is available, the publisher checks that playback advances. If narration is missing or fails the check, you get the text without listening controls and a reason in the summary.
 
-Each recording uses a random voice from the [English voice list](narration-voices.md). The player, result and both filenames identify it. Use `do-work-toolbox narrate --list-voices` to see the rotation and [choose favorites](narration-voices.md#keep-favorites) when you are ready.
+Each recording uses a random voice from the [English voice list](narration-voices.md). A report is recorded at 2×, so it gets one of the seven voices that [narrate faster recordings](narration-voices.md#faster-recordings). The player, result and both filenames identify it. Use `do-work-toolbox narrate --list-voices` to see the rotation and [choose favorites](narration-voices.md#keep-favorites) when you are ready.
 
 The MP3 stays on your machine, next to a `.speech.txt` file with the exact words, punctuation and line breaks sent to Kokoro. Git keeps the script and the ignore rule. Copy the MP3 alongside the page for offline listening.
 
@@ -41,19 +41,23 @@ For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-report
 
 On the computer that writes reports, put an executable named `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`. This is a local wrapper around Kokoro. The tested setup uses Node 22 or newer, `kokoro-js` 1.2.1, the quantized `onnx-community/Kokoro-82M-v1.0-ONNX` model (q8 on CPU), English voice presets and FFmpeg. The suite does not install a voice, download a model or require an API key.
 
-To test the complete setup and see which voice was selected, run `do-work-toolbox narrate "This is a test of report narration."`. For a direct check of the underlying wrapper using one example voice, run the following command.
+To test the complete setup and see which voice was selected, run `do-work-toolbox narrate "This is a test of report narration."`. This makes a 1× recording. For a direct check of the underlying wrapper using one example voice, run the following command. It is the request the suite sends for a 1× recording.
 
 ```bash
-kokoro-say --voice af_heart --speed 2 --format mp3 <<'NARRATION'
+kokoro-say --voice af_heart --speed 1 --format mp3 <<'NARRATION'
 This is a test of report narration.
 NARRATION
 ```
 
 Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, writes a new MP3 at a unique path for each run, checks it decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path and `durationSeconds` is the recording length. The returned `speechSpeed` must match the requested speed.
 
-The shared Kokoro installation under `~/.local/share/kokoro` uses its bundled FFmpeg to double the tempo after generating normal-speed speech. This keeps more of the opening sounds of each sentence. Other wrappers get a direct request for a 2× MP3.
+A standalone recording is 1× unless you choose a speed from 1 to 2, for example `do-work-toolbox narrate --speed 1.5 notes.md`. Any other value is refused before speech is generated. Reports, revisions, gallery candidates and second opinions are always 2×.
 
-All narration defaults to 2× speed, including standalone recordings, reports and second opinions. The speed is built into the MP3, so leave the player at 1×. Reports save a copy in the bundle. Standalone `narrate` links to the MP3 and the matching `.speech.txt`. Both stay local. If speech generation fails, the report writer explains why and delivers the readable page without controls.
+A recording faster than 1× is made in two steps. The voice speaks at voice speed 1.25, and FFmpeg then raises the tempo of the finished audio to the chosen speed. The wrapper is never asked for more than 1.25, because a voice made at the full speed drops the first words of sentences. The tempo step uses one fixed factor, so a faster file can be about 3% off the speed in its name. A chosen speed of 1.18 or less is spoken at voice speed 1, because voice speed 1.25 is already faster than that.
+
+The tempo step needs the shared Kokoro installation under `~/.local/share/kokoro`. The suite asks it for `--speed 1.25 --format wav` and encodes that WAV with its bundled FFmpeg. For any other wrapper no encoder is known and the tempo factor is not measured. A faster standalone recording is then refused with that reason, and a report is delivered without audio. Such a wrapper still makes 1× standalone recordings.
+
+The speed is built into the MP3, so leave the player at 1×. Reports save a copy in the bundle. Standalone `narrate` links to the MP3 and the matching `.speech.txt`. Both stay local. If speech generation fails, the report writer explains why and delivers the readable page without controls.
 
 ## Two Evidence Modes
 

@@ -1,6 +1,7 @@
 package toolboxcommands
 
 import (
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -26,12 +27,18 @@ var kokoroLanguages = []struct {
 	{"Spanish", "ef_dora em_alex em_santa", false},
 }
 
-// Auditioned at 2x. Keep this independent of historical player filenames.
+// Auditioned for everyday English reports. Keep this independent of historical player filenames.
 var allowedNarrationVoices = map[string]bool{
 	"af_alloy": true, "af_heart": true, "af_kore": true, "af_sarah": true,
 	"am_echo": true, "am_michael": true, "am_onyx": true, "am_puck": true,
 	"bf_isabella": true, "bm_fable": true,
 }
+
+// These voices narrate 1x recordings only. At voice speed 1.25 they lost 10 to 14 of 40
+// sentence openings, and the other seven lost 0 to 2, in the speed mix test of 2026-12-23
+// (_dev/experiments/REQ-875/results.tsv). The list is that test's result, so measure
+// again before changing allowedNarrationVoices or fastVoiceSpeed.
+var normalSpeedOnlyVoices = map[string]bool{"af_kore": true, "af_sarah": true, "am_puck": true}
 
 func narrationVoiceLabel(id string) string {
 	_, name, _ := strings.Cut(id, "_")
@@ -63,7 +70,10 @@ func narrationCatalog() ([]resultmodel.NarrationVoice, []string, error) {
 			if active {
 				pool = append(pool, id)
 			}
-			catalog = append(catalog, resultmodel.NarrationVoice{ID: id, Language: group.language, Available: group.available, Allowed: allowed, Active: active})
+			catalog = append(catalog, resultmodel.NarrationVoice{
+				ID: id, Language: group.language, Available: group.available, Allowed: allowed, Active: active,
+				FasterRecordings: active && !normalSpeedOnlyVoices[id],
+			})
 		}
 	}
 	if len(pool) == 0 {
@@ -72,12 +82,41 @@ func narrationCatalog() ([]resultmodel.NarrationVoice, []string, error) {
 	return catalog, pool, nil
 }
 
-func chooseNarrationVoice() (string, error) {
-	_, pool, err := narrationCatalog()
+// chooseNarrationVoice picks one active voice with equal chances. A recording faster
+// than 1x never gets a voice from normalSpeedOnlyVoices.
+func chooseNarrationVoice(speed float64) (string, error) {
+	catalog, pool, err := narrationCatalog()
 	if err != nil {
 		return "", err
 	}
+	if speed > 1 {
+		if pool = fasterNarrationPool(catalog); len(pool) == 0 {
+			return "", errors.New(noFasterVoiceReason(catalog))
+		}
+	}
 	return pool[rand.IntN(len(pool))], nil
+}
+
+func fasterNarrationPool(catalog []resultmodel.NarrationVoice) []string {
+	var pool []string
+	for _, voice := range catalog {
+		if voice.FasterRecordings {
+			pool = append(pool, voice.ID)
+		}
+	}
+	return pool
+}
+
+// A favorites list is the user's choice, so an empty pool stops the recording and
+// names the voices that would work. It never falls back to a voice outside the list.
+func noFasterVoiceReason(catalog []resultmodel.NarrationVoice) string {
+	var usable []string
+	for _, voice := range catalog {
+		if voice.Allowed && !normalSpeedOnlyVoices[voice.ID] {
+			usable = append(usable, voice.ID)
+		}
+	}
+	return "DO_WORK_NARRATION_VOICES leaves no voice for a recording faster than 1x, reports included. Add one of " + strings.Join(usable, ", ")
 }
 
 func listNarrationVoices() resultmodel.CommandResult {
@@ -86,12 +125,19 @@ func listNarrationVoices() resultmodel.CommandResult {
 		return narrationFailure(err.Error())
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "Random selection from %s\n\n", strings.Join(pool, ", "))
+	fmt.Fprintf(&out, "Random selection at 1x from %s\n", strings.Join(pool, ", "))
+	if faster := fasterNarrationPool(catalog); len(faster) > 0 {
+		fmt.Fprintf(&out, "Random selection faster than 1x, reports included, from %s\n\n", strings.Join(faster, ", "))
+	} else {
+		fmt.Fprintf(&out, "%s\n\n", noFasterVoiceReason(catalog))
+	}
 	for _, voice := range catalog {
 		status := "model file only"
 		switch {
-		case voice.Active:
+		case voice.FasterRecordings:
 			status = "active"
+		case voice.Active:
+			status = "active at 1x only"
 		case voice.Allowed:
 			status = "allowed"
 		case voice.Available:

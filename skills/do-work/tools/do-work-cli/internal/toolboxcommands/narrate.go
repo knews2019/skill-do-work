@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,7 +21,17 @@ import (
 
 const maxNarrationScript = 1 << 20
 const narrationTimeout = 10 * time.Minute
-const narrationSpeed = 2
+
+// A recording faster than 1x is spoken at fastVoiceSpeed and then raised to the chosen
+// speed by the encoder's tempo filter. Asking the voice tool for the full speed drops
+// the first words of sentences. Asked for 1.25, the voices that narrate faster
+// recordings really speak 1.15 to 1.19 times faster, median 1.18
+// (_dev/experiments/REQ-875/results.tsv), so one fixed factor keeps a file within
+// about 3% of the speed in its name without a second synthesis to measure it.
+const (
+	fastVoiceSpeed     = 1.25
+	fastVoiceRealSpeed = 1.18
+)
 
 type narrationRecording struct {
 	Voice           string `json:"voice"`
@@ -34,10 +45,17 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 	if len(args) == 1 && args[0] == "--list-voices" {
 		return listNarrationVoices()
 	}
-	if len(args) != 0 {
-		return narrationFailure("Usage: narrate with reviewed speech on stdin, or narrate --list-voices")
+	speed := 1.0
+	if len(args) == 2 && args[0] == "--speed" {
+		chosen, err := parseNarrationSpeed(args[1])
+		if err != nil {
+			return narrationFailure(err.Error())
+		}
+		speed = chosen
+	} else if len(args) != 0 {
+		return narrationFailure("Usage: narrate [--speed <number from 1 to 2>] with reviewed speech on stdin, or narrate --list-voices")
 	}
-	voice, err := chooseNarrationVoice()
+	voice, err := chooseNarrationVoice(speed)
 	if err != nil {
 		return narrationFailure(err.Error())
 	}
@@ -49,7 +67,7 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 
 	// Some filesystems record modification times only to the second.
 	started := time.Now().Truncate(time.Second)
-	recording, err := renderNarration(bounded, speech, voice)
+	recording, err := renderNarration(bounded, speech, voice, speed)
 	if err != nil {
 		result := narrationFailure(err.Error())
 		result.ExitCodeOverride = interrupted()
@@ -95,6 +113,35 @@ func (recording narrationRecording) change(path string) resultmodel.RecordedChan
 	}
 }
 
+// The value is never echoed: a misplaced argument can be the speech itself.
+func parseNarrationSpeed(value string) (float64, error) {
+	speed, err := strconv.ParseFloat(value, 64)
+	// NaN fails both comparisons.
+	if err != nil || !(speed >= 1 && speed <= 2) {
+		return 0, errors.New("--speed takes a number from 1 to 2, for example --speed 1.5. Leave it out for a 1x recording")
+	}
+	return speed, nil
+}
+
+// narrationSpeedMix splits a chosen speed into the speed asked of the voice tool and
+// the tempo factor applied afterwards. Below the real pace of fastVoiceSpeed the voice
+// stays at 1x, so the tempo step only ever raises the speed.
+func narrationSpeedMix(speed float64) (voiceSpeed, tempo float64) {
+	if speed <= fastVoiceRealSpeed {
+		return 1, speed
+	}
+	return fastVoiceSpeed, speed / fastVoiceRealSpeed
+}
+
+func formatNarrationSpeed(speed float64) string {
+	return strconv.FormatFloat(speed, 'f', -1, 64)
+}
+
+// The shared voice tool ends each file name with the speed it was asked for.
+func narrationWAVSuffix(voiceSpeed float64) string {
+	return "-" + formatNarrationSpeed(voiceSpeed) + "x.wav"
+}
+
 func readNarrationScript() []byte {
 	speech, err := io.ReadAll(io.LimitReader(os.Stdin, maxNarrationScript+1))
 	if err != nil {
@@ -103,7 +150,9 @@ func readNarrationScript() []byte {
 	return speech
 }
 
-func renderNarration(ctx context.Context, speech []byte, voice string) (narrationRecording, error) {
+// renderNarration is the one place that asks the voice tool for speech, for standalone
+// recordings, reports and second opinions alike. It never asks for more than fastVoiceSpeed.
+func renderNarration(ctx context.Context, speech []byte, voice string, speed float64) (narrationRecording, error) {
 	var recording narrationRecording
 	if len(speech) > maxNarrationScript || len(bytes.TrimSpace(speech)) == 0 || !utf8.Valid(speech) ||
 		bytes.ContainsAny(speech, "<>\x00") || bytes.Contains(speech, []byte("://")) || bytes.Contains(bytes.ToLower(speech), []byte("www.")) {
@@ -126,30 +175,32 @@ func renderNarration(ctx context.Context, speech []byte, voice string) (narratio
 			return recording, errors.New("kokoro-say was not found on PATH or in ~/.local/bin")
 		}
 	}
-	// Direct 2x synthesis clips words on the shared Kokoro installation.
-	// Its bundled encoder can instead double tempo after phoneme synthesis.
-	encoder := kokoroEncoder(renderer)
-	speed, format := narrationSpeed, "mp3"
-	if encoder != "" {
-		speed, format = 1, "wav"
+	// A 1x recording needs no encoder: the voice tool writes the MP3 itself.
+	voiceSpeed, tempo := narrationSpeedMix(speed)
+	encoder, format := "", "mp3"
+	if tempo != 1 {
+		// The tempo factor is measured on the shared voice tool, and only its encoder is known.
+		if encoder = kokoroEncoder(renderer); encoder == "" {
+			return recording, errors.New("a recording faster than 1x needs the shared Kokoro install with its bundled FFmpeg under ~/.local/share/kokoro. This kokoro-say can record at 1x only")
+		}
+		format = "wav"
 	}
 	started := time.Now().Truncate(time.Second)
 	var metadata narrationMetadata
-	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer, "--voice", voice, "--speed", fmt.Sprint(speed), "--format", format)
+	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer, "--voice", voice, "--speed", formatNarrationSpeed(voiceSpeed), "--format", format)
 	if run.Err != nil {
 		return recording, fmt.Errorf("kokoro-say failed or was interrupted using %s", voice)
 	}
-	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != float64(speed) || recording.DurationSeconds <= 0 ||
+	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != voiceSpeed || recording.DurationSeconds <= 0 ||
 		recording.Voice != "" && recording.Voice != voice || !filepath.IsAbs(recording.OutputPath) || !strings.EqualFold(filepath.Ext(recording.OutputPath), "."+format) {
 		return recording, errors.New("kokoro-say returned invalid recording metadata")
 	}
 	recording.Voice = voice
-	if encoder != "" {
-		err = recording.doubleTempo(ctx, encoder, started)
-	} else {
+	if encoder == "" {
 		recording.data, err = readNarrationMP3(recording.OutputPath)
+		return recording, err
 	}
-	return recording, err
+	return recording, recording.raiseTempo(ctx, encoder, speed, started)
 }
 
 func kokoroEncoder(renderer string) string {
@@ -169,12 +220,13 @@ func kokoroEncoder(renderer string) string {
 
 // Consume only a fresh WAV created by the shared wrapper. The encoded MP3
 // goes straight to its destination, leaving no extra recording in Music.
-func (r *narrationRecording) doubleTempo(ctx context.Context, encoder string, started time.Time) error {
+func (r *narrationRecording) raiseTempo(ctx context.Context, encoder string, speed float64, started time.Time) error {
+	voiceSpeed, tempo := narrationSpeedMix(speed)
 	source := r.OutputPath
 	home, err := os.UserHomeDir()
 	info, statErr := os.Lstat(source)
 	if err != nil || filepath.Dir(source) != filepath.Join(home, "Music", "Kokoro") ||
-		!strings.HasPrefix(filepath.Base(source), "session-") || !strings.HasSuffix(source, "-1x.wav") ||
+		!strings.HasPrefix(filepath.Base(source), "session-") || !strings.HasSuffix(source, narrationWAVSuffix(voiceSpeed)) ||
 		statErr != nil || !info.Mode().IsRegular() || info.ModTime().Before(started) {
 		return errors.New("kokoro-say returned a missing or stale WAV")
 	}
@@ -192,21 +244,22 @@ func (r *narrationRecording) doubleTempo(ctx context.Context, encoder string, st
 		}
 	}()
 	var encoded bytes.Buffer
-	run := runOwnedProcessIO(ctx, "", wav, &encoded, encoder, "-v", "error", "-xerror", "-i", "pipe:0", "-af", "atempo=2", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1")
+	run := runOwnedProcessIO(ctx, "", wav, &encoded, encoder, "-v", "error", "-xerror", "-i", "pipe:0", "-af", "atempo="+strconv.FormatFloat(tempo, 'f', 4, 64), "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1")
 	if run.Err != nil || encoded.Len() > 128<<20 || !hasMP3Frame(encoded.Bytes()) {
-		return errors.New("could not encode the narration at 2x")
+		return fmt.Errorf("could not encode the narration at %sx", formatNarrationSpeed(speed))
 	}
 	r.data = encoded.Bytes()
-	r.SpeechSpeed = narrationSpeed
-	r.DurationSeconds /= narrationSpeed
+	r.SpeechSpeed = speed
+	r.DurationSeconds /= tempo
 	return nil
 }
 
 func (r narrationRecording) saveStandalone(started time.Time) (string, error) {
 	dir := filepath.Dir(r.OutputPath)
 	base := filepath.Base(r.OutputPath)
-	if strings.HasSuffix(base, "-1x.wav") {
-		name := strings.TrimSuffix(base, "-1x.wav") + "-2x-" + r.Voice + ".mp3"
+	voiceSpeed, _ := narrationSpeedMix(r.SpeechSpeed)
+	if stem, consumed := strings.CutSuffix(base, narrationWAVSuffix(voiceSpeed)); consumed {
+		name := stem + "-" + formatNarrationSpeed(r.SpeechSpeed) + "x-" + r.Voice + ".mp3"
 		if err := rootedPublishFile(dir, name, r.data, 0600, false); err != nil {
 			return "", errors.New("could not safely save the voice-named MP3")
 		}
