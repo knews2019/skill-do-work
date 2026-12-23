@@ -77,6 +77,8 @@ Run on 2026-12-23 after the user's follow-up. One script of 20 sentences and 196
 
 Openings lost at voice speed 1.25 before any tempo, of 40 per voice: Alloy 0, Michael 1, Isabella 1, Fable 1, Heart 2, Echo 2, Onyx 2, Sarah 10, Puck 13, Kore 14. A Gemini model heard twelve unlabeled clips and found 13 of 20 openings clipped for Kore at voice speed 1.25, and none at voice speed 1 (`_dev/experiments/REQ-875/gemini-listening.json`).
 
+With Kore, Puck and Sarah left out, six of the seven remaining voices were judged at 2× in total. Voice speed 1.25 gave them 3.2% wrong words (76 of 2,352) and 21 lost openings of 240. Voice speed 1 gave 1.5% (35 of 2,352) and 3 of 240. The three voices left out had 10.2% wrong words at voice speed 1.25. Fable's recording at voice speed 1.25 and 2× in total was never judged, so Fable stays in on its figure before the tempo step alone.
+
 The measurements favoured voice speed 1. The user listened and chose voice speed 1.25. This test is finished too. Do not run it again as part of this request: its first run held 13 GB of memory.
 
 ## Detailed Requirements
