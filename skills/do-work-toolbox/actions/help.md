@@ -24,8 +24,9 @@ do-work-toolbox — reviews, reports, discovery, and repository utilities
   ai-report judge <dir> [--page <file.html>]  Render-check a report bundle (widths, themes, links)
   ai-report revise <dir|latest>  New revision; the old report is kept
   ai-report --kind proposal|root-cause <target>  Decision brief for open work
-  narrate --list-voices          List Kokoro voices and the active English rotation
-  narrate <text|file|REQ|UR>     Save a local MP3 and speech text. Summarize long sources.
+  narrate --list-voices          List Kokoro voices and the rotations for 1× and faster recordings
+  narrate <text|file|REQ|UR>     Save a local MP3 and speech text at 1×. Summarize long sources.
+  narrate --speed <1 to 2> <text|file|REQ|UR>  Record faster, for example --speed 1.5
   present-work all|portfolio     Refresh the cross-project portfolio
   present-video [REQ|UR]         Source-only Remotion video walkthrough
   slop-check [target]            Validate a draft against anti-slop principles
