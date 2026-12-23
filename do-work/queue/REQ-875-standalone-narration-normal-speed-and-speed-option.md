@@ -74,7 +74,7 @@ This investigation is finished. Do not repeat it.
 8. The generated audio is verified to be complete and playable. (Finding 8.)
 9. The hand-back includes a short sample for a person to listen to: one script recorded at 1× and at 2×. (Findings 3 and 8.)
 10. The hand-back says what was verified and what still needs a listening check. (Finding 11.)
-11. Test the result by generating audio and listening to it. When the builder cannot listen, it may use another model that accepts audio. The user named "astra, gemini". (The user's follow-up.)
+11. The builder may check the result by generating audio and listening to it. When it cannot listen, it may use another model that accepts audio. The user named "astra, gemini". This is a permission from the user's follow-up, not a duty.
 
 ## Accepted Findings
 
@@ -102,11 +102,11 @@ Finding 1 ("generated an MP3 that sounded like it was swallowing words") got the
 
 ## Red-Green Proof
 
-**RED prompt/case:** With the test voice tool in `narrate_test.go`, run `narrate` four ways: (a) with no option, (b) with a chosen speed of 1.5, (c) with the bad values 3, `fast` and an empty value, (d) with a faster speed and a voice tool that is not the shared Kokoro install.
+**RED prompt/case:** With the test voice tool in `narrate_test.go`, run `narrate` three ways: (a) with no option, (b) with a chosen speed of 1.5, (c) with the bad values 3, `fast` and an empty value. Also check (d): any recording faster than 1× on a voice tool that is not the shared Kokoro install.
 
-**Why RED now:** (a) The recording is 2× and the detail text says `2.00x` (`narrate.go:23`). (b) and (c) end in the same usage error, because every argument except `--list-voices` is refused (`narrate.go:34-39`). (d) The voice tool is asked for `--speed 2` directly (`narrate.go:131-135`).
+**Why RED now:** (a) The recording is 2× and the detail text says `2.00x` (`narrate.go:23`). (b) and (c) end in the same usage error, because every argument except `--list-voices` is refused (`narrate.go:34-39`). (d) Today such a tool is asked for `--speed 2` directly on every run (`narrate.go:131-135`). The report tests use such a tool and expect that argument (`report_narration_test.go:114`).
 
-**GREEN when:** (a) The recording is 1× and the detail text says `1.00x`. (b) The voice tool is asked for speed 1, the tempo step gets 1.5, and the result names 1.5×. (c) Each bad value fails before the voice tool starts, and the message says which values are allowed. (d) The voice tool is never asked for a speed other than 1. The report narration tests in `report_narration_test.go` still show 2×. The regression checks are new cases in `narrate_test.go` for the default speed, a chosen speed and invalid values. On the real install, a 1× and a 2× recording of one script both decode, and the hand-back links both.
+**GREEN when:** (a) The recording is 1× and the detail text says `1.00x`. (b) The voice tool is asked for speed 1, the tempo step gets 1.5, and the result names 1.5×. (c) Each bad value fails before the voice tool starts, and the message says which values are allowed. (d) The voice tool is never asked for a speed other than 1. The report narration tests in `report_narration_test.go` still show 2×. The regression checks are new cases in `narrate_test.go` for the default speed, a chosen speed and invalid values. On the real install, a 1× and a 2× recording of one script both decode, and the hand-back links both. Complete means that the 2× recording lasts half as long as the 1× recording, within 0.1 s. During the triage the pair measured 35.06 s and 17.54 s.
 
 **Validation:** Inferred during capture. The three test subjects are the feedback's own: default speed, caller-selected speed, invalid values.
 
@@ -115,13 +115,13 @@ Finding 1 ("generated an MP3 that sounded like it was swallowing words") got the
 - [x] When someone runs `do-work-toolbox narrate` without naming a speed, which speed should the MP3 have? → Change to 1×
 - [~] What should happen when a faster speed is wanted but the voice tool is not the shared Kokoro install, so no bundled encoder is known? → Builder decides
   Recommended: Find another way to speed up the 1× audio. If there is none, refuse the faster speed with a clear message.
-  Also: Deliver a 1× recording and say so in the result.
+  Also: For a standalone recording only, deliver 1× and say so in the result. A report never changes speed. It keeps 2×, or it gets no audio and the reason is shown.
 
 ## Answer Notes
 
 On 2026-12-23 the user answered the default-speed question through the question tool. The options were "Keep 2× (Recommended)", "Change to 1×" and "Park the choice". The user picked "Change to 1×": the default becomes normal speed, and a chosen speed of 2 gives today's result. The triage had measured 0 wrong words on both voices and a 0.24 s pause at 1×, against 0 to 4 wrong words and about 0.12 s at 2×. The answer replaces the 2× standalone default from 2026-12-22. Report narration was not part of the question and stays at 2×.
 
-For the second question, the user's rule fixes two points whatever the builder chooses. The voice is never made above 1×. The result never names a speed that the file does not have.
+For the second question, the user's rule fixes two points whatever the builder chooses. The voice is never made above 1×. The result never names a speed that the file does not have. A report is never delivered at a speed other than 2×.
 
 ## Dependencies
 
@@ -129,12 +129,14 @@ None. This is the only request from UR-250 (standalone narration at normal speed
 
 ## Builder Guidance
 
-- Firm: requirements 1 to 5 and every constraint. They come from the user's own words or the user's answer.
+- Firm: requirements 1 to 10 and the first two constraints. They come from the user's own words or the user's answer.
+- Capture inferences, open to the builder's judgment: in requirement 4, the words "before any speech is generated" and "the message says which values are allowed". The rule that MP3 files stay out of Git is an existing project rule (`skills/do-work-toolbox/docs/ai-report-guide.md`, section Listen to a report), not the user's words.
+- The report tests use a voice tool that is not the shared install and expect `--speed 2` (`report_narration_test.go:114`). Requirement 1 changes what those tests must set up. Their 2× result must stay.
 - Builder's choice: the name and form of the speed option, how values are checked, and how the tempo step takes its value. The feedback asks for "a faster speed". Speeds from 1 to 2 were measured. Nothing in the input asks for a speed below 1 or above 2.
 - The file name and the result detail carry the speed today (`narrate.go:94`, `narrate.go:209`). Keep them true for every speed.
 - The prescribed command in `skills/do-work-toolbox/actions/narrate.md` is the non-test caller of the new option. Say there when the agent passes it.
 - A person's listening check is the user's step. It is not part of completing this request. Link the sample and say what a person still has to hear.
-- If audio goes to another model for listening, send only audio of a neutral sample script, not project text. `narrate.md:57` forbids sending the user's text to an external service.
+- Capture inference: if audio goes to another model for listening, send only audio of a neutral sample script, not project text. `narrate.md:57` forbids sending the user's text to an external service.
 - This change ships files, so it earns a release. The changelog entry should say that the standalone default changed from 2× to 1×.
 
 ## Required Lessons — Dropped for Budget
