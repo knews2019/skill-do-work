@@ -1,7 +1,7 @@
 ---
 id: REQ-875
 title: 'Standalone narration at normal speed with a caller-chosen speed option'
-status: pending
+status: claimed
 created_at: 2026-12-23T13:17:00Z
 user_request: UR-250
 domain: general
@@ -11,6 +11,7 @@ maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
 write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate_test.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/narration_voices.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration_test.go, skills/do-work-toolbox/actions/narrate.md, skills/do-work-toolbox/actions/help.md, skills/do-work-toolbox/docs/ai-report-guide.md, skills/do-work-toolbox/docs/narration-voices.md, docs/product-requirements/ai-reports.md]
+claimed_at: 2026-12-23T17:05:14Z
 ---
 # Standalone Narration at Normal Speed With a Caller-Chosen Speed Option
 
