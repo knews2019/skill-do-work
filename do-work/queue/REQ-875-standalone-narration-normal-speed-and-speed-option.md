@@ -10,13 +10,13 @@ tdd: true
 maintenance: false
 impact: impact-user-visible
 effort_estimate: effort-substantive
-write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate_test.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration_test.go, skills/do-work-toolbox/actions/narrate.md, skills/do-work-toolbox/actions/help.md, skills/do-work-toolbox/docs/ai-report-guide.md, skills/do-work-toolbox/docs/narration-voices.md, docs/product-requirements/ai-reports.md]
+write_set: [skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate_test.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/narration_voices.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration.go, skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration_test.go, skills/do-work-toolbox/actions/narrate.md, skills/do-work-toolbox/actions/help.md, skills/do-work-toolbox/docs/ai-report-guide.md, skills/do-work-toolbox/docs/narration-voices.md, docs/product-requirements/ai-reports.md]
 ---
 # Standalone Narration at Normal Speed With a Caller-Chosen Speed Option
 
 ## What
 
-Change how `do-work-toolbox narrate` handles speed. The voice is always made at 1×, and a faster recording is made by speeding up that finished audio. A standalone recording is 1× unless the caller names a speed. Report narration keeps its 2× output.
+Change how `do-work-toolbox narrate` handles speed. A standalone recording is 1× unless the caller names a speed. A faster recording is made at voice speed 1.25 and then sped up to the chosen speed. Report narration keeps its 2× output and is made the same way.
 
 ## Why
 
@@ -25,6 +25,8 @@ The user's rule, in their words:
 > ```
 > when generating the narration it should be at 1x, then we can speed up the audio to 2x, generating directly at 2x is eating words, you can test it yourself, generate it and listen to it (you can use astra, gemini if you can not)
 > ```
+
+Later on 2026-12-23 the user replaced the 1×-only part of this rule after a listening test. The Addendum holds the new rule.
 
 A recording made by an installed copy of version 0.351.2 dropped the first word of most sentences. That version asked the voice tool to speak at 2× directly. Feedback about that recording was triaged with `do-work-toolbox validate-feedback` on 2026-12-23, and this request carries the accepted findings.
 
@@ -62,19 +64,35 @@ The three questions the feedback asked:
 
 This investigation is finished. Do not repeat it.
 
+## Evidence From the Speed Mix Test
+
+Run on 2026-12-23 after the user's follow-up. One script of 20 sentences and 196 words, nine voices judged completely, two local speech recognition models (Whisper small and Whisper tiny). Each figure pools 3,528 judged words and 360 judged sentence openings. The tenth voice, Fable, was stopped early and is not pooled. The decision report is `ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix/index.html`. The rows are in `_dev/experiments/REQ-875/results.tsv`.
+
+| Voice speed asked | Real voice speed | Tempo for 2× | Wrong words at 2× in total | Openings lost at 2×, of 360 | Voices that lost an opening before any tempo |
+|---|---|---|---|---|---|
+| 1 | 1.00× | 2.00 | 2.0% | 6 | 0 of 9 |
+| 1.15 | 1.08× to 1.10× | 1.84 | 2.4% | 11 | 3 of 9 |
+| 1.25 | 1.15× to 1.19× | 1.70 | 5.6% | 65 | 8 of 9 |
+| 2 (today's path for other voice tools) | 1.71× to 1.85× | none | 22.8% | 341 | 9 of 9 |
+
+Openings lost at voice speed 1.25 before any tempo, of 40 per voice: Alloy 0, Michael 1, Isabella 1, Fable 1, Heart 2, Echo 2, Onyx 2, Sarah 10, Puck 13, Kore 14. A Gemini model heard twelve unlabeled clips and found 13 of 20 openings clipped for Kore at voice speed 1.25, and none at voice speed 1 (`_dev/experiments/REQ-875/gemini-listening.json`).
+
+The measurements favoured voice speed 1. The user listened and chose voice speed 1.25. This test is finished too. Do not run it again as part of this request: its first run held 13 GB of memory.
+
 ## Detailed Requirements
 
-1. The voice tool is never asked for a speed other than 1. Every faster recording is made by speeding up 1× audio. This holds for every caller of the shared render function, so it covers standalone narration, report narration and second opinions. (The user's rule.)
+1. A recording faster than 1× is made in two steps. The voice tool speaks at voice speed 1.25, and the tempo step then raises the finished audio to the chosen speed. The voice tool is never asked for more than 1.25. A 1× recording is made at voice speed 1 with no tempo step. This holds for every caller of the shared render function, so it covers standalone narration, report narration and second opinions. (The user's answers of 2026-12-23, see Addendum.)
 2. `narrate` with no speed option makes a 1× recording. (Finding 4, answered by the user.)
-3. The caller can choose a faster speed for a standalone recording. A choice of 2× gives the result that 0.353.0 gives today on the shared install. (Findings 2 and 5.)
+3. The caller can choose a faster speed for a standalone recording. (Findings 2 and 5.)
 4. An invalid speed value is refused before any speech is generated, and the message says which values are allowed. (Finding 7.)
-5. New AI reports, revisions, gallery candidates and second opinions keep their 2× output. (Finding 10.)
+5. New AI reports, revisions, gallery candidates and second opinions keep their 2× output. They are made by the method of requirement 1. (Finding 10, and the user's answer "Reports too".)
 6. Tests cover the default speed, a caller-chosen speed and invalid speed values. (Finding 7.)
 7. The skill instructions and the help text explain the speed setting. (Finding 9.) Known places that state the speed today: `skills/do-work-toolbox/actions/narrate.md:55`, `skills/do-work-toolbox/actions/help.md:27-28`, the usage line at `narrate.go:38`, `skills/do-work-toolbox/docs/ai-report-guide.md:47-56`, `skills/do-work-toolbox/docs/narration-voices.md:9` and `docs/product-requirements/ai-reports.md:27`. This list is a starting point. Search for other restatements.
 8. The generated audio is verified to be complete and playable. (Finding 8.)
 9. The hand-back includes a short sample for a person to listen to: one script recorded at 1× and at 2×. (Findings 3 and 8.)
 10. The hand-back says what was verified and what still needs a listening check. (Finding 11.)
 11. The builder may check the result by generating audio and listening to it. When it cannot listen, it may use another model that accepts audio. The user named "astra, gemini". This is a permission from the user's follow-up, not a duty.
+12. A recording faster than 1× never uses the voices Kore (`af_kore`), Puck (`am_puck`) or Sarah (`af_sarah`). A 1× recording still picks from all ten voices. (The user's answer "Leave them out".)
 
 ## Accepted Findings
 
@@ -98,30 +116,42 @@ Finding 1 ("generated an MP3 that sounded like it was swallowing words") got the
 - Keep the solution small. Use the existing local voice tool. Add no service and no dependency unless it is necessary.
 - Report narration, revisions, gallery candidates and second opinions keep 2× output.
 - MP3 files stay out of Git. The listening sample is a local file that the hand-back links.
-- Requirement 1 may change how a report is made on a setup that is not the shared Kokoro install. It must not change the speed of a report.
+- Requirement 1 changes how every report is made, and requirement 12 changes which voices a report can get. Neither may change the speed of a report.
 
 ## Red-Green Proof
 
-**RED prompt/case:** With the test voice tool in `narrate_test.go`, run `narrate` three ways: (a) with no option, (b) with a chosen speed of 1.5, (c) with the bad values 3, `fast` and an empty value. Also check (d): any recording faster than 1× on a voice tool that is not the shared Kokoro install.
+**RED prompt/case:** With the test voice tool in `narrate_test.go`, run `narrate` three ways: (a) with no option, (b) with a chosen speed of 1.5, (c) with the bad values 3, `fast` and an empty value. Also check (d): any recording faster than 1× on a voice tool that is not the shared Kokoro install. And (e): which voices a recording faster than 1× can get.
 
-**Why RED now:** (a) The recording is 2× and the detail text says `2.00x` (`narrate.go:23`). (b) and (c) end in the same usage error, because every argument except `--list-voices` is refused (`narrate.go:34-39`). (d) Today such a tool is asked for `--speed 2` directly on every run (`narrate.go:131-135`). The report tests use such a tool and expect that argument (`report_narration_test.go:114`).
+**Why RED now:** (a) The recording is 2× and the detail text says `2.00x` (`narrate.go:23`). (b) and (c) end in the same usage error, because every argument except `--list-voices` is refused (`narrate.go:34-39`). (d) Today such a tool is asked for `--speed 2` directly on every run (`narrate.go:131-135`). The report tests use such a tool and expect that argument (`report_narration_test.go:114`). (e) Every recording picks from all ten voices (`narration_voices.go:29-34`).
 
-**GREEN when:** (a) The recording is 1× and the detail text says `1.00x`. (b) The voice tool is asked for speed 1, the tempo step gets 1.5, and the result names 1.5×. (c) Each bad value fails before the voice tool starts, and the message says which values are allowed. (d) The voice tool is never asked for a speed other than 1. The report narration tests in `report_narration_test.go` still show 2×. The regression checks are new cases in `narrate_test.go` for the default speed, a chosen speed and invalid values. On the real install, a 1× and a 2× recording of one script both decode, and the hand-back links both. Complete means that the 2× recording lasts half as long as the 1× recording, within 0.1 s. During the triage the pair measured 35.06 s and 17.54 s.
+**GREEN when:** (a) The recording is 1× and the detail text says `1.00x`. (b) The voice tool is asked for speed 1.25, the tempo step raises the audio to 1.5× in total, and the result names 1.5×. (c) Each bad value fails before the voice tool starts, and the message says which values are allowed. (d) The voice tool is never asked for a speed above 1.25. (e) A recording faster than 1× never gets Kore, Puck or Sarah, and a 1× recording can get any of the ten voices. The report narration tests in `report_narration_test.go` still show 2×. The regression checks are new cases in `narrate_test.go` for the default speed, a chosen speed and invalid values. On the real install, a 1× and a 2× recording of one script, made with one voice, both decode, and the hand-back links both. Complete means that the 2× recording lasts about half as long as the 1× recording, within 5%.
 
 **Validation:** Inferred during capture. The three test subjects are the feedback's own: default speed, caller-selected speed, invalid values.
 
 ## Open Questions
 
 - [x] When someone runs `do-work-toolbox narrate` without naming a speed, which speed should the MP3 have? → Change to 1×
+- [x] For a faster recording, how fast should the voice tool itself speak before the finished audio is sped up? → Voice speed 1.25, then the tempo step
+- [x] What should a faster recording do with the three voices that lose first words at voice speed 1.25 (Kore, Puck, Sarah)? → Leave them out of faster recordings
+- [x] Should report narration also be made with the chosen mix? → Reports too
 - [~] What should happen when a faster speed is wanted but the voice tool is not the shared Kokoro install, so no bundled encoder is known? → Builder decides
-  Recommended: Find another way to speed up the 1× audio. If there is none, refuse the faster speed with a clear message.
+  Recommended: Find another way to speed up the audio. If there is none, refuse the faster speed with a clear message.
   Also: For a standalone recording only, deliver 1× and say so in the result. A report never changes speed. It keeps 2×, or it gets no audio and the reason is shown.
+- [~] What should happen when a faster recording is wanted and `DO_WORK_NARRATION_VOICES` names only voices among Kore, Puck and Sarah? → Builder decides
+  Recommended: Stop with a message that names the voices a faster recording can use.
+  Also: Pick from the seven other voices and say so in the result.
 
 ## Answer Notes
 
-On 2026-12-23 the user answered the default-speed question through the question tool. The options were "Keep 2× (Recommended)", "Change to 1×" and "Park the choice". The user picked "Change to 1×": the default becomes normal speed, and a chosen speed of 2 gives today's result. The triage had measured 0 wrong words on both voices and a 0.24 s pause at 1×, against 0 to 4 wrong words and about 0.12 s at 2×. The answer replaces the 2× standalone default from 2026-12-22. Report narration was not part of the question and stays at 2×.
+On 2026-12-23 the user answered the default-speed question through the question tool. The options were "Keep 2× (Recommended)", "Change to 1×" and "Park the choice". The user picked "Change to 1×": the default becomes normal speed, and a chosen speed of 2 gives today's result. The triage had measured 0 wrong words on both voices and a 0.24 s pause at 1×, against 0 to 4 wrong words and about 0.12 s at 2×. The answer replaces the 2× standalone default from 2026-12-22. Report narration was not part of the question and stays at 2×. The later answers below changed one part of this note: a chosen speed of 2 is now made at voice speed 1.25, not by today's method.
 
-For the second question, the user's rule fixes two points whatever the builder chooses. The voice is never made above 1×. The result never names a speed that the file does not have. A report is never delivered at a speed other than 2×.
+On 2026-12-23 the user answered the voice-speed question through the question tool, after a speed test and after listening to samples. The options were "O1: voice at 1x (Recommended)", "O2: voice at 1.15x", "O3: voice at 1.25x" and "Decide later". The user picked "O3: voice at 1.25x". The measurements had favoured voice speed 1: at 2× in total it had 2.0% wrong words against 5.6%, and 6 lost openings of 360 against 65. The question said that only the user's ear can judge how the tempo step sounds, and the user's ear chose the mix with the least tempo. The answer replaces the 1×-only rule in the user's earlier message of the same day. Out of scope: voice speeds other than 1.25, and a change to the speed of reports.
+
+On 2026-12-23 the user answered the weak-voices question through the question tool. The options were "Leave them out (Recommended)", "Use every voice" and "Slow method for these three". The user picked "Leave them out": faster recordings pick only from the seven voices that lost 0 to 2 of 40 openings at voice speed 1.25. A 1× recording still uses all ten voices. Out of scope: a second method for the three voices.
+
+On 2026-12-23 the user answered the reports question through the question tool. The options were "Standalone only (Recommended)" and "Reports too". The user picked "Reports too": one method everywhere. The feedback had asked to leave report narration alone unless a change is explicitly included, and this answer includes it. Reports are 2×, so a report never gets Kore, Puck or Sarah. Out of scope: a change to the 2× speed of reports. The test showed that every mix loses some clarity at 2×, and that question was not asked.
+
+For the two questions left to the builder, three points are fixed whatever the builder chooses. The voice tool is never asked for more than 1.25, which is the user's answer. The result never names a speed far from the real speed of the file, which is a capture inference from the rule that the file name and the detail stay true. A report is never delivered at a speed other than 2×, which is the feedback's own text on reports.
 
 ## Dependencies
 
@@ -129,20 +159,41 @@ None. This is the only request from UR-250 (standalone narration at normal speed
 
 ## Builder Guidance
 
-- Firm: requirements 1 to 10 and the first two constraints. They come from the user's own words or the user's answer.
-- Capture inferences, open to the builder's judgment: in requirement 4, the words "before any speech is generated" and "the message says which values are allowed". The rule that MP3 files stay out of Git is an existing project rule (`skills/do-work-toolbox/docs/ai-report-guide.md`, section Listen to a report), not the user's words.
-- The report tests use a voice tool that is not the shared install and expect `--speed 2` (`report_narration_test.go:114`). Requirement 1 changes what those tests must set up. Their 2× result must stay.
+- Firm: requirements 1 to 10 and 12, and the first two constraints. They come from the user's own words or the user's answers.
+- Capture inferences that stay the proof target: in requirement 4, the words "before any speech is generated" and "the message says which values are allowed" are not the user's words. GREEN (c) still requires both. A builder with a reason to change them writes the reason into this file. The rule that MP3 files stay out of Git is an existing project rule (`skills/do-work-toolbox/docs/ai-report-guide.md`, section Listen to a report), not the user's words.
+- The report tests use a voice tool that is not the shared install and expect `--speed 2` (`report_narration_test.go:114`). Requirement 1 changes what those tests must set up and expect: the voice tool is asked for 1.25. Their 2× result must stay.
 - Builder's choice: the name and form of the speed option, how values are checked, and how the tempo step takes its value. The feedback asks for "a faster speed". Speeds from 1 to 2 were measured. Nothing in the input asks for a speed below 1 or above 2.
-- The file name and the result detail carry the speed today (`narrate.go:94`, `narrate.go:209`). Keep them true for every speed.
+- The file name and the result detail carry the speed today (`narrate.go:94`, `narrate.go:209`). They name the chosen speed for every speed.
+- The voice tool does not speak at the speed asked. Asked for 1.25, the seven remaining voices really spoke at 1.15× to 1.19×, with a median of 1.18×. A fixed tempo of the chosen speed divided by 1.18 lands within about 3% of the chosen speed. That is close enough: the user's standing rule reads a numeric target as approximate unless it is called strict. Builder's choice: a fixed factor, or a measurement of each recording. A second synthesis only to learn the exact length would double the waiting time.
+- A chosen speed below about 1.2× is slower than voice speed 1.25 really is. Builder's choice for that range. One simple rule is voice speed 1 and the tempo step.
+- Requirement 12 names three voices from one test. A list in code goes stale when the voices change. Say next to the list which test produced it (`_dev/experiments/REQ-875/results.tsv`). Update the comment "Auditioned at 2x" in `narration_voices.go` and the listening notes in `skills/do-work-toolbox/docs/narration-voices.md`.
+- A simpler variant would remove the three voices from the rotation at every speed. The user's answer keeps them for 1× recordings. Do not simplify this without asking.
+- Do not run `_dev/experiments/REQ-875/narration_speed_sweep.py` or `rebuild-listening-bench.sh` for this request. The first run held 13 GB of memory. The script now limits its buffer cache, and no full run has checked that limit.
 - The prescribed command in `skills/do-work-toolbox/actions/narrate.md` is the non-test caller of the new option. Say there when the agent passes it.
 - A person's listening check is the user's step. It is not part of completing this request. Link the sample and say what a person still has to hear.
 - Capture inference: if audio goes to another model for listening, send only audio of a neutral sample script, not project text. `narrate.md:57` forbids sending the user's text to an external service.
-- This change ships files, so it earns a release. The changelog entry should say that the standalone default changed from 2× to 1×.
+- This change ships files, so it earns a release. The changelog entry should say that the standalone default changed from 2× to 1×, that faster recordings and reports are now made at voice speed 1.25 with a smaller tempo step, and that Kore, Puck and Sarah no longer narrate reports.
+
+## Addendum (2026-12-23)
+
+User added, after the capture:
+
+> ```
+> there is also the posibility to generate it at 1.25 if that is flawless, then speed up the audio by around ~1.5x, lets find the sweet spot.
+> They can be showcased in a proper `do-work ai-report` (pick up from the gallery some samples, and then come up with your own design that is best for this case)
+> ```
+
+- The speed mix test above answered the first sentence. Voice speed 1.25 is not flawless: eight of nine voices lost a sentence opening.
+- The report was written and committed (`c72f28fc`). The user listened and then answered three questions. Answer Notes holds each answer with its options.
+- Resolved conflict: "The voice tool is never asked for a speed other than 1" (the user's first rule, former requirement 1) → voice speed 1.25 for every recording faster than 1×, then the tempo step.
+- Resolved conflict: "Preserve existing behavior for report narration" (finding 10) → reports keep 2× and are made by the new method, because the user chose "Reports too".
+- Resolved conflict: every recording picks from ten voices → a recording faster than 1× picks from seven (new requirement 12).
+- Resolved conflict: a 2× recording lasts half as long as the 1× recording within 0.1 s → within 5%, because the real voice speed differs by voice.
 
 ## Required Lessons — Dropped for Budget
 
 - `_dev/primes/lessons-action-files.md` (10,000 tokens) matches family `alternate-writer-contract-drift`: the speed is restated in six shipped places. Family coverage is partial, so no targeted entry is legal.
-- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (10,000 tokens) matches family `guard-on-one-entry-path`: the 1× rule holds on the shared-install path and not on the other path. Family coverage is partial.
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (10,000 tokens) matches family `guard-on-one-entry-path`: the voice-speed rule holds on the shared-install path and not on the other path. Family coverage is partial.
 - `_dev/primes/lessons-shell-commands.md` (10,000 tokens) covers the prescribed command block that gains the speed option. Family coverage is partial.
 
 ## Full Context
