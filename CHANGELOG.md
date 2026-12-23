@@ -10,6 +10,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.354.0 — Narrate at Normal Speed, or Choose a Faster One (2026-12-23)
+
+A standalone recording at 2× was hard to follow, and you could not change the speed. `do-work-toolbox narrate` now records at 1×. Add `--speed` and a number from 1 to 2 for a faster recording, for example `narrate --speed 1.5 notes.md`. Any other value is refused before speech is generated.
+
+A recording faster than 1× is spoken at voice speed 1.25 and then sped up to the chosen speed. Reports, revisions, gallery candidates and second opinions stay at 2× and use the same method. A file can be about 3% off the speed in its name.
+
+Kore, Puck and Sarah lose first words at voice speed 1.25, so they narrate 1× recordings only. Faster recordings and reports pick from the other seven voices. Recordings these three already made stay valid. If `DO_WORK_NARRATION_VOICES` names only these three, a faster recording stops and a report is delivered without audio. The message names the voices to add. `narrate --list-voices` shows both rotations, and its JSON output marks each voice with `faster_recordings`.
+
+Faster recordings and report audio now need the shared Kokoro installation under `~/.local/share/kokoro`. Another `kokoro-say` still makes 1× standalone recordings. A report made with it is delivered without audio and shows the reason.
+
 ## 0.353.1 — No Keychain Popup From Report Checks (2026-12-22)
 
 On macOS, checking a report with `HOME` set to a folder without a login keychain opened a "Keychain Not Found" dialog and stalled the check for 30 seconds. The headless browser now uses a mock keychain, so the dialog no longer appears and your real keychain is left alone.
