@@ -260,10 +260,18 @@ func TestNarrationKeepsWeakVoicesOutOfFasterRecordings(t *testing.T) {
 	home := filepath.Dir(fakeNarrationRenderer(t, bin))
 	const faster = "af_alloy, af_heart, am_echo, am_michael, am_onyx, bf_isabella, bm_fable"
 
+	listVoices := func() (resultmodel.CommandResult, string) {
+		t.Helper()
+		listed := invokeNarration(t, root, CommandNarrate, "", "--list-voices")
+		if listed.ExactTextOutput == nil {
+			t.Fatalf("no voice listing: %+v", listed)
+		}
+		return listed, *listed.ExactTextOutput
+	}
 	t.Setenv("DO_WORK_NARRATION_VOICES", "")
-	listed := invokeNarration(t, root, CommandNarrate, "", "--list-voices")
-	if listed.ExactTextOutput == nil || !strings.Contains(*listed.ExactTextOutput, "at 1x from af_alloy, af_heart, af_kore, af_sarah, ") || !strings.Contains(*listed.ExactTextOutput, "faster than 1x, reports included, from "+faster+"\n") {
-		t.Fatalf("the listing hides which voices a faster recording can get: %+v", listed)
+	listed, listing := listVoices()
+	if !strings.Contains(listing, "at 1x from af_alloy, af_heart, af_kore, af_sarah, ") || !strings.Contains(listing, "faster than 1x, reports included, from "+faster+"\n") {
+		t.Fatalf("the listing hides which voices a faster recording can get:\n%s", listing)
 	}
 	var catalog []struct {
 		ID     string `json:"id"`
@@ -279,6 +287,9 @@ func TestNarrationKeepsWeakVoicesOutOfFasterRecordings(t *testing.T) {
 	}
 
 	t.Setenv("DO_WORK_NARRATION_VOICES", "am_puck")
+	if _, listing = listVoices(); !strings.Contains(listing, "Add one of "+faster+"\n") {
+		t.Errorf("the listing must say that no active voice narrates a faster recording:\n%s", listing)
+	}
 	for name, result := range map[string]resultmodel.CommandResult{
 		"standalone": invokeNarration(t, root, CommandNarrate, "Hello.", "--speed", "2"),
 		"report":     invokeReportNarration(t, root, "ai-reports/story", "Hello."),

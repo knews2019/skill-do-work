@@ -16,9 +16,9 @@ var narrationMP3 = strings.Repeat("\xff\xfb\x90\x64"+strings.Repeat("\x00", 413)
 
 // fakeNarrationRenderer installs a fake shared Kokoro install under a fresh HOME:
 // the voice tool, its bundled encoder and a kokoro-say link in bin. It returns the
-// file whose bytes become the recording. At 1x the voice tool names that MP3 itself.
-// For a faster recording the voice tool writes narrationTestWAV and the encoder
-// answers with those bytes.
+// file whose bytes become the recording. At 1x the voice tool names that MP3 as its
+// own output. For a faster recording the voice tool writes narrationTestWAV, and the
+// encoder answers with the bytes of the returned file.
 func fakeNarrationRenderer(t *testing.T, bin string) string {
 	t.Helper()
 	apps := aiReportJudgeBrowserAppPaths
