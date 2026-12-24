@@ -1,12 +1,13 @@
 ---
 id: REQ-876
 title: 'Confirm: no faster recording and no report audio without the shared Kokoro install'
-status: pending
+status: claimed
 created_at: 2026-12-23T18:29:51Z
 user_request: UR-250
 addendum_to: REQ-875
 builder_decided: true
 status_changed_at: 2026-12-23T20:58:53Z
+claimed_at: 2026-12-24T12:57:51Z
 ---
 
 # Confirm: No Faster Recording and No Report Audio Without the Shared Kokoro Install
