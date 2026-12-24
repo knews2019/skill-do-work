@@ -1,0 +1,2473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Test Impact Matrix · Report gallery</title>
+<style>
+  :root {
+    --paper: #f2f4f7;
+    --surface: #ffffff;
+    --surface-subtle: #e9edf2;
+    --ink: #111820;
+    --ink-soft: #3a4654;
+    --muted: #5a6776;
+    --line: #cbd3dc;
+    --line-strong: #9aa7b6;
+
+    --direct: #1d4ed8;
+    --direct-bg: #dbeafe;
+    --direct-ink: #ffffff;
+    --direct-text: #1e3a8a;
+
+    --transitive: #0f766e;
+    --transitive-bg: #ccfbf1;
+    --transitive-border: #0f766e;
+    --transitive-text: #115e59;
+
+    --fallback: #b45309;
+    --fallback-bg: #fef3c7;
+    --fallback-hatch: #f59e0b;
+    --fallback-text: #78350f;
+
+    --skip-bg: #eef1f5;
+    --skip-ink: #6f7c8a;
+
+    --focus: #1d4ed8;
+    --shadow: 0 1px 2px rgba(17, 24, 32, 0.05), 0 8px 24px rgba(17, 24, 32, 0.06);
+
+    --sans: "Avenir Next", "Helvetica Neue", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 8px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0e1319;
+      --surface: #151c24;
+      --surface-subtle: #1c2530;
+      --ink: #eef2f6;
+      --ink-soft: #cbd5e1;
+      --muted: #93a1b2;
+      --line: #283442;
+      --line-strong: #415165;
+
+      --direct: #60a5fa;
+      --direct-bg: rgba(59, 130, 246, 0.22);
+      --direct-ink: #0b1220;
+      --direct-text: #93c5fd;
+
+      --transitive: #2dd4bf;
+      --transitive-bg: rgba(20, 184, 166, 0.16);
+      --transitive-border: #2dd4bf;
+      --transitive-text: #5eead4;
+
+      --fallback: #fbbf24;
+      --fallback-bg: rgba(245, 158, 11, 0.16);
+      --fallback-hatch: #d97706;
+      --fallback-text: #fde68a;
+
+      --skip-bg: #111820;
+      --skip-ink: #667587;
+
+      --focus: #60a5fa;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #0e1319;
+    --surface: #151c24;
+    --surface-subtle: #1c2530;
+    --ink: #eef2f6;
+    --ink-soft: #cbd5e1;
+    --muted: #93a1b2;
+    --line: #283442;
+    --line-strong: #415165;
+
+    --direct: #60a5fa;
+    --direct-bg: rgba(59, 130, 246, 0.22);
+    --direct-ink: #0b1220;
+    --direct-text: #93c5fd;
+
+    --transitive: #2dd4bf;
+    --transitive-bg: rgba(20, 184, 166, 0.16);
+    --transitive-border: #2dd4bf;
+    --transitive-text: #5eead4;
+
+    --fallback: #fbbf24;
+    --fallback-bg: rgba(245, 158, 11, 0.16);
+    --fallback-hatch: #d97706;
+    --fallback-text: #fde68a;
+
+    --skip-bg: #111820;
+    --skip-ink: #667587;
+
+    --focus: #60a5fa;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background:
+      linear-gradient(to right, color-mix(in srgb, var(--line) 32%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(to bottom, color-mix(in srgb, var(--line) 32%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+      var(--paper);
+    min-height: 100vh;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.6rem 1rem;
+    z-index: 100;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .skip-link:focus { left: 0.75rem; top: 0.75rem; border-radius: 4px; }
+
+  :focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .page {
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: clamp(1rem, 3vw, 2.25rem) clamp(0.9rem, 3vw, 2rem) 3rem;
+  }
+
+  /* ---- Top bar & editorial masthead ---- */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: clamp(1.1rem, 2.5vw, 1.8rem);
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  .eyebrow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--direct);
+    display: inline-block;
+  }
+
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 0.35rem 0.75rem;
+    font: 600 0.78rem/1 var(--sans);
+    cursor: pointer;
+    min-height: 34px;
+  }
+  .theme-toggle:hover { border-color: var(--ink); }
+
+  .masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+    gap: clamp(1rem, 3vw, 2.2rem);
+    align-items: start;
+    margin-bottom: clamp(1.25rem, 2.8vw, 2rem);
+  }
+
+  h1 {
+    margin: 0 0 0.55rem;
+    font-size: clamp(1.95rem, 4.4vw, 3.35rem);
+    line-height: 1.04;
+    letter-spacing: -0.038em;
+    font-weight: 700;
+    max-width: 15ch;
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: 0;
+    font-size: clamp(0.98rem, 1.5vw, 1.12rem);
+    line-height: 1.5;
+    color: var(--ink-soft);
+    max-width: 56ch;
+  }
+
+  .sample-note {
+    margin: 0.85rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  /* ---- Live verdict card ---- */
+  .verdict-card {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--direct);
+    border-radius: var(--radius);
+    padding: 1rem 1.15rem 1.05rem;
+    box-shadow: var(--shadow);
+  }
+  .verdict-card[data-mode="fallback"] {
+    border-top-color: var(--fallback);
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 10px,
+        color-mix(in srgb, var(--fallback-hatch) 7%, transparent) 10px,
+        color-mix(in srgb, var(--fallback-hatch) 7%, transparent) 15px
+      ),
+      var(--surface);
+  }
+  .verdict-card[data-mode="idle"] { border-top-color: var(--line-strong); }
+  .verdict-card[data-mode="wide"] { border-top-color: var(--transitive); }
+
+  .verdict-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .verdict-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.55rem;
+    border-radius: 4px;
+    background: var(--direct-bg);
+    color: var(--direct-text);
+  }
+  .verdict-card[data-mode="fallback"] .verdict-pill {
+    background: var(--fallback-bg);
+    color: var(--fallback-text);
+  }
+  .verdict-card[data-mode="idle"] .verdict-pill {
+    background: var(--surface-subtle);
+    color: var(--muted);
+  }
+  .verdict-card[data-mode="wide"] .verdict-pill {
+    background: var(--transitive-bg);
+    color: var(--transitive-text);
+  }
+
+  .verdict-suites-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .verdict-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .verdict-seconds {
+    font-family: var(--mono);
+    font-size: clamp(2.1rem, 4.5vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+  .verdict-of {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+
+  .verdict-delta {
+    margin: 0.45rem 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Section panels ---- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: clamp(0.95rem, 2.2vw, 1.35rem);
+    box-shadow: var(--shadow);
+    margin-bottom: 1.25rem;
+  }
+
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.85rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.05rem, 1.7vw, 1.22rem);
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+
+  .panel-meta {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Runtime proportional strip ---- */
+  .runtime-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.2rem;
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .swatch-direct { background: var(--direct); color: var(--direct-ink); }
+  .swatch-transitive {
+    background: var(--transitive-bg);
+    border: 1.8px solid var(--transitive-border);
+    color: var(--transitive-text);
+    border-radius: 999px;
+  }
+  .swatch-fallback {
+    background: repeating-linear-gradient(-45deg, var(--fallback-bg), var(--fallback-bg) 3px, color-mix(in srgb, var(--fallback-hatch) 45%, var(--fallback-bg)) 3px, color-mix(in srgb, var(--fallback-hatch) 45%, var(--fallback-bg)) 5px);
+    border: 1.5px solid var(--fallback);
+    color: var(--fallback-text);
+  }
+  .swatch-skip {
+    background: var(--skip-bg);
+    border: 1px dashed var(--line-strong);
+    color: var(--skip-ink);
+  }
+
+  /* ---- Controls & unknown input ---- */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+    align-items: start;
+  }
+
+  .control-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.45rem;
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .preset-btn {
+    background: var(--surface-subtle);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.42rem 0.7rem;
+    font: 600 0.8rem/1.2 var(--sans);
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .preset-btn:hover { border-color: var(--ink-soft); }
+  .preset-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .unknown-form {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: nowrap;
+  }
+  .unknown-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    padding: 0.42rem 0.65rem;
+    font: 500 0.82rem/1.3 var(--mono);
+    min-height: 36px;
+  }
+  .unknown-input::placeholder { color: var(--muted); }
+
+  .add-btn {
+    background: var(--direct);
+    color: var(--direct-ink);
+    border: 1px solid var(--direct);
+    border-radius: 6px;
+    padding: 0.42rem 0.85rem;
+    font: 600 0.8rem/1.2 var(--sans);
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 36px;
+  }
+  .add-btn:hover { filter: brightness(0.95); }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.38rem;
+    margin-top: 0.5rem;
+  }
+  .chip-label {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-right: 0.15rem;
+  }
+  .chip-btn {
+    background: transparent;
+    color: var(--ink-soft);
+    border: 1px dashed var(--line-strong);
+    border-radius: 999px;
+    padding: 0.2rem 0.55rem;
+    font: 500 0.72rem/1.3 var(--mono);
+    cursor: pointer;
+  }
+  .chip-btn:hover {
+    border-style: solid;
+    border-color: var(--fallback);
+    color: var(--fallback-text);
+    background: var(--fallback-bg);
+  }
+
+  .unknown-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+  }
+  .unknown-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--fallback-bg);
+    color: var(--fallback-text);
+    border: 1px solid var(--fallback);
+    border-radius: 999px;
+    padding: 0.2rem 0.25rem 0.2rem 0.6rem;
+    font: 600 0.74rem/1.2 var(--mono);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .unknown-pill button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: 700 0.85rem/1 var(--sans);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .unknown-pill button:hover { background: color-mix(in srgb, var(--fallback) 22%, transparent); }
+
+  .fallback-banner {
+    margin-top: 0.9rem;
+    padding: 0.72rem 0.9rem;
+    border: 1.5px solid var(--fallback);
+    border-left-width: 5px;
+    border-radius: 6px;
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        var(--fallback-bg),
+        var(--fallback-bg) 8px,
+        color-mix(in srgb, var(--fallback-hatch) 14%, var(--fallback-bg)) 8px,
+        color-mix(in srgb, var(--fallback-hatch) 14%, var(--fallback-bg)) 12px
+      );
+    color: var(--fallback-text);
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+  .fallback-banner strong { font-weight: 700; }
+
+  .form-note {
+    margin: 0.45rem 0 0;
+    font-size: 0.78rem;
+    color: var(--direct-text);
+    min-height: 1.1em;
+  }
+
+  /* ---- Dependency Matrix Table (Desktop) ---- */
+  .matrix-wrap {
+    overflow-x: auto;
+    margin: 0 -0.25rem;
+    padding: 0 0.25rem;
+  }
+
+  table.matrix {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.82rem;
+    min-width: 780px;
+  }
+
+  table.matrix caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .matrix thead th {
+    vertical-align: bottom;
+    padding: 0.5rem 0.35rem 0.6rem;
+    border-bottom: 2px solid var(--ink);
+    font-weight: 600;
+    text-align: center;
+    background: var(--surface);
+  }
+  .matrix thead th.col-file {
+    text-align: left;
+    min-width: 220px;
+    padding-left: 0.5rem;
+  }
+  .matrix thead th.col-sum {
+    text-align: right;
+    min-width: 76px;
+    padding-right: 0.5rem;
+  }
+
+  .suite-th-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.16rem;
+    transition: opacity 0.15s ease;
+  }
+  .suite-kind {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .suite-name {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.15;
+    word-break: break-word;
+  }
+  .suite-dur {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .suite-state-tag {
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.08rem 0.32rem;
+    border-radius: 3px;
+    margin-top: 0.1rem;
+  }
+  th.suite-run .suite-state-tag { background: var(--direct-bg); color: var(--direct-text); }
+  th.suite-run.is-transitive .suite-state-tag { background: var(--transitive-bg); color: var(--transitive-text); }
+  th.suite-run.is-fallback .suite-state-tag { background: var(--fallback-bg); color: var(--fallback-text); }
+  th.suite-skip .suite-th-inner { opacity: 0.45; }
+  th.suite-skip .suite-state-tag { background: var(--skip-bg); color: var(--skip-ink); }
+
+  .matrix tbody tr th,
+  .matrix tbody tr td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.42rem 0.3rem;
+    transition: background-color 0.12s ease;
+  }
+
+  .matrix tbody tr.is-active th,
+  .matrix tbody tr.is-active td {
+    background: color-mix(in srgb, var(--direct-bg) 36%, var(--surface));
+  }
+  .matrix tbody tr.is-active.is-global th,
+  .matrix tbody tr.is-active.is-global td {
+    background: color-mix(in srgb, var(--fallback-bg) 52%, var(--surface));
+  }
+  .matrix tbody tr:hover th,
+  .matrix tbody tr:hover td {
+    background: color-mix(in srgb, var(--surface-subtle) 75%, var(--surface));
+  }
+  .matrix tbody tr.is-active:hover th,
+  .matrix tbody tr.is-active:hover td {
+    background: color-mix(in srgb, var(--direct-bg) 50%, var(--surface));
+  }
+  .matrix tbody tr.is-active.is-global:hover th,
+  .matrix tbody tr.is-active.is-global:hover td {
+    background: color-mix(in srgb, var(--fallback-bg) 68%, var(--surface));
+  }
+
+  .matrix tbody th {
+    text-align: left;
+    font-weight: 500;
+    padding-left: 0.3rem;
+  }
+
+  .file-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    padding: 0.25rem 0.35rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font: inherit;
+  }
+  .file-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1.8px solid var(--line-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: var(--surface);
+    color: transparent;
+  }
+  .file-toggle[aria-pressed="true"] .file-check {
+    background: var(--direct);
+    border-color: var(--direct);
+    color: var(--direct-ink);
+  }
+  tr.is-global .file-toggle[aria-pressed="true"] .file-check {
+    background: var(--fallback);
+    border-color: var(--fallback);
+    color: #111820;
+  }
+
+  .file-text { min-width: 0; display: flex; flex-direction: column; gap: 0.08rem; }
+  .file-path {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .file-role {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .matrix tbody td { text-align: center; }
+
+  .cell-btn {
+    width: 34px;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+  .cell-btn.cell-none {
+    cursor: default;
+    color: var(--line-strong);
+    font-weight: 400;
+    font-size: 1rem;
+  }
+  .cell-badge {
+    width: 26px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: transform 0.1s ease;
+  }
+  .cell-btn:hover .cell-badge { transform: scale(1.08); }
+  .cell-btn[aria-current="true"] {
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  .cell-direct .cell-badge {
+    background: var(--direct);
+    color: var(--direct-ink);
+  }
+  .cell-transitive .cell-badge {
+    background: var(--transitive-bg);
+    color: var(--transitive-text);
+    border: 1.8px solid var(--transitive-border);
+    border-radius: 999px;
+  }
+  .cell-fallback .cell-badge {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--fallback-bg),
+      var(--fallback-bg) 3px,
+      color-mix(in srgb, var(--fallback-hatch) 40%, var(--fallback-bg)) 3px,
+      color-mix(in srgb, var(--fallback-hatch) 40%, var(--fallback-bg)) 5px
+    );
+    color: var(--fallback-text);
+    border: 1.5px solid var(--fallback);
+  }
+  tr:not(.is-active) .cell-badge { opacity: 0.42; }
+  tr.is-active .cell-badge { opacity: 1; }
+  td.col-fallback-overlay .cell-none { color: var(--fallback-text); }
+
+  .row-sum {
+    text-align: right;
+    padding-right: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-soft);
+  }
+  .row-sum small {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .matrix tfoot th,
+  .matrix tfoot td {
+    padding: 0.6rem 0.3rem 0.25rem;
+    border-top: 2px solid var(--ink);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .matrix tfoot th {
+    text-align: left;
+    padding-left: 0.5rem;
+    font-family: var(--sans);
+    font-size: 0.8rem;
+  }
+  .matrix tfoot td { text-align: center; }
+  .matrix tfoot td.foot-total {
+    text-align: right;
+    padding-right: 0.5rem;
+    font-size: 0.84rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .foot-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+  .foot-dot.is-direct { background: var(--direct); }
+  .foot-dot.is-transitive {
+    background: var(--transitive-bg);
+    border: 1.8px solid var(--transitive-border);
+    border-radius: 999px;
+  }
+  .foot-dot.is-fallback { background: var(--fallback); }
+  .foot-dot.is-skip { background: var(--skip-bg); border: 1px dashed var(--line-strong); }
+
+  /* ---- Mobile file cards (390px, zero horizontal overflow) ---- */
+  .mobile-list { display: none; }
+
+  .mobile-file-card {
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 0.72rem 0.78rem;
+    background: var(--paper);
+  }
+  .mobile-file-card.is-active {
+    background: color-mix(in srgb, var(--direct-bg) 38%, var(--surface));
+    border-color: var(--direct);
+  }
+  .mobile-file-card.is-active.is-global {
+    background: color-mix(in srgb, var(--fallback-bg) 52%, var(--surface));
+    border-color: var(--fallback);
+  }
+  .mobile-file-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .mobile-file-top .file-toggle { padding: 0; }
+  .mobile-file-time {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    padding-top: 0.1rem;
+  }
+  .mobile-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.55rem;
+    padding-left: 1.65rem;
+  }
+  .mobile-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    padding: 0.16rem 0.42rem;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .mobile-chip.is-direct { background: var(--direct); color: var(--direct-ink); }
+  .mobile-chip.is-transitive {
+    background: var(--transitive-bg);
+    color: var(--transitive-text);
+    border-color: var(--transitive-border);
+    border-radius: 999px;
+  }
+  .mobile-chip.is-fallback {
+    background: var(--fallback-bg);
+    color: var(--fallback-text);
+    border-color: var(--fallback);
+  }
+
+  /* ---- Dependency inspector bar ---- */
+  .inspector {
+    margin-top: 0.9rem;
+    padding: 0.8rem 0.95rem;
+    background: var(--surface-subtle);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.8rem;
+    font-size: 0.84rem;
+  }
+  .inspector-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .inspector-chain {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .chain-node {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 0.15rem 0.45rem;
+  }
+  .chain-arrow { color: var(--muted); font-weight: 700; }
+  .inspector-note {
+    width: 100%;
+    margin: 0.1rem 0 0;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+
+  /* ---- Two-column lower section (SVG schematic + active suites) ---- */
+  .lower-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    gap: 1.25rem;
+    align-items: start;
+    margin-bottom: 1.25rem;
+  }
+  .lower-grid .panel { margin-bottom: 0; }
+
+  .graph-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .suite-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+  .suite-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    padding: 0.48rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--paper);
+    font-size: 0.8rem;
+  }
+  .suite-row.is-skip {
+    opacity: 0.52;
+    border-style: dashed;
+    background: transparent;
+  }
+  .suite-row.is-direct { border-left: 4px solid var(--direct); }
+  .suite-row.is-transitive { border-left: 4px solid var(--transitive); }
+  .suite-row.is-fallback { border-left: 4px solid var(--fallback); }
+
+  .suite-row-main { min-width: 0; }
+  .suite-row-path {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .suite-row-reason {
+    font-size: 0.7rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .suite-row-time {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ---- Command bar ---- */
+  .cmd-box {
+    display: flex;
+    align-items: stretch;
+    gap: 0.55rem;
+    background: #111820;
+    color: #eef2f6;
+    border-radius: 7px;
+    padding: 0.72rem 0.85rem;
+    border: 1px solid #283442;
+  }
+  .cmd-code {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0;
+    color: #e2e8f0;
+  }
+  .copy-btn {
+    align-self: flex-start;
+    flex-shrink: 0;
+    background: #233040;
+    color: #f8fafc;
+    border: 1px solid #415165;
+    border-radius: 5px;
+    padding: 0.38rem 0.72rem;
+    font: 600 0.76rem/1.2 var(--sans);
+    cursor: pointer;
+    min-height: 34px;
+  }
+  .copy-btn:hover { background: #2f4054; }
+
+  .copy-status {
+    margin: 0.4rem 0 0;
+    font-size: 0.76rem;
+    color: var(--muted);
+    min-height: 1.1em;
+  }
+
+  /* ---- Policy details drawer ---- */
+  details.policy {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.85rem 1.15rem;
+    margin-bottom: 1.25rem;
+  }
+  details.policy summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.94rem;
+    list-style-position: outside;
+  }
+  .policy-table-wrap { overflow-x: auto; margin-top: 0.75rem; }
+  table.policy-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    min-width: 520px;
+  }
+  table.policy-table th,
+  table.policy-table td {
+    text-align: left;
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.policy-table th {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  table.policy-table code {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    background: var(--surface-subtle);
+    padding: 0.08rem 0.3rem;
+    border-radius: 3px;
+  }
+
+  /* ---- Footer ---- */
+  footer {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 1rem 2rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  footer strong { color: var(--ink-soft); }
+  footer p { margin: 0 0 0.45rem; max-width: 60ch; }
+  footer ul { margin: 0.25rem 0 0; padding-left: 1.15rem; }
+  footer li { margin-bottom: 0.25rem; }
+
+  /* ---- Responsive breakpoints ---- */
+  @media (max-width: 960px) {
+    .masthead { grid-template-columns: 1fr; }
+    .controls-grid { grid-template-columns: 1fr; }
+    .lower-grid { grid-template-columns: 1fr; }
+    footer { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 760px) {
+    .matrix-wrap { display: none; }
+    .mobile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .unknown-form { flex-direction: column; }
+    .add-btn { width: 100%; }
+    .cmd-box { flex-direction: column; }
+    .copy-btn { align-self: stretch; }
+    h1 { max-width: 18ch; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+
+  @media print {
+    body { background: #fff; color: #000; }
+    .theme-toggle, .copy-btn, .preset-row, .unknown-form, .chip-row { display: none !important; }
+    .panel, .verdict-card, details.policy { box-shadow: none; break-inside: avoid; }
+    .matrix-wrap { display: block; }
+    .mobile-list { display: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#matrix-heading">Skip to dependency grid</a>
+<div class="page">
+  <header>
+    <div class="topbar">
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Test Impact Matrix · Illustrative repo: <code>ledger-api</code></p>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch color theme">
+        <span aria-hidden="true" id="themeIcon">◐</span>
+        <span id="themeLabel">Theme: Auto</span>
+      </button>
+    </div>
+
+    <div class="masthead">
+      <div>
+        <h1>Which tests should run when a file changes?</h1>
+        <p class="lede">Toggle changed files below to trace direct and transitive test suites, deduplicate shared runs against a 360 s sequential baseline, and force a conservative full-suite fallback whenever a global config or unmapped file enters the diff.</p>
+        <p class="sample-note">Illustrative software data · TypeScript + Postgres billing service · 100% offline, zero external assets</p>
+      </div>
+
+      <aside class="verdict-card" id="verdictCard" data-mode="selective" aria-live="polite" aria-atomic="true">
+        <div class="verdict-status">
+          <span class="verdict-pill" id="verdictPill">Selective run</span>
+          <span class="verdict-suites-label" id="verdictSuites">4 of 8 suites</span>
+        </div>
+        <div class="verdict-figure">
+          <span class="verdict-seconds" id="verdictSeconds">118 s</span>
+          <span class="verdict-of">of 360 s full suite</span>
+        </div>
+        <p class="verdict-delta" id="verdictDelta">Saves 242 s (67% less time) on a single CI runner.</p>
+      </aside>
+    </div>
+  </header>
+
+  <main>
+    <!-- Runtime proportional bar -->
+    <section class="panel" aria-labelledby="runtime-heading">
+      <div class="panel-head">
+        <h2 id="runtime-heading">Runtime footprint vs. full suite</h2>
+        <span class="panel-meta" id="runtimeMeta">Selected: 118 s · Skipped: 242 s · Baseline: 360 s (6m 00s)</span>
+      </div>
+      <svg class="runtime-svg" id="runtimeSvg" viewBox="0 0 900 96" role="img" aria-label="Proportional runtime strip comparing selected suites to the 360-second baseline"></svg>
+      <div class="legend" aria-label="Edge type legend">
+        <span class="legend-item"><span class="swatch swatch-direct" aria-hidden="true">D</span> Direct dependency</span>
+        <span class="legend-item"><span class="swatch swatch-transitive" aria-hidden="true">T</span> Transitive import</span>
+        <span class="legend-item"><span class="swatch swatch-fallback" aria-hidden="true">F</span> Conservative fallback</span>
+        <span class="legend-item"><span class="swatch swatch-skip" aria-hidden="true">·</span> Not impacted (skipped)</span>
+      </div>
+    </section>
+
+    <!-- Scenario controls & unknown path input -->
+    <section class="panel" aria-labelledby="controls-heading">
+      <div class="panel-head">
+        <h2 id="controls-heading">Simulate a diff</h2>
+        <span class="panel-meta">Try narrow edits, shared hubs, or unknown inputs</span>
+      </div>
+
+      <div class="controls-grid">
+        <div>
+          <span class="control-label">Preset diffs</span>
+          <div class="preset-row" role="group" aria-label="Preset changed-file scenarios">
+            <button type="button" class="preset-btn" data-preset="default">Default (2 files)</button>
+            <button type="button" class="preset-btn" data-preset="narrow">Narrow security fix</button>
+            <button type="button" class="preset-btn" data-preset="hub">Core hub edit</button>
+            <button type="button" class="preset-btn" data-preset="unknown">Unknown SQL input</button>
+            <button type="button" class="preset-btn" data-preset="clear">Clear all</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="control-label" for="unknownPathInput">Add unknown or unmapped path</label>
+          <form class="unknown-form" id="unknownForm">
+            <input class="unknown-input" id="unknownPathInput" type="text" placeholder="e.g. migrations/0042_add_vat.sql" autocomplete="off" spellcheck="false">
+            <button class="add-btn" type="submit">Add path</button>
+          </form>
+          <div class="chip-row">
+            <span class="chip-label">Quick add:</span>
+            <button type="button" class="chip-btn" data-unknown="migrations/0042_add_vat.sql">migrations/0042_add_vat.sql</button>
+            <button type="button" class="chip-btn" data-unknown="docker/Dockerfile">docker/Dockerfile</button>
+            <button type="button" class="chip-btn" data-unknown="scripts/backfill.py">scripts/backfill.py</button>
+          </div>
+          <div class="unknown-pills" id="unknownPills" aria-label="Active unknown paths"></div>
+          <p class="form-note" id="formNote" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="fallback-banner" id="fallbackBanner" hidden role="status"></div>
+    </section>
+
+    <!-- Signature Interactive Dependency Grid -->
+    <section class="panel" aria-labelledby="matrix-heading">
+      <div class="panel-head">
+        <h2 id="matrix-heading">Interactive dependency grid</h2>
+        <span class="panel-meta">Toggle any file row · Click any D / T / F marker to inspect its import chain</span>
+      </div>
+
+      <div class="matrix-wrap">
+        <table class="matrix" id="matrixTable">
+          <caption>Dependency grid mapping changed source files in ledger-api to affected test suites and runtimes.</caption>
+          <thead id="matrixHead"></thead>
+          <tbody id="matrixBody"></tbody>
+          <tfoot id="matrixFoot"></tfoot>
+        </table>
+      </div>
+
+      <div class="mobile-list" id="mobileList" aria-label="Changed files and affected test suites"></div>
+
+      <div class="inspector" id="edgeInspector" aria-live="polite">
+        <span class="inspector-label">Dependency chain</span>
+        <span class="inspector-chain" id="inspectorChain"></span>
+        <p class="inspector-note" id="inspectorNote"></p>
+      </div>
+    </section>
+
+    <!-- Lower split: bespoke SVG flow schematic + deduplicated suite checklist -->
+    <div class="lower-grid">
+      <section class="panel" aria-labelledby="flow-heading">
+        <div class="panel-head">
+          <h2 id="flow-heading">Import fan-out schematic</h2>
+          <span class="panel-meta">Changed files → bridge modules → test suites</span>
+        </div>
+        <svg class="graph-svg" id="flowSvg" viewBox="0 0 720 340" role="img" aria-label="Three-layer dependency diagram linking changed files through intermediate modules to test suites"></svg>
+      </section>
+
+      <section class="panel" aria-labelledby="suites-heading">
+        <div class="panel-head">
+          <h2 id="suites-heading">Deduplicated run plan</h2>
+          <span class="panel-meta" id="suitesPlanMeta">4 suites · 118 s</span>
+        </div>
+        <ul class="suite-list" id="suiteList"></ul>
+      </section>
+    </div>
+
+    <!-- Generated CI command -->
+    <section class="panel" aria-labelledby="cmd-heading">
+      <div class="panel-head">
+        <h2 id="cmd-heading">Generated CI command</h2>
+        <span class="panel-meta">Updates live with the active diff · duplicates removed</span>
+      </div>
+      <div class="cmd-box">
+        <pre class="cmd-code" id="cmdCode"></pre>
+        <button type="button" class="copy-btn" id="copyBtn">Copy command</button>
+      </div>
+      <p class="copy-status" id="copyStatus" aria-live="polite"></p>
+    </section>
+
+    <!-- Safety contract & calculation notes -->
+    <details class="policy">
+      <summary>Conservative fallback rules &amp; calculation method</summary>
+      <div class="policy-table-wrap">
+        <table class="policy-table">
+          <thead>
+            <tr>
+              <th>Input class</th>
+              <th>Example path</th>
+              <th>Selector behavior</th>
+              <th>Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Mapped source file</td>
+              <td><code>src/domain/proration.ts</code></td>
+              <td>Direct + transitive BFS</td>
+              <td>Import graph enumerates every consumer and test entrypoint.</td>
+            </tr>
+            <tr>
+              <td>Shared core hub</td>
+              <td><code>src/shared/money.ts</code></td>
+              <td>Transitive fan-out (357 s)</td>
+              <td>Imported by domain, DB, and job layers; skips only unrelated HMAC verification.</td>
+            </tr>
+            <tr>
+              <td>Global build / runtime config</td>
+              <td><code>tsconfig.json</code></td>
+              <td>Full-suite fallback (360 s)</td>
+              <td>Compiler flags and module resolution affect every compiled file.</td>
+            </tr>
+            <tr>
+              <td>Unmapped / unknown input</td>
+              <td><code>migrations/0042_add_vat.sql</code></td>
+              <td>Full-suite fallback (360 s)</td>
+              <td>Missing dependency metadata cannot prove a test is unaffected; false negatives cost more than extra CI minutes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin:0.75rem 0 0; font-size:0.8rem; color:var(--muted);">
+        All runtimes are exact single-runner sequential seconds for the illustrative <code>ledger-api</code> graph (<code>4 + 6 + 3 + 8 + 48 + 34 + 72 + 185 = 360 s</code>). When multiple selected files hit the same suite, the suite runs once and the stronger edge label wins (<code>D</code> over <code>T</code>; <code>F</code> flags suites pulled in only by fallback).
+      </p>
+    </details>
+  </main>
+
+  <footer>
+    <div>
+      <p><strong>Honest scope &amp; illustrative data:</strong> <code>ledger-api</code> is a fictional TypeScript + Postgres billing service authored solely for this gallery sample. Every edge, duration, and command is computed directly from the single inline module graph so the grid, SVG schematic, runtime bar, and total can never disagree.</p>
+    </div>
+    <div>
+      <p><strong>Design moves to borrow:</strong></p>
+      <ul>
+        <li>Shape + letter + color markers (<code>D</code>, <code>T</code>, <code>F</code>) inside an auditable matrix.</li>
+        <li>Proportional runtime bar beside live savings and deduplicated suite counts.</li>
+        <li>Explicit amber-hatched conservative fallback for global or unknown inputs.</li>
+      </ul>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const FULL_BASELINE = 360;
+
+  const SUITES = [
+    { id: 'prorUnit',     short: 'proration',     kind: 'Unit',        path: 'tests/unit/proration.test.ts',        duration: 4,   runner: 'vitest' },
+    { id: 'taxUnit',      short: 'tax-rules',     kind: 'Unit',        path: 'tests/unit/tax-rules.test.ts',        duration: 6,   runner: 'vitest' },
+    { id: 'hookUnit',     short: 'webhook',       kind: 'Unit',        path: 'tests/unit/webhook-verify.test.ts',   duration: 3,   runner: 'vitest' },
+    { id: 'closeUnit',    short: 'nightly-close', kind: 'Unit',        path: 'tests/unit/nightly-close.test.ts',    duration: 8,   runner: 'vitest' },
+    { id: 'ledgerDb',     short: 'ledger-db',     kind: 'Integration', path: 'tests/integration/ledger-db.test.ts', duration: 48,  runner: 'vitest' },
+    { id: 'apiContract',  short: 'api-contract',  kind: 'Contract',    path: 'tests/contract/api-contract.test.ts', duration: 34,  runner: 'vitest' },
+    { id: 'reconcileInt', short: 'reconcile',     kind: 'Integration', path: 'tests/integration/reconcile.test.ts', duration: 72,  runner: 'vitest' },
+    { id: 'invoiceE2e',   short: 'invoice-flow',  kind: 'E2E',         path: 'tests/e2e/invoice-flow.spec.ts',      duration: 185, runner: 'playwright' }
+  ];
+
+  const SUITE_BY_ID = Object.fromEntries(SUITES.map(s => [s.id, s]));
+
+  // Intermediate bridge modules that exist only to explain transitive edges accurately.
+  const BRIDGES = [
+    { id: 'bridge:quote',   label: 'quote-handler.ts',  path: 'src/api/quote-handler.ts',  tests: ['apiContract'] },
+    { id: 'bridge:batch',   label: 'batch-runner.ts',   path: 'src/jobs/batch-runner.ts',  tests: ['reconcileInt'] },
+    { id: 'bridge:export',  label: 'balance-export.ts', path: 'src/api/balance-export.ts', tests: ['apiContract'] },
+    { id: 'bridge:invoice', label: 'invoices-route.ts', path: 'src/api/invoices-route.ts', tests: ['apiContract', 'invoiceE2e'] }
+  ];
+
+  // Authentic DAG: changing any file runs BFS across `importedBy` to compute direct vs. transitive hits.
+  const FILES = [
+    {
+      id: 'webhook',
+      path: 'src/api/webhook-verify.ts',
+      short: 'webhook-verify.ts',
+      role: 'HMAC signature guard (isolated)',
+      directTests: ['hookUnit', 'apiContract'],
+      importedBy: [],
+      isGlobal: false
+    },
+    {
+      id: 'proration',
+      path: 'src/domain/proration.ts',
+      short: 'proration.ts',
+      role: 'Mid-cycle proration math',
+      directTests: ['prorUnit'],
+      importedBy: ['bridge:quote'],
+      isGlobal: false
+    },
+    {
+      id: 'nightly',
+      path: 'src/jobs/nightly-close.ts',
+      short: 'nightly-close.ts',
+      role: 'Daily settlement job',
+      directTests: ['closeUnit'],
+      importedBy: ['bridge:batch'],
+      isGlobal: false
+    },
+    {
+      id: 'ledgerQueries',
+      path: 'src/db/ledger-queries.ts',
+      short: 'ledger-queries.ts',
+      role: 'Postgres ledger repository',
+      directTests: ['ledgerDb'],
+      importedBy: ['bridge:export', 'bridge:batch'],
+      isGlobal: false
+    },
+    {
+      id: 'invoicesRoute',
+      path: 'src/api/invoices-route.ts',
+      short: 'invoices-route.ts',
+      role: 'Invoice HTTP endpoint',
+      directTests: ['apiContract', 'invoiceE2e'],
+      importedBy: [],
+      isGlobal: false
+    },
+    {
+      id: 'taxRules',
+      path: 'src/domain/tax-rules.ts',
+      short: 'tax-rules.ts',
+      role: 'Jurisdiction VAT rules',
+      directTests: ['taxUnit'],
+      importedBy: ['bridge:invoice', 'bridge:batch'],
+      isGlobal: false
+    },
+    {
+      id: 'money',
+      path: 'src/shared/money.ts',
+      short: 'money.ts',
+      role: 'Core Money helper (shared hub)',
+      directTests: [],
+      importedBy: ['proration', 'taxRules', 'nightly', 'ledgerQueries'],
+      isGlobal: false
+    },
+    {
+      id: 'tsconfig',
+      path: 'tsconfig.json',
+      short: 'tsconfig.json',
+      role: 'Global compiler config (fallback)',
+      directTests: [],
+      importedBy: [],
+      isGlobal: true
+    }
+  ];
+
+  const FILE_BY_ID = Object.fromEntries(FILES.map(f => [f.id, f]));
+  const BRIDGE_BY_ID = Object.fromEntries(BRIDGES.map(b => [b.id, b]));
+
+  // Node lookup for BFS traversal.
+  function getNode(id) {
+    if (FILE_BY_ID[id]) {
+      const f = FILE_BY_ID[id];
+      return { path: f.path, tests: f.directTests, next: f.importedBy };
+    }
+    const b = BRIDGE_BY_ID[id];
+    return { path: b.path, tests: b.tests, next: [] };
+  }
+
+  // Compute exact direct/transitive/fallback map for every file row using BFS (guarantees zero drift).
+  const MATRIX = {};
+  for (const file of FILES) {
+    MATRIX[file.id] = {};
+    if (file.isGlobal) {
+      for (const suite of SUITES) {
+        MATRIX[file.id][suite.id] = {
+          kind: 'fallback',
+          chain: [file.path, 'global build config', suite.path],
+          reason: `${file.path} changes compiler options for every compiled module, so conservative fallback schedules all 8 suites.`
+        };
+      }
+      continue;
+    }
+
+    const queue = [{ id: file.id, chain: [file.path], depth: 0 }];
+    const seen = new Set([file.id]);
+    while (queue.length) {
+      const curr = queue.shift();
+      const node = getNode(curr.id);
+      for (const testId of node.tests) {
+        if (!MATRIX[file.id][testId]) {
+          const suite = SUITE_BY_ID[testId];
+          const isDirect = curr.depth === 0;
+          MATRIX[file.id][testId] = {
+            kind: isDirect ? 'direct' : 'transitive',
+            chain: [...curr.chain, suite.path],
+            reason: isDirect
+              ? `${suite.path} imports ${file.path} directly.`
+              : `${file.path} reaches ${suite.path} through ${curr.chain.slice(1).join(' → ')}.`
+          };
+        }
+      }
+      for (const nextId of node.next) {
+        if (!seen.has(nextId)) {
+          seen.add(nextId);
+          const nextNode = getNode(nextId);
+          queue.push({ id: nextId, chain: [...curr.chain, nextNode.path], depth: curr.depth + 1 });
+        }
+      }
+    }
+  }
+
+  // Sanity helper for row sums.
+  function rowTotal(fileId) {
+    let sec = 0;
+    let count = 0;
+    for (const suite of SUITES) {
+      if (MATRIX[fileId][suite.id]) {
+        sec += suite.duration;
+        count += 1;
+      }
+    }
+    return { sec, count };
+  }
+
+  // ---- Application state ----
+  const state = {
+    selectedFiles: new Set(['proration', 'nightly']),
+    unknownPaths: [],
+    inspected: { fileId: 'proration', suiteId: 'apiContract' },
+    activePreset: 'default'
+  };
+
+  const PRESETS = {
+    default: { files: ['proration', 'nightly'], unknown: [], inspect: { fileId: 'proration', suiteId: 'apiContract' } },
+    narrow:  { files: ['webhook'],              unknown: [], inspect: { fileId: 'webhook', suiteId: 'hookUnit' } },
+    hub:     { files: ['money'],                unknown: [], inspect: { fileId: 'money', suiteId: 'invoiceE2e' } },
+    unknown: { files: ['proration'],            unknown: ['migrations/0042_add_vat.sql'], inspect: { fileId: 'proration', suiteId: 'prorUnit' } },
+    clear:   { files: [],                       unknown: [], inspect: null }
+  };
+
+  const EDGE_RANK = { none: 0, fallback: 1, transitive: 2, direct: 3 };
+
+  function computePlan() {
+    const hasGlobalFile = [...state.selectedFiles].some(id => FILE_BY_ID[id]?.isGlobal);
+    const hasUnknown = state.unknownPaths.length > 0;
+    const isFallback = hasGlobalFile || hasUnknown;
+    const isIdle = state.selectedFiles.size === 0 && !hasUnknown;
+
+    const suiteStatus = {};
+    for (const suite of SUITES) {
+      let bestKind = 'none';
+      const sources = [];
+      for (const fileId of state.selectedFiles) {
+        const edge = MATRIX[fileId][suite.id];
+        if (!edge) continue;
+        sources.push({ fileId, filePath: FILE_BY_ID[fileId].path, kind: edge.kind, chain: edge.chain, reason: edge.reason });
+        if (EDGE_RANK[edge.kind] > EDGE_RANK[bestKind]) {
+          bestKind = edge.kind;
+        }
+      }
+      if (isFallback && bestKind === 'none') {
+        bestKind = 'fallback';
+      }
+      suiteStatus[suite.id] = {
+        suite,
+        kind: bestKind,
+        run: bestKind !== 'none',
+        sources,
+        fallbackOnly: bestKind === 'fallback' && !sources.some(s => s.kind === 'direct' || s.kind === 'transitive')
+      };
+    }
+
+    const activeSuites = SUITES.filter(s => suiteStatus[s.id].run);
+    const totalSec = activeSuites.reduce((sum, s) => sum + s.duration, 0);
+    const savedSec = FULL_BASELINE - totalSec;
+    const savedPct = Math.round((savedSec / FULL_BASELINE) * 100);
+
+    let mode = 'selective';
+    if (isIdle) mode = 'idle';
+    else if (isFallback) mode = 'fallback';
+    else if (totalSec >= 260) mode = 'wide';
+
+    return { suiteStatus, activeSuites, totalSec, savedSec, savedPct, mode, isFallback, isIdle, hasGlobalFile, hasUnknown };
+  }
+
+  // ---- Theme switcher ----
+  const themeOrder = ['auto', 'light', 'dark'];
+  let themeIndex = 0;
+  const themeToggle = document.getElementById('themeToggle');
+  const themeLabel = document.getElementById('themeLabel');
+  const themeIcon = document.getElementById('themeIcon');
+
+  function applyTheme(mode) {
+    if (mode === 'auto') {
+      document.documentElement.removeAttribute('data-theme');
+      themeLabel.textContent = 'Theme: Auto';
+      themeIcon.textContent = '◐';
+    } else if (mode === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      themeLabel.textContent = 'Theme: Light';
+      themeIcon.textContent = '☀';
+    } else {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      themeLabel.textContent = 'Theme: Dark';
+      themeIcon.textContent = '☾';
+    }
+  }
+  themeToggle.addEventListener('click', () => {
+    themeIndex = (themeIndex + 1) % themeOrder.length;
+    applyTheme(themeOrder[themeIndex]);
+  });
+
+  // ---- SVG helper ----
+  function svgEl(tag, attrs = {}, text = null) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    if (text !== null) el.textContent = text;
+    return el;
+  }
+
+  // ---- Render Verdict Card ----
+  function renderVerdict(plan) {
+    const card = document.getElementById('verdictCard');
+    const pill = document.getElementById('verdictPill');
+    const suitesEl = document.getElementById('verdictSuites');
+    const secEl = document.getElementById('verdictSeconds');
+    const deltaEl = document.getElementById('verdictDelta');
+
+    card.dataset.mode = plan.mode;
+    suitesEl.textContent = `${plan.activeSuites.length} of ${SUITES.length} suites`;
+    secEl.textContent = `${plan.totalSec} s`;
+
+    if (plan.mode === 'idle') {
+      pill.textContent = 'No files selected';
+      deltaEl.textContent = 'Select a changed file, preset, or unknown path to compute a run plan.';
+    } else if (plan.mode === 'fallback') {
+      pill.textContent = 'Full-suite fallback';
+      deltaEl.textContent = 'Conservative safety rule engaged — 0 s skipped (all 8 suites run).';
+    } else if (plan.mode === 'wide') {
+      pill.textContent = 'Wide fan-out';
+      deltaEl.textContent = `Saves ${plan.savedSec} s (${plan.savedPct}% less time) — shared code pulls in most suites.`;
+    } else {
+      pill.textContent = 'Selective run';
+      deltaEl.textContent = `Saves ${plan.savedSec} s (${plan.savedPct}% less time) on a single CI runner.`;
+    }
+  }
+
+  // ---- Render Proportional Runtime Strip SVG ----
+  function renderRuntimeSvg(plan) {
+    const svg = document.getElementById('runtimeSvg');
+    svg.innerHTML = '';
+
+    const meta = document.getElementById('runtimeMeta');
+    meta.textContent = `Selected: ${plan.totalSec} s · Skipped: ${plan.savedSec} s · Baseline: ${FULL_BASELINE} s (6m 00s)`;
+
+    const defs = svgEl('defs');
+    const hatch = svgEl('pattern', { id: 'rt-hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+    hatch.appendChild(svgEl('rect', { width: 8, height: 8, fill: 'var(--fallback-bg)' }));
+    hatch.appendChild(svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: 'var(--fallback-hatch)', 'stroke-width': 2.5, opacity: 0.55 }));
+    defs.appendChild(hatch);
+
+    const skipHatch = svgEl('pattern', { id: 'rt-skip', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(-45)' });
+    skipHatch.appendChild(svgEl('rect', { width: 7, height: 7, fill: 'var(--skip-bg)' }));
+    skipHatch.appendChild(svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 7, stroke: 'var(--line)', 'stroke-width': 1.2 }));
+    defs.appendChild(skipHatch);
+    svg.appendChild(defs);
+
+    const padX = 12;
+    const totalW = 876;
+    const barY = 26;
+    const barH = 38;
+    const scale = totalW / FULL_BASELINE;
+
+    // Ruler ticks every 60s
+    for (let t = 0; t <= FULL_BASELINE; t += 60) {
+      const tx = padX + t * scale;
+      svg.appendChild(svgEl('line', { x1: tx, y1: barY - 6, x2: tx, y2: barY + barH + 5, stroke: 'var(--line-strong)', 'stroke-width': 1 }));
+      const anchor = t === 0 ? 'start' : t === FULL_BASELINE ? 'end' : 'middle';
+      svg.appendChild(svgEl('text', {
+        x: tx, y: 15,
+        'text-anchor': anchor,
+        fill: 'var(--muted)',
+        'font-family': 'var(--mono)',
+        'font-size': 11,
+        'font-weight': 600
+      }, `${t}s`));
+    }
+
+    let x = padX;
+    for (const suite of SUITES) {
+      const w = suite.duration * scale;
+      const st = plan.suiteStatus[suite.id];
+      let fill = 'url(#rt-skip)';
+      let stroke = 'var(--line-strong)';
+      let dash = '3 2';
+      let labelColor = 'var(--skip-ink)';
+
+      if (st.kind === 'direct') {
+        fill = 'var(--direct)';
+        stroke = 'var(--surface)';
+        dash = '';
+        labelColor = 'var(--direct-ink)';
+      } else if (st.kind === 'transitive') {
+        fill = 'var(--transitive)';
+        stroke = 'var(--surface)';
+        dash = '';
+        labelColor = '#ffffff';
+      } else if (st.kind === 'fallback') {
+        fill = 'url(#rt-hatch)';
+        stroke = 'var(--fallback)';
+        dash = '';
+        labelColor = 'var(--fallback-text)';
+      }
+
+      const g = svgEl('g');
+      const rect = svgEl('rect', {
+        x: x + 0.5, y: barY, width: Math.max(2, w - 1), height: barH,
+        rx: 3, fill, stroke, 'stroke-width': st.kind === 'none' ? 1 : 1.5
+      });
+      if (dash) rect.setAttribute('stroke-dasharray', dash);
+      g.appendChild(rect);
+
+      const title = svgEl('title', {}, `${suite.path} — ${suite.duration}s (${st.kind === 'none' ? 'skipped' : st.kind})`);
+      g.appendChild(title);
+
+      if (w >= 76) {
+        g.appendChild(svgEl('text', {
+          x: x + w / 2, y: barY + 17,
+          'text-anchor': 'middle',
+          fill: labelColor,
+          'font-family': 'var(--mono)',
+          'font-size': 10.5,
+          'font-weight': 700
+        }, suite.short));
+        g.appendChild(svgEl('text', {
+          x: x + w / 2, y: barY + 30,
+          'text-anchor': 'middle',
+          fill: labelColor,
+          'font-family': 'var(--mono)',
+          'font-size': 10,
+          opacity: st.kind === 'none' ? 0.9 : 0.92
+        }, `${suite.duration}s`));
+      }
+      svg.appendChild(g);
+      x += w;
+    }
+
+    // Bottom bracket for the 4 compact unit tests (21s total)
+    const unitW = 21 * scale;
+    svg.appendChild(svgEl('line', { x1: padX, y1: barY + barH + 9, x2: padX + unitW, y2: barY + barH + 9, stroke: 'var(--muted)', 'stroke-width': 1.2 }));
+    svg.appendChild(svgEl('text', {
+      x: padX, y: barY + barH + 24,
+      fill: 'var(--muted)',
+      'font-family': 'var(--mono)',
+      'font-size': 10.5
+    }, '4 unit suites (21s total: 4 + 6 + 3 + 8s)'));
+
+    // Right-side summary cue
+    svg.appendChild(svgEl('text', {
+      x: padX + totalW, y: barY + barH + 24,
+      'text-anchor': 'end',
+      fill: plan.mode === 'fallback' ? 'var(--fallback-text)' : 'var(--ink-soft)',
+      'font-family': 'var(--mono)',
+      'font-size': 10.5,
+      'font-weight': 700
+    }, plan.mode === 'idle' ? 'Pick files to light up suites' : plan.mode === 'fallback' ? 'Fallback active: 100% of baseline runs' : `${plan.totalSec}s run · ${plan.savedSec}s skipped`));
+  }
+
+  // ---- Render Fallback Banner & Unknown Pills ----
+  function renderControls(plan) {
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.preset === state.activePreset ? 'true' : 'false');
+    });
+
+    const pills = document.getElementById('unknownPills');
+    pills.innerHTML = '';
+    for (const path of state.unknownPaths) {
+      const span = document.createElement('span');
+      span.className = 'unknown-pill';
+      span.textContent = path;
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.setAttribute('aria-label', `Remove unknown path ${path}`);
+      rm.textContent = '×';
+      rm.addEventListener('click', () => {
+        state.unknownPaths = state.unknownPaths.filter(p => p !== path);
+        state.activePreset = null;
+        document.getElementById('formNote').textContent = '';
+        render();
+      });
+      span.appendChild(rm);
+      pills.appendChild(span);
+    }
+
+    const banner = document.getElementById('fallbackBanner');
+    if (plan.isFallback) {
+      banner.hidden = false;
+      const reasons = [];
+      if (plan.hasGlobalFile) reasons.push('<code>tsconfig.json</code> alters global compiler settings');
+      if (plan.hasUnknown) {
+        const list = state.unknownPaths.map(p => `<code>${escapeHtml(p)}</code>`).join(', ');
+        reasons.push(`unmapped input${state.unknownPaths.length > 1 ? 's' : ''} (${list}) ${state.unknownPaths.length > 1 ? 'have' : 'has'} no proven import boundary`);
+      }
+      banner.innerHTML = `<strong>Conservative fallback engaged:</strong> ${reasons.join(' and ')}. Rather than risking a missed regression, CI schedules <strong>all 8 suites (360 s)</strong>. Suites marked <strong>F</strong> are added solely as the safety net.`;
+    } else {
+      banner.hidden = true;
+      banner.innerHTML = '';
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  // ---- Render Desktop Matrix ----
+  function renderMatrix(plan) {
+    const thead = document.getElementById('matrixHead');
+    const tbody = document.getElementById('matrixBody');
+    const tfoot = document.getElementById('matrixFoot');
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+    tfoot.innerHTML = '';
+
+    // Header
+    const hRow = document.createElement('tr');
+    const fileTh = document.createElement('th');
+    fileTh.className = 'col-file';
+    fileTh.scope = 'col';
+    fileTh.textContent = 'Changed file';
+    hRow.appendChild(fileTh);
+
+    for (const suite of SUITES) {
+      const st = plan.suiteStatus[suite.id];
+      const th = document.createElement('th');
+      th.scope = 'col';
+      if (st.run) {
+        th.className = `suite-run is-${st.kind}`;
+      } else {
+        th.className = 'suite-skip';
+      }
+      const tagText = st.run ? (st.kind === 'fallback' ? 'fallback' : 'run') : 'skip';
+      th.innerHTML = `
+        <div class="suite-th-inner">
+          <span class="suite-kind">${suite.kind}</span>
+          <span class="suite-name">${suite.short}</span>
+          <span class="suite-dur">${suite.duration} s</span>
+          <span class="suite-state-tag">${tagText}</span>
+        </div>`;
+      hRow.appendChild(th);
+    }
+
+    const sumTh = document.createElement('th');
+    sumTh.className = 'col-sum';
+    sumTh.scope = 'col';
+    sumTh.textContent = 'If alone';
+    hRow.appendChild(sumTh);
+    thead.appendChild(hRow);
+
+    // Body rows
+    for (const file of FILES) {
+      const active = state.selectedFiles.has(file.id);
+      const tr = document.createElement('tr');
+      if (active) tr.classList.add('is-active');
+      if (file.isGlobal) tr.classList.add('is-global');
+
+      const th = document.createElement('th');
+      th.scope = 'row';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'file-toggle';
+      toggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+      toggle.innerHTML = `
+        <span class="file-check" aria-hidden="true">${active ? '✓' : ''}</span>
+        <span class="file-text">
+          <span class="file-path">${file.path}</span>
+          <span class="file-role">${file.role}</span>
+        </span>`;
+      toggle.addEventListener('click', () => toggleFile(file.id));
+      th.appendChild(toggle);
+      tr.appendChild(th);
+
+      for (const suite of SUITES) {
+        const td = document.createElement('td');
+        const edge = MATRIX[file.id][suite.id];
+        const isCurrent = state.inspected && state.inspected.fileId === file.id && state.inspected.suiteId === suite.id;
+
+        if (edge) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `cell-btn cell-${edge.kind}`;
+          const letter = edge.kind === 'direct' ? 'D' : edge.kind === 'transitive' ? 'T' : 'F';
+          btn.setAttribute('aria-label', `${file.path} to ${suite.path}: ${edge.kind}. Inspect chain.`);
+          if (isCurrent) btn.setAttribute('aria-current', 'true');
+          btn.innerHTML = `<span class="cell-badge" aria-hidden="true">${letter}</span>`;
+          btn.addEventListener('click', () => {
+            state.inspected = { fileId: file.id, suiteId: suite.id };
+            render();
+          });
+          td.appendChild(btn);
+        } else {
+          const btn = document.createElement('span');
+          btn.className = 'cell-btn cell-none';
+          btn.setAttribute('aria-label', `${file.path} does not directly or transitively impact ${suite.path}`);
+          btn.textContent = plan.isFallback ? '·' : '·';
+          if (plan.isFallback) td.classList.add('col-fallback-overlay');
+          td.appendChild(btn);
+        }
+        tr.appendChild(td);
+      }
+
+      const rt = rowTotal(file.id);
+      const sumTd = document.createElement('td');
+      sumTd.className = 'row-sum';
+      sumTd.innerHTML = `${rt.sec} s<small>${rt.count}/8 suites</small>`;
+      tr.appendChild(sumTd);
+      tbody.appendChild(tr);
+    }
+
+    // Footer totals (exact deduplicated union)
+    const fRow = document.createElement('tr');
+    const fLabel = document.createElement('th');
+    fLabel.scope = 'row';
+    fLabel.textContent = `Union plan (${plan.activeSuites.length}/8 suites)`;
+    fRow.appendChild(fLabel);
+
+    for (const suite of SUITES) {
+      const st = plan.suiteStatus[suite.id];
+      const td = document.createElement('td');
+      td.innerHTML = `<span class="foot-dot is-${st.kind === 'none' ? 'skip' : st.kind}" title="${suite.short}: ${st.kind === 'none' ? 'skipped' : st.kind}"></span>`;
+      fRow.appendChild(td);
+    }
+
+    const totalTd = document.createElement('td');
+    totalTd.className = 'foot-total';
+    totalTd.textContent = `${plan.totalSec} s`;
+    fRow.appendChild(totalTd);
+    tfoot.appendChild(fRow);
+  }
+
+  // ---- Render Mobile File Card List ----
+  function renderMobileList(plan) {
+    const wrap = document.getElementById('mobileList');
+    wrap.innerHTML = '';
+
+    for (const file of FILES) {
+      const active = state.selectedFiles.has(file.id);
+      const rt = rowTotal(file.id);
+      const card = document.createElement('div');
+      card.className = 'mobile-file-card';
+      if (active) card.classList.add('is-active');
+      if (file.isGlobal) card.classList.add('is-global');
+
+      const top = document.createElement('div');
+      top.className = 'mobile-file-top';
+
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'file-toggle';
+      toggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+      toggle.innerHTML = `
+        <span class="file-check" aria-hidden="true">${active ? '✓' : ''}</span>
+        <span class="file-text">
+          <span class="file-path">${file.path}</span>
+          <span class="file-role">${file.role}</span>
+        </span>`;
+      toggle.addEventListener('click', () => toggleFile(file.id));
+
+      const time = document.createElement('span');
+      time.className = 'mobile-file-time';
+      time.textContent = `${rt.sec} s`;
+
+      top.appendChild(toggle);
+      top.appendChild(time);
+      card.appendChild(top);
+
+      const badges = document.createElement('div');
+      badges.className = 'mobile-badges';
+      for (const suite of SUITES) {
+        const edge = MATRIX[file.id][suite.id];
+        if (!edge) continue;
+        const letter = edge.kind === 'direct' ? 'D' : edge.kind === 'transitive' ? 'T' : 'F';
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `mobile-chip is-${edge.kind}`;
+        chip.textContent = `${letter} · ${suite.short}`;
+        chip.setAttribute('aria-label', `Inspect ${file.path} to ${suite.path} (${edge.kind})`);
+        chip.addEventListener('click', () => {
+          state.inspected = { fileId: file.id, suiteId: suite.id };
+          render();
+        });
+        badges.appendChild(chip);
+      }
+      card.appendChild(badges);
+      wrap.appendChild(card);
+    }
+  }
+
+  // ---- Render Inspector ----
+  function renderInspector(plan) {
+    const chainEl = document.getElementById('inspectorChain');
+    const noteEl = document.getElementById('inspectorNote');
+    chainEl.innerHTML = '';
+
+    if (state.inspected && MATRIX[state.inspected.fileId]?.[state.inspected.suiteId]) {
+      const edge = MATRIX[state.inspected.fileId][state.inspected.suiteId];
+      edge.chain.forEach((step, idx) => {
+        if (idx > 0) {
+          const arrow = document.createElement('span');
+          arrow.className = 'chain-arrow';
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.textContent = '→';
+          chainEl.appendChild(arrow);
+        }
+        const node = document.createElement('span');
+        node.className = 'chain-node';
+        node.textContent = step;
+        chainEl.appendChild(node);
+      });
+      const suite = SUITE_BY_ID[state.inspected.suiteId];
+      noteEl.textContent = `${edge.reason} Runtime: ${suite.duration} s.`;
+      return;
+    }
+
+    if (plan.hasUnknown) {
+      const node = document.createElement('span');
+      node.className = 'chain-node';
+      node.textContent = `${state.unknownPaths[0]} → unmapped → all 8 suites`;
+      chainEl.appendChild(node);
+      noteEl.textContent = 'No dependency edge exists for this input, so CI runs the full 360 s baseline.';
+      return;
+    }
+
+    chainEl.textContent = 'Click any D, T, or F marker in the grid to inspect its shortest import path.';
+    noteEl.textContent = '';
+  }
+
+  // ---- Render Bespoke Three-Layer SVG Flow Schematic ----
+  function renderFlowSvg(plan) {
+    const svg = document.getElementById('flowSvg');
+    svg.innerHTML = '';
+
+    const defs = svgEl('defs');
+    const arrowD = svgEl('marker', { id: 'arr-d', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' });
+    arrowD.appendChild(svgEl('path', { d: 'M0,1 L7,4 L0,7 Z', fill: 'var(--direct)' }));
+    const arrowT = svgEl('marker', { id: 'arr-t', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' });
+    arrowT.appendChild(svgEl('path', { d: 'M0,1 L7,4 L0,7 Z', fill: 'var(--transitive)' }));
+    defs.appendChild(arrowD);
+    defs.appendChild(arrowT);
+    svg.appendChild(defs);
+
+    // Column headers
+    const headers = [
+      { x: 100, text: 'CHANGED FILES' },
+      { x: 360, text: 'BRIDGE MODULES' },
+      { x: 616, text: 'TEST SUITES' }
+    ];
+    for (const h of headers) {
+      svg.appendChild(svgEl('text', {
+        x: h.x, y: 18,
+        'text-anchor': 'middle',
+        fill: 'var(--muted)',
+        'font-family': 'var(--mono)',
+        'font-size': 10,
+        'font-weight': 700,
+        'letter-spacing': '0.08em'
+      }, h.text));
+    }
+
+    // Node coordinates
+    const filePos = {};
+    FILES.forEach((f, i) => {
+      filePos[f.id] = { x: 14, y: 34 + i * 37, w: 174, h: 27, cy: 47.5 + i * 37 };
+    });
+
+    const bridgePos = {};
+    BRIDGES.forEach((b, i) => {
+      bridgePos[b.id] = { x: 272, y: 66 + i * 62, w: 176, h: 29, cy: 80.5 + i * 62 };
+    });
+
+    const suitePos = {};
+    SUITES.forEach((s, i) => {
+      suitePos[s.id] = { x: 526, y: 34 + i * 37, w: 180, h: 27, cy: 47.5 + i * 37 };
+    });
+
+    // Helper for smooth cubic Bezier curve
+    function curve(x1, y1, x2, y2, attrs) {
+      const mx = (x1 + x2) / 2;
+      return svgEl('path', {
+        d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`,
+        fill: 'none',
+        ...attrs
+      });
+    }
+
+    // Which bridges are active given selected files?
+    const activeBridges = new Set();
+    const activeDirectEdges = [];
+    const activeFileToBridge = [];
+    const activeBridgeToSuite = [];
+
+    // Collect edges from the graph
+    for (const file of FILES) {
+      const isSelected = state.selectedFiles.has(file.id);
+      if (file.isGlobal) continue;
+      for (const testId of file.directTests) {
+        activeDirectEdges.push({ fileId: file.id, testId, active: isSelected });
+      }
+      for (const target of file.importedBy) {
+        if (target.startsWith('bridge:')) {
+          activeFileToBridge.push({ fileId: file.id, bridgeId: target, active: isSelected });
+          if (isSelected) activeBridges.add(target);
+        }
+      }
+    }
+
+    // Money hub transitive links to domain/db files
+    const moneySelected = state.selectedFiles.has('money');
+    if (moneySelected) {
+      for (const target of FILE_BY_ID.money.importedBy) {
+        const tf = FILE_BY_ID[target];
+        for (const tid of tf.directTests) {
+          activeDirectEdges.push({ fileId: 'money', testId: tid, active: true, transitive: true });
+        }
+        for (const b of tf.importedBy) {
+          if (b.startsWith('bridge:')) {
+            activeFileToBridge.push({ fileId: 'money', bridgeId: b, active: true, transitive: true });
+            activeBridges.add(b);
+          }
+        }
+      }
+    }
+
+    for (const bridge of BRIDGES) {
+      const isActive = activeBridges.has(bridge.id);
+      for (const testId of bridge.tests) {
+        activeBridgeToSuite.push({ bridgeId: bridge.id, testId, active: isActive });
+      }
+    }
+
+    // Layer 1: Inactive edges first so active ones draw cleanly on top
+    for (const e of activeDirectEdges) {
+      if (e.active) continue;
+      const a = filePos[e.fileId], b = suitePos[e.testId];
+      svg.appendChild(curve(a.x + a.w, a.cy, b.x, b.cy, { stroke: 'var(--line)', 'stroke-width': 1.1, opacity: 0.55 }));
+    }
+    for (const e of activeFileToBridge) {
+      if (e.active) continue;
+      const a = filePos[e.fileId], b = bridgePos[e.bridgeId];
+      svg.appendChild(curve(a.x + a.w, a.cy, b.x, b.cy, { stroke: 'var(--line)', 'stroke-width': 1.1, opacity: 0.55 }));
+    }
+    for (const e of activeBridgeToSuite) {
+      if (e.active) continue;
+      const a = bridgePos[e.bridgeId], b = suitePos[e.testId];
+      svg.appendChild(curve(a.x + a.w, a.cy, b.x, b.cy, { stroke: 'var(--line)', 'stroke-width': 1.1, opacity: 0.55 }));
+    }
+
+    // Layer 2: Active edges
+    for (const e of activeDirectEdges) {
+      if (!e.active) continue;
+      const a = filePos[e.fileId], b = suitePos[e.testId];
+      const isTrans = !!e.transitive;
+      svg.appendChild(curve(a.x + a.w, a.cy, b.x, b.cy, {
+        stroke: isTrans ? 'var(--transitive)' : 'var(--direct)',
+        'stroke-width': 2.2,
+        'stroke-dasharray': isTrans ? '5 3' : '',
+        'marker-end': isTrans ? 'url(#arr-t)' : 'url(#arr-d)'
+      }));
+    }
+    for (const e of activeFileToBridge) {
+      if (!e.active) continue;
+      const a = filePos[e.fileId], b = bridgePos[e.bridgeId];
+      svg.appendChild(curve(a.x + a.w, a.cy, b.x, b.cy, {
+        stroke: 'var(--transitive)',
+        'stroke-width': 2.2,
+        'stroke-dasharray': '5 3'
+      }));
+    }
+    for (const e of activeBridgeToSuite) {
+      if (!e.active) continue;
+      const a = bridgePos[e.bridgeId], b = suitePos[e.testId];
+      svg.appendChild(curve(a.x + a.w, a.cy, b.x, b.cy, {
+        stroke: 'var(--transitive)',
+        'stroke-width': 2.2,
+        'stroke-dasharray': '5 3',
+        'marker-end': 'url(#arr-t)'
+      }));
+    }
+
+    // Draw File Nodes
+    for (const file of FILES) {
+      const p = filePos[file.id];
+      const active = state.selectedFiles.has(file.id);
+      const fill = active
+        ? (file.isGlobal ? 'var(--fallback-bg)' : 'var(--direct-bg)')
+        : 'var(--surface)';
+      const stroke = active
+        ? (file.isGlobal ? 'var(--fallback)' : 'var(--direct)')
+        : 'var(--line-strong)';
+      const txtColor = active
+        ? (file.isGlobal ? 'var(--fallback-text)' : 'var(--direct-text)')
+        : 'var(--ink-soft)';
+
+      svg.appendChild(svgEl('rect', { x: p.x, y: p.y, width: p.w, height: p.h, rx: 5, fill, stroke, 'stroke-width': active ? 1.8 : 1 }));
+      svg.appendChild(svgEl('text', {
+        x: p.x + 9, y: p.y + 17.5,
+        fill: txtColor,
+        'font-family': 'var(--mono)',
+        'font-size': 10.5,
+        'font-weight': active ? 700 : 500
+      }, file.short));
+    }
+
+    // Draw Bridge Nodes
+    for (const bridge of BRIDGES) {
+      const p = bridgePos[bridge.id];
+      const active = activeBridges.has(bridge.id);
+      svg.appendChild(svgEl('rect', {
+        x: p.x, y: p.y, width: p.w, height: p.h, rx: 14,
+        fill: active ? 'var(--transitive-bg)' : 'var(--surface-subtle)',
+        stroke: active ? 'var(--transitive)' : 'var(--line)',
+        'stroke-width': active ? 1.8 : 1
+      }));
+      svg.appendChild(svgEl('text', {
+        x: p.x + p.w / 2, y: p.y + 18.5,
+        'text-anchor': 'middle',
+        fill: active ? 'var(--transitive-text)' : 'var(--muted)',
+        'font-family': 'var(--mono)',
+        'font-size': 10.5,
+        'font-weight': active ? 700 : 500
+      }, bridge.label));
+    }
+
+    // Draw Suite Nodes
+    for (const suite of SUITES) {
+      const p = suitePos[suite.id];
+      const st = plan.suiteStatus[suite.id];
+      let fill = 'var(--skip-bg)';
+      let stroke = 'var(--line)';
+      let dash = '3 2';
+      let txtColor = 'var(--skip-ink)';
+
+      if (st.kind === 'direct') {
+        fill = 'var(--direct)';
+        stroke = 'var(--direct)';
+        dash = '';
+        txtColor = 'var(--direct-ink)';
+      } else if (st.kind === 'transitive') {
+        fill = 'var(--transitive-bg)';
+        stroke = 'var(--transitive)';
+        dash = '';
+        txtColor = 'var(--transitive-text)';
+      } else if (st.kind === 'fallback') {
+        fill = 'var(--fallback-bg)';
+        stroke = 'var(--fallback)';
+        dash = '';
+        txtColor = 'var(--fallback-text)';
+      }
+
+      const rect = svgEl('rect', { x: p.x, y: p.y, width: p.w, height: p.h, rx: 5, fill, stroke, 'stroke-width': st.run ? 1.6 : 1 });
+      if (dash) rect.setAttribute('stroke-dasharray', dash);
+      svg.appendChild(rect);
+
+      svg.appendChild(svgEl('text', {
+        x: p.x + 9, y: p.y + 17.5,
+        fill: txtColor,
+        'font-family': 'var(--mono)',
+        'font-size': 10.5,
+        'font-weight': st.run ? 700 : 500
+      }, suite.short));
+      svg.appendChild(svgEl('text', {
+        x: p.x + p.w - 9, y: p.y + 17.5,
+        'text-anchor': 'end',
+        fill: txtColor,
+        'font-family': 'var(--mono)',
+        'font-size': 10,
+        opacity: 0.9
+      }, `${suite.duration}s`));
+    }
+
+    // Fallback overlay banner inside the schematic when bypass is active
+    if (plan.isFallback) {
+      svg.appendChild(svgEl('rect', {
+        x: 224, y: 312, width: 272, height: 22, rx: 4,
+        fill: 'var(--fallback-bg)', stroke: 'var(--fallback)', 'stroke-width': 1.3
+      }));
+      svg.appendChild(svgEl('text', {
+        x: 360, y: 327,
+        'text-anchor': 'middle',
+        fill: 'var(--fallback-text)',
+        'font-family': 'var(--mono)',
+        'font-size': 10,
+        'font-weight': 700
+      }, 'FALLBACK BYPASS → ALL 8 SUITES (360s)'));
+    }
+  }
+
+  // ---- Render Deduplicated Suite List ----
+  function renderSuiteList(plan) {
+    const meta = document.getElementById('suitesPlanMeta');
+    meta.textContent = `${plan.activeSuites.length} suites · ${plan.totalSec} s`;
+
+    const ul = document.getElementById('suiteList');
+    ul.innerHTML = '';
+
+    for (const suite of SUITES) {
+      const st = plan.suiteStatus[suite.id];
+      const li = document.createElement('li');
+      li.className = `suite-row is-${st.kind === 'none' ? 'skip' : st.kind}`;
+
+      let reason = 'Skipped — unaffected by active diff';
+      if (st.fallbackOnly) {
+        reason = 'Added by conservative full-suite fallback';
+      } else if (st.sources.length > 0) {
+        const names = st.sources.map(s => `${FILE_BY_ID[s.fileId].short} (${s.kind})`).join(', ');
+        reason = `Triggered by ${names}`;
+      }
+
+      li.innerHTML = `
+        <div class="suite-row-main">
+          <div class="suite-row-path">${suite.path}</div>
+          <div class="suite-row-reason">${reason}</div>
+        </div>
+        <div class="suite-row-time">${st.run ? `${suite.duration} s` : 'skip'}</div>`;
+      ul.appendChild(li);
+    }
+  }
+
+  // ---- Render Copyable CI Command ----
+  function renderCommand(plan) {
+    const el = document.getElementById('cmdCode');
+    if (plan.mode === 'idle') {
+      el.textContent = '# Select at least one changed file above to generate a test command.';
+      return;
+    }
+    if (plan.mode === 'fallback') {
+      el.textContent = 'pnpm vitest run && pnpm playwright test tests/e2e/invoice-flow.spec.ts  # conservative fallback (all 8 suites, 360 s)';
+      return;
+    }
+    const vitest = plan.activeSuites.filter(s => s.runner === 'vitest').map(s => s.path);
+    const playwright = plan.activeSuites.filter(s => s.runner === 'playwright').map(s => s.path);
+    const parts = [];
+    if (vitest.length) parts.push(`pnpm vitest run ${vitest.join(' ')}`);
+    if (playwright.length) parts.push(`pnpm playwright test ${playwright.join(' ')}`);
+    el.textContent = parts.join(' && ');
+  }
+
+  // ---- Interactions ----
+  function toggleFile(fileId) {
+    if (state.selectedFiles.has(fileId)) {
+      state.selectedFiles.delete(fileId);
+    } else {
+      state.selectedFiles.add(fileId);
+      const firstSuite = SUITES.find(s => MATRIX[fileId][s.id]);
+      if (firstSuite) state.inspected = { fileId, suiteId: firstSuite.id };
+    }
+    state.activePreset = null;
+    document.getElementById('formNote').textContent = '';
+    render();
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.preset];
+      state.selectedFiles = new Set(p.files);
+      state.unknownPaths = [...p.unknown];
+      state.inspected = p.inspect;
+      state.activePreset = btn.dataset.preset;
+      document.getElementById('formNote').textContent = '';
+      render();
+    });
+  });
+
+  function addPath(raw) {
+    const cleaned = raw.trim();
+    const note = document.getElementById('formNote');
+    if (!cleaned) {
+      note.textContent = 'Enter a repository-relative file path first.';
+      return;
+    }
+    // Check if the user typed a known mapped file
+    const mapped = FILES.find(f => f.path === cleaned || f.short === cleaned);
+    if (mapped) {
+      state.selectedFiles.add(mapped.id);
+      const firstSuite = SUITES.find(s => MATRIX[mapped.id][s.id]);
+      if (firstSuite) state.inspected = { fileId: mapped.id, suiteId: firstSuite.id };
+      state.activePreset = null;
+      note.textContent = `Matched mapped file ${mapped.path} and toggled it in the grid.`;
+      render();
+      return;
+    }
+    if (!state.unknownPaths.includes(cleaned)) {
+      state.unknownPaths.push(cleaned);
+    }
+    state.activePreset = null;
+    note.textContent = `${cleaned} is not in the dependency map — conservative fallback engaged.`;
+    render();
+  }
+
+  document.getElementById('unknownForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('unknownPathInput');
+    addPath(input.value);
+    input.value = '';
+  });
+
+  document.querySelectorAll('.chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => addPath(btn.dataset.unknown));
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', async () => {
+    const text = document.getElementById('cmdCode').textContent;
+    const status = document.getElementById('copyStatus');
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'Copied command to clipboard.';
+    } catch {
+      status.textContent = 'Clipboard unavailable — select and copy the command above manually.';
+    }
+  });
+
+  // ---- Master render ----
+  function render() {
+    const plan = computePlan();
+    renderVerdict(plan);
+    renderRuntimeSvg(plan);
+    renderControls(plan);
+    renderMatrix(plan);
+    renderMobileList(plan);
+    renderInspector(plan);
+    renderFlowSvg(plan);
+    renderSuiteList(plan);
+    renderCommand(plan);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

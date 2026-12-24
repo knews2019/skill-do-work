@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimate Range · Report gallery</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #f7f4eb;
+  --panel: #fffdf6;
+  --ink: #172d28;
+  --muted: #4a6058;
+  --line: #b7c2b6;
+  --accent: #145b44;
+  --copper: #a13d1c;
+  --tint: #e8eee1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15241f;
+    --panel: #1b2f27;
+    --ink: #f3f5e8;
+    --muted: #b9c9bf;
+    --line: #526e61;
+    --accent: #ade4c3;
+    --copper: #ffb393;
+    --tint: #243f34;
+  }
+}
+* { box-sizing: border-box }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.5 system-ui, sans-serif }
+main { width: min(100% - 2.5rem, 76rem); margin: 0 auto }
+header { padding: clamp(2.5rem, 7vw, 6rem) 0 2.1rem; max-width: 62rem }
+.kicker, .units { font: 700 .76rem/1.4 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--accent) }
+h1, h2 { font-family: Georgia, serif; font-weight: normal; line-height: 1.03; margin: 0 }
+h1 { font-size: clamp(3rem, 7.25vw, 6.5rem); letter-spacing: -.055em; text-wrap: balance }
+h2 { font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.025em }
+.lede { max-width: 63ch; font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--muted); margin: 1.25rem 0 0 }
+.evidence-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(14rem, 1fr); gap: 1.25rem; align-items: start }
+.instrument, aside { background: var(--panel); border: 1px solid var(--line); padding: clamp(1rem, 3vw, 2.5rem) }
+.instrument { border-top: 5px solid var(--accent) }
+aside { background: var(--tint) }
+aside p { margin-bottom: 0 }
+.legend { display: flex; flex-wrap: wrap; column-gap: 1.25rem; row-gap: .3rem; margin: 1rem 0; color: var(--muted); font-size: .85rem }
+.legend span { display: inline-flex; gap: .45rem; align-items: center }
+.legend i { display: inline-block; flex: none }
+.legend .range-key { width: 1.1rem; border-top: 3px solid var(--accent) }
+.legend .point-key { width: .56rem; height: .56rem; background: var(--accent); transform: rotate(45deg) }
+.legend .target-key { height: .85rem; border-left: 2px dashed var(--copper) }
+.threshold-control { padding: .8rem 1rem .5rem; border: 1px solid var(--line); background: var(--tint); margin: 1.15rem 0 }
+.threshold-control label { font-weight: 650 }
+output { color: var(--copper); font-variant-numeric: tabular-nums }
+input { width: 100%; margin: 0; height: 2rem; accent-color: var(--copper); display: block }
+[hidden] { display: none }
+:focus-visible { outline: 3px solid var(--copper); outline-offset: 3px }
+.plot { --target: 50%; display: grid; gap: .65rem }
+.chart-row { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.6fr); gap: .85rem; align-items: center }
+.chart-label { display: flex; flex-direction: column; font-size: .9rem }
+.chart-label strong { font-size: 1.05rem }
+.chart-label span { color: var(--muted); font-variant-numeric: tabular-nums }
+.track { position: relative; height: 2.9rem; border-inline: 1px solid var(--line); background: repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), var(--line) calc(25% - 1px), var(--line) 25%) }
+.track::before { content: ""; position: absolute; inset: 0 auto 0 var(--target); border-left: 2px dashed var(--copper) }
+.range-mark { position: absolute; left: var(--low); width: calc(var(--high) - var(--low)); top: calc(50% - 1px); border-top: 3px solid var(--accent) }
+.range-mark::before, .range-mark::after { content: ""; position: absolute; height: .75rem; top: -.45rem; border-left: 2px solid var(--accent) }
+.range-mark::after { right: 0 }
+.mid-mark { position: absolute; width: .73rem; height: .73rem; left: var(--center); top: 50%; transform: translate(-50%, -50%) rotate(45deg); background: var(--accent); outline: 2px solid var(--panel) }
+.axis { display: flex; justify-content: space-between; font-size: .77rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -.5rem }
+#threshold-result { min-height: 3rem; margin-bottom: 0; font-size: .93rem; color: var(--muted) }
+.sources { margin: 1.25rem 0 3rem; border-block: 1px solid var(--line) }
+summary { cursor: pointer; font-weight: 650; padding: 1rem 0 }
+.source-rows { margin-bottom: 1rem }
+.source-rows div { display: grid; grid-template-columns: 10rem 1fr; gap: .35rem 1rem; padding: .8rem 0; border-top: 1px solid var(--line) }
+dt { font-weight: 700 }
+dd { margin: 0; color: var(--muted) }
+.method { color: var(--muted) }
+@media (max-width: 52rem) {
+  .evidence-layout { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 32rem) {
+  .chart-row { grid-template-columns: minmax(0, 1fr); gap: .3rem }
+  .chart-label { flex-direction: row; justify-content: space-between; gap: .5rem; align-items: baseline }
+  .track { height: 2.2rem }
+  .source-rows div { grid-template-columns: minmax(0, 1fr) }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Library planning · Illustrative evidence</p>
+  <h1>Will 60 people come?</h1>
+  <p class="lede">Choose Saturday for the repair café if the library needs 60 attendees. The smallest of three comparable Saturday sessions still drew 64. The evening market has the highest estimate, but its low scenario draws only 42.</p>
+</header>
+
+<div class="evidence-layout">
+  <section class="instrument" aria-labelledby="estimates-title">
+    <h2 id="estimates-title">How many people might come?</h2>
+    <p class="units">Attendees per session</p>
+    <div class="legend" aria-label="Chart key">
+      <span><i class="range-key" aria-hidden="true"></i>Low to high</span>
+      <span><i class="point-key" aria-hidden="true"></i>Central estimate</span>
+      <span><i class="target-key" aria-hidden="true"></i>Attendance target</span>
+    </div>
+
+    <div class="threshold-control" id="threshold-control" hidden>
+      <label for="attendance-target">Attendance target <output id="target-value" for="attendance-target">60</output></label>
+      <input id="attendance-target" type="range" min="0" max="120" value="60" aria-describedby="threshold-result">
+    </div>
+    <div class="plot" id="attendance-plot" role="group" aria-label="Estimates on a shared scale from 0 to 120 attendees">
+      <div class="chart-row" data-low="42" data-high="108">
+        <div class="chart-label"><strong>Evening market</strong><span>74 central · 42–108</span></div>
+        <div class="track" style="--low:35%;--center:61.666667%;--high:90%" aria-hidden="true"><i class="range-mark"></i><i class="mid-mark"></i></div>
+      </div>
+      <div class="chart-row" data-low="64" data-high="76">
+        <div class="chart-label"><strong>Saturday</strong><span>70 central · 64–76</span></div>
+        <div class="track" style="--low:53.333333%;--center:58.333333%;--high:63.333333%" aria-hidden="true"><i class="range-mark"></i><i class="mid-mark"></i></div>
+      </div>
+      <div class="chart-row" data-low="33" data-high="58">
+        <div class="chart-label"><strong>After school</strong><span>48 central · 33–58</span></div>
+        <div class="track" style="--low:27.5%;--center:40%;--high:48.333333%" aria-hidden="true"><i class="range-mark"></i><i class="mid-mark"></i></div>
+      </div>
+      <div class="chart-row" aria-hidden="true">
+        <div></div><div class="axis"><span>0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
+      </div>
+    </div>
+    <p id="threshold-result" aria-live="polite">At 60 attendees, Evening market meets the target in part of its range. Saturday meets the target across its range. After school falls short across its range.</p>
+  </section>
+
+  <aside aria-labelledby="limits-title">
+    <h2 id="limits-title">What the ranges can tell us</h2>
+    <p>Saturday’s range comes from three comparable sessions. The other ranges come from different kinds of evidence, so their widths cannot be read as comparable measures of statistical confidence.</p>
+    <p>Saturday could still draw fewer than 64. The historical counts describe one venue and season.</p>
+  </aside>
+</div>
+
+<details class="sources">
+  <summary>Source rows and assumptions</summary>
+  <p class="method">All figures and source records are fictional and supplied for this design example. Each row gives the low, central, and high values in that order.</p>
+  <dl class="source-rows">
+    <div><dt>Evening market</dt><dd>Planning worksheet · 42, 74, 108. A forecast of 200 passersby multiplied by assumed stop-in rates of 21%, 37%, and 54%. The venue has no prior repair café counts.</dd></div>
+    <div><dt>Saturday</dt><dd>Branch door tallies · 64, 70, 76. These are the minimum, median, and maximum from three prior repair cafés at the same branch, in the same season.</dd></div>
+    <div><dt>After school</dt><dd>Sign-up worksheet · 33, 48, 58. A list of 33 confirmed, 15 likely, and 10 possible attendees. The scenarios count confirmed only, confirmed plus likely, and then everyone on the list. Confirmed attendees can still miss the event.</dd></div>
+  </dl>
+</details>
+</main>
+<script>
+const thresholdControl = document.querySelector('#threshold-control');
+const attendanceTarget = document.querySelector('#attendance-target');
+const targetValue = document.querySelector('#target-value');
+const attendancePlot = document.querySelector('#attendance-plot');
+const thresholdResult = document.querySelector('#threshold-result');
+const chartRows = Array.from(attendancePlot.querySelectorAll('[data-low]'), (row) => ({
+  label: row.querySelector('strong').textContent,
+  low: Number(row.dataset.low),
+  high: Number(row.dataset.high)
+}));
+
+function updateAttendanceTarget() {
+  const target = attendanceTarget.valueAsNumber;
+  targetValue.value = target;
+  attendancePlot.style.setProperty('--target', `${target / Number(attendanceTarget.max) * 100}%`);
+  const outcomes = chartRows.map(({ label, low, high }) => {
+    if (target <= low) return `${label} meets the target across its range.`;
+    if (target > high) return `${label} falls short across its range.`;
+    return `${label} meets the target in part of its range.`;
+  });
+  thresholdResult.textContent = `At ${target} attendees, ${outcomes.join(' ')}`;
+}
+
+thresholdControl.hidden = false;
+attendanceTarget.addEventListener('input', updateAttendanceTarget);
+</script>
+</body>
+</html>

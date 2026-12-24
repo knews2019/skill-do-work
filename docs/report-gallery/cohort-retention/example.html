@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cohort Retention</title>
+<style>
+  /* Three plant dyes set the palette: indigo for rates, weld yellow for the ground, madder for missing records. */
+  :root {
+    color-scheme: light dark;
+    --paper: #f6f7fa; --ink: #182048; --muted: #505878; --rule: #c5cad9;
+    --band: #f3c63a; --band-ink: #182048;
+    --lost: #a52742; --lost-ground: #fbe9ec; --warp: #aeb5ca;
+    --s3: #d9e0f5; --s4: #b9c6ec; --s5: #94a7e0; --s6: #5267b8; --s7: #37499a; --s8: #212e70;
+    --t3: #182048; --t4: #182048; --t5: #182048; --t6: #fff; --t7: #fff; --t8: #fff;
+    --weave: rgb(255 255 255 / .09);
+    --narrow: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Avenir Next", sans-serif;
+    --text: "Avenir Next", Avenir, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #11152b; --ink: #eceffb; --muted: #aeb6d6; --rule: #3a4266;
+      --band: #1d2550; --band-ink: #f7d158;
+      --lost: #ff9dae; --lost-ground: #3b1c2c; --warp: #48517a;
+      --s3: #29335f; --s4: #36447f; --s5: #475aa2; --s6: #8495db; --s7: #aebbee; --s8: #dbe2fc;
+      --t3: #fff; --t4: #fff; --t5: #fff; --t6: #11152b; --t7: #11152b; --t8: #11152b;
+      --weave: rgb(17 21 43 / .07);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.5 var(--text); }
+  h1, h2, p, figure, table { margin: 0; }
+  h1, h2 { font-family: var(--narrow); text-wrap: balance; }
+  h1 { max-width: 17ch; font-size: clamp(3rem, 6.6vw, 5.75rem); font-weight: 800; line-height: .92; letter-spacing: -.02em; }
+  h2 { font-size: clamp(1.75rem, 3.6vw, 2.6rem); font-weight: 700; line-height: 1.05; }
+  b { font-weight: 700; }
+  .wrap { width: min(72rem, 100%); margin-inline: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .opening { background: var(--band); color: var(--band-ink); }
+  .opening .wrap { display: grid; gap: 1.5rem 3rem; align-items: end; padding-block: clamp(1.5rem, 4vw, 3rem); }
+  .opening p { max-width: 38ch; font-size: 1.15rem; line-height: 1.45; }
+  .opening p + p { margin-top: .6rem; font-size: .95rem; }
+  @media (min-width: 58rem) { .opening .wrap { grid-template-columns: 1fr 22rem; } }
+
+  section { padding-top: clamp(2rem, 5vw, 3.75rem); }
+  .loom-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 2rem; }
+  .loom-head p, .compare h2 + p { max-width: 58ch; margin-top: .5rem; color: var(--muted); }
+
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: .35rem; font-size: .9rem; font-weight: 600; }
+  .choices { display: flex; border: 1.5px solid var(--ink); border-radius: 4px; width: fit-content; max-width: 100%; }
+  .choices label { position: relative; display: grid; place-items: center; min-height: 44px; min-width: 2.35rem; padding: .3rem .9rem; font-size: .95rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+  .choices label + label { border-left: 1px solid var(--rule); }
+  .choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .choices label:has(:checked) { background: var(--ink); color: var(--paper); }
+  .choices label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .js-only { display: none; }
+  .js .js-only { display: block; }
+
+  .loom { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+  .reading { align-self: start; border-top: 4px solid var(--ink); padding-top: .8rem; }
+  .reading .who { font-weight: 600; }
+  .reading .rate { font: 800 clamp(3.2rem, 6vw, 4.6rem)/1 var(--narrow); letter-spacing: -.02em; }
+  .reading .rate.is-lost { color: var(--lost); font-size: 2.4rem; line-height: 1.3; }
+  .reading .say { margin-top: .5rem; font-size: .98rem; }
+  .people { display: block; height: 2.75rem; margin-top: .75rem; }
+  /* One vertical thread per person: --total threads across the full width, --came of them dyed. */
+  .people, .threads {
+    --one: calc(100% / var(--total));
+    background-image: linear-gradient(to right, var(--s7) calc(var(--came) * 100% / var(--total)), var(--warp) 0);
+    -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(var(--one) * .66), transparent 0 var(--one));
+    mask: repeating-linear-gradient(to right, #000 0 calc(var(--one) * .66), transparent 0 var(--one));
+  }
+
+  .cloth { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .cloth caption { padding-bottom: .5rem; text-align: left; font-size: .9rem; color: var(--muted); }
+  .cloth col:first-child { width: 7rem; }
+  .cloth thead th { padding: .1rem 0 .3rem; font-size: .95rem; font-weight: 600; }
+  .cloth thead tr:first-child th { text-align: left; }
+  .cloth tbody th[scope=row], .cloth tfoot th { padding-right: .6rem; text-align: left; line-height: 1.15; }
+  .mo { display: block; font-weight: 700; }
+  .n { font-size: .85rem; font-weight: 500; color: var(--muted); }
+  .period th { padding: .8rem 0 .3rem; text-align: left; font-size: .95rem; font-weight: 600; }
+  .cloth td { height: 3.5rem; padding: 0; text-align: center; }
+  .cell { display: grid; place-content: center; width: 100%; height: 3.5rem; padding: 0; border: 0; border-radius: 2px; font: inherit; line-height: 1.1; cursor: pointer;
+    background: repeating-linear-gradient(to bottom, transparent 0 2px, var(--weave) 2px 4px) var(--fill); color: var(--on); }
+  .cell b { font: 700 1.4rem/1 var(--narrow); }
+  .cell i { font-size: .7em; font-style: normal; }
+  .cell small { margin-top: .15rem; font-size: .75rem; font-weight: 500; }
+  .s3 { --fill: var(--s3); --on: var(--t3); } .s4 { --fill: var(--s4); --on: var(--t4); }
+  .s5 { --fill: var(--s5); --on: var(--t5); } .s6 { --fill: var(--s6); --on: var(--t6); }
+  .s7 { --fill: var(--s7); --on: var(--t7); } .s8 { --fill: var(--s8); --on: var(--t8); }
+  .lost { background: var(--lost-ground); color: var(--lost); border: 1.5px dashed currentColor; }
+  .bare { background: repeating-linear-gradient(to right, transparent 0 5px, var(--warp) 5px 6px); }
+  .cell[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 1px; position: relative; z-index: 1; }
+  .cell:focus-visible { outline: 4px double var(--ink); outline-offset: 2px; position: relative; z-index: 2; }
+  .cloth tfoot th, .cloth tfoot td { border-top: 2px solid var(--ink); padding-top: .55rem; line-height: 1.2; vertical-align: top; }
+  .cloth tfoot small { display: block; font-size: .78rem; color: var(--muted); }
+
+  .of::before { content: "of "; }
+
+  .key { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: .88rem; }
+  .key li { display: flex; align-items: center; gap: .5rem; }
+  .ramp { display: grid; grid-template-columns: repeat(6, 2.35rem); gap: 2px; text-align: center; }
+  .ramp span { background: var(--fill); color: var(--on); border-radius: 2px; padding: .15rem 0; }
+  .swatch { flex: none; display: grid; place-items: center; width: 2.35rem; height: 1.6rem; border-radius: 2px; font-weight: 700; }
+  .aside { max-width: 66ch; margin-top: 1rem; }
+
+  .compare .choices { margin-bottom: 1.6rem; }
+  .compare fieldset { margin-top: 1.25rem; }
+  .side { padding-block: 1rem; border-top: 1px solid var(--rule); display: grid; gap: .5rem 1.5rem; }
+  .side h3 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+  .side .big { font: 800 3.4rem/1 var(--narrow); }
+  .side .big.none { font-size: 1.7rem; line-height: 1.2; }
+  .threads { height: 4rem; }
+  .side.empty .threads { background-image: none; -webkit-mask: none; mask: none; border: 1.5px dashed var(--warp); }
+  .side .basis { font-size: .93rem; color: var(--muted); }
+  .gap-line { border-top: 1px solid var(--rule); padding-top: 1rem; font-size: 1.15rem; font-weight: 600; }
+  .side { margin-top: 1rem; }
+  .side + .side { margin-top: 0; }
+
+  .limits { display: grid; gap: 1.5rem 3rem; }
+  .limits p { max-width: 60ch; }
+  .limits h2 + p, .limits p + p { margin-top: .75rem; }
+  details { margin-top: 2.5rem; border-block: 1px solid var(--rule); }
+  summary { padding: .8rem 0; font-weight: 600; cursor: pointer; }
+  .scroll { overflow-x: auto; margin-bottom: 1rem; }
+  .counts { width: 100%; min-width: 44rem; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .counts caption { text-align: left; padding-bottom: .5rem; color: var(--muted); }
+  .counts th, .counts td { padding: .45rem .5rem .45rem 0; border-top: 1px solid var(--rule); text-align: left; }
+  footer { padding-block: 2rem 3rem; font-size: .9rem; color: var(--muted); }
+
+  @media (min-width: 58rem) {
+    .loom { grid-template-columns: minmax(0, 1fr) 15.5rem; gap: 2.5rem; }
+    .reading { grid-column: 2; grid-row: 1; margin-top: 2rem; }
+    .cloth-side { grid-column: 1; grid-row: 1; }
+    .side { grid-template-columns: 15rem minmax(0, 1fr); }
+    .side > :first-child { grid-row: span 2; }
+    .limits { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 44rem) {
+    .cloth { border-spacing: 1.5px; }
+    .cloth col:first-child { width: 3.1rem; }
+    .cloth td, .cell { height: 2.75rem; }
+    .cell b { font-size: 1.15rem; }
+    .cell i, .wide { display: none; }
+    .cell small, .cloth tfoot .no-record { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cell { position: relative; }
+    .cloth thead th { font-size: .85rem; }
+    .cloth tbody th[scope=row], .cloth tfoot th { padding-right: .2rem; font-size: .9rem; }
+    .cloth tfoot td b { font-size: .85rem; }
+    .cloth tfoot small span { display: block; }
+    .cloth tfoot small { font-size: .75rem; }
+    .of::before { content: "/"; }
+    .reading { display: grid; grid-template-columns: 7.2rem 1fr; gap: 0 .8rem; min-height: 11.4rem; align-content: start; }
+    .reading .who, .reading .people { grid-column: 1 / -1; }
+    .reading .rate.is-lost { font-size: 1.7rem; line-height: 1.1; padding-top: .5rem; }
+    .reading .say { font-size: .93rem; line-height: 1.4; }
+    .people { height: 1.75rem; }
+    .compare .choices { width: 100%; }
+    .compare .choices label { flex: 1; min-width: 0; padding-inline: 0; }
+  }
+  @media (forced-colors: active) {
+    .people, .threads, .cell, .ramp span, .bare { forced-color-adjust: none; }
+    .choices label:has(:checked) { outline: 3px solid Highlight; }
+  }
+</style>
+</head>
+<body>
+<header class="opening">
+  <div class="wrap">
+    <h1>Since April, more new weavers come back</h1>
+    <div>
+      <p>Three months after joining, 64% of recent joiners came to the studio, compared with 46% of those who joined earlier. That is 71 of 111 people against 33 of 72, counting only groups with a month 3 record.</p>
+      <p>Illustrative figures for a fictional community weaving studio, January to September 2026.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="cloth-title">
+    <div class="loom-head">
+      <div>
+        <h2 id="cloth-title">How many of each group came back</h2>
+        <p>Each row is the group that joined in one month. A cell shows how many of them came to at least one session, as a share of everyone who joined in that group.</p>
+      </div>
+      <fieldset class="js-only">
+        <legend>Line up the rows by</legend>
+        <div class="choices">
+          <label><input type="radio" name="alignment" value="age" checked>Months since joining</label>
+          <label><input type="radio" name="alignment" value="calendar">Calendar month</label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="loom">
+      <div class="reading js-only" id="reading" aria-live="polite">
+        <p class="who"></p>
+        <p class="rate"></p>
+        <p class="say"></p>
+        <span class="people" aria-hidden="true"></span>
+      </div>
+      <div class="cloth-side">
+        <table class="cloth" id="cloth">
+          <caption class="sr">Share of each joining group that attended, by months since joining</caption>
+          <colgroup><col><col span="8"></colgroup>
+          <thead>
+            <tr><th scope="col" rowspan="2">Joined</th><th scope="colgroup" colspan="8" id="axis-name">Months since joining</th></tr>
+            <tr id="axis"><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th></tr>
+          </thead>
+          <tbody>
+            <tr class="period"><th scope="rowgroup" colspan="9">Learned alone at a loom</th></tr>
+<tr data-cohort="0"><th scope="row"><span class="mo">Jan</span><span class="n">40<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell s7" data-age="1"><b>70<i>%</i></b><small>28 of 40</small></button></td>
+  <td><button type="button" class="cell s5" data-age="2"><b>55<i>%</i></b><small>22 of 40</small></button></td>
+  <td><button type="button" class="cell s4" data-age="3"><b>45<i>%</i></b><small>18 of 40</small></button></td>
+  <td><button type="button" class="cell lost" data-age="4"><b aria-hidden="true">?</b><small>no record</small></button></td>
+  <td><button type="button" class="cell s3" data-age="5"><b>35<i>%</i></b><small>14 of 40</small></button></td>
+  <td><button type="button" class="cell s3" data-age="6"><b>33<i>%</i></b><small>13 of 40</small></button></td>
+  <td><button type="button" class="cell s3" data-age="7"><b>30<i>%</i></b><small>12 of 40</small></button></td>
+  <td><button type="button" class="cell s3" data-age="8"><b>30<i>%</i></b><small>12 of 40</small></button></td></tr>
+<tr data-cohort="1"><th scope="row"><span class="mo">Feb</span><span class="n">25<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell s6" data-age="1"><b>68<i>%</i></b><small>17 of 25</small></button></td>
+  <td><button type="button" class="cell s5" data-age="2"><b>52<i>%</i></b><small>13 of 25</small></button></td>
+  <td><button type="button" class="cell lost" data-age="3"><b aria-hidden="true">?</b><small>no record</small></button></td>
+  <td><button type="button" class="cell s4" data-age="4"><b>40<i>%</i></b><small>10 of 25</small></button></td>
+  <td><button type="button" class="cell s3" data-age="5"><b>36<i>%</i></b><small>9 of 25</small></button></td>
+  <td><button type="button" class="cell s3" data-age="6"><b>32<i>%</i></b><small>8 of 25</small></button></td>
+  <td><button type="button" class="cell s3" data-age="7"><b>32<i>%</i></b><small>8 of 25</small></button></td>
+  <td class="bare"><span class="sr">not reached yet</span></td></tr>
+<tr data-cohort="2"><th scope="row"><span class="mo">Mar</span><span class="n">32<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell s7" data-age="1"><b>72<i>%</i></b><small>23 of 32</small></button></td>
+  <td><button type="button" class="cell lost" data-age="2"><b aria-hidden="true">?</b><small>no record</small></button></td>
+  <td><button type="button" class="cell s4" data-age="3"><b>47<i>%</i></b><small>15 of 32</small></button></td>
+  <td><button type="button" class="cell s3" data-age="4"><b>38<i>%</i></b><small>12 of 32</small></button></td>
+  <td><button type="button" class="cell s3" data-age="5"><b>34<i>%</i></b><small>11 of 32</small></button></td>
+  <td><button type="button" class="cell s3" data-age="6"><b>34<i>%</i></b><small>11 of 32</small></button></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td></tr>
+          </tbody>
+          <tbody>
+            <tr class="period"><th scope="rowgroup" colspan="9">Learned at a shared beginners’ table, from April</th></tr>
+<tr data-cohort="3"><th scope="row"><span class="mo">Apr</span><span class="n">36<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell lost" data-age="1"><b aria-hidden="true">?</b><small>no record</small></button></td>
+  <td><button type="button" class="cell s6" data-age="2"><b>69<i>%</i></b><small>25 of 36</small></button></td>
+  <td><button type="button" class="cell s6" data-age="3"><b>64<i>%</i></b><small>23 of 36</small></button></td>
+  <td><button type="button" class="cell s5" data-age="4"><b>58<i>%</i></b><small>21 of 36</small></button></td>
+  <td><button type="button" class="cell s5" data-age="5"><b>56<i>%</i></b><small>20 of 36</small></button></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td></tr>
+<tr data-cohort="4"><th scope="row"><span class="mo">May</span><span class="n">30<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell s8" data-age="1"><b>83<i>%</i></b><small>25 of 30</small></button></td>
+  <td><button type="button" class="cell s7" data-age="2"><b>70<i>%</i></b><small>21 of 30</small></button></td>
+  <td><button type="button" class="cell s6" data-age="3"><b>63<i>%</i></b><small>19 of 30</small></button></td>
+  <td><button type="button" class="cell s5" data-age="4"><b>57<i>%</i></b><small>17 of 30</small></button></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td></tr>
+<tr data-cohort="5"><th scope="row"><span class="mo">Jun</span><span class="n">45<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell s8" data-age="1"><b>82<i>%</i></b><small>37 of 45</small></button></td>
+  <td><button type="button" class="cell s7" data-age="2"><b>71<i>%</i></b><small>32 of 45</small></button></td>
+  <td><button type="button" class="cell s6" data-age="3"><b>64<i>%</i></b><small>29 of 45</small></button></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td></tr>
+<tr data-cohort="6"><th scope="row"><span class="mo">Jul</span><span class="n">28<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell s8" data-age="1"><b>82<i>%</i></b><small>23 of 28</small></button></td>
+  <td><button type="button" class="cell s7" data-age="2"><b>71<i>%</i></b><small>20 of 28</small></button></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td></tr>
+<tr data-cohort="7"><th scope="row"><span class="mo">Aug</span><span class="n">24<span class="wide"> joined</span></span></th>
+  <td><button type="button" class="cell s8" data-age="1"><b>83<i>%</i></b><small>20 of 24</small></button></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td>
+  <td class="bare"><span class="sr">not reached yet</span></td></tr>
+          </tbody>
+          <tfoot><tr id="pooled"><th scope="row">All<span class="wide"> with records</span></th>
+  <td><b>77%</b><small><span>173</span> <span class="of">224</span></small></td>
+  <td><b>65%</b><small><span>133</span> <span class="of">204</span></small></td>
+  <td><b>57%</b><small><span>104</span> <span class="of">183</span></small></td>
+  <td><b>49%</b><small><span>60</span> <span class="of">123</span></small></td>
+  <td><b>41%</b><small><span>54</span> <span class="of">133</span></small></td>
+  <td><b>33%</b><small><span>32</span> <span class="of">97</span></small></td>
+  <td><b>31%</b><small><span>20</span> <span class="of">65</span></small></td>
+  <td><b>30%</b><small><span>12</span> <span class="of">40</span></small></td></tr></tfoot>
+        </table>
+        <ul class="key" aria-label="Key">
+          <li><span class="ramp"><span class="s3">30s</span><span class="s4">40s</span><span class="s5">50s</span><span class="s6">60s</span><span class="s7">70s</span><span class="s8">80s</span></span> % who came</li>
+          <li><span class="swatch lost" aria-hidden="true">?</span> No record for May</li>
+          <li><span class="swatch bare" aria-hidden="true"></span> <span id="bare-meaning">Month not reached yet</span></li>
+        </ul>
+        <p class="aside" id="alignment-note">The four gaps run diagonally because one lost sign-in book, for May, caught each group at a different age. The bottom row counts different groups in each column, so it does not trace any one group over time.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="compare" aria-labelledby="compare-title">
+    <h2 id="compare-title">Before and after the shared table</h2>
+    <p>Each thread is one person who joined. The strongly colored threads on the left came that month. Groups without a record, or too new to have reached the month, are left out of both numbers.</p>
+    <fieldset class="js-only">
+      <legend>Months since joining</legend>
+      <div class="choices" id="ages">
+        <label><input type="radio" name="age" value="1">1</label><label><input type="radio" name="age" value="2">2</label><label><input type="radio" name="age" value="3" checked>3</label><label><input type="radio" name="age" value="4">4</label><label><input type="radio" name="age" value="5">5</label><label><input type="radio" name="age" value="6">6</label><label><input type="radio" name="age" value="7">7</label><label><input type="radio" name="age" value="8">8</label>
+      </div>
+    </fieldset>
+    <div class="side" data-from="0" data-to="3">
+      <div><h3>Learned alone, month <span class="at">3</span></h3><p class="big">46%</p></div>
+      <div class="threads" style="--came:33;--total:72" aria-hidden="true"></div>
+      <p class="basis">33 of 72 people came. Counts January and March. Leaves out February (no record).</p>
+    </div>
+    <div class="side" data-from="3" data-to="8">
+      <div><h3>Shared table, month <span class="at">3</span></h3><p class="big">64%</p></div>
+      <div class="threads" style="--came:71;--total:111" aria-hidden="true"></div>
+      <p class="basis">71 of 111 people came. Counts April, May and June. Leaves out July and August (not reached yet).</p>
+    </div>
+    <p class="gap-line" id="gap-line" aria-live="polite">The shared-table groups are 18 percentage points higher at month 3.</p>
+  </section>
+
+  <section class="limits">
+    <div>
+      <h2>What this does not settle</h2>
+      <p>The groups joined at different times of year, and nobody was assigned to a table at random. The timing fits the change in teaching but does not prove that it caused the difference.</p>
+      <p>Among the shared-table groups, only April’s has reached month 5, and it has 36 people. One person moves its rate by almost 3 points.</p>
+    </div>
+    <div>
+      <h2>What to check next</h2>
+      <p>October’s sign-in book gives the first month 6 reading for a shared-table group. The earlier groups stood at 33% then, or 32 of 97 people.</p>
+      <p>Until then, keep the shared table and record attendance twice, so one damaged book cannot remove a month again.</p>
+    </div>
+  </section>
+
+  <details>
+    <summary>View the counts behind every cell</summary>
+    <div class="scroll" tabindex="0" role="region" aria-label="Attendance counts, scrollable">
+      <table class="counts">
+        <caption>People who came to at least one session, by months since joining. Someone who misses a month can return and be counted again.</caption>
+        <thead><tr><th scope="col">Group</th><th scope="col">Joined</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th></tr></thead>
+        <tbody>
+<tr><th scope="row">January</th>
+  <td>40</td>
+  <td>28</td>
+  <td>22</td>
+  <td>18</td>
+  <td>no record</td>
+  <td>14</td>
+  <td>13</td>
+  <td>12</td>
+  <td>12</td></tr>
+<tr><th scope="row">February</th>
+  <td>25</td>
+  <td>17</td>
+  <td>13</td>
+  <td>no record</td>
+  <td>10</td>
+  <td>9</td>
+  <td>8</td>
+  <td>8</td>
+  <td>not yet</td></tr>
+<tr><th scope="row">March</th>
+  <td>32</td>
+  <td>23</td>
+  <td>no record</td>
+  <td>15</td>
+  <td>12</td>
+  <td>11</td>
+  <td>11</td>
+  <td>not yet</td>
+  <td>not yet</td></tr>
+<tr><th scope="row">April</th>
+  <td>36</td>
+  <td>no record</td>
+  <td>25</td>
+  <td>23</td>
+  <td>21</td>
+  <td>20</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td></tr>
+<tr><th scope="row">May</th>
+  <td>30</td>
+  <td>25</td>
+  <td>21</td>
+  <td>19</td>
+  <td>17</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td></tr>
+<tr><th scope="row">June</th>
+  <td>45</td>
+  <td>37</td>
+  <td>32</td>
+  <td>29</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td></tr>
+<tr><th scope="row">July</th>
+  <td>28</td>
+  <td>23</td>
+  <td>20</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td></tr>
+<tr><th scope="row">August</th>
+  <td>24</td>
+  <td>20</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td>
+  <td>not yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <footer>Rate = people in the group who came that month ÷ everyone who joined in that group. Percentages are rounded to whole numbers.</footer>
+</main>
+
+<script>
+(() => {
+  const months = ["January","February","March","April","May","June","July","August","September"];
+  const cloth = document.getElementById("cloth");
+  const rows = [...cloth.querySelectorAll("tr[data-cohort]")];
+  // Read the figures from the static table, so the page has one copy of the data.
+  const cohorts = [...document.querySelectorAll(".counts tbody tr")].map(row => {
+    const [joined, ...came] = [...row.cells].slice(1).map(cell => cell.textContent);
+    return { joined: +joined, came: came.filter(v => v !== "not yet").map(v => v === "no record" ? null : +v) };
+  });
+  const cells = [...cloth.querySelectorAll(".cell")];
+  const reading = document.getElementById("reading");
+  const part = name => reading.querySelector("." + name);
+  const percent = (came, total) => Math.round(100 * came / total);
+  const list = items => new Intl.ListFormat("en-GB").format(items);
+  const cohortOf = cell => +cell.closest("tr").dataset.cohort;
+  let selected;
+
+  function describe(cell) {
+    const index = cohortOf(cell), age = +cell.dataset.age;
+    const { joined, came } = cohorts[index], count = came[age - 1], known = count !== null;
+    part("who").textContent = `${months[index]} group, month ${age} (${months[index + age]})`;
+    part("rate").textContent = known ? percent(count, joined) + "%" : "No rate";
+    part("rate").classList.toggle("is-lost", !known);
+    part("say").textContent = known
+      ? `${count} of the ${joined} people who joined came to at least one session.`
+      : `${joined} people joined, but May’s sign-in book was lost. Unknown is not zero.`;
+    part("people").style.setProperty("--total", joined);
+    part("people").style.setProperty("--came", known ? count : 0);
+  }
+  function select(cell) {
+    selected = cell;
+    cells.forEach(other => {
+      other.setAttribute("aria-pressed", other === cell);
+      other.tabIndex = other === cell ? 0 : -1;
+    });
+    describe(cell);
+  }
+
+  function pool(entries) {
+    const known = entries.filter(([, came]) => came !== null);
+    return [known.reduce((sum, [, came]) => sum + came, 0), known.reduce((sum, [index]) => sum + cohorts[index].joined, 0)];
+  }
+  function align(mode) {
+    const byAge = mode === "age";
+    const before = new Map(cells.map(cell => [cell, cell.getBoundingClientRect().left]));
+    rows.forEach(row => {
+      const bare = [...row.querySelectorAll(".bare")];
+      bare.forEach(cell => { cell.firstChild.textContent = byAge ? "not reached yet" : "not applicable"; });
+      if (byAge) row.append(...bare); else row.cells[0].after(...bare);
+    });
+    document.getElementById("axis-name").textContent = byAge ? "Months since joining" : "Calendar month, 2026";
+    [...document.getElementById("axis").cells].forEach((cell, i) => { cell.textContent = byAge ? i + 1 : months[i + 1].slice(0, 3); });
+    cloth.caption.textContent = `Share of each joining group that attended, by ${byAge ? "months since joining" : "calendar month"}`;
+    document.getElementById("bare-meaning").textContent = byAge ? "Month not reached yet" : "Joining month or earlier";
+    document.getElementById("alignment-note").textContent = byAge
+      ? "The four gaps run diagonally because one lost sign-in book, for May, caught each group at a different age. The bottom row counts different groups in each column, so it does not trace any one group over time."
+      : "The four gaps now stand in one column: May’s lost sign-in book. This view shows what happened in the studio each month, but it puts groups of different ages in the same column.";
+    [...document.getElementById("pooled").cells].slice(1).forEach((cell, i) => {
+      const entries = cohorts.flatMap(({ came }, index) => {
+        const age = byAge ? i : i - index;
+        return age >= 0 && age < came.length ? [[index, came[age]]] : [];
+      });
+      const [came, total] = pool(entries);
+      cell.innerHTML = total
+        ? `<b>${percent(came, total)}%</b><small><span>${came}</span> <span class="of">${total}</span></small>`
+        : `<b aria-hidden="true">?</b><small class="no-record">no record</small>`;
+    });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) cells.forEach(cell => {
+      const shift = before.get(cell) - cell.getBoundingClientRect().left;
+      if (shift) cell.animate([{ transform: `translateX(${shift}px)` }, { transform: "none" }], { duration: 550, easing: "cubic-bezier(.3,0,.1,1)" });
+    });
+  }
+
+  function compare(age) {
+    const rates = [...document.querySelectorAll(".side")].map(side => {
+      const used = [], lost = [], ahead = [];
+      for (let index = +side.dataset.from; index < +side.dataset.to; index++) {
+        const count = cohorts[index].came[age - 1];
+        (count === undefined ? ahead : count === null ? lost : used).push(index);
+      }
+      const [came, total] = pool(used.map(index => [index, cohorts[index].came[age - 1]]));
+      const names = indexes => list(indexes.map(index => months[index]));
+      const left = [lost.length && `${names(lost)} (no record)`, ahead.length && `${names(ahead)} (not reached yet)`].filter(Boolean);
+      side.classList.toggle("empty", !total);
+      side.querySelector(".at").textContent = age;
+      const big = side.querySelector(".big"), threads = side.querySelector(".threads");
+      big.textContent = total ? percent(came, total) + "%" : "Nobody there yet";
+      big.classList.toggle("none", !total);
+      threads.style.setProperty("--came", came);
+      threads.style.setProperty("--total", total || 1);
+      side.querySelector(".basis").textContent = total
+        ? `${came} of ${total} people came. Counts ${names(used)}.` + (left.length ? ` Leaves out ${left.join(" and ")}.` : "")
+        : `No group that learned at the shared table has reached month ${age}.`;
+      return total ? came / total : null;
+    });
+    document.getElementById("gap-line").textContent = rates[1] === null
+      ? `There is nothing to compare at month ${age} yet.`
+      : `The shared-table groups are ${Math.round(100 * (rates[1] - rates[0]))} percentage points higher at month ${age}.`;
+  }
+
+  cells.forEach(cell => {
+    cell.addEventListener("click", () => select(cell));
+    cell.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") describe(cell); });
+    cell.addEventListener("pointerleave", () => describe(selected));
+  });
+  cloth.addEventListener("keydown", event => {
+    const move = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[event.key];
+    const cell = event.target.closest(".cell");
+    if (!move || !cell) return;
+    event.preventDefault();
+    const row = rows[cohortOf(cell) + move[0]];
+    const next = row?.cells[cell.parentElement.cellIndex + move[1]]?.querySelector(".cell");
+    if (next) { select(next); next.focus(); }
+  });
+  const onPick = (name, act) => document.querySelectorAll(`input[name=${name}]`).forEach(input => {
+    input.addEventListener("change", () => act(input.value));
+  });
+  onPick("alignment", align);
+  onPick("age", value => compare(+value));
+  document.documentElement.classList.add("js");
+  // Browsers can restore a radio choice on reload, so draw whatever is checked now.
+  align(document.querySelector("input[name=alignment]:checked").value);
+  compare(+document.querySelector("input[name=age]:checked").value);
+  select(rows[5].querySelector('[data-age="3"]'));
+})();
+</script>
+</body>
+</html>

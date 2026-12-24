@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The poster run · Print estimate</title>
+<style>
+:root{color-scheme:light dark;--paper:#f6f1e6;--ink:#212c2a;--spot:#ac3424;--grid:#cbc5b7;--panel:#ede6d7}@media(prefers-color-scheme:dark){:root{--paper:#202724;--ink:#f3ecdb;--spot:#ff997d;--grid:#60665e;--panel:#2c3530}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1090px;margin:auto;padding:36px clamp(18px,5vw,68px)}header{display:flex;justify-content:space-between;border-block:1px solid;padding:8px 0;font:12px/1.5 monospace;letter-spacing:.1em;text-transform:uppercase}h1{font:normal clamp(52px,8vw,95px)/1 Georgia,serif;letter-spacing:-.06em;margin:40px 0 12px}h1 i{color:var(--spot)}.intro{max-width:55ch;margin:0 0 32px}.layout{display:grid;grid-template-columns:1.75fr 1fr;border-block:2px solid}.plot{padding:24px 24px 20px 0}h2{font:normal 25px/1.15 Georgia,serif;margin:0 0 16px}.control{padding:24px;background:var(--panel)}svg{width:100%;height:auto;color:var(--ink);display:block}.grid{stroke:var(--grid)}svg text{fill:currentColor;font:13px monospace}.key{display:flex;gap:20px;font-size:14px}.key b:before{content:'';display:inline-block;width:25px;border-top:3px solid;margin:0 7px 3px 0}.key b+b:before{border-top:dashed 3px var(--spot)}label{display:block;font-weight:650}output{font:48px Georgia}input{width:100%;accent-color:var(--spot);margin:14px 0}.ends,dl div{display:flex;justify-content:space-between}.ends{font:12px monospace}dl div{border-top:1px solid var(--grid);padding:7px 0}dd{font-variant-numeric:tabular-nums}strong{color:var(--spot)}footer{max-width:70ch;margin:20px 0;font-size:14px}@media(max-width:720px){.layout{grid-template-columns:1fr}.plot{padding:20px 0}.control{padding:20px}main{padding-top:18px}}
+</style><main><header><span>Print estimate</span><span>Community arts fair</span></header><h1>The <i>poster</i> run.</h1><p class="intro">Digital printing starts cheaper. Screen printing costs more to set up, then saves $1 on each impression. The two quotes meet at 120 posters.</p><div class="layout"><section class="plot"><h2>Total printing cost (USD)</h2><div class="key"><b>Digital</b><b>Screen</b></div>
+<svg viewBox="0 0 425 280" role="img" aria-labelledby="chart-title"><title id="chart-title">Cost curves from zero to 240 posters. Digital costs less below 120 posters. Screen costs less above 120.</title>
+<path class="grid" fill="none" d="M48 38H408M48 110H408M48 182H408M48 236H408"/><g text-anchor="end"><text x="42" y="42">$440</text><text x="42" y="114">$280</text><text x="42" y="186">$120</text><text x="42" y="240">$0</text></g>
+<path d="M48 227L408 32.6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M48 173L408 86.6" fill="none" stroke="var(--spot)" stroke-width="3" stroke-dasharray="7 4"/><path d="M228 129.8V236" stroke="var(--grid)" stroke-dasharray="3 3"/><circle cx="228" cy="129.8" r="5" fill="var(--paper)" stroke="currentColor"/><text x="224" y="115" text-anchor="end">Equal at $236</text><text x="48" y="256">0</text><text x="228" y="256" text-anchor="middle">120</text><text x="408" y="256" text-anchor="end">240</text><text x="228" y="276" text-anchor="middle">Posters printed</text><g id="cursor"><path stroke="currentColor" opacity=".45" d="M0 24V236"/><circle id="digital-dot" r="4" fill="currentColor"/><circle id="screen-dot" r="4" fill="var(--spot)"/></g></svg></section>
+<section class="control"><label for="quantity">Planned poster run</label><output id="count" for="quantity">180</output> posters<input id="quantity" type="range" min="0" max="240" value="180"><div class="ends"><span>0 posters</span><span>240 posters</span></div><dl><div><dt>Digital quote</dt><dd id="digital"></dd></div><div><dt>Screen quote</dt><dd id="screen"></dd></div></dl><strong id="verdict" aria-live="polite"></strong></section></div>
+<footer>Illustrative quotes for a single one-color design on identical stock. Digital charges $20 setup plus $1.80 per poster. Screen charges $140 setup plus $0.80 per poster. Setup applies once the job is booked, even at zero impressions. Both quotes exclude tax and delivery.</footer></main>
+<script>
+const byId = id => document.getElementById(id);
+const quantity = byId('quantity');
+const dollars = cents => (cents / 100).toLocaleString('en-US', {style:'currency', currency:'USD', minimumFractionDigits:cents % 100 ? 2 : 0});
+function updateEstimate() {
+  const count = Number(quantity.value);
+  const digital = 2000 + 180 * count;
+  const screen = 14000 + 80 * count;
+  byId('count').value = count;
+  byId('digital').textContent = dollars(digital);
+  byId('screen').textContent = dollars(screen);
+  byId('verdict').textContent = digital === screen ? 'Both quotes are equal.' : (digital < screen ? 'Digital' : 'Screen') + ' saves ' + dollars(Math.abs(digital - screen)) + '.';
+  byId('cursor').setAttribute('transform', 'translate(' + (48 + count * 1.5) + ' 0)');
+  byId('digital-dot').setAttribute('cy', 236 - digital * .0045);
+  byId('screen-dot').setAttribute('cy', 236 - screen * .0045);
+}
+quantity.addEventListener('input', updateEstimate);
+updateEstimate();
+</script></html>

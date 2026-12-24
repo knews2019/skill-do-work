@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Resume brief · Ledgerline webhook queue</title>
+<style>
+:root{
+  --paper:#f2f3ee;--card:#fff;--ink:#151a24;--soft:#545d6c;--rule:#cfd3ca;
+  --mark:#c0341a;--mark-wash:#fbe5df;--new:#1d49c4;--old:#d9ddd3;--ok:#23684a;
+  --block:#151a24;--block-ink:#f6f4ec;--block-soft:#b9c0cc;--block-mark:#ff9a86;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Charter,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#10141b;--card:#181e28;--ink:#eceae2;--soft:#a5adba;--rule:#323a48;
+  --mark:#ff7b62;--mark-wash:#3a201f;--new:#8fabff;--old:#343c4a;--ok:#7fd0a6;
+  --block:#eceae2;--block-ink:#151a24;--block-soft:#4b5362;--block-mark:#a82a13;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);overflow-wrap:break-word}
+main{padding:clamp(16px,4vw,56px);max-width:1320px;margin:auto}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(2.15rem,5.6vw,4.5rem);line-height:1.02;max-width:17ch}
+h2{font-size:clamp(1.45rem,2.4vw,1.9rem);line-height:1.15;margin-bottom:6px}
+.label{font:600 .72rem/1.4 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--soft)}
+code{font-family:var(--mono);font-size:.9em}
+header{border-top:6px solid var(--ink);padding-top:12px}
+.folio{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;margin-bottom:clamp(24px,4vw,52px)}
+h1 em{font-style:italic;color:var(--mark)}
+.dek{color:var(--soft);font-size:1.08rem;max-width:62ch;margin-top:16px}
+.spread{display:grid;gap:40px;margin-top:40px}
+@media (min-width:920px){.spread{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);align-items:start}.side{position:sticky;top:20px}}
+
+/* checkpoint instrument */
+.instrument{--k:4;--n:10;--thumb:44px}
+.instrument>p{color:var(--soft);max-width:58ch}
+.control{position:sticky;top:0;z-index:3;background:var(--paper);padding:14px 22px 6px;border-bottom:2px solid var(--ink)}
+.readout{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 -22px}
+.readout strong{font:600 1.12rem/1.3 var(--serif)}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:calc(90% + var(--thumb));margin:2px 0 0 calc(5% - var(--thumb)/2);height:var(--thumb);background:transparent;cursor:ew-resize}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,transparent 22px,var(--rule) 22px calc(100% - 22px),transparent calc(100% - 22px))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-20px;border:0;background:var(--mark);clip-path:polygon(27% 0,73% 0,73% 92%,50% 72%,27% 92%)}
+input[type=range]::-moz-range-track{height:3px;background:var(--rule)}
+input[type=range]::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:0;background:var(--mark);clip-path:polygon(27% 0,73% 0,73% 92%,50% 72%,27% 92%)}
+:focus-visible{outline:3px solid var(--new);outline-offset:3px}
+.ticks{display:grid;grid-template-columns:repeat(10,1fr);text-align:center;font:.68rem var(--mono);color:var(--soft)}
+.lane{padding:18px 22px;border-bottom:1px solid var(--rule)}
+.lane-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 -22px 8px}
+.lane h3{font-size:1rem}
+.badge{font:700 .68rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border:1.5px solid currentColor;white-space:nowrap}
+.stale .badge{color:var(--mark);background:var(--mark-wash)}
+.fresh .badge{color:var(--new)}
+.same .badge{color:var(--ok)}
+.track{position:relative;display:grid;grid-template-columns:repeat(10,1fr);height:26px;cursor:pointer}
+.seg{grid-row:1;height:14px;align-self:center;background:var(--old);border-left:2px solid var(--paper);position:relative}
+.seg.after{background:var(--new)}
+.seg.after::before{content:"";position:absolute;left:-2px;top:-5px;width:4px;height:24px;background:var(--new)}
+.track::after{content:"";position:absolute;top:-4px;bottom:-4px;left:calc((var(--k) - .5)/var(--n)*100% - 1.5px);width:3px;background:var(--mark)}
+.belief{margin:8px -22px 0;display:grid;gap:2px}
+.belief del{color:var(--soft);text-decoration-color:var(--mark);text-decoration-thickness:2px}
+.belief ins{text-decoration:none;font:600 1.12rem/1.4 var(--serif)}
+.belief small{font:.72rem var(--mono);color:var(--soft)}
+.who{font:700 .68rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-right:8px}
+
+/* action column */
+.side{display:grid;gap:26px}
+.action{background:var(--block);color:var(--block-ink);padding:26px 24px}
+.action .label,.action .quiet{color:var(--block-soft)}
+.action h2{margin:8px 0 12px;font-size:1.75rem}
+.action pre{margin:16px 0;padding:12px;border:1px solid var(--block-soft);white-space:pre-wrap;font:.86rem/1.5 var(--mono)}
+.trap{border-top:1px solid var(--block-soft);margin-top:18px;padding-top:14px}
+.trap .label{color:var(--block-mark)}
+.trap del{display:block;margin-top:4px;text-decoration-color:var(--block-mark);text-decoration-thickness:2px}
+button{font:600 .9rem var(--sans);min-height:44px;padding:8px 14px;background:transparent;color:inherit;border:1.5px solid currentColor;cursor:pointer}
+.question{border-left:5px solid var(--mark);padding:2px 0 2px 18px}
+.question h2{margin:6px 0 8px;font-size:1.5rem}
+.question p+p{color:var(--soft);margin-top:8px}
+
+/* log */
+.log{margin-top:64px}
+ol{list-style:none;margin:18px 0 0;padding:0;border-top:2px solid var(--ink)}
+li{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;padding:16px 0;border-bottom:1px solid var(--rule)}
+li .num{font:italic 600 1.8rem/1.1 var(--serif);color:var(--new)}
+li h3{font:600 1.15rem/1.35 var(--serif)}
+li p{color:var(--soft);max-width:68ch}
+li button{grid-column:2;justify-self:start;margin-top:10px;color:var(--soft)}
+li.seen .num{color:var(--soft)}
+li.seen h3{color:var(--soft);font-weight:400}
+li.seen p{display:none}
+li.current{background:linear-gradient(transparent calc(100% - 4px),var(--mark) 0)}
+li.current button{color:var(--mark)}
+@media (min-width:760px){li{grid-template-columns:64px minmax(0,1fr) auto}li button{grid-column:3;grid-row:1/span 3;align-self:center;margin:0}}
+footer{margin-top:36px;color:var(--soft);font-size:.85rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="folio label"><span>Resume brief · Ledgerline webhook queue</span><span>Illustrative project data · as of 24 Dec 2026</span></div>
+  <h1 id="headline">Move your bookmark to see what changed.</h1>
+  <p class="dek" id="dek">The thread moved payment webhooks toward a background queue. A webhook is a message the payment provider sends when a charge or refund happens.</p>
+  <noscript><p class="dek"><strong>Without JavaScript:</strong> do not run <code>scripts/replay-webhooks.ts</code>; it sends customer receipts again. Production stays in shadow mode (the new worker records results but changes nothing). The open question is how to treat a refund that arrives before its charge. The next safe action is the read-only shadow report.</p></noscript>
+  <p class="sr" role="status" id="status"></p>
+</header>
+
+<div class="spread">
+  <section class="instrument" id="instrument" aria-labelledby="h-picture">
+    <h2 id="h-picture">Your picture, against today’s</h2>
+    <p>Drag the red bookmark to the last update you read. Each line is one thing you might act on. A blue mark is a change you missed.</p>
+    <div class="control">
+      <div class="readout"><strong id="seen-title">Last read: update 4</strong><span class="label" id="seen-date"></span></div>
+      <label class="sr" for="bookmark">Last update you read</label>
+      <input type="range" id="bookmark" min="1" max="10" step="1" value="4">
+      <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+    </div>
+    <div id="lanes"></div>
+  </section>
+
+  <aside class="side">
+    <section class="action" aria-labelledby="h-action">
+      <p class="label">Next safe action · read-only</p>
+      <h2 id="h-action">Compare the shadow results before touching traffic</h2>
+      <p>Read the mismatches between the old handler and the new worker. The report changes no data and sends no email.</p>
+      <pre><code id="command">pnpm webhooks:shadow-report --since 2026-12-17</code></pre>
+      <button type="button" id="copy">Copy command</button>
+      <p class="quiet" style="margin-top:12px">Stop if any mismatch touches a refund. Add it to the open question instead of fixing it by hand.</p>
+      <div class="trap" id="trap"></div>
+    </section>
+    <section class="question" aria-labelledby="h-question">
+      <p class="label" id="question-age">Unresolved</p>
+      <h2 id="h-question">What should happen when a refund arrives before its charge?</h2>
+      <p>Hold the refund until the charge arrives, or fetch the charge from the provider at once?</p>
+      <p>Owner: Priya (payments). Raised in update 7. No answer by update 10. Traffic stays in shadow until this is decided.</p>
+    </section>
+  </aside>
+</div>
+
+<section class="log" aria-labelledby="h-log">
+  <h2 id="h-log">The thread, from your bookmark</h2>
+  <p id="log-summary"></p>
+  <ol id="log"></ol>
+</section>
+<footer>Ledgerline, its people, files and commands are invented to demonstrate the layout. Do not run the commands against a real system.</footer>
+</main>
+<script>
+const updates = [
+  ["8 Dec","Decision","Retries go into the existing request handler","Mara opens the thread after two missed charges. The provider is assumed to send events in order."],
+  ["9 Dec","Decision","Ship a Redis lock, then switch everything on 15 Dec","The lock remembers each event ID for 24 hours to stop duplicates."],
+  ["10 Dec","Decision","Store first, process later in a queue worker","The handler took up to 11 s and the provider gave up at 10 s. This replaces retries in the handler."],
+  ["10 Dec","Code","Replay script added for stuck events","Devin adds scripts/replay-webhooks.ts and uses it to recover 14 events."],
+  ["14 Dec","Decision","Duplicates are stopped by the database, not Redis","The provider resent an event after 31 hours, past the lock’s 24. A unique index on provider and event ID replaces the lock."],
+  ["15 Dec","Decision","No big switch: shadow mode, then 10% of accounts","Shadow mode means the worker records what it would do and changes nothing. The 15 Dec switch is cancelled."],
+  ["17 Dec","Finding","A refund arrived before its charge","The shadow log shows events out of order. Priya takes the question of what to do."],
+  ["18 Dec","Warning","The replay script sends customer receipts again","It still calls the old handler. A test replay emailed 3 duplicate receipts to staff accounts."],
+  ["21 Dec","Decision","Hold at shadow mode until refund order is settled","The 10% step is paused. No date is set."],
+  ["22 Dec","Code","Shadow report command is ready","It lists differences between the old handler and the new worker since shadow mode began on 17 Dec."]
+];
+// Each version: [update that introduced it, wording]
+const facts = [
+  ["Replay script",[[4,"Safe for recovering stuck events"],[8,"Do not run: it sends receipts again"]]],
+  ["Rollout",[[2,"All traffic switches on 15 Dec"],[6,"Shadow mode, then 10% of accounts"],[9,"Shadow mode only, no date for 10%"]]],
+  ["Duplicate protection",[[2,"Redis lock for 24 hours"],[5,"Unique database index on provider + event ID"]]],
+  ["Processing path",[[1,"Retry inside the request handler"],[3,"Store the event, process it in a queue worker"]]],
+  ["Event order",[[1,"Provider sends events in order"],[7,"Order is not guaranteed"]]]
+];
+// The step a reader would plausibly take next, by the last update they read
+const plans = [
+  [1,"Add retry logic to the request handler."],
+  [2,"Prepare the full switch for 15 Dec."],
+  [3,"Build the worker and keep the Redis lock."],
+  [4,"Run the replay script to clear stuck events."],
+  [6,"Move 10% of accounts after shadow mode."],
+  [8,"Move 10% of accounts, and leave the replay script alone."],
+  [9,"Wait at shadow mode for the refund answer."]
+];
+const $ = id => document.getElementById(id);
+const slider = $("bookmark"), count = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+$("log").innerHTML = updates.map(([date,kind,title,detail],i) =>
+  `<li><span class="num">${i+1}</span><div><span class="label"></span><h3>${title}</h3><p>${detail}</p></div><button type="button" data-k="${i+1}" aria-label="I read up to update ${i+1}">I read up to here</button></li>`).join("");
+
+function render(announce){
+  const k = +slider.value;
+  const rows = facts.map(([name,versions]) => {
+    const now = versions.at(-1), then = versions.filter(v => v[0] <= k).at(-1);
+    return {name, versions, now, then, state: !then ? "fresh" : then === now ? "same" : "stale"};
+  });
+  const stale = rows.filter(r => r.state === "stale").length, fresh = rows.filter(r => r.state === "fresh").length;
+  const missed = updates.length - k;
+  const words = !missed ? "You are up to date." :
+    stale ? `You missed ${count(missed,"update")}. <em>${count(stale,"assumption")} ${stale===1?"is":"are"} out of date.</em>` :
+    `You missed ${count(missed,"update")}. <em>Nothing you read has been reversed.</em>`;
+  $("headline").innerHTML = words;
+  $("instrument").style.setProperty("--k", k);
+  $("seen-title").textContent = `Last read: update ${k}`;
+  $("seen-date").textContent = updates[k-1][0];
+  slider.setAttribute("aria-valuetext", `Update ${k}, ${updates[k-1][0]}: ${updates[k-1][2]}`);
+  $("lanes").innerHTML = rows.map(r => {
+    const segments = r.versions.map((v,i) => {
+      const end = r.versions[i+1] ? r.versions[i+1][0] : updates.length + 1;
+      return `<span class="seg${v[0] > k ? " after" : ""}" style="grid-column:${v[0]}/${end}"></span>`;
+    }).join("");
+    const badge = {stale:"Out of date", fresh:"New to you", same:"Still true"}[r.state];
+    const body = r.state === "stale"
+      ? `<div><span class="who">You think</span><del>${r.then[1]}</del></div><div><span class="who">Now</span><ins>${r.now[1]}</ins></div><small>Changed in update ${r.now[0]}</small>`
+      : `<div><span class="who">Now</span><ins>${r.now[1]}</ins></div><small>Since update ${r.now[0]}</small>`;
+    return `<article class="lane ${r.state}"><div class="lane-head"><h3>${r.name}</h3><span class="badge">${badge}</span></div><div class="track" aria-hidden="true">${segments}</div><div class="belief">${body}</div></article>`;
+  }).join("");
+  const plan = plans.filter(p => p[0] <= k).at(-1)[1];
+  $("trap").innerHTML = k === updates.length
+    ? `<p class="label">You have the latest</p><p>The report above is the next step.</p>`
+    : k >= 9 ? `<p class="label">Your plan still holds</p><p>${plan} The report is how you wait safely.</p>`
+    : `<p class="label">Don’t pick up where you left off</p><del>${plan}</del>`;
+  $("question-age").textContent = k < 7 ? "Unresolved · new to you" : "Unresolved · still open since you read it";
+  const decisions = updates.slice(k).filter(u => u[1] === "Decision").length;
+  $("log-summary").textContent = missed
+    ? `${count(decisions,"decision")} and ${count(missed - decisions,"other update")} since your bookmark. Updates you read are folded to their titles.`
+    : "No updates after your bookmark.";
+  [...$("log").children].forEach((li,i) => {
+    li.className = i < k-1 ? "seen" : i === k-1 ? "seen current" : "";
+    li.querySelector(".label").textContent = `${updates[i][0]} · ${updates[i][1]} · ${i < k ? "read" : "new"}`;
+    li.querySelector("button").textContent = i === k-1 ? "Bookmark is here" : "I read up to here";
+    li.querySelector("button").setAttribute("aria-pressed", i === k-1);
+    li.querySelector("button").removeAttribute("aria-label");
+  });
+  if (announce) $("status").textContent = `${$("headline").textContent} Bookmark at update ${k}.`;
+}
+slider.addEventListener("input", () => render(false));
+slider.addEventListener("change", () => render(true));
+$("log").addEventListener("click", e => {
+  const button = e.target.closest("button"); if (!button) return;
+  slider.value = button.dataset.k; render(true);
+});
+$("lanes").addEventListener("click", e => {
+  const track = e.target.closest(".track"); if (!track) return;
+  const box = track.getBoundingClientRect();
+  slider.value = Math.ceil((e.clientX - box.left) / box.width * updates.length) || 1; render(true);
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("command").textContent); $("copy").textContent = "Copied"; }
+  catch { getSelection().selectAllChildren($("command")); $("copy").textContent = "Selected: press copy"; }
+});
+render(false);
+</script>
+</body>
+</html>
