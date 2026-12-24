@@ -41,6 +41,14 @@ One version is sufficient by default. When useful or requested, offer multiple v
 
 This is a wording rule only. It does not trigger unsolicited drafts, authorize sending messages, add approval steps, change queue state, or require rewriting existing records or report bundles.
 
+### Designer QA requests
+
+When asking a designer to try a change, let the feedback you need guide the message. You can adapt or skip any of these ideas. There’s no fixed format or order.
+
+For a first impression, “How does the new transition feel?” may be enough. For several checks, a short checklist could pair each preview link with what to try and what to expect. In a casual chat, emojis can make a longer message easier to scan on a phone.
+
+If setup matters, a brief note could explain how to see the change or what’s safe to try. If something looks wrong, a screenshot or recording with the device and orientation might help reproduce it. A reliable time estimate or the reason for a deadline can help the designer plan.
+
 ## Patterns to Avoid
 
 - Stock AI emphasis phrases. The condition is the rule — any phrase that performs insight instead of stating it. Current offenders, illustrative not exhaustive: "load-bearing", "worth stating plainly", "here's the honest truth", "the real tension", "carry the argument".

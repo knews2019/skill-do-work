@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.355.2 — Flexible QA Requests for Designers (2026-12-24)
+
+A quick visual check can be a single question. For more involved reviews, the drafting guidance suggests when a checklist, preview links or setup notes might help.
+
 ## 0.355.1 — Reports Double the Tempo After Recording at Normal Speed (2026-12-24)
 
 Reports now use the same 2× narration as standalone recordings. Kokoro speaks at 1× to keep sentence openings clear, then FFmpeg doubles the tempo. This also applies to revisions, gallery candidates and second opinions. Existing recordings stay unchanged.
