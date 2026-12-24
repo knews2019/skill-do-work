@@ -49,6 +49,8 @@ For a first impression, “How does the new transition feel?” may be enough. F
 
 If setup matters, a brief note could explain how to see the change or what’s safe to try. If something looks wrong, a screenshot or recording with the device and orientation might help reproduce it. A reliable time estimate or the reason for a deadline can help the designer plan.
 
+The [New Year QA message and the designer’s reply](../docs/designer-qa-example.md) are an optional reference for similar reviews.
+
 ## Patterns to Avoid
 
 - Stock AI emphasis phrases. The condition is the rule — any phrase that performs insight instead of stating it. Current offenders, illustrative not exhaustive: "load-bearing", "worth stating plainly", "here's the honest truth", "the real tension", "carry the argument".
