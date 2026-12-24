@@ -23,7 +23,7 @@ These were the clearest choices for everyday English reports in our listening te
 
 ### Faster recordings
 
-A recording faster than 1× is spoken at voice speed 1.25 and then sped up to the chosen speed. Reports, revisions, gallery candidates and second opinions are always 2×, so this rule covers all of them. A standalone recording is faster only when you pass `--speed`.
+The voice rotation follows the speed you receive. With the [shared Kokoro installation](ai-report-guide.md#set-up-local-speech-generation), a standalone speed above 1× uses the faster rotation. With another wrapper, the same request produces a 1× recording and uses the full 1× rotation, subject to your favorites. Reports, revisions, gallery candidates and second opinions require 2× and skip audio on other wrappers.
 
 At voice speed 1.25, Kore, Puck and Sarah lost 10 to 14 of 40 sentence openings in [our test](#how-the-rotation-was-chosen). The other seven voices lost 0 to 2. Kore, Puck and Sarah therefore narrate 1× recordings only. Recordings they made earlier stay valid, and publishing keeps their voice.
 
@@ -37,7 +37,7 @@ export DO_WORK_NARRATION_VOICES=af_heart,am_michael
 
 Use one ID to keep the same voice. Duplicates give no extra weight. An unlisted ID stops synthesis and reports the problem. Run `unset DO_WORK_NARRATION_VOICES` to restore the full rotation.
 
-A list that holds only Kore, Puck or Sarah leaves no voice for a faster recording. A faster standalone recording then stops and names the voices it can use. A report is delivered without audio and shows the same reason. No voice outside your list is used.
+A list that holds only Kore, Puck or Sarah works at 1×, including when another wrapper falls back to 1×. On the shared installation, a faster request then stops and names the voices it can use. A report is delivered without audio and shows the same reason. No voice outside your list is used.
 
 ## Other available English voices
 

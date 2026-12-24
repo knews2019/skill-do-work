@@ -219,9 +219,8 @@ func TestNarrateRefusesAnInvalidSpeedBeforeSpeaking(t *testing.T) {
 	}
 }
 
-// Pins: a voice tool outside the shared install was asked for --speed 2 directly, the
-// method that drops the first words of sentences. No encoder is known for its tempo step.
-func TestNarrationRefusesAFasterRecordingWithoutTheSharedInstall(t *testing.T) {
+// A different wrapper used to refuse both requests. Only reports require 2x.
+func TestNarrationFallsBackOnlyForStandaloneOnAnotherWrapper(t *testing.T) {
 	root, bin := t.TempDir(), t.TempDir()
 	writeReportIndexFiles(t, root, map[string]string{"story/index.html": "Text"})
 	t.Setenv("PATH", bin)
@@ -232,13 +231,13 @@ func TestNarrationRefusesAFasterRecordingWithoutTheSharedInstall(t *testing.T) {
 	if err != nil || os.Remove(tool) != nil || os.WriteFile(tool, script, 0755) != nil {
 		t.Fatal("could not replace the voice tool", err)
 	}
-	for name, result := range map[string]resultmodel.CommandResult{
-		"standalone": invokeNarration(t, root, CommandNarrate, "Hello.", "--speed", "2"),
-		"report":     invokeReportNarration(t, root, "ai-reports/story", "Hello."),
-	} {
-		if result.Outcome == resultmodel.OutcomeSuccess || len(result.Changes) != 0 || len(result.Findings) != 1 || !strings.Contains(strings.Join(result.Findings[0].Evidence, " "), "shared Kokoro install") {
-			t.Errorf("%s: a faster recording needs the shared install, and the refusal must say so: %+v", name, result)
-		}
+	if err := os.Symlink(filepath.Join(home, ".local", "share", "kokoro", "bin", "ffmpeg"), filepath.Join(bin, "ffmpeg")); err != nil {
+		t.Fatal(err)
+	}
+	report := invokeReportNarration(t, root, "ai-reports/story", "Hello.")
+	if report.Outcome != resultmodel.OutcomeFindings || len(report.Changes) != 0 || len(report.Findings) != 1 ||
+		report.Findings[0].Code != narrationSkippedCode || !strings.Contains(strings.Join(report.Findings[0].Evidence, " "), "shared Kokoro install") {
+		t.Errorf("report must skip audio and explain why: %+v", report)
 	}
 	if asked, err := os.ReadFile(filepath.Join(home, "args")); !os.IsNotExist(err) {
 		t.Fatalf("the voice tool was started for a faster recording: %q", asked)
@@ -246,8 +245,77 @@ func TestNarrationRefusesAFasterRecordingWithoutTheSharedInstall(t *testing.T) {
 	t.Setenv("RENDER_TARGET", filepath.Join(home, "normal.mp3"))
 	result := invokeNarration(t, root, CommandNarrate, "Hello.")
 	asked, _ := os.ReadFile(filepath.Join(home, "args"))
-	if result.Outcome != resultmodel.OutcomeSuccess || string(asked) != "--voice\naf_heart\n--speed\n1\n--format\nmp3\n" || !strings.Contains(result.Changes[0].Detail, "at 1.00x") {
+	if result.Outcome != resultmodel.OutcomeSuccess || string(asked) != "--voice\naf_heart\n--speed\n1\n--format\nmp3\n" || !strings.HasSuffix(result.Changes[0].Detail, "at 1.00x") {
 		t.Fatalf("a 1x recording needs no encoder: %q %+v", asked, result)
+	}
+
+	const speech = "Hello.\nA second line!\n"
+	for _, sample := range []struct{ speed, voice, suffix string }{
+		{"2", "af_heart", ""},
+		{"1.5", "am_puck", "-am_puck"},
+		{"1.1", "af_heart", "-1x"},
+		{"1.5", "am_puck", "-1.5x-am_puck"},
+		{"2", "af_heart", "-af_heart-1x"},
+		{"2", "af_heart", "-1x-af_heart"},
+	} {
+		t.Run("story"+sample.suffix, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("RENDER_TARGET", filepath.Join(dir, "story"+sample.suffix+".mp3"))
+			t.Setenv("DO_WORK_NARRATION_VOICES", sample.voice)
+			result := invokeNarration(t, root, CommandNarrate, speech, "--speed", sample.speed)
+			base := filepath.Join(dir, "story-1x-"+sample.voice)
+			if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 2 || result.Changes[0].Voice != sample.voice ||
+				result.Changes[0].Path != base+".mp3" || result.Changes[1].Path != base+".speech.txt" {
+				t.Fatalf("expected a 1x recording and its script: %+v %+v", result.Changes, result.Findings)
+			}
+			detail := result.Changes[0].Detail
+			for _, want := range []string{"6.15 seconds at 1.00x", sample.speed + "x", "shared Kokoro install", "FFmpeg"} {
+				if !strings.Contains(detail, want) {
+					t.Errorf("missing %q in fallback explanation %q", want, detail)
+				}
+			}
+			for path, want := range map[string]string{
+				filepath.Join(home, "args"): "--voice\n" + sample.voice + "\n--speed\n1\n--format\nmp3\n",
+				base + ".mp3":               narrationMP3,
+				base + ".speech.txt":        speech,
+			} {
+				if got, err := os.ReadFile(path); err != nil || string(got) != want {
+					t.Errorf("wrong contents at %s: %v", path, err)
+				}
+			}
+			if files, err := os.ReadDir(dir); err != nil || len(files) != 2 {
+				t.Errorf("expected only the MP3 and script: %v %v", files, err)
+			}
+		})
+	}
+
+	existing := filepath.Join(home, "story-1x-af_heart.mp3")
+	secondOpinionWriteTestFile(t, existing, "old audio")
+	t.Setenv("RENDER_TARGET", filepath.Join(home, "story.mp3"))
+	result = invokeNarration(t, root, CommandNarrate, speech, "--speed", "2")
+	if kept, _ := os.ReadFile(existing); result.Outcome != resultmodel.OutcomeFailure || string(kept) != "old audio" {
+		t.Fatalf("fallback ignored an occupied target: %+v", result)
+	}
+	if _, err := os.Stat(filepath.Join(home, "encoder-args")); !os.IsNotExist(err) {
+		t.Fatal("another wrapper used FFmpeg")
+	}
+}
+
+func TestNarrateDoesNotFallBackWhenSharedEncoderIsMissing(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("PATH", bin)
+	home := filepath.Dir(fakeNarrationRenderer(t, bin))
+	encoder := filepath.Join(home, ".local", "share", "kokoro", "bin", "ffmpeg")
+	if err := os.Rename(encoder, filepath.Join(bin, "ffmpeg")); err != nil {
+		t.Fatal(err)
+	}
+	result := invokeNarration(t, t.TempDir(), CommandNarrate, "Hello.", "--speed", "1.5")
+	if result.Outcome != resultmodel.OutcomeFailure || len(result.Changes) != 0 || len(result.Findings) != 1 ||
+		!strings.Contains(strings.Join(result.Findings[0].Evidence, " "), "bundled FFmpeg") {
+		t.Fatalf("a missing shared encoder must stop the recording: %+v", result)
+	}
+	if _, err := os.Stat(filepath.Join(home, "args")); !os.IsNotExist(err) {
+		t.Fatal("started the shared renderer without its encoder")
 	}
 }
 

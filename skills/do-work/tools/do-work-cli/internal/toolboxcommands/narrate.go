@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -55,6 +56,12 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 	} else if len(args) != 0 {
 		return narrationFailure("Usage: narrate [--speed <number from 1 to 2>] with reviewed speech on stdin, or narrate --list-voices")
 	}
+	renderer := findNarrationRenderer()
+	requested := speed
+	fallback := speed > 1 && renderer.lookupErr == nil && renderer.sharedEncoder == ""
+	if fallback {
+		speed = 1
+	}
 	voice, err := chooseNarrationVoice(speed)
 	if err != nil {
 		return narrationFailure(err.Error())
@@ -67,18 +74,21 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 
 	// Some filesystems record modification times only to the second.
 	started := time.Now().Truncate(time.Second)
-	recording, err := renderNarration(bounded, speech, voice, speed)
+	recording, err := renderer.recordSpeech(bounded, speech, voice, speed)
 	if err != nil {
 		result := narrationFailure(err.Error())
 		result.ExitCodeOverride = interrupted()
 		return result
 	}
 
-	path, err := recording.saveStandalone(started)
+	path, err := recording.saveStandalone(started, fallback)
 	if err != nil {
 		return narrationFailure(err.Error())
 	}
 	audio := recording.change(path)
+	if fallback {
+		audio.Detail += fmt.Sprintf(". This kokoro-say recorded at 1x because the requested %sx requires the shared Kokoro install with its bundled FFmpeg.", formatNarrationSpeed(requested))
+	}
 	script := narrationSpeechPath(audio.Path)
 	if err := rootedPublishFile(filepath.Dir(script), filepath.Base(script), speech, 0600, false); err != nil {
 		result := narrationFailure("recording saved, but could not safely create its speech file")
@@ -150,9 +160,33 @@ func readNarrationScript() []byte {
 	return speech
 }
 
-// renderNarration is the one place that asks the voice tool for speech, for standalone
-// recordings, reports and second opinions alike. It never asks for more than fastVoiceSpeed.
+type narrationRenderer struct {
+	executable    string
+	sharedEncoder string // Expected path for the shared install, even if FFmpeg is missing.
+	lookupErr     error  // Report lookup failures after voice and speech validation.
+}
+
+func findNarrationRenderer() narrationRenderer {
+	renderer, err := exec.LookPath("kokoro-say")
+	if err != nil {
+		home, homeErr := os.UserHomeDir()
+		if homeErr != nil || !filepath.IsAbs(home) {
+			return narrationRenderer{lookupErr: errors.New("kokoro-say is unavailable")}
+		}
+		renderer, err = exec.LookPath(filepath.Join(home, ".local", "bin", "kokoro-say"))
+		if err != nil {
+			return narrationRenderer{lookupErr: errors.New("kokoro-say was not found on PATH or in ~/.local/bin")}
+		}
+	}
+	return narrationRenderer{executable: renderer, sharedEncoder: kokoroEncoderPath(renderer)}
+}
+
+// Reports and second opinions require the chosen speed.
 func renderNarration(ctx context.Context, speech []byte, voice string, speed float64) (narrationRecording, error) {
+	return findNarrationRenderer().recordSpeech(ctx, speech, voice, speed)
+}
+
+func (renderer narrationRenderer) recordSpeech(ctx context.Context, speech []byte, voice string, speed float64) (narrationRecording, error) {
 	var recording narrationRecording
 	if len(speech) > maxNarrationScript || len(bytes.TrimSpace(speech)) == 0 || !utf8.Valid(speech) ||
 		bytes.ContainsAny(speech, "<>\x00") || bytes.Contains(speech, []byte("://")) || bytes.Contains(bytes.ToLower(speech), []byte("www.")) {
@@ -163,31 +197,26 @@ func renderNarration(ctx context.Context, speech []byte, voice string, speed flo
 			return recording, errors.New("keep each sentence under 240 characters")
 		}
 	}
-
-	renderer, err := exec.LookPath("kokoro-say")
-	if err != nil {
-		home, homeErr := os.UserHomeDir()
-		if homeErr != nil || !filepath.IsAbs(home) {
-			return recording, errors.New("kokoro-say is unavailable")
-		}
-		renderer, err = exec.LookPath(filepath.Join(home, ".local", "bin", "kokoro-say"))
-		if err != nil {
-			return recording, errors.New("kokoro-say was not found on PATH or in ~/.local/bin")
-		}
+	if renderer.lookupErr != nil {
+		return recording, renderer.lookupErr
 	}
+
 	// A 1x recording needs no encoder: the voice tool writes the MP3 itself.
 	voiceSpeed, tempo := narrationSpeedMix(speed)
 	encoder, format := "", "mp3"
 	if tempo != 1 {
 		// The tempo factor is measured on the shared voice tool, and only its encoder is known.
-		if encoder = kokoroEncoder(renderer); encoder == "" {
+		if renderer.sharedEncoder != "" {
+			encoder, _ = exec.LookPath(renderer.sharedEncoder)
+		}
+		if encoder == "" {
 			return recording, errors.New("a recording faster than 1x needs the shared Kokoro install with its bundled FFmpeg under ~/.local/share/kokoro. This kokoro-say can record at 1x only")
 		}
 		format = "wav"
 	}
 	started := time.Now().Truncate(time.Second)
 	var metadata narrationMetadata
-	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer, "--voice", voice, "--speed", formatNarrationSpeed(voiceSpeed), "--format", format)
+	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer.executable, "--voice", voice, "--speed", formatNarrationSpeed(voiceSpeed), "--format", format)
 	if run.Err != nil {
 		return recording, fmt.Errorf("kokoro-say failed or was interrupted using %s", voice)
 	}
@@ -197,13 +226,14 @@ func renderNarration(ctx context.Context, speech []byte, voice string, speed flo
 	}
 	recording.Voice = voice
 	if encoder == "" {
+		var err error
 		recording.data, err = readNarrationMP3(recording.OutputPath)
 		return recording, err
 	}
 	return recording, recording.raiseTempo(ctx, encoder, speed, started)
 }
 
-func kokoroEncoder(renderer string) string {
+func kokoroEncoderPath(renderer string) string {
 	home, err := os.UserHomeDir()
 	if err != nil || !filepath.IsAbs(home) {
 		return ""
@@ -214,8 +244,7 @@ func kokoroEncoder(renderer string) string {
 	if err != nil || statErr != nil || !os.SameFile(installed, actual) {
 		return ""
 	}
-	encoder, _ := exec.LookPath(filepath.Join(bin, "ffmpeg"))
-	return encoder
+	return filepath.Join(bin, "ffmpeg")
 }
 
 // Consume only a fresh WAV created by the shared wrapper. The encoded MP3
@@ -254,7 +283,9 @@ func (r *narrationRecording) raiseTempo(ctx context.Context, encoder string, spe
 	return nil
 }
 
-func (r narrationRecording) saveStandalone(started time.Time) (string, error) {
+var narrationSpeedTag = regexp.MustCompile(`-[0-9]+(\.[0-9]+)?x$`)
+
+func (r narrationRecording) saveStandalone(started time.Time, fallback bool) (string, error) {
 	dir := filepath.Dir(r.OutputPath)
 	base := filepath.Base(r.OutputPath)
 	voiceSpeed, _ := narrationSpeedMix(r.SpeechSpeed)
@@ -272,10 +303,18 @@ func (r narrationRecording) saveStandalone(started time.Time) (string, error) {
 	// Generic wrappers choose the original filename. Link exclusively before
 	// removing that name, so a collision never replaces an existing recording.
 	stem := strings.TrimSuffix(r.OutputPath, filepath.Ext(r.OutputPath))
-	if strings.HasSuffix(stem, "-"+r.Voice) {
+	voiceSuffix := "-" + r.Voice
+	targetStem := strings.TrimSuffix(stem, voiceSuffix)
+	if fallback {
+		// The wrapper can put its speed on either side of the voice ID.
+		targetStem = narrationSpeedTag.ReplaceAllString(targetStem, "")
+		targetStem = strings.TrimSuffix(targetStem, voiceSuffix) + "-1x"
+	}
+	targetStem += voiceSuffix
+	if targetStem == stem {
 		return r.OutputPath, nil
 	}
-	target := stem + "-" + r.Voice + ".mp3"
+	target := targetStem + ".mp3"
 	if err := os.Link(r.OutputPath, target); err != nil {
 		return "", errors.New("could not safely name the MP3 with its voice")
 	}
