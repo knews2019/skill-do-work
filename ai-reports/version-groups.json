@@ -1,0 +1,8 @@
+{
+  "2026-09-06_1706_architecture-report": "2026-09-06_1708_architecture-report",
+  "2026-11-19_0154_req748-cpu-elapsed-audit": "2026-11-19_1559_req748-r2-cpu-elapsed-audit",
+  "2026-11-19_0154_req748-latency-ranking": "2026-11-19_1559_req748-r2-latency-ranking",
+  "2026-11-19_0154_req748-replicate-variability": "2026-11-19_1559_req748-r2-replicate-variability",
+  "2026-11-19_0154_req748-tool-invocation-counts": "2026-11-19_1559_req748-r2-tool-invocation-counts",
+  "2026-11-19_0154_req748-warm-cold-labels": "2026-11-19_1559_req748-r2-warm-cold-labels"
+}

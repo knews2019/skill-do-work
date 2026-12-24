@@ -2,6 +2,84 @@
   "generator": "do-work-cli ai-report-index",
   "bundles": [
     {
+      "path": "ai-reports/2026-12-24_2254_proposal-report-gallery",
+      "entry": "ai-reports/2026-12-24_2254_proposal-report-gallery/index.html",
+      "title": "15 new report designs and 7 proposals for older versions",
+      "date": "2026-12-24T22:54",
+      "kind": "proposal",
+      "linked_ids": [],
+      "verdict": "",
+      "supersedes": "",
+      "superseded_by": "",
+      "second_opinions": []
+    },
+    {
+      "path": "ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix",
+      "entry": "ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix/index.html",
+      "title": "Narration speed mix · REQ-875",
+      "date": "2026-12-23T15:39",
+      "kind": "proposal",
+      "linked_ids": [
+        "REQ-875"
+      ],
+      "verdict": "",
+      "supersedes": "",
+      "superseded_by": "",
+      "second_opinions": []
+    },
+    {
+      "path": "ai-reports/2026-12-22_1540_REQ-870-ai-report-voice-narration",
+      "entry": "ai-reports/2026-12-22_1540_REQ-870-ai-report-voice-narration/index.html",
+      "title": "AI reports now come with a voice · REQ-870",
+      "date": "2026-12-22T15:40",
+      "kind": "unknown",
+      "linked_ids": [
+        "REQ-870"
+      ],
+      "verdict": "",
+      "supersedes": "",
+      "superseded_by": "",
+      "second_opinions": []
+    },
+    {
+      "path": "ai-reports/2026-11-26_0128_proposal-instruction-maintenance",
+      "entry": "ai-reports/2026-11-26_0128_proposal-instruction-maintenance/index.html",
+      "title": "Two instruction cuts for do-work · REQ-760",
+      "date": "2026-11-26T01:28",
+      "kind": "proposal",
+      "linked_ids": [
+        "REQ-760"
+      ],
+      "verdict": "",
+      "supersedes": "",
+      "superseded_by": "",
+      "second_opinions": []
+    },
+    {
+      "path": "ai-reports/2026-11-26_0041_proposal-repository-fix-priorities",
+      "entry": "ai-reports/2026-11-26_0041_proposal-repository-fix-priorities/index.html",
+      "title": "What should we fix first? · do-work suite",
+      "date": "2026-11-26T00:41",
+      "kind": "proposal",
+      "linked_ids": [],
+      "verdict": "",
+      "supersedes": "",
+      "superseded_by": "",
+      "second_opinions": []
+    },
+    {
+      "path": "ai-reports/2026-11-26_0010_proposal-repository-audit",
+      "entry": "ai-reports/2026-11-26_0010_proposal-repository-audit/index.html",
+      "title": "Repository audit · do-work suite",
+      "date": "2026-11-26T00:10",
+      "kind": "proposal",
+      "linked_ids": [],
+      "verdict": "",
+      "supersedes": "",
+      "superseded_by": "",
+      "second_opinions": []
+    },
+    {
       "path": "ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit",
       "entry": "ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit/index.html",
       "title": "Child CPU seconds per elapsed second",
@@ -71,6 +149,7 @@
       "verdict": "",
       "supersedes": "",
       "superseded_by": "",
+      "grouped_under": "ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit",
       "second_opinions": []
     },
     {
@@ -83,6 +162,7 @@
       "verdict": "",
       "supersedes": "",
       "superseded_by": "",
+      "grouped_under": "ai-reports/2026-11-19_1559_req748-r2-latency-ranking",
       "second_opinions": []
     },
     {
@@ -95,6 +175,7 @@
       "verdict": "",
       "supersedes": "",
       "superseded_by": "",
+      "grouped_under": "ai-reports/2026-11-19_1559_req748-r2-replicate-variability",
       "second_opinions": []
     },
     {
@@ -107,6 +188,7 @@
       "verdict": "",
       "supersedes": "",
       "superseded_by": "",
+      "grouped_under": "ai-reports/2026-11-19_1559_req748-r2-tool-invocation-counts",
       "second_opinions": []
     },
     {
@@ -119,6 +201,7 @@
       "verdict": "",
       "supersedes": "",
       "superseded_by": "",
+      "grouped_under": "ai-reports/2026-11-19_1559_req748-r2-warm-cold-labels",
       "second_opinions": []
     },
     {
@@ -258,6 +341,7 @@
       "verdict": "",
       "supersedes": "",
       "superseded_by": "ai-reports/2026-11-04_1747_proposal-tstack-review-workflows-rev1",
+      "grouped_under": "ai-reports/2026-11-04_1747_proposal-tstack-review-workflows-rev1",
       "second_opinions": [
         {
           "page": "ai-reports/2026-11-04_1524_proposal-tstack-review-workflows/index-v1c01-codex-gpt-6.1-terra-custom-matrix-to-implementation.html",
@@ -453,6 +537,7 @@
       "verdict": "",
       "supersedes": "",
       "superseded_by": "",
+      "grouped_under": "ai-reports/2026-09_18-reports/2026-09-06_1708_architecture-report",
       "second_opinions": []
     },
     {
