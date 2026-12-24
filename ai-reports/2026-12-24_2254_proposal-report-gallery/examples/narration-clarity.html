@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narration Clarity · Sentence openings at double speed</title>
+<style>
+:root{color-scheme:light dark;--paper:#f0f3ef;--ink:#15281f;--sub:#4c5c53;--panel:#fff;--line:#cbd5ce;--pass:#006850;--fail:#ac3823;--hilite:#dcfa91}
+@media(prefers-color-scheme:dark){:root{--paper:#131b1a;--ink:#f3f6f1;--sub:#b1c6be;--panel:#202c2b;--line:#40544c;--pass:#9de3c0;--fail:#ffa492}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 system-ui,sans-serif}
+main{width:min(1160px,93%);margin:0 auto;padding:32px 0}
+header,.ruler,.line,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,.mono,.legend,.line b{font:600 12px/1.45 ui-monospace,monospace;letter-spacing:.04em}
+header{border-block:1px solid;padding:10px 0;text-transform:uppercase}
+h1{font-size:clamp(34px,5vw,68px);line-height:1.04;letter-spacing:-.05em;max-width:19ch;margin:36px 0 15px}
+p{margin:0 0 18px;max-width:68ch}h2{font-size:21px;letter-spacing:-.035em;margin:0 0 4px}
+.layout{display:grid;grid-template-columns: minmax(0,1.9fr) minmax(270px,1fr);margin:30px 0;gap:14px}
+section,aside{padding:clamp(18px,2.4vw,36px);background:var(--panel);border-radius:8px;min-width:0}
+small,footer,.legend{color:var(--sub);font-size:13px}
+.line,.legend{display:grid;grid-template-columns:48px minmax(0,1fr) 68px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.legend{border:0;margin-top:12px;font-size:11px;letter-spacing:0}
+.line b{text-align:right;font-size:13px}
+.track{height:13px;position:relative;background:var(--paper)}
+.track::after{content:"";position:absolute;inset:-9px auto -9px var(--cut);border-left:2px solid currentColor}
+.bar{height:100%;background:var(--fail);width:var(--value)}
+.pass .bar{background:var(--pass)}.pass b{color:var(--pass)}
+aside{background:#15302b;color:#f6faf3;display:flex;flex-direction:column;justify-content:center}
+aside .mono{color:var(--hilite);text-transform:uppercase}aside hr{border:0;border-top:1px solid #587169;width:100%;margin:24px 0}
+output,strong{font-size:clamp(36px,4vw,56px);font-weight:620;letter-spacing:-.05em;line-height:1.3}
+input{width:100%;margin:16px 0 8px;accent-color:var(--hilite)}
+footer{padding-top:18px;border-top:1px solid var(--line);overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650}table{width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+td,th{padding:7px 3px;border-bottom:1px solid var(--line)}th:first-child{text-align:left}
+details{margin:18px 0}
+@media(max-width:780px){.layout{grid-template-columns:1fr}aside{grid-row:1}main{padding-top:16px}.line,.legend{gap:7px;grid-template-columns:46px minmax(0,1fr) 58px}aside hr{margin:14px 0}header{font-size:11px}aside p{margin-bottom:0}}
+</style>
+</head>
+<body>
+<main>
+<header><span>Audio lab &nbsp;/&nbsp; 23 Dec 2026</span><span>Fixed output · 2×</span></header>
+<h1>Keep the first word.</h1>
+<p>When the voice spoke at its normal pace and the recording was sped up, recognition missed 6 of 360 openings. Asking the voice for 2× up front raised that count to 332 at the same final speed.</p>
+<div class="layout">
+<section>
+<h2>Missed first words per 360 checks</h2>
+<small>The vertical line marks your limit. A check mark means the setting qualifies.</small>
+<div class="legend"><span>Voice</span><div class="ruler"><span>0</span><span>180</span><span>360</span></div><span style="text-align:right">Misses</span></div>
+<div id="plot"></div>
+</section>
+<aside>
+<label class="mono" for="budget">Maximum misses out of 360</label>
+<output for="budget" id="count">12</output>
+<input id="budget" type="range" min="0" max="360" value="12" step="1">
+<div class="ruler mono"><span>0</span><span>360</span></div>
+<hr>
+<div aria-live="polite">
+<div class="mono">Fastest qualifying voice setting</div>
+<strong id="choice"></strong>
+<p id="reading"></p>
+</div>
+</aside>
+</div>
+<h2>What would you listen for?</h2>
+<p>Play the first second of the same sentence at both settings. A recognizer can miss a word that a listener hears. It also cannot tell you whether the faster recording sounds rough. Use this screen to shortlist settings for a listening test.</p>
+<details><summary>Inspect all nine measurements</summary>
+<p>“Asked” is the requested voice setting. “Pace” is the measured speed before the remaining tempo adjustment. Word errors cover 3,528 judged words per setting.</p>
+<table><thead><tr><th>Asked</th><th>Pace</th><th>Misses</th><th>Word errors</th></tr></thead><tbody id="rows"></tbody></table>
+</details>
+<footer>Source · The 23 December narration speed study in this project, <code>ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix/index.html</code>, lines 142–195. The 2× column pools nine voices and two recognition models. The limit is yours to set. The example starts at 12 and makes no claim about untested settings.</footer>
+</main>
+<script>
+const trials = [
+  [1,1,6,2.0], [1.1,1.06,9,2.2], [1.15,1.09,11,2.4],
+  [1.2,1.13,39,3.6], [1.25,1.18,65,5.6], [1.3,1.22,94,6.3],
+  [1.4,1.48,166,15], [1.5,1.53,212,16], [2,1.79,332,25]
+];
+const el = id => document.getElementById(id);
+el('rows').innerHTML = trials.map(([rate,pace,loss,err]) =>
+  '<tr><th scope="row">'+rate+'×</th><td>'+pace.toFixed(2)+'×</td><td>'+loss+'</td><td>'+err+'%</td></tr>').join('');
+function showLimit(){
+  const limit = Number(el('budget').value);
+  el('count').value = limit;
+  el('plot').style.setProperty('--cut',limit/360*100+'%');
+  el('plot').innerHTML = trials.map(([rate,pace,loss]) =>
+    '<div class="line '+(loss<=limit?'pass':'')+'"><span>'+rate+'×</span><div class="track"><div class="bar" style="--value:'+loss/360*100+'%"></div></div><b>'+(loss<=limit?'✓ ':'')+loss+'</b></div>').join('');
+  const match=trials.filter(row=>row[2]<=limit).pop();
+  el('choice').textContent=match?match[0]+'×':'None';
+  el('reading').textContent=match?match[2]+' missed openings. The voice reached '+match[1].toFixed(2)+'× before the tempo adjustment.':'Even the lowest count was six. Try a slower final recording and measure again.';
+}
+el('budget').addEventListener('input',showLimit);
+showLimit();
+</script>
+</body></html>

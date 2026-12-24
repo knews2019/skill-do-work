@@ -1,0 +1,1745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balance Bridge · October Green-Bean Reconciliation</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: #f6f2ea;
+    --surface: #fdfbf7;
+    --panel: #ede6d8;
+    --panel-strong: #e3dac8;
+    --ink: #1a1d1f;
+    --muted: #52585d;
+    --rule: #cfc6b6;
+    --grid: #ddd5c7;
+
+    /* Semantic waterfall colors (never used directly for body text) */
+    --c-total: #243c4f;
+    --c-total-soft: #d9e3ea;
+    --c-book: #4a667a;
+    --c-book-fill: #e4ebf0;
+    --c-add: #1c6e62;
+    --c-add-soft: #d7ece8;
+    --c-sub: #b3621d;
+    --c-sub-soft: #f3e2d2;
+    --c-gap: #b8292f;
+    --c-gap-soft: #f9ddde;
+    --c-tol: rgba(36, 60, 79, 0.12);
+    --c-focus: #1d4ed8;
+    --c-select-wash: rgba(36, 60, 79, 0.08);
+    --c-gap-wash: rgba(184, 41, 47, 0.09);
+
+    --display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #121619;
+      --surface: #191f24;
+      --panel: #212930;
+      --panel-strong: #2a343d;
+      --ink: #f1ede4;
+      --muted: #a9b3bc;
+      --rule: #36414b;
+      --grid: #29333b;
+
+      --c-total: #7ea8c7;
+      --c-total-soft: #233340;
+      --c-book: #99b8cf;
+      --c-book-fill: #202d38;
+      --c-add: #45bba8;
+      --c-add-soft: #1a3733;
+      --c-sub: #e2954d;
+      --c-sub-soft: #3a2a1c;
+      --c-gap: #f05a5e;
+      --c-gap-soft: #3e1e21;
+      --c-tol: rgba(153, 184, 207, 0.16);
+      --c-focus: #7cb3ff;
+      --c-select-wash: rgba(126, 168, 199, 0.13);
+      --c-gap-wash: rgba(240, 90, 94, 0.14);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { background: var(--paper); color: var(--ink); }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 78rem;
+    margin-inline: auto;
+    padding: 0 clamp(14px, 3.6vw, 48px) 3rem;
+  }
+
+  /* Masthead */
+  .masthead {
+    border-top: 5px solid var(--c-total);
+    padding-block: clamp(18px, 3vw, 32px) clamp(18px, 2.6vw, 28px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px 16px;
+    margin-bottom: 12px;
+  }
+
+  .eyebrow {
+    margin: 0;
+    font: 700 0.76rem/1.35 var(--sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .sample-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--surface);
+    font: 600 0.74rem/1.3 var(--sans);
+    color: var(--muted);
+  }
+
+  .masthead h1 {
+    margin: 0 0 12px;
+    max-width: 24ch;
+    font: 600 clamp(2rem, 5vw, 3.55rem)/1.04 var(--display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 68ch;
+    font-size: clamp(1rem, 1.55vw, 1.14rem);
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  /* Summary metrics strip */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: clamp(16px, 2.5vw, 24px);
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .stat-tile {
+    background: var(--surface);
+    padding: 14px 16px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-tile--gap {
+    background: var(--c-gap-soft);
+    box-shadow: inset 4px 0 0 var(--c-gap);
+  }
+
+  .stat-label {
+    font: 600 0.82rem/1.3 var(--sans);
+    color: var(--muted);
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .stat-label .swatch-dot {
+    margin-top: 3px;
+  }
+
+  .stat-value {
+    font: 600 clamp(1.55rem, 2.8vw, 2.2rem)/1.08 var(--sans);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .stat-sub {
+    font: 500 0.78rem/1.35 var(--mono);
+    color: var(--muted);
+  }
+
+  .swatch-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .swatch-total { background: var(--c-total); }
+  .swatch-book { background: var(--c-book-fill); border: 1.5px dashed var(--c-book); }
+  .swatch-add { background: var(--c-add); }
+  .swatch-sub { background: var(--c-sub); }
+  .swatch-gap {
+    background-color: var(--c-gap-soft);
+    border: 1.5px solid var(--c-gap);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--c-gap) 0 2px,
+      transparent 2px 5px
+    );
+  }
+
+  /* Bridge section */
+  .section-band {
+    padding-block: clamp(20px, 3vw, 32px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px 20px;
+    margin-bottom: 16px;
+  }
+
+  .section-header h2 {
+    margin: 0;
+    font: 600 clamp(1.35rem, 2.3vw, 1.85rem)/1.18 var(--display);
+    letter-spacing: -0.015em;
+  }
+
+  .section-kicker {
+    margin: 4px 0 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+    max-width: 60ch;
+  }
+
+  /* Segmented scale control */
+  .scale-toggle {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 3px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--panel);
+    gap: 3px;
+  }
+
+  .scale-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: 600 0.84rem/1.2 var(--sans);
+    padding: 9px 13px;
+    min-height: 40px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .scale-btn[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px var(--rule);
+  }
+
+  .scale-btn:hover:not([aria-pressed="true"]) {
+    color: var(--ink);
+  }
+
+  /* Main bridge figure card */
+  .bridge-figure {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .bridge-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 18px;
+    padding: 14px clamp(14px, 2.2vw, 24px);
+    border-bottom: 1px solid var(--rule);
+    background: var(--panel);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 600 0.82rem/1.3 var(--sans);
+    color: var(--ink);
+  }
+
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .legend-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    flex: none;
+  }
+
+  .bridge-hint {
+    margin: 0;
+    font: 500 0.8rem/1.3 var(--sans);
+    color: var(--muted);
+  }
+
+  .chart-stage {
+    padding: clamp(12px, 2vw, 22px) clamp(10px, 2vw, 20px) 14px;
+  }
+
+  .chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* Responsive SVG switching: vertical on desktop, horizontal on phone */
+  .mobile-chart { display: none; }
+  .desktop-chart { display: block; }
+
+  .chart-svg[hidden], .chart-svg.is-hidden { display: none !important; }
+
+  /* SVG styles */
+  .svg-grid { stroke: var(--grid); stroke-width: 1; }
+  .svg-zero { stroke: var(--ink); stroke-width: 1.5; }
+  .svg-divider { stroke: var(--rule); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .svg-connector { stroke: var(--muted); stroke-width: 1.15; stroke-dasharray: 3 3; fill: none; }
+  .svg-axis-label {
+    fill: var(--muted);
+    font: 500 12px/1 var(--mono);
+  }
+  .svg-zone-label {
+    fill: var(--muted);
+    font: 700 10.5px/1 var(--sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .svg-cat-label {
+    fill: var(--ink);
+    font: 600 12px/1.2 var(--sans);
+  }
+  .svg-cat-sub {
+    fill: var(--muted);
+    font: 500 11px/1.2 var(--sans);
+  }
+  .svg-val-label {
+    fill: var(--ink);
+    font: 700 12.5px/1 var(--mono);
+  }
+  .svg-callout-title {
+    fill: var(--ink);
+    font: 700 13px/1.2 var(--sans);
+  }
+  .svg-callout-sub {
+    fill: var(--muted);
+    font: 500 11.5px/1.2 var(--sans);
+  }
+  .svg-callout-line {
+    stroke: var(--c-gap);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .svg-tol-band {
+    fill: var(--c-tol);
+  }
+  .svg-tol-line {
+    stroke: var(--c-book);
+    stroke-width: 1.25;
+    stroke-dasharray: 5 3;
+  }
+  .svg-break-line {
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .bar-total { fill: var(--c-total); }
+  .bar-book {
+    fill: var(--c-book-fill);
+    stroke: var(--c-book);
+    stroke-width: 2;
+    stroke-dasharray: 5 3;
+  }
+  .bar-add { fill: var(--c-add); }
+  .bar-sub { fill: var(--c-sub); }
+  .bar-gap-base { fill: var(--c-gap-soft); }
+  .bar-gap-hatch {
+    fill: url(#gap-hatch);
+    stroke: var(--c-gap);
+    stroke-width: 2;
+  }
+  .bar-gap-hatch-mobile {
+    fill: url(#gap-hatch-m);
+    stroke: var(--c-gap);
+    stroke-width: 1.8;
+  }
+
+  .step-group { cursor: pointer; outline: none; }
+  .step-hit { fill: transparent; }
+  .step-wash { fill: transparent; }
+
+  .step-group:hover .step-wash { fill: var(--c-select-wash); }
+  .step-group.is-selected .step-wash { fill: var(--c-select-wash); }
+  .step-group.step-is-gap.is-selected .step-wash { fill: var(--c-gap-wash); }
+
+  .step-selection-ring {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 2.5;
+  }
+  .step-group.is-selected .step-selection-ring {
+    stroke: var(--ink);
+  }
+  .step-group.step-is-gap.is-selected .step-selection-ring {
+    stroke: var(--c-gap);
+  }
+  .step-group:focus-visible .step-selection-ring {
+    stroke: var(--c-focus);
+    stroke-width: 3;
+  }
+
+  .step-group.is-selected .svg-cat-label {
+    font-weight: 800;
+  }
+
+  /* Inspector shelf */
+  .inspector-shelf {
+    border-top: 1px solid var(--rule);
+    background: var(--panel);
+    padding: 14px clamp(14px, 2.2vw, 24px) 18px;
+  }
+
+  .step-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-bottom: 14px;
+  }
+
+  .step-nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    appearance: none;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 0.84rem/1 var(--sans);
+    padding: 0 12px;
+    min-height: 40px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .nav-btn:hover { background: var(--panel-strong); }
+
+  .step-counter {
+    font: 600 0.82rem/1 var(--mono);
+    color: var(--muted);
+    padding-inline: 4px;
+  }
+
+  .step-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .step-pill {
+    appearance: none;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 0.78rem/1.1 var(--sans);
+    padding: 8px 10px;
+    min-height: 36px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .step-pill[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .step-pill[aria-pressed="true"] .swatch-dot {
+    box-shadow: 0 0 0 1px var(--paper);
+  }
+
+  .inspector-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--c-gap);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 14px 24px;
+    align-items: start;
+  }
+
+  .inspector-card[data-kind="total"] { border-left-color: var(--c-total); }
+  .inspector-card[data-kind="subtotal"] { border-left-color: var(--c-book); }
+  .inspector-card[data-kind="add"] { border-left-color: var(--c-add); }
+  .inspector-card[data-kind="sub"] { border-left-color: var(--c-sub); }
+  .inspector-card[data-kind="gap"] { border-left-color: var(--c-gap); }
+
+  .inspector-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 0.72rem/1.2 var(--sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .inspector-title {
+    margin: 0;
+    font: 600 1.2rem/1.2 var(--display);
+    color: var(--ink);
+  }
+
+  .inspector-date {
+    margin: 4px 0 0;
+    font: 500 0.82rem/1.35 var(--sans);
+    color: var(--muted);
+  }
+
+  .inspector-figures {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .inspector-delta {
+    font: 700 1.55rem/1.1 var(--mono);
+    color: var(--ink);
+  }
+
+  .inspector-transition {
+    font: 600 0.84rem/1.35 var(--mono);
+    color: var(--muted);
+  }
+
+  .inspector-context {
+    font: 500 0.82rem/1.35 var(--sans);
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .inspector-note-label {
+    margin: 0 0 4px;
+    font: 700 0.72rem/1.2 var(--sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .inspector-note {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.48;
+    color: var(--ink);
+  }
+
+  /* Two-column editorial explanation & audit checks */
+  .editorial-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(20px, 4vw, 48px);
+    align-items: start;
+  }
+
+  .editorial-col h2 {
+    margin: 0 0 10px;
+    font: 600 clamp(1.25rem, 2vw, 1.6rem)/1.2 var(--display);
+  }
+
+  .editorial-col p {
+    margin: 0 0 12px;
+    max-width: 60ch;
+    color: var(--ink);
+  }
+
+  .editorial-col p:last-child { margin-bottom: 0; }
+
+  .audit-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: audit;
+    display: grid;
+    gap: 10px;
+  }
+
+  .audit-list li {
+    counter-increment: audit;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+
+  .audit-list li::before {
+    content: "0" counter(audit);
+    font: 700 0.82rem/1.5 var(--mono);
+    color: var(--muted);
+  }
+
+  .audit-list strong {
+    display: block;
+    font-size: 0.96rem;
+    margin-bottom: 2px;
+  }
+
+  .audit-list span {
+    display: block;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* Disclosure ledger */
+  .ledger-disclosure {
+    margin-top: 4px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .ledger-disclosure summary {
+    padding: 14px 18px;
+    font: 600 0.96rem/1.3 var(--sans);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ledger-disclosure summary::-webkit-details-marker { display: none; }
+
+  .ledger-disclosure summary::after {
+    content: "+";
+    font: 700 1.2rem/1 var(--mono);
+    color: var(--muted);
+  }
+
+  .ledger-disclosure[open] summary {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ledger-disclosure[open] summary::after {
+    content: "−";
+  }
+
+  .ledger-body {
+    padding: 14px 18px 18px;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    margin-bottom: 14px;
+  }
+
+  .ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ledger-table caption {
+    text-align: left;
+    color: var(--muted);
+    font-size: 0.84rem;
+    padding-bottom: 10px;
+  }
+
+  .ledger-table th, .ledger-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .ledger-table thead th {
+    font: 700 0.76rem/1.3 var(--sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--panel);
+  }
+
+  .ledger-table td.num, .ledger-table th.num {
+    text-align: right;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+
+  .ledger-table tr.row-subtotal {
+    background: var(--panel);
+    font-weight: 600;
+  }
+
+  .ledger-table tr.row-gap {
+    background: var(--c-gap-soft);
+    font-weight: 700;
+  }
+
+  .formula-bar {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: var(--panel);
+    font: 500 0.84rem/1.5 var(--mono);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  /* Footer */
+  .report-footer {
+    padding-top: 18px;
+    font-size: 0.84rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .report-footer p { margin: 0; }
+
+  /* Focus ring */
+  :focus-visible {
+    outline: 3px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scale-btn, .nav-btn, .step-pill, .step-wash, .step-selection-ring {
+      transition: background-color 140ms ease, color 140ms ease, stroke 140ms ease, fill 140ms ease;
+    }
+  }
+
+  /* Responsive breakpoints */
+  @media (max-width: 900px) {
+    .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inspector-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .editorial-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 640px) {
+    .desktop-chart { display: none; }
+    .mobile-chart { display: block; }
+    .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-tile { padding: 11px 12px; }
+    .bridge-toolbar { padding: 12px 14px; }
+    .chart-stage { padding: 10px 8px 12px; }
+    .scale-toggle { width: 100%; }
+    .scale-btn { flex: 1 1 0; text-align: center; padding: 9px 8px; font-size: 0.8rem; }
+    .step-pills { display: none; }
+  }
+
+  @media (max-width: 360px) {
+    .summary-strip { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <div class="eyebrow-row">
+      <p class="eyebrow">Balance Bridge · Kestrel Roastery · Green-Bean Vault</p>
+      <span class="sample-tag">Illustrative sample · Oct 2026</span>
+    </div>
+    <h1>The count came up 360 kg short</h1>
+    <p class="lede">
+      Opening stock (3,600 kg), logged arrivals (+2,200 kg), and logged draws (−3,300 kg) leave 2,500 kg expected on the books.
+      The 31 October physical audit counted 2,140 kg—exposing a 360 kg unexplained gap, equal to six full export sacks and six times the 60 kg monthly tolerance.
+    </p>
+
+    <div class="summary-strip" role="list" aria-label="Reconciliation summary">
+      <div class="stat-tile" role="listitem">
+        <span class="stat-label"><span class="swatch-dot swatch-total" aria-hidden="true"></span>Opening stock (1 Oct)</span>
+        <span class="stat-value">3,600 kg</span>
+        <span class="stat-sub">60 sacks · floor verified</span>
+      </div>
+      <div class="stat-tile" role="listitem">
+        <span class="stat-label"><span class="swatch-dot swatch-sub" aria-hidden="true"></span>Net logged flow</span>
+        <span class="stat-value">−1,100 kg</span>
+        <span class="stat-sub">+2,200 in · −3,300 out</span>
+      </div>
+      <div class="stat-tile" role="listitem">
+        <span class="stat-label"><span class="swatch-dot swatch-book" aria-hidden="true"></span>Expected book balance</span>
+        <span class="stat-value">2,500 kg</span>
+        <span class="stat-sub">Derived closing ledger</span>
+      </div>
+      <div class="stat-tile stat-tile--gap" role="listitem">
+        <span class="stat-label"><span class="swatch-dot swatch-gap" aria-hidden="true"></span>Unexplained gap</span>
+        <span class="stat-value">−360 kg</span>
+        <span class="stat-sub">14.4% below book · 2,140 counted</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="section-band" aria-labelledby="bridge-heading">
+    <div class="section-header">
+      <div>
+        <h2 id="bridge-heading">October inventory reconciliation bridge</h2>
+        <p class="section-kicker">
+          Grounded bars measure stock from zero; floating bars trace each signed flow from the running level. Select any bar to inspect its verification record.
+        </p>
+      </div>
+      <div class="scale-toggle" role="group" aria-label="Chart scale view">
+        <button type="button" class="scale-btn" id="btn-scale-full" aria-pressed="true">Full scale · 0–6,000 kg</button>
+        <button type="button" class="scale-btn" id="btn-scale-zoom" aria-pressed="false">Gap close-up · broken axis</button>
+      </div>
+    </div>
+
+    <figure class="bridge-figure">
+      <figcaption class="bridge-toolbar">
+        <ul class="legend" aria-label="Waterfall series key">
+          <li><span class="legend-swatch swatch-total" aria-hidden="true"></span>Verified count</li>
+          <li><span class="legend-swatch swatch-add" aria-hidden="true"></span>Logged addition (+)</li>
+          <li><span class="legend-swatch swatch-sub" aria-hidden="true"></span>Logged deduction (−)</li>
+          <li><span class="legend-swatch swatch-book" aria-hidden="true"></span>Expected book</li>
+          <li><span class="legend-swatch swatch-gap" aria-hidden="true"></span>Unexplained gap</li>
+        </ul>
+        <p class="bridge-hint" id="chart-hint">Select any bar or use arrow keys</p>
+      </figcaption>
+
+      <div class="chart-stage">
+        <!-- DESKTOP FULL SCALE WATERFALL (0 to 6,000 kg) -->
+        <svg id="bridge-desktop-full" class="chart-svg desktop-chart" viewBox="0 0 960 436" role="img"
+             aria-label="Waterfall chart reconciling 3,600 kg opening stock through +1,850 kg port arrivals, +350 kg returns, minus 2,720 kg roaster draws, minus 260 kg lab samples, and minus 320 kg water culls to 2,500 kg expected book balance, followed by a minus 360 kg unexplained gap to 2,140 kg counted stock.">
+          <defs>
+            <pattern id="gap-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+              <rect width="8" height="8" fill="transparent"/>
+              <line x1="0" y1="0" x2="0" y2="8" stroke="var(--c-gap)" stroke-width="3"/>
+            </pattern>
+          </defs>
+
+          <!-- Zone headers -->
+          <text class="svg-zone-label" x="362" y="22" text-anchor="middle">Operational ledger flow (1–31 Oct)</text>
+          <text class="svg-zone-label" x="789" y="22" text-anchor="middle">Month-end reconciliation</text>
+          <line class="svg-divider" x1="646" y1="12" x2="646" y2="368"/>
+
+          <!-- Horizontal gridlines: y(v) = 368 - v * 0.052 -->
+          <g aria-hidden="true">
+            <line class="svg-grid" x1="76" y1="56" x2="936" y2="56"/>
+            <text class="svg-axis-label" x="64" y="60" text-anchor="end">6,000</text>
+            <line class="svg-grid" x1="76" y1="134" x2="936" y2="134"/>
+            <text class="svg-axis-label" x="64" y="138" text-anchor="end">4,500</text>
+            <line class="svg-grid" x1="76" y1="212" x2="936" y2="212"/>
+            <text class="svg-axis-label" x="64" y="216" text-anchor="end">3,000</text>
+            <line class="svg-grid" x1="76" y1="290" x2="936" y2="290"/>
+            <text class="svg-axis-label" x="64" y="294" text-anchor="end">1,500</text>
+            <line class="svg-zero" x1="76" y1="368" x2="936" y2="368"/>
+            <text class="svg-axis-label" x="64" y="372" text-anchor="end">0 kg</text>
+          </g>
+
+          <!-- Hairline step connectors -->
+          <g aria-hidden="true">
+            <line class="svg-connector" x1="152" y1="180.8" x2="191" y2="180.8"/>
+            <line class="svg-connector" x1="247" y1="84.6"  x2="286" y2="84.6"/>
+            <line class="svg-connector" x1="342" y1="66.4"  x2="381" y2="66.4"/>
+            <line class="svg-connector" x1="437" y1="207.8" x2="476" y2="207.8"/>
+            <line class="svg-connector" x1="532" y1="221.4" x2="571" y2="221.4"/>
+            <line class="svg-connector" x1="627" y1="238.0" x2="666" y2="238.0"/>
+            <line class="svg-connector" x1="722" y1="238.0" x2="761" y2="238.0"/>
+            <line class="svg-connector" x1="817" y1="256.7" x2="856" y2="256.7"/>
+          </g>
+
+          <!-- Editorial annotation in open upper-right sky -->
+          <g aria-hidden="true">
+            <text class="svg-callout-title" x="789" y="158" text-anchor="middle">360 kg unaccounted</text>
+            <text class="svg-callout-sub" x="789" y="175" text-anchor="middle">14.4% below book · 6× audit limit</text>
+            <path class="svg-callout-line" d="M789 183 L789 231 M784 225 L789 232 L794 225"/>
+          </g>
+
+          <!-- Interactive waterfall columns -->
+          <g class="step-group" data-step="0" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Opening stock on 1 October: 3,600 kilograms verified floor count.">
+            <rect class="step-wash" x="82" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-total" x="96" y="180.8" width="56" height="187.2" rx="2"/>
+            <rect class="step-selection-ring" x="92" y="176.8" width="64" height="191.2" rx="4"/>
+            <text class="svg-val-label" x="124" y="171" text-anchor="middle">3,600</text>
+            <text class="svg-cat-label" x="124" y="392" text-anchor="middle">Opening</text>
+            <text class="svg-cat-sub" x="124" y="408" text-anchor="middle">1 Oct</text>
+            <rect class="step-hit" x="82" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group" data-step="1" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Port arrivals: plus 1,850 kilograms, raising running balance from 3,600 to 5,450 kilograms.">
+            <rect class="step-wash" x="177" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-add" x="191" y="84.6" width="56" height="96.2" rx="2"/>
+            <rect class="step-selection-ring" x="187" y="80.6" width="64" height="104.2" rx="4"/>
+            <text class="svg-val-label" x="219" y="75" text-anchor="middle">+1,850</text>
+            <text class="svg-cat-label" x="219" y="392" text-anchor="middle">Port</text>
+            <text class="svg-cat-sub" x="219" y="408" text-anchor="middle">arrivals</text>
+            <rect class="step-hit" x="177" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group" data-step="2" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Wholesale returns: plus 350 kilograms, raising running balance from 5,450 to 5,800 kilograms.">
+            <rect class="step-wash" x="272" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-add" x="286" y="66.4" width="56" height="18.2" rx="2"/>
+            <rect class="step-selection-ring" x="282" y="62.4" width="64" height="26.2" rx="4"/>
+            <text class="svg-val-label" x="314" y="51" text-anchor="middle">+350</text>
+            <text class="svg-cat-label" x="314" y="392" text-anchor="middle">Wholesale</text>
+            <text class="svg-cat-sub" x="314" y="408" text-anchor="middle">returns</text>
+            <rect class="step-hit" x="272" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group" data-step="3" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Roaster batch draws: minus 2,720 kilograms across 68 batches, reducing balance from 5,800 to 3,080 kilograms.">
+            <rect class="step-wash" x="367" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-sub" x="381" y="66.4" width="56" height="141.4" rx="2"/>
+            <rect class="step-selection-ring" x="377" y="62.4" width="64" height="149.4" rx="4"/>
+            <text class="svg-val-label" x="409" y="224" text-anchor="middle">−2,720</text>
+            <text class="svg-cat-label" x="409" y="392" text-anchor="middle">Roaster</text>
+            <text class="svg-cat-sub" x="409" y="408" text-anchor="middle">draws</text>
+            <rect class="step-hit" x="367" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group" data-step="4" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Lab and buyer samples: minus 260 kilograms, reducing balance from 3,080 to 2,820 kilograms.">
+            <rect class="step-wash" x="462" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-sub" x="476" y="207.8" width="56" height="13.6" rx="2"/>
+            <rect class="step-selection-ring" x="472" y="203.8" width="64" height="21.6" rx="4"/>
+            <text class="svg-val-label" x="504" y="238" text-anchor="middle">−260</text>
+            <text class="svg-cat-label" x="504" y="392" text-anchor="middle">Lab &amp;</text>
+            <text class="svg-cat-sub" x="504" y="408" text-anchor="middle">samples</text>
+            <rect class="step-hit" x="462" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group" data-step="5" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Water-damaged culls: minus 320 kilograms quarantined, reducing balance from 2,820 to 2,500 kilograms.">
+            <rect class="step-wash" x="557" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-sub" x="571" y="221.4" width="56" height="16.6" rx="2"/>
+            <rect class="step-selection-ring" x="567" y="217.4" width="64" height="24.6" rx="4"/>
+            <text class="svg-val-label" x="599" y="254" text-anchor="middle">−320</text>
+            <text class="svg-cat-label" x="599" y="392" text-anchor="middle">Water</text>
+            <text class="svg-cat-sub" x="599" y="408" text-anchor="middle">culls</text>
+            <rect class="step-hit" x="557" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group" data-step="6" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Expected book balance: 2,500 kilograms derived from opening stock plus logged additions minus logged deductions.">
+            <rect class="step-wash" x="652" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-book" x="666" y="238.0" width="56" height="130.0" rx="2"/>
+            <rect class="step-selection-ring" x="662" y="234.0" width="64" height="134.0" rx="4"/>
+            <text class="svg-val-label" x="694" y="228" text-anchor="middle">2,500</text>
+            <text class="svg-cat-label" x="694" y="392" text-anchor="middle">Expected</text>
+            <text class="svg-cat-sub" x="694" y="408" text-anchor="middle">book</text>
+            <rect class="step-hit" x="652" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group step-is-gap is-selected" data-step="7" tabindex="0" role="button" aria-pressed="true"
+             aria-label="Unexplained gap: minus 360 kilograms missing between 2,500 expected book balance and 2,140 counted stock.">
+            <rect class="step-wash" x="747" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-gap-base" x="761" y="238.0" width="56" height="18.7" rx="2"/>
+            <rect class="bar-gap-hatch" x="761" y="238.0" width="56" height="18.7" rx="2"/>
+            <rect class="step-selection-ring" x="757" y="234.0" width="64" height="26.7" rx="4"/>
+            <text class="svg-val-label" x="789" y="274" text-anchor="middle">−360</text>
+            <text class="svg-cat-label" x="789" y="392" text-anchor="middle">Unexplained</text>
+            <text class="svg-cat-sub" x="789" y="408" text-anchor="middle">gap</text>
+            <rect class="step-hit" x="747" y="34" width="84" height="388"/>
+          </g>
+
+          <g class="step-group" data-step="8" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Counted floor stock on 31 October: 2,140 kilograms verified by physical audit.">
+            <rect class="step-wash" x="842" y="34" width="84" height="388" rx="6"/>
+            <rect class="bar-total" x="856" y="256.7" width="56" height="111.3" rx="2"/>
+            <rect class="step-selection-ring" x="852" y="252.7" width="64" height="115.3" rx="4"/>
+            <text class="svg-val-label" x="884" y="246" text-anchor="middle">2,140</text>
+            <text class="svg-cat-label" x="884" y="392" text-anchor="middle">Counted</text>
+            <text class="svg-cat-sub" x="884" y="408" text-anchor="middle">31 Oct</text>
+            <rect class="step-hit" x="842" y="34" width="84" height="388"/>
+          </g>
+        </svg>
+
+        <!-- DESKTOP GAP CLOSE-UP (Broken Axis: 1,800 to 2,800 kg) -->
+        <svg id="bridge-desktop-zoom" class="chart-svg desktop-chart" viewBox="0 0 960 436" role="img" hidden
+             aria-label="Broken-axis close-up from 1,800 to 2,800 kg comparing expected book balance of 2,500 kg against the 60 kg audit tolerance band, the minus 360 kg unexplained gap, and 2,140 kg counted floor stock.">
+          <defs>
+            <pattern id="gap-hatch-z" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+              <rect width="9" height="9" fill="transparent"/>
+              <line x1="0" y1="0" x2="0" y2="9" stroke="var(--c-gap)" stroke-width="3.2"/>
+            </pattern>
+          </defs>
+
+          <!-- Explicit broken-axis disclosure header -->
+          <text class="svg-zone-label" x="92" y="24" text-anchor="start">Broken-axis close-up · 1,800–2,800 kg (vertical scale truncated below 1,800 kg)</text>
+
+          <!-- Scale: y(v) = 326 - (v - 1800) * 0.27  (1800->326, 2000->272, 2200->218, 2400->164, 2600->110, 2800->56) -->
+          <g aria-hidden="true">
+            <line class="svg-grid" x1="92" y1="56"  x2="924" y2="56"/>
+            <text class="svg-axis-label" x="80" y="60"  text-anchor="end">2,800</text>
+            <line class="svg-grid" x1="92" y1="110" x2="924" y2="110"/>
+            <text class="svg-axis-label" x="80" y="114" text-anchor="end">2,600</text>
+            <line class="svg-grid" x1="92" y1="164" x2="924" y2="164"/>
+            <text class="svg-axis-label" x="80" y="168" text-anchor="end">2,400</text>
+            <line class="svg-grid" x1="92" y1="218" x2="924" y2="218"/>
+            <text class="svg-axis-label" x="80" y="222" text-anchor="end">2,200</text>
+            <line class="svg-grid" x1="92" y1="272" x2="924" y2="272"/>
+            <text class="svg-axis-label" x="80" y="276" text-anchor="end">2,000</text>
+            <line class="svg-grid" x1="92" y1="326" x2="924" y2="326"/>
+            <text class="svg-axis-label" x="80" y="330" text-anchor="end">1,800</text>
+
+            <!-- Zigzag axis break between 1,800 (y=326) and 0 kg (y=368) -->
+            <path class="svg-break-line" d="M62 340 L72 346 L82 340 L92 346"/>
+            <path class="svg-break-line" d="M62 349 L72 355 L82 349 L92 355"/>
+            <line class="svg-zero" x1="92" y1="368" x2="924" y2="368"/>
+            <text class="svg-axis-label" x="80" y="372" text-anchor="end">0 kg</text>
+          </g>
+
+          <!-- 60 kg audit tolerance band: 2,500 (y=137) down to 2,440 (y=153.2) -->
+          <g aria-hidden="true">
+            <rect class="svg-tol-band" x="92" y="137" width="832" height="16.2"/>
+            <line class="svg-tol-line" x1="92" y1="153.2" x2="924" y2="153.2"/>
+            <text class="svg-callout-sub" x="916" y="149" text-anchor="end">60 kg audit limit (2,440 kg)</text>
+          </g>
+
+          <!-- Connectors -->
+          <g aria-hidden="true">
+            <line class="svg-connector" x1="306" y1="137"   x2="424" y2="137"/>
+            <line class="svg-connector" x1="564" y1="234.2" x2="682" y2="234.2"/>
+          </g>
+
+          <!-- Callout for 6x breach -->
+          <g aria-hidden="true">
+            <text class="svg-callout-title" x="494" y="84" text-anchor="middle">−360 kg unexplained gap</text>
+            <text class="svg-callout-sub" x="494" y="101" text-anchor="middle">300 kg past monthly limit (6.0× tolerance)</text>
+            <path class="svg-callout-line" d="M494 109 L494 131 M489 125 L494 132 L499 125"/>
+          </g>
+
+          <!-- Expected book balance (2,500 -> y=137) -->
+          <g class="step-group" data-step="6" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Expected book balance: 2,500 kilograms.">
+            <rect class="step-wash" x="150" y="44" width="172" height="378" rx="8"/>
+            <rect class="bar-book" x="166" y="137" width="140" height="231" rx="2"/>
+            <!-- Truncation slash across lower bar -->
+            <path d="M162 343 L310 335 M162 351 L310 343" stroke="var(--surface)" stroke-width="4" aria-hidden="true"/>
+            <rect class="step-selection-ring" x="162" y="133" width="148" height="235" rx="4"/>
+            <text class="svg-val-label" x="236" y="125" text-anchor="middle">2,500 kg</text>
+            <text class="svg-cat-label" x="236" y="392" text-anchor="middle">Expected book</text>
+            <text class="svg-cat-sub" x="236" y="408" text-anchor="middle">Opening + net logged flow</text>
+            <rect class="step-hit" x="150" y="44" width="172" height="378"/>
+          </g>
+
+          <!-- Unexplained gap (2,500 -> 2,140: y=137..234.2, height=97.2) -->
+          <g class="step-group step-is-gap is-selected" data-step="7" tabindex="0" role="button" aria-pressed="true"
+             aria-label="Unexplained gap: minus 360 kilograms, dropping balance from 2,500 to 2,140 kilograms.">
+            <rect class="step-wash" x="408" y="44" width="172" height="378" rx="8"/>
+            <rect class="bar-gap-base" x="424" y="137" width="140" height="97.2" rx="2"/>
+            <rect x="424" y="137" width="140" height="97.2" rx="2" fill="url(#gap-hatch-z)" stroke="var(--c-gap)" stroke-width="2.2"/>
+            <rect class="step-selection-ring" x="420" y="133" width="148" height="105.2" rx="4"/>
+            <text class="svg-val-label" x="494" y="255" text-anchor="middle">−360 kg</text>
+            <text class="svg-cat-label" x="494" y="392" text-anchor="middle">Unexplained gap</text>
+            <text class="svg-cat-sub" x="494" y="408" text-anchor="middle">6 export bags unaccounted</text>
+            <rect class="step-hit" x="408" y="44" width="172" height="378"/>
+          </g>
+
+          <!-- Counted stock (2,140 -> y=234.2) -->
+          <g class="step-group" data-step="8" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Counted floor stock on 31 October: 2,140 kilograms.">
+            <rect class="step-wash" x="666" y="44" width="172" height="378" rx="8"/>
+            <rect class="bar-total" x="682" y="234.2" width="140" height="133.8" rx="2"/>
+            <path d="M678 343 L826 335 M678 351 L826 343" stroke="var(--surface)" stroke-width="4" aria-hidden="true"/>
+            <rect class="step-selection-ring" x="678" y="230.2" width="148" height="137.8" rx="4"/>
+            <text class="svg-val-label" x="752" y="222" text-anchor="middle">2,140 kg</text>
+            <text class="svg-cat-label" x="752" y="392" text-anchor="middle">Counted stock</text>
+            <text class="svg-cat-sub" x="752" y="408" text-anchor="middle">31 Oct physical audit</text>
+            <rect class="step-hit" x="666" y="44" width="172" height="378"/>
+          </g>
+        </svg>
+
+        <!-- MOBILE HORIZONTAL WATERFALL (0 to 6,000 kg) — zero label crowding at 390px -->
+        <svg id="bridge-mobile-full" class="chart-svg mobile-chart" viewBox="0 0 360 462" role="img"
+             aria-label="Horizontal waterfall chart reconciling 3,600 kg opening stock through signed additions and deductions to 2,500 kg expected book balance, minus 360 kg unexplained gap, to 2,140 kg counted stock.">
+          <defs>
+            <pattern id="gap-hatch-m" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+              <rect width="7" height="7" fill="transparent"/>
+              <line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-gap)" stroke-width="2.6"/>
+            </pattern>
+          </defs>
+
+          <!-- Top x-axis: x(v) = 114 + v * 0.033 -->
+          <g aria-hidden="true">
+            <text class="svg-axis-label" x="114" y="18" text-anchor="middle">0</text>
+            <text class="svg-axis-label" x="180" y="18" text-anchor="middle">2k</text>
+            <text class="svg-axis-label" x="246" y="18" text-anchor="middle">4k</text>
+            <text class="svg-axis-label" x="312" y="18" text-anchor="middle">6k kg</text>
+            <line class="svg-zero" x1="114" y1="26" x2="114" y2="450"/>
+            <line class="svg-grid" x1="180" y1="26" x2="180" y2="450"/>
+            <line class="svg-grid" x1="246" y1="26" x2="246" y2="450"/>
+            <line class="svg-grid" x1="312" y1="26" x2="312" y2="450"/>
+          </g>
+
+          <!-- Zone divider before closing reconciliation -->
+          <line class="svg-divider" x1="6" y1="306" x2="354" y2="306" aria-hidden="true"/>
+
+          <!-- Vertical hairline connectors between rows -->
+          <g aria-hidden="true">
+            <line class="svg-connector" x1="232.8" y1="62"  x2="232.8" y2="82"/>
+            <line class="svg-connector" x1="293.9" y1="106" x2="293.9" y2="126"/>
+            <line class="svg-connector" x1="305.4" y1="150" x2="305.4" y2="170"/>
+            <line class="svg-connector" x1="215.6" y1="194" x2="215.6" y2="214"/>
+            <line class="svg-connector" x1="207.1" y1="238" x2="207.1" y2="258"/>
+            <line class="svg-connector" x1="196.5" y1="282" x2="196.5" y2="320"/>
+            <line class="svg-connector" x1="196.5" y1="344" x2="196.5" y2="366"/>
+            <line class="svg-connector" x1="184.6" y1="390" x2="184.6" y2="412"/>
+          </g>
+
+          <!-- Row 0: Opening 3,600 (114..232.8) -->
+          <g class="step-group" data-step="0" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Opening stock on 1 October: 3,600 kilograms.">
+            <rect class="step-wash" x="2" y="30" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="54" text-anchor="end">Opening (1 Oct)</text>
+            <rect class="bar-total" x="114" y="38" width="118.8" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="111" y="35" width="124.8" height="30" rx="4"/>
+            <text class="svg-val-label" x="239" y="54" text-anchor="start">3,600</text>
+            <rect class="step-hit" x="2" y="30" width="356" height="40"/>
+          </g>
+
+          <!-- Row 1: Port arrivals +1,850 (232.8..293.9) -->
+          <g class="step-group" data-step="1" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Port arrivals: plus 1,850 kilograms, balance 5,450 kilograms.">
+            <rect class="step-wash" x="2" y="74" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="98" text-anchor="end">Port arrivals</text>
+            <rect class="bar-add" x="232.8" y="82" width="61.1" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="229.8" y="79" width="67.1" height="30" rx="4"/>
+            <text class="svg-val-label" x="299" y="98" text-anchor="start">+1,850</text>
+            <rect class="step-hit" x="2" y="74" width="356" height="40"/>
+          </g>
+
+          <!-- Row 2: Returns +350 (293.9..305.4) -->
+          <g class="step-group" data-step="2" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Wholesale returns: plus 350 kilograms, balance 5,800 kilograms.">
+            <rect class="step-wash" x="2" y="118" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="142" text-anchor="end">Returns</text>
+            <rect class="bar-add" x="293.9" y="126" width="11.5" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="290.9" y="123" width="17.5" height="30" rx="4"/>
+            <text class="svg-val-label" x="311" y="142" text-anchor="start">+350</text>
+            <rect class="step-hit" x="2" y="118" width="356" height="40"/>
+          </g>
+
+          <!-- Row 3: Roaster draws -2,720 (215.6..305.4) -->
+          <g class="step-group" data-step="3" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Roaster draws: minus 2,720 kilograms, balance 3,080 kilograms.">
+            <rect class="step-wash" x="2" y="162" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="186" text-anchor="end">Roaster draws</text>
+            <rect class="bar-sub" x="215.6" y="170" width="89.8" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="212.6" y="167" width="95.8" height="30" rx="4"/>
+            <text class="svg-val-label" x="209" y="186" text-anchor="end">−2,720</text>
+            <rect class="step-hit" x="2" y="162" width="356" height="40"/>
+          </g>
+
+          <!-- Row 4: Lab samples -260 (207.1..215.6) -->
+          <g class="step-group" data-step="4" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Lab samples: minus 260 kilograms, balance 2,820 kilograms.">
+            <rect class="step-wash" x="2" y="206" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="230" text-anchor="end">Lab samples</text>
+            <rect class="bar-sub" x="207.1" y="214" width="8.5" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="204.1" y="211" width="14.5" height="30" rx="4"/>
+            <text class="svg-val-label" x="200" y="230" text-anchor="end">−260</text>
+            <rect class="step-hit" x="2" y="206" width="356" height="40"/>
+          </g>
+
+          <!-- Row 5: Water culls -320 (196.5..207.1) -->
+          <g class="step-group" data-step="5" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Water-damaged culls: minus 320 kilograms, balance 2,500 kilograms.">
+            <rect class="step-wash" x="2" y="250" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="274" text-anchor="end">Water culls</text>
+            <rect class="bar-sub" x="196.5" y="258" width="10.6" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="193.5" y="255" width="16.6" height="30" rx="4"/>
+            <text class="svg-val-label" x="190" y="274" text-anchor="end">−320</text>
+            <rect class="step-hit" x="2" y="250" width="356" height="40"/>
+          </g>
+
+          <!-- Row 6: Expected book 2,500 (114..196.5) -->
+          <g class="step-group" data-step="6" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Expected book balance: 2,500 kilograms.">
+            <rect class="step-wash" x="2" y="312" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="336" text-anchor="end">Expected book</text>
+            <rect class="bar-book" x="114" y="320" width="82.5" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="111" y="317" width="88.5" height="30" rx="4"/>
+            <text class="svg-val-label" x="203" y="336" text-anchor="start">2,500</text>
+            <rect class="step-hit" x="2" y="312" width="356" height="40"/>
+          </g>
+
+          <!-- Row 7: Unexplained gap -360 (184.6..196.5) -->
+          <g class="step-group step-is-gap is-selected" data-step="7" tabindex="0" role="button" aria-pressed="true"
+             aria-label="Unexplained gap: minus 360 kilograms missing.">
+            <rect class="step-wash" x="2" y="358" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="382" text-anchor="end">Unexplained gap</text>
+            <rect class="bar-gap-base" x="184.6" y="366" width="11.9" height="24" rx="2"/>
+            <rect class="bar-gap-hatch-mobile" x="184.6" y="366" width="11.9" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="181.6" y="363" width="17.9" height="30" rx="4"/>
+            <text class="svg-val-label" x="203" y="382" text-anchor="start">−360 (6× limit)</text>
+            <rect class="step-hit" x="2" y="358" width="356" height="40"/>
+          </g>
+
+          <!-- Row 8: Counted 2,140 (114..184.6) -->
+          <g class="step-group" data-step="8" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Counted stock on 31 October: 2,140 kilograms.">
+            <rect class="step-wash" x="2" y="404" width="356" height="40" rx="5"/>
+            <text class="svg-cat-label" x="106" y="428" text-anchor="end">Counted (31 Oct)</text>
+            <rect class="bar-total" x="114" y="412" width="70.6" height="24" rx="2"/>
+            <rect class="step-selection-ring" x="111" y="409" width="76.6" height="30" rx="4"/>
+            <text class="svg-val-label" x="191" y="428" text-anchor="start">2,140</text>
+            <rect class="step-hit" x="2" y="404" width="356" height="40"/>
+          </g>
+        </svg>
+
+        <!-- MOBILE GAP CLOSE-UP (Broken Axis: 1,800 to 2,800 kg) -->
+        <svg id="bridge-mobile-zoom" class="chart-svg mobile-chart" viewBox="0 0 360 226" role="img" hidden
+             aria-label="Mobile broken-axis close-up from 1,800 to 2,800 kg comparing expected book balance, 60 kg audit limit, minus 360 kg unexplained gap, and 2,140 kg counted stock.">
+          <defs>
+            <pattern id="gap-hatch-mz" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+              <rect width="7" height="7" fill="transparent"/>
+              <line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-gap)" stroke-width="2.6"/>
+            </pattern>
+          </defs>
+
+          <text class="svg-zone-label" x="8" y="16" text-anchor="start">Broken axis · 1,800–2,800 kg close-up</text>
+
+          <!-- Scale: x(v) = 142 + (v - 1800) * 0.19 (1800->142, 2200->218, 2600->294) -->
+          <!-- Expected 2500 -> 275; Tolerance 2440 -> 263.6; Counted 2140 -> 206.6 -->
+          <g aria-hidden="true">
+            <text class="svg-axis-label" x="114" y="38" text-anchor="middle">0</text>
+            <text class="svg-axis-label" x="142" y="38" text-anchor="middle">1.8k</text>
+            <text class="svg-axis-label" x="218" y="38" text-anchor="middle">2.2k</text>
+            <text class="svg-axis-label" x="294" y="38" text-anchor="middle">2.6k</text>
+            <line class="svg-zero" x1="114" y1="46" x2="114" y2="210"/>
+            <!-- Zigzag break between 114 and 142 -->
+            <path class="svg-break-line" d="M124 46 L128 52 L124 58 L128 64"/>
+            <line class="svg-grid" x1="142" y1="46" x2="142" y2="210"/>
+            <line class="svg-grid" x1="218" y1="46" x2="218" y2="210"/>
+            <line class="svg-grid" x1="294" y1="46" x2="294" y2="210"/>
+
+            <!-- 60 kg tolerance band: 2440 (263.6) to 2500 (275) -->
+            <rect class="svg-tol-band" x="263.6" y="46" width="11.4" height="164"/>
+            <line class="svg-tol-line" x1="263.6" y1="46" x2="263.6" y2="210"/>
+            <text class="svg-callout-sub" x="259" y="218" text-anchor="end">60 kg limit</text>
+          </g>
+
+          <!-- Connectors -->
+          <g aria-hidden="true">
+            <line class="svg-connector" x1="275"   y1="90"  x2="275"   y2="112"/>
+            <line class="svg-connector" x1="206.6" y1="140" x2="206.6" y2="162"/>
+          </g>
+
+          <g class="step-group" data-step="6" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Expected book balance: 2,500 kilograms.">
+            <rect class="step-wash" x="2" y="54" width="356" height="44" rx="5"/>
+            <text class="svg-cat-label" x="106" y="80" text-anchor="end">Expected book</text>
+            <rect class="bar-book" x="114" y="62" width="161" height="28" rx="2"/>
+            <path d="M126 58 L120 94 M132 58 L126 94" stroke="var(--surface)" stroke-width="3.2" aria-hidden="true"/>
+            <rect class="step-selection-ring" x="111" y="59" width="167" height="34" rx="4"/>
+            <text class="svg-val-label" x="281" y="80" text-anchor="start">2,500</text>
+            <rect class="step-hit" x="2" y="54" width="356" height="44"/>
+          </g>
+
+          <g class="step-group step-is-gap is-selected" data-step="7" tabindex="0" role="button" aria-pressed="true"
+             aria-label="Unexplained gap: minus 360 kilograms, six times the 60 kilogram tolerance.">
+            <rect class="step-wash" x="2" y="104" width="356" height="44" rx="5"/>
+            <text class="svg-cat-label" x="106" y="130" text-anchor="end">Unexplained gap</text>
+            <rect class="bar-gap-base" x="206.6" y="112" width="68.4" height="28" rx="2"/>
+            <rect x="206.6" y="112" width="68.4" height="28" rx="2" fill="url(#gap-hatch-mz)" stroke="var(--c-gap)" stroke-width="2"/>
+            <rect class="step-selection-ring" x="203.6" y="109" width="74.4" height="34" rx="4"/>
+            <text class="svg-val-label" x="281" y="130" text-anchor="start">−360 kg</text>
+            <rect class="step-hit" x="2" y="104" width="356" height="44"/>
+          </g>
+
+          <g class="step-group" data-step="8" tabindex="0" role="button" aria-pressed="false"
+             aria-label="Counted stock on 31 October: 2,140 kilograms.">
+            <rect class="step-wash" x="2" y="154" width="356" height="44" rx="5"/>
+            <text class="svg-cat-label" x="106" y="180" text-anchor="end">Counted stock</text>
+            <rect class="bar-total" x="114" y="162" width="92.6" height="28" rx="2"/>
+            <path d="M126 158 L120 194 M132 158 L126 194" stroke="var(--surface)" stroke-width="3.2" aria-hidden="true"/>
+            <rect class="step-selection-ring" x="111" y="159" width="98.6" height="34" rx="4"/>
+            <text class="svg-val-label" x="213" y="180" text-anchor="start">2,140</text>
+            <rect class="step-hit" x="2" y="154" width="356" height="44"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Interactive Step Navigator & Live Reconciliation Readout -->
+      <div class="inspector-shelf">
+        <div class="step-nav" id="step-nav" hidden>
+          <div class="step-nav-controls">
+            <button type="button" class="nav-btn" id="btn-prev" aria-label="Previous bridge step">← Prev</button>
+            <span class="step-counter" id="step-counter">Step 8 / 9</span>
+            <button type="button" class="nav-btn" id="btn-next" aria-label="Next bridge step">Next →</button>
+          </div>
+          <div class="step-pills" id="step-pills" role="group" aria-label="Jump to bridge step"></div>
+        </div>
+
+        <div class="inspector-card" id="inspector-card" data-kind="gap" aria-live="polite">
+          <div>
+            <span class="inspector-badge" id="ins-badge">
+              <span class="swatch-dot swatch-gap" aria-hidden="true"></span>Unexplained gap
+            </span>
+            <h3 class="inspector-title" id="ins-title">Unexplained shortage</h3>
+            <p class="inspector-date" id="ins-date">Reconciliation · 31 Oct close</p>
+          </div>
+          <div class="inspector-figures">
+            <span class="inspector-delta" id="ins-delta">−360 kg</span>
+            <span class="inspector-transition" id="ins-transition">2,500 kg expected → 2,140 kg counted</span>
+            <span class="inspector-context" id="ins-context">14.4% below book · 24.7% of total net drop</span>
+          </div>
+          <div>
+            <p class="inspector-note-label">Audit status</p>
+            <p class="inspector-note" id="ins-note">
+              Missing stock equivalent to six 60 kg export sacks. Exceeds the 60 kg monthly variance tolerance by 300 kg and remains unattributed after checking all signed warehouse tickets.
+            </p>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="section-band" aria-labelledby="analysis-heading">
+    <div class="editorial-grid">
+      <div class="editorial-col">
+        <h2 id="analysis-heading">Why endpoint totals conceal the shortage</h2>
+        <p>
+          Comparing opening stock (3,600 kg) directly against the 31 October floor count (2,140 kg) shows a net decline of 1,460 kg.
+          Because October production roasting alone drew 2,720 kg, a simple before-and-after reading makes the drop look like normal seasonal drawdown.
+        </p>
+        <p>
+          Stepping through every signed movement on one shared scale separates expected operational drawdown (−1,100 kg net) from the residual deficit (−360 kg).
+          Nearly one quarter (24.7%) of October's net inventory drop has no matching receipt, batch log, or cull sign-off.
+        </p>
+      </div>
+
+      <div class="editorial-col">
+        <h2>Three physical checks to close the gap</h2>
+        <ol class="audit-list">
+          <li>
+            <div>
+              <strong>Match drum-controller exports to pallet tags</strong>
+              <span>Verify whether eight or nine sample or re-roast charges bypassed the batch logger (~320–360 kg at 40 kg per roast).</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Recalibrate the receiving-dock scale</strong>
+              <span>Cross-check the three October port arrivals (1,850 kg booked) against port-of-entry weighbridge slips for pallet tare drift.</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <strong>Reconcile retail tasting-bar transfers</strong>
+              <span>Check whether unopened 60 kg sacks moved to the showroom roaster without a signed warehouse draw ticket.</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-band" aria-labelledby="ledger-heading">
+    <h2 id="ledger-heading" style="margin:0 0 12px; font:600 clamp(1.25rem, 2vw, 1.6rem)/1.2 var(--display);">Source ledger and arithmetic check</h2>
+    <details class="ledger-disclosure">
+      <summary>View full October green-bean reconciliation table (9 lines)</summary>
+      <div class="ledger-body">
+        <div class="table-scroll" role="region" aria-label="October green-bean reconciliation ledger" tabindex="0">
+          <table class="ledger-table">
+            <caption>All weights in whole kilograms (green, unroasted). Tolerance threshold: 60 kg per month.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Step</th>
+                <th scope="col">Category</th>
+                <th scope="col" class="num">Change (kg)</th>
+                <th scope="col" class="num">Running level (kg)</th>
+                <th scope="col">Verification record</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Opening stock (1 Oct)</th>
+                <td>Verified count</td>
+                <td class="num">—</td>
+                <td class="num">3,600</td>
+                <td>Signed 07:00 floor count (60 export sacks)</td>
+              </tr>
+              <tr>
+                <th scope="row">Port arrivals</th>
+                <td>Logged addition</td>
+                <td class="num">+1,850</td>
+                <td class="num">5,450</td>
+                <td>3 customs-cleared dock weigh tickets</td>
+              </tr>
+              <tr>
+                <th scope="row">Wholesale returns</th>
+                <td>Logged addition</td>
+                <td class="num">+350</td>
+                <td class="num">5,800</td>
+                <td>Sealed GrainPro bags from canceled café order</td>
+              </tr>
+              <tr>
+                <th scope="row">Roaster batch draws</th>
+                <td>Logged deduction</td>
+                <td class="num">−2,720</td>
+                <td class="num">3,080</td>
+                <td>68 production roasts × 40 kg drum logs</td>
+              </tr>
+              <tr>
+                <th scope="row">Lab &amp; buyer samples</th>
+                <td>Logged deduction</td>
+                <td class="num">−260</td>
+                <td class="num">2,820</td>
+                <td>Quality-lab cupping ledger &amp; wholesale kits</td>
+              </tr>
+              <tr>
+                <th scope="row">Water-damaged culls</th>
+                <td>Logged deduction</td>
+                <td class="num">−320</td>
+                <td class="num">2,500</td>
+                <td>Quarantined pallet from 14 Oct bay leak</td>
+              </tr>
+              <tr class="row-subtotal">
+                <th scope="row">Expected book balance</th>
+                <td>Derived total</td>
+                <td class="num">—</td>
+                <td class="num">2,500</td>
+                <td>Opening (3,600) + Additions (2,200) − Deductions (3,300)</td>
+              </tr>
+              <tr class="row-gap">
+                <th scope="row">Unexplained gap</th>
+                <td>Residual variance</td>
+                <td class="num">−360</td>
+                <td class="num">2,140</td>
+                <td>Unattributed deficit · 14.4% below book · 6× limit</td>
+              </tr>
+              <tr class="row-subtotal">
+                <th scope="row">Counted stock (31 Oct)</th>
+                <td>Verified count</td>
+                <td class="num">—</td>
+                <td class="num">2,140</td>
+                <td>Close-of-month physical floor &amp; scale audit</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="formula-bar">
+          Check: 3,600 + (1,850 + 350) − (2,720 + 260 + 320) = 2,500 kg expected · 2,140 − 2,500 = −360 kg gap (6.2% of 5,800 kg handled · 14.4% of book · 24.7% of −1,460 kg net drop).
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <footer class="report-footer">
+    <p>Balance Bridge · Report gallery sample · Self-contained offline HTML.</p>
+    <p>Fictional roastery figures, reconciled arithmetically for illustration.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const STEPS = [
+    {
+      index: 0,
+      short: "Opening",
+      title: "Opening floor stock",
+      kind: "total",
+      badge: "Verified count",
+      swatch: "swatch-total",
+      date: "1 Oct · 07:00 floor count",
+      delta: "3,600 kg",
+      transition: "Baseline · 60 standard export sacks",
+      context: "Starting level anchored on zero baseline",
+      note: "Verified by two-person pallet count before October receiving opened. Serves as the grounded opening anchor for the bridge."
+    },
+    {
+      index: 1,
+      short: "Arrivals",
+      title: "Port deliveries received",
+      kind: "add",
+      badge: "Logged addition",
+      swatch: "swatch-add",
+      date: "4, 12, and 21 Oct · Dock intake",
+      delta: "+1,850 kg",
+      transition: "3,600 kg → 5,450 kg running level",
+      context: "84.1% of October additions (+2,200 kg total)",
+      note: "Three customs-cleared shipments (Colombia Huila, Ethiopia Yirgacheffe, Guatemala Huehuetenango) weighed on the receiving-dock scale."
+    },
+    {
+      index: 2,
+      short: "Returns",
+      title: "Wholesale returns restocked",
+      kind: "add",
+      badge: "Logged addition",
+      swatch: "swatch-add",
+      date: "17 Oct · Credit memo #418",
+      delta: "+350 kg",
+      transition: "5,450 kg → 5,800 kg peak stock",
+      context: "15.9% of additions · pushes handled total to 5,800 kg",
+      note: "Unopened moisture-sealed GrainPro bags returned after a regional café delayed its opening. Inspected intact and returned to vault racks."
+    },
+    {
+      index: 3,
+      short: "Roasting",
+      title: "Production roaster draws",
+      kind: "sub",
+      badge: "Logged deduction",
+      swatch: "swatch-sub",
+      date: "1–31 Oct · Drum controller logs",
+      delta: "−2,720 kg",
+      transition: "5,800 kg → 3,080 kg running level",
+      context: "82.4% of logged deductions (−3,300 kg total)",
+      note: "68 logged production roasts at 40 kg green charge weight each. Largest legitimate outflow of the month."
+    },
+    {
+      index: 4,
+      short: "Samples",
+      title: "Lab cupping & buyer samples",
+      kind: "sub",
+      badge: "Logged deduction",
+      swatch: "swatch-sub",
+      date: "1–31 Oct · Quality-lab sheet",
+      delta: "−260 kg",
+      transition: "3,080 kg → 2,820 kg running level",
+      context: "7.9% of logged deductions",
+      note: "Logged sample-roaster evaluations, seasonal blend trials, and wholesale prospective-buyer sample kits."
+    },
+    {
+      index: 5,
+      short: "Culls",
+      title: "Water-damaged & culled bags",
+      kind: "sub",
+      badge: "Logged deduction",
+      swatch: "swatch-sub",
+      date: "14 Oct · Incident write-off #09",
+      delta: "−320 kg",
+      transition: "2,820 kg → 2,500 kg running level",
+      context: "9.7% of logged deductions",
+      note: "One lower-tier pallet compromised by a loading-bay roof leak during the 14 October storm. Quarantined, weighed, and signed off."
+    },
+    {
+      index: 6,
+      short: "Expected",
+      title: "Expected book balance",
+      kind: "subtotal",
+      badge: "Expected book",
+      swatch: "swatch-book",
+      date: "31 Oct · Derived ledger closing",
+      delta: "2,500 kg",
+      transition: "3,600 opening + 2,200 in − 3,300 out",
+      context: "Net logged change of −1,100 kg across October",
+      note: "Calculated stock that should be sitting in the vault if every physical movement matched a signed receipt or draw ticket."
+    },
+    {
+      index: 7,
+      short: "Gap",
+      title: "Unexplained shortage",
+      kind: "gap",
+      badge: "Unexplained gap",
+      swatch: "swatch-gap",
+      date: "31 Oct · Reconciliation variance",
+      delta: "−360 kg",
+      transition: "2,500 kg expected → 2,140 kg counted",
+      context: "14.4% below book · 24.7% of net drop · 6.0× tolerance",
+      note: "Missing stock equivalent to six 60 kg export sacks. Exceeds the 60 kg monthly variance tolerance by 300 kg and remains unattributed after checking all signed warehouse tickets."
+    },
+    {
+      index: 8,
+      short: "Counted",
+      title: "Counted floor stock",
+      kind: "total",
+      badge: "Verified count",
+      swatch: "swatch-total",
+      date: "31 Oct · 18:00 physical audit",
+      delta: "2,140 kg",
+      transition: "Total net change −1,460 kg vs. 1 Oct",
+      context: "Verified physical balance carried into November",
+      note: "End-of-month physical audit across all vault racks and partial bins. Establishes the opening balance for 1 November while the 360 kg gap is investigated."
+    }
+  ];
+
+  const desktopFull = document.getElementById("bridge-desktop-full");
+  const desktopZoom = document.getElementById("bridge-desktop-zoom");
+  const mobileFull  = document.getElementById("bridge-mobile-full");
+  const mobileZoom  = document.getElementById("bridge-mobile-zoom");
+  const btnFull     = document.getElementById("btn-scale-full");
+  const btnZoom     = document.getElementById("btn-scale-zoom");
+  const btnPrev     = document.getElementById("btn-prev");
+  const btnNext     = document.getElementById("btn-next");
+  const stepNav     = document.getElementById("step-nav");
+  const stepCounter = document.getElementById("step-counter");
+  const stepPills   = document.getElementById("step-pills");
+  const card        = document.getElementById("inspector-card");
+  const insBadge    = document.getElementById("ins-badge");
+  const insTitle    = document.getElementById("ins-title");
+  const insDate     = document.getElementById("ins-date");
+  const insDelta    = document.getElementById("ins-delta");
+  const insTrans    = document.getElementById("ins-transition");
+  const insCtx      = document.getElementById("ins-context");
+  const insNote     = document.getElementById("ins-note");
+
+  let activeStep = 7;
+  let zoomMode = false;
+
+  // Build step quick-jump pills
+  STEPS.forEach((step) => {
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.className = "step-pill";
+    pill.dataset.step = String(step.index);
+    pill.setAttribute("aria-pressed", String(step.index === activeStep));
+    pill.innerHTML = `<span class="swatch-dot ${step.swatch}" aria-hidden="true"></span>${step.short}`;
+    pill.addEventListener("click", () => {
+      if (zoomMode && step.index < 6) setZoom(false);
+      selectStep(step.index);
+    });
+    stepPills.appendChild(pill);
+  });
+
+  function selectStep(index) {
+    const bounded = (index + STEPS.length) % STEPS.length;
+    if (zoomMode && bounded < 6) setZoom(false);
+    activeStep = bounded;
+    const step = STEPS[activeStep];
+
+    // Sync SVG groups across all four SVG variants
+    document.querySelectorAll(".step-group").forEach((group) => {
+      const match = Number(group.dataset.step) === activeStep;
+      group.classList.toggle("is-selected", match);
+      group.setAttribute("aria-pressed", String(match));
+    });
+
+    // Sync pills
+    stepPills.querySelectorAll(".step-pill").forEach((pill) => {
+      pill.setAttribute("aria-pressed", String(Number(pill.dataset.step) === activeStep));
+    });
+
+    stepCounter.textContent = `Step ${activeStep + 1} / ${STEPS.length}`;
+    card.dataset.kind = step.kind;
+    insBadge.innerHTML = `<span class="swatch-dot ${step.swatch}" aria-hidden="true"></span>${step.badge}`;
+    insTitle.textContent = step.title;
+    insDate.textContent = step.date;
+    insDelta.textContent = step.delta;
+    insTrans.textContent = step.transition;
+    insCtx.textContent = step.context;
+    insNote.textContent = step.note;
+  }
+
+  function setSvgHidden(svg, isHidden) {
+    svg.toggleAttribute("hidden", isHidden);
+    svg.classList.toggle("is-hidden", isHidden);
+  }
+
+  function setZoom(enabled) {
+    zoomMode = enabled;
+    btnFull.setAttribute("aria-pressed", String(!enabled));
+    btnZoom.setAttribute("aria-pressed", String(enabled));
+    setSvgHidden(desktopFull, enabled);
+    setSvgHidden(desktopZoom, !enabled);
+    setSvgHidden(mobileFull, enabled);
+    setSvgHidden(mobileZoom, !enabled);
+    if (enabled && activeStep < 6) {
+      selectStep(7);
+    }
+  }
+
+  // Wire all SVG step groups for click + keyboard activation & arrow stepping
+  document.querySelectorAll(".step-group").forEach((group) => {
+    const idx = Number(group.dataset.step);
+    group.addEventListener("click", () => selectStep(idx));
+    group.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectStep(idx);
+      } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        event.preventDefault();
+        const nextIdx = zoomMode ? (idx === 8 ? 6 : idx + 1) : (idx + 1) % STEPS.length;
+        selectStep(nextIdx);
+        focusVisibleGroup(nextIdx);
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const prevIdx = zoomMode ? (idx === 6 ? 8 : idx - 1) : (idx - 1 + STEPS.length) % STEPS.length;
+        selectStep(prevIdx);
+        focusVisibleGroup(prevIdx);
+      }
+    });
+  });
+
+  function focusVisibleGroup(idx) {
+    const isMobile = window.matchMedia("(max-width: 640px)").matches;
+    const svg = isMobile ? (zoomMode ? mobileZoom : mobileFull) : (zoomMode ? desktopZoom : desktopFull);
+    const target = svg.querySelector(`.step-group[data-step="${idx}"]`);
+    if (target) target.focus();
+  }
+
+  btnFull.addEventListener("click", () => setZoom(false));
+  btnZoom.addEventListener("click", () => setZoom(true));
+  btnPrev.addEventListener("click", () => {
+    const prev = zoomMode ? (activeStep <= 6 ? 8 : activeStep - 1) : activeStep - 1;
+    selectStep(prev);
+  });
+  btnNext.addEventListener("click", () => {
+    const next = zoomMode ? (activeStep >= 8 ? 6 : activeStep + 1) : activeStep + 1;
+    selectStep(next);
+  });
+
+  stepNav.hidden = false;
+  selectStep(7);
+})();
+</script>
+</body>
+</html>

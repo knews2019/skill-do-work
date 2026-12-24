@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Feedback Triage · Report gallery</title>
+<script>document.documentElement.classList.add('js')</script>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: #f4f0e8;
+    --surface: #fffdf8;
+    --soft: #ebe5d8;
+    --ink: #18212b;
+    --muted: #56606b;
+    --line: #d4ccbb;
+    --accent: #b5301c;
+    --on-accent: #ffffff;
+    --good: #0b6a5c;
+    --pip-bg: #3c4752;
+    --pip-ink: #ffffff;
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --gutter: clamp(1rem, 5vw, 3.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #11161c;
+      --surface: #192028;
+      --soft: #222b35;
+      --ink: #ece8df;
+      --muted: #a2adb8;
+      --line: #33404c;
+      --accent: #ff7b63;
+      --on-accent: #2a0d07;
+      --good: #4cc9b0;
+      --pip-bg: #c3ccd5;
+      --pip-ink: #11161c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 var(--body); }
+  h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  code { font: .9em var(--mono); background: var(--soft); padding: .08em .32em; border-radius: .2rem; overflow-wrap: anywhere; }
+  a { color: inherit; text-underline-offset: .2em; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .wrap { width: min(76rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
+  .eyebrow { font: 700 .74rem/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+
+  /* Masthead */
+  .masthead { border-top: 6px solid var(--ink); padding-block: 1rem 0; }
+  .byline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1.5rem; color: var(--muted); }
+  .hero { display: grid; gap: clamp(1.5rem, 4vw, 3rem); padding-block: clamp(1.4rem, 4vw, 3rem) clamp(1.8rem, 4vw, 3rem); }
+  h1 { font: 600 clamp(2.5rem, 7.4vw, 5.4rem)/.98 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--muted); }
+  .lede { margin-top: 1.1rem; max-width: 40ch; font: 1.2rem/1.5 var(--display); }
+  .ticket { background: var(--surface); border: 1px solid var(--line); border-radius: .35rem; padding: clamp(1rem, 2.4vw, 1.5rem); align-self: end; }
+  .funnel { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: start; gap: .4rem; }
+  .funnel .arrow { font: 1.4rem/1.4 var(--display); color: var(--muted); padding-top: .15rem; }
+  .funnel b { display: block; font: 600 clamp(2.4rem, 5vw, 3.4rem)/1 var(--display); letter-spacing: -.03em; }
+  .funnel .is-key b { color: var(--accent); }
+  .funnel small { display: block; margin: .2rem 0 .55rem; font: 700 .72rem/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .marks { display: flex; flex-wrap: wrap; gap: .6rem .55rem; padding: 4px; }
+  .sq { width: .8rem; height: .8rem; border: 2px solid var(--muted); border-radius: .12rem; }
+  .sq.is-blocker { background: var(--accent); border-color: var(--accent); }
+  .pip { display: inline-grid; place-items: center; flex: none; width: .8rem; height: .8rem; border-radius: 50%; background: var(--pip-bg); color: var(--pip-ink); font: 700 .78rem/1 var(--body); }
+  .pip.is-blocking { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ticket-note { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--line); font-size: .92rem; }
+  .ticket-note .pip { width: .7rem; height: .7rem; vertical-align: -.05em; margin-inline: .1rem .2rem; }
+  .bars { margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid var(--line); display: grid; gap: .8rem; }
+  .bar-head { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; }
+  .bar-head b { font-variant-numeric: tabular-nums; }
+  .bar { height: .85rem; margin-top: .3rem; background: var(--soft); border-radius: .15rem; }
+  .bar span { display: block; height: 100%; border-radius: .15rem; }
+  .bar-prop .bar span { background: repeating-linear-gradient(135deg, var(--muted) 0 3px, transparent 3px 7px); border: 1px solid var(--muted); }
+  .bar-small .bar span { background: var(--good); min-width: 6px; }
+  @media (min-width: 60rem) {
+    .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: end; }
+  }
+
+  /* Controls */
+  .desk-bar { position: relative; border-block: 1px solid var(--ink); background: var(--paper); padding-block: .9rem; }
+  .controls { display: none; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; }
+  .js .controls { display: flex; }
+  .nojs-note { color: var(--muted); font-size: .92rem; }
+  .js .nojs-note { display: none; }
+  .switch { display: inline-flex; align-items: center; gap: .7rem; min-height: 2.75rem; padding: .2rem .9rem .2rem .3rem; border: 1.5px solid var(--ink); border-radius: 3rem; background: var(--surface); color: var(--ink); font: 700 1rem/1 var(--body); cursor: pointer; }
+  .switch-track { position: relative; width: 2.9rem; height: 1.6rem; border-radius: 1rem; background: var(--soft); border: 1.5px solid var(--muted); transition: background .15s; }
+  .switch-knob { position: absolute; top: 50%; left: 2px; width: 1.1rem; height: 1.1rem; margin-top: -.55rem; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+  .switch[aria-checked="true"] .switch-track { background: var(--accent); border-color: var(--accent); }
+  .switch[aria-checked="true"] .switch-knob { transform: translateX(1.3rem); background: var(--on-accent); }
+  .status { font-size: .95rem; font-variant-numeric: tabular-nums; flex: 1 1 18rem; }
+
+  /* Reading key */
+  .key { display: grid; gap: 1.2rem 3rem; padding-block: 1.6rem 0.4rem; }
+  .key h2 { font: 700 .74rem/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .6rem; }
+  .key dl { display: grid; gap: .55rem; }
+  .key-row { display: grid; grid-template-columns: 6.6rem 1fr; gap: .7rem; align-items: start; font-size: .92rem; }
+  .key-row dd { color: var(--muted); }
+  .key-row dt { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+  @media (min-width: 52rem) { .key { grid-template-columns: 1fr 1fr; } }
+
+  /* Tags and meter */
+  .tag { display: inline-block; font: 700 .72rem/1 var(--body); letter-spacing: .1em; text-transform: uppercase; padding: .45rem .6rem; border-radius: .2rem; white-space: nowrap; }
+  .tag-blocker { background: var(--accent); color: var(--on-accent); }
+  .tag-should { border: 2px solid var(--ink); padding: calc(.45rem - 2px) calc(.6rem - 2px); }
+  .tag-nit { border: 1.5px dashed var(--muted); color: var(--muted); padding: calc(.45rem - 1.5px) calc(.6rem - 1.5px); }
+  .meter { display: inline-flex; gap: 3px; }
+  .meter span { width: .85rem; height: .85rem; border: 2px solid var(--muted); border-radius: .1rem; }
+  .meter span.on { background: var(--ink); border-color: var(--ink); }
+
+  /* Ledger */
+  .ledger { padding-block: 1.2rem 1rem; }
+  .ledger-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 2rem; margin-bottom: .2rem; }
+  .ledger-head h2 { font: 600 clamp(1.7rem, 3.4vw, 2.4rem)/1.1 var(--display); letter-spacing: -.02em; }
+  .ledger-head p { color: var(--muted); font-size: .92rem; }
+  .hidden-note { margin-top: 1rem; padding: .8rem 1rem; border: 1px dashed var(--muted); border-radius: .3rem; color: var(--muted); }
+  .hidden-note[hidden], .issue[hidden] { display: none; }
+  .issue { margin-top: 1.1rem; padding: clamp(1rem, 2.4vw, 1.6rem); background: var(--surface); border: 1px solid var(--line); border-left-width: 3px; border-left-color: var(--ink); border-radius: .3rem; }
+  .issue.sev-blocker { border-left: 7px solid var(--accent); }
+  .issue.sev-nit { border-left: 3px dashed var(--muted); }
+  .issue-head { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; align-items: start; }
+  .issue-no { font: 400 2.6rem/.9 var(--display); color: var(--muted); font-variant-numeric: lining-nums; }
+  .issue-title h3 { font: 600 clamp(1.35rem, 2.6vw, 1.8rem)/1.15 var(--display); letter-spacing: -.015em; text-wrap: balance; }
+  .harm { margin-top: .35rem; max-width: 62ch; color: var(--muted); }
+  .issue-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
+  .decision { font-weight: 700; }
+  .decision::before { content: "→ "; color: var(--muted); }
+  .issue-body { display: grid; gap: 1.1rem 2rem; margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+  .cell-label { font: 700 .72rem/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .45rem; }
+  .cell p { font-size: .95rem; }
+  .ev-line { display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; }
+  .ev-line strong { font-size: 1rem; }
+  .ruling { margin-top: 1.2rem; padding: .8rem 1rem; background: var(--soft); border-radius: .25rem; font: 1.05rem/1.45 var(--display); }
+  .ruling strong { display: block; margin-bottom: .15rem; font: 700 .72rem/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  @media (min-width: 40rem) { .issue-body { grid-template-columns: 1fr 1fr; } .cell-cost { grid-column: 1 / -1; order: 3; } }
+  @media (min-width: 64rem) {
+    .issue-head { grid-template-columns: auto 1fr auto; }
+    .issue-tags { grid-column: auto; flex-direction: column; align-items: flex-end; text-align: right; gap: .55rem; }
+    .issue-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); }
+    .cell-cost { grid-column: auto; order: 0; }
+  }
+
+  /* Cost dumbbell: one shared log scale, so rows compare by position */
+  .dumbbell { margin-block: 1.4rem .2rem; padding-inline: .6rem 1.3rem; }
+  .db-track { position: relative; height: 1.5rem; border-bottom: 2px solid var(--line); }
+  .db-tick { position: absolute; top: 0; bottom: -2px; width: 1px; background: var(--line); }
+  .db-span { position: absolute; top: 50%; height: 0; border-top: 2px dashed var(--muted); transform: translateY(-1px); }
+  .db-dot { position: absolute; top: 50%; width: 1.05rem; height: 1.05rem; margin: -.525rem 0 0 -.525rem; border-radius: 50%; }
+  .db-dot b { position: absolute; bottom: 1.25rem; left: 50%; transform: translateX(-50%); font: 700 .8rem/1 var(--body); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .db-prop { background: var(--surface); border: 2.5px solid var(--muted); }
+  .db-prop b { color: var(--muted); }
+  .db-small { background: var(--good); border: 2.5px solid var(--good); }
+  .db-small b { color: var(--good); }
+  .db-small.is-zero { border-radius: .15rem; background: var(--surface); }
+  .db-axis { position: relative; height: 1.1rem; margin-top: .3rem; font-size: .72rem; color: var(--muted); }
+  .db-tick-label { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .db-tick-label.t0 { transform: none; margin-left: -.3rem; }
+  .cost-key { display: grid; gap: .4rem; margin-top: .6rem; font-size: .9rem; }
+  .cost-key li { display: grid; grid-template-columns: auto 1fr; gap: .55rem; align-items: start; }
+  .key-dot { width: .8rem; height: .8rem; margin-top: .32rem; border-radius: 50%; }
+  .key-prop { border: 2.5px solid var(--muted); }
+  .key-small { background: var(--good); }
+
+  /* Comments */
+  .comments { margin-top: .9rem; }
+  .comments summary { display: flex; align-items: center; gap: .8rem; min-height: 2.75rem; cursor: pointer; font-weight: 700; font-size: .92rem; }
+  .comments summary .pips { display: inline-flex; gap: .4rem; padding: 3px; }
+  .comments ul { display: grid; gap: .8rem; margin-top: .5rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+  .comments li { display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start; }
+  .comments li .pip { width: 1.7rem; height: 1.7rem; font-size: .85rem; margin: 3px; }
+  .who { font-size: .85rem; color: var(--muted); }
+  .who strong { color: var(--ink); }
+  .quote { margin-top: .1rem; font-size: .95rem; }
+
+  /* Method and next steps */
+  .method { margin-top: 2.4rem; padding-block: 1.6rem 0; border-top: 1px solid var(--ink); }
+  .method h2, .next h2 { font: 600 clamp(1.7rem, 3.4vw, 2.4rem)/1.1 var(--display); letter-spacing: -.02em; }
+  .questions { display: grid; gap: 1.2rem; margin-top: 1.2rem; counter-reset: q; }
+  .questions li { counter-increment: q; padding-top: .8rem; border-top: 3px solid var(--ink); }
+  .questions li::before { content: "Question " counter(q); display: block; font: 700 .72rem/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .questions h3 { margin-top: .2rem; font: 600 1.35rem/1.2 var(--display); }
+  .questions p { margin-top: .3rem; font-size: .95rem; color: var(--muted); }
+  .rule { margin-top: 1.4rem; max-width: 60ch; font: 1.15rem/1.5 var(--display); }
+  @media (min-width: 52rem) { .questions { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
+  .next { margin-top: 2.4rem; padding: clamp(1.1rem, 3vw, 2rem); background: var(--ink); color: var(--paper); border-radius: .35rem; }
+  .next ol { margin-top: 1rem; display: grid; gap: .55rem; counter-reset: n; }
+  .next li { counter-increment: n; display: grid; grid-template-columns: 1.8rem 1fr auto; gap: .6rem; align-items: baseline; padding-bottom: .55rem; border-bottom: 1px solid color-mix(in srgb, var(--paper) 28%, transparent); }
+  .next li::before { content: counter(n); font: 600 1.3rem/1 var(--display); }
+  .next li:last-child { border-bottom: 0; }
+  .next .time { font: 700 .85rem/1 var(--mono); white-space: nowrap; }
+  .next code { background: color-mix(in srgb, var(--paper) 18%, transparent); color: inherit; }
+  .next .total { margin-top: 1rem; font-weight: 700; }
+  @media (max-width: 34rem) { .next li { grid-template-columns: 1.6rem 1fr; } .next .time { grid-column: 2; } }
+  footer { margin-top: 2.4rem; padding-block: 1rem 2.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+  footer p { max-width: 70ch; }
+  @media (prefers-reduced-motion: reduce) { .switch-track, .switch-knob { transition: none; } }
+  @media print { .controls { display: none !important; } .issue[hidden] { display: block; } }
+
+  @media(max-width: 23rem) {
+    .hero, .ticket { min-width: 0; grid-template-columns: minmax(0,1fr); }
+    .funnel { gap: .2rem; }
+    .funnel small { font-size: .62rem; letter-spacing: .03em; }
+    .ticket { padding: .8rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="masthead wrap">
+    <p class="eyebrow byline"><span>Feedback Triage · Sample data</span><span>Pull request 482 · Retry failed invoice exports</span></p>
+    <div class="hero">
+      <div>
+        <h1>Two issues block this merge. <em>Four don&rsquo;t.</em></h1>
+        <p class="lede">Three reviewers left 14 comments on one pull request. They describe 6 underlying issues. Fixing the 2 that matter takes about 30 minutes.</p>
+      </div>
+      <aside class="ticket" aria-label="Summary of the triage">
+        <div class="funnel">
+          <div><b>14</b><small>Comments</small><div class="marks" aria-hidden="true"><span class="pip is-blocking" aria-hidden="true"></span><span class="pip is-blocking" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip is-blocking" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip is-blocking" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip is-blocking" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span></div></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div><b>6</b><small>Issues</small><div class="marks" aria-hidden="true"><span class="sq is-blocker" aria-hidden="true"></span><span class="sq is-blocker" aria-hidden="true"></span><span class="sq " aria-hidden="true"></span><span class="sq " aria-hidden="true"></span><span class="sq " aria-hidden="true"></span><span class="sq " aria-hidden="true"></span></div></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="is-key"><b>2</b><small>Blockers</small><div class="marks" aria-hidden="true"><span class="sq is-blocker" aria-hidden="true"></span><span class="sq is-blocker" aria-hidden="true"></span></div></div>
+        </div>
+        <p class="ticket-note">Reviewers marked 5 comments <span class="pip is-blocking" aria-hidden="true"></span><strong>blocking</strong>. 3 of them sit in a real blocker. 2 are about style and taste.</p>
+        <div class="bars">
+          <div class="bar-prop"><div class="bar-head"><span>Blocker fixes as proposed</span><b>24 hours</b></div><div class="bar" role="img" aria-label="24 hours, the full bar"><span style="width:100%"></span></div></div>
+          <div class="bar-small"><div class="bar-head"><span>Smallest remedies</span><b>30 minutes</b></div><div class="bar" role="img" aria-label="30 minutes, about 2 percent of the full bar"><span style="width:2.1%"></span></div></div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <div class="desk-bar">
+    <div class="wrap">
+      <div class="controls" role="group" aria-label="Triage controls">
+        <button type="button" class="switch" id="blocker-switch" role="switch" aria-checked="false"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span><span>Blockers only</span></button>
+        <p class="status" id="desk-status" role="status"></p>
+      </div>
+      <p class="nojs-note">All 6 issues are shown. Turn on scripts for the blockers-only filter.</p>
+    </div>
+  </div>
+
+  <section class="key wrap" aria-label="How to read the desk">
+    <div>
+      <h2>Severity: how bad if it ships</h2>
+      <dl>
+        <div class="key-row"><dt><span class="tag tag-blocker">Blocker</span></dt><dd>Customers get wrong or endless results, and we have evidence. Fix before merge.</dd></div>
+        <div class="key-row"><dt><span class="tag tag-should">Should fix</span></dt><dd>It costs users or on-call time later, but shipping is safe. Fix soon, in a new issue.</dd></div>
+        <div class="key-row"><dt><span class="tag tag-nit">Nit</span></dt><dd>Taste. Nothing observable changes. Do it only if it is nearly free.</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h2>Evidence: how we know</h2>
+      <dl>
+        <div class="key-row"><dt><span class="meter" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></span></dt><dd><strong>Observed.</strong> A test, log or screenshot shows it happening.</dd></div>
+        <div class="key-row"><dt><span class="meter" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></span></dt><dd><strong>Traced.</strong> We followed the code path but did not run it.</dd></div>
+        <div class="key-row"><dt><span class="meter" aria-hidden="true"><span class="on"></span><span class="on"></span><span></span><span></span></span></dt><dd><strong>Inferred.</strong> Reasonable, but nobody has checked.</dd></div>
+        <div class="key-row"><dt><span class="meter" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></span></dt><dd><strong>Preference.</strong> A taste with no effect we can point to.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="ledger wrap" aria-labelledby="ledger-title">
+    <div class="ledger-head">
+      <h2 id="ledger-title">6 issues behind 14 comments</h2>
+      <p>Cost scale: each tick is several times the one before, so a 3-minute rename and a 2-day queue fit on one line.</p>
+    </div>
+    <p class="hidden-note" id="hidden-note" hidden></p>
+    <div id="issue-list">
+    <article class="issue sev-blocker" id="issue-1" aria-labelledby="issue-1-title" data-severity="blocker" data-comments="3" data-minutes="20">
+      <header class="issue-head">
+        <p class="issue-no" aria-hidden="true">01</p>
+        <div class="issue-title">
+          <h3 id="issue-1-title">Retrying can send one invoice twice</h3>
+          <p class="harm">If two workers pick up the same retry, the customer gets two invoice emails.</p>
+        </div>
+        <div class="issue-tags">
+          <span class="tag tag-blocker"><span class="visually-hidden">Severity: </span>Blocker</span>
+          <p class="decision"><span class="visually-hidden">Decision: </span>Fix before merge</p>
+        </div>
+      </header>
+      <div class="issue-body">
+        <section class="cell cell-evidence" aria-label="Evidence">
+          <h4 class="cell-label">Evidence</h4>
+          <p class="ev-line"><span class="meter" role="img" aria-label="Evidence strength 4 of 4"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></span><strong>Observed</strong></p>
+          <p>Amara ran two workers against one failed export and saw two emails sent. The test <code>retry sends once</code> fails on this branch.</p>
+        </section>
+        <section class="cell cell-cost" aria-label="Cost to fix">
+          <h4 class="cell-label">Cost to fix</h4>
+          <div class="dumbbell" role="img" aria-label="Reviewer's proposed fix: 8 hours. Smallest remedy: 20 minutes.">
+            <div class="db-track"><span class="db-tick" style="left:0.0%"></span><span class="db-tick" style="left:31.7%"></span><span class="db-tick" style="left:56.3%"></span><span class="db-tick" style="left:84.9%"></span><span class="db-span" style="left:41.2%;width:43.7%"></span>
+              <span class="db-dot db-prop" style="left:84.9%"><b>8 h</b></span>
+              <span class="db-dot db-small" style="left:41.2%"><b>20 min</b></span></div>
+            <div class="db-axis"><span class="db-tick-label t0" style="left:0.0%">1 min</span><span class="db-tick-label t1" style="left:31.7%">10 min</span><span class="db-tick-label t2" style="left:56.3%">1 h</span><span class="db-tick-label t3" style="left:84.9%">8 h</span></div>
+          </div>
+          <ul class="cost-key">
+            <li><span class="key-dot key-prop" aria-hidden="true"></span><span><strong>Proposed · 8 h.</strong> Move sending to an outbox table with a dedupe worker.</span></li>
+            <li><span class="key-dot key-small" aria-hidden="true"></span><span><strong>Smallest remedy · 20 min.</strong></span></li>
+          </ul>
+        </section>
+        <section class="cell cell-remedy" aria-label="Smallest remedy">
+          <h4 class="cell-label">Smallest remedy</h4>
+          <p>Pass a unique key built from the invoice id and the export id to the send call. The mail provider drops repeats. About 6 lines and one test.</p>
+        </section>
+      </div>
+      <p class="ruling"><strong>Why it earns, or does not earn, its cost.</strong> 20 minutes against a duplicate invoice in a customer's inbox, and the failing test shows it is real.</p>
+      <details class="comments">
+        <summary><span class="pips"><span class="pip is-blocking" aria-hidden="true"></span><span class="pip is-blocking" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span></span><span>3 reviewer comments grouped here</span></summary>
+        <ul><li><span class="pip is-blocking" aria-hidden="true">A</span><div><p class="who"><strong>Amara</strong> · marked blocking</p><p class="quote">If two workers pick up the same retry, the customer gets two invoice emails. I saw it with two local workers.</p></div></li><li><span class="pip is-blocking" aria-hidden="true">B</span><div><p class="who"><strong>Bo</strong> · marked blocking</p><p class="quote">The send step has no idempotency key. A crash after sending and before the acknowledgement replays it.</p></div></li><li><span class="pip" aria-hidden="true">C</span><div><p class="who"><strong>Cleo</strong> · marked question</p><p class="quote">What happens if the job restarts in the middle of sending?</p></div></li></ul>
+      </details>
+    </article>
+    <article class="issue sev-blocker" id="issue-2" aria-labelledby="issue-2-title" data-severity="blocker" data-comments="2" data-minutes="10">
+      <header class="issue-head">
+        <p class="issue-no" aria-hidden="true">02</p>
+        <div class="issue-title">
+          <h3 id="issue-2-title">Failed exports retry forever</h3>
+          <p class="harm">One invoice that can never succeed keeps a worker busy and keeps hitting the mail provider.</p>
+        </div>
+        <div class="issue-tags">
+          <span class="tag tag-blocker"><span class="visually-hidden">Severity: </span>Blocker</span>
+          <p class="decision"><span class="visually-hidden">Decision: </span>Fix before merge</p>
+        </div>
+      </header>
+      <div class="issue-body">
+        <section class="cell cell-evidence" aria-label="Evidence">
+          <h4 class="cell-label">Evidence</h4>
+          <p class="ev-line"><span class="meter" role="img" aria-label="Evidence strength 4 of 4"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></span><strong>Observed</strong></p>
+          <p>The staging log shows 212 attempts over 3 days for a single invoice. <code>maxAttempts</code> is never set.</p>
+        </section>
+        <section class="cell cell-cost" aria-label="Cost to fix">
+          <h4 class="cell-label">Cost to fix</h4>
+          <div class="dumbbell" role="img" aria-label="Reviewer's proposed fix: 16 hours. Smallest remedy: 10 minutes.">
+            <div class="db-track"><span class="db-tick" style="left:0.0%"></span><span class="db-tick" style="left:31.7%"></span><span class="db-tick" style="left:56.3%"></span><span class="db-tick" style="left:84.9%"></span><span class="db-span" style="left:31.7%;width:62.7%"></span>
+              <span class="db-dot db-prop" style="left:94.4%"><b>16 h</b></span>
+              <span class="db-dot db-small" style="left:31.7%"><b>10 min</b></span></div>
+            <div class="db-axis"><span class="db-tick-label t0" style="left:0.0%">1 min</span><span class="db-tick-label t1" style="left:31.7%">10 min</span><span class="db-tick-label t2" style="left:56.3%">1 h</span><span class="db-tick-label t3" style="left:84.9%">8 h</span></div>
+          </div>
+          <ul class="cost-key">
+            <li><span class="key-dot key-prop" aria-hidden="true"></span><span><strong>Proposed · 16 h.</strong> Add a dead-letter queue, an alert and a replay tool.</span></li>
+            <li><span class="key-dot key-small" aria-hidden="true"></span><span><strong>Smallest remedy · 10 min.</strong></span></li>
+          </ul>
+        </section>
+        <section class="cell cell-remedy" aria-label="Smallest remedy">
+          <h4 class="cell-label">Smallest remedy</h4>
+          <p>Stop after 5 attempts and mark the export as failed. About 4 lines.</p>
+        </section>
+      </div>
+      <p class="ruling"><strong>Why it earns, or does not earn, its cost.</strong> 10 minutes stops a loop that has already run for days. The dead-letter queue is a good idea for later, not a condition for merging.</p>
+      <details class="comments">
+        <summary><span class="pips"><span class="pip" aria-hidden="true"></span><span class="pip is-blocking" aria-hidden="true"></span></span><span>2 reviewer comments grouped here</span></summary>
+        <ul><li><span class="pip" aria-hidden="true">B</span><div><p class="who"><strong>Bo</strong> · marked suggestion</p><p class="quote"><code>maxAttempts</code> is undefined, so a bad invoice retries without end. Staging shows 212 attempts in 3 days for one invoice.</p></div></li><li><span class="pip is-blocking" aria-hidden="true">C</span><div><p class="who"><strong>Cleo</strong> · marked blocking</p><p class="quote">Blocking: this needs a dead-letter queue with an alert before we ship.</p></div></li></ul>
+      </details>
+    </article>
+    <article class="issue sev-should" id="issue-3" aria-labelledby="issue-3-title" data-severity="should" data-comments="3" data-minutes="25">
+      <header class="issue-head">
+        <p class="issue-no" aria-hidden="true">03</p>
+        <div class="issue-title">
+          <h3 id="issue-3-title">The failure message says nothing useful</h3>
+          <p class="harm">After the last retry the screen says &ldquo;Something went wrong&rdquo;, so people write to support.</p>
+        </div>
+        <div class="issue-tags">
+          <span class="tag tag-should"><span class="visually-hidden">Severity: </span>Should fix</span>
+          <p class="decision"><span class="visually-hidden">Decision: </span>Follow-up issue, this week</p>
+        </div>
+      </header>
+      <div class="issue-body">
+        <section class="cell cell-evidence" aria-label="Evidence">
+          <h4 class="cell-label">Evidence</h4>
+          <p class="ev-line"><span class="meter" role="img" aria-label="Evidence strength 4 of 4"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></span><strong>Observed</strong></p>
+          <p>A screenshot of the export screen after a forced failure shows only the generic message.</p>
+        </section>
+        <section class="cell cell-cost" aria-label="Cost to fix">
+          <h4 class="cell-label">Cost to fix</h4>
+          <div class="dumbbell" role="img" aria-label="Reviewer's proposed fix: 4 hours. Smallest remedy: 25 minutes.">
+            <div class="db-track"><span class="db-tick" style="left:0.0%"></span><span class="db-tick" style="left:31.7%"></span><span class="db-tick" style="left:56.3%"></span><span class="db-tick" style="left:84.9%"></span><span class="db-span" style="left:44.3%;width:31.1%"></span>
+              <span class="db-dot db-prop" style="left:75.4%"><b>4 h</b></span>
+              <span class="db-dot db-small" style="left:44.3%"><b>25 min</b></span></div>
+            <div class="db-axis"><span class="db-tick-label t0" style="left:0.0%">1 min</span><span class="db-tick-label t1" style="left:31.7%">10 min</span><span class="db-tick-label t2" style="left:56.3%">1 h</span><span class="db-tick-label t3" style="left:84.9%">8 h</span></div>
+          </div>
+          <ul class="cost-key">
+            <li><span class="key-dot key-prop" aria-hidden="true"></span><span><strong>Proposed · 4 h.</strong> Rewrite all export errors into a typed catalog.</span></li>
+            <li><span class="key-dot key-small" aria-hidden="true"></span><span><strong>Smallest remedy · 25 min.</strong></span></li>
+          </ul>
+        </section>
+        <section class="cell cell-remedy" aria-label="Smallest remedy">
+          <h4 class="cell-label">Smallest remedy</h4>
+          <p>Show the failure reason the job record already stores.</p>
+        </section>
+      </div>
+      <p class="ruling"><strong>Why it earns, or does not earn, its cost.</strong> Visible and real, but the change is safe to ship without it. The reason is already stored, so the follow-up stays small.</p>
+      <details class="comments">
+        <summary><span class="pips"><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span></span><span>3 reviewer comments grouped here</span></summary>
+        <ul><li><span class="pip" aria-hidden="true">A</span><div><p class="who"><strong>Amara</strong> · marked suggestion</p><p class="quote">The export screen shows &ldquo;Something went wrong&rdquo; after the last retry.</p></div></li><li><span class="pip" aria-hidden="true">C</span><div><p class="who"><strong>Cleo</strong> · marked suggestion</p><p class="quote">People will email support. Can we show the reason?</p></div></li><li><span class="pip" aria-hidden="true">B</span><div><p class="who"><strong>Bo</strong> · marked question</p><p class="quote">Is the failure reason stored anywhere we can show?</p></div></li></ul>
+      </details>
+    </article>
+    <article class="issue sev-should" id="issue-4" aria-labelledby="issue-4-title" data-severity="should" data-comments="2" data-minutes="10">
+      <header class="issue-head">
+        <p class="issue-no" aria-hidden="true">04</p>
+        <div class="issue-title">
+          <h3 id="issue-4-title">Nobody can see how often exports retry</h3>
+          <p class="harm">On-call cannot tell a flaky mail provider from a healthy day.</p>
+        </div>
+        <div class="issue-tags">
+          <span class="tag tag-should"><span class="visually-hidden">Severity: </span>Should fix</span>
+          <p class="decision"><span class="visually-hidden">Decision: </span>Follow-up issue</p>
+        </div>
+      </header>
+      <div class="issue-body">
+        <section class="cell cell-evidence" aria-label="Evidence">
+          <h4 class="cell-label">Evidence</h4>
+          <p class="ev-line"><span class="meter" role="img" aria-label="Evidence strength 2 of 4"><span class="on"></span><span class="on"></span><span class=""></span><span class=""></span></span><strong>Inferred</strong></p>
+          <p>No counter exists. No incident has yet needed one, so this is a reasoned gap, not an observed failure.</p>
+        </section>
+        <section class="cell cell-cost" aria-label="Cost to fix">
+          <h4 class="cell-label">Cost to fix</h4>
+          <div class="dumbbell" role="img" aria-label="Reviewer's proposed fix: 8 hours. Smallest remedy: 10 minutes.">
+            <div class="db-track"><span class="db-tick" style="left:0.0%"></span><span class="db-tick" style="left:31.7%"></span><span class="db-tick" style="left:56.3%"></span><span class="db-tick" style="left:84.9%"></span><span class="db-span" style="left:31.7%;width:53.2%"></span>
+              <span class="db-dot db-prop" style="left:84.9%"><b>8 h</b></span>
+              <span class="db-dot db-small" style="left:31.7%"><b>10 min</b></span></div>
+            <div class="db-axis"><span class="db-tick-label t0" style="left:0.0%">1 min</span><span class="db-tick-label t1" style="left:31.7%">10 min</span><span class="db-tick-label t2" style="left:56.3%">1 h</span><span class="db-tick-label t3" style="left:84.9%">8 h</span></div>
+          </div>
+          <ul class="cost-key">
+            <li><span class="key-dot key-prop" aria-hidden="true"></span><span><strong>Proposed · 8 h.</strong> Build a retry dashboard with alerts.</span></li>
+            <li><span class="key-dot key-small" aria-hidden="true"></span><span><strong>Smallest remedy · 10 min.</strong></span></li>
+          </ul>
+        </section>
+        <section class="cell cell-remedy" aria-label="Smallest remedy">
+          <h4 class="cell-label">Smallest remedy</h4>
+          <p>Write one log line for each retry with the attempt number.</p>
+        </section>
+      </div>
+      <p class="ruling"><strong>Why it earns, or does not earn, its cost.</strong> Nobody has been hurt by the gap yet. One log line gives most of the value for about 2% of the work.</p>
+      <details class="comments">
+        <summary><span class="pips"><span class="pip" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span></span><span>2 reviewer comments grouped here</span></summary>
+        <ul><li><span class="pip" aria-hidden="true">B</span><div><p class="who"><strong>Bo</strong> · marked suggestion</p><p class="quote">I cannot tell from the dashboards how often exports retry.</p></div></li><li><span class="pip" aria-hidden="true">A</span><div><p class="who"><strong>Amara</strong> · marked question</p><p class="quote">Do we want a counter for retries?</p></div></li></ul>
+      </details>
+    </article>
+    <article class="issue sev-nit" id="issue-5" aria-labelledby="issue-5-title" data-severity="nit" data-comments="2" data-minutes="3">
+      <header class="issue-head">
+        <p class="issue-no" aria-hidden="true">05</p>
+        <div class="issue-title">
+          <h3 id="issue-5-title">The retry code is hard to read</h3>
+          <p class="harm">A new teammate has to guess what <code>doRetryThing</code> does and where the delay comes from.</p>
+        </div>
+        <div class="issue-tags">
+          <span class="tag tag-nit"><span class="visually-hidden">Severity: </span>Nit</span>
+          <p class="decision"><span class="visually-hidden">Decision: </span>Take it now (3 minutes)</p>
+        </div>
+      </header>
+      <div class="issue-body">
+        <section class="cell cell-evidence" aria-label="Evidence">
+          <h4 class="cell-label">Evidence</h4>
+          <p class="ev-line"><span class="meter" role="img" aria-label="Evidence strength 1 of 4"><span class="on"></span><span class=""></span><span class=""></span><span class=""></span></span><strong>Preference</strong></p>
+          <p>Taste. The code behaves correctly and the tests read clearly.</p>
+        </section>
+        <section class="cell cell-cost" aria-label="Cost to fix">
+          <h4 class="cell-label">Cost to fix</h4>
+          <div class="dumbbell" role="img" aria-label="Reviewer's proposed fix: 1.5 hours. Smallest remedy: 3 minutes.">
+            <div class="db-track"><span class="db-tick" style="left:0.0%"></span><span class="db-tick" style="left:31.7%"></span><span class="db-tick" style="left:56.3%"></span><span class="db-tick" style="left:84.9%"></span><span class="db-span" style="left:15.1%;width:46.8%"></span>
+              <span class="db-dot db-prop" style="left:61.9%"><b>1.5 h</b></span>
+              <span class="db-dot db-small" style="left:15.1%"><b>3 min</b></span></div>
+            <div class="db-axis"><span class="db-tick-label t0" style="left:0.0%">1 min</span><span class="db-tick-label t1" style="left:31.7%">10 min</span><span class="db-tick-label t2" style="left:56.3%">1 h</span><span class="db-tick-label t3" style="left:84.9%">8 h</span></div>
+          </div>
+          <ul class="cost-key">
+            <li><span class="key-dot key-prop" aria-hidden="true"></span><span><strong>Proposed · 1.5 h.</strong> Split the file into three modules and rename every helper.</span></li>
+            <li><span class="key-dot key-small" aria-hidden="true"></span><span><strong>Smallest remedy · 3 min.</strong></span></li>
+          </ul>
+        </section>
+        <section class="cell cell-remedy" aria-label="Smallest remedy">
+          <h4 class="cell-label">Smallest remedy</h4>
+          <p>Rename <code>doRetryThing</code> to <code>retryExport</code> and add a two-line comment on the backoff formula.</p>
+        </section>
+      </div>
+      <p class="ruling"><strong>Why it earns, or does not earn, its cost.</strong> Not worth a debate. The rename costs 3 minutes, so do it and skip the module split.</p>
+      <details class="comments">
+        <summary><span class="pips"><span class="pip is-blocking" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span></span><span>2 reviewer comments grouped here</span></summary>
+        <ul><li><span class="pip is-blocking" aria-hidden="true">A</span><div><p class="who"><strong>Amara</strong> · marked blocking</p><p class="quote">Blocking: this file does too much. Split it into retry, backoff and send.</p></div></li><li><span class="pip" aria-hidden="true">C</span><div><p class="who"><strong>Cleo</strong> · marked suggestion</p><p class="quote">Please rename <code>doRetryThing</code> to <code>retryExport</code>.</p></div></li></ul>
+      </details>
+    </article>
+    <article class="issue sev-nit" id="issue-6" aria-labelledby="issue-6-title" data-severity="nit" data-comments="2" data-minutes="0">
+      <header class="issue-head">
+        <p class="issue-no" aria-hidden="true">06</p>
+        <div class="issue-title">
+          <h3 id="issue-6-title">The retry loop is hand-written</h3>
+          <p class="harm">The team keeps one more small piece of code instead of using a library.</p>
+        </div>
+        <div class="issue-tags">
+          <span class="tag tag-nit"><span class="visually-hidden">Severity: </span>Nit</span>
+          <p class="decision"><span class="visually-hidden">Decision: </span>Decline, with a reason</p>
+        </div>
+      </header>
+      <div class="issue-body">
+        <section class="cell cell-evidence" aria-label="Evidence">
+          <h4 class="cell-label">Evidence</h4>
+          <p class="ev-line"><span class="meter" role="img" aria-label="Evidence strength 1 of 4"><span class="on"></span><span class=""></span><span class=""></span><span class=""></span></span><strong>Preference</strong></p>
+          <p>Preference. The loop passes its 6 tests, and no defect traces back to it.</p>
+        </section>
+        <section class="cell cell-cost" aria-label="Cost to fix">
+          <h4 class="cell-label">Cost to fix</h4>
+          <div class="dumbbell" role="img" aria-label="Reviewer's proposed fix: 3 hours. Smallest remedy: no change.">
+            <div class="db-track"><span class="db-tick" style="left:0.0%"></span><span class="db-tick" style="left:31.7%"></span><span class="db-tick" style="left:56.3%"></span><span class="db-tick" style="left:84.9%"></span><span class="db-span" style="left:0.0%;width:71.4%"></span>
+              <span class="db-dot db-prop" style="left:71.4%"><b>3 h</b></span>
+              <span class="db-dot db-small is-zero" style="left:0.0%"><b>no change</b></span></div>
+            <div class="db-axis"><span class="db-tick-label t0" style="left:0.0%">1 min</span><span class="db-tick-label t1" style="left:31.7%">10 min</span><span class="db-tick-label t2" style="left:56.3%">1 h</span><span class="db-tick-label t3" style="left:84.9%">8 h</span></div>
+          </div>
+          <ul class="cost-key">
+            <li><span class="key-dot key-prop" aria-hidden="true"></span><span><strong>Proposed · 3 h.</strong> Replace the loop with <code>p-retry</code> and rewrite the tests.</span></li>
+            <li><span class="key-dot key-small" aria-hidden="true"></span><span><strong>Smallest remedy · no change.</strong></span></li>
+          </ul>
+        </section>
+        <section class="cell cell-remedy" aria-label="Smallest remedy">
+          <h4 class="cell-label">Smallest remedy</h4>
+          <p>Keep the loop. Revisit if a second feature needs retries.</p>
+        </section>
+      </div>
+      <p class="ruling"><strong>Why it earns, or does not earn, its cost.</strong> A working loop with passing tests. Swapping libraries costs 3 hours and fixes no defect, so reply with that reason.</p>
+      <details class="comments">
+        <summary><span class="pips"><span class="pip is-blocking" aria-hidden="true"></span><span class="pip" aria-hidden="true"></span></span><span>2 reviewer comments grouped here</span></summary>
+        <ul><li><span class="pip is-blocking" aria-hidden="true">B</span><div><p class="who"><strong>Bo</strong> · marked blocking</p><p class="quote">Blocking: use <code>p-retry</code> and drop our own loop.</p></div></li><li><span class="pip" aria-hidden="true">C</span><div><p class="who"><strong>Cleo</strong> · marked question</p><p class="quote">Is there a reason we are not using <code>p-retry</code>?</p></div></li></ul>
+      </details>
+    </article>
+    </div>
+  </section>
+
+  <section class="method wrap" aria-labelledby="method-title">
+    <h2 id="method-title">Three questions decide each call</h2>
+    <ol class="questions">
+      <li><h3>Who is hurt if this ships?</h3><p>This sets the severity. Wrong results for customers outrank an awkward name.</p></li>
+      <li><h3>How do we know?</h3><p>This sets the evidence. A preference can never block, however strongly it is written.</p></li>
+      <li><h3>What is the smallest change that stops the harm?</h3><p>This sets the cost. A bigger fix becomes a follow-up, not a condition for merging.</p></li>
+    </ol>
+    <p class="rule">A fix earns its cost when the minutes it takes are small next to the harm it prevents and the evidence is solid. Anything else gets a follow-up issue or a polite no.</p>
+  </section>
+
+  <section class="next wrap" aria-labelledby="next-title">
+    <h2 id="next-title">Before merging</h2>
+    <ol>
+      <li><span>Pass a unique send key built from the invoice id and the export id.</span><span class="time">20 min</span></li>
+      <li><span>Stop retrying after 5 attempts and mark the export as failed.</span><span class="time">10 min</span></li>
+      <li><span>Rename <code>doRetryThing</code> to <code>retryExport</code> and comment the backoff formula.</span><span class="time">3 min</span></li>
+      <li><span>Open two follow-up issues: show the stored failure reason, and log each retry attempt.</span><span class="time">5 min</span></li>
+      <li><span>Reply on the <code>p-retry</code> and module-split comments with the reason for keeping the code as it is.</span><span class="time">5 min</span></li>
+    </ol>
+    <p class="total">This plan takes 43 minutes before merging. Applying all six original fixes would take 40½ hours.</p>
+  </section>
+
+  <footer class="wrap">
+    <p>Illustrative sample. The pull request, people, logs and numbers are invented to show the layout. Cost marks sit on one logarithmic scale from 1 minute to 3 working days.</p>
+  </footer>
+</main>
+<script>
+(function () {
+  var sw = document.getElementById('blocker-switch');
+  var status = document.getElementById('desk-status');
+  var note = document.getElementById('hidden-note');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.issue'));
+  var names = { should: 'should fix', nit: 'nit' };
+  function apply(on) {
+    var shown = 0, comments = 0, minutes = 0, hiddenCount = { should: 0, nit: 0 };
+    cards.forEach(function (card) {
+      var hide = on && card.dataset.severity !== 'blocker';
+      card.hidden = hide;
+      if (hide) { hiddenCount[card.dataset.severity]++; return; }
+      shown++;
+      comments += +card.dataset.comments;
+      minutes += +card.dataset.minutes;
+    });
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    var total = cards.length;
+    var totalComments = cards.reduce(function (sum, c) { return sum + +c.dataset.comments; }, 0);
+    status.textContent = (on ? 'Showing ' + shown + ' blockers' : 'Showing all ' + total + ' issues') +
+      ' · ' + (on ? comments + ' of ' + totalComments : totalComments) + ' comments · smallest remedies total ' + minutes + ' min';
+    var hiddenTotal = total - shown;
+    if (on && hiddenTotal) {
+      var parts = [];
+      if (hiddenCount.should) parts.push(hiddenCount.should + ' ' + names.should);
+      if (hiddenCount.nit) parts.push(hiddenCount.nit + ' ' + names.nit);
+      note.textContent = hiddenTotal + ' issues are hidden (' + parts.join(', ') + '). None of them blocks the merge. Turn the filter off to read them.';
+      note.hidden = false;
+    } else {
+      note.hidden = true;
+    }
+    try { history.replaceState(null, '', on ? '#blockers' : location.pathname + location.search); } catch (e) {}
+  }
+  sw.addEventListener('click', function () { apply(sw.getAttribute('aria-checked') !== 'true'); });
+  apply(location.hash === '#blockers');
+})();
+</script>
+</body>
+</html>

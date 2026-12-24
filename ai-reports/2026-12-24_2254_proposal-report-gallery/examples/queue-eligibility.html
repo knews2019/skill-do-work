@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Queue Eligibility · Report gallery</title>
+<style>
+  :root {
+    --paper: #f5f0e6; --surface: #fffcf5; --ink: #1d2230; --muted: #5a6070; --line: #d8cfbd; --faint: #e7dfcf;
+    --answers: #b4532a; --blocked: #6b52a6; --claimed: #1f7487; --dirty: #94700c; --failed: #a3344e;
+    --focus: #1f5fd1;
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #12151d; --surface: #1a1e29; --ink: #ece6d8; --muted: #a3a8b6; --line: #343a4a; --faint: #252a37;
+      --answers: #ee8a5c; --blocked: #a995e8; --claimed: #55bfd2; --dirty: #dcb544; --failed: #ef7c95;
+      --focus: #8db4ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--body); }
+  main { max-width: 74rem; margin: auto; padding: clamp(1.1rem, 4.5vw, 3.5rem) clamp(1rem, 4vw, 3rem) 2.5rem; }
+  a { color: inherit; text-underline-offset: .2em; }
+  code, pre { font-family: var(--mono); font-size: .88em; }
+  code { overflow-wrap: anywhere; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Opening: verdict on the left, the zero on the right. */
+  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem clamp(1.5rem, 5vw, 4rem); align-items: end; padding-bottom: 1.4rem; border-bottom: 3px double var(--line); }
+  .eyebrow { margin: 0 0 .7rem; color: var(--muted); font: 650 .78rem/1.4 var(--body); letter-spacing: .09em; text-transform: uppercase; }
+  .eyebrow span + span::before { content: " · "; }
+  h1 { margin: 0; max-width: 19ch; font: 500 clamp(2.05rem, 5.4vw, 4.1rem)/1.02 var(--display); letter-spacing: -.025em; text-wrap: balance; }
+  .lede { max-width: 60ch; margin: 1rem 0 0; font-size: clamp(1.02rem, 1.6vw, 1.16rem); line-height: 1.5; }
+  .counter { margin: 0; text-align: right; font-family: var(--display); }
+  .counter b { display: block; font-size: clamp(6.5rem, 17vw, 11.5rem); font-weight: 500; line-height: .78; letter-spacing: -.06em; font-variant-numeric: lining-nums; }
+  .counter span { display: block; margin-top: .55rem; color: var(--muted); font: 650 .8rem/1.35 var(--body); letter-spacing: .06em; text-transform: uppercase; }
+
+  /* Sieve beside the detail panel on wide screens. */
+  .workspace { display: grid; gap: 1.5rem; margin-top: 1.8rem; }
+  @media (min-width: 62rem) { .workspace { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: start; gap: 2.2rem; } .detail { position: sticky; top: 1rem; } }
+  h2 { margin: 0 0 .25rem; font: 500 clamp(1.35rem, 2.4vw, 1.75rem)/1.15 var(--display); letter-spacing: -.01em; }
+  .section-note { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; max-width: 62ch; }
+
+  .sieve { margin: 0; }
+  .stages { margin: 0; padding: 0; list-style: none; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem; grid-template-areas: "rule left" "strip strip" "drop drop"; gap: .35rem .75rem; padding: .85rem 0 .9rem; border-top: 1px solid var(--line); }
+  @media (min-width: 40rem) { .stage { grid-template-columns: 11.5rem minmax(0, 1fr) 4.2rem; grid-template-areas: "rule strip left" ". drop ."; align-items: center; } }
+  .rule { grid-area: rule; font-size: .92rem; line-height: 1.3; }
+  .rule .num { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; margin-right: .35rem; border: 1px solid var(--ink); border-radius: 50%; font: 650 .74rem/1 var(--body); vertical-align: .08em; }
+  .strip { grid-area: strip; display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 2px; height: 1.55rem; }
+  .tile { border-radius: 2px; background: var(--ink); transition: opacity .2s, transform .2s; }
+  .tile.gone { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); }
+  .tile.out { background: var(--group); transform: translateY(.18rem); }
+  .tile.traced { box-shadow: inset 0 -.32rem 0 var(--sel); }
+  .left { grid-area: left; text-align: right; font: 500 1.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .left small { display: block; color: var(--muted); font: 600 .68rem/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; }
+  .drop { grid-area: drop; justify-self: start; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-inline-start: clamp(0px, calc(var(--from) / 31 * 100%), calc(100% - 15.5rem)); padding: .35rem .8rem .35rem .55rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 .88rem/1.2 var(--body); text-align: left; cursor: pointer; }
+  .drop::before { content: ""; flex: 0 0 .8rem; height: .8rem; border-radius: 2px; background: var(--group); }
+  .drop b { font-variant-numeric: tabular-nums; }
+  .drop:hover { border-color: var(--group); }
+  .drop[aria-pressed="true"] { border-color: var(--group); box-shadow: inset 0 0 0 1.5px var(--group); background: color-mix(in srgb, var(--group) 11%, var(--surface)); }
+  .stage.result { grid-template-areas: "rule left" "strip strip"; border-top: 2px solid var(--ink); }
+  @media (min-width: 40rem) { .stage.result { grid-template-areas: "rule strip left"; } }
+  .stage.result .rule { font-weight: 700; }
+  .stage.result .left { font-size: 2rem; }
+  .sieve figcaption { padding-top: .7rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; max-width: 64ch; }
+  .g-answers { --group: var(--answers); } .g-blocked { --group: var(--blocked); } .g-claimed { --group: var(--claimed); } .g-dirty { --group: var(--dirty); } .g-failed { --group: var(--failed); }
+  .sieve.has-selection .tile.out:not(.selected) { opacity: .28; }
+
+  /* Detail panel: one excluded group at a time. */
+  .detail { padding: clamp(1rem, 2.5vw, 1.5rem); border: 1px solid var(--line); border-top: 5px solid var(--group, var(--ink)); border-radius: 6px; background: var(--surface); }
+  .group-detail[hidden] { display: none; }
+  .group-detail + .group-detail { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .kicker { margin: 0; color: var(--muted); font: 650 .74rem/1.4 var(--body); letter-spacing: .08em; text-transform: uppercase; }
+  h3 { margin: .2rem 0 .55rem; font: 500 1.55rem/1.15 var(--display); }
+  .define { margin: 0 0 .9rem; font-size: .95rem; }
+  .frees { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--line); }
+  .frees div { padding: .5rem .7rem; background: var(--paper); }
+  .frees dt { color: var(--muted); font: 600 .7rem/1.3 var(--body); letter-spacing: .05em; text-transform: uppercase; }
+  .frees dd { margin: .1rem 0 0; font: 500 1.4rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .frees dd span { font: .8rem/1.3 var(--body); color: var(--muted); }
+  .members { margin: 0 0 1rem; padding: 0; list-style: none; font-size: .9rem; }
+  .members li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0 .5rem; padding: .45rem 0; border-top: 1px dotted var(--line); }
+  .members code { padding-top: .1rem; color: var(--muted); font-size: .8rem; }
+  .members b { font-weight: 650; }
+  .members span { grid-column: 2; color: var(--muted); }
+  .members li.key { margin: 0 -.5rem; padding-inline: .5rem; border-radius: 3px; background: color-mix(in srgb, var(--group) 10%, transparent); }
+  .next { padding: .8rem .9rem; border-left: 3px solid var(--group); background: var(--paper); }
+  .next h4 { margin: 0 0 .25rem; font: 700 .78rem/1.3 var(--body); letter-spacing: .07em; text-transform: uppercase; }
+  .next p { margin: 0 0 .5rem; font-size: .92rem; }
+  .next pre { margin: 0; padding: .45rem .6rem; overflow-x: auto; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); }
+
+  /* Ordered recovery plan with the count each step frees. */
+  .plan { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 3px double var(--line); }
+  .steps { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  @media (min-width: 48rem) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: .2rem .75rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  .steps li::before { content: counter(step); grid-row: span 2; font: 500 2rem/1 var(--display); color: var(--group); }
+  .steps strong { font-weight: 650; }
+  .steps p { grid-column: 2 / -1; margin: 0; color: var(--muted); font-size: .9rem; }
+  .steps .gain { text-align: right; font: 500 1.3rem/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .steps .gain small { display: block; color: var(--muted); font: 600 .66rem/1.2 var(--body); letter-spacing: .05em; text-transform: uppercase; }
+  .method { max-width: 66ch; margin-top: 2rem; color: var(--muted); font-size: .88rem; }
+  .method h2 { font-size: 1.1rem; color: var(--ink); }
+  footer { margin-top: 1.5rem; padding-top: .8rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+
+  @media (max-width: 30rem) {
+    .masthead { grid-template-columns: 1fr; }
+    .counter { order: -1; display: flex; align-items: baseline; gap: .6rem; text-align: left; }
+    .counter b { font-size: 5.5rem; line-height: .8; }
+    .counter span { margin: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile.out { transform: none; } }
+
+  .workspace > *, .frees > * { min-width: 0; overflow-wrap: anywhere; }
+  .next pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 62rem) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 24rem) { .drop { margin-inline-start: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div>
+      <p class="eyebrow"><span>Queue report</span><span>Tillpoint café till</span><span>24 Dec 2026</span><span>Illustrative data</span></p>
+      <h1>Why none of the 31 tasks can start</h1>
+      <p class="lede">Tillpoint has 31 unfinished tasks. Before it starts a task, the runner makes five checks, and every task fails one of them. Six tasks wait on uncommitted edits in <code>apps/kitchen-display</code>. Ten more wait, directly or through a dependency, on one question about rounding.</p>
+    </div>
+    <p class="counter"><b>0</b><span>eligible<br>of 31 unfinished</span></p>
+  </header>
+
+  <div class="workspace">
+    <section aria-labelledby="sieve-title">
+      <h2 id="sieve-title">Five checks, 31 tasks, nothing left</h2>
+      <p class="section-note">Each square is one task. A task is <strong>eligible</strong> when the next run may start it now. Each row is one check, and the coloured squares leave the queue there. Select a group to see its tasks and the step that frees them.</p>
+      <figure class="sieve" id="sieve">
+        <ol class="stages">
+          <li class="stage g-answers" data-group="answers" data-before="31" data-out="8">
+            <div class="rule"><span class="num">1</span>Status is pending</div>
+            <div class="strip" aria-hidden="true"></div>
+            <div class="left">23<small>pass</small></div>
+            <button type="button" class="drop" style="--from: 23" data-group="answers" aria-controls="detail" aria-pressed="false"><span><b>−8</b> waiting for an answer</span></button>
+          </li>
+          <li class="stage g-blocked" data-group="blocked" data-before="23" data-out="9">
+            <div class="rule"><span class="num">2</span>Its dependencies are finished</div>
+            <div class="strip" aria-hidden="true"></div>
+            <div class="left">14<small>pass</small></div>
+            <button type="button" class="drop" style="--from: 14" data-group="blocked" aria-controls="detail" aria-pressed="false"><span><b>−9</b> blocked by unfinished work</span></button>
+          </li>
+          <li class="stage g-claimed" data-group="claimed" data-before="14" data-out="5">
+            <div class="rule"><span class="num">3</span>No other session holds it</div>
+            <div class="strip" aria-hidden="true"></div>
+            <div class="left">9<small>pass</small></div>
+            <button type="button" class="drop" style="--from: 9" data-group="claimed" aria-controls="detail" aria-pressed="false"><span><b>−5</b> claimed by another session</span></button>
+          </li>
+          <li class="stage g-dirty" data-group="dirty" data-before="9" data-out="6">
+            <div class="rule"><span class="num">4</span>Its target folder is clean</div>
+            <div class="strip" aria-hidden="true"></div>
+            <div class="left">3<small>pass</small></div>
+            <button type="button" class="drop" style="--from: 3" data-group="dirty" aria-controls="detail" aria-pressed="false"><span><b>−6</b> target has uncommitted edits</span></button>
+          </li>
+          <li class="stage g-failed" data-group="failed" data-before="3" data-out="3">
+            <div class="rule"><span class="num">5</span>It was not set aside after a failure</div>
+            <div class="strip" aria-hidden="true"></div>
+            <div class="left">0<small>pass</small></div>
+            <button type="button" class="drop" style="--from: 0" data-group="failed" aria-controls="detail" aria-pressed="false"><span><b>−3</b> set aside after a failed run</span></button>
+          </li>
+          <li class="stage result" data-before="0" data-out="0">
+            <div class="rule">Eligible now</div>
+            <div class="strip" aria-hidden="true"></div>
+            <div class="left">0</div>
+          </li>
+        </ol>
+        <figcaption>Each task is counted once, at the first check it fails. A task that waits for an answer may also have an unfinished dependency, so fixing one check can reveal the next.</figcaption>
+      </figure>
+    </section>
+
+    <aside class="detail" id="detail" aria-label="Tasks in the selected group">
+      <p class="visually-hidden" id="detail-status" aria-live="polite"></p>
+
+      <section class="group-detail g-answers" data-group="answers">
+        <p class="kicker">Check 1 · Status is pending</p>
+        <h3>8 tasks wait for an answer</h3>
+        <p class="define"><b>Pending answers</b> means the task has a question that only a person can answer. The runner skips it until someone answers. Then the task becomes pending again.</p>
+        <dl class="frees"><div><dt>Eligible once answered</dt><dd>8</dd></div><div><dt>Also unblocks</dt><dd>9 <span>after REQ-214 ships</span></dd></div></dl>
+        <ul class="members">
+          <li class="key"><code>REQ-214</code><div><b>Store receipt totals in whole cents</b></div><span>Should VAT lines round half-up or half-even? Asked the finance lead on 19 Dec.</span></li>
+          <li><code>REQ-219</code><div><b>Tip pooling in the end-of-day report</b></div><span>Split tips by hours worked, or equally?</span></li>
+          <li><code>REQ-222</code><div><b>Offline card payments</b></div><span>Which limit per offline payment: €50 or €100?</span></li>
+          <li><code>REQ-226</code><div><b>Rename “Tab” to “Open order”</b></div><span>Is the German and Polish wording approved?</span></li>
+          <li><code>REQ-229</code><div><b>Gift card expiry</b></div><span>Is an expiry under 12 months allowed in Poland?</span></li>
+          <li><code>REQ-233</code><div><b>Loyalty stamp card</b></div><span>Is the free coffee after 9 stamps or 10?</span></li>
+          <li><code>REQ-235</code><div><b>Accounting CSV export</b></div><span>Which column order does the accountant’s software expect?</span></li>
+          <li><code>REQ-237</code><div><b>Printer fallback when Bluetooth drops</b></div><span>Queue the reprint, or show an error at the till?</span></li>
+        </ul>
+        <div class="next"><h4>Next step</h4><p>Answer the rounding question on REQ-214 first. Nine blocked tasks wait on it.</p><pre><code>do-work clarify</code></pre></div>
+      </section>
+
+      <section class="group-detail g-blocked" data-group="blocked">
+        <p class="kicker">Check 2 · Dependencies are finished</p>
+        <h3>9 tasks are blocked by unfinished work</h3>
+        <p class="define"><b>Blocked</b> means the task depends on another task that is not finished yet. The runner starts it only after that task ships.</p>
+        <dl class="frees"><div><dt>Eligible now if you act</dt><dd>0</dd></div><div><dt>Eligible later</dt><dd>9 <span>after REQ-214 ships</span></dd></div></dl>
+        <ul class="members">
+          <li class="key"><code>REQ-216</code><div><b>Move 2025 receipts to the cents column</b></div><span>Waits on REQ-214. Six tasks below wait on this one.</span></li>
+          <li><code>REQ-215</code><div><b>VAT summary from cent totals</b></div><span>Waits on REQ-214.</span></li>
+          <li><code>REQ-217</code><div><b>Refund screen totals</b></div><span>Waits on REQ-216.</span></li>
+          <li><code>REQ-218</code><div><b>Daily Z-report from new totals</b></div><span>Waits on REQ-216.</span></li>
+          <li><code>REQ-220</code><div><b>Remove the float rounding helper</b></div><span>Waits on REQ-216.</span></li>
+          <li><code>REQ-221</code><div><b>Split-bill totals add up exactly</b></div><span>Waits on REQ-216.</span></li>
+          <li><code>REQ-223</code><div><b>Discount codes apply after rounding</b></div><span>Waits on REQ-214.</span></li>
+          <li><code>REQ-224</code><div><b>VAT per line on the receipt PDF</b></div><span>Waits on REQ-216.</span></li>
+          <li><code>REQ-225</code><div><b>Contract test for the totals API</b></div><span>Waits on REQ-216.</span></li>
+        </ul>
+        <div class="next"><h4>Next step</h4><p>Nothing to do on these tasks directly. Answer REQ-214 in group 1, then check the chain.</p><pre><code>do-work status REQ-216</code></pre></div>
+      </section>
+
+      <section class="group-detail g-claimed" data-group="claimed">
+        <p class="kicker">Check 3 · No other session holds it</p>
+        <h3>5 tasks are claimed by another session</h3>
+        <p class="define"><b>Claimed</b> means another session has taken the task to work on it. A claim is <b>stale</b> when that session has stopped but the claim is still recorded.</p>
+        <dl class="frees"><div><dt>Eligible now</dt><dd>0</dd></div><div><dt>Eligible later</dt><dd>3 <span>after the live session ends</span></dd></div></dl>
+        <ul class="members">
+          <li class="key"><code>REQ-227</code><div><b>Menu sync retries on HTTP 502</b></div><span>Stale. The build-laptop session stopped on 22 Dec at 09:14.</span></li>
+          <li class="key"><code>REQ-228</code><div><b>Barcode scanner debounce</b></div><span>Stale. Same stopped session.</span></li>
+          <li class="key"><code>REQ-230</code><div><b>Dark theme for the kitchen display</b></div><span>Stale. Same stopped session.</span></li>
+          <li><code>REQ-231</code><div><b>Drag to reorder the table map</b></div><span>Live. A session started 40 minutes ago.</span></li>
+          <li><code>REQ-232</code><div><b>Release tags in error reports</b></div><span>Live. Same session.</span></li>
+        </ul>
+        <div class="next"><h4>Next step</h4><p>Plain <code>do-work run</code> keeps the stale claims because it cannot prove the old session ended. When the live session finishes, run with recovery from this checkout. That tells the runner this checkout is the only writer, so it releases the three stale claims.</p><pre><code>do-work rwr</code></pre></div>
+      </section>
+
+      <section class="group-detail g-dirty" data-group="dirty">
+        <p class="kicker">Check 4 · Target folder is clean</p>
+        <h3>6 tasks wait on uncommitted edits</h3>
+        <p class="define"><b>Dirty target</b> means the folder a task will change has edits that nobody has committed. The runner will not mix its work with them. These four files came from a manual hotfix on 23 Dec.</p>
+        <dl class="frees"><div><dt>Eligible once committed</dt><dd>6</dd></div><div><dt>Files in the way</dt><dd>4 <span>in apps/kitchen-display</span></dd></div></dl>
+        <ul class="members">
+          <li><code>REQ-234</code><div><b>Allergy flags on order tickets</b></div><span>Writes to <code>apps/kitchen-display/src/ticket</code>.</span></li>
+          <li><code>REQ-236</code><div><b>Order timer turns amber at 8 minutes</b></div><span>Writes to <code>apps/kitchen-display/src/timer</code>.</span></li>
+          <li><code>REQ-238</code><div><b>Kitchen display remembers zoom</b></div><span>Writes to <code>apps/kitchen-display/src/settings</code>.</span></li>
+          <li><code>REQ-239</code><div><b>Group tickets by course</b></div><span>Writes to <code>apps/kitchen-display/src/rail</code>.</span></li>
+          <li><code>REQ-240</code><div><b>Large-text mode for the ticket rail</b></div><span>Writes to <code>apps/kitchen-display/src/rail</code>.</span></li>
+          <li><code>REQ-241</code><div><b>Bump-bar keyboard shortcuts</b></div><span>Writes to <code>apps/kitchen-display/src/input</code>.</span></li>
+        </ul>
+        <div class="next"><h4>Next step</h4><p>Review the hotfix files, then commit them or move them aside. This is the fastest way back to work.</p><pre><code>git status --short apps/kitchen-display</code></pre></div>
+      </section>
+
+      <section class="group-detail g-failed" data-group="failed">
+        <p class="kicker">Check 5 · Not set aside after a failure</p>
+        <h3>3 tasks were set aside after a failed run</h3>
+        <p class="define"><b>Set aside</b> means a run failed, recorded a finding that names the cause, and moved on to other work. The task waits until someone fixes that cause.</p>
+        <dl class="frees"><div><dt>Eligible after fixes</dt><dd>3</dd></div><div><dt>Different causes</dt><dd>3</dd></div></dl>
+        <ul class="members">
+          <li><code>REQ-209</code><div><b>Card terminal SDK upgrade to 4.x</b></div><span>Test failure. Two payment tests fail after the upgrade.</span></li>
+          <li><code>REQ-211</code><div><b>Nightly database backup</b></div><span>Missing setting. <code>BACKUP_BUCKET</code> is not set in CI.</span></li>
+          <li><code>REQ-212</code><div><b>Browser smoke test for checkout</b></div><span>Timeout. The run passed its 30-minute limit.</span></li>
+        </ul>
+        <div class="next"><h4>Next step</h4><p>Read each finding, fix its cause, then run the queue again. Start with REQ-211: one CI setting fixes it.</p><pre><code>do-work status REQ-211</code></pre></div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="plan" aria-labelledby="plan-title">
+    <h2 id="plan-title">The fastest way back to work</h2>
+    <p class="section-note">Ordered by how soon each step frees tasks. Steps 1 and 2 can happen today.</p>
+    <ol class="steps">
+      <li class="g-dirty"><strong>Commit or move aside the kitchen-display hotfix</strong><span class="gain">6<small>now</small></span><p>Four files from 23 Dec block every kitchen-display task.</p></li>
+      <li class="g-answers"><strong>Answer the eight open questions, REQ-214 first</strong><span class="gain">8<small>now</small></span><p>The rounding answer later frees nine blocked tasks as well.</p></li>
+      <li class="g-claimed"><strong>Run with recovery after the live session ends</strong><span class="gain">3<small>later</small></span><p>This releases the claims left by the stopped build-laptop session.</p></li>
+      <li class="g-failed"><strong>Fix the three recorded failures</strong><span class="gain">3<small>later</small></span><p>A missing CI setting, two failing payment tests and a slow browser test.</p></li>
+    </ol>
+  </section>
+
+  <section class="method" aria-labelledby="method-title">
+    <h2 id="method-title">How this count works</h2>
+    <p>The runner checks status, dependencies, claims, the target folder and earlier failures, in that order. The sieve counts a task only at the first check it fails, so the five groups add up to 31. After you fix one check, a task can still fail a later one. Run the queue again to get the new count. All tasks, dates and sessions on this page are illustrative.</p>
+  </section>
+
+  <footer>Source · <code>docs/report-gallery/queue-eligibility/example.html</code> · Illustrative project data for the report gallery</footer>
+</main>
+<script>
+  // Draw the sieve: each row keeps passing tiles on the left, so the run shortens from the right.
+  (function () {
+    var total = 31;
+    var sieve = document.getElementById("sieve");
+    var stages = sieve.querySelectorAll(".stage");
+    var groupStart = {};
+    stages.forEach(function (stage) {
+      var before = Number(stage.dataset.before), out = Number(stage.dataset.out);
+      if (stage.dataset.group) groupStart[stage.dataset.group] = [before - out, before];
+    });
+    stages.forEach(function (stage) {
+      var before = Number(stage.dataset.before), out = Number(stage.dataset.out);
+      var strip = stage.querySelector(".strip");
+      for (var i = 0; i < total; i++) {
+        var tile = document.createElement("span");
+        tile.className = "tile" + (i >= before ? " gone" : i >= before - out ? " out" : "");
+        tile.dataset.index = i;
+        strip.appendChild(tile);
+      }
+    });
+
+    var buttons = sieve.querySelectorAll(".drop");
+    var details = document.querySelectorAll(".group-detail");
+    var panel = document.getElementById("detail");
+    var status = document.getElementById("detail-status");
+
+    function select(group, announce) {
+      var range = groupStart[group];
+      sieve.classList.add("has-selection");
+      // Point both at the theme variable, so a light/dark switch recolours them.
+      sieve.style.setProperty("--sel", "var(--" + group + ")");
+      panel.style.setProperty("--group", "var(--" + group + ")");
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.group === group)); });
+      details.forEach(function (d) { d.hidden = d.dataset.group !== group; });
+      sieve.querySelectorAll(".tile").forEach(function (tile) {
+        var i = Number(tile.dataset.index), inGroup = i >= range[0] && i < range[1];
+        tile.classList.toggle("selected", inGroup && tile.classList.contains("out"));
+        // Trace the selected tasks through the rows above, where they still pass.
+        tile.classList.toggle("traced", inGroup && !tile.classList.contains("out") && !tile.classList.contains("gone"));
+      });
+      if (announce) status.textContent = "Showing " + panel.querySelector('.group-detail[data-group="' + group + '"] h3').textContent;
+    }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { select(b.dataset.group, true); }); });
+    select("dirty", false);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request coverage · Orders CSV export</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #f2f0ea; --card: #fbfaf6; --ink: #161922; --soft: #5a5f6e; --rule: #cfccc2;
+  --thread: #2a44c9; --gap: #bf3410; --add: #1c6b45;
+  --wash: rgba(42, 68, 201, .09); --gapwash: rgba(191, 52, 16, .09); --addwash: rgba(28, 107, 69, .1);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #11141b; --card: #191d27; --ink: #ebe7dc; --soft: #a2a7b6; --rule: #343a49;
+    --thread: #9fb1ff; --gap: #ff906c; --add: #7fd6a6;
+    --wash: rgba(159, 177, 255, .12); --gapwash: rgba(255, 144, 108, .12); --addwash: rgba(127, 214, 166, .12);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 76rem; margin: auto; padding: clamp(1.1rem, 4vw, 3.5rem); }
+p, h1, h2, h3, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+:focus-visible { outline: 3px solid var(--thread); outline-offset: 3px; border-radius: 2px; }
+
+/* Masthead */
+.strap { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; justify-content: space-between; padding: .5rem 0; border-block: 1px solid var(--ink); font: .72rem/1.5 var(--mono); letter-spacing: .09em; text-transform: uppercase; }
+h1 { font: 400 clamp(2.4rem, 7.2vw, 5.4rem)/.98 var(--serif); letter-spacing: -.035em; max-width: 14ch; margin: clamp(1.6rem, 4vw, 3rem) 0 1rem; text-wrap: balance; }
+h1 em { color: var(--gap); }
+.lede { max-width: 56ch; font-size: 1.08rem; }
+.score { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.4rem; margin-top: 1.6rem; }
+.pips { display: flex; gap: .3rem; }
+.pips li { width: 2rem; height: 2rem; display: grid; place-items: center; background: var(--thread); color: var(--paper); font: 600 .8rem var(--mono); }
+.pips .gap { background: none; color: var(--gap); border: 2px dashed var(--gap); }
+[data-state="repaired"] .pips .gap { background: var(--add); border: 0; color: var(--paper); }
+.score strong { font: 400 1.5rem/1.1 var(--serif); }
+.switch { margin-left: auto; display: inline-flex; border: 1px solid var(--ink); }
+.switch button { font: 600 .8rem/1 var(--mono); letter-spacing: .04em; color: inherit; background: none; border: 0; padding: .8rem 1rem; min-height: 2.75rem; cursor: pointer; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+[data-state="split"] .when-repaired, [data-state="repaired"] .when-split { display: none; }
+
+/* Trace */
+.trace { position: relative; display: grid; gap: 2rem; margin-top: clamp(1.8rem, 4vw, 3rem); padding-top: 1.4rem; border-top: 3px double var(--ink); }
+.label { font: .72rem/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); margin-bottom: .8rem; }
+.ask li + li { border-top: 1px solid var(--rule); }
+.ask a { display: flex; align-items: baseline; gap: .7rem; padding: .7rem 0; color: inherit; text-decoration: none; font: 400 clamp(1.2rem, 2.1vw, 1.55rem)/1.3 var(--serif); }
+.ask .glue { color: var(--soft); font-style: italic; }
+.ask .words { min-width: 0; }
+.ask .lead { flex: 1; min-width: .5rem; border-bottom: 2px dotted var(--rule); transform: translateY(-.3em); }
+.n { flex: none; width: 1.6rem; height: 1.6rem; display: inline-grid; place-items: center; border-radius: 50%; background: var(--thread); color: var(--paper); font: 600 .74rem/1 var(--mono); transform: translateY(-.12em); }
+.is-gap .n, .repair .n { background: none; color: var(--gap); border: 2px dashed var(--gap); }
+[data-state="repaired"] .is-gap .n, [data-state="repaired"] .repair .n { background: var(--add); color: var(--paper); border: 0; }
+.dest { flex: none; font: 600 .72rem/1 var(--mono); color: var(--thread); white-space: nowrap; }
+.is-gap .dest.when-split { color: var(--gap); }
+.is-gap .dest.when-repaired { color: var(--add); }
+.threads-on .dest { display: none; }
+.ask a:hover .words, .ask .is-on .words { background: var(--wash); box-shadow: 0 2px 0 var(--thread); }
+.ask .is-gap a:hover .words, .ask .is-gap.is-on .words { background: var(--gapwash); box-shadow: 0 2px 0 var(--gap); }
+[data-state="repaired"] .ask .is-gap.is-on .words { background: var(--addwash); box-shadow: 0 2px 0 var(--add); }
+
+.slip { margin-top: 1.4rem; padding: 1rem 1.1rem; background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--thread); }
+.slip.gap { border-left-color: var(--gap); }
+.slip.added { border-left-color: var(--add); }
+.slip-k { font: 600 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--thread); }
+.slip.gap .slip-k { color: var(--gap); }
+.slip.added .slip-k { color: var(--add); }
+.slip-q { font: italic 1.15rem/1.3 var(--serif); margin: .3rem 0 .6rem; }
+.slip dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; font-size: .93rem; }
+.slip dt { font: 600 .72rem/1.9 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+.slip dd { margin: 0; }
+
+.tasks { display: grid; gap: 1rem; align-content: start; }
+.task { background: var(--card); border: 1px solid var(--rule); }
+.task header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; padding: .7rem 1rem; border-bottom: 1px solid var(--ink); }
+.task h3 { font: 400 1.2rem/1.2 var(--serif); }
+.task .id { font: 600 .76rem var(--mono); letter-spacing: .05em; }
+.row { display: flex; gap: .7rem; padding: .7rem 1rem; cursor: pointer; scroll-margin-top: 1rem; }
+.row + .row { border-top: 1px solid var(--rule); }
+.row .n { transform: none; margin-top: .1rem; }
+.row p { font-size: .95rem; }
+.chk { color: var(--soft); margin-top: .2rem; }
+.chk b, .tag { font: 600 .68rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-right: .35rem; }
+.row.is-on, .row:target { background: var(--wash); box-shadow: inset 4px 0 0 var(--thread); }
+.repair { border: 2px dashed var(--gap); margin: -1px; background: var(--gapwash); }
+.repair .tag { color: var(--gap); }
+.repair .tag::after { content: ""; display: block; height: .1rem; }
+.repair.is-on, .repair:target { background: var(--gapwash); box-shadow: inset 4px 0 0 var(--gap); }
+[data-state="repaired"] .repair { border: 0; margin: 0; border-top: 1px solid var(--rule); background: var(--addwash); box-shadow: inset 4px 0 0 var(--add); }
+[data-state="repaired"] .repair .tag { color: var(--add); }
+
+.threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; display: none; }
+.threads-on .threads { display: block; }
+.threads path { fill: none; stroke: var(--thread); stroke-width: 1.5; opacity: .3; }
+.threads circle { fill: var(--thread); opacity: .3; }
+.threads .on path { stroke-width: 2.6; opacity: 1; }
+.threads .on circle { opacity: 1; }
+.threads .g path, .threads .g circle { stroke: var(--gap); opacity: 1; }
+.threads .g circle { fill: var(--paper); stroke-width: 2.2; }
+.threads .g .hint { stroke-dasharray: 3 6; stroke-width: 1.5; opacity: .75; }
+.threads .g text { fill: var(--gap); font: 600 .7rem var(--mono); letter-spacing: .06em; text-transform: uppercase; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+.threads .a path { stroke: var(--add); opacity: 1; stroke-width: 2.6; }
+.threads .a circle { fill: var(--add); opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .threads .a.draw path { stroke-dasharray: 1; animation: draw .7s ease-out both; }
+  .row, .ask .words { transition: background-color .15s; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Repair */
+.fix { margin-top: clamp(2rem, 5vw, 3.5rem); padding-top: 1.4rem; border-top: 1px solid var(--ink); display: grid; gap: 1.5rem; }
+h2 { font: 400 clamp(1.6rem, 3.4vw, 2.3rem)/1.1 var(--serif); letter-spacing: -.02em; margin-bottom: .6rem; }
+.fix > div > p { max-width: 52ch; }
+.fix ul { margin-top: .8rem; display: grid; gap: .5rem; max-width: 52ch; }
+.fix ul li { padding-left: 1.1rem; border-left: 2px solid var(--rule); font-size: .95rem; }
+.diff { align-self: start; background: var(--card); border: 1px solid var(--rule); font: .84rem/1.55 var(--mono); }
+.diff figcaption { padding: .55rem .9rem; border-bottom: 1px solid var(--ink); font-weight: 600; }
+.diff p { display: grid; grid-template-columns: 1.4rem 1fr; padding: .15rem .9rem; overflow-wrap: anywhere; }
+.diff p::before { content: ""; }
+.diff .h { color: var(--soft); padding-top: .55rem; }
+.diff .plus { background: var(--addwash); color: var(--add); font-weight: 600; }
+.diff .plus::before { content: "+"; }
+.diff .plus span { color: var(--ink); }
+.diff p:last-child { padding-bottom: .6rem; }
+footer { margin-top: 2.5rem; padding-top: .8rem; border-top: 1px solid var(--rule); color: var(--soft); font-size: .88rem; max-width: 80ch; }
+
+@media (min-width: 900px) {
+  .trace { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); column-gap: clamp(5rem, 11vw, 9.5rem); }
+  .fix { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); column-gap: 3rem; }
+}
+@media (max-width: 480px) {
+  .switch { margin-left: 0; width: 100%; }
+  .switch button { flex: 1; }
+  .ask .lead { display: none; }
+  .ask .words { flex: 1; }
+}
+</style>
+</head>
+<body>
+<main data-state="split">
+<header>
+  <p class="strap"><span>Request coverage · one request, three tasks</span><span>Illustrative project data · Shop admin</span></p>
+  <h1>One clause <em>fell out</em> when the request was split.</h1>
+  <p class="lede">The request for an Orders CSV export names seven things. A clause is <strong>carried</strong> when one task line states it and one acceptance check can fail on it. Six clauses are carried. The timezone rule is <strong>dropped</strong>: no task mentions it.</p>
+  <div class="score">
+    <ol class="pips" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li class="gap">4</li><li>5</li><li>6</li><li>7</li></ol>
+    <strong><span class="when-split">6 of 7 clauses carried</span><span class="when-repaired">7 of 7 clauses carried</span></strong>
+    <div class="switch" role="group" aria-label="Which version of the tasks to show">
+      <button type="button" aria-pressed="true" data-set="split">As split</button>
+      <button type="button" aria-pressed="false" data-set="repaired">With repair</button>
+    </div>
+  </div>
+</header>
+
+<section class="trace" id="trace" aria-label="Trace from each clause to its task line and check">
+  <div>
+    <p class="label">The request, word for word, broken at each clause</p>
+    <ol class="ask">
+      <li data-c="1" data-q="Add a CSV export to the Orders page."><a href="#row-1"><span class="n">1</span><span class="words">Add a CSV export to the Orders page.</span><span class="lead"></span><span class="dest">→ REQ-412</span></a></li>
+      <li data-c="2" data-q="respect whatever filters are active"><a href="#row-2"><span class="n">2</span><span class="words"><span class="glue">It should</span> respect whatever filters are active,</span><span class="lead"></span><span class="dest">→ REQ-412</span></a></li>
+      <li data-c="3" data-q="include refunded orders but mark them"><a href="#row-3"><span class="n">3</span><span class="words">include refunded orders but mark them,</span><span class="lead"></span><span class="dest">→ REQ-413</span></a></li>
+      <li data-c="4" data-q="use the shop’s timezone for dates and not UTC" class="is-gap is-on"><a href="#row-4"><span class="n">4</span><span class="words">use the shop’s timezone for dates and not UTC,</span><span class="lead"></span><span class="dest when-split">→ no task</span><span class="dest when-repaired">→ REQ-412, added</span></a></li>
+      <li data-c="5" data-q="email a link when the file has more than 10,000 rows"><a href="#row-5"><span class="n">5</span><span class="words"><span class="glue">and</span> email a link when the file has more than 10,000 rows</span><span class="lead"></span><span class="dest">→ REQ-414</span></a></li>
+      <li data-c="6" data-q="instead of making the browser wait"><a href="#row-6"><span class="n">6</span><span class="words">instead of making the browser wait.</span><span class="lead"></span><span class="dest">→ REQ-414</span></a></li>
+      <li data-c="7" data-q="Only admins should see the button."><a href="#row-7"><span class="n">7</span><span class="words">Only admins should see the button.</span><span class="lead"></span><span class="dest">→ REQ-412</span></a></li>
+    </ol>
+    <aside class="slip gap" id="slip" aria-live="polite">
+      <p class="slip-k">Clause 4 · dropped</p>
+      <p class="slip-q">“use the shop’s timezone for dates and not UTC”</p>
+      <dl>
+        <dt>Task</dt><dd>None. The words “timezone”, “UTC” and “local” appear in none of the three tasks.</dd>
+        <dt>Check</dt><dd>None. Every check passes if the file prints UTC dates.</dd>
+        <dt>Repair</dt><dd>Add one line and one check to REQ-412, the task that owns the file’s columns.</dd>
+      </dl>
+    </aside>
+  </div>
+
+  <div class="tasks">
+    <p class="label" style="margin-bottom:-.2rem">The three tasks, each line with its acceptance check</p>
+    <article class="task" data-id="REQ-412">
+      <header><span class="id">REQ-412</span><h3>Export button and filtered file</h3></header>
+      <ul>
+        <li class="row" id="row-1" data-c="1"><span class="n">1</span><div><p class="req">The Orders page has an Export CSV button that downloads the current list.</p><p class="chk"><b>Check</b>Exporting a list of 25 orders downloads a file with a header and 25 rows.</p></div></li>
+        <li class="row" id="row-2" data-c="2"><span class="n">2</span><div><p class="req">The file contains only orders that match the active filters.</p><p class="chk"><b>Check</b>With status Shipped and March 2026 selected, 8 of 25 orders match and the file has 8 rows.</p></div></li>
+        <li class="row repair is-on" id="row-4" data-c="4"><span class="n">4</span><div><span class="tag when-split">Proposed repair · not in the task yet</span><span class="tag when-repaired">Added by the repair</span><p class="req">Date columns use the shop’s configured timezone, not UTC.</p><p class="chk"><b>Check</b>Shop timezone Europe/Warsaw: an order placed at 2026-03-03 23:30 UTC exports as 2026-03-04 00:30.</p></div></li>
+        <li class="row" id="row-7" data-c="7"><span class="n">7</span><div><p class="req">Only users with the Admin role see the button, and the export endpoint rejects everyone else.</p><p class="chk"><b>Check</b>A Staff user sees no button, and a direct call to the endpoint returns 403.</p></div></li>
+      </ul>
+    </article>
+    <article class="task" data-id="REQ-413">
+      <header><span class="id">REQ-413</span><h3>Refunded rows</h3></header>
+      <ul>
+        <li class="row" id="row-3" data-c="3"><span class="n">3</span><div><p class="req">Refunded orders stay in the file, with <code>refunded</code> in the Status column.</p><p class="chk"><b>Check</b>A list with 3 refunded orders exports all 3, each with Status <code>refunded</code>.</p></div></li>
+      </ul>
+    </article>
+    <article class="task" data-id="REQ-414">
+      <header><span class="id">REQ-414</span><h3>Large exports by email</h3></header>
+      <ul>
+        <li class="row" id="row-5" data-c="5"><span class="n">5</span><div><p class="req">An export over 10,000 rows is built in the background, and its link is emailed to the person who asked.</p><p class="chk"><b>Check</b>10,001 rows sends one email with a working link. 10,000 rows downloads directly.</p></div></li>
+        <li class="row" id="row-6" data-c="6"><span class="n">6</span><div><p class="req">The page stays usable while a large export is built.</p><p class="chk"><b>Check</b>After a 10,001-row request the page shows “We will email you the file” within 1 second.</p></div></li>
+      </ul>
+    </article>
+  </div>
+  <svg class="threads" id="threads" aria-hidden="true"></svg>
+</section>
+
+<section class="fix" aria-labelledby="fix-h">
+  <div>
+    <h2 id="fix-h">The repair is two lines in one task</h2>
+    <p>Clause 3 went to the refunds task and clause 5 went to the email task. Clause 4 sits between them in the same sentence, and neither task took it.</p>
+    <ul>
+      <li>REQ-412 decides what each column holds, so the rule belongs there.</li>
+      <li>The check uses a time that crosses midnight. A file that prints UTC shows 3 March and fails.</li>
+      <li>No other task line or check changes.</li>
+    </ul>
+  </div>
+  <figure class="diff" style="margin:0">
+    <figcaption>REQ-412 · Export button and filtered file</figcaption>
+    <p class="h">## Requirements</p>
+    <p>- The file contains only orders that match the active filters.</p>
+    <p class="plus"><span>- Date columns use the shop’s configured timezone, not UTC.</span></p>
+    <p class="h">## Acceptance checks</p>
+    <p>- With status Shipped and March 2026 selected, 8 of 25 orders match and the file has 8 rows.</p>
+    <p class="plus"><span>- Shop timezone Europe/Warsaw: an order placed at 2026-03-03 23:30 UTC exports as 2026-03-04 00:30.</span></p>
+  </figure>
+</section>
+
+<footer>Illustrative data: the shop, the request and the task numbers are invented for this sample. Method: read the request clause by clause, then look for each clause in every task line and every acceptance check.</footer>
+</main>
+
+<script>
+(function () {
+  var main = document.querySelector('main'), trace = document.getElementById('trace');
+  var svg = document.getElementById('threads'), slip = document.getElementById('slip');
+  var clauses = [].slice.call(document.querySelectorAll('.ask li'));
+  var wide = window.matchMedia('(min-width: 900px)');
+  var NS = 'http://www.w3.org/2000/svg', selected = '4', animate = false;
+
+  function el(name, attrs, parent) {
+    var node = document.createElementNS(NS, name);
+    for (var key in attrs) node.setAttribute(key, attrs[key]);
+    parent.appendChild(node);
+    return node;
+  }
+  function rowFor(c) { return document.getElementById('row-' + c); }
+  function repaired() { return main.dataset.state === 'repaired'; }
+
+  function drawThreads() {
+    trace.classList.toggle('threads-on', wide.matches);
+    svg.textContent = '';
+    if (!wide.matches) return;
+    var box = trace.getBoundingClientRect();
+    clauses.forEach(function (li) {
+      var c = li.dataset.c, isGap = li.classList.contains('is-gap');
+      var from = li.firstElementChild.getBoundingClientRect();
+      var badge = rowFor(c).querySelector('.n').getBoundingClientRect();
+      var lead = li.querySelector('.lead').getBoundingClientRect();
+      var sx = from.right - box.left + 8, sy = lead.bottom - 1 - box.top;
+      var ex = rowFor(c).getBoundingClientRect().left - box.left - 8, ey = badge.top + badge.height / 2 - box.top;
+      var bend = (ex - sx) * .55;
+      var group = el('g', { 'class': (c === selected ? 'on ' : '') + (isGap ? (repaired() ? 'a' : 'g') : '') }, svg);
+      if (isGap && !repaired()) {
+        var mx = sx + (ex - sx) * .34;
+        el('path', { d: 'M' + sx + ' ' + sy + 'H' + (mx - 6), 'stroke-width': 2.6 }, group);
+        el('path', { 'class': 'hint', d: 'M' + (mx + 6) + ' ' + sy + 'C' + (mx + bend * .7) + ' ' + sy + ',' + (ex - bend) + ' ' + ey + ',' + ex + ' ' + ey }, group);
+        el('circle', { cx: mx, cy: sy, r: 6 }, group);
+        el('text', { x: mx - 22, y: sy + 22 }, group).textContent = 'no task';
+        return;
+      }
+      if (isGap && animate) group.classList.add('draw');
+      el('path', { pathLength: 1, d: 'M' + sx + ' ' + sy + 'C' + (sx + bend) + ' ' + sy + ',' + (ex - bend) + ' ' + ey + ',' + ex + ' ' + ey }, group);
+      el('circle', { cx: sx, cy: sy, r: 3.5 }, group);
+      el('circle', { cx: ex, cy: ey, r: 3.5 }, group);
+    });
+    var on = svg.querySelector('.on');
+    if (on) svg.appendChild(on);
+    animate = false;
+  }
+
+  function line(dl, term, text) {
+    var dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = term; dd.textContent = text;
+    dl.appendChild(dt); dl.appendChild(dd);
+  }
+  function writeSlip() {
+    var li = clauses.filter(function (item) { return item.dataset.c === selected; })[0];
+    var row = rowFor(selected), task = row.closest('.task');
+    var isGap = li.classList.contains('is-gap'), dropped = isGap && !repaired();
+    slip.className = 'slip' + (dropped ? ' gap' : isGap ? ' added' : '');
+    slip.querySelector('.slip-k').textContent = 'Clause ' + selected + ' · ' + (dropped ? 'dropped' : isGap ? 'carried after the repair' : 'carried');
+    slip.querySelector('.slip-q').textContent = '“' + li.dataset.q + '”';
+    var dl = slip.querySelector('dl');
+    dl.textContent = '';
+    if (dropped) {
+      line(dl, 'Task', 'None. The words “timezone”, “UTC” and “local” appear in none of the three tasks.');
+      line(dl, 'Check', 'None. Every check passes if the file prints UTC dates.');
+      line(dl, 'Repair', 'Add one line and one check to REQ-412, the task that owns the file’s columns.');
+      return;
+    }
+    line(dl, 'Task', task.dataset.id + ' · ' + task.querySelector('h3').textContent);
+    line(dl, 'Line', row.querySelector('.req').textContent);
+    line(dl, 'Check', row.querySelector('.chk').textContent.replace(/^Check/, ''));
+  }
+
+  function select(c) {
+    selected = c;
+    clauses.forEach(function (li) {
+      var on = li.dataset.c === c;
+      li.classList.toggle('is-on', on);
+      li.firstElementChild.setAttribute('aria-pressed', on);
+      rowFor(li.dataset.c).classList.toggle('is-on', on);
+    });
+    writeSlip();
+    drawThreads();
+  }
+
+  clauses.forEach(function (li) {
+    var link = li.firstElementChild;
+    link.setAttribute('role', 'button');
+    link.addEventListener('click', function (event) { event.preventDefault(); select(li.dataset.c); });
+    link.addEventListener('focus', function () { if (selected !== li.dataset.c) select(li.dataset.c); });
+    link.addEventListener('keydown', function (event) {
+      if (event.key === ' ') { event.preventDefault(); select(li.dataset.c); }
+    });
+    rowFor(li.dataset.c).addEventListener('click', function () { select(li.dataset.c); });
+  });
+
+  [].forEach.call(document.querySelectorAll('.switch button'), function (button) {
+    button.addEventListener('click', function () {
+      main.dataset.state = button.dataset.set;
+      [].forEach.call(document.querySelectorAll('.switch button'), function (other) {
+        other.setAttribute('aria-pressed', other === button);
+      });
+      animate = repaired();
+      select('4');
+    });
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(drawThreads).observe(trace);
+  else window.addEventListener('resize', drawThreads);
+  select('4');
+})();
+</script>
+</body>
+</html>

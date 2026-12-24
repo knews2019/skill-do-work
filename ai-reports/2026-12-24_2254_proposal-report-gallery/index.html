@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ai-report-gallery-sample" content="product-launch-brief">
+<meta name="ai-report-gallery-reason" content="Start with a working example, guide the reader through decisions in it, then use the same examples to explain what to keep.">
+<meta name="ai-report-kind" content="proposal">
+<title>15 new report designs and 7 proposals for older versions</title>
+<link rel="stylesheet" href="presentation.css">
+<style>
+.intro{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(22px,4vw,86px);align-items:center}
+.intro>*{min-width:0}
+.start{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:24px 0}
+.start a:not(.btn), .audio-row a, .tile a:not(.btn), .proof-link{color:var(--ink);font-weight:650;text-underline-offset:4px}
+.audio-row{display:flex;gap:.45rem 1rem;align-items:center;flex-wrap:wrap;font-size:.86rem}
+.audio-row audio{max-width:100%;height:40px}
+.intro figure{width:100%;max-width:820px;margin:0 auto}
+.cover{background:var(--code-bg);border-radius:16px;padding:12px;border:1px solid var(--line)}
+.cover figcaption{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 6px 6px}
+.cover figcaption b{display:block;color:var(--ink);font-size:1.1rem}
+.cover figcaption a{color:var(--ink);font-weight:650;white-space:nowrap}
+.decision{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.decision h3{margin-top:0}.decision p{margin-bottom:10px}
+.graph{margin-block:24px;display:grid;gap:10px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}
+.chart{padding:18px 22px;background:var(--code-bg);border-radius:14px}
+.bar{display:grid;grid-template-columns:11rem 1fr 28px;gap:12px;align-items:center;margin:10px 0;font-size:.92rem;font-weight:650}
+.bar i{height:13px;border-radius:2px;background:var(--proof);width:var(--size)}
+.bar span{text-align:right;font-family:var(--mono)}
+.graph figcaption{padding:0 12px}.graph figcaption p:last-child{margin-bottom:0}
+.filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:24px 0}
+.filter button,.tour-nav button,.tour-nav a{font:650 .9rem var(--body);padding:10px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--surface);text-decoration:none;cursor:pointer}
+.filter button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.filter output{margin-left:auto;font:600 .85rem var(--mono);color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:36px 25px}
+.tile{display:flex;flex-direction:column;min-width:0;gap:10px}
+.tile[hidden],.filter[hidden]{display:none}
+.tile h3{font-size:1.38rem;line-height:1.21;letter-spacing:-.03em;margin:0}
+.tile p{margin:0;font-size:1rem;line-height:1.52}
+.tile .caption{display:flex;align-items:baseline;gap:10px;font-size:.86rem;color:var(--muted);font-weight:600;line-height:1.35}
+.caption b,.pair b,.code-no{font:700 .88rem/1.3 var(--mono);color:var(--change)}
+.tile .shot{width:100%;margin:0}
+.tile .shot img{aspect-ratio:8/5;object-fit:cover}
+.tile .foot{margin-top:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:5px 0 0}
+.foot a{font:700 .94rem var(--body)}
+.copy{font:600 .8rem var(--body);background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:7px 10px}
+.copy:hover,.tour-nav button:hover,.filter button:hover{border-color:var(--change)}
+.tile .starter-text{font-size:.84rem;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog{background:var(--surface);color:var(--ink);width:min(97vw,1580px);max-width:100%;height:94dvh;max-height:100%;border:1px solid var(--line);border-radius:16px;padding:0;box-shadow:0 8px 60px #0004}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#10141de0}
+body:has(dialog[open]){overflow:hidden}
+.tour-nav{padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tour-nav strong{margin-right:auto}.tour-nav button:disabled{opacity:.5;cursor:default}
+.tour-nav form{margin:0}
+dialog iframe{width:100%;border:0;flex:1;min-height:0;background:var(--paper)}
+#tour-instruction{font-size:.92rem;border-bottom:1px solid var(--line);padding:10px 16px;margin:0}
+.pair{display:grid;grid-template-columns:2.4rem minmax(160px,1fr) minmax(160px,.92fr) minmax(250px,2fr);border-bottom:1px solid var(--line);gap:12px;align-items:baseline;padding:18px 0}
+.pair h3{font-size:1rem;margin:0}.pair p{margin:0;font-size:.96rem}
+.pair .stamp{color:var(--muted);font-size:.88rem;line-height:1.4;font-variant-numeric:tabular-nums}
+.pair .stamp span{display:block;font-weight:700;color:var(--ink)}
+.records{padding:0;margin:0;list-style:none}
+.records li{display:grid;grid-template-columns:minmax(170px,1fr) 3fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.records li:last-child{border:0}
+details code{overflow-wrap:anywhere}
+.detail-intro{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.detail-intro h2{margin-bottom:0}
+.path-log{font: .84rem/1.65 var(--mono);overflow-wrap:anywhere}
+.path-log li{margin-bottom:12px}
+.try-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}.try-grid>*{min-width:0}
+.try-grid pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:940px){.intro,.graph{grid-template-columns:1fr}.graph figcaption{padding:0}.pair{grid-template-columns:2rem minmax(0,1fr) auto}.pair p{grid-column:2/-1}.try-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.decision,.records li{grid-template-columns:1fr}.records li{gap:4px}.start{margin-top:16px}.tour-nav{padding:10px;gap:6px}.tour-nav strong{flex-basis:100%}.tour-nav button,.tour-nav a{font-size:.8rem;padding:10px 8px}.pair{gap:6px;grid-template-columns:1.8rem 1fr}.pair .stamp{grid-column:2}.pair .stamp span{display:inline;margin-left:.5rem}.chart{padding:12px}.bar{grid-template-columns:8.7rem 1fr 22px;gap:8px;font-size:.8rem}.filter output{margin-left:0}.cover figcaption{flex-wrap:wrap}.tile .foot{flex-wrap:wrap}#tour-instruction{font-size:.83rem;padding:8px 12px}dialog{border-radius:10px} }
+@media print{.start,.filter,.copy,.audio-row{display:none}.tile[hidden]{display:flex}.tile,.pair{break-inside:avoid}.tiles{grid-template-columns:1fr 1fr}}
+details pre, details pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+
+html.deck .deck-hint{display:flex;align-items:center;gap:14px;padding:5px 5px 5px 16px}
+#leave-deck{border-radius:999px;font-size:.9rem;min-height:44px;background:var(--paper);color:var(--ink)}
+@media(max-width:620px){html.deck .deck-hint{padding:3px;bottom:8px;right:8px}#deck-hint{display:none}}
+</style>
+</head>
+<body>
+<nav class="topbar"><strong>AI reports &nbsp; / &nbsp; Gallery review</strong><span class="spacer"></span><span class="note">24 December 2026</span><button class="btn deck-toggle" type="button" id="deck-toggle" aria-pressed="false">Deck mode (D)</button></nav>
+<div class="page">
+<header class="band depth-one" id="decision">
+<div class="intro">
+<div>
+<p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i></i><i></i></span>01 &nbsp; The decision</p>
+<h1>15 new ways to read your AI reports</h1>
+<p class="sub measure">Ten designs answer questions from your project sessions. Five fill gaps in the gallery. I’d keep all 11 original designs and group seven older reports with their updates. Nothing has been removed.</p>
+<div class="start"><a class="btn primary launch" href="examples/queue-eligibility.html">Start the tour →</a><a href="#removals">Review the 7 pairs</a></div>
+<div class="audio-row"><audio controls preload="metadata" aria-label="Listen to the gallery review" src="gallery-voice-voice_vc_e73ffe29789c_1991c593580b4498bd48c787eb8fb68c-narration.mp3"></audio><a href="gallery-voice-voice_vc_e73ffe29789c_1991c593580b4498bd48c787eb8fb68c-narration.mp3" download>Download MP3</a><a href="gallery-voice-voice_vc_e73ffe29789c_1991c593580b4498bd48c787eb8fb68c-narration.speech.txt">Transcript</a></div>
+<p id="audio-note" class="note">29 seconds · AI narration · Local recording</p>
+</div>
+<figure class="shot cover"><a href="screenshots/cohort-retention.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Cohort Retention screenshot"><img src="screenshots/cohort-retention.jpg" width="1280" height="800" alt="Cohort Retention example"></a><figcaption><div><b>G3 &nbsp; Are newer members coming back?</b>Switch the time scale to spot a missing month.</div><a class="launch" href="examples/cohort-retention.html">Try it →</a></figcaption></figure>
+</div>
+<nav class="jump" aria-label="Report contents"><a class="btn" href="#options">Options</a><a class="btn" href="#designs">All 15 designs</a><a class="btn" href="#removals">Removal proposals</a><a class="btn" href="#depth-3">Originals &amp; evidence</a><a class="btn" href="#another-layout">Other ways to read</a></nav>
+</header>
+<section class="band" id="options">
+<p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>02 &nbsp; Options for the gallery</p>
+<h2>Which reports need their own place?</h2>
+<div class="decision">
+<article class="node role-cause"><span class="tag">O1 · Current view</span><h3>Keep every report visible</h3><p>Every version remains one click away. This takes no further work. Readers still have to compare similar titles and dates to find the newest evidence.</p><span class="chip">65 existing reports · 11 original designs</span></article>
+<article class="node role-effect"><span class="tag">O2 · Recommended</span><h3>Show the newer report first</h3><p>Put each older version one click below its successor. That clears seven spaces and keeps the original links. Before grouping, check that search, saved feedback and direct links still reach both versions.</p><span class="chip">D1–D7 · No files deleted</span></article>
+</div>
+<figure class="graph" id="signals">
+<figcaption><h3>Start with the questions that keep coming up.</h3><p>In 38 project sessions, a user message mentioned running work. In 34, it mentioned validating feedback. That puts the queue and review examples first in the tour.</p><p class="note">One count per phrase per session. A pasted suggestion can count. The history does not show how many runs finished.</p></figcaption>
+<div class="chart"><strong>Sessions mentioning each phrase</strong><div class="bar"><strong>do-work run</strong><i style="--size:100.000%"></i><span>38</span></div><div class="bar"><strong>validate-feedback</strong><i style="--size:89.474%"></i><span>34</span></div><div class="bar"><strong>ai-report</strong><i style="--size:60.526%"></i><span>23</span></div><div class="bar"><strong>verify-requests</strong><i style="--size:42.105%"></i><span>16</span></div><div class="bar"><strong>retire</strong><i style="--size:21.053%"></i><span>8</span></div><span class="chip">111 earlier sessions · 17 Sep to 23 Dec</span></div>
+</figure>
+</section>
+<section class="band" id="designs">
+<p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>03 &nbsp; The additions</p>
+<h2>Pick a question or follow the tour.</h2>
+<p class="measure">S1–S10 follow your project sessions. G1–G5 show where a familiar design needs another view. Each picture opens a full-size capture. <b>Try example</b> opens the working report. <b>Copy starter</b> gives you its design command for this project.</p>
+<p class="note">S10 uses measurements from the December narration study. The other fourteen examples use illustrative cases. All run locally.</p>
+<div class="filter" id="controls" role="group" aria-label="Show report designs" hidden>
+<button type="button" value="" aria-pressed="true">All 15</button><button type="button" value="project" aria-pressed="false">From sessions</button><button type="button" value="run" aria-pressed="false">Manage work</button><button type="button" value="verify" aria-pressed="false">Check changes</button><button type="button" value="explain" aria-pressed="false">Instructions &amp; voice</button><button type="button" value="extra" aria-pressed="false">Gallery gaps</button><output id="result-count">15 of 15 designs</output>
+</div>
+<div class="tiles">
+<article class="tile" id="S1" data-groups="project run">
+  <div class="caption"><b>S1</b> 12 Dec · Empty queue</div>
+  <h3>Queue Eligibility</h3>
+  <figure class="shot"><a href="screenshots/queue-eligibility.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Queue Eligibility screenshot"><img src="screenshots/queue-eligibility.jpg" width="1280" height="800" alt="Queue Eligibility example"></a></figure>
+  <p><strong>Why can’t any of 31 tasks start?</strong></p><p class="instruction">Pick the six tasks waiting for a clean folder. Their file list explains which work can resume after the edits are committed.</p>
+  <div class="foot"><a class="launch" href="examples/queue-eligibility.html" aria-label="Try Queue Eligibility">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Queue Eligibility" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Queue Eligibility"</pre>
+</article>
+<article class="tile" id="S2" data-groups="project verify">
+  <div class="caption"><b>S2</b> 7–9 Dec · Review severity</div>
+  <h3>Feedback Triage</h3>
+  <figure class="shot"><a href="screenshots/feedback-triage.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Feedback Triage screenshot"><img src="screenshots/feedback-triage.jpg" width="1280" height="800" alt="Feedback Triage example"></a></figure>
+  <p><strong>Which comments should block a merge?</strong></p><p class="instruction">Switch on “Blockers only”. Fourteen comments describe six issues. Two can hurt customers, and each has a smaller fix.</p>
+  <div class="foot"><a class="launch" href="examples/feedback-triage.html" aria-label="Try Feedback Triage">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Feedback Triage" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Feedback Triage"</pre>
+</article>
+<article class="tile" id="S3" data-groups="project verify">
+  <div class="caption"><b>S3</b> 9 Oct · Request checks</div>
+  <h3>Request Coverage Trace</h3>
+  <figure class="shot"><a href="screenshots/request-coverage.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Request Coverage Trace screenshot"><img src="screenshots/request-coverage.jpg" width="1280" height="800" alt="Request Coverage Trace example"></a></figure>
+  <p><strong>Did the split lose a requirement?</strong></p><p class="instruction">Select clause 4, then “With repair”. The missing time zone rule gains a task and a test that crosses midnight.</p>
+  <div class="foot"><a class="launch" href="examples/request-coverage.html" aria-label="Try Request Coverage Trace">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Request Coverage Trace" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Request Coverage Trace"</pre>
+</article>
+<article class="tile" id="S4" data-groups="project run">
+  <div class="caption"><b>S4</b> 2–4 Dec · Parallel work</div>
+  <h3>Parallel Capacity</h3>
+  <figure class="shot"><a href="screenshots/parallel-capacity.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Parallel Capacity screenshot"><img src="screenshots/parallel-capacity.jpg" width="1280" height="800" alt="Parallel Capacity example"></a></figure>
+  <p><strong>Would another builder finish sooner?</strong></p><p class="instruction">Switch from three to four builders. The last build finishes earlier, but the shared integration step still ends at minute 48.</p>
+  <div class="foot"><a class="launch" href="examples/parallel-capacity.html" aria-label="Try Parallel Capacity">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Parallel Capacity" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Parallel Capacity"</pre>
+</article>
+<article class="tile" id="S5" data-groups="project verify">
+  <div class="caption"><b>S5</b> 6 Dec · Final checks</div>
+  <h3>Tested Revision</h3>
+  <figure class="shot"><a href="screenshots/tested-revision.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Tested Revision screenshot"><img src="screenshots/tested-revision.jpg" width="1280" height="800" alt="Tested Revision example"></a></figure>
+  <p><strong>Which version actually passed?</strong></p><p class="instruction">Select the combined revision. The original 128 checks still apply to the candidate. A new run must cover the combined code.</p>
+  <div class="foot"><a class="launch" href="examples/tested-revision.html" aria-label="Try Tested Revision">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Tested Revision" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Tested Revision"</pre>
+</article>
+<article class="tile" id="S6" data-groups="project verify">
+  <div class="caption"><b>S6</b> 7 Dec · Testing on file changes</div>
+  <h3>Test Impact Matrix</h3>
+  <figure class="shot"><a href="screenshots/test-impact.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Test Impact Matrix screenshot"><img src="screenshots/test-impact.jpg" width="1280" height="800" alt="Test Impact Matrix example"></a></figure>
+  <p><strong>Which tests does this edit need?</strong></p><p class="instruction">Choose the unknown SQL input. The first selection takes 118 seconds. An unmapped file sends all eight suites through the full 360-second run.</p>
+  <div class="foot"><a class="launch" href="examples/test-impact.html" aria-label="Try Test Impact Matrix">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Test Impact Matrix" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Test Impact Matrix"</pre>
+</article>
+<article class="tile" id="S7" data-groups="project run">
+  <div class="caption"><b>S7</b> 17 Dec · Catching up</div>
+  <h3>Resume Brief</h3>
+  <figure class="shot"><a href="screenshots/resume-brief.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Resume Brief screenshot"><img src="screenshots/resume-brief.jpg" width="1280" height="800" alt="Resume Brief example"></a></figure>
+  <p><strong>What changed while I was away?</strong></p><p class="instruction">Move the bookmark from update 4 to 10. Four assumptions change along the way, including whether replaying an event could send a receipt twice.</p>
+  <div class="foot"><a class="launch" href="examples/resume-brief.html" aria-label="Try Resume Brief">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Resume Brief" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Resume Brief"</pre>
+</article>
+<article class="tile" id="S8" data-groups="project run">
+  <div class="caption"><b>S8</b> 5–12 Dec · Archive cleanup</div>
+  <h3>Retirement Preview</h3>
+  <figure class="shot"><a href="screenshots/retirement-preview.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Retirement Preview screenshot"><img src="screenshots/retirement-preview.jpg" width="1280" height="800" alt="Retirement Preview example"></a></figure>
+  <p><strong>What would a cleanup move?</strong></p><p class="instruction">Change the cutoff from 90 to 91 days. One request drops out. A 180-day migration stays protected because active work still refers to it.</p>
+  <div class="foot"><a class="launch" href="examples/retirement-preview.html" aria-label="Try Retirement Preview">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Retirement Preview" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Retirement Preview"</pre>
+</article>
+<article class="tile" id="S9" data-groups="project explain">
+  <div class="caption"><b>S9</b> 10–11 Nov · Loading instructions</div>
+  <h3>Instruction Budget</h3>
+  <figure class="shot"><a href="screenshots/instruction-budget.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Instruction Budget screenshot"><img src="screenshots/instruction-budget.jpg" width="1280" height="800" alt="Instruction Budget example"></a></figure>
+  <p><strong>Which rule did the agent miss?</strong></p><p class="instruction">Choose Build. The last 590 bytes of the guide now fit, including the rule that prevents a second charge when a shipment times out.</p>
+  <div class="foot"><a class="launch" href="examples/instruction-budget.html" aria-label="Try Instruction Budget">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Instruction Budget" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Instruction Budget"</pre>
+</article>
+<article class="tile" id="S10" data-groups="project explain">
+  <div class="caption"><b>S10</b> 21–23 Dec · Voice clarity</div>
+  <h3>Narration Clarity</h3>
+  <figure class="shot"><a href="screenshots/narration-clarity.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Narration Clarity screenshot"><img src="screenshots/narration-clarity.jpg" width="1280" height="800" alt="Narration Clarity example"></a></figure>
+  <p><strong>Can we keep the first word at 2×?</strong></p><p class="instruction">Set the limit to six misses. Only the normal voice setting qualifies. At 12 misses, 1.15× qualifies too. Listen before choosing a voice.</p>
+  <div class="foot"><a class="launch" href="examples/narration-clarity.html" aria-label="Try Narration Clarity">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Narration Clarity" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Narration Clarity"</pre>
+</article>
+<article class="tile" id="G1" data-groups="extra extra">
+  <div class="caption"><b>G1</b> Beyond Decision Matrix</div>
+  <h3>Break-even Point</h3>
+  <figure class="shot"><a href="screenshots/threshold-crossing.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Break-even Point screenshot"><img src="screenshots/threshold-crossing.jpg" width="1280" height="800" alt="Break-even Point example"></a></figure>
+  <p><strong>When does the cheaper quote change?</strong></p><p class="instruction">Move the print order across 120 posters. At 120 both quotes cost $236. One more poster makes screen printing cheaper.</p>
+  <div class="foot"><a class="launch" href="examples/threshold-crossing.html" aria-label="Try Break-even Point">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Break-even Point" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Break-even Point"</pre>
+</article>
+<article class="tile" id="G2" data-groups="extra extra">
+  <div class="caption"><b>G2</b> Beyond Evidence Verdict</div>
+  <h3>Estimate Range</h3>
+  <figure class="shot"><a href="screenshots/uncertainty-range.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Estimate Range screenshot"><img src="screenshots/uncertainty-range.jpg" width="1280" height="800" alt="Estimate Range example"></a></figure>
+  <p><strong>Which estimate can we plan around?</strong></p><p class="instruction">Raise the target from 60 to 65 visitors. Saturday’s lowest observed count is 64. Its past sessions no longer all clear the target.</p>
+  <div class="foot"><a class="launch" href="examples/uncertainty-range.html" aria-label="Try Estimate Range">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Estimate Range" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Estimate Range"</pre>
+</article>
+<article class="tile" id="G3" data-groups="extra extra">
+  <div class="caption"><b>G3</b> Beyond Changing Mix</div>
+  <h3>Cohort Retention</h3>
+  <figure class="shot"><a href="screenshots/cohort-retention.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Cohort Retention screenshot"><img src="screenshots/cohort-retention.jpg" width="1280" height="800" alt="Cohort Retention example"></a></figure>
+  <p><strong>Are newer groups returning more often?</strong></p><p class="instruction">Compare groups three months after joining, then switch to calendar months. The missing records line up in May. A blank is different from zero.</p>
+  <div class="foot"><a class="launch" href="examples/cohort-retention.html" aria-label="Try Cohort Retention">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Cohort Retention" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Cohort Retention"</pre>
+</article>
+<article class="tile" id="G4" data-groups="extra extra">
+  <div class="caption"><b>G4</b> Beyond Before and After</div>
+  <h3>Inventory Reconciliation</h3>
+  <figure class="shot"><a href="screenshots/balance-bridge.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Inventory Reconciliation screenshot"><img src="screenshots/balance-bridge.jpg" width="1280" height="800" alt="Inventory Reconciliation example"></a></figure>
+  <p><strong>How much stock is unexplained?</strong></p><p class="instruction">Select the gap close-up. The ledger predicts 2,500 kg and the count finds 2,140 kg. The missing 360 kg needs its own investigation.</p>
+  <div class="foot"><a class="launch" href="examples/balance-bridge.html" aria-label="Try Inventory Reconciliation">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Inventory Reconciliation" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Inventory Reconciliation"</pre>
+</article>
+<article class="tile" id="G5" data-groups="extra extra">
+  <div class="caption"><b>G5</b> Beyond Product Launch Brief</div>
+  <h3>Annotated Interface Review</h3>
+  <figure class="shot"><a href="screenshots/annotated-inspection.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Annotated Interface Review screenshot"><img src="screenshots/annotated-inspection.jpg" width="1280" height="800" alt="Annotated Interface Review example"></a></figure>
+  <p><strong>Where does this checkout need help?</strong></p><p class="instruction">Choose marker 2. The generic error gives no postal code format. The linked note shows what the field needs to tell the customer.</p>
+  <div class="foot"><a class="launch" href="examples/annotated-inspection.html" aria-label="Try Annotated Interface Review">Try example →</a><button type="button" class="copy" aria-label="Copy starter for Annotated Interface Review" hidden>Copy starter</button></div>
+  <pre class="starter-text" hidden>do-work-toolbox ai-report --design "Annotated Interface Review"</pre>
+</article>
+</div>
+</section>
+<section class="band" id="removals">
+<p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>04 &nbsp; Proposed removals from the default view</p>
+<h2>Seven older entries could sit behind “Earlier version”.</h2>
+<p class="measure">Each row runs from the entry I’d remove from the main list to the one I’d show. The reports would stay on disk and in search. Nothing has been hidden, deleted or moved.</p>
+<p class="measure">Start with D2. Its author already marked the older proposal as superseded. The newer architecture report in D1 names the earlier snapshot. The updates in D3–D7 link back to five performance reports you liked. Preserve each like on the version that earned it.</p>
+<div><article class="pair"><b>D1</b><h3>Architecture snapshot</h3><div class="stamp">6 Sep<span>17:06 → 17:08</span></div><p>The later report rechecks all 71 prior claims at the newer commit and adds the change record. Keep the 17:40 guide separate. It teaches navigation.</p></article><article class="pair"><b>D2</b><h3>Review workflow proposal</h3><div class="stamp">4 Nov<span>15:24 → 17:47</span></div><p>The revision names the chosen review loop and records the follow-up request. Its previous-version link still needs the original.</p></article><article class="pair"><b>D3</b><h3>Run duration</h3><div class="stamp">19 Nov<span>01:54 → 15:59</span></div><p>Keep the median ranking with the later check showing whether individual runs overlap.</p></article><article class="pair"><b>D4</b><h3>Processor time</h3><div class="stamp">19 Nov<span>01:54 → 15:59</span></div><p>Keep both clocks with the later ratio of processor seconds to elapsed seconds.</p></article><article class="pair"><b>D5</b><h3>Timing variation</h3><div class="stamp">19 Nov<span>01:54 → 15:59</span></div><p>Keep the repeated observations with the later view of each median inside its spread.</p></article><article class="pair"><b>D6</b><h3>Tool calls</h3><div class="stamp">19 Nov<span>01:54 → 15:59</span></div><p>Keep the tool shares with the later breakdown by test case. Counts alone cannot explain elapsed time.</p></article><article class="pair"><b>D7</b><h3>Warm and cold runs</h3><div class="stamp">19 Nov<span>01:54 → 15:59</span></div><p>Keep the group comparison with the later differences in seconds and percentages against the cold baseline.</p></article></div>
+<p class="note">Dates and times come from report folders. The evidence below lists both paths for every pair.</p>
+<h3>Similar topics worth keeping apart</h3>
+<p class="measure">The first review of Tinka, a visual workspace for comparing reports, asks whether to try a manual pilot. The next sets out a two-case trial and a stop rule after a live check. Both explain a different stage of the decision. Likewise, a cause chain explains how a failure spread, while an incident timeline records when the evidence changed.</p>
+<span class="chip">14 Nov · 14:52 and 15:47</span><span class="chip">Originals 03 and 05</span>
+</section>
+<section class="band depth-three" id="depth-3">
+<p class="depth-marker"><span class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>05 &nbsp; Review notes and evidence</p>
+<div class="detail-intro"><h2>What went into the decision</h2><button class="btn" type="button" id="open-all">Open all details</button></div>
+<details><summary>All 11 original samples and what to keep</summary>
+<p>Keep each design available. Six of the original examples have a fixed palette. For a future update, start with the simpler examples and check their contrast in both themes.</p>
+<ol class="records"><li><strong><span class="code-no">01</span> &nbsp;Before and After</strong><span>Keep the two timestamps and the 19-hour, 29-minute difference. The drag proves movement. It leaves the release behavior open.</span></li><li><strong><span class="code-no">02</span> &nbsp;Bottleneck Hunt</strong><span>Keep the separate timings and call counts. Show several competing costs next time. Two history windows alone cannot rank them.</span></li><li><strong><span class="code-no">03</span> &nbsp;Cause Chain</strong><span>Keep the order of the calls that bypassed the output limit. A timeline alone would miss the mechanism.</span></li><li><strong><span class="code-no">04</span> &nbsp;Decision Matrix</strong><span>Keep the three choices for 46 notes. Put the effect of deferring beside each cost so readers can compare them directly.</span></li><li><strong><span class="code-no">05</span> &nbsp;Incident Timeline</strong><span>Keep the dated browser results. Space the dates to show elapsed time and preserve the distinction between a test failure and user impact.</span></li><li><strong><span class="code-no">06</span> &nbsp;Changing Mix</strong><span>Keep the stacked total and the unfinished month. The matching scales make each repair category comparable.</span></li><li><strong><span class="code-no">07</span> &nbsp;Product Launch Brief</strong><span>Keep the postcard readers can flip. Bring the pilot decision closer to the first card.</span></li><li><strong><span class="code-no">08</span> &nbsp;Daily Rhythm</strong><span>Keep the shared clock. It reveals that quiet study peaks four hours before the whole library.</span></li><li><strong><span class="code-no">09</span> &nbsp;System Map</strong><span>Keep the rules that decide which files load. Label the conditional paths more clearly. The new budget example answers what fits.</span></li><li><strong><span class="code-no">10</span> &nbsp;Rate and Level</strong><span>Keep both axes and the date selector. A slower growth rate can still produce more members.</span></li><li><strong><span class="code-no">11</span> &nbsp;Evidence Verdict</strong><span>Keep 96 of 100 beside the 95% target. Lead with the checks that could change the verdict and fold the rest.</span></li></ol>
+<p class="note">Source · The examples, previews and design notes in <code>skills/do-work-toolbox/docs/report-gallery/</code>. Numbering follows the original design listing by folder name.</p></details>
+<details><summary>Session history and how the ten topics were chosen</summary>
+<p class="measure">I read user messages from each of the 111 previous project conversations returned on 24 December. I excluded this request and subagent conversations. The sample contains 490 message excerpts, up to 1,200 characters each, from up to 80 messages returned per conversation. Some conversations started with pasted text. These excerpts show what you asked about.</p>
+<p class="measure">The chart counts a case-insensitive match for each displayed phrase at most once per conversation. A conversation may contain several phrases. I used the actual questions to pick the examples, including requests about empty queues, lost requirements, review severity and missing words. The dates on S1–S10 refer to the sessions that prompted each choice. No private transcript is included.</p>
+<p class="measure">Eight sessions included the request to “tell me the story”. The tour starts each example with the decision it helps you make. The underlying examples carry the numbers, file names and checks.</p>
+<p><b>S10 source</b> · <code>ai-reports/2026-12-23_1539_proposal-REQ-875-narration-speed-mix/index.html</code>, lines 142–195. The comparison holds the output at 2× and uses 360 recognition checks at each setting. These measure transcription errors. A listening test is still needed for sound quality.</p></details>
+<details><summary>How the seven pairs were identified</summary>
+<p class="measure">I compared the text of 65 existing report entries across 2,080 pairs. I removed markup, scripts, styles, page headers in the HTML head and SVG content. I compared distinct sequences of four consecutive words in lowercase, dividing the number in common by the total number of distinct sequences across both reports.</p>
+<p class="measure">The seven highest overlaps range from 56.5% to 86.6%. The next is 25.2%. Shared wording identified candidates. I checked the actual changes, revision links and saved feedback before suggesting which entries to group.</p>
+<ol class="path-log"><li><b>D1 · Architecture snapshot · 86.6% overlap</b><br>ai-reports/2026-09_18-reports/2026-09-06_1706_architecture-report<br>ai-reports/2026-09_18-reports/2026-09-06_1708_architecture-report</li><li><b>D2 · Review workflow proposal · 85.4% overlap</b><br>ai-reports/2026-11-04_1524_proposal-tstack-review-workflows<br>ai-reports/2026-11-04_1747_proposal-tstack-review-workflows-rev1</li><li><b>D3 · Run duration · 60.3% overlap</b><br>ai-reports/2026-11-19_0154_req748-latency-ranking<br>ai-reports/2026-11-19_1559_req748-r2-latency-ranking</li><li><b>D4 · Processor time · 57.2% overlap</b><br>ai-reports/2026-11-19_0154_req748-cpu-elapsed-audit<br>ai-reports/2026-11-19_1559_req748-r2-cpu-elapsed-audit</li><li><b>D5 · Timing variation · 56.5% overlap</b><br>ai-reports/2026-11-19_0154_req748-replicate-variability<br>ai-reports/2026-11-19_1559_req748-r2-replicate-variability</li><li><b>D6 · Tool calls · 58.8% overlap</b><br>ai-reports/2026-11-19_0154_req748-tool-invocation-counts<br>ai-reports/2026-11-19_1559_req748-r2-tool-invocation-counts</li><li><b>D7 · Warm and cold runs · 59.4% overlap</b><br>ai-reports/2026-11-19_0154_req748-warm-cold-labels<br>ai-reports/2026-11-19_1559_req748-r2-warm-cold-labels</li></ol>
+<p>Check D1 in the later report’s opening change note and D2 in its <code>ai-report-supersedes</code> field. For D3–D7, compare each child’s <code>gallery-generation.json</code> and design notes with its parent. All five saved likes in <code>do-work/report-gallery-feedback.json</code> point to the earlier versions.</p></details>
+<details><summary>Inventory of all 65 reports checked</summary>
+<p>The previous gallery listed 63 reports, including one Markdown report. Two December reports were already on disk. This walkthrough is excluded from that count. Each name below is the final folder name under <code>ai-reports/</code>, including the monthly archives.</p>
+<ol class="path-log"><li>2026-07-14_2055_why-do-work-useful · keep separate</li><li>2026-07-27_1726_UR-006-context-engineering-slimming · keep separate</li><li>2026-07-28_0104_UR-006-context-engineering-alignment · keep separate</li><li>2026-07-29_1937_UR-007-008-deep-review-batch · keep separate</li><li>2026-08-01_1231_lock-simplification-analysis · keep separate</li><li>2026-08-06_2241_today-deployments-report · keep separate</li><li>2026-08-06_2248_UR-026-by-ur-recent-window · keep separate</li><li>2026-08-13_2200_maintainability-audit-spec-validation · keep separate</li><li>2026-08-14_1953_REQ-176-test-effectiveness-gap · keep separate</li><li>2026-08-14_1959_audit-repository-review · keep separate</li><li>2026-08-15_1834_UR-044-board-client-modules · keep separate</li><li>2026-08-17_0034_UR-047-p50-active-duration-estimation · keep separate</li><li>2026-08-17_1401_UR-048-estimator-calibration-and-anomaly-surfacing · keep separate</li><li>2026-08-18_1000_durations-lane-legibility-alternatives · keep separate</li><li>2026-08-19_1345_durations-label-face-robustness · keep separate</li><li>2026-08-20_1131_remaining-work-and-the-req-treadmill · keep separate</li><li>2026-08-23_2200_durations-panel-improvement-proposal · keep separate</li><li>2026-08-26_1709_architecture-report · keep separate</li><li>2026-08-27_1428_req-341-timeline-drag-evidence · keep separate</li><li>2026-08-27_1508_architecture-report · keep separate</li><li>2026-08-27_1522_architecture-report · keep separate</li><li>2026-08-30_1839_architecture-report · keep separate</li><li>2026-09-01_0927_queue-analysis-time-cost-disposition · keep separate</li><li>2026-09-02_1651_orchestrator-simplification-analysis · keep separate</li><li>2026-09-03_0010_maintainer-verify-gate-cost-analysis · keep separate</li><li>2026-09-03_2145_do-work-velocity-and-pending-queue-speed · keep separate</li><li>2026-09-05_1445_REQ-588-verify-findings-row-mockups · keep separate</li><li>2026-09-05_1520_activity-view-double-scroll-mockups · keep separate</li><li>2026-09-05_1740_REQ-588-verify-findings-compact-mockups · keep separate</li><li>2026-09-05_1800_REQ-588-verify-findings-slim-band-gallery · keep separate</li><li>2026-09-06_1606_test-efficiency-improvement-proposal · keep separate</li><li>2026-09-06_1706_architecture-report · D1 earlier</li><li>2026-09-06_1708_architecture-report · D1 later</li><li>2026-09-06_1740_architecture-report · keep separate</li><li>2026-09-06_2113_do-work-cli-guide · keep separate</li><li>2026-09-08_2327_do-work-improvement-review · keep separate</li><li>2026-09-09_0013_do-work-improvement-review-rev-v2 · keep separate</li><li>2026-09-09_0044_do-work-improvement-review-simple · keep separate</li><li>2026-09-09_0052_do-work-improvement-review-pictures · keep separate</li><li>2026-09-09_1224_REQ-624-verification-review · keep separate</li><li>2026-10-09_1916_REQ-632-activity-correlation-determinism · keep separate</li><li>2026-10-15_1731_REQ-698-ai-report-second-opinion · keep separate</li><li>2026-10-27_2356_checkout-copies-control-repo · keep separate</li><li>2026-11-02_1757_presentation-style-gallery · keep separate</li><li>2026-11-04_1524_proposal-tstack-review-workflows · D2 earlier</li><li>2026-11-04_1747_proposal-tstack-review-workflows-rev1 · D2 later</li><li>2026-11-11_1411_commit-22f82fed-work-procedures-load-by-phase · keep separate</li><li>2026-11-14_1452_proposal-tinka-review-surface · keep separate</li><li>2026-11-14_1547_proposal-tinka-review-surface · keep separate</li><li>2026-11-15_0137_proposal-REQ-725-memory-note-destinations · keep separate</li><li>2026-11-19_0154_req748-cpu-elapsed-audit · D4 earlier</li><li>2026-11-19_0154_req748-latency-ranking · D3 earlier</li><li>2026-11-19_0154_req748-replicate-variability · D5 earlier</li><li>2026-11-19_0154_req748-tool-invocation-counts · D6 earlier</li><li>2026-11-19_0154_req748-warm-cold-labels · D7 earlier</li><li>2026-11-19_1559_req748-r2-cpu-elapsed-audit · D4 later</li><li>2026-11-19_1559_req748-r2-latency-ranking · D3 later</li><li>2026-11-19_1559_req748-r2-replicate-variability · D5 later</li><li>2026-11-19_1559_req748-r2-tool-invocation-counts · D6 later</li><li>2026-11-19_1559_req748-r2-warm-cold-labels · D7 later</li><li>2026-11-26_0010_proposal-repository-audit · keep separate</li><li>2026-11-26_0041_proposal-repository-fix-priorities · keep separate</li><li>2026-11-26_0128_proposal-instruction-maintenance · keep separate</li><li>2026-12-22_1540_REQ-870-ai-report-voice-narration · keep separate</li><li>2026-12-23_1539_proposal-REQ-875-narration-speed-mix · keep separate</li></ol></details>
+<details><summary>Models, checks and limits</summary>
+<p class="measure">The review used 21 model selections across three providers, including the lead review. Two are Gemini orchestration modes. Models contributed example designs, critiques and cross-checks. I weighed the evidence behind each suggestion.</p>
+<ul>
+<li><b>Codex</b> · GPT-6.3 Astra, 6.2 Astra, 6.2 Sol, 6.1 Terra, 6.1 Sol, 6 Astra, 6 Sol, 6 Luna and 5.6 Luna.</li>
+<li><b>Claude</b> · Opus 5.6 and 5.5, Sonnet 5.6 and 5.5, Fable 5.2 and Haiku 5.5.</li>
+<li><b>Gemini</b> · Neon, Carbon, Hydrogen, Helium and the Neon and Carbon orchestrators.</li></ul>
+<p class="measure">Reviewers disagreed about the performance reports. Some would remove the first round because the second adds checks on the same data. The saved likes and links back to the originals made grouping the better choice. The examples that ship with the toolbox must also work in projects without this archive.</p>
+<p class="measure">I checked all 15 examples in Chrome in both themes on desktop and phone, then exercised the main controls at 390 and 1,280 pixels. All 30 scenarios passed. The pictures are browser captures of the working examples. The report includes a frozen copy of each example so the tour works offline.</p>
+<p class="measure">These additions live in this project’s <code>docs/report-gallery/</code>. The installed toolbox still ships its original 11 samples. I compared the archived report text and inspected the leading pairs. I did not rerun their historical experiments or test every archived control. There is no reader study measuring preference for the new designs.</p>
+<p class="note">Sound · VoiceCaster <code>voice_vc_e73ffe29789c_1991c593580b4498bd48c787eb8fb68c</code>. The local MP3 is excluded from Git. The transcript travels with the report.</p></details>
+<details><summary>Open question and optional work requests</summary>
+<p><b>Q1</b> Should the archive keep showing all seven pairs side by side or put earlier versions behind their successors? I recommend O2. These requests are suggestions only.</p>
+<p><b>O1</b> · Keep the current view.</p>
+<pre><code>do-work capture-request: Document the choice to keep all seven pairs visible in the report gallery, with dates and revision links intact.</code></pre>
+<p><b>O2</b> · Group the seven pairs.</p>
+<pre><code>do-work capture-request: Group D1 through D7 from ai-reports/2026-12-24_2254_proposal-report-gallery/index.html under their newer reports in the default gallery. Preserve both files, original feedback targets, search results, direct links and design names. Verify these on desktop and phone.</code></pre>
+</details>
+</section>
+<section class="band" id="another-layout"><h2>Try another layout or teaching method</h2>
+<div class="try-grid">
+<div><h3>Decision Matrix</h3><p>Compare the first three designs side by side to choose a starting point for the next run.</p><pre><code>ai-report second-opinion --preset 80-20 --editor-direction 'Compare the three most useful designs by question, evidence and next action.' 'ai-reports/2026-12-24_2254_proposal-report-gallery'</code></pre></div>
+<div><h3>Quiz me</h3><p>Try choosing the right design for a new question before you see the suggested answer.</p><pre><code>ai-report second-opinion --preset quizme 'ai-reports/2026-12-24_2254_proposal-report-gallery'</code></pre></div>
+</div></section>
+<footer class="note">Reviewed 24 December 2026 · Local project gallery · The seven grouping proposals remain open.</footer>
+</div>
+<dialog id="tour" aria-labelledby="tour-title">
+<div class="tour-nav"><strong id="tour-title">Report tour</strong><button id="previous" type="button">Previous</button><button id="next" type="button">Next</button><a id="fullpage" target="_blank" rel="noopener">Full page ↗</a><form method="dialog"><button autofocus>Close</button></form></div>
+<p id="tour-instruction"></p>
+<iframe title="Working example"></iframe>
+</dialog>
+<div class="deck-hint"><span aria-live="polite" id="deck-hint">Deck mode</span><button type="button" class="btn" id="leave-deck">Exit deck</button></div>
+<script src="presentation.js"></script>
+<script>
+(() => {
+  const tiles = Array.from(document.querySelectorAll('.tile'));
+  const byId = id => document.getElementById(id);
+  byId('leave-deck').onclick = () => byId('deck-toggle').click();
+  const filters = byId('controls');
+  const dialog = byId('tour');
+  const frame = dialog.querySelector('iframe');
+  const player = document.querySelector('audio');
+  function showTranscriptOnly() {
+    player.hidden = true;
+    document.querySelector('.audio-row a[download]').hidden = true;
+    byId('audio-note').textContent = 'Local audio unavailable. Read the transcript above.';
+  }
+  if (player.error) showTranscriptOnly();
+  player.addEventListener('error', showTranscriptOnly);
+  const previous = byId('previous');
+  const next = byId('next');
+  let tourList = [], current = 0;
+  function showExample(index) {
+    current = index;
+    const tile = tourList[index];
+    const label = tile.querySelector('h3').textContent;
+    const url = tile.querySelector('.launch').href;
+    byId('tour-title').textContent = (index+1) + ' of ' + tourList.length + ' · ' + label;
+    byId('tour-instruction').textContent = tile.querySelector('.instruction').textContent;
+    byId('fullpage').href = url;
+    previous.disabled = !index;
+    next.disabled = index === tourList.length-1;
+    frame.title = label;
+    frame.src = url;
+  }
+  previous.onclick = () => showExample(current-1);
+  next.onclick = () => showExample(current+1);
+  dialog.addEventListener('close', () => frame.removeAttribute('src'));
+  dialog.addEventListener('keydown', e => e.stopPropagation());
+  document.querySelectorAll('.launch').forEach(link => link.addEventListener('click', event => {
+    if (!dialog.showModal || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    tourList = link.closest('.tile') ? tiles.filter(tile => !tile.hidden) : tiles;
+    showExample(tourList.findIndex(tile => tile.querySelector('.launch').href === link.href));
+    dialog.showModal();
+  }));
+  filters.hidden = false;
+  filters.querySelectorAll('button').forEach(button => button.onclick = () => {
+    filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    tiles.forEach(tile => tile.hidden = !!button.value && !tile.dataset.groups.split(' ').includes(button.value));
+    byId('result-count').textContent = tiles.filter(t=>!t.hidden).length+' of '+tiles.length+' designs';
+  });
+  tiles.forEach(tile => {
+    const button = tile.querySelector('.copy');
+    const line = tile.querySelector('.starter-text');
+    button.hidden = false;
+    button.onclick = async () => {
+      line.hidden = false;
+      try {
+        await navigator.clipboard.writeText(line.textContent);
+        button.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        button.textContent = 'Select and copy';
+      }
+    };
+  });
+})();
+</script>
+</body></html>

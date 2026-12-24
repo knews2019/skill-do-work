@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Instruction Budget — report gallery</title>
+<style>
+:root { color-scheme: light dark; --paper:#f4f1e9; --ink:#242720; --muted:#60665e; --rule:#c9cabb; --card:#fcfaf5; --deep:#243f36; --soft:#e1e9dd; --accent:#a4422e; --cut:#f4ddd3; --chip:#e9e7dd; --shadow:0 16px 50px #202a1d12; }
+@media (prefers-color-scheme:dark) { :root { --paper:#171d1b; --ink:#edf0e8; --muted:#a9b5ad; --rule:#46534a; --card:#222b27; --deep:#cae2d2; --soft:#293b33; --accent:#ffab91; --cut:#4c302b; --chip:#303a34; --shadow:0 16px 50px #0005; } }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+button { font:inherit; }
+.page { max-width:1370px; margin:auto; padding:24px clamp(20px,4vw,68px) 90px; }
+.topline { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:0 0 17px; border-bottom:1px solid var(--rule); font-size:12px; font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
+.brand { display:flex; align-items:center; gap:12px; }
+.brand svg { width:27px; height:27px; }
+.topline .aside { color:var(--muted); font-weight:600; }
+.hero { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(255px,.7fr); gap:44px; padding:70px 0 54px; align-items:end; }
+.eyebrow { color:var(--accent); text-transform:uppercase; font-weight:800; letter-spacing:.15em; font-size:12px; margin:0 0 19px; }
+h1,h2,h3,p { margin-top:0; }
+h1,h2,.serif { font-family:Georgia,"Times New Roman",serif; font-weight:500; }
+h1 { font-size:clamp(48px,6.6vw,92px); letter-spacing:-.065em; line-height:.97; margin-bottom:22px; max-width:850px; }
+.lede { max-width:690px; color:var(--muted); font-size:clamp(16px,1.55vw,20px); line-height:1.55; margin:0; }
+.hero-note { border-left:2px solid var(--accent); padding:10px 0 10px 24px; align-self:end; }
+.hero-note b { font-size:13px; letter-spacing:.1em; text-transform:uppercase; }
+.hero-note p { color:var(--muted); line-height:1.55; margin:12px 0 0; }
+.report { background:var(--card); border:1px solid var(--rule); box-shadow:var(--shadow); }
+.report-head { display:flex; justify-content:space-between; gap:24px; align-items:start; padding:27px 32px; border-bottom:1px solid var(--rule); }
+.report-head h2 { font-size:clamp(29px,3vw,42px); letter-spacing:-.04em; margin:0; }
+.small-label { display:block; font-size:11px; color:var(--muted); font-weight:800; letter-spacing:.14em; text-transform:uppercase; margin-bottom:10px; }
+.case { text-align:right; color:var(--muted); font-size:13px; line-height:1.5; }
+.case strong { color:var(--ink); display:block; }
+.controls { display:flex; align-items:center; gap:20px; flex-wrap:wrap; padding:22px 32px; background:var(--soft); border-bottom:1px solid var(--rule); }
+.controls-label { font-weight:750; font-size:13px; white-space:nowrap; }
+.phase-list { display:flex; flex-wrap:wrap; gap:7px; }
+.phase-button { border:1px solid var(--rule); border-radius:999px; background:var(--card); color:var(--ink); padding:9px 16px; cursor:pointer; font-size:13px; font-weight:750; min-height:40px; }
+.phase-button:hover { border-color:var(--deep); }
+.phase-button[aria-pressed="true"] { background:var(--deep); border-color:var(--deep); color:var(--paper); }
+.phase-button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:0; }
+.main { min-width:0; padding:33px 32px 38px; }
+.rail { border-left:1px solid var(--rule); padding:33px 29px; background:color-mix(in srgb,var(--card),var(--soft) 25%); }
+.section-heading { display:flex; justify-content:space-between; gap:18px; align-items:baseline; margin-bottom:10px; }
+.section-heading h3 { font-family:Georgia,serif; font-size:27px; font-weight:500; letter-spacing:-.035em; margin:0; }
+.section-heading span { font-size:12px; color:var(--muted); }
+.explainer { font-size:14px; color:var(--muted); line-height:1.55; max-width:650px; margin-bottom:22px; }
+.meter { display:flex; width:100%; min-height:57px; border:1px solid var(--rule); background:var(--chip); position:relative; overflow:hidden; }
+.meter-segment { min-width:0; height:57px; border-right:2px solid var(--card); background:var(--deep); color:var(--paper); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; overflow:hidden; }
+.meter-segment.phase { background:#688a6d; color:#fff; }
+.meter-segment.clipped { background:repeating-linear-gradient(130deg,var(--accent) 0,var(--accent) 8px,var(--cut) 8px,var(--cut) 14px); color:var(--ink); }
+.meter-segment.outside { background:transparent; color:var(--muted); }
+.meter::after { content:""; position:absolute; top:0; bottom:0; left:var(--cutoff,70.547%); width:2px; background:var(--accent); z-index:2; }
+.meter-caption { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; padding:8px 0 20px; }
+.meter-caption strong { color:var(--accent); }
+.document-list { list-style:none; padding:0; margin:0; border-top:1px solid var(--rule); }
+.document-row { display:grid; grid-template-columns:45px minmax(0,1fr) 88px 102px; gap:9px; align-items:center; min-height:54px; padding:7px 2px; border-bottom:1px solid var(--rule); font-size:14px; }
+.row-num { color:var(--muted); font-variant-numeric:tabular-nums; font-size:12px; }
+.row-name { font-weight:700; overflow-wrap:anywhere; }
+.row-name small { color:var(--muted); font-weight:500; display:block; margin-top:3px; }
+.row-bytes { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
+.row-status { text-align:right; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; }
+.row-status.loaded { color:var(--deep); }
+.row-status.cut,.row-status.out { color:var(--accent); }
+.document-row.cut { background:var(--cut); margin-inline:-10px; padding-inline:12px; }
+.rail .readout { font-family:Georgia,serif; font-size:52px; letter-spacing:-.06em; line-height:1; margin:2px 0 7px; font-variant-numeric:tabular-nums; }
+.rail .readout-caption { color:var(--muted); font-size:13px; padding-bottom:25px; border-bottom:1px solid var(--rule); }
+.rail h3 { font-family:Georgia,serif; font-weight:500; font-size:27px; line-height:1.12; letter-spacing:-.035em; margin:27px 0 13px; }
+.rule-box { padding:18px; border-left:3px solid var(--accent); background:var(--cut); font-family:Georgia,serif; font-size:19px; line-height:1.36; }
+.rail p { color:var(--muted); font-size:13px; line-height:1.55; margin:15px 0 0; }
+.note { border-top:1px solid var(--rule); margin-top:34px; padding-top:21px; display:grid; grid-template-columns:130px 1fr; gap:18px; font-size:13px; line-height:1.55; color:var(--muted); }
+.note b { color:var(--ink); text-transform:uppercase; letter-spacing:.1em; font-size:11px; }
+.footer { display:flex; justify-content:space-between; gap:20px; margin-top:23px; color:var(--muted); font-size:12px; line-height:1.5; }
+@media (max-width:900px) { .workspace { grid-template-columns:1fr; } .rail { border-left:0; border-top:1px solid var(--rule); display:grid; grid-template-columns:1fr 1fr; gap:0 24px; } .rail .readout-caption { border:0; } .rail h3 { margin-top:0; } .rail p { grid-column:2; } }
+@media (max-width:650px) { .page { padding:16px 16px 55px; } .topline .aside { display:none; } .hero { display:block; padding:48px 0 35px; } h1 { font-size:clamp(49px,13vw,70px); } .hero-note { margin-top:30px; } .report-head { padding:22px 19px; } .case { display:none; } .controls { padding:18px 19px; gap:12px; } .phase-list { width:100%; display:grid; grid-template-columns:repeat(2,1fr); } .phase-button { padding:8px; } .main { padding:24px 19px 28px; } .section-heading { display:block; } .section-heading span { display:block; margin-top:7px; } .document-row { grid-template-columns:25px minmax(0,1fr) 62px; font-size:13px; } .row-status { grid-column:2 / 4; text-align:left; margin:-5px 0 4px; } .rail { display:block; padding:24px 19px; } .rail .readout-caption { border-bottom:1px solid var(--rule); } .rail h3 { margin-top:24px; } .note { grid-template-columns:1fr; gap:5px; } .footer { display:block; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<div class="page">
+<header class="topline"><div class="brand"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M3 4h15l7 7v13H3z" stroke="currentColor" stroke-width="2"/><path d="M18 4v7h7M7 16h14M7 20h9" stroke="currentColor" stroke-width="2"/></svg><span>Fieldnotes / 07</span></div><span class="aside">Report gallery · instruction loading</span></header>
+<section class="hero" aria-labelledby="page-title"><div><p class="eyebrow">A small failure with a large consequence</p><h1 id="page-title">One rule missed the cutoff.</h1><p class="lede">A build agent loaded the whole ParcelDesk playbook. Its 12,000-byte instruction budget ended inside the build guide, just before a rule about retrying a charged shipment.</p></div><div class="hero-note"><b>Decision</b><p>Keep shared guidance in every run. Load the phase document only when that phase begins.</p></div></section>
+<main class="report"><div class="report-head"><div><span class="small-label">Illustrative case · ParcelDesk label API</span><h2>What fits in the instruction window?</h2></div><div class="case"><strong>Shipment label creation</strong>Plan → Build → Verify<br>Fixed example budget: 12,000 bytes</div></div>
+<div class="controls"><span class="controls-label" id="phase-label">Documents to load</span><div class="phase-list" role="group" aria-labelledby="phase-label"><button class="phase-button" data-phase="all" aria-pressed="true">All documents</button><button class="phase-button" data-phase="plan" aria-pressed="false">Plan</button><button class="phase-button" data-phase="build" aria-pressed="false">Build</button><button class="phase-button" data-phase="verify" aria-pressed="false">Verify</button></div></div>
+<div class="workspace"><div class="main"><div class="section-heading"><h3>Ordered document strip</h3><span id="strip-subtitle">Seven documents, in load order</span></div><p class="explainer" id="phase-description">Loading everything front-loads planning notes and pushes a build rule beyond the cutoff. The shaded slice is the part the agent cannot read.</p><div class="meter" id="budget-meter" role="img" aria-label="Document bytes against a 12,000-byte illustrative budget"></div><div class="meter-caption"><span>0 bytes</span><strong>12,000-byte cutoff</strong><span id="total-caption">17,010 requested</span></div><ol class="document-list" id="document-list"></ol><div class="note"><b>How to read</b><span>Byte sizes are fixed example values for this fictional project. The strip preserves document order; selected phases change which documents enter the window. No model or provider limit is implied.</span></div></div><aside class="rail" aria-live="polite"><span class="small-label" id="readout-label">Over budget</span><div class="readout" id="readout">5,010 B</div><div class="readout-caption" id="readout-caption">requested beyond the 12,000-byte line</div><h3 id="rule-title">The clipped rule</h3><div class="rule-box" id="rule-box">“After a carrier timeout, retry with the same shipment key. Never create a second charged label.”</div><p id="rule-explanation">This rule sits in the final 590 bytes of the build guide. Only 3,250 of that guide’s 3,840 bytes fit after earlier documents.</p></aside></div></main>
+<footer class="footer"><span>Instruction Budget · presentation pattern</span><span>Illustrative project and byte counts · offline, no external assets</span></footer>
+</div>
+<script>
+const budgetBytes = 12000;
+const documents = [
+  { name:'Agent charter', role:'Shared · scope and handoff', bytes:1820, phases:['all','plan','build','verify'] },
+  { name:'Repository map', role:'Shared · paths and conventions', bytes:2350, phases:['all','plan','build','verify'] },
+  { name:'Task brief', role:'Shared · label API change', bytes:1460, phases:['all','plan','build','verify'] },
+  { name:'Planning notes', role:'Plan · decision and constraints', bytes:3120, phases:['all','plan'] },
+  { name:'Build guide', role:'Build · implementation rules', bytes:3840, phases:['all','build'] },
+  { name:'Verification guide', role:'Verify · tests and failure cases', bytes:2740, phases:['all','verify'] },
+  { name:'Release checklist', role:'Verify · deploy and rollback', bytes:1680, phases:['all','verify'] }
+];
+const descriptions = {
+  all:'Loading everything front-loads planning notes and pushes a build rule beyond the cutoff. The shaded slice is the part the agent cannot read.',
+  plan:'The shared documents and planning notes fit. Build and verification guidance wait until those phases begin.',
+  build:'The shared documents and full build guide fit. The shipment retry rule remains readable.',
+  verify:'The shared documents, verification guide, and release checklist fit together.'
+};
+const numberFormat = new Intl.NumberFormat('en-US');
+function renderPhase(phase) {
+  const selectedDocuments = documents.filter(documentItem => documentItem.phases.includes(phase));
+  const totalBytes = selectedDocuments.reduce((sum, documentItem) => sum + documentItem.bytes, 0);
+  const scaleBytes = Math.max(totalBytes, budgetBytes);
+  let usedBytes = 0;
+  const list = document.getElementById('document-list');
+  const meter = document.getElementById('budget-meter');
+  list.replaceChildren(); meter.replaceChildren();
+  selectedDocuments.forEach((documentItem, index) => {
+    const availableBytes = Math.max(0, budgetBytes - usedBytes);
+    const loadedBytes = Math.min(documentItem.bytes, availableBytes);
+    const clippedBytes = documentItem.bytes - loadedBytes;
+    const status = loadedBytes === 0 ? 'outside' : clippedBytes > 0 ? 'clipped' : 'loaded';
+    const row = document.createElement('li');
+    row.className = 'document-row' + (status === 'clipped' ? ' cut' : '');
+    const rowNumber = document.createElement('span'); rowNumber.className = 'row-num'; rowNumber.textContent = String(index + 1).padStart(2,'0');
+    const rowName = document.createElement('span'); rowName.className = 'row-name'; rowName.textContent = documentItem.name;
+    const role = document.createElement('small'); role.textContent = documentItem.role; rowName.append(role);
+    const size = document.createElement('span'); size.className = 'row-bytes'; size.textContent = numberFormat.format(documentItem.bytes) + ' B';
+    const state = document.createElement('span'); state.className = 'row-status ' + (status === 'clipped' ? 'cut' : status === 'outside' ? 'out' : 'loaded');
+    state.textContent = status === 'clipped' ? numberFormat.format(loadedBytes) + ' B in · ' + numberFormat.format(clippedBytes) + ' B clipped' : status === 'outside' ? 'Beyond cutoff' : 'Loaded in full';
+    row.append(rowNumber,rowName,size,state); list.append(row);
+    if (loadedBytes) { const segment = document.createElement('span'); segment.className = 'meter-segment ' + (index < 3 ? '' : 'phase'); segment.style.width = (loadedBytes / scaleBytes * 100) + '%'; segment.title = documentItem.name + ': ' + numberFormat.format(loadedBytes) + ' bytes loaded'; segment.setAttribute('aria-hidden','true'); meter.append(segment); }
+    if (clippedBytes) { const segment = document.createElement('span'); segment.className = 'meter-segment ' + (loadedBytes ? 'clipped' : 'outside'); segment.style.width = (clippedBytes / scaleBytes * 100) + '%'; segment.title = documentItem.name + ': ' + numberFormat.format(clippedBytes) + ' bytes beyond cutoff'; segment.setAttribute('aria-hidden','true'); meter.append(segment); }
+    usedBytes += documentItem.bytes;
+  });
+  const cutoffPercent = Math.min(100, budgetBytes / scaleBytes * 100);
+  meter.style.setProperty('--cutoff', cutoffPercent + '%');
+  meter.setAttribute('aria-label', numberFormat.format(totalBytes) + ' bytes requested in ' + selectedDocuments.length + ' documents; ' + numberFormat.format(Math.min(totalBytes,budgetBytes)) + ' bytes fit in the illustrative 12,000-byte budget');
+  document.getElementById('strip-subtitle').textContent = selectedDocuments.length + ' documents, in load order';
+  document.getElementById('phase-description').textContent = descriptions[phase];
+  document.getElementById('total-caption').textContent = numberFormat.format(totalBytes) + ' requested';
+  document.getElementById('readout-label').textContent = totalBytes > budgetBytes ? 'Over budget' : 'Within budget';
+  document.getElementById('readout').textContent = totalBytes > budgetBytes ? numberFormat.format(totalBytes-budgetBytes) + ' B' : numberFormat.format(budgetBytes-totalBytes) + ' B';
+  document.getElementById('readout-caption').textContent = totalBytes > budgetBytes ? 'requested beyond the 12,000-byte line' : 'free before the 12,000-byte line';
+  document.getElementById('rule-title').textContent = phase === 'all' ? 'The clipped rule' : phase === 'build' ? 'The rule fits in full' : 'The rule waits for Build';
+  document.getElementById('rule-box').textContent = '“After a carrier timeout, retry with the same shipment key. Never create a second charged label.”';
+  document.getElementById('rule-explanation').textContent = phase === 'all' ? 'This rule sits in the final 590 bytes of the build guide. Only 3,250 of that guide’s 3,840 bytes fit after earlier documents.' : phase === 'build' ? 'The complete 3,840-byte build guide fits after the shared documents, so this retry instruction can be read during implementation.' : 'The build guide is deliberately deferred. Load it in the Build phase, when this rule is needed.';
+  document.querySelectorAll('.phase-button').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.phase === phase)));
+}
+document.querySelectorAll('.phase-button').forEach(button => button.addEventListener('click',() => renderPhase(button.dataset.phase)));
+renderPhase('all');
+</script>
+</body>
+</html>
