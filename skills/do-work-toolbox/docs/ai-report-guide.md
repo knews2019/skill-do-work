@@ -153,6 +153,18 @@ The current month's reports sit directly under `ai-reports/`. A finished month's
 
 `ai-report gallery` regenerates `<project-root>/docs/report-gallery/index.html`. Repository reports sit in closed month groups, newest month first, each with its report count. Type in **Search reports** to filter them by title, path or kind. Escape clears the search. Each card shows its report at one size: a screenshot for an HTML report, the opening text for a Markdown report, or the title and kind when no screenshot exists yet. Under its title, each card shows the date (and time, when the folder name has one) from the report's folder name; a report without a dated folder shows none. Regenerating the gallery captures missing HTML screenshots when a Chromium browser is installed. Click a report cover to open the report. **Sample designs** follows the reports and appears first in a repository without reports. The samples sit in one group that starts closed after the reports and open when the repository has no reports; a link to a sample or a report opens its group. Click a sample image to enlarge it or choose **Open report** to open its example.
 
+Open **Earlier version** under a report to see its previous card. Search opens matching versions automatically. Each version keeps its links, design and feedback. The HTML catalog places earlier versions directly below the current report. The JSON catalog keeps every entry and records the current folder in `grouped_under`.
+
+The gallery and catalog follow `ai-report-supersedes` automatically. To group related reports without redirecting revision or second-opinion requests, add an optional `ai-reports/version-groups.json` file. Map each older folder name to its newer folder name, omitting any month folder.
+
+```json
+{
+  "2026-09-10_original": "2026-10-10_update"
+}
+```
+
+Run `ai-report gallery` and `ai-report index` to refresh both views. The names must be unique and the newer report must come first in catalog order. Missing or ambiguous names leave the reports separate. A formal revision takes precedence.
+
 Click a sample design name or a worked report name to copy it. Open **Use this design** for the starter prompt and design notes. Use **Permalink** on a sample or **#** on a worked report to link to its card. The gallery also links to second-opinion presets.
 
 Run `just run-report-gallery` from the project to review its reports. Just starts a loopback server and opens the gallery in your browser. If the browser does not open, use the URL printed in the terminal. Open **Review report and figures** on a worked or project report, choose **Like** or **Dislike**, optionally enter a note of up to 500 characters, and select **Save feedback**. Each report and figure has its own form. Press Ctrl+C to stop the server, and run the recipe again to reopen the gallery or pick up newly generated reports.

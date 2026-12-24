@@ -608,6 +608,73 @@ func TestAIReportGalleryShowsWorkedReportsAndKeepsProjectSamples(t *testing.T) {
 	}
 }
 
+// A grouped card must keep its own identity in both gallery modes. A presentation
+// choice must not turn a design variation into a formal revision.
+func TestReportGalleryKeepsEarlierVersionsSearchableAndReviewable(t *testing.T) {
+	root := t.TempDir()
+	const (
+		original = "ai-reports/2026-09_1-report/2026-09-10_original"
+		next     = "ai-reports/2026-10-10_variation"
+		latest   = "ai-reports/2026-11-10_revision"
+	)
+	writeGalleryFixture(t, root, original+"/index.html", `<title>Original</title>`)
+	writeGalleryFixture(t, root, next+"/index.html", `<title>Variation</title>`)
+	writeGalleryFixture(t, root, latest+"/index.html", `<title>Revision</title><meta name="ai-report-supersedes" content="`+next+`">`)
+	writeGalleryFixture(t, root, reportVersionGroupsFile, `{"2026-09-10_original":"2026-10-10_variation"}`)
+	_, page := generateGalleryFixturePage(t, root)
+	if !strings.Contains(page, "1 report + 2 earlier versions") || strings.Count(page, `data-month="`) != 1 {
+		t.Fatal("a chain should have one current card in its latest month")
+	}
+	current, earlier, found := strings.Cut(page, `<details class="earlier-versions">`)
+	if !found || !strings.Contains(current, latest+"/index.html") || strings.Count(page, ` data-search="`) != 3 {
+		t.Fatal("expected one closed history after the current card and three searchable reports")
+	}
+	for _, folder := range []string{next, original} {
+		card := galleryReportCard(t, earlier, folder+"/index.html")
+		if !strings.Contains(card, "report:"+filepath.Base(folder)) || !strings.Contains(card, folder+"/index.html") {
+			t.Errorf("missing starter or link for %s", folder)
+		}
+	}
+	if result := runReportIndex(t, root); result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatal(result.Findings)
+	}
+	reports := readReportCatalog(t, root).Bundles
+	if len(reports) != 3 || reports[2].GroupedUnder != latest || reports[2].SupersededBy != "" ||
+		reports[1].GroupedUnder != latest || reports[1].SupersededBy != latest || reports[0].GroupedUnder != "" {
+		t.Fatalf("unexpected grouping or revision redirect: %+v", reports)
+	}
+	repository, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repository.Close()
+	live := &reportGalleryLivePage{}
+	rendered, err := renderReportGalleryPage(reportGalleryPageTemplate, root, repository, "", nil, reports, live)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, folder := range []string{original, next, latest} {
+		entry := folder + "/index.html"
+		if !live.Targets[reportGalleryTarget{Kind: "report", ReportPath: entry}] ||
+			!strings.Contains(galleryReportCard(t, string(rendered), entry), `data-report-path="`+entry+`"`) {
+			t.Errorf("lost feedback target %s", entry)
+		}
+	}
+}
+
+// Missing or ambiguous destinations must leave the original card in the gallery.
+func TestReportGalleryIgnoresUnresolvedVersionGroups(t *testing.T) {
+	root := t.TempDir()
+	for _, folder := range []string{"2026-09-01_first", "2026-09-02_second", "2026-10-11_update", "2026-10/2026-10-11_update"} {
+		writeGalleryFixture(t, root, "ai-reports/"+folder+"/index.html", "<title>Report</title>")
+	}
+	writeGalleryFixture(t, root, reportVersionGroupsFile, `{"2026-09-01_first":"missing","2026-09-02_second":"2026-10-11_update"}`)
+	_, page := generateGalleryFixturePage(t, root)
+	if strings.Contains(page, `<details class="earlier-versions">`) || strings.Count(page, ` data-search="`) != 4 {
+		t.Fatal("an unresolved link should never hide a report")
+	}
+}
+
 // galleryReportCard returns the repository card whose report link opens entry.
 func galleryReportCard(t *testing.T, page, entry string) string {
 	t.Helper()

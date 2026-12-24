@@ -10,6 +10,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.356.0 — Earlier Reports Stay With Their Updates (2026-12-24)
+
+The gallery puts earlier versions under the latest report and opens matching versions when you search. The catalog lists them together, and each version keeps its own links, design and feedback.
+
 ## 0.355.3 — A Designer QA Message That Worked (2026-12-24)
 
 The designer QA guidance now links to the original New Year message and the designer’s reply. You can open the example when useful and choose your own format.

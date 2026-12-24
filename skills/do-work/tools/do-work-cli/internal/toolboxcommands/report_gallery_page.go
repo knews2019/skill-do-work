@@ -54,12 +54,14 @@ type reportGalleryRepositoryCard struct {
 	Starter                         reportGalleryStarter
 	Review                          *reportGalleryReview
 	Worked                          *workedReportCard
+	EarlierVersions                 []reportGalleryRepositoryCard
 }
 
 // reportGalleryMonth is one collapsed group of repository reports.
 type reportGalleryMonth struct {
-	Key, Label string
-	Cards      []reportGalleryRepositoryCard
+	Key, Label   string
+	Cards        []reportGalleryRepositoryCard
+	EarlierCount int
 }
 
 type reportGalleryKind struct {
@@ -88,6 +90,9 @@ func (page reportGalleryPageData) UnclaimedID(id string) string {
 }
 
 func renderReportGalleryPage(layout *template.Template, repositoryRoot string, repository *os.Root, toolboxDocs string, samples []reportGallerySample, bundles []reportBundle, live *reportGalleryLivePage) ([]byte, error) {
+	if err := groupReportVersions(repositoryRoot, bundles); err != nil {
+		return nil, err
+	}
 	page := reportGalleryPageData{Kinds: reportGalleryKinds(bundles), Live: live}
 	if toolboxDocs != "" {
 		stylesheet := path.Join(toolboxDocs, "ai-report-kit", "presentation.css")
@@ -120,6 +125,7 @@ func renderReportGalleryPage(layout *template.Template, repositoryRoot string, r
 		generatedByReport[source.bundle.Entry] = source
 	}
 	seenReports := make(map[string]bool, len(bundles))
+	currentCards := make(map[string]int, len(bundles))
 	for index, bundle := range reportGalleryBundles(bundles, worked) {
 		if bundle.Entry == "" || seenReports[bundle.Entry] {
 			continue
@@ -160,15 +166,28 @@ func renderReportGalleryPage(layout *template.Template, repositoryRoot string, r
 		} else {
 			card.Search = card.Title + " " + bundle.Entry + " " + card.Kind
 		}
+		if bundle.Title != "" && bundle.Title != card.Title {
+			card.Search += " " + bundle.Title
+		}
 		card.Search = strings.ToLower(card.Search)
+		// Keep the full original card, including its permalink, design and feedback target.
+		if position, ok := currentCards[bundle.GroupedUnder]; ok {
+			current := &page.Reports[position]
+			current.EarlierVersions = append(current.EarlierVersions, card)
+			continue
+		}
+		currentCards[bundle.Path] = len(page.Reports)
 		page.Reports = append(page.Reports, card)
+	}
+	for _, card := range page.Reports {
 		// Bundles arrive newest first with undated last, so each month is one run.
-		key, label := reportGalleryMonthOf(bundle.Date)
+		key, label := reportGalleryMonthOf(card.Date)
 		if months := page.ReportMonths; len(months) == 0 || months[len(months)-1].Key != key {
 			page.ReportMonths = append(page.ReportMonths, reportGalleryMonth{Key: key, Label: label})
 		}
 		month := &page.ReportMonths[len(page.ReportMonths)-1]
 		month.Cards = append(month.Cards, card)
+		month.EarlierCount += len(card.EarlierVersions)
 	}
 	copyNames := reportGalleryCopyNames(samples)
 	for _, sample := range samples {

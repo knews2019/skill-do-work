@@ -3,6 +3,7 @@ package toolboxcommands
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"net/url"
@@ -21,11 +22,12 @@ import (
 // never breaks the rule that published bundles are immutable (ai-report-organize is the one
 // exception: it moves bundles into month folders and rewrites links to them).
 const (
-	reportIndexGenerator = "do-work-cli ai-report-index"
-	reportIndexMarker    = `<meta name="generator" content="` + reportIndexGenerator + `">`
-	reportsFolder        = "ai-reports"
-	reportCatalogFile    = reportsFolder + "/catalog.json"
-	reportIndexPageFile  = reportsFolder + "/index.html"
+	reportIndexGenerator    = "do-work-cli ai-report-index"
+	reportIndexMarker       = `<meta name="generator" content="` + reportIndexGenerator + `">`
+	reportsFolder           = "ai-reports"
+	reportCatalogFile       = reportsFolder + "/catalog.json"
+	reportIndexPageFile     = reportsFolder + "/index.html"
+	reportVersionGroupsFile = reportsFolder + "/version-groups.json"
 )
 
 // Entry files in pick order; after these come the first .html, then the first .md, by name.
@@ -77,6 +79,7 @@ type reportBundle struct {
 	Verdict      string   `json:"verdict"`
 	Supersedes   string   `json:"supersedes"`
 	SupersededBy string   `json:"superseded_by"`
+	GroupedUnder string   `json:"grouped_under,omitempty"` // presentation only, never redirects revision or second-opinion requests
 	// SecondOpinions is always an array in the JSON, never null.
 	SecondOpinions []reportSecondOpinionPage `json:"second_opinions"`
 }
@@ -303,6 +306,49 @@ func reportKind(folder, meta string) string {
 	return "unknown"
 }
 
+// A project can group related reports without editing either published bundle.
+// The optional map uses unique folder names so filing a month preserves the pairs.
+func groupReportVersions(repositoryRoot string, bundles []reportBundle) error {
+	repository, err := os.OpenRoot(repositoryRoot)
+	if err != nil {
+		return err
+	}
+	defer repository.Close()
+	var pairs map[string]string
+	if err := readReportGenerationInput(repository, reportVersionGroupsFile, &pairs); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	byName := make(map[string]string, len(bundles))
+	for _, bundle := range bundles {
+		name := path.Base(bundle.Path)
+		if _, duplicate := byName[name]; duplicate {
+			byName[name] = ""
+		} else {
+			byName[name] = bundle.Path
+		}
+	}
+	// Newest first. Only group under an already listed report with an entry.
+	// This flattens revision chains and keeps missing or cyclic links from hiding a group.
+	current := make(map[string]string, len(bundles))
+	for index := range bundles {
+		bundle := &bundles[index]
+		if bundle.Entry == "" {
+			continue
+		}
+		newer := bundle.SupersededBy
+		name := path.Base(bundle.Path)
+		if newer == "" && byName[name] == bundle.Path {
+			newer = byName[pairs[name]]
+		}
+		bundle.GroupedUnder = current[newer]
+		current[bundle.Path] = bundle.Path
+		if bundle.GroupedUnder != "" {
+			current[bundle.Path] = bundle.GroupedUnder
+		}
+	}
+	return nil
+}
+
 func reportIndexWrite(repositoryRoot string) resultmodel.CommandResult {
 	bundles, present, err := reportIndexWalk(repositoryRoot)
 	if err != nil {
@@ -313,6 +359,9 @@ func reportIndexWrite(repositoryRoot string) resultmodel.CommandResult {
 	}
 	if findings := reportCatalogHandMadeFindings(repositoryRoot, CommandAIReportIndex); len(findings) > 0 {
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: findings}
+	}
+	if err := groupReportVersions(repositoryRoot, bundles); err != nil {
+		return reportIndexFailure(reportVersionGroupsFile, err)
 	}
 	outputs := []struct {
 		relative string
@@ -394,10 +443,15 @@ func reportPageLink(bundle reportBundle) string {
 
 func renderReportIndexPage(bundles []reportBundle) []byte {
 	byPath := map[string]reportBundle{}
+	earlier := map[string][]reportBundle{}
 	groups := map[string][]reportBundle{}
 	kinds := []string{}
 	for _, bundle := range bundles {
 		byPath[bundle.Path] = bundle
+		if bundle.GroupedUnder != "" {
+			earlier[bundle.GroupedUnder] = append(earlier[bundle.GroupedUnder], bundle)
+			continue
+		}
 		if groups[bundle.Kind] == nil {
 			kinds = append(kinds, bundle.Kind)
 		}
@@ -423,9 +477,11 @@ func renderReportIndexPage(bundles []reportBundle) []byte {
 body{margin:0 auto;max-width:64rem;padding:1.5rem 1rem;font:15px/1.5 system-ui,sans-serif;color:var(--text);background:var(--page)}
 a{color:var(--link)}
 table{width:100%;border-collapse:collapse;margin-bottom:1.5rem}
-td{padding:.35rem .5rem;border-top:1px solid var(--line);vertical-align:top}
+td{padding:.35rem .5rem;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 td.report-date,td.report-ids{white-space:nowrap;color:var(--muted)}
-tr.superseded{opacity:.5}
+tr.earlier-version td,tr.superseded td{border:0;color:var(--muted);padding-top:0;font-size:.92em}
+.version-label{display:inline-block;margin-right:.45rem;padding-left:1rem}
+@media(max-width:640px){tr,td{display:block}tr{border-top:1px solid var(--line);padding:.5rem 0}td{border:0;padding:0}td.report-ids{white-space:normal}tr.earlier-version,tr.superseded{border:0;padding:0 0 .6rem 1rem}.version-label{padding:0}}
 ul.second-opinions{margin:.25rem 0 0;padding-left:1.25rem;color:var(--muted)}
 </style>
 </head>
@@ -435,15 +491,24 @@ ul.second-opinions{margin:.25rem 0 0;padding-left:1.25rem;color:var(--muted)}
 `)
 	for _, kind := range kinds {
 		fmt.Fprintf(&page, "<h2>%s</h2>\n<table>\n", html.EscapeString(kind))
-		for _, bundle := range groups[kind] {
-			rowClass, successor := "", ""
+		var rows []reportBundle
+		for _, current := range groups[kind] {
+			rows = append(rows, current)
+			rows = append(rows, earlier[current.Path]...)
+		}
+		for _, bundle := range rows {
+			rowClass, label, successor := "", "", ""
+			if bundle.GroupedUnder != "" {
+				rowClass = ` class="earlier-version"`
+				label = `<span class="version-label">Earlier version</span>`
+			}
 			if bundle.SupersededBy != "" {
 				rowClass = ` class="superseded"`
 				successor = fmt.Sprintf(` <span>superseded by <a href="%s">%s</a></span>`,
 					reportPageLink(byPath[bundle.SupersededBy]), html.EscapeString(bundle.SupersededBy))
 			}
-			fmt.Fprintf(&page, "<tr%s><td class=\"report-date\">%s</td><td><a href=\"%s\">%s</a>%s%s</td><td class=\"report-ids\">%s</td></tr>\n",
-				rowClass, html.EscapeString(bundle.Date), reportPageLink(bundle), html.EscapeString(bundle.Title), successor, renderReportSecondOpinionList(bundle.SecondOpinions),
+			fmt.Fprintf(&page, "<tr%s><td class=\"report-date\">%s</td><td>%s<a href=\"%s\">%s</a>%s%s</td><td class=\"report-ids\">%s</td></tr>\n",
+				rowClass, html.EscapeString(bundle.Date), label, reportPageLink(bundle), html.EscapeString(bundle.Title), successor, renderReportSecondOpinionList(bundle.SecondOpinions),
 				html.EscapeString(strings.Join(bundle.LinkedIDs, " ")))
 		}
 		page.WriteString("</table>\n")
