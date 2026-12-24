@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.354.1 — Standalone Narration Falls Back to 1× With Other Kokoro Wrappers (2026-12-24)
+
+If you ask for faster narration with a separate `kokoro-say` wrapper, you now get a 1× MP3. The result explains why the speed changed, and both filenames show `1x` and the voice ID.
+
+- The fallback uses your normal-speed favorites, including Kore, Puck and Sarah.
+- Reports still skip audio on those wrappers and explain why. The shared Kokoro installation keeps its existing speed settings.
+
 ## 0.354.0 — Narrate at Normal Speed, or Choose a Faster One (2026-12-23)
 
 A standalone recording at 2× was hard to follow, and you could not change the speed. `do-work-toolbox narrate` now records at 1×. Add `--speed` and a number from 1 to 2 for a faster recording, for example `narrate --speed 1.5 notes.md`. Any other value is refused before speech is generated.
