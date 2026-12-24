@@ -17,7 +17,7 @@ var narrationMP3 = strings.Repeat("\xff\xfb\x90\x64"+strings.Repeat("\x00", 413)
 // fakeNarrationRenderer installs a fake shared Kokoro install under a fresh HOME:
 // the voice tool, its bundled encoder and a kokoro-say link in bin. It returns the
 // file whose bytes become the recording. At 1x the voice tool names that MP3 as its
-// own output. For a faster recording the voice tool writes narrationTestWAV, and the
+// own output. For a faster recording the voice tool writes a WAV, and the
 // encoder answers with the bytes of the returned file.
 func fakeNarrationRenderer(t *testing.T, bin string) string {
 	t.Helper()
@@ -81,9 +81,9 @@ exec /bin/cat "$NARRATION_TEST_HOME/speech with spaces.mp3"
 	return output
 }
 
-// narrationTestWAV is the file the fake voice tool writes for a recording faster than 1x.
+// The fake voice tool names the report WAV after the synthesis speed.
 func narrationTestWAV() string {
-	return filepath.Join(os.Getenv("NARRATION_TEST_HOME"), "Music", "Kokoro", "session-test-1.25x.wav")
+	return filepath.Join(os.Getenv("NARRATION_TEST_HOME"), "Music", "Kokoro", "session-test-1x.wav")
 }
 
 func setNarrationMetadata(t *testing.T, output string, speed float64) {
@@ -115,8 +115,7 @@ func invokeNarration(t *testing.T, root, command, script string, args ...string)
 	return handler(commandruntime.ExecutionContext{RepositoryRoot: root}, args)
 }
 
-// Pins: an occupied recording claimed as current, and a report whose voice tool is
-// asked for more than voice speed 1.25 or whose result is not 2x.
+// Reports must double normal speech in FFmpeg and never reuse an occupied recording.
 func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {
 	for _, location := range []string{"PATH", "home"} {
 		t.Run(location, func(t *testing.T) {
@@ -134,11 +133,14 @@ func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {
 			if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 4 || result.Changes[0].Path != bundle+"/new-report-af_heart-narration.mp3" || result.Changes[1].Path != bundle+"/new-report-af_heart-narration.speech.txt" || result.Changes[3].Path != bundle+"/index.html" {
 				t.Fatalf("no current narration: %+v", result)
 			}
-			if !strings.Contains(result.Changes[0].Detail, "3.63 seconds at 2.00x") {
+			if !strings.Contains(result.Changes[0].Detail, "3.08 seconds at 2.00x") {
 				t.Errorf("a report is no longer 2x: %s", result.Changes[0].Detail)
 			}
-			if tempo, err := os.ReadFile(filepath.Join(os.Getenv("HOME"), "encoder-args")); err != nil || !strings.Contains(string(tempo), "-af\natempo=1.6949\n") {
+			if tempo, err := os.ReadFile(filepath.Join(os.Getenv("HOME"), "encoder-args")); err != nil || !strings.Contains(string(tempo), "-af\natempo=2.0000\n") {
 				t.Errorf("wrong tempo step: %q, %v", tempo, err)
+			}
+			if _, err := os.Lstat(narrationTestWAV()); !os.IsNotExist(err) {
+				t.Fatal("temporary report WAV was not removed")
 			}
 			target := filepath.Join(root, result.Changes[0].Path)
 			index := filepath.Join(root, bundle, "index.html")
@@ -155,7 +157,7 @@ func TestReportNarrationPublishesOnlyTheCurrentRecording(t *testing.T) {
 				filepath.Join(root, bundle, "new-report-af_heart-narration.speech.txt"): script,
 				filepath.Join(root, bundle, ".gitignore"):                               "/*-narration.mp3\n",
 				index:                                    "Text",
-				filepath.Join(os.Getenv("HOME"), "args"): "--voice\naf_heart\n--speed\n1.25\n--format\nwav\n",
+				filepath.Join(os.Getenv("HOME"), "args"): "--voice\naf_heart\n--speed\n1\n--format\nwav\n",
 				filepath.Join(os.Getenv("HOME"), "speech"): script,
 			} {
 				if data, err := os.ReadFile(path); err != nil || string(data) != want {
@@ -182,13 +184,13 @@ func TestReportNarrationRejectsFailedOrInvalidOutputWithoutExposingSpeech(t *tes
 			case "exit":
 				t.Setenv("RENDER_STATUS", "7")
 			case "bad JSON":
-				setNarrationMetadata(t, narrationTestWAV(), 1.25)
+				setNarrationMetadata(t, narrationTestWAV(), 1)
 				t.Setenv("RENDER_JSON", os.Getenv("RENDER_JSON")+" Private speech.")
 			case "wrong speed":
 				// The speed a voice tool reports when it is asked for 2x directly.
 				setNarrationMetadata(t, narrationTestWAV(), 2)
 			case "no duration":
-				setNarrationMetadata(t, narrationTestWAV(), 1.25)
+				setNarrationMetadata(t, narrationTestWAV(), 1)
 				t.Setenv("RENDER_JSON", strings.Replace(os.Getenv("RENDER_JSON"), "6.15", "0", 1))
 			case "symlink":
 				// The voice tool writes through the link, and the tempo step must not follow it.

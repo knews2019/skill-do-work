@@ -21,9 +21,6 @@ import (
 
 const narrationSkippedCode = "AI-REPORT-NARRATION-SKIPPED"
 
-// Reports, revisions, gallery candidates and second opinions are always 2x.
-const reportNarrationSpeed = 2
-
 func handleAIReportNarrate(execution commandruntime.ExecutionContext, args []string) resultmodel.CommandResult {
 	if len(args) != 1 || args[0] == "" {
 		return usageResult(CommandAIReportNarrate, "Usage: ai-report-narrate <bundle-dir> with reviewed speech on stdin")
@@ -101,7 +98,8 @@ func narratePage(ctx context.Context, repository, bundle, pageName string, speec
 	if index, err := os.Lstat(filepath.Join(absolute, "index.html")); err != nil || !index.Mode().IsRegular() || index.Size() == 0 {
 		return page, nil, errors.New("the bundle must contain a regular index.html")
 	}
-	voice, err := chooseNarrationVoice(reportNarrationSpeed)
+	pace := narrationPaceForSpeed(defaultNarrationSpeed)
+	voice, err := chooseNarrationVoice(pace.output)
 	if err != nil {
 		return page, nil, err
 	}
@@ -115,7 +113,7 @@ func narratePage(ctx context.Context, repository, bundle, pageName string, speec
 
 	bounded, cancel := context.WithTimeout(ctx, narrationTimeout)
 	defer cancel()
-	recording, err := findNarrationRenderer().recordSpeech(bounded, speech, voice, fastVoicePace(reportNarrationSpeed))
+	recording, err := findNarrationRenderer().recordSpeech(bounded, speech, voice, pace)
 	if err != nil {
 		return page, nil, err
 	}

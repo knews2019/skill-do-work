@@ -51,9 +51,9 @@ NARRATION
 
 Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, writes a new MP3 at a unique path for each run, checks it decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path and `durationSeconds` is the recording length. The returned `speechSpeed` must match the speed sent to the wrapper.
 
-Standalone narration defaults to 2×. With or without an explicit `--speed 2`, Kokoro records at 1× and FFmpeg doubles the tempo. This preserves sentence openings that Kokoro can drop when asked to speak quickly. Use `--speed 1` for normal speech or choose any speed from 1 to 2, for example `do-work-toolbox narrate --speed 1.5 notes.md`. Any other value is refused before speech is generated.
+Reports, revisions, gallery candidates and second opinions use the same 2× narration as the standalone default and `narrate --speed 2`. Kokoro records at 1× and FFmpeg doubles the tempo. This helps preserve sentence openings that Kokoro can drop when asked to speak quickly.
 
-For intermediate speeds up to 1.18×, Kokoro also speaks at 1×. For speeds above 1.18× and below 2×, it speaks at 1.25× and FFmpeg applies the remaining speed increase. Reports, revisions, gallery candidates and second opinions keep the 1.25× voice setting and use FFmpeg to reach 2×. With the 1.25× setting, the final speed can vary by about 3% across voices.
+For standalone recordings, use `--speed 1` for normal speech or choose any speed from 1 to 2, for example `do-work-toolbox narrate --speed 1.5 notes.md`. The command rejects other values before generating speech. For intermediate speeds up to 1.18×, Kokoro also speaks at 1×. Above 1.18× and below 2×, Kokoro speaks at 1.25× and FFmpeg applies the remaining speed increase. With the 1.25× setting, the final speed can vary by about 3% across voices.
 
 The shared installation means `kokoro-say` resolves to the same file as `~/.local/share/kokoro/bin/narrate.mjs`. A symbolic link counts. A copy or a script that forwards to that file counts as another wrapper. To change the tempo, the suite asks the shared tool for a WAV and uses only its bundled `bin/ffmpeg`. If that encoder is missing, a faster request fails even if FFmpeg is on `PATH`.
 

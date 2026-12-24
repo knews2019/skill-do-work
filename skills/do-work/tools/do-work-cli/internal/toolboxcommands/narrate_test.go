@@ -407,7 +407,7 @@ func TestNarrationVoiceChoicesNeverIncludeExcludedFiles(t *testing.T) {
 		if err != nil || !allowedNarrationVoices[id] {
 			t.Fatalf("unexpected selection %q %v", id, err)
 		}
-		if id, err = chooseNarrationVoice(reportNarrationSpeed); err != nil || !allowedNarrationVoices[id] || normalSpeedOnlyVoices[id] {
+		if id, err = chooseNarrationVoice(defaultNarrationSpeed); err != nil || !allowedNarrationVoices[id] || normalSpeedOnlyVoices[id] {
 			t.Fatalf("unexpected selection for a report %q %v", id, err)
 		}
 	}

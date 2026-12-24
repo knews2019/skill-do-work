@@ -22,13 +22,13 @@ import (
 
 const maxNarrationScript = 1 << 20
 const narrationTimeout = 10 * time.Minute
+const defaultNarrationSpeed = 2.0
 
 // At voice speed 1.25 the faster rotation actually speaks 1.15 to 1.19 times
 // faster (median 1.18 in _dev/experiments/REQ-875/results.tsv).
 const (
-	defaultStandaloneSpeed = 2.0
-	fastVoiceSpeed         = 1.25
-	fastVoiceRealSpeed     = 1.18
+	fastVoiceSpeed     = 1.25
+	fastVoiceRealSpeed = 1.18
 )
 
 type narrationRecording struct {
@@ -43,7 +43,7 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 	if len(args) == 1 && args[0] == "--list-voices" {
 		return listNarrationVoices()
 	}
-	speed := defaultStandaloneSpeed
+	speed := defaultNarrationSpeed
 	if len(args) == 2 && args[0] == "--speed" {
 		chosen, err := parseNarrationSpeed(args[1])
 		if err != nil {
@@ -71,7 +71,7 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 
 	// Some filesystems record modification times only to the second.
 	started := time.Now().Truncate(time.Second)
-	pace := standaloneNarrationPace(speed)
+	pace := narrationPaceForSpeed(speed)
 	recording, err := renderer.recordSpeech(bounded, speech, voice, pace)
 	if err != nil {
 		result := narrationFailure(err.Error())
@@ -135,16 +135,12 @@ type narrationPace struct {
 	output, voice, tempo float64
 }
 
-func standaloneNarrationPace(speed float64) narrationPace {
+func narrationPaceForSpeed(speed float64) narrationPace {
 	// Double normal speech in FFmpeg to preserve sentence openings. At low
 	// speeds the faster voice would already exceed the requested pace.
 	if speed == 2 || speed <= fastVoiceRealSpeed {
 		return narrationPace{output: speed, voice: 1, tempo: speed}
 	}
-	return fastVoicePace(speed)
-}
-
-func fastVoicePace(speed float64) narrationPace {
 	return narrationPace{output: speed, voice: fastVoiceSpeed, tempo: speed / fastVoiceRealSpeed}
 }
 
