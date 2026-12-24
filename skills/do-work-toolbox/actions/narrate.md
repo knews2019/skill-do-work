@@ -12,7 +12,7 @@ For `narrate --list-voices` or a request to list the available narration voices,
 
 For a recording, take one source from `$ARGUMENTS` after `narrate`. Other actions can pass their finished text here when the user asks for audio. For a new HTML report with its own player, use [ai-report](ai-report.md) instead.
 
-A recording is 1× unless the user names a speed. `--speed <number>` before the source chooses a faster one, from 1 to 2. Read a request in words the same way: “at double speed” means `--speed 2`.
+A recording defaults to 1×. Use `--speed <number>` before the source to request a speed from 1 to 2. “At double speed” means `--speed 2`.
 
 ```text
 do-work-toolbox narrate "Please meet at the west gate."
@@ -62,12 +62,12 @@ NARRATION
 
 The command accepts a number from 1 to 2. It refuses any other value before it generates speech, and its message names the allowed values. Relay that message and stop.
 
-A faster recording is spoken at voice speed 1.25 and then sped up to the chosen speed. The file can be about 3% off the speed in its name. It never gets the voices Kore, Puck or Sarah, and it needs the shared Kokoro installation. See [faster recordings](../docs/narration-voices.md#faster-recordings) and [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation).
+[Faster recordings](../docs/narration-voices.md#faster-recordings) need the [shared Kokoro installation](../docs/ai-report-guide.md#set-up-local-speech-generation) and its bundled FFmpeg. Their speed can differ by about 3% from the speed in the filename. With another `kokoro-say` wrapper, a faster request produces a 1× recording using the normal voice rotation. In that case both filenames end in `-1x-VOICE` before their extensions.
 
 ## Output Format
 
 On exit zero with `outcome` equal to `success`, link both local files from `changes`. The MP3 is `changes[0].path`. Its matching `.speech.txt` at `changes[1].path` preserves the exact text sent to Kokoro, including punctuation and line breaks. Keep both local, even when the input is a report. Never offer publishing or stage either file in Git.
 
-Identify the source and say whether it is a reading or summary. Always report the voice name, its exact ID from `changes[0].voice`, and the duration and speed in `changes[0].detail`. The MP3 and speech file both carry that ID. The speed is built into the MP3, so leave the player at 1×.
+Identify the source and say whether it is a reading or summary. Report the voice name, its exact ID from `changes[0].voice`, and the duration and actual speed in `changes[0].detail`. If the command recorded at 1× after a faster request, include the requested speed and the reason given in that detail. The speed is built into the MP3, so leave the player at 1×.
 
-On failure explain which output could not be verified using `findings[].observed_evidence` or the launch error. For missing Kokoro, or a voice tool that cannot make a faster recording, point to [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation). Never link a previous file, install software or send the text to an external service.
+On failure explain which output could not be verified using `findings[].observed_evidence` or the launch error. For missing Kokoro or missing bundled FFmpeg, point to [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation). Never link a previous file, install software or send the text to an external service.
