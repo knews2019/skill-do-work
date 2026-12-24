@@ -41,7 +41,7 @@ For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-report
 
 On the computer that writes reports, put an executable named `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`. This is a local wrapper around Kokoro. The tested setup uses Node 22 or newer, `kokoro-js` 1.2.1, the quantized `onnx-community/Kokoro-82M-v1.0-ONNX` model (q8 on CPU), English voice presets and FFmpeg. The suite does not install a voice, download a model or require an API key.
 
-To test 1× speech and see which voice was selected, run `do-work-toolbox narrate "This is a test of report narration."`. This check does not exercise FFmpeg. For a direct check of the underlying wrapper using one example voice, run the following command. It is the request the suite sends for a 1× recording.
+To test 1× speech without FFmpeg and see which voice was selected, run `do-work-toolbox narrate --speed 1 "This is a test of report narration."`. To check the wrapper directly with a specific voice, use the same request the suite sends for a 1× recording.
 
 ```bash
 kokoro-say --voice af_heart --speed 1 --format mp3 <<'NARRATION'
@@ -51,13 +51,13 @@ NARRATION
 
 Use `"$HOME/.local/bin/kokoro-say"` if the command is outside `PATH`. The wrapper reads plain speech from standard input, writes a new MP3 at a unique path for each run, checks it decodes and exits zero with one JSON object on standard output. Its `outputPath` is the absolute MP3 path and `durationSeconds` is the recording length. The returned `speechSpeed` must match the speed sent to the wrapper.
 
-A standalone recording is 1× unless you choose a speed from 1 to 2, for example `do-work-toolbox narrate --speed 1.5 notes.md`. Any other value is refused before speech is generated. Reports, revisions, gallery candidates and second opinions are always 2×.
+Standalone narration defaults to 2×. With or without an explicit `--speed 2`, Kokoro records at 1× and FFmpeg doubles the tempo. This preserves sentence openings that Kokoro can drop when asked to speak quickly. Use `--speed 1` for normal speech or choose any speed from 1 to 2, for example `do-work-toolbox narrate --speed 1.5 notes.md`. Any other value is refused before speech is generated.
 
-A recording faster than 1× is made in two steps. The voice speaks at voice speed 1.25, and FFmpeg then raises the tempo of the finished audio to the chosen speed. The wrapper is never asked for more than 1.25, because a voice made at the full speed drops the first words of sentences. The tempo step uses one fixed factor, so a faster file can be about 3% off the speed in its name. A chosen speed of 1.18 or less is spoken at voice speed 1, because voice speed 1.25 is already faster than that.
+For intermediate speeds up to 1.18×, Kokoro also speaks at 1×. For speeds above 1.18× and below 2×, it speaks at 1.25× and FFmpeg applies the remaining speed increase. Reports, revisions, gallery candidates and second opinions keep the 1.25× voice setting and use FFmpeg to reach 2×. With the 1.25× setting, the final speed can vary by about 3% across voices.
 
 The shared installation means `kokoro-say` resolves to the same file as `~/.local/share/kokoro/bin/narrate.mjs`. A symbolic link counts. A copy or a script that forwards to that file counts as another wrapper. To change the tempo, the suite asks the shared tool for a WAV and uses only its bundled `bin/ffmpeg`. If that encoder is missing, a faster request fails even if FFmpeg is on `PATH`.
 
-With another wrapper, a faster standalone request produces a 1× MP3. The result gives the requested speed, the actual speed and the reason for the change. The MP3 and its script share a name such as `story-1x-af_heart` before their extensions. Reports still require 2×, so they skip audio and explain why.
+With another wrapper, standalone narration falls back to 1× for both the default and any chosen speed above 1×. The result gives the requested speed, the actual speed and the reason for the change. The MP3 and its script share a name such as `story-1x-af_heart` before their extensions. Reports still require 2×, so they skip audio and explain why.
 
 The speed is built into the MP3, so leave the player at 1×. Reports save a copy in the bundle. Standalone `narrate` links to the MP3 and the matching `.speech.txt`. Both stay local. If speech generation fails, the report writer explains why and delivers the readable page without controls.
 

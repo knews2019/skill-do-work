@@ -13,8 +13,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
-// Pins: a report created by a standalone recording, and a default speed other than
-// 1x. The default changed twice on 2026-12-22.
+// Explicit 1x writes the wrapper's MP3 directly and never creates a report.
 func TestNarrateReturnsEachNewMP3WithoutCreatingAReport(t *testing.T) {
 	root, bin := t.TempDir(), t.TempDir()
 	t.Setenv("PATH", bin)
@@ -26,7 +25,7 @@ func TestNarrateReturnsEachNewMP3WithoutCreatingAReport(t *testing.T) {
 	for i, script := range []string{summary, "The sign reads $(echo literal).\n"} {
 		target := filepath.Join(home, fmt.Sprintf("recording %d.mp3", i))
 		t.Setenv("RENDER_TARGET", target)
-		result := invokeNarration(t, root, "narrate", script)
+		result := invokeNarration(t, root, "narrate", script, "--speed", "1")
 		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 2 || result.Changes[0].Path != filepath.Join(home, fmt.Sprintf("recording %d-af_heart.mp3", i)) || result.Changes[0].Voice != "af_heart" || !strings.Contains(result.Changes[0].Detail, "Heart (af_heart)") || result.Changes[0].Kind != "created" || !strings.Contains(result.Changes[0].Detail, "6.15 seconds at 1.00x") {
 			t.Fatalf("no standalone MP3: %+v", result)
 		}
@@ -62,7 +61,7 @@ func TestNarrateNeverLinksFailedOrStaleAudio(t *testing.T) {
 			t.Setenv("PATH", bin)
 			output := fakeNarrationRenderer(t, bin)
 			script := "Private speech."
-			var args []string
+			args := []string{"--speed", "1"}
 			switch scenario {
 			case "missing":
 				t.Setenv("PATH", t.TempDir())
@@ -101,7 +100,7 @@ func TestNarrateNeverOverwritesAnExistingSpeechFile(t *testing.T) {
 	tagged := strings.TrimSuffix(output, ".mp3") + "-af_heart.mp3"
 	script := narrationSpeechPath(tagged)
 	secondOpinionWriteTestFile(t, script, "Original")
-	result := invokeNarration(t, t.TempDir(), "narrate", "Replacement")
+	result := invokeNarration(t, t.TempDir(), "narrate", "Replacement", "--speed", "1")
 	if result.Outcome != resultmodel.OutcomeFailure || len(result.Changes) != 1 || result.Changes[0].Path != tagged {
 		t.Fatalf("expected a partial recording without overwriting the script: %+v", result)
 	}
@@ -137,7 +136,7 @@ func TestNarrateListAndChoiceRespectVoiceAllowlist(t *testing.T) {
 	for _, v := range []string{"af_heart", "am_michael"} {
 		t.Setenv("DO_WORK_NARRATION_VOICES", v)
 		t.Setenv("RENDER_TARGET", filepath.Join(home, "sample-"+v+".mp3"))
-		result := invokeNarration(t, root, CommandNarrate, "Hello!\n")
+		result := invokeNarration(t, root, CommandNarrate, "Hello!\n", "--speed", "1")
 		args, _ := os.ReadFile(filepath.Join(home, "args"))
 		if result.Outcome != resultmodel.OutcomeSuccess || string(args) != "--voice\n"+v+"\n--speed\n1\n--format\nmp3\n" || result.Changes[0].Voice != v || !strings.HasSuffix(result.Changes[0].Path, "-"+v+".mp3") || !strings.HasSuffix(result.Changes[1].Path, "-"+v+".speech.txt") {
 			t.Fatalf("inconsistent voice: %q %+v", args, result)
@@ -157,31 +156,34 @@ func TestNarrateNeverOverwritesVoiceNamedMP3(t *testing.T) {
 	source := fakeNarrationRenderer(t, bin)
 	existing := strings.TrimSuffix(source, ".mp3") + "-af_heart.mp3"
 	secondOpinionWriteTestFile(t, existing, "old audio")
-	result := invokeNarration(t, t.TempDir(), CommandNarrate, "A new story.")
+	result := invokeNarration(t, t.TempDir(), CommandNarrate, "A new story.", "--speed", "1")
 	kept, _ := os.ReadFile(existing)
 	if result.Outcome != resultmodel.OutcomeFailure || string(kept) != "old audio" {
 		t.Fatalf("collision: %+v", result)
 	}
 }
 
-// Pins: the tempo step and the file name were fixed to 2, and a recording faster than
-// 1x asked the voice tool for the full speed, which drops the first words of sentences.
+// Both ways to request 2x must double the tempo of normal speech. Asking
+// Kokoro to speed up the voice can drop the first words of sentences.
 func TestNarrateRaisesAChosenSpeedWithTheTempoStep(t *testing.T) {
-	bin := t.TempDir()
-	t.Setenv("PATH", bin)
-	home := filepath.Dir(fakeNarrationRenderer(t, bin))
-	music := filepath.Dir(narrationTestWAV())
 	speech := "Last Thursday, the team checked sixty files.\n"
-	for _, mix := range []struct{ speed, voiceSpeed, tempo, detail string }{
-		{"1.5", "1.25", "1.2712", "4.84 seconds at 1.50x"},
-		{"2", "1.25", "1.6949", "3.63 seconds at 2.00x"},
-		// Slower than voice speed 1.25 really is: the voice stays at 1 and the tempo step still only raises the speed.
-		{"1.1", "1", "1.1000", "5.59 seconds at 1.10x"},
+	for _, mix := range []struct {
+		args                             []string
+		speed, voiceSpeed, tempo, detail string
+	}{
+		{nil, "2", "1", "2.0000", "3.08 seconds at 2.00x"},
+		{[]string{"--speed", "2"}, "2", "1", "2.0000", "3.08 seconds at 2.00x"},
+		{[]string{"--speed", "1.5"}, "1.5", "1.25", "1.2712", "4.84 seconds at 1.50x"},
+		{[]string{"--speed", "1.1"}, "1.1", "1", "1.1000", "5.59 seconds at 1.10x"},
 	} {
-		result := invokeNarration(t, t.TempDir(), CommandNarrate, speech, "--speed", mix.speed)
+		bin := t.TempDir()
+		t.Setenv("PATH", bin)
+		home := filepath.Dir(fakeNarrationRenderer(t, bin))
+		music := filepath.Dir(narrationTestWAV())
+		result := invokeNarration(t, t.TempDir(), CommandNarrate, speech, mix.args...)
 		base := filepath.Join(music, "session-test-"+mix.speed+"x-af_heart")
 		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 2 || result.Changes[0].Path != base+".mp3" || !strings.Contains(result.Changes[0].Detail, mix.detail) {
-			t.Fatalf("speed %s: %+v", mix.speed, result)
+			t.Fatalf("narrate %v: %+v", mix.args, result)
 		}
 		if tempo, err := os.ReadFile(filepath.Join(home, "encoder-args")); err != nil || !strings.Contains(string(tempo), "-af\natempo="+mix.tempo+"\n") {
 			t.Errorf("speed %s: wrong tempo step: %q, %v", mix.speed, tempo, err)
@@ -243,7 +245,7 @@ func TestNarrationFallsBackOnlyForStandaloneOnAnotherWrapper(t *testing.T) {
 		t.Fatalf("the voice tool was started for a faster recording: %q", asked)
 	}
 	t.Setenv("RENDER_TARGET", filepath.Join(home, "normal.mp3"))
-	result := invokeNarration(t, root, CommandNarrate, "Hello.")
+	result := invokeNarration(t, root, CommandNarrate, "Hello.", "--speed", "1")
 	asked, _ := os.ReadFile(filepath.Join(home, "args"))
 	if result.Outcome != resultmodel.OutcomeSuccess || string(asked) != "--voice\naf_heart\n--speed\n1\n--format\nmp3\n" || !strings.HasSuffix(result.Changes[0].Detail, "at 1.00x") {
 		t.Fatalf("a 1x recording needs no encoder: %q %+v", asked, result)
@@ -251,6 +253,7 @@ func TestNarrationFallsBackOnlyForStandaloneOnAnotherWrapper(t *testing.T) {
 
 	const speech = "Hello.\nA second line!\n"
 	for _, sample := range []struct{ speed, voice, suffix string }{
+		{"", "am_puck", "-am_puck-1x"},
 		{"2", "af_heart", ""},
 		{"1.5", "am_puck", "-am_puck"},
 		{"1.1", "af_heart", "-1x"},
@@ -262,14 +265,20 @@ func TestNarrationFallsBackOnlyForStandaloneOnAnotherWrapper(t *testing.T) {
 			dir := t.TempDir()
 			t.Setenv("RENDER_TARGET", filepath.Join(dir, "story"+sample.suffix+".mp3"))
 			t.Setenv("DO_WORK_NARRATION_VOICES", sample.voice)
-			result := invokeNarration(t, root, CommandNarrate, speech, "--speed", sample.speed)
+			var args []string
+			requested := "2"
+			if sample.speed != "" {
+				args = []string{"--speed", sample.speed}
+				requested = sample.speed
+			}
+			result := invokeNarration(t, root, CommandNarrate, speech, args...)
 			base := filepath.Join(dir, "story-1x-"+sample.voice)
 			if result.Outcome != resultmodel.OutcomeSuccess || len(result.Changes) != 2 || result.Changes[0].Voice != sample.voice ||
 				result.Changes[0].Path != base+".mp3" || result.Changes[1].Path != base+".speech.txt" {
 				t.Fatalf("expected a 1x recording and its script: %+v %+v", result.Changes, result.Findings)
 			}
 			detail := result.Changes[0].Detail
-			for _, want := range []string{"6.15 seconds at 1.00x", sample.speed + "x", "shared Kokoro install", "FFmpeg"} {
+			for _, want := range []string{"6.15 seconds at 1.00x", requested + "x", "shared Kokoro install", "FFmpeg"} {
 				if !strings.Contains(detail, want) {
 					t.Errorf("missing %q in fallback explanation %q", want, detail)
 				}
@@ -370,7 +379,7 @@ func TestNarrationKeepsWeakVoicesOutOfFasterRecordings(t *testing.T) {
 		t.Fatalf("the voice tool was started with a voice it must not get: %q", asked)
 	}
 	t.Setenv("RENDER_TARGET", filepath.Join(home, "normal.mp3"))
-	if result := invokeNarration(t, root, CommandNarrate, "Hello."); result.Outcome != resultmodel.OutcomeSuccess || result.Changes[0].Voice != "am_puck" {
+	if result := invokeNarration(t, root, CommandNarrate, "Hello.", "--speed", "1"); result.Outcome != resultmodel.OutcomeSuccess || result.Changes[0].Voice != "am_puck" {
 		t.Fatalf("a 1x recording can still get any of the ten voices: %+v", result)
 	}
 }

@@ -25,8 +25,8 @@ do-work-toolbox — reviews, reports, discovery, and repository utilities
   ai-report revise <dir|latest>  New revision; the old report is kept
   ai-report --kind proposal|root-cause <target>  Decision brief for open work
   narrate --list-voices          List Kokoro voices and the rotations for 1× and faster recordings
-  narrate <text|file|REQ|UR>     Save a local MP3 and speech text at 1×. Summarize long sources.
-  narrate --speed <1 to 2> <text|file|REQ|UR>  Other Kokoro wrappers record at 1× and explain why if you request a faster speed.
+  narrate <text|file|REQ|UR>     Save a local MP3 and speech text. Default 2× with shared Kokoro, 1× with other wrappers.
+  narrate --speed <1 to 2> <text|file|REQ|UR>  Use --speed 1 for normal speed. Other wrappers explain any fallback to 1×.
   present-work all|portfolio     Refresh the cross-project portfolio
   present-video [REQ|UR]         Source-only Remotion video walkthrough
   slop-check [target]            Validate a draft against anti-slop principles

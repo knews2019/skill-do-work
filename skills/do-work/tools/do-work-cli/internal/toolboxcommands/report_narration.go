@@ -115,7 +115,7 @@ func narratePage(ctx context.Context, repository, bundle, pageName string, speec
 
 	bounded, cancel := context.WithTimeout(ctx, narrationTimeout)
 	defer cancel()
-	recording, err := renderNarration(bounded, speech, voice, reportNarrationSpeed)
+	recording, err := findNarrationRenderer().recordSpeech(bounded, speech, voice, fastVoicePace(reportNarrationSpeed))
 	if err != nil {
 		return page, nil, err
 	}

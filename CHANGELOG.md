@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.355.0 — Standalone Narration Defaults to 2× From Normal Speech (2026-12-24)
+
+`do-work-toolbox narrate` now records at 1× and doubles the tempo with FFmpeg to keep sentence openings clear. The default and `--speed 2` produce the same result.
+
+- Use `--speed 1` for normal speech, including when your favorites contain only Kore, Puck or Sarah.
+- The default needs the shared Kokoro installation and its bundled FFmpeg. Other wrappers deliver 1× and explain why.
+- Intermediate speeds and report narration keep their existing settings.
+
 ## 0.354.1 — Standalone Narration Falls Back to 1× With Other Kokoro Wrappers (2026-12-24)
 
 If you ask for faster narration with a separate `kokoro-say` wrapper, you now get a 1× MP3. The result explains why the speed changed, and both filenames show `1x` and the voice ID.

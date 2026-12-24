@@ -12,11 +12,12 @@ For `narrate --list-voices` or a request to list the available narration voices,
 
 For a recording, take one source from `$ARGUMENTS` after `narrate`. Other actions can pass their finished text here when the user asks for audio. For a new HTML report with its own player, use [ai-report](ai-report.md) instead.
 
-A recording defaults to 1×. Use `--speed <number>` before the source to request a speed from 1 to 2. “At double speed” means `--speed 2`.
+Standalone narration defaults to 2×. Kokoro speaks at 1× and FFmpeg doubles the tempo of the recording. Use `--speed <number>` before the source to choose a speed from 1 to 2. Use `--speed 1` for normal speed.
 
 ```text
 do-work-toolbox narrate "Please meet at the west gate."
 do-work-toolbox narrate notes.md
+do-work-toolbox narrate --speed 1 notes.md
 do-work-toolbox narrate --speed 1.5 notes.md
 do-work-toolbox narrate REQ-042
 do-work-toolbox narrate ai-reports/bridge-update/index.html
@@ -51,7 +52,7 @@ The east gate stays closed.
 NARRATION
 ```
 
-Run the command this way when the user named no speed. The recording is then 1×. Never choose a faster speed yourself. When the user named a speed, add `--speed` and the number after `narrate`:
+Omit the flag for the default. When the user names a speed, add `--speed` and the number after `narrate`. This example requests 1.5×.
 
 ```bash
 "<skill-root>/../do-work/tools/do-work-cli.sh" --repo-root "<project-root>" --format json narrate --speed 1.5 <<'NARRATION'
@@ -62,7 +63,7 @@ NARRATION
 
 The command accepts a number from 1 to 2. It refuses any other value before it generates speech, and its message names the allowed values. Relay that message and stop.
 
-[Faster recordings](../docs/narration-voices.md#faster-recordings) need the [shared Kokoro installation](../docs/ai-report-guide.md#set-up-local-speech-generation) and its bundled FFmpeg. Their speed can differ by about 3% from the speed in the filename. With another `kokoro-say` wrapper, a faster request produces a 1× recording using the normal voice rotation. In that case both filenames end in `-1x-VOICE` before their extensions.
+[Faster recordings](../docs/narration-voices.md#faster-recordings) need the [shared Kokoro installation](../docs/ai-report-guide.md#set-up-local-speech-generation) and its bundled FFmpeg. With another `kokoro-say` wrapper, the default and any request above 1× fall back to 1× using the normal voice rotation. In that case both filenames end in `-1x-VOICE` before their extensions.
 
 ## Output Format
 
