@@ -1,0 +1,78 @@
+---
+id: REQ-897
+title: '[impact-negligible] Fill empty result fields and next-command hints in one place'
+status: pending
+created_at: 2026-12-25T18:13:17Z
+user_request: UR-254
+domain: backend
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md]
+tdd: false
+maintenance: false
+impact: impact-negligible
+effort_estimate: effort-substantive
+suggested_spec: refactor
+batch: slop-audit-2026-12-25
+---
+# Fill empty result fields and next-command hints in one place
+## What
+An audit found 7 small leftovers of one kind: result format. Cut each one as listed below.
+
+## Why
+Together about 295 lines without tests, partly estimated. The program works without them, but every project carries them, and a rule or helper that exists twice must be changed twice.
+
+## Detailed Requirements
+- 57 copies of "if the list is nil, make it empty" in `NormalizeResult` (about 146 lines). One helper with `reflect`, called last. Add a test that no list prints as null. Notes: `cli-pipeline-7`.
+- The remaining nil-list blocks of the result struct (about 59 lines). Keep printing `rollback` in every result. Notes: `cross-architecture-7`.
+- `findingSpecificCommands`, a made-up next command per finding (about 63 lines). Keep the real hints at their call sites. Notes: `cli-publication-state-14`.
+- `next_just_recipe`, the next command stored twice (about 15 lines). Keep the `just:` hint and change `core-cli.md:65,80,85` too. Notes: `cli-pipeline-8`.
+- JSON copy of the `audit-metrics` tables (about 10 lines). Rewrite the renamed-file test to check the printed table. Notes: `cli-toolbox-rest-9`.
+- Findings that name the command that just ran (knowledge) (about 1 line). Keep the fixability field. Notes: `cli-knowledge-6`.
+- Usage errors that name a command with the same error (toolbox) (about 1 line). The branch `agent-failure-evals` is merged, so this can go ahead. Notes: `cli-toolbox-rest-10`.
+- Keep the `just:` hint in the text output. People read it. Only the stored second copy goes: build the hint from the next command in the renderer, in one place.
+
+## Red-Green Proof
+**RED prompt/case:** `grep -c "== nil" skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go`
+
+**Why RED now:** It counts one hand-written check per list.
+
+**GREEN when:** One helper fills the empty lists. A new test walks a full result and finds no list that prints as null. The text output is otherwise the same.
+
+**Validation:** Inferred during capture from the acceptance check in the request
+
+## Constraints
+- The usage texts moved to one map in v0.360.0. The default next command in `toolboxFinding` is still there.
+- A row that needs more than its text says is left out and recorded in `## Decisions`. It does not make this REQ bigger.
+- Batch: one release per REQ, so each cut can be refused or reverted alone. The changelog entry says what is gone and which version still has it.
+- Batch: change the matching rule in `docs/product-requirements/` in the same commit when a cut removes what it promises.
+- Batch: move a test that proves a race, a link refusal or byte-exact writing to the direct command. Do not drop it.
+- Batch: pushing and publishing stay with the user.
+
+## Dependencies
+None.
+
+## Builder Guidance
+Firm on the list. The line counts are only for orientation. File and line numbers come from v0.355.3 unless the text says otherwise, so search by name.
+
+## Required Lessons — Dropped for Budget
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (10,000 tokens): its area matches, but the satellite is only partly slugged and alone exceeds the 2,000 token budget. Search it by keyword.
+
+## Finding Provenance
+- **Finding:** T3, source: `do-work/inbox/2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`, no severity given
+- **Verbatim claim:** "T3, Result format"
+- **Verdict:** Accept
+- **Evidence:** Checked by name on v0.360.0 (`6e3c5c62b`): the main parts are still there.
+- **Surface-cost:** N/A, a direct repair or deletion
+- **Queue check:** REQ-880 to REQ-885 were queued at capture. None of them shares this root cause.
+
+## Assets
+- `do-work/user-requests/UR-254/assets/REQ-897-audit-notes.md`: where each part is, what breaks, and what the two reviewers corrected. Read the matching section before each cut.
+
+## Full Context
+See `do-work/user-requests/UR-254/input.md` for the complete input.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+*Source: "turn the five suite requests into tickets", finding T3 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*

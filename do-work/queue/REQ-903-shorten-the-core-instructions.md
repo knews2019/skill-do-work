@@ -1,0 +1,87 @@
+---
+id: REQ-903
+title: '[impact-rule-change] Shorten core instructions that repeat themselves'
+status: pending
+created_at: 2026-12-25T18:13:17Z
+user_request: UR-254
+domain: general
+prime_files: [_dev/primes/prime-action-files.md]
+tdd: false
+maintenance: true
+impact: impact-rule-change
+effort_estimate: effort-substantive
+suggested_spec: refactor
+batch: slop-audit-2026-12-25
+depends_on: [REQ-893]
+---
+# Shorten core instructions that repeat themselves
+## What
+An audit found 13 small leftovers of one kind: core action texts. Cut each one as listed below.
+
+## Why
+Together about 1,137 lines without tests, partly estimated. The program works without them, but every project carries them, and a rule or helper that exists twice must be changed twice.
+
+## Detailed Requirements
+- `roadmap.md`, `forensics.md` and their guides (about 300 lines). Shorten in place, keep both commands and the notes block. Notes: `cross-overlap-13`.
+- Closing tables in 13 action files (about 229 lines). Move rows that stand nowhere else first. Change the rule that asks for these tables. Notes: `core-actions-1`.
+- Passes of `cleanup.md` told by hand (about 140 lines). Keep the headings and the three consent rules. Notes: `core-actions-2`.
+- `sample-archived-req.md` (about 115 lines). Keep "Timestamps tell the story" in `work.md`. Notes: `core-actions-5`.
+- `kb-lessons-handoff.md` (about 100 lines). Load it only when lessons are added. Notes: `core-actions-3`.
+- Inner workings in two command guides (about 70 lines). Keep the secret-pattern list and the three warnings. Notes: `core-support-8`.
+- Comments in the request field list (about 50 lines). Keep the time and quoting rules. Notes: `core-actions-8`.
+- Crew files that say when they are loaded (about 41 lines). Move the condition to the loader table first. Notes: `core-support-10`.
+- `docs/standing-preferences.md` (about 41 lines). Drop the README link. Notes: `core-support-11`.
+- Review percentages (about 30 lines). Keep Risk, Acceptance and the blocking findings. Notes: `core-actions-9`.
+- Check for `approach-directives` (about 10 lines). Together with that crew file. Notes: `core-actions-12`.
+- Manual steps in the worktree reference (about 9 lines). Keep the headings and "never --force". Notes: `core-actions-11`.
+- Pointers to steps that are gone (about 2 lines). Refer to headings by name. Notes: `core-actions-14`.
+
+## Red-Green Proof
+**RED prompt/case:** `wc -l skills/do-work/actions/roadmap.md skills/do-work/actions/forensics.md skills/do-work/actions/sample-archived-req.md`
+
+**Why RED now:** It prints 291, 169 and 113.
+
+**GREEN when:** The files named above are shorter or gone, both commands still work, `_dev/tests/shipped-package-reference-contract.sh` finds no dead link, and `_dev/tests/contract-regressions.sh` and `defensive-surface-audit.sh` pass.
+
+**Validation:** Inferred during capture from the acceptance check in the request
+
+## Constraints
+- The audit of 2026-08-11 marked many closing rows as KEEP because of a real incident. Move such a row into the step that it protects. Delete only rows that repeat a rule above them.
+- Change the rule in `_dev/primes/lessons-action-files.md` that asks for these tables, or they come back.
+- v0.357.0 already shortened `kb-lessons-handoff.md`. Start from the current text.
+- REQ-880 rewrites the answers of `roadmap`, `verify-requests` and `abandon`. When it is done, start from its text and keep its plain wording. When it is not done, leave the output templates of these three files to it.
+- A row that needs more than its text says is left out and recorded in `## Decisions`. It does not make this REQ bigger.
+- Batch: one release per REQ, so each cut can be refused or reverted alone. The changelog entry says what is gone and which version still has it.
+- Batch: change the matching rule in `docs/product-requirements/` in the same commit when a cut removes what it promises.
+- Batch: move a test that proves a race, a link refusal or byte-exact writing to the direct command. Do not drop it.
+- Batch: pushing and publishing stay with the user.
+
+## Dependencies
+- REQ-893 (Keep one copy of each crew rule file) first: the request asks for this order, because both change the same files.
+
+## Builder Guidance
+Firm on the list. The line counts are only for orientation. File and line numbers come from v0.355.3 unless the text says otherwise, so search by name.
+
+## Required Lessons — Dropped for Budget
+- `_dev/primes/lessons-action-files.md` (10,000 tokens): its area matches, but the satellite is only partly slugged and alone exceeds the 2,000 token budget. Search it by keyword.
+
+## Finding Provenance
+- **Finding:** T9, source: `do-work/inbox/2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`, no severity given
+- **Verbatim claim:** "T9, Core action texts"
+- **Verdict:** Accept
+- **Evidence:** Checked by name on v0.360.0 (`6e3c5c62b`): the main parts are still there.
+- **Surface-cost:** N/A, a direct repair or deletion
+- **Queue check:** REQ-880 to REQ-885 were queued at capture. REQ-880 changes how `roadmap`, `verify-requests` and `abandon` answer, which are files that this REQ shortens too. The goals differ, so it stays separate.
+
+## Assets
+- `do-work/user-requests/UR-254/assets/REQ-903-audit-notes.md`: where each part is, what breaks, and what the two reviewers corrected. Read the matching section before each cut.
+
+## Full Context
+See `do-work/user-requests/UR-254/input.md` for the complete input.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+*Source: "turn the five suite requests into tickets", finding T9 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
