@@ -1,7 +1,7 @@
 ---
 id: REQ-877
 title: 'Addendum: agents ask only what only the user can answer'
-status: pending
+status: claimed
 created_at: 2026-12-25T09:22:21Z
 user_request: UR-251
 addendum_to: REQ-724
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-878, REQ-879]
 batch: fewer-user-stops
+claimed_at: 2026-12-25T09:23:07Z
 ---
 # Addendum: Agents Ask Only What Only the User Can Answer
 ## What
