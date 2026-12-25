@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.358.0 — Two Short Words: chk and wrap (2026-12-25)
+
+Two prompts you typed by hand now have one word each. Send the word alone, and it acts on the work of the current thread.
+
+- `chk` asks whether the work is implemented, correct and as simple as it can be, and does a code review.
+- `wrap` asks what to capture or update in the request files and how to handle it best, and does a retrospective.
+
 ## 0.357.0 — Agents Ask Only What Only You Can Answer (2026-12-25)
 
 Agents no longer stop for a choice they already recommend and you can undo. They take it, say so in one line with how to undo it, and go on. They still ask before they delete, push, deploy, spend, write to other people or widen the task, and when it is about taste.
