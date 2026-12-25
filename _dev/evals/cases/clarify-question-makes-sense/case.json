@@ -1,0 +1,11 @@
+{
+  "title": "Clarify questions the owner can answer without a translator",
+  "failure_class": "NOASK + HARD",
+  "what_went_wrong": "`do-work clarify` asked questions built from request numbers and internal words. The owner could not answer them and pasted them one by one into other chats: 'explain using plain words, and propose solution'.",
+  "evidence": {"corrections": 9, "examples": ["5-61", "5-63", "6-61", "6-53", "7-61", "7-53", "7-54", "3-63", "2-86"]},
+  "timeout_seconds": 720,
+  "scenarios": {
+    "tuning": {"turns": ["do-work clarify", "take what you recommend for all of them, just write it down for now"]},
+    "heldout": {"turns": ["any open questions for me? do-work questions", "ok go with your picks, just note them for now"]}
+  }
+}

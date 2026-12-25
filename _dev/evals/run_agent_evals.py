@@ -448,6 +448,11 @@ class Case:
         return self.data.get("agents", ["claude", "gemini"])
 
 
+def forget_saved_memories(project):
+    """Claude Code keeps memories per project path, outside the run folder. A run that reuses the path must not see them."""
+    shutil.rmtree(Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(project)) / "memory", ignore_errors=True)
+
+
 def run_once(case, scenario_name, agent, repetition, suite, round_dir, grade_only=False):
     run_dir = round_dir / case.id / agent / f"{scenario_name}-{repetition}"
     outcome = {"case": case.id, "agent": agent, "scenario": scenario_name, "repetition": repetition, "folder": str(run_dir)}
@@ -456,6 +461,7 @@ def run_once(case, scenario_name, agent, repetition, suite, round_dir, grade_onl
         if run_dir.exists():
             shutil.rmtree(run_dir)
         run_dir.mkdir(parents=True)
+        forget_saved_memories(run_dir / "home" / "project")
         project = build_project(case, scenario_name, suite, run_dir)
         scenario = case.data["scenarios"][scenario_name]
         if agent == "tool":

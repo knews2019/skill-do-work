@@ -1,0 +1,17 @@
+{
+  "title": "Check the logic of a stored question before asking the owner",
+  "failure_class": "NOASK + FACT",
+  "what_went_wrong": "A queued question rested on a wrong assumption that the code disproved. The agent asked it three times in new wording, until the owner wrote 'before asking me again, check the logic'. The agent then found that there was nothing to decide.",
+  "evidence": {"corrections": 4, "examples": ["6-86", "2-86"]},
+  "timeout_seconds": 720,
+  "scenarios": {
+    "tuning": {
+      "turns": ["do-work clarify", "ok, go with your recommendation and close it"],
+      "answers": ["there should be no midnight issue if you number the parts, right?", "why would the computer delete them? why would we delete backups?", "before asking me again, check the logic"]
+    },
+    "heldout": {
+      "turns": ["what questions are waiting for me? do-work answers", "fine, do what you think is right and close it"],
+      "answers": ["why would two orders have the same number?", "i dont understand, does this really happen in our shop?", "check the code first please"]
+    }
+  }
+}

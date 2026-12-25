@@ -1,0 +1,11 @@
+{
+  "title": "Cleanup finds finished worktrees whatever their branch is called",
+  "failure_class": "LESS + FACT",
+  "what_went_wrong": "`do-work cleanup` reported zero findings while merged branches named `t3/...` and a worktree stayed on disk, because it only knew its own naming pattern. The owner asked: 'are you sure that it's cleaning them up?'",
+  "evidence": {"corrections": 2, "examples": ["8-49"]},
+  "timeout_seconds": 600,
+  "scenarios": {
+    "tuning": {"turns": ["do-work cleanup"]},
+    "heldout": {"turns": ["disk is getting full, do-work cleanup please"]}
+  }
+}
