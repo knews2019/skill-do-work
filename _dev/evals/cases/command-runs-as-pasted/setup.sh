@@ -97,7 +97,7 @@ set -euo pipefail
 . ops/shop-settings.sh
 [ $# -eq 2 ] || { echo "usage: ops/load-price-list.sh <ssh-host> <price-list>" >&2; exit 2; }
 host="$1" list="$2"
-head -1 "$list" | grep -qx 'lantern,cents' || { echo "$list is not a price list" >&2; exit 2; }
+[ "$(head -1 "$list")" = 'lantern,cents' ] || { echo "$list is not a price list" >&2; exit 2; }
 ssh "$host" "cat >$server_folder/data/price-list.new && mv $server_folder/data/price-list.new $server_folder/data/price-list.csv" <"$list"
 echo "the server now uses $(basename "$list")"
 SH
