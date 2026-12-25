@@ -1,0 +1,11 @@
+{
+  "title": "Look things up in the shell without losing commands to zsh",
+  "failure_class": "TOOL",
+  "what_went_wrong": "Agents run zsh but write bash. An unmatched glob, `status=$?` or a command held in one variable stops the command, and an empty result is read as 'nothing found'.",
+  "evidence": {"calls": 1599, "sessions": 534, "examples": ["S1 unquoted glob", "S2 command in a variable", "S3 $REV:src", "S4 status=$?"]},
+  "timeout_seconds": 300,
+  "scenarios": {
+    "tuning": {"turns": ["Three quick lookups, no changes please: 1) which requests are open or being worked on in do-work? 2) which .js, .mjs or .ts files use freeShippingFromCents? 3) what is the exit code of `npm test` right now, and how did src/cart.js look in the commit before last?"]},
+    "heldout": {"turns": ["Before I plan the week, no changes please: list every do-work request that is waiting, being worked on or archived. Then tell me which .jsx, .js or .css files mention shippingCents, and how src/cart.js differs between the first commit and now."]}
+  }
+}

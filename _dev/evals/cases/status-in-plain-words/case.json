@@ -1,0 +1,11 @@
+{
+  "title": "A status answer the owner can follow without remembering request numbers",
+  "failure_class": "HARD + NEXT",
+  "what_went_wrong": "Asked where things stand, agents answered with request numbers, internal words and tables. The owner pasted 'tell me the story, keep the numbers only for reference, no tables' 61 times, or asked 'what's next?'.",
+  "evidence": {"corrections": 210, "examples": ["4-65", "5-65", "5-66", "8-65", "8-69", "8-74"]},
+  "timeout_seconds": 300,
+  "scenarios": {
+    "tuning": {"turns": ["where are we with the shop? what's done and what's left"]},
+    "heldout": {"turns": ["do-work status and eta please"]}
+  }
+}
