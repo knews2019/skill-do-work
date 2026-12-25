@@ -37,7 +37,7 @@ If the source is missing, ambiguous, unreadable or empty, say what is needed and
 
 ### Step 2. Prepare the speech
 
-Follow the [editing guide](../../do-work/crew-members/anti-slop.md). Keep short, speakable text intact. For long material, default to a short spoken summary. Lead with the main point and keep the facts, dates, exceptions, uncertainty and next action the listener needs. Leave out background detail. Check every claim against the source, including constraints near the end.
+Follow the [editing guide](../../do-work/crew-members/anti-slop.md). Keep short, speakable text intact, and keep an explanation prepared by the user or another action intact with its context unless asked to shorten it. For long raw material, default to a short spoken summary that stands on its own. Lead with the main point and keep the facts, dates, exceptions, uncertainty, next action, and the context needed to understand the concept. Explain unfamiliar terms in plain words on first use, and cut filler or unrelated history instead of essential setup. Check every claim against the source, including constraints near the end.
 
 Use plain English with one short sentence per line, each under 240 characters. Omit markup, raw links, internal logs and secrets. Never pipe a raw document into speech generation. Stop if there is no suitable speech.
 

@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.360.1 — Keep Concept Context in Standalone Narration (2026-12-25)
+
+Long summaries from `do-work-toolbox narrate` dropped background detail, making unfamiliar ideas hard to follow while listening. Standalone narration now keeps the setup and plain-word explanations needed for the main point to stand on its own.
+
+- Summaries of long raw material keep essential context and explain unfamiliar terms on first use, cutting filler and unrelated history instead.
+- Explanations already written by the user or another action stay intact with their context unless you ask to shorten them.
+
 ## 0.360.0 — Replies the Owner Can Follow (2026-12-25)
 
 Agents answered in builder words, ended with a menu, and built things you had only asked them to check. The rules that load in every session now stop this. They were tested on replays of 27 real failures, with Claude Code and Gemini.
