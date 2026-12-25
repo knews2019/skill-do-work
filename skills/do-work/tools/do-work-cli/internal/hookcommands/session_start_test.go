@@ -52,7 +52,7 @@ func TestSessionStartNamesSessionHandoffFromTheThirdCompaction(t *testing.T) {
 		wantHandoffLine string
 	}{
 		{name: "two compactions", recordsOnDisk: 1},
-		{name: "three compactions", recordsOnDisk: 2, wantHandoffLine: "do-work: the history of this session has been shortened 3 times. To continue in a fresh session, the user can say 'session-handoff'.\n"},
+		{name: "three compactions", recordsOnDisk: 2, wantHandoffLine: "do-work: tell the user in your next reply: the history of this session has been shortened 3 times. To continue in a fresh session, the user can say 'session-handoff'.\n"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			transcriptPath := writeSessionTranscript(t, strings.Repeat(compactionRecord, testCase.recordsOnDisk))
@@ -64,8 +64,8 @@ func TestSessionStartNamesSessionHandoffFromTheThirdCompaction(t *testing.T) {
 	}
 }
 
-// Every transcript here holds enough marker text for three compactions, so a skipped check
-// would print the line.
+// The transcripts that exist hold enough marker text for three compactions, so a skipped source,
+// type or read-error check would print the line.
 func TestSessionStartStaysSilentWithoutAReliableCompactionCount(t *testing.T) {
 	twoRecords := strings.Repeat(compactionRecord, 2)
 	compactedTranscript := writeSessionTranscript(t, twoRecords)

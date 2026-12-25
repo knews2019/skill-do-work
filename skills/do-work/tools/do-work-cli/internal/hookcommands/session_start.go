@@ -103,7 +103,8 @@ func handleSessionStart(executionContext commandruntime.ExecutionContext, argume
 	return protocolResult(output.String(), operations...)
 }
 
-// sessionHandoffLine returns "" unless the session just restarted after a compaction and its
+// sessionHandoffLine addresses the agent, because the hook output reaches the agent and not the
+// user. It returns "" unless the session just restarted after a compaction and its
 // transcript gives a reliable count.
 func sessionHandoffLine(input io.Reader) string {
 	event := readSessionStartEvent(input)
@@ -121,7 +122,7 @@ func sessionHandoffLine(input io.Reader) string {
 	if compactionCount < handoffCompactionThreshold {
 		return ""
 	}
-	return fmt.Sprintf("do-work: the history of this session has been shortened %d times. To continue in a fresh session, the user can say 'session-handoff'.\n", compactionCount)
+	return fmt.Sprintf("do-work: tell the user in your next reply: the history of this session has been shortened %d times. To continue in a fresh session, the user can say 'session-handoff'.\n", compactionCount)
 }
 
 func readSessionStartEvent(input io.Reader) sessionStartEvent {

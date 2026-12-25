@@ -83,7 +83,7 @@ run_banner_case multiple '**Current version**: 1\n**Current version**: 2\n' 0 "d
 compacted_transcript="$fixture_root/compacted-session.jsonl"
 printf '%s\n' '{"type":"system","subtype":"compact_boundary"}' '{"type":"system","subtype":"compact_boundary"}' > "$compacted_transcript"
 run_banner_case third-compaction '**Current version**: 9.8.7\n' 0 "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.
-do-work: the history of this session has been shortened 3 times. To continue in a fresh session, the user can say 'session-handoff'." \
+do-work: tell the user in your next reply: the history of this session has been shortened 3 times. To continue in a fresh session, the user can say 'session-handoff'." \
   <<<"{\"source\":\"compact\",\"transcript_path\":\"$compacted_transcript\"}"
 
 run_tail_case() {
