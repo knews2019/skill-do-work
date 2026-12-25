@@ -18,7 +18,9 @@ func Handlers(input io.Reader) map[string]commandruntime.CommandHandler {
 		input = io.LimitReader(zeroReader{}, 0)
 	}
 	return map[string]commandruntime.CommandHandler{
-		CommandSessionStart:       handleSessionStart,
+		CommandSessionStart: func(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
+			return handleSessionStart(executionContext, arguments, input)
+		},
 		CommandMemorySessionStart: handleMemorySessionStart,
 		CommandMemoryStopCapture: func(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 			return handleMemoryStopCapture(executionContext, arguments, input)

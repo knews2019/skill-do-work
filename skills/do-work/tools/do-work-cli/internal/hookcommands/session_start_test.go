@@ -31,7 +31,7 @@ func TestSessionStartRendersExactBanner(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 2 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
 		t.Fatalf("output=%#v, want %q", result.ProtocolOutput, want)
@@ -197,7 +197,7 @@ func TestSessionStartProjectsOneUnfinishedFinalizationLineReadOnly(t *testing.T)
 				t.Fatal(err)
 			}
 
-			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 			want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" +
 				"do-work: unfinished finalization for " + testCase.requestID + " — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n"
 			if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
@@ -259,7 +259,7 @@ func TestSessionStartProjectsMalformedAndUnreadableJournalEvidence(t *testing.T)
 			}
 			testCase.writeTail(t, filepath.Join(journalRoot, testCase.requestID+".json"))
 
-			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 			want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" +
 				"do-work: unfinished finalization for " + testCase.requestID + " — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n"
 			if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
@@ -292,7 +292,7 @@ func TestSessionStartProjectsArchiveGitInventoryFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" +
 		"do-work: unfinished finalization for REQ-714 — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
@@ -324,7 +324,7 @@ func TestSessionStartOmitsTailLineForCommittedBlankProvenanceArchive(t *testing.
 	runHookGit(t, repository, "add", "do-work/archive/REQ-715-clean.md")
 	runHookGit(t, repository, "commit", "-qm", "committed blank provenance")
 
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
 		t.Fatalf("output=%q, want %q", valueOrEmpty(result.ProtocolOutput), want)
@@ -368,7 +368,7 @@ func TestSessionStartCombinesReservationAndTimestampHousekeeping(t *testing.T) {
 	hookClock = func() time.Time { return time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC) }
 	t.Cleanup(func() { hookClock = originalClock })
 
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 1 pending REQ(s). Say 'do-work help' for commands.\n" +
 		"do-work: removed 1 stale REQ reservation marker(s) from do-work/.req-reservations/ — stage and commit the deletion(s).\n" +
 		"do-work: repaired do-work/queue/REQ-001-fixture.md created_at: 2093-01-01T00:00:00Z -> 2026-08-10T12:00:00Z (file mtime)\n" +
@@ -443,7 +443,7 @@ func TestSessionStartPreservesMultipleVersionLineQuirk(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = os.WriteFile(filepath.Join(skillRoot, "actions", "version.md"), []byte("**Current version**: 1\n**Current version**: 2\n"), 0o600)
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root=" + skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root=" + skillRoot}, strings.NewReader(""))
 	want := "do-work v1\n2 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
 		t.Fatalf("output=%#v, want %q", result.ProtocolOutput, want)
@@ -462,7 +462,7 @@ func TestRetainedSessionStartDifferentialTimestampRefusalShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = os.WriteFile(filepath.Join(queueRoot, "REQ-009-refused.md"), []byte("---\nid: REQ-009\nstatus: pending\ncreated_at: 2093-01-01T00:00:00.123Z\n---\n"), 0o600)
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	wantOutput := "do-work v9.8.7 loaded. 1 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != wantOutput || len(result.Changes) != 0 {
 		t.Fatalf("refusal protocol/effects drifted: %+v", result)

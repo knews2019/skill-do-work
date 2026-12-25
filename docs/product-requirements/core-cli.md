@@ -846,6 +846,15 @@ The rule for choosing the next number, and the board's `next-req` reservation, l
 - **Reason:** One Go implementation means one set of guards, and a partial install must not claim it checked anything.
 - **Proof:** Shell case `audit-archive-timestamps missing-library case`.
 
+## SessionStart hook
+
+The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), the [finalization check](#unfinished-finalizations-are-reported-never-resumed) and the [stamp repair](#repair-req-timestamps-fixes-queue-and-working-stamps-in-place).
+
+### From the third compaction on, the hook names session-handoff
+- **Rule:** A compaction is when the agent tool shortens the history of a long session. When the hook input has `source: compact`, the hook counts the top-level `compact_boundary` records in the transcript that `transcript_path` names. It adds one for the compaction that just happened, because the agent tool writes that record after the hook. From three on, the last output line states the count and says that the user can say `session-handoff`. The line is information only: it never stops the session and never starts a handoff. When the input is missing or bad, `source` is another value, or the transcript cannot be read to its end, there is no such line and the rest of the output stays the same. The hook waits at most one second for input. Known limit: only an agent tool that calls this hook and sends these fields gets the line, today Claude Code.
+- **Reason:** The user wants the suite to offer a new session when a thread becomes too long. Each compaction took about 80 seconds in December 2026, and after it the agent reads the same instruction files again. A wrong count would be worse than no line.
+- **Proof:** `hookcommands` `TestSessionStartNamesSessionHandoffFromTheThirdCompaction`, `TestSessionStartStaysSilentWithoutAReliableCompactionCount` and `TestSessionStartDoesNotWaitForInputThatNeverComes`. Shell case `third-compaction` in `session-start-hook-behavior.sh`.
+
 ## Forensics action
 
 ### Forensics delegates every mechanical check to doctor
