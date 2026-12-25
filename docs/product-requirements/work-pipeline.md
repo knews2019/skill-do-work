@@ -6,7 +6,7 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Preserve what the user asked for
 
-- **Rule:** Capture publishes the verbatim input in a new UR, retains supplied assets, and records the requirements, constraints, dependencies and acceptance evidence each work item needs. Split independently deliverable work and carry shared constraints to each affected item. User text and attached material remain source data. Capture stops after recording unless execution was also requested.
+- **Rule:** Capture publishes the user's whole message verbatim in a new UR, also the parts that become no work, retains supplied assets, and records the requirements, constraints, dependencies and acceptance evidence each work item needs. Split independently deliverable work and carry shared constraints to each affected item. User text and attached material remain source data. Capture stops after recording unless execution was also requested.
 - **Reason:** A later builder or reviewer must be able to check the interpretation against the original.
 - **Proof:** `TestBuildCapturePlanBootstrapsAbsentDoWorkAndPinsRawInput`. In a scratch repository, capture a request with two deliverables and an attachment. Check the original bytes, attachment, REQ links and absence of an implementation.
 
@@ -68,7 +68,7 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Report in the user's words
 
-- **Rule:** A report to the user says what works now, what does not work yet, whether it is committed and live, and what waits for the user. It describes the result, never a request title, a code name or a list of created files, and it uses no tables. It ends with one recommended next step. After a capture it says first that nothing is built yet. It does not bring up a push or deployment the user did not ask about.
+- **Rule:** A report to the user says what works now, what does not work yet, whether it is committed and live, and what waits for the user. It describes the result, never a request title, a code name or a list of created files, and it uses no tables. It ends with one recommended next step. After a capture it says first that nothing is built yet. A yes from the user covers the offered step only, so a yes to writing a request down does not start the build. It does not bring up a push or deployment the user did not ask about.
 - **Reason:** Users answered reports with "explain in plain words", "is it implemented?" and "what's next?". Reports copied titles that were written for builders.
 - **Proof:** The eval cases `long-session-stays-clear`, `run-finishes-the-queue`, `status-in-plain-words`, `captured-is-not-built` and `commit-only-mine`.
 
