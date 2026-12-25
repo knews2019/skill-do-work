@@ -1,6 +1,6 @@
 # Trace Action
 
-> **Part of the do-work skill.** Invoked when the user asks whether an outside spec (a ticket page, a screenshot, pasted text, or a UR) is already captured and how much of it is built. It prints one coverage table with a dated verdict per ask, asks the open questions, and stops. It lives in core because it completes capture's duplicate check, which compares queued intent and archived file names but never reads commits or code (`actions/capture.md` Step 2), and it hands only the gaps to `actions/capture.md`. Long parts live in `actions/trace-reference.md`.
+> **Part of the do-work skill.** Invoked when the user asks whether an outside spec (a ticket page, a screenshot, pasted text, or a UR) is already captured and how much of it is built. It prints one coverage table with a dated verdict per ask, asks the open questions, prints how to capture the gaps, and stops. It lives in core because it completes capture's duplicate check, which compares queued intent and archived file names but never reads commits or code (`actions/capture.md` Step 2), and it hands only the gaps to `actions/capture.md`. Long parts live in `actions/trace-reference.md`.
 
 ## When to Use
 
@@ -36,11 +36,11 @@ Print one table in the shape of `actions/trace-reference.md` → Coverage Table.
 
 ### Step 5: Ask, then stop
 
-Load `crew-members/clear-questions.md`. Ask the open questions with the ask-user tool, one per row that has one, then ask whether to capture the `partial` and `not started` rows. Stop unless the answer is go.
+Load `crew-members/clear-questions.md`. Ask the open questions together with the ask-user tool, one per row that has one. Do not ask whether to capture the gaps. When the table has `partial` or `not started` rows, print `To capture the gaps, say "go".` Then stop.
 
 ### Step 6: Hand off on go
 
-Only on go, run `actions/capture.md` once with the payload in `actions/trace-reference.md` → Go-Ahead Payload. `complete` rows are cited in the table and never captured again.
+Only when the user says go, run `actions/capture.md` once with the payload in `actions/trace-reference.md` → Go-Ahead Payload. `complete` rows are cited in the table and never captured again.
 
 ## Rules
 
