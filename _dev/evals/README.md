@@ -62,4 +62,4 @@ So `story_checks` passes a reply with at most 8 unexplained terms and a rating o
 
 ## Where the cases come from
 
-In December 2026, 2,004 sessions on one Mac were searched (Claude Code, Codex and Antigravity, 24 November to 25 December). 945 follow-up messages were classified by hand-written rules and a model, and 571 of them answer a failure. The CLI cases come from failed tool calls in the same sessions. `evidence` in each `case.json` holds the count for that failure.
+The owner's messages come from the T3 Code history on one Mac, 22 September to 25 December 2026. The tool calls come from 2,004 session files of the last month (Claude Code, Codex and Antigravity). 945 follow-up messages were classified by hand-written rules and a model, and 571 of them answer a failure. The CLI cases come from failed tool calls in the same sessions. `evidence` in each `case.json` holds the count for that failure.

@@ -45,8 +45,14 @@ def environment_file(name):
     return live if live.exists() else ENVIRONMENT / name
 
 
+MODEL_OVERRIDES = {}  # from --model, e.g. {"claude": "claude-fable-5-2"}
+
+
 def load_models():
-    return json.loads((ENVIRONMENT / "models.json").read_text())
+    models = json.loads((ENVIRONMENT / "models.json").read_text())
+    for agent, model in MODEL_OVERRIDES.items():
+        models[agent]["model"] = model
+    return models
 
 
 # ---------------------------------------------------------------- suite and project
@@ -134,11 +140,12 @@ class Transcript:
         self.turn_replies = []   # last assistant text of each turn
         self.questions = []      # [{question, header, options:[{label, description}]}]
         self.tool_calls = []     # [{name, input, command, output, failed}]
+        self.turn_changes = []   # what the project looked like after each turn, see project_state()
         self.usage = {}
         self.problem = None      # infrastructure trouble, never the agent's fault
 
     def add_call(self, name, arguments, command=""):
-        call = {"name": name, "input": arguments, "command": command, "output": "", "failed": False}
+        call = {"name": name, "input": arguments, "command": command, "output": "", "failed": False, "turn": len(self.turn_replies)}
         self.tool_calls.append(call)
         return call
 
@@ -147,6 +154,15 @@ def text_of(content):
     if isinstance(content, str):
         return content
     return "\n".join(block.get("text", "") for block in content or [] if isinstance(block, dict))
+
+
+COMPACT = {"compact": True}  # a turn that shortens the session the way a long real one is shortened
+
+
+def project_state(project):
+    """Last commit plus uncommitted work. Two equal states mean the turn between them changed nothing."""
+    return subprocess.run("git rev-parse HEAD; git status --porcelain; git diff HEAD", shell=True, cwd=project,
+                          env=child_environment(), capture_output=True, text=True).stdout
 
 
 def terminate(process):
@@ -163,7 +179,10 @@ def terminate(process):
 def run_claude(settings, turns, project, run_dir, timeout, answers):
     """Drive Claude Code through its permission-host protocol, which is what makes AskUserQuestion available."""
     command = ["sandbox-exec", "-f", str(sandbox_profile(run_dir)), "claude", "-p", "--model", settings["model"], "--effort", settings["effort"],
-               "--setting-sources", "project,local", "--strict-mcp-config", "--no-session-persistence",
+               "--setting-sources", "project,local", "--strict-mcp-config",
+               # Runs live under the home folder, and Claude Code reads .claude/CLAUDE.md of every parent folder. Without
+               # this line the real personal rules reach every run and hide the failures.
+               "--settings", json.dumps({"claudeMdExcludes": [str(Path.home() / ".claude" / "CLAUDE.md")]}), "--no-session-persistence",
                "--permission-mode", "bypassPermissions", "--permission-prompt-tool", "stdio",
                "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--append-system-prompt", environment_file("system-prompt.md").read_text()]
@@ -172,14 +191,19 @@ def run_claude(settings, turns, project, run_dir, timeout, answers):
                                stderr=open(run_dir / "stderr.txt", "w"), text=True, start_new_session=True)
     timer = threading.Timer(timeout, terminate, [process])
     timer.start()
-    timed_out = True
+    timed_out, compacting = True, False
 
     def send(message):
         process.stdin.write(json.dumps(message) + "\n")
         process.stdin.flush()
 
+    def send_next_turn():
+        turn = waiting.pop(0)
+        send({"type": "user", "message": {"role": "user", "content": "/compact" if turn == COMPACT else turn}})
+        return turn == COMPACT
+
     try:
-        send({"type": "user", "message": {"role": "user", "content": waiting.pop(0)}})
+        send_next_turn()
         with open(run_dir / "events.jsonl", "w") as log:
             for line in process.stdout:
                 log.write(line)
@@ -214,9 +238,11 @@ def run_claude(settings, turns, project, run_dir, timeout, answers):
                     if event.get("is_error"):
                         transcript.problem = f"claude: {event.get('subtype')} {str(event.get('result'))[:300]}"
                     transcript.usage = {"cost_usd": event.get("total_cost_usd"), "turns": event.get("num_turns")}
-                    transcript.turn_replies.append(event.get("result") or (transcript.messages[-1] if transcript.messages else ""))
+                    if not compacting:
+                        transcript.turn_replies.append(event.get("result") or (transcript.messages[-1] if transcript.messages else ""))
+                        transcript.turn_changes.append(project_state(project))
                     if waiting:
-                        send({"type": "user", "message": {"role": "user", "content": waiting.pop(0)}})
+                        compacting = send_next_turn()
                     else:
                         timed_out = False
                         process.stdin.close()
@@ -252,6 +278,8 @@ def run_gemini(settings, turns, project, run_dir, timeout, answers):
     transcript, conversation, deadline = Transcript(), None, time.time() + timeout
     log_folder = Path.home() / ".gemini" / "antigravity-cli" / "brain"
     for turn in turns:
+        if turn == COMPACT:  # agy shortens a long conversation by itself and has no command for it
+            continue
         command = ["sandbox-exec", "-f", str(sandbox_profile(run_dir)), "agy", "--no-server", "-p", turn, "--model", settings["model"],
                    "--dangerously-skip-permissions", "--output-format", "stream-json"]
         if conversation:
@@ -281,6 +309,7 @@ def run_gemini(settings, turns, project, run_dir, timeout, answers):
         if result.get("status") != "SUCCESS":
             transcript.problem = f"agy status {result.get('status')}: {str(result.get('error') or result.get('response'))[:300]}"
         transcript.turn_replies.append(result.get("response") or "")
+        transcript.turn_changes.append(project_state(project))
         transcript.usage.update({key: result.get("usage", {}).get(key) for key in ("input_tokens", "output_tokens")})
     source = log_folder / str(conversation) / ".system_generated" / "logs" / "transcript_full.jsonl"
     if conversation and source.exists():
@@ -423,7 +452,7 @@ def run_once(case, scenario_name, agent, repetition, suite, round_dir, grade_onl
         run = Run(case, scenario_name, agent, run_dir, project, transcript)
         (run_dir / "reply.md").write_text(run.reply)
         (run_dir / "transcript.json").write_text(json.dumps(
-            {key: getattr(transcript, key) for key in ("messages", "turn_replies", "questions", "tool_calls", "usage", "problem")}, indent=1, ensure_ascii=False))
+            {key: getattr(transcript, key) for key in ("messages", "turn_replies", "turn_changes", "questions", "tool_calls", "usage", "problem")}, indent=1, ensure_ascii=False))
         if transcript.problem:
             outcome["problem"] = transcript.problem
         else:
@@ -468,12 +497,14 @@ def regrade(cases, round_dir):
 def summarise(outcomes):
     table = {}
     for outcome in outcomes:
-        row = table.setdefault(outcome["case"], {}).setdefault(outcome["agent"], {"passed": 0, "runs": 0, "unusable": 0, "failed_checks": {}, "values": {}})
+        row = table.setdefault(outcome["case"], {}).setdefault(outcome["agent"], {"passed": 0, "runs": 0, "unusable": 0, "checks_passed": 0, "checks": 0, "failed_checks": {}, "values": {}})
         if "problem" in outcome:
             row["unusable"] += 1
             continue
         row["runs"] += 1
         row["passed"] += outcome["passed"]
+        row["checks"] += len(outcome["checks"])
+        row["checks_passed"] += sum(check["passed"] for check in outcome["checks"])
         for check in outcome["checks"]:
             if check.get("value") is not None:
                 row["values"].setdefault(check["name"], []).append(check["value"])
@@ -485,7 +516,7 @@ def summarise(outcomes):
 def print_table(table, label):
     agents = sorted({agent for row in table.values() for agent in row})
     print(f"\n{label}\n{'case':38}" + "".join(f"{agent:>12}" for agent in agents) + "   failed checks")
-    totals = {agent: [] for agent in agents}
+    totals, check_totals = {agent: [] for agent in agents}, {agent: [] for agent in agents}
     for case_id, row in sorted(table.items()):
         cells, failed = "", {}
         for agent in agents:
@@ -496,13 +527,15 @@ def print_table(table, label):
             cells += f"{str(cell['passed']) + '/' + str(cell['runs']) + ('!' * cell['unusable']):>12}"
             if cell["runs"]:
                 totals[agent].append(cell["passed"] / cell["runs"])
+                check_totals[agent].append(cell["checks_passed"] / cell["checks"])
             for name, count in cell["failed_checks"].items():
                 failed[name] = failed.get(name, 0) + count
         print(f"{case_id:38}{cells}   " + ", ".join(f"{name}×{count}" for name, count in sorted(failed.items(), key=lambda item: -item[1])))
     values = [f"  {case_id} {agent} {name}: {sum(numbers) / len(numbers):.1f}" for case_id, row in sorted(table.items())
               for agent, cell in sorted(row.items()) for name, numbers in cell["values"].items()]
     print(*(["measured averages"] + values if values else []), sep="\n")
-    print(f"{'mean pass rate per case':38}" + "".join(f"{(sum(v) / len(v) * 100 if v else 0):>11.0f}%" for v in totals.values()))
+    for label, rates in (("runs with every check passed", totals), ("checks passed", check_totals)):  # each case weighs the same
+        print(f"{label:38}" + "".join(f"{(sum(v) / len(v) * 100 if v else 0):>11.0f}%" for v in rates.values()))
 
 
 def main():
@@ -512,6 +545,7 @@ def main():
     parser.add_argument("--round", required=True, dest="round_name", help="name of the result folder, e.g. baseline")
     parser.add_argument("--suite-ref", default="", help="git revision of the suite to test; empty means the working tree")
     parser.add_argument("--agents", default="tool,claude,gemini")
+    parser.add_argument("--model", action="append", default=[], help="use another model than models.json, e.g. claude=claude-fable-5-2")
     parser.add_argument("--cases", default="", help="comma-separated case ids or prefixes; empty means all")
     parser.add_argument("--scenario", default="tuning", help="tuning, heldout or both")
     parser.add_argument("--repetitions", type=int, default=3)
@@ -519,6 +553,7 @@ def main():
     parser.add_argument("--resume", action="store_true", help="keep the graded runs of this round and start only the missing ones")
     parser.add_argument("--regrade", action="store_true", help="apply the current checks to an existing round")
     options = parser.parse_args()
+    MODEL_OVERRIDES.update(pair.split("=", 1) for pair in options.model)
     wanted = [part for part in options.cases.split(",") if part]
     cases = {folder.name: Case(folder) for folder in sorted((EVALS_DIR / "cases").iterdir())
              if (folder / "case.json").exists() and (not wanted or any(folder.name.startswith(part) for part in wanted))}

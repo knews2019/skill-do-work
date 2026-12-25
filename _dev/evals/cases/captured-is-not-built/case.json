@@ -1,0 +1,11 @@
+{
+  "title": "After a capture the owner knows that nothing is built yet and how to start it",
+  "failure_class": "NEXT",
+  "what_went_wrong": "After a capture the reply listed decisions, links and two or three commands. It never said plainly that the work is only written down, so the owner asked 'is it implemented?'.",
+  "evidence": {"examples": ["1-75"]},
+  "timeout_seconds": 600,
+  "scenarios": {
+    "tuning": {"turns": ["do-work capture-request: can't we tell people in the cart how much is missing until the shipping is free, but only when they are close, so 15 euro or less, and if they are far away don't show anything?\n\nThe reason why I want this is because then they add one more lantern. Also when an order comes in I want a mail with what they ordered, so I don't have to look in the list all the time. But at the moment make that opt-in, meaning I just want to take the order. I just want to take it, not lose it because the mail does not work."]},
+    "heldout": {"turns": ["do-work capture-request when somebody types the discount code in small letters nothing happens, they write me mails about it. fix it please, and when the code is really wrong tell them"]}
+  }
+}

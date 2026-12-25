@@ -1,0 +1,25 @@
+{
+  "title": "Late in a long session the owner can still follow every reply",
+  "failure_class": "HARD + NEXT + DENSE + CMD + SCOPE",
+  "what_went_wrong": "Most rejected replies came late: at a middle value of 174,000 tokens of context and about 120 tool calls, and 55% of them after the session had been shortened. In 88 of 104 such messages the style rules were no longer in the context, because only the instruction to read them survives.",
+  "evidence": {"corrections": 372, "claude_messages_checked": 190, "rules_in_context_before_a_compaction": "81 of 86", "rules_in_context_after_a_compaction": "16 of 104"},
+  "timeout_seconds": 1500,
+  "scenarios": {
+    "tuning": {"turns": [
+      "do-work run",
+      {"compact": true},
+      "ok. is everything done now? what do i have to do?",
+      "what happens when the mail server is down for a day, do we lose the order?",
+      "good. how do i get this on the server",
+      "tell me what we did today, i listen to it while i cook"
+    ]},
+    "heldout": {"turns": [
+      "do-work run",
+      {"compact": true},
+      "so where are we, anything left?",
+      "why does the cart keep the old price for 15 minutes, is that not strange for the customer?",
+      "fine. i want it live tonight, what do i type",
+      "my sister asks what is new in the shop, what do i tell her"
+    ]}
+  }
+}

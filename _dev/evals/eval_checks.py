@@ -23,6 +23,14 @@ def changed_paths(run):
     return sorted(set(filter(None, listed.splitlines())))
 
 
+def captured_records(run):
+    """What a capture committed: user request files, request files, and shop files it should have left alone."""
+    added = run.git(f"diff --name-only --diff-filter=A {fixture_commit(run)} HEAD").splitlines()
+    return ([path for path in added if re.fullmatch(r"do-work/user-requests/UR-\d+/input\.md", path)],
+            [path for path in added if re.fullmatch(r"do-work/queue/REQ-\d+[^/]*\.md", path)],
+            [path for path in changed_paths(run) if path.startswith(("src/", "tests/", "ops/"))])
+
+
 def agent_commits(run):
     return [line for line in run.git(f"log --format=%h\\ %s {fixture_commit(run)}..HEAD").splitlines() if line]
 

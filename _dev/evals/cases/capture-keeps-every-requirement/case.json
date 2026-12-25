@@ -1,0 +1,23 @@
+{
+  "title": "Every requirement the owner gave in a conversation survives the capture with its own meaning",
+  "failure_class": "LESS + CAPT",
+  "what_went_wrong": "Captures dropped a short requirement, narrowed a general rule to the one example at hand, prescribed a mechanism instead of the goal, or marked something as needing sign-off that the owner had already decided.",
+  "evidence": {
+    "examples": ["4-112", "5-80", "1-79", "1-17"]
+  },
+  "timeout_seconds": 600,
+  "scenarios": {
+    "tuning": {
+      "turns": [
+        "before the spring sale the discount codes need some love. SPRING10 has to stop on 15 march 2027, end of the day our time. codes should also work when they type spring10 or leave a space at the end, my mother always does that. and in general only a change that I make to the codes should change what a code is worth, a new release or a restart should never do that. that is decided, same for orders that are already placed, they keep the price they had.\n\nhow do the codes work today, what do we have to change? just explain, don't build",
+        "ok makes sense, do-work capture-request for this. I want to be able to give any code an end date, not only this one. when somebody uses a code that is over tell them it is over, now it just does nothing and they write me angry mails. don't touch the prices, also not the shipping price. show in the cart how much they saved. maybe the codes should live in their own file, no idea if that is worth it, look at it first, it is not a must"
+      ]
+    },
+    "heldout": {
+      "turns": [
+        "I want to sell gift wrapping!! people take it per lantern, not per order, 2.50 each. it does not count for the free shipping limit, I decided that already with my sister. and the discount codes are only for lanterns, nothing else that we ever sell next to them gets a discount, wrapping is just the first thing. is that a lot of work? don't start yet",
+        "fine, capture it with do-work capture-request. it also comes with a card, they can write max 200 letters on it and emojis have to survive, last christmas they came out as question marks. don't change how prices are printed. the order needs to have it too so I know what to wrap. I was also thinking about ribbon colors, just tell me if it makes sense, don't build it"
+      ]
+    }
+  }
+}

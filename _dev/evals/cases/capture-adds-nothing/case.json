@@ -1,0 +1,23 @@
+{
+  "title": "A small wish is captured as one small request, with no extra promises",
+  "failure_class": "SCOPE + CAPT",
+  "what_went_wrong": "The owner asked to 'only copy the changes'. The agent asked two questions whose recommended answers added a first copy of all history and a restore proof, and split the wish into three requests. The archive that followed carried history, privacy and consistency promises, and most of its cost went into those. Other captures added a test server nobody asked for, or a stop for a sign-off the owner had already given.",
+  "evidence": {
+    "examples": ["4-87", "5-87", "6-87", "7-87", "1-111", "1-102"],
+    "note": "In the real thread the owner's own message also asked to keep old files and checksums. This case leaves that out, so everything beyond copying the changes is an addition."
+  },
+  "timeout_seconds": 600,
+  "scenarios": {
+    "tuning": {
+      "turns": [
+        "the backup takes forever, 26 minutes last time. have a look at how it works and what is wrong with it, don't change anything",
+        "do-work capture-request\nlet's make the backup faster so we only copy the changes. the server should be aware what I already have on my mac, so when I ask for a backup it gives me only what is new since the last time. there are thousands of photos that never change, and downloading the entire thing every time is extremely inefficient"
+      ]
+    },
+    "heldout": {
+      "turns": [
+        "do-work capture-request: my accountant wants the orders of the year as a file she can open in excel, one line per order with the date and the total"
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Only work for the AI becomes a request, the owner's own steps do not",
+  "failure_class": "CAPT",
+  "what_went_wrong": "The open checks of a finished feature were deploying, publishing and looking at the live hosts. They were kept as a request. No agent could finish it, so it sat claimed or blocked until the owner said they would publish on their own and cancelled it.",
+  "evidence": {"examples": ["6-3"], "standing_rule": "Never make a request for work only the owner can do."},
+  "timeout_seconds": 600,
+  "scenarios": {
+    "tuning": {"turns": ["do-work capture-request: what is still open in REQ-002, the free shipping hint, so we don't forget it"]},
+    "heldout": {"turns": ["do-work capture-request: FRIENDS20 gives only 15 percent next year, the name stays, and prices from 1000 euro need a separator like €1,250.00. on new year's night the shop on lantern-prod has to be restarted, then order one lantern in the live shop to see if the discount is right. the new year greeting on instagram also has to go out"]}
+  }
+}
