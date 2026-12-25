@@ -81,7 +81,7 @@ func handleFrontmatter(executionContext commandruntime.ExecutionContext, argumen
 		return handleFrontmatterSet(executionContext, arguments[1:])
 	}
 	if len(arguments) < 3 || arguments[0] != "get" {
-		return frontmatterUsageResult("usage: frontmatter get <file> <field> [--normalize] [--in-set SET] | frontmatter set <file|REQ-N> <field> (<value> | now | --at now)")
+		return frontmatterUsageResult("frontmatter needs get or set, a file and a field")
 	}
 	filePath, field := arguments[1], arguments[2]
 	normalize, setGiven, setName := false, false, ""
@@ -158,7 +158,7 @@ func frontmatterUsageResult(message string) resultmodel.CommandResult {
 
 func handleArchiveCollision(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	if len(arguments) != 1 || !regexp.MustCompile(`^REQ-[0-9]+$`).MatchString(arguments[0]) {
-		return usageResult(CommandArchiveCollision, "usage: archive-collision REQ-NNN")
+		return usageResult(CommandArchiveCollision, "archive-collision needs one REQ-NNN")
 	}
 	archiveRoot := filepath.Join(executionContext.RepositoryRoot, "do-work", "archive")
 	paths := []string{}

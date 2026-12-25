@@ -24,9 +24,14 @@ import (
 )
 
 func main() {
+	runtime := commandruntime.NewRuntime(os.Stdout, registeredHandlers())
+	os.Exit(runtime.Run(os.Args[1:]))
+}
+
+func registeredHandlers() map[string]commandruntime.CommandHandler {
 	// stdout carries only the rendered CommandResult; narration and the single install
 	// confirmation use stderr and stdin. Registering a command is one import and one map
-	// entry, which is the shape every later command family copies.
+	// entry, plus its syntax in commandruntime/command_usage.go.
 	handlers := map[string]commandruntime.CommandHandler{}
 	for name, handler := range suiteinstall.Handlers(os.Stderr, os.Stdin) {
 		handlers[name] = handler
@@ -81,6 +86,5 @@ func main() {
 	for name, handler := range toolboxcommands.Handlers() {
 		handlers[name] = handler
 	}
-	runtime := commandruntime.NewRuntime(os.Stdout, handlers)
-	os.Exit(runtime.Run(os.Args[1:]))
+	return handlers
 }

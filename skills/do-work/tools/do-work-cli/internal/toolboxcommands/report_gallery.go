@@ -75,7 +75,7 @@ func runReportGallery(repositoryRoot string, args []string, useInstalledLayout b
 	serveWithoutBrowser := len(args) == 2 && args[0] == "--serve" && args[1] == "--no-open"
 	capturePreviews := len(args) >= 1 && len(args) <= 2 && args[0] == "--capture-previews"
 	if len(args) != 0 && !listOnly && !resolveOnly && !serve && !serveWithoutBrowser && !capturePreviews {
-		return usageResult(CommandAIReportGallery, "Usage: ai-report-gallery [--list | --resolve <name> | --serve [--no-open] | --capture-previews [<report entry>] | "+reportGenerationUsage+"]")
+		return usageResult(CommandAIReportGallery, "these gallery options do not form one valid request")
 	}
 	repository, err := os.OpenRoot(repositoryRoot)
 	if err != nil {

@@ -790,6 +790,7 @@ type CommandResult struct {
 	Changes               []RecordedChange              `json:"changes"`
 	SkippedWork           []SkippedWork                 `json:"skipped_work"`
 	AvailableCommands     []string                      `json:"available_commands,omitempty"`
+	Usage                 string                        `json:"usage,omitempty"`
 	Selected              []SelectionRecord             `json:"selected"`
 	Excluded              []SelectionExclusion          `json:"excluded"`
 	SelectionSummary      SelectionSummary              `json:"selection_summary"`
@@ -1224,6 +1225,9 @@ func renderText(result CommandResult) []byte {
 	fmt.Fprintf(&output, "repository: %s\n", result.RepositoryRoot)
 	if len(result.AvailableCommands) > 0 {
 		fmt.Fprintf(&output, "available commands: %s\n", strings.Join(result.AvailableCommands, ", "))
+	}
+	if result.Usage != "" {
+		fmt.Fprintf(&output, "%s\n", result.Usage)
 	}
 	renderFindingGroups(&output, result.Findings)
 	if result.Advance != nil {

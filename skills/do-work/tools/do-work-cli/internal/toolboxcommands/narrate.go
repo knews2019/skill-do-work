@@ -47,11 +47,11 @@ func handleNarrate(_ commandruntime.ExecutionContext, args []string) resultmodel
 	if len(args) == 2 && args[0] == "--speed" {
 		chosen, err := parseNarrationSpeed(args[1])
 		if err != nil {
-			return narrationFailure(err.Error())
+			return narrationUsage(err.Error())
 		}
 		speed = chosen
 	} else if len(args) != 0 {
-		return narrationFailure("Usage: narrate [--speed <number from 1 to 2>] with reviewed speech on stdin, or narrate --list-voices")
+		return narrationUsage("only --speed with one number from 1 to 2, or --list-voices, is accepted; the reviewed speech comes on stdin")
 	}
 	renderer := findNarrationRenderer()
 	requested := speed
@@ -105,6 +105,13 @@ func narrationSpeechPath(audio string) string {
 
 func narrationSpeechChange(script string) resultmodel.RecordedChange {
 	return resultmodel.RecordedChange{Path: script, Kind: "created", Detail: "exact speech sent to Kokoro"}
+}
+
+// narrationUsage names no bare replay: without its speech on stdin that call would wait.
+func narrationUsage(reason string) resultmodel.CommandResult {
+	result := narrationFailure(reason)
+	result.Findings[0].Code = "TOOLBOX-USAGE"
+	return result
 }
 
 func narrationFailure(reason string) resultmodel.CommandResult {

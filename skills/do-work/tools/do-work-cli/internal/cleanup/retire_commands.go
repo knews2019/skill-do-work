@@ -31,7 +31,7 @@ func handleRetire(executionContext commandruntime.ExecutionContext, arguments []
 	options, parseError := parseRetireOptions(arguments)
 	if parseError != nil {
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{*retireRefusal("RETIRE-USAGE",
-			[]string{"do-work-cli", "help"}, parseError.Error(), "usage: do-work-cli retire [--older-than <N>d] [--dry-run | --commit]")}}
+			[]string{"do-work-cli", "help"}, parseError.Error())}}
 	}
 	ctx := context.Background()
 	plan, refusal := buildRetirePlan(ctx, executionContext.RepositoryRoot, retireNow(), options.olderThanDays)
@@ -196,7 +196,7 @@ func handleShow(executionContext commandruntime.ExecutionContext, arguments []st
 			AutomationStopReason: "show prints one record by its exact REQ-<n> or UR-<n> id", NextArgv: []string{"git", "status", "--short"}}}}
 	}
 	if len(arguments) != 1 || !showIDPattern.MatchString(arguments[0]) {
-		return showFailure(resultmodel.OutcomeFailure, "SHOW-USAGE", "usage: do-work-cli show <REQ-N|UR-N>")
+		return showFailure(resultmodel.OutcomeFailure, "SHOW-USAGE", "one exact REQ or UR id is required")
 	}
 	id := arguments[0]
 	snapshot, discoveryError := repositorymodel.DiscoverRepository(executionContext.RepositoryRoot)

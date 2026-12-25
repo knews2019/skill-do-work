@@ -23,7 +23,7 @@ const narrationSkippedCode = "AI-REPORT-NARRATION-SKIPPED"
 
 func handleAIReportNarrate(execution commandruntime.ExecutionContext, args []string) resultmodel.CommandResult {
 	if len(args) != 1 || args[0] == "" {
-		return usageResult(CommandAIReportNarrate, "Usage: ai-report-narrate <bundle-dir> with reviewed speech on stdin")
+		return usageResult(CommandAIReportNarrate, "exactly one bundle directory is required")
 	}
 	speech := readNarrationScript()
 	ctx, stop, interrupted := mutationSignalContext()

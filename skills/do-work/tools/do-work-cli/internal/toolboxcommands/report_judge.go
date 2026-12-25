@@ -39,7 +39,6 @@ const (
 	// one page settle, the engine's exit. A hung engine ends the run as an error.
 	judgeProtocolDeadline = 30 * time.Second
 	judgePollInterval     = 25 * time.Millisecond
-	judgeUsage            = "Usage: ai-report-judge <bundle-dir> [--page <file.html>] [--out <dir>] [--browser <path>]; a relative <bundle-dir> or --out starts at --repo-root, not the current folder"
 )
 
 // aiReportJudgeBrowserNames and aiReportJudgeBrowserAppPaths are checked in that
@@ -107,11 +106,11 @@ func handleAIReportJudge(ctx commandruntime.ExecutionContext, args []string) res
 			bundle = argument
 		}
 		if err != nil {
-			return usageResult(CommandAIReportJudge, err.Error()+"; "+judgeUsage)
+			return usageResult(CommandAIReportJudge, err.Error())
 		}
 	}
 	if bundle == "" {
-		return usageResult(CommandAIReportJudge, judgeUsage)
+		return usageResult(CommandAIReportJudge, "a bundle directory is required")
 	}
 	bundle = judgeAbsolutePath(ctx.RepositoryRoot, bundle)
 	if info, err := os.Stat(filepath.Join(bundle, "index.html")); err != nil || !info.Mode().IsRegular() {

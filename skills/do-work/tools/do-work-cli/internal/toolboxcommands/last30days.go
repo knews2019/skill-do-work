@@ -34,7 +34,7 @@ func handleLast30Days(ctx commandruntime.ExecutionContext, args []string) result
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{toolboxFinding(CommandLast30Days, "LAST30DAYS-COMMIT-PRIVATE", resultmodel.SeverityWarning, nil, "last30days is deliberately project-local and Git-ignored", resultmodel.FixabilityRefused, "there is no committable target")}}
 	}
 	if len(rest) < 2 || len(rest) > 3 {
-		return usageResult(CommandLast30Days, "Usage: install-last30days [--dry-run|--commit] (check|install) <project-root> [source-repository]")
+		return usageResult(CommandLast30Days, "a mode and a project root are required, and at most one source repository may follow")
 	}
 	mode, project := rest[0], absoluteFromRoot(ctx.RepositoryRoot, rest[1])
 	if mode != "check" && mode != "install" {

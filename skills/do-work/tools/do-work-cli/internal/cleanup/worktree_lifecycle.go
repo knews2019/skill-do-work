@@ -108,7 +108,7 @@ func parseLifecycleArguments(subcommand string, arguments []string) (string, str
 		case requestID == "" && lifecycleRequestPattern.MatchString(arguments[index]):
 			requestID = arguments[index]
 		default:
-			return "", "", fmt.Errorf("worktree %s: unexpected argument %q; usage: worktree %s REQ-N [%s <value>]", subcommand, arguments[index], subcommand, allowedOption)
+			return "", "", fmt.Errorf("worktree %s: unexpected argument %q", subcommand, arguments[index])
 		}
 	}
 	if requestID == "" {

@@ -316,7 +316,7 @@ func handleValidateManifest(context commandruntime.ExecutionContext, arguments [
 	archiveRoot := parsed.values["--root"]
 	if archiveRoot == "" {
 		return usageResult(CommandValidateManifest, context.RepositoryRoot,
-			"usage: validate-suite-manifest.sh --root <archive-root>")
+			"--root is required")
 	}
 	validation, validateErr := suitemanifest.ValidateSuite(archiveRoot)
 	if validateErr != nil {
@@ -362,7 +362,7 @@ func handleFetchArchive(context commandruntime.ExecutionContext, arguments []str
 	tarballURL := parsed.values["--url"]
 	if targetPath == "" || tarballURL == "" {
 		return usageResult(CommandFetchArchive, context.RepositoryRoot,
-			"usage: fetch-upstream-archive.sh <archive-target-path> <upstream-tarball-url> [upstream-repo-url]")
+			"--target and --url are required")
 	}
 	result, fetchErr := archivefetch.FetchArchive(commandContext(), archivefetch.Request{
 		ArchiveTargetPath:     targetPath,

@@ -72,7 +72,7 @@ func handleAdvance(executionContext commandruntime.ExecutionContext, arguments [
 
 func parseAdvanceArguments(arguments []string) (string, error) {
 	if len(arguments) != 1 || !advanceRequestIDPattern.MatchString(arguments[0]) {
-		return "", fmt.Errorf("usage: advance REQ-NNN")
+		return "", fmt.Errorf("advance needs one REQ-NNN here")
 	}
 	return arguments[0], nil
 }

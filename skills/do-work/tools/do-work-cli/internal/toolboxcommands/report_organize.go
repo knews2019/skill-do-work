@@ -104,7 +104,7 @@ func handleAIReportOrganize(executionContext commandruntime.ExecutionContext, ar
 	}
 	dryRun := len(arguments) == 1 && arguments[0] == "--dry-run"
 	if len(arguments) > 0 && !dryRun {
-		return usageResult(CommandAIReportOrganize, "Usage: ai-report-organize [--dry-run | --check]")
+		return usageResult(CommandAIReportOrganize, "only one option, --dry-run or --check, is accepted")
 	}
 	repositoryRoot := executionContext.RepositoryRoot
 	plan, err := planReportOrganizeLayout(repositoryRoot, toolboxNow().Format("2006-01"))

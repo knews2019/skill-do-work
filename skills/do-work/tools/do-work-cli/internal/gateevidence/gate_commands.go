@@ -103,7 +103,7 @@ func parseCheckArguments(arguments []string) (string, []string, error) {
 		revisionSeen = true
 	}
 	if separatorIndex < 0 || separatorIndex == len(arguments)-1 {
-		return "", nil, fmt.Errorf("usage: %s [--at-revision <revision>] -- <gate argv...>", CommandCheckGreenGate)
+		return "", nil, fmt.Errorf("the gate argv after -- is required")
 	}
 	return targetRevisionSpec, append([]string(nil), arguments[separatorIndex+1:]...), nil
 }
@@ -142,7 +142,7 @@ func parseRecordArguments(arguments []string) (int, []string, error) {
 		statusSeen = true
 	}
 	if !statusSeen || separatorIndex < 0 || separatorIndex == len(arguments)-1 {
-		return 0, nil, fmt.Errorf("usage: %s --gate-exit-status <status> -- <gate argv...>", CommandRecordGreenGate)
+		return 0, nil, fmt.Errorf("--gate-exit-status and the gate argv after -- are required")
 	}
 	return gateExitStatus, append([]string(nil), arguments[separatorIndex+1:]...), nil
 }

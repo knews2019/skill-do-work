@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -44,37 +45,91 @@ func (runtime *CommandRuntime) Run(arguments []string) int {
 		})
 	}
 	if command == "help" {
-		if len(commandArgs) > 0 {
-			return runtime.writeResult(context.Format, resultmodel.CommandResult{
-				Command: command, Outcome: resultmodel.OutcomeFailure, RepositoryRoot: context.RepositoryRoot,
-				Findings: []resultmodel.CommandFinding{runtime.usageFinding(command, "HELP-ARGUMENTS", "help accepts no command arguments")},
-			})
-		}
-		return runtime.writeResult(context.Format, resultmodel.CommandResult{
-			Command: command, Outcome: resultmodel.OutcomeSuccess, RepositoryRoot: context.RepositoryRoot,
-			AvailableCommands: runtime.availableCommands(),
-		})
+		return runtime.writeResult(context.Format, runtime.helpResult(context, scanForCommandToken(commandArgs)))
 	}
 	handler, exists := runtime.handlers[command]
-	if !exists {
-		return runtime.writeResult(context.Format, resultmodel.CommandResult{
-			Command:        command,
-			Outcome:        resultmodel.OutcomeFailure,
-			RepositoryRoot: context.RepositoryRoot,
-			Findings: []resultmodel.CommandFinding{runtime.usageFinding(
-				command, "UNKNOWN-COMMAND", fmt.Sprintf("command %q is not available: available commands are %s",
-					command, strings.Join(runtime.availableCommands(), ", ")),
-			)},
-		})
+	if !exists || asksForHelp(commandArgs) {
+		return runtime.writeResult(context.Format, runtime.helpResult(context, command))
 	}
 	result := handler(context, commandArgs)
 	result.Command = command
 	result.RepositoryRoot = context.RepositoryRoot
+	showUsageInRefusals(command, result.Findings)
 	exitCode := runtime.writeResult(context.Format, result)
 	if result.ExitCodeOverride > 0 && result.ExitCodeOverride <= 255 {
 		return result.ExitCodeOverride
 	}
 	return exitCode
+}
+
+// helpResult explains one command, or lists them all when no command is named.
+func (runtime *CommandRuntime) helpResult(context ExecutionContext, command string) resultmodel.CommandResult {
+	result := resultmodel.CommandResult{Command: "help", Outcome: resultmodel.OutcomeSuccess, RepositoryRoot: context.RepositoryRoot}
+	if command == "" || command == "help" {
+		result.AvailableCommands = runtime.availableCommands()
+		result.Usage = "do-work-cli help <command> explains one command"
+		return result
+	}
+	if _, exists := runtime.handlers[command]; !exists {
+		result.Command = command
+		result.Outcome = resultmodel.OutcomeFailure
+		result.Findings = []resultmodel.CommandFinding{runtime.usageFinding(
+			command, "UNKNOWN-COMMAND", fmt.Sprintf("command %q is not available: available commands are %s",
+				command, strings.Join(runtime.availableCommands(), ", ")),
+		)}
+		return result
+	}
+	result.Usage = CommandUsage[command]
+	return result
+}
+
+func isHelpOption(argument string) bool {
+	return argument == "--help" || argument == "-h"
+}
+
+// asksForHelp stops at the first "--": what follows belongs to a wrapped command.
+func asksForHelp(arguments []string) bool {
+	if separator := slices.Index(arguments, "--"); separator >= 0 {
+		arguments = arguments[:separator]
+	}
+	return slices.ContainsFunc(arguments, isHelpOption)
+}
+
+// showUsageInRefusals adds the whole syntax to every refused command line, so the
+// caller corrects it in one step instead of learning one missing option per try.
+func showUsageInRefusals(command string, findings []resultmodel.CommandFinding) {
+	usage := CommandUsage[command]
+	if usage == "" {
+		return
+	}
+	for index := range findings {
+		finding := &findings[index]
+		if !strings.HasSuffix(finding.Code, "-USAGE") && finding.Code != "INVALID-COMMAND-OPTIONS" {
+			continue
+		}
+		if !strings.Contains(strings.Join(finding.Evidence, "\n"), usage) {
+			finding.Evidence = append(finding.Evidence, usage)
+		}
+		if !namesUsefulStep(finding.NextArgv) {
+			finding.NextArgv = []string{"do-work-cli", "help", command}
+			finding.NextJustRecipe = ""
+		}
+	}
+}
+
+// namesUsefulStep reports a do-work-cli command with real arguments of its own. The bare
+// refused command, a placeholder and a general `git status` do not help the caller.
+func namesUsefulStep(nextArgv []string) bool {
+	if len(nextArgv) == 0 || nextArgv[0] != "do-work-cli" {
+		return false
+	}
+	step := nextArgv[1:]
+	if len(step) > 1 && step[0] == "--format" {
+		step = step[2:]
+	}
+	return len(step) > 1 && !slices.ContainsFunc(step, func(argument string) bool {
+		return argument == "" || argument == "REQ-NNN" || strings.HasPrefix(argument, "<")
+	})
 }
 
 func (runtime *CommandRuntime) writeResult(outputFormat resultmodel.OutputFormat, result resultmodel.CommandResult) int {
@@ -107,7 +162,8 @@ func (runtime *CommandRuntime) writeResult(outputFormat resultmodel.OutputFormat
 
 // parseGlobalOptions scans ahead for the command token before reporting an option error, so
 // even a finding raised while parsing the global options names the command the user was
-// reaching for rather than an unpasteable placeholder.
+// reaching for rather than an unpasteable placeholder. A help option among the global
+// options turns the command line into `help <command>`.
 func (runtime *CommandRuntime) parseGlobalOptions(arguments []string) (ExecutionContext, string, []string, *resultmodel.CommandFinding) {
 	intendedCommand := scanForCommandToken(arguments)
 	workingDirectory, err := os.Getwd()
@@ -115,13 +171,19 @@ func (runtime *CommandRuntime) parseGlobalOptions(arguments []string) (Execution
 		workingDirectory = "."
 	}
 	context := ExecutionContext{RepositoryRoot: workingDirectory, Format: resultmodel.FormatText}
+	helpRequested := false
 	for index := 0; index < len(arguments); index++ {
 		argument := arguments[index]
 		if !strings.HasPrefix(argument, "-") || argument == "-" {
 			context.RepositoryRoot = absolutePath(context.RepositoryRoot)
+			if helpRequested {
+				return context, "help", arguments[index:], nil
+			}
 			return context, argument, arguments[index+1:], nil
 		}
 		switch {
+		case isHelpOption(argument):
+			helpRequested = true
 		case argument == "--repo-root":
 			index++
 			if index >= len(arguments) {
@@ -160,6 +222,9 @@ func (runtime *CommandRuntime) parseGlobalOptions(arguments []string) (Execution
 		}
 	}
 	context.RepositoryRoot = absolutePath(context.RepositoryRoot)
+	if helpRequested {
+		return context, "help", nil, nil
+	}
 	finding := runtime.usageFinding(intendedCommand, "MISSING-COMMAND",
 		"a command is required: available commands are "+strings.Join(runtime.availableCommands(), ", "))
 	return context, "", nil, &finding

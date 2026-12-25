@@ -85,7 +85,7 @@ func parseOptions(arguments []string) (Options, error) {
 		}
 	}
 	if options.RequestPath == "" || options.WriterLabel == "" {
-		return options, fmt.Errorf("usage: %s --request-path <do-work/working/REQ-NNN-...md> --writer <label> [--at <RFC3339>]", CommandValidateAlreadyGreenRepair)
+		return options, fmt.Errorf("--request-path and --writer are required")
 	}
 	return options, nil
 }

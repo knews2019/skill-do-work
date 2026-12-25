@@ -36,7 +36,7 @@ func handleReportImage(executionContext commandruntime.ExecutionContext, argumen
 	rest, dryRun, commit, err := parseMutationFlags(arguments)
 	if err != nil || len(rest) != 3 {
 		if err == nil {
-			err = fmt.Errorf("Usage: generate-report-image [--dry-run|--commit] <absolute-output-png> <style-brief> <sanitized-description>")
+			err = fmt.Errorf("exactly one output path, one style brief and one description are required")
 		}
 		return usageResult(CommandReportImage, err.Error())
 	}
@@ -123,7 +123,7 @@ func handleReportImageBatch(executionContext commandruntime.ExecutionContext, ar
 	rest, dryRun, commit, err := parseMutationFlags(arguments)
 	if err != nil || len(rest) < 3 {
 		if err == nil {
-			err = fmt.Errorf("Usage: generate-report-image-batch [--dry-run|--commit] <report-directory> <style-brief> <target-name>:<prompt>...")
+			err = fmt.Errorf("a report directory, a style brief and at least one target are required")
 		}
 		return usageResult(CommandReportImageBatch, err.Error())
 	}

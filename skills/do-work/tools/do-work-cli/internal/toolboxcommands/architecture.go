@@ -38,7 +38,7 @@ func handleArchitecture(ctx commandruntime.ExecutionContext, args []string) resu
 	if len(rest) == 3 && rest[0] == "--publish" {
 		return architecturePublish(ctx, rest[1], rest[2], dryRun, commit)
 	}
-	return usageResult(CommandArchitecture, "Usage: architecture-report-preflight [--dry-run|--commit] (--scan <reports-directory> | --publish <draft> <candidate>)")
+	return usageResult(CommandArchitecture, "--scan with one folder or --publish with a draft and a candidate is required")
 }
 
 func architectureScan(ctx commandruntime.ExecutionContext, reports string) resultmodel.CommandResult {

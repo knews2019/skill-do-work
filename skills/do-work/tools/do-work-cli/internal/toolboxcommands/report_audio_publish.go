@@ -44,16 +44,15 @@ func handlePublishAudio(execution commandruntime.ExecutionContext, args []string
 }
 
 func publishReportAudio(ctx context.Context, repo string, args []string, transport http.RoundTripper) resultmodel.CommandResult {
-	const usage = "Usage: ai-report-publish-audio --pages-root <absolute-site> [--approve-site-deploy <approval_id>] <report-page> [<report-page> ...]"
 	if len(args) < 3 || args[0] != "--pages-root" || !filepath.IsAbs(args[1]) {
-		return usageResult(CommandPublishAudio, usage)
+		return usageResult(CommandPublishAudio, "--pages-root must come first with an absolute path, and at least one report page is required")
 	}
 	site, err := filepath.EvalSymlinks(args[1])
 	args = args[2:]
 	approval := ""
 	if args[0] == "--approve-site-deploy" {
 		if len(args) < 3 || args[1] == "" {
-			return usageResult(CommandPublishAudio, usage)
+			return usageResult(CommandPublishAudio, "--approve-site-deploy needs an approval id, and at least one report page is required")
 		}
 		approval, args = args[1], args[2:]
 	}

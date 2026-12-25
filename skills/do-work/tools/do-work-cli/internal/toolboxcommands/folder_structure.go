@@ -48,7 +48,7 @@ func handleFolderStructureCheck(executionContext commandruntime.ExecutionContext
 	allowed := map[string]bool{}
 	for index := 0; index < len(arguments); index++ {
 		if arguments[index] != "--allow" && !strings.HasPrefix(arguments[index], "--allow=") {
-			return usageResult(CommandFolderStructureCheck, "Usage: folder-structure-check [--allow <root-entry>]...")
+			return usageResult(CommandFolderStructureCheck, fmt.Sprintf("unknown option %q", arguments[index]))
 		}
 		value, err := optionValue(arguments, &index, "--allow")
 		if err != nil {

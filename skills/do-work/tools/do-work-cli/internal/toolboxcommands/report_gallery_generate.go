@@ -21,7 +21,6 @@ import (
 )
 
 const (
-	reportGenerationUsage = "--prepare-generation <manifest.json> [<parent/index.html>] | --generation-digest <report/index.html> | --record-generation <report/index.html> <receipt.json> | --record-factual-review <report/index.html> <review.json>"
 	reportGenerationFile  = "gallery-generation.json"
 	reportFactReviewFile  = "gallery-factual-review.json"
 	reportGenerationModel = "gpt-6.2-astra"
@@ -109,7 +108,7 @@ func handleReportGalleryGeneration(repositoryRoot string, args []string) resultm
 		valid = len(args) == 2
 	}
 	if !valid {
-		return usageResult(CommandAIReportGallery, "Usage: ai-report-gallery "+reportGenerationUsage)
+		return usageResult(CommandAIReportGallery, option+" has the wrong number of arguments")
 	}
 	repository, err := os.OpenRoot(repositoryRoot)
 	if err != nil {

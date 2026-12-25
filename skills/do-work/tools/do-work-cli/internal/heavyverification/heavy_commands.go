@@ -153,34 +153,23 @@ func parseFastStageArguments(command string, arguments []string) (fastStageArgum
 
 func requireFastStageArguments(command string, parsed fastStageArguments, exitStatusSupplied bool) error {
 	if parsed.StageID == "" {
-		return fmt.Errorf("usage: %s %s", command, fastStageUsage(command))
+		return fmt.Errorf("--stage is required")
 	}
 	switch command {
 	case CommandInvalidateFastStage:
 		if parsed.Fingerprint != "" || exitStatusSupplied || parsed.SuppliedArgv != nil {
-			return fmt.Errorf("usage: %s %s", command, fastStageUsage(command))
+			return fmt.Errorf("%s accepts only --stage", command)
 		}
 	case CommandRecordFastStage:
 		if parsed.Fingerprint == "" || !exitStatusSupplied || len(parsed.SuppliedArgv) == 0 {
-			return fmt.Errorf("usage: %s %s", command, fastStageUsage(command))
+			return fmt.Errorf("--fingerprint, --stage-exit-status and the stage argv after -- are required")
 		}
 	default:
 		if parsed.Fingerprint != "" || exitStatusSupplied || len(parsed.SuppliedArgv) == 0 {
-			return fmt.Errorf("usage: %s %s", command, fastStageUsage(command))
+			return fmt.Errorf("%s needs the stage argv after -- and accepts neither --fingerprint nor --stage-exit-status", command)
 		}
 	}
 	return nil
-}
-
-func fastStageUsage(command string) string {
-	switch command {
-	case CommandInvalidateFastStage:
-		return "--stage <id>"
-	case CommandRecordFastStage:
-		return "[--manifest <path>] --stage <id> --fingerprint <sha256> --stage-exit-status <status> -- <argv>..."
-	default:
-		return "[--manifest <path>] --stage <id> -- <argv>..."
-	}
 }
 
 func fastStageFailure(code string, err error) resultmodel.CommandResult {
@@ -290,7 +279,7 @@ func parsePlanArguments(arguments []string) (string, string, string, bool, error
 		}
 	}
 	if baseRevision == "" || targetRevision == "" {
-		return "", "", "", false, fmt.Errorf("usage: %s [--manifest <path>] --base-revision <revision> --target-revision <revision> [--force-all]", CommandPlanHeavyVerification)
+		return "", "", "", false, fmt.Errorf("--base-revision and --target-revision are required")
 	}
 	return manifestPath, baseRevision, targetRevision, forceAll, nil
 }
@@ -345,7 +334,7 @@ func parseRevalidationArguments(arguments []string) (string, []resultmodel.Heavy
 		}
 	}
 	if len(sourceRanges) == 0 || executionRevision == "" {
-		return "", nil, "", false, fmt.Errorf("usage: %s [--manifest <path>] --source-range <base>..<target> [--source-range ...] --execution-revision <revision> [--force-all]", CommandPlanHeavyRevalidation)
+		return "", nil, "", false, fmt.Errorf("--source-range and --execution-revision are required")
 	}
 	return manifestPath, sourceRanges, executionRevision, forceAll, nil
 }
@@ -411,7 +400,7 @@ func parseRunArguments(arguments []string) (string, []string, time.Duration, boo
 		}
 	}
 	if len(laneIDs) == 0 {
-		return "", nil, 0, false, fmt.Errorf("usage: %s [--manifest <path>] --lane <id> [--lane <id>...] [--lane-timeout-seconds <seconds>] [--no-evidence-reuse]", CommandRunHeavyVerification)
+		return "", nil, 0, false, fmt.Errorf("--lane is required")
 	}
 	return manifestPath, laneIDs, time.Duration(laneTimeoutSeconds) * time.Second, evidenceReuse, nil
 }

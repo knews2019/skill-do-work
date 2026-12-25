@@ -414,7 +414,7 @@ func handlePeriodicCheck(ctx commandruntime.ExecutionContext, arguments []string
 
 func periodicCommand(root string, arguments []string) (string, error) {
 	if len(arguments) == 0 {
-		return "", fmt.Errorf("usage: periodic-check-history status|start|record|link|finish [--profile full|quick] [--run relative-path] [--input JSON-file] [--capture|--report-only] [--unattended]")
+		return "", fmt.Errorf("an operation is required")
 	}
 	operation, profile, runPath, input := arguments[0], "full", "", ""
 	capture, reportOnly, unattended := false, false, false

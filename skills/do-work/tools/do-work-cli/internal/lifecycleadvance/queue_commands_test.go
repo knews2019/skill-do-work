@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 )
 
 func TestQueueCommandsRejectRetiredOptions(t *testing.T) {
@@ -42,7 +44,7 @@ func TestQueueCommandsRejectRetiredOptions(t *testing.T) {
 				t.Fatalf("decode CLI result: %v\n%s", decodeError, output)
 			}
 			exitError, exited := err.(*exec.ExitError)
-			wantEvidence := []string{fmt.Sprintf("unrecognized argument %q; expected REQ-NNN or UR-NNN", test.option)}
+			wantEvidence := []string{fmt.Sprintf("unrecognized argument %q; expected REQ-NNN or UR-NNN", test.option), commandruntime.CommandUsage[test.arguments[0]]}
 			if !exited || exitError.ExitCode() != 2 || result.Outcome != "failure" || len(result.Findings) != 1 ||
 				result.Findings[0].Code != test.code || !reflect.DeepEqual(result.Findings[0].Evidence, wantEvidence) {
 				t.Fatalf("expected exit 2 with %s and %q, got %v\n%s", test.code, wantEvidence, err, output)

@@ -20,7 +20,7 @@ func handleNote(executionContext commandruntime.ExecutionContext, arguments []st
 	}
 	text := normalizeNote(strings.Join(rest, " "))
 	if text == "" {
-		return usageResult(CommandNote, `Usage: do-work-note [--dry-run|--commit] "<text>"`)
+		return usageResult(CommandNote, "a note text is required")
 	}
 	relative := "do-work/notes.md"
 	if confinementErr := validateNoLinkedAncestors(executionContext.RepositoryRoot, relative, false); confinementErr != nil {

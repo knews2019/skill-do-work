@@ -117,7 +117,7 @@ func handleAIReportIndex(ctx commandruntime.ExecutionContext, args []string) res
 			return exactOutputResult(reportIndexCheck(ctx.RepositoryRoot, bundle), nil)
 		}
 	}
-	return usageResult(CommandAIReportIndex, "Usage: ai-report-index [--find <topic...> | --check <bundle>]")
+	return usageResult(CommandAIReportIndex, "these index options do not form one valid request")
 }
 
 // reportIndexWalk treats every directory directly under ai-reports/ whose name does not start with

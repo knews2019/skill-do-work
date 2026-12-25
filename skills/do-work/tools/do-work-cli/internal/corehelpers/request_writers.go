@@ -34,7 +34,7 @@ func handleFrontmatterSet(executionContext commandruntime.ExecutionContext, argu
 	}
 	stampRequested := len(arguments) == 4 && arguments[2] == "--at"
 	if len(arguments) != 3 && !stampRequested {
-		return frontmatterUsageResult("usage: frontmatter set <file|REQ-N> <field> (<value> | now | --at now); write_set takes '[path, path]'")
+		return frontmatterUsageResult("set takes a request, a field and one value")
 	}
 	target, field, value := arguments[0], arguments[1], arguments[2]
 	switch field {
@@ -118,9 +118,8 @@ func publishFieldValue(repositoryRoot, requestPath string, before []byte, docume
 // can never place a section where advance would refuse it. A
 // requestmodel.FreeTextSections section orders nothing and goes at the end.
 func handleRequest(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	usage := "usage: req append-section REQ-N --section <name> --from <file>"
 	if len(arguments) < 2 || arguments[0] != "append-section" || !requestIDPattern.MatchString(arguments[1]) {
-		return usageResult(CommandRequest, usage)
+		return usageResult(CommandRequest, "req needs append-section and a REQ-N")
 	}
 	sectionName, sourcePath := "", ""
 	for index := 2; index < len(arguments); index++ {
@@ -138,7 +137,7 @@ func handleRequest(executionContext commandruntime.ExecutionContext, arguments [
 		}
 	}
 	if sectionName == "" || sourcePath == "" {
-		return usageResult(CommandRequest, usage)
+		return usageResult(CommandRequest, "append-section needs --section and --from")
 	}
 	sourceBytes, err := os.ReadFile(absoluteFromRoot(executionContext.RepositoryRoot, sourcePath))
 	if err != nil {

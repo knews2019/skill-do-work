@@ -30,7 +30,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `commandruntime` `TestRuntimeRejectsInvalidGlobalOptions` and `TestUsageFindingsNameARunnableCommand`, `resultmodel` `TestRenderRejectsUnknownFormat`.
 
 ### A bad command line is a usage failure
-- **Rule:** An unknown global option (`UNKNOWN-GLOBAL-OPTION`), a global option with no value (`MISSING-OPTION-VALUE`), a bad format (`INVALID-OUTPUT-FORMAT`), no command (`MISSING-COMMAND`) and an unknown command (`UNKNOWN-COMMAND`) each end with outcome `failure` and exit code 2. The command runs nothing. The error is rendered in JSON only when `--format json` was read before the error, and in text otherwise.
+- **Rule:** An unknown global option (`UNKNOWN-GLOBAL-OPTION`; `--help` and `-h` are known), a global option with no value (`MISSING-OPTION-VALUE`), a bad format (`INVALID-OUTPUT-FORMAT`), no command (`MISSING-COMMAND`) and an unknown command (`UNKNOWN-COMMAND`) each end with outcome `failure` and exit code 2. The command runs nothing. The error is rendered in JSON only when `--format json` was read before the error, and in text otherwise.
 - **Reason:** A command line the program cannot read must never be guessed at. The caller gets one actionable error.
 - **Proof:** `commandruntime` `TestRuntimeReportsUsageThroughSelectedRenderer`, `TestRuntimeRejectsInvalidGlobalOptions` and `TestUsageFindingsNameARunnableCommand`.
 
@@ -45,9 +45,19 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `commandruntime` `TestUnknownAndMissingCommandFindingsListTheRegisteredCommands` and `TestStatusStaysUnknownAndNeverNamesItselfAsRemedy`.
 
 ### `help` lists every command
-- **Rule:** `help` is always available. It succeeds with exit code 0 and lists every registered command plus `help`, sorted, in text (`available commands:` line) and in JSON (`available_commands`). `help` with any argument fails with `HELP-ARGUMENTS` and exit code 2.
+- **Rule:** `help` is always available. It succeeds with exit code 0 and lists every registered command plus `help`, sorted, in text (`available commands:` line) and in JSON (`available_commands`). One more line says that `do-work-cli help <command>` explains one command. `--help` and `-h` without a command give the same list.
 - **Reason:** A caller can always find out what this installed version can run.
-- **Proof:** `commandruntime` `TestHelpSucceedsAndListsAvailableCommands`. The `HELP-ARGUMENTS` case has no test yet.
+- **Proof:** `commandruntime` `TestHelpSucceedsAndListsAvailableCommands` and `TestAskingForHelpNeverRunsTheCommand`.
+
+### Every command explains its own syntax
+- **Rule:** `help <command>`, `--help <command>` and `<command> --help` (or `-h`, at any place before the first `--`) succeed with exit code 0 and show the usage text of that command. The JSON field is `usage`. The command itself does not run. After `--` the option belongs to the wrapped command and is passed to it. `help` for a command that does not exist fails with `UNKNOWN-COMMAND`. A usage text has one line per form. It lists the allowed words of an option, shows the format of a value, and names only options that a parser reads.
+- **Reason:** An agent that cannot ask how a command works guesses options or reads the source code.
+- **Proof:** `commandruntime` `TestAskingForHelpNeverRunsTheCommand`, `cmd/do-work-cli` `TestEveryCommandExplainsItself` and `TestUsageListsTheClosedWords`.
+
+### A refused command line shows the whole syntax
+- **Rule:** When a command returns a finding whose code ends in `-USAGE`, or `INVALID-COMMAND-OPTIONS`, the runtime adds the usage text of that command to the evidence, once. When the `next_argv` of that finding is empty, only repeats the bare command, holds a placeholder or is not a `do-work-cli` command, it becomes `do-work-cli help <command>`. A command keeps no usage text of its own.
+- **Reason:** A refusal that names one missing option at a time costs one failed call per option.
+- **Proof:** `commandruntime` `TestUsageRefusalShowsTheWholeSyntaxOnce`.
 
 ## The result
 

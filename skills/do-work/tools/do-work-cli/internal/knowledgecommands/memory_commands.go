@@ -29,7 +29,7 @@ import (
 
 func handleInstallMemoryHooks(_ commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	if len(arguments) != 2 {
-		return usageResult(CommandInstallMemoryHooks, errors.New("Usage: install-memory-hooks <project-root> <memory-hooks-fragment>"))
+		return usageResult(CommandInstallMemoryHooks, errors.New("exactly one project root and one hooks fragment are required"))
 	}
 	projectRoot, fragmentPath := arguments[0], arguments[1]
 	fragmentData, err := os.ReadFile(fragmentPath)
@@ -94,7 +94,7 @@ func omitAlreadyInstalledMemoryHookEvents(settingsData, fragmentData []byte) []b
 
 func handleLexicalMemoryRecall(_ commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	if len(arguments) != 2 {
-		return usageResult(CommandLexicalMemoryRecall, errors.New("Usage: lexical-memory-recall <memory-directory> <query-text>"))
+		return usageResult(CommandLexicalMemoryRecall, errors.New("exactly one memory directory and one query text are required"))
 	}
 	memoryRoot, err := filepath.Abs(arguments[0])
 	if err != nil {

@@ -17,7 +17,7 @@ func handlePortfolio(ctx commandruntime.ExecutionContext, args []string) resultm
 		return usageResult(CommandPortfolio, err.Error())
 	}
 	if len(rest) != 3 && len(rest) != 4 {
-		return usageResult(CommandPortfolio, "Usage: publish-portfolio-summary [--dry-run|--commit] (--canonical-only <source> <canonical> | --with-snapshot <source> <canonical> <candidate>)")
+		return usageResult(CommandPortfolio, "a mode and its paths are required")
 	}
 	mode := rest[0]
 	if mode != "--canonical-only" && mode != "--with-snapshot" {

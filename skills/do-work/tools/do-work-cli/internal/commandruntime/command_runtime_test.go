@@ -489,6 +489,85 @@ func TestHelpSucceedsAndListsAvailableCommands(t *testing.T) {
 	}
 }
 
+// Pins `ai-report-narrate --help`, which really ran and waited for speech on stdin.
+func TestAskingForHelpNeverRunsTheCommand(t *testing.T) {
+	handlerRuns := 0
+	registered := map[string]CommandHandler{"run-timed-command": func(ExecutionContext, []string) resultmodel.CommandResult {
+		handlerRuns++
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess}
+	}}
+	for _, arguments := range [][]string{
+		{"help", "run-timed-command"},
+		{"--help", "run-timed-command"},
+		{"run-timed-command", "--help"},
+		{"run-timed-command", "--request", "REQ-001", "-h"},
+		{"run-timed-command", "--help", "--", "go", "test"},
+	} {
+		var stdout bytes.Buffer
+		if exitCode := NewRuntime(&stdout, registered).Run(arguments); exitCode != 0 || !strings.Contains(stdout.String(), CommandUsage["run-timed-command"]) {
+			t.Errorf("%v: exit %d, want 0 and the usage text:\n%s", arguments, exitCode, stdout.String())
+		}
+	}
+	for _, arguments := range [][]string{{"help"}, {"--help"}, {"-h"}, {"help", "help"}} {
+		var stdout bytes.Buffer
+		if exitCode := NewRuntime(&stdout, registered).Run(arguments); exitCode != 0 || !strings.Contains(stdout.String(), "available commands: help, run-timed-command\ndo-work-cli help <command> explains") {
+			t.Errorf("%v: exit %d, want 0 and the command list:\n%s", arguments, exitCode, stdout.String())
+		}
+	}
+	if handlerRuns != 0 {
+		t.Fatalf("asking for help ran the command %d times", handlerRuns)
+	}
+
+	NewRuntime(nil, registered).Run([]string{"run-timed-command", "--", "go", "test", "--help"})
+	if handlerRuns != 1 {
+		t.Fatal("--help after -- belongs to the wrapped command and must reach it")
+	}
+
+	var stdout bytes.Buffer
+	if exitCode := NewRuntime(&stdout, registered).Run([]string{"help", "not-a-command"}); exitCode != 2 || !strings.Contains(stdout.String(), "UNKNOWN-COMMAND") {
+		t.Errorf("help for an unknown command: exit %d\n%s", exitCode, stdout.String())
+	}
+}
+
+// Pins refusals that named one missing option per try and sent the caller back to the
+// same bare command.
+func TestUsageRefusalShowsTheWholeSyntaxOnce(t *testing.T) {
+	helpArgv := []string{"do-work-cli", "help", "retire"}
+	previewArgv := []string{"do-work-cli", "--format", "json", "retire", "--dry-run"}
+	for _, test := range []struct {
+		name, code         string
+		evidence           []string
+		nextArgv, wantNext []string
+		wantUsageCount     int
+	}{
+		{"bare command", "RETIRE-USAGE", []string{"unknown option"}, []string{"do-work-cli", "--format", "text", "retire"}, helpArgv, 1},
+		{"placeholder", "INVALID-COMMAND-OPTIONS", []string{"unknown option"}, []string{"do-work-cli", "retire", "--request", "REQ-NNN"}, helpArgv, 1},
+		{"usage already shown", "RETIRE-USAGE", []string{CommandUsage["retire"]}, nil, helpArgv, 1},
+		{"runnable step stays", "RETIRE-USAGE", []string{"unknown option"}, previewArgv, previewArgv, 1},
+		{"another refusal", "RETIRE-PLAN-CHANGED", []string{"the plan changed"}, []string{"git", "status"}, []string{"git", "status"}, 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var stdout bytes.Buffer
+			NewRuntime(&stdout, map[string]CommandHandler{"retire": func(ExecutionContext, []string) resultmodel.CommandResult {
+				return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{{
+					Code: test.code, Severity: resultmodel.SeverityError, Evidence: test.evidence, NextArgv: test.nextArgv,
+				}}}
+			}}).Run([]string{"--format", "json", "retire", "--nonsense"})
+			var decoded resultmodel.CommandResult
+			if err := json.Unmarshal(stdout.Bytes(), &decoded); err != nil {
+				t.Fatal(err)
+			}
+			finding := decoded.Findings[0]
+			if count := strings.Count(strings.Join(finding.Evidence, "\n"), CommandUsage["retire"]); count != test.wantUsageCount {
+				t.Errorf("the usage text stands %d times, want %d: %q", count, test.wantUsageCount, finding.Evidence)
+			}
+			if strings.Join(finding.NextArgv, " ") != strings.Join(test.wantNext, " ") {
+				t.Errorf("next = %v, want %v", finding.NextArgv, test.wantNext)
+			}
+		})
+	}
+}
+
 func TestStatusStaysUnknownAndNeverNamesItselfAsRemedy(t *testing.T) {
 	var stdout bytes.Buffer
 	exitCode := NewRuntime(&stdout, map[string]CommandHandler{
