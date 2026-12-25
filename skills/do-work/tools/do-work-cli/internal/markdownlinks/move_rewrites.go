@@ -52,6 +52,9 @@ func PlanMoveRewrites(repositoryRoot string, moveMap map[string]string, blocking
 		}
 		return nil, &RewriteRefusal{Reason: "cannot list tracked Markdown to repoint links to moved files: " + err.Error()}
 	}
+	if strings.Trim(string(output), "\x00") == "" {
+		return nil, nil
+	}
 	blobPrefix := BlobPrefixFromOrigin(context.Background(), repositoryRoot)
 	var rewrites []DocumentRewrite
 	for _, documentPath := range strings.Split(string(output), "\x00") {

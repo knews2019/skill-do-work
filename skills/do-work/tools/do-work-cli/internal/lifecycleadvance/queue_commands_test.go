@@ -315,9 +315,9 @@ func TestAdvanceQueueWaveClaimsOnceAndRejectsHostileTokens(t *testing.T) {
 func newAdvanceQueueRepository(t *testing.T) string {
 	t.Helper()
 	repositoryRoot := t.TempDir()
-	runAdvanceGit(t, repositoryRoot, "init", "-q")
-	runAdvanceGit(t, repositoryRoot, "config", "user.name", "Advance Queue Test")
-	runAdvanceGit(t, repositoryRoot, "config", "user.email", "advance-queue@example.invalid")
+	if err := os.CopyFS(repositoryRoot, os.DirFS(advanceQueueRepositoryTemplate(t))); err != nil {
+		t.Fatalf("copy advance queue repository template: %v", err)
+	}
 	return repositoryRoot
 }
 
