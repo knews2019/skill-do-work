@@ -25,6 +25,7 @@ uv run --no-project python3 _dev/evals/run_agent_evals.py --round tools --agents
 - `--resume` continues a round that stopped: it keeps the graded runs and starts only the missing ones. `--regrade` checks saved runs again after you edit a `check.py`, without starting the agents.
 - `--model claude=claude-fable-5-2` plays with another model. `--patience 3` gives a slow model three times the time.
 - Results are in `~/.cache/do-work-evals/rounds/<round>/<case>/<agent>/<scenario>-<n>/`. Read `reply.md` first, then `outcome.json`. `events.jsonl` is the full session.
+- A full round of both agents and both stories takes about 40 minutes and 6 GB. Delete old rounds with `rm -rf ~/.cache/do-work-evals/rounds/<round>`. To keep the replies and free the space, delete only the `home` folders in it. Then `--regrade` no longer works for that round.
 
 Claude Code uses the subscription it is signed in to. Gemini runs through `agy`, the Antigravity CLI, because the old `gemini` CLI is refused for personal subscriptions. No API key is read.
 
