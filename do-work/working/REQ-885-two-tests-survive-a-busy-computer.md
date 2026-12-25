@@ -1,7 +1,7 @@
 ---
 id: REQ-885
 title: 'Two tests no longer fail just because the computer is busy'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:12:41Z
 user_request: UR-253
 domain: testing
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-883, REQ-884]
 batch: fewer-stops-follow-ups
+claimed_at: 2026-12-25T18:38:54Z
 ---
 # Two Tests No Longer Fail Just Because the Computer Is Busy
 ## What
