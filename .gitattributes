@@ -66,6 +66,11 @@
 /CLAUDE.md       export-ignore
 /AGENTS.md       export-ignore
 
+# Tinka project-local boards and setup tooling belong only to this maintainer repo.
+/TINKA.md        export-ignore
+/tinka           export-ignore
+/design          export-ignore
+
 # The heavy-lane contract tests read the maintainer's own /_dev tree six levels up
 # (the lane manifest, its runtime fingerprint helper, the maintainer gate script). In an
 # installed copy that walk lands on <project>/.claude/, where /_dev has never shipped, so

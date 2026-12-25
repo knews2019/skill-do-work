@@ -55,3 +55,5 @@ No cryptic or single-word names for anything with reach; two words minimum; name
 ## Small Standing Rules
 
 - **One-shot suggestions (prompt retrospectives):** offer one only when ALL hold — the ask took 3+ turns to converge (or a misread cost visible work), the deliverable had structural constraints the first ask didn't name, and you can quote the specific phrases that would have disambiguated up front. Format: one-sentence diagnosis, the concrete one-shot prompt quoted in my voice, the disambiguating phrases each with a one-line "because". Skip when iteration was by design, I was discovering what I wanted, the task was trivial, or one was already offered this thread. When in doubt, skip.
+
+@AGENTS.md
