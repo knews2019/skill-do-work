@@ -437,6 +437,10 @@ def run_once(case, scenario_name, agent, repetition, suite, round_dir, grade_onl
     return outcome
 
 
+def is_graded(outcome_path):
+    return outcome_path.exists() and "passed" in json.loads(outcome_path.read_text())
+
+
 def regrade(cases, round_dir):
     """Apply the current check.py files to transcripts already on disk; no agent runs."""
     outcomes = []
@@ -512,6 +516,7 @@ def main():
     parser.add_argument("--scenario", default="tuning", help="tuning, heldout or both")
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--parallel", type=int, default=6, help="sessions per agent at once")
+    parser.add_argument("--resume", action="store_true", help="keep the graded runs of this round and start only the missing ones")
     parser.add_argument("--regrade", action="store_true", help="apply the current checks to an existing round")
     options = parser.parse_args()
     wanted = [part for part in options.cases.split(",") if part]
@@ -527,6 +532,13 @@ def main():
         jobs = [(case, scenario, agent, repetition) for repetition in range(1, options.repetitions + 1) for case in cases.values()
                 for scenario in scenarios if scenario in case.data["scenarios"] for agent in case.agents
                 if agent in agents and (agent != "tool" or repetition == 1)]
+        round_dir.mkdir(parents=True, exist_ok=True)
+        if options.resume:
+            started_with = (round_dir / "suite.txt").read_text().strip()
+            if started_with != suite_name:
+                sys.exit(f"round {options.round_name} was started with suite {started_with}, not {suite_name}; use another round name")
+            jobs = [job for job in jobs if not is_graded(round_dir / job[0].id / job[2] / f"{job[1]}-{job[3]}" / "outcome.json")]
+        (round_dir / "suite.txt").write_text(suite_name + "\n")
         print(f"round {options.round_name}: {len(jobs)} runs, suite {suite_name}", flush=True)
         pools = {agent: concurrent.futures.ThreadPoolExecutor(options.parallel) for agent in agents}
         futures = [pools[agent].submit(run_once, case, scenario, agent, repetition, suite, round_dir) for case, scenario, agent, repetition in jobs]
@@ -537,7 +549,6 @@ def main():
             state = "UNUSABLE " + outcome["problem"][:160] if "problem" in outcome else ("pass" if outcome["passed"] else "FAIL " + ", ".join(
                 check["name"] for check in outcome["checks"] if not check["passed"]))
             print(f"[{len(outcomes)}/{len(jobs)}] {outcome['case']} {outcome['agent']} {outcome['scenario']}-{outcome['repetition']} {outcome['seconds']:.0f}s {state}", flush=True)
-        (round_dir / "suite.txt").write_text(suite_name + "\n")
     outcomes_by_scenario = {}
     for path in sorted(round_dir.glob("*/*/*/outcome.json")):
         outcome = json.loads(path.read_text())
