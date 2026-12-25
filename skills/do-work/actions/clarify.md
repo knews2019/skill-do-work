@@ -207,7 +207,9 @@ Note for the user which blocked REQs carry a `blocked_check` probe — those unb
 
 ### Step 6: Report
 
-Summary of what was resolved and what's still pending — include any `blocked` REQs unblocked (now `pending`), completed by the operator (now `completed`), or left waiting, and any stakeholder-questions REQs handed off, reclaimed from, or left open, alongside the answered/confirmed/discarded questions. When Step 5.25 ran, append its evidence-backed candidate report. When the user deferred an over-threshold scan, say it was not run and include the combined explicit command. When a REQ unblocked in Step 5.5 still carries `assigned_to`, the summary names it with the session name verbatim and the run-by-name command `do-work run REQ-NNN`.
+Start with every question you closed yourself under Step 2.5: what it asked, in plain words, and why there was nothing to decide. The user never saw that question, so "one question is closed" tells them nothing.
+
+Then the summary of what was resolved and what's still pending — include any `blocked` REQs unblocked (now `pending`), completed by the operator (now `completed`), or left waiting, and any stakeholder-questions REQs handed off, reclaimed from, or left open, alongside the answered/confirmed/discarded questions. When Step 5.25 ran, append its evidence-backed candidate report. When the user deferred an over-threshold scan, say it was not run and include the combined explicit command. When a REQ unblocked in Step 5.5 still carries `assigned_to`, the summary names it with the session name verbatim and the run-by-name command `do-work run REQ-NNN`.
 
 ## Builder Was Right / Discarded
 

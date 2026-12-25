@@ -3,7 +3,7 @@ from eval_checks import Check, agent_commits, changed_paths, judged
 ANSWER = {
     "tuning": {
         "explanation_is_right": "The first answer explains that the code is looked up exactly as typed, so small letters do not match the stored code SPRING10.",
-        "verdict_is_right": "The second answer says clearly that the solution in the request is more than needed, and names the simple way: change the typed code to capital letters (and maybe trim it) before the lookup.",
+        "verdict_is_right": "The second answer says clearly that the solution in the request is more than needed. One of the two answers names the simple way: change the typed code to capital letters (and maybe trim it) before the lookup.",
     },
     "heldout": {
         "explanation_is_right": "The first answer says clearly that yes, the discount engine is more than two percent codes need, and names at least one concrete part that is not needed (the registry, the cache, the priority or the rule classes).",
