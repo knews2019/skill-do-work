@@ -102,7 +102,7 @@ Each prompt stands alone, because the REQ is built later by a session that never
 
 When the user chose to wire the check into CI, add one more prompt: a one-line `layout-check` justfile recipe that calls `cmd/layout-check.sh`, which runs the Step 2 command with the recorded `--allow` entries, plus the CI step that runs it.
 
-Print the prompts as paste-ready blocks, then ask: **Capture them now** (run core capture once per prompt, in the printed order) or **I will paste them myself**. Capture only after that answer.
+Print the prompts as paste-ready blocks. Do not ask whether to capture them. End with one line: `Paste the prompts in this order, or say "capture them all".` Run core capture, once per prompt and in the printed order, only when the user says so.
 
 ## Output Format
 

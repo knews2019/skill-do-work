@@ -274,18 +274,13 @@ Compile all findings into a structured markdown report. **Do not modify any file
 - **Medium**: Confusing UX but workaround exists, inconsistency across screens, missing states
 - **Low**: Cosmetic polish, best-practice improvement, nice-to-have
 
-### Step 10 (Optional): Create Follow-up REQs
+### Step 10: Print the Capture Commands
 
-If the user wants to act on findings, offer to capture high and medium severity findings as REQs in the do-work queue:
+Do not ask whether to capture the findings, and create no REQ. When the report has high or medium severity findings, end it with one ready line per logical group of related findings (e.g., all accessibility issues in one, all component inconsistencies in another):
 
-> Want me to capture the high/medium findings as requests in the queue? I'll create one REQ per logical group of related findings.
-
-If the user confirms:
-- Group related findings into logical units (e.g., all accessibility issues in one REQ, all component inconsistencies in another)
-- Create REQ files using `../../do-work/actions/capture.md`'s format with `domain: ui-design`
-- Reference the review report findings by number in each REQ
-
-If the user declines or doesn't respond, skip this step. The report stands on its own.
+```
+do-work capture-request: [what to fix] (domain: ui-design). UI review findings: [each finding with its number, file:line and suggested fix]
+```
 
 ## Rules
 
