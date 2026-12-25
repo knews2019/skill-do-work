@@ -1,7 +1,7 @@
 ---
 id: REQ-878
 title: 'Add the chk and wrap aliases for two prompts typed by hand'
-status: pending
+status: claimed
 created_at: 2026-12-25T09:22:21Z
 user_request: UR-251
 domain: general
@@ -13,6 +13,7 @@ effort_estimate: effort-mechanical
 related: [REQ-877, REQ-879]
 batch: fewer-user-stops
 write_set: [skills/do-work/crew-members/communication-style.md]
+claimed_at: 2026-12-25T09:51:20Z
 ---
 # Add the Chk and Wrap Aliases for Two Prompts Typed by Hand
 ## What
