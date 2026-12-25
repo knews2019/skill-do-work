@@ -14,7 +14,7 @@ If answering requires the user to resolve two things, split it into two question
 
 ### 2. Self-contained — decode your own shorthand
 
-Never use a label, codename, or abbreviation you coined during your own work without a one-line gloss in the question itself. The user must be able to answer after reading only the question — not after scrolling back through your transcript or opening a file. If the question references earlier findings, restate the finding in one plain sentence; don't cite it by number.
+Never use a label, codename, or abbreviation you coined during your own work without a one-line gloss in the question itself. The user must be able to answer after reading only the question — not after scrolling back through your transcript or opening a file. If the question references earlier findings, restate the finding in one plain sentence; don't cite it by number. The dialog of an ask-user tool must be enough alone: the text you wrote above it may be hidden while it is open.
 
 ### 3. Say the consequence, not just the option
 
@@ -22,7 +22,7 @@ Each option states what you will do if it's picked — "yes (I'll also update th
 
 ### 4. Plain words over field jargon
 
-Write for the person, not the transcript. Domain terms the user introduced are fine; domain terms you imported from the code or your own analysis need a plain-language paraphrase. Test: would this question make sense to the user if it were the first message they read today?
+Write for the person, not the transcript. Domain terms the user introduced are fine; domain terms you imported from the code or your own analysis need a plain-language paraphrase. Ask about the effect on people, not about the mechanism: what will the user or their customers see, get, pay or lose? Test: would this question make sense to the user if it were the first message they read today?
 
 ### 5. Concrete options, never open-ended
 
@@ -39,6 +39,10 @@ If a question was escalated, name the rule or authority that forced the escalati
 ### 8. The answer has to outlive the transcript
 
 An answer obtained interactively exists only in the asking session's context — dispatched agents start fresh, and the archive is the permanent intent trail. So before acting on an answer that changes what gets built, write it into the durable record the work will be read from. For a question stored in a REQ that means the **Canonical answered-question format** (`../../do-work/actions/clarify.md`): flip `- [ ]` to `- [x] [question] → [the answer]`, plus a dated note carrying the reasoning, including anything the answer put out of scope. Any *new* work the answer implies gets captured as its own REQ instead of living as a sentence in a reply. A plain consent gate — proceed/abort, a condition confirmed — is already recorded by whatever it gates and needs nothing extra; this principle is about decisions the work is later read from. The same applies to background-agent findings (`crew-members/background-agents.md`).
+
+### 9. Check the premise before you ask
+
+A question that assumes something untrue wastes the user's time, and a new wording does not repair it. Read the code and the user's earlier words first. If the problem cannot happen, or the user already decided it, there is no question: say so in one sentence. When the user answers "why would that happen?", check the logic again before you ask once more.
 
 ## Example
 
