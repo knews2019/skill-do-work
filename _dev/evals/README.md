@@ -34,8 +34,12 @@ Claude Code uses the subscription it is signed in to. Gemini runs through `agy`,
 On 25 December 2026, share of runs that pass every check, three runs per case and story. Before is 0.356.0, after is 0.360.0.
 
 - Claude Opus 5.6: tuning 89% before, 98% after. Heldout 83% before, 98% after.
-- Gemini Hydrogen: tuning 68% before, 97% after. Heldout 65% before, 95% after.
+- Gemini Hydrogen: tuning 68% before, 95% after. Heldout 65% before, 98% after.
+- Claude Fable 5.2: tuning 79% before, 98% after, with two runs per case.
+- Gemini Carbon: 50% before, 94% after, only the nine cases where Gemini was weak, two runs per case.
 - CLI cases: 0 of 6 before, 6 of 6 after.
+
+Still open: Gemini loses a command in `shell-lookups-work-in-zsh` when a `*` matches no file, in 2 of 3 tuning runs. Its answer to the owner was still right.
 
 One case can move by one run of three without any change in the text, so read a single case as noise until it repeats. Some heldout replies were read while the texts were written, so for those cases heldout is no longer independent. Add a new story before you trust it again.
 
