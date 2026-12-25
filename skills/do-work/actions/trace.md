@@ -36,14 +36,14 @@ Print one table in the shape of `actions/trace-reference.md` → Coverage Table.
 
 ### Step 5: Ask, then stop
 
-Load `crew-members/clear-questions.md`. Ask the open questions together with the ask-user tool, one per row that has one. Do not ask whether to capture the gaps. When the table has `partial` or `not started` rows, print `To capture the gaps, say "go".` Then stop.
+Load `crew-members/clear-questions.md`. Ask the open questions together with the ask-user tool, one per row that has one. Do not ask whether to capture the gaps. When the table has `partial` or `not started` rows, print `To capture the gaps, say "capture the gaps".` Then stop.
 
-### Step 6: Hand off on go
+### Step 6: Hand off when the user says so
 
-Only when the user says go, run `actions/capture.md` once with the payload in `actions/trace-reference.md` → Go-Ahead Payload. `complete` rows are cited in the table and never captured again.
+Only when the user says to capture the gaps, run `actions/capture.md` once with the payload in `actions/trace-reference.md` → Capture Payload. `complete` rows are cited in the table and never captured again.
 
 ## Rules
 
-- **Read-only until go.** Before go, trace writes only outside the working tree (the transcription directory) and the board tool's gitignored binary, so `git status --porcelain` is the same after a no-go trace as before it.
+- **Read-only until the user says to capture.** Before that, trace writes only outside the working tree (the transcription directory) and the board tool's gitignored binary, so `git status --porcelain` is the same after such a trace as before it.
 - **No fetched row is `complete` without fetched text.** A row whose source text did not arrive is `unverified` at best.
 - **Trace never picks a UR or REQ number.** Capture scans for the next number when it writes, because another session can capture while a trace runs.

@@ -1,6 +1,6 @@
 # Trace Reference
 
-> **Part of the do-work skill.** Lookup material for `actions/trace.md`: source handling, search order, the commit evidence call, the coverage table, and the go-ahead payload.
+> **Part of the do-work skill.** Lookup material for `actions/trace.md`: source handling, search order, the commit evidence call, the coverage table, and the capture payload.
 
 ## Source Handling
 
@@ -17,7 +17,7 @@ Source: <source URL, or "pasted text", "screenshot", "UR-NNN">
 Fetched: <UTC date of the read>
 ```
 
-The file stays outside the repository until go, when it becomes capture's verbatim input and asset.
+The file stays outside the repository until the user says to capture the gaps, when it becomes capture's verbatim input and asset.
 
 ## Search Order
 
@@ -58,9 +58,9 @@ Any other exit (no `go`, a failed build, exit 1 for a git failure, exit 2 for a 
   - `not started`: no code evidence, and either a pending REQ or no REQ at all. The search terms are the evidence.
   - `unverified`: the evidence is not enough either way, including any row built from an incomplete fetch.
 
-## Go-Ahead Payload
+## Capture Payload
 
-On go, invoke capture once, as `capture-request:`, for the `partial` and `not started` rows only. Its verbatim input is those rows of the table plus the transcription file, which capture attaches as an asset. Per row, carry:
+When the user says to capture the gaps, invoke capture once, as `capture-request:`, for the `partial` and `not started` rows only. Its verbatim input is those rows of the table plus the transcription file, which capture attaches as an asset. Per row, carry:
 
 - the ask id and its verdict;
 - for a `partial` row: the matched REQ id and its archive path, so capture writes an addendum REQ with `addendum_to` (`actions/capture.md` Step 2), and the cited commit hash for its `## Prior Implementation`;

@@ -28,7 +28,7 @@ Findings that collide with a documented decision or recorded lesson land in Pre-
 ## Usage
 
 ```
-do-work-toolbox maintainability-audit                # full-repo audit
+do-work-toolbox maintainability-audit                # full-repo audit (a repeat run keeps the last scope)
 do-work-toolbox maintainability-audit src/ lib/      # propose scope narrowed to these dirs
 do-work-toolbox maintainability-audit recalibrate    # force full calibration on a repeat run
 do-work-toolbox audit codebase                       # same action

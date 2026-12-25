@@ -42,7 +42,7 @@ If the KB is found, note its root path as `<kb>` for the next steps.
 
 ### Step 2: Check for the user's instruction
 
-Write to the knowledge base only when the user has said to add this REQ's lessons, for example "drop now REQ-NNN". Do not ask. When the user says it after this handoff has returned, run the handoff again.
+Write to the knowledge base only when the user has said to add this REQ's lessons, for example "drop now REQ-NNN". Do not ask. When the user says it after this handoff has returned, run the handoff again, then commit the REQ file and the inbox file by exact path.
 
 - **The user said so:** continue with Step 3.
 - **The user refused the handoff for this REQ:** go to Step 5 with `status = declined` (terminal) and `entry = null`.

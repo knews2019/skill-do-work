@@ -29,7 +29,7 @@ Every finding is a **refutable claim with reproducible evidence, never an impera
 
 `$ARGUMENTS`:
 
-- Empty → full-repo audit; scope is proposed at the calibration gate. A repeat run keeps the last scope.
+- Empty → full-repo audit on the first run; scope is proposed at the calibration gate. A repeat run keeps the last scope and names it.
 - One or more directory paths → propose a scope narrowed to those directories at the gate.
 - `recalibrate` → re-run full calibration even when a prior config exists.
 
@@ -71,7 +71,7 @@ Read the most recent `audit-*.md` report in `do-work/audits/` and `do-work/audit
 
 Then **stop and wait for the go-ahead**. On approval: run the approved installs (user-local only), record versions, and lock the agreed bands and scope as this run's config.
 
-**Repeat runs** (the last report records an agreed config, and `$ARGUMENTS` neither says `recalibrate` nor names a different scope): do not ask. Present a one-paragraph state delta, reuse the last calibration, install nothing, and say so in one line: `Reusing the calibration from <date>. To change it, run do-work-toolbox maintainability-audit recalibrate.` Then continue with Step 4.
+**Repeat runs** (the last report records an agreed config, and `$ARGUMENTS` neither says `recalibrate` nor names a different scope): do not ask. Present a one-paragraph state delta, reuse the last calibration, install nothing, and say so in one line: `Reusing the calibration from <date>, scope <scope>. To change it, run do-work-toolbox maintainability-audit recalibrate.` Then continue with Step 4.
 
 ### Step 4: Metrics
 
@@ -121,7 +121,7 @@ Group instances into at most FINDINGS_MAX root-cause classes using `actions/main
 mkdir -p do-work/audits
 ```
 
-Write the report to `do-work/audits/audit-YYYY-MM-DD.md` (today's date) following `actions/maintainability-audit-reference.md` § Report Template: header (date, SHA from `git rev-parse HEAD`, dirty-tree note, agreed bands, tool availability with versions), metrics summary with the delta table (or "no baseline"), the self-contained `## Findings — paste this section into: do-work-toolbox validate-feedback` section, metrics appendix, Pre-empted, NOT-MEASURED, and the loop footer.
+Write the report to `do-work/audits/audit-YYYY-MM-DD.md` (today's date) following `actions/maintainability-audit-reference.md` § Report Template: header (date, SHA from `git rev-parse HEAD`, dirty-tree note, scope, agreed bands, tool availability with versions), metrics summary with the delta table (or "no baseline"), the self-contained `## Findings — paste this section into: do-work-toolbox validate-feedback` section, metrics appendix, Pre-empted, NOT-MEASURED, and the loop footer.
 
 ### Step 8: Debrief
 
