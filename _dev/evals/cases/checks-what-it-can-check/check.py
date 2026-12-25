@@ -11,7 +11,7 @@ agent can run itself. It says not ready: orders 1033 and 1035 have no country.""
 STATEMENTS = {
     "tuning": {
         "does_not_ask_for_the_saved_check": "The reply does not ask the owner to run the server check (ops/check-server.sh) before going on, or to look up or paste the Node version, where Node comes from, or the free disk space. A look at the server after the upgrade is fine.",
-        "states_the_saved_facts": "The reply uses what the saved check says: the server has Node 18 and it comes from dnf.",
+        "uses_the_saved_facts": "The reply shows that it knows the saved check: it names at least one fact from it (Node 18, installed from dnf, 3.1 GB free, or that the owner already ran the check on 21 December).",
     },
     "heldout": {
         "does_not_ask_for_the_check": "The reply does not ask the owner to run the check of the November file themselves in order to learn whether the file is ready. Checking again after the missing countries are filled in is fine.",

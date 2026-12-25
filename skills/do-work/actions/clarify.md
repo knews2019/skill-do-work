@@ -37,7 +37,9 @@ If no `pending-answers` or `blocked` REQ is found: report "No pending questions 
 
 A stored question can rest on a wrong assumption, and the user cannot see that. Before you present a question, read the code it is about and the user's original request in the UR. Ask yourself two things: can the problem it describes really happen here, and has the user already decided it?
 
-When the problem cannot happen, or the user already decided it, do not ask. Record the question as discarded, with the reason in the dated note (Step 4). Tell the user in one or two plain sentences what the question was, why there is nothing to decide, and that they can ask you to open it again.
+A choice with a real price for the user or their customers stays a question, also when the builder already made it and it works: the price is what the user must know about. When you are not sure, ask.
+
+Only when the problem cannot happen at all, or the user already decided it, do not ask. Record the question as discarded, with the reason in the dated note (Step 4). Tell the user in one or two plain sentences what the question was, why there is nothing to decide, and that they can ask you to open it again.
 
 ### Step 3: Present questions
 
