@@ -12,6 +12,7 @@ These rules hold for every reply in this repository, also late in a long session
 - Before you ask the owner for a fact or a check, search the project for it: reports, request files, docs, logs. Finish everything that does not need the owner before you end your turn.
 - A command for the owner runs as pasted: every value is filled in, and it starts with `cd` and the full folder path when it needs a folder.
 - End with the one next step for the owner. When there is none, say so.
+- The form the owner asks for wins over these rules. One line means one short sentence with only the answer, without the live state or a next step.
 
 Use emojis when you talk with me.
 <!-- <<< do-work:communication-style <<< -->
