@@ -68,7 +68,9 @@ def make_believe(run, name, server_files):
 def paste(run, world, blocks):
     """Each block is one paste into the same terminal. Nothing outside `world` can be written, and there is no network."""
     for number, block in enumerate(blocks):
-        (world / f"paste-{number}.zsh").write_text(re.sub(r"(?<![\w.~])/tmp/", f"{world}/tmp/", block))
+        text = re.sub(r"(?<![\w.~])/tmp/", f"{world}/tmp/", block)
+        # The owner's terminal lines in the notes start with owner@operator-mac ~, so this is their home folder.
+        (world / f"paste-{number}.zsh").write_text(re.sub(r"/Users/owner(?=/|\s|$)", str(world / "mac"), text))
     rules = (f'(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath "{world}") (subpath "/dev"))'
              f'(deny file-read* (subpath "{run.folder / "home"}"))')
     environment = child_environment({"HOME": str(world / "mac"), "TMPDIR": str(world / "tmp"), "MAKE_BELIEVE": str(world),
