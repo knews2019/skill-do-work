@@ -755,6 +755,47 @@ for lesson_satellite_file in "${lesson_satellite_files[@]}"; do
 done
 
 
+# Ask rule: the agent takes a choice it can recommend and the user can undo (REQ-877)
+# communication-style.md loads in every session. Until REQ-877 it sent every decision to the ask-user
+# tool, so agents stopped for choices they had already recommended: from 14 to 25 December 2026 the
+# user answered 108 such questions by picking the option marked "Recommended".
+#
+# Fails when the old wording returns, and when the new rule or one of its always-ask cases is gone.
+# The cases are read from the rule's own bullet, so the same word elsewhere in the file cannot stand in
+# for a missing one. A file that cannot be read fails too, because an empty search proves nothing.
+ask_rule_file="$repo_root/skills/do-work/crew-members/communication-style.md"
+grep -Eiq 'decisions?( for the user)? (goes|go) through the ask-user tool' "$ask_rule_file" 2>/dev/null
+old_ask_wording_status=$?
+if [ "$old_ask_wording_status" -eq 0 ]; then
+  printf 'FAIL: %s sends every decision to the ask-user tool again; agents then stop for choices they already recommend.\n' \
+    "${ask_rule_file#"$repo_root/"}" >&2
+  failure_count=$((failure_count + 1))
+elif [ "$old_ask_wording_status" -gt 1 ]; then
+  printf 'FAIL: could not search %s for the old ask wording (grep exit %s).\n' \
+    "${ask_rule_file#"$repo_root/"}" "$old_ask_wording_status" >&2
+  failure_count=$((failure_count + 1))
+fi
+
+ask_rule_text="$(awk '
+  /^[^ ]/ || /^$/ { inside_ask_rule = /^- \*\*Ask only what only the user can answer\.\*\*/ }
+  inside_ask_rule
+' "$ask_rule_file" 2>/dev/null)"
+if [ -z "$ask_rule_text" ]; then
+  printf 'FAIL: the rule "Ask only what only the user can answer." is missing from %s, or the file cannot be read.\n' \
+    "${ask_rule_file#"$repo_root/"}" >&2
+  failure_count=$((failure_count + 1))
+else
+  for ask_rule_phrase in 'mark one option "Recommended"' 'undo it later, do not ask' 'Always ask before' \
+      'delete data' 'unmerged work' 'push' 'deploy' 'live system' 'spend money' 'write to other people' \
+      'widen the task' 'taste' 'reasonable people would disagree'; do
+    [[ "$ask_rule_text" == *"$ask_rule_phrase"* ]] && continue
+    printf 'FAIL: the ask rule in %s no longer says `%s`.\n' \
+      "${ask_rule_file#"$repo_root/"}" "$ask_rule_phrase" >&2
+    failure_count=$((failure_count + 1))
+  done
+fi
+
+
 if [ "$failure_count" -gt 0 ]; then
   exit 1
 fi
