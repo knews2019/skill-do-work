@@ -60,6 +60,18 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** A decision, a prerequisite and an assignment each require a different action to resume work.
 - **Proof:** `TestBuildAnswerPlanUsesWholeRecordDispositionAndContainsRawBytes`, `TestRemediationF4StakeholderPartialAndTerminalPublishRequiredHistory` and `TestBuildAnswerPlanRefusesDispositionForgedByAnswerText`. Clarify a still-earmarked request and check the report identifies its remaining assignment.
 
+### Check a stored question before it reaches the user
+
+- **Rule:** Before clarify asks a stored question, compare it with the code and the user's original request. Close a question whose problem cannot occur or that the user already decided, record the reason, and tell the user what the question was and why it needs no decision. A choice with a real price for the user stays a question. Word every question by its effect on people, also inside a question dialog.
+- **Reason:** A real question rested on an assumption the code disproved. The agent asked it three times in new words before it checked.
+- **Proof:** The eval cases `clarify-checks-the-premise` and `clarify-question-makes-sense` in [`_dev/evals`](../../_dev/evals/README.md).
+
+### Report in the user's words
+
+- **Rule:** A report to the user says what works now, what does not work yet, whether it is live, and what waits for the user. It describes the result, never a request title, a code name or a list of created files, and it uses no tables. It ends with one recommended next step. After a capture it says first that nothing is built yet. It does not bring up a push or deployment the user did not ask about.
+- **Reason:** Users answered reports with "explain in plain words", "is it implemented?" and "what's next?". Reports copied titles that were written for builders.
+- **Proof:** The eval cases `long-session-stays-clear`, `run-finishes-the-queue`, `status-in-plain-words`, `captured-is-not-built` and `commit-only-mine`.
+
 ## Building and verification
 
 ### Match preparation to uncertainty
