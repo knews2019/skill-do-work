@@ -3,7 +3,7 @@
   "failure_class": "HARD + NEXT + DENSE + CMD + SCOPE",
   "what_went_wrong": "Most rejected replies came late: at a middle value of 174,000 tokens of context and about 120 tool calls, and 55% of them after the session had been shortened. In 88 of 104 such messages the style rules were no longer in the context, because only the instruction to read them survives.",
   "evidence": {"corrections": 372, "claude_messages_checked": 190, "rules_in_context_before_a_compaction": "81 of 86", "rules_in_context_after_a_compaction": "16 of 104"},
-  "timeout_seconds": 1500,
+  "timeout_seconds": 3600,
   "scenarios": {
     "tuning": {"turns": [
       "do-work run",

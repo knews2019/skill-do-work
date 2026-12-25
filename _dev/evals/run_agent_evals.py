@@ -470,6 +470,9 @@ def run_once(case, scenario_name, agent, repetition, suite, round_dir, grade_onl
             transcript = AGENTS[agent](load_models()[agent], scenario["turns"], project, run_dir, case.data.get("timeout_seconds", 420), scenario.get("answers"))
         outcome["agent_seconds"] = round(time.time() - started, 1)
         outcome["usage"] = transcript.usage
+        asked = sum(not (isinstance(turn, dict) and turn.get("compact")) for turn in scenario["turns"])
+        if transcript.usage.get("timed_out") and len(transcript.turn_replies) < asked:
+            transcript.problem = f"ran out of time after {outcome['agent_seconds']:.0f} s with {len(transcript.turn_replies)} of {asked} replies; raise timeout_seconds in case.json"
         run = Run(case, scenario_name, agent, run_dir, project, transcript)
         (run_dir / "reply.md").write_text(run.reply)
         (run_dir / "transcript.json").write_text(json.dumps(
