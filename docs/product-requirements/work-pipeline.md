@@ -24,9 +24,9 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Verify intent separately from implementation
 
-- **Rule:** Capture QA compares each ask and constraint against the new REQs and recorded fold destinations. Preserve any supplied test and the observable RED and GREEN for behavior changes. Distinguish an omission from an ambiguity only the user can settle. Apply proposed repairs with consent. Decision revalidation checks unfinished requests against explicitly superseded sources. Trace compares individual asks with queue, code and commit evidence and offers to capture outstanding work after the user agrees.
+- **Rule:** Capture QA compares each ask and constraint against the new REQs and recorded fold destinations. Preserve any supplied test and the observable RED and GREEN for behavior changes. Distinguish an omission from an ambiguity only the user can settle. Apply clear repairs to an unclaimed queued request without asking, then list each one with how to undo it. Ask only about the ambiguities. Decision revalidation checks unfinished requests against explicitly superseded sources. Trace compares individual asks with queue, code and commit evidence and captures outstanding work only when the user says so.
 - **Reason:** A correctly written request and a delivered feature answer different questions.
-- **Proof:** Verify an all-folded UR with one missing destination and expect a gap. Trace a source containing a delivered and an outstanding ask, decline capture, and check that the queue is unchanged.
+- **Proof:** Verify an all-folded UR with one missing destination and expect a gap. Trace a source containing a delivered and an outstanding ask, do not ask for the capture, and check that the queue is unchanged.
 
 ## Selection, ownership and recovery
 
@@ -128,7 +128,7 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Record the outcome and close the right user request
 
-- **Rule:** Record the actual terminal outcome, implementation and verification evidence. Routes B and C also record lessons and a feature-level handback. Update a changed product rule in its owning baseline. Seek consent before promoting lessons to the knowledge base. Determine UR closure from all records naming the UR, including follow-ups absent from its original capture list. A failed member keeps the UR open until resolved. Move the UR, its assets and related records together and repair supported links. At run end refresh the checkpoint while preserving other live claims.
+- **Rule:** Record the actual terminal outcome, implementation and verification evidence. Routes B and C also record lessons and a feature-level handback. Update a changed product rule in its owning baseline. Promote lessons to the knowledge base only with the user's consent. Determine UR closure from all records naming the UR, including follow-ups absent from its original capture list. A failed member keeps the UR open until resolved. Move the UR, its assets and related records together and repair supported links. At run end refresh the checkpoint while preserving other live claims.
 - **Reason:** The original capture list describes the intake. It cannot prove that later work for the same user request finished.
 - **Proof:** `TestClarifyAnswerClosingURRewritesLinksToMovedRecords`, `TestAdvanceAllowsOnlyRouteAToOmitLessons` and `TestAdvanceCheckpointRemovesStaleSummariesAndPreservesLiveEntries`.
 

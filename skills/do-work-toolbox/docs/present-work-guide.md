@@ -46,15 +46,11 @@ Cancelled, failed, and unfinished work is excluded. Archive content is treated a
 
 Verified counts, dates, scores, or other metrics may be used. When no source verifies a metric, the portfolio describes value qualitatively instead of estimating it.
 
-## Snapshot Choice
+## Snapshot
 
-Before writing, the workflow explains that the canonical summary will be refreshed and asks one question: preserve the newly generated summary as a timestamped snapshot too?
+Each run refreshes `do-work/deliverables/portfolio-summary.md` and creates one byte-identical snapshot under `do-work/deliverables/portfolio-snapshots/`. It does not ask first, and the result names the snapshot file. Delete that file if you do not want it, or say that you want no snapshot when you ask for the refresh.
 
-- **No** refreshes only `do-work/deliverables/portfolio-summary.md`.
-- **Yes** refreshes the canonical file and creates one byte-identical snapshot under `do-work/deliverables/portfolio-snapshots/`.
-- If the question cannot be asked or answered, the workflow uses the safer preservation branch: canonical refresh plus one snapshot.
-
-Snapshot names use a UTC timestamp. A collision selects a new unused suffix; an existing snapshot is never overwritten. In the preservation branch, the snapshot is published before the canonical refresh. If snapshot publication fails, the prior canonical remains unchanged. If the later canonical refresh fails, the successfully published snapshot is retained and reported. The workflow never deletes snapshots automatically.
+Snapshot names use a UTC timestamp. A collision selects a new unused suffix; an existing snapshot is never overwritten. The snapshot is published before the canonical refresh. If snapshot publication fails, the prior canonical remains unchanged. If the later canonical refresh fails, the successfully published snapshot is retained and reported. The workflow never deletes snapshots automatically.
 
 A future REQ or Lessons Learned entry may cite a snapshot as durable evidence. That later citation does not authorize this workflow to back-edit archived REQs or lessons; to this workflow, archive records remain immutable.
 

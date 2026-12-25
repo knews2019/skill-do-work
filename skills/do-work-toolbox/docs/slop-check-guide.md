@@ -1,6 +1,6 @@
 # Slop Check
 
-Validates a human-facing artifact against the anti-slop principles before it ships. Read-only by default — flags findings, offers a rewrite, never auto-applies.
+Validates a human-facing artifact against the anti-slop principles before it ships. Read-only — flags findings and writes a shorter copy only when you ask for one.
 
 > **Not to be confused with code-review or ui-review.** `do-work-toolbox code-review` reviews source code for consistency, security, performance. `do-work-toolbox ui-review` validates UI quality against design best practices. `do-work review-work` is a REQ-scoped acceptance check that runs as part of `do-work run`. Slop-check is the anti-slop guardrail for *prose* — briefs, reports, summaries, drafts.
 
@@ -44,11 +44,11 @@ The report says what to cut and why. It does not paraphrase the artifact.
 
 ## Rewrite mode
 
-When the verdict is Borderline or Slop, slop-check offers a rewrite — but never auto-applies it. (A Clean verdict gets no offer; there's nothing to fix.) The flow:
+When the verdict is Borderline or Slop, the report ends with a line that says how to get a rewrite. It does not ask. (A Clean verdict has nothing to fix.) The flow:
 
 1. Report findings and the verdict.
-2. Ask the user: `Apply suggested fixes? (compress, lead with conclusion, add disclosure tags) [y/N]`.
-3. If confirmed, write the compressed version to a **sibling file** (`{name}.compressed.md`) — or inline if the input was pasted text — leaving the original untouched.
+2. Say "rewrite it" if you want the shorter copy.
+3. Slop-check writes the compressed version to a **sibling file** (`{name}.compressed.md`) — or inline if the input was pasted text — leaving the original untouched.
 4. The user decides whether to replace the original. Slop-check does not overwrite the source file unless the user explicitly approves.
 
 This is deliberate: an AI rewriting AI-flagged prose without human review just shifts the slop one layer down. The point is to surface the cuts, not perform them silently.
@@ -68,7 +68,7 @@ For "most recent", the action skips `.marp.html` (mechanical Marp-CLI exports) a
 
 ## Key rules
 
-- **Read-only by default.** The original artifact is never modified without explicit user consent on the rewrite.
+- **Read-only by default.** The original artifact is never modified without explicit user consent.
 - **The principles come from `crew-members/anti-slop.md`** — don't paraphrase, don't skip any. The crew-member is the source of truth; if it grows a principle, the check grows with it.
 - **N/A is a real outcome.** Principles 2 (verify-yourself), 5 (disclose-AI), and 8 (decision-first) can be N/A when the action can't verify, the artifact wasn't AI-drafted, or no decision is surfaced. Document the N/A, don't silently skip.
 - **Don't run slop-check on the slop-check report itself.** Recursive self-check produces no signal.

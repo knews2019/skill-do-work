@@ -480,7 +480,7 @@ Audit the wiki's metadata layer — topic clusters, typed relationships, and cro
 
 3. **Orphaned topic indexes**: Find topic indexes in `wiki/topics/` that exist as files but have zero articles pointing to them (no wiki page has that `topic_cluster` value in frontmatter). Suggest removal or re-population.
 
-4. **Relationship reciprocity**: For every `related:` entry on every page, verify the target page has a reciprocal `related:` entry pointing back. Report all one-way links. Offer to add the missing back-links.
+4. **Relationship reciprocity**: For every `related:` entry on every page, verify the target page has a reciprocal `related:` entry pointing back. Report all one-way links.
 
 5. **Reclassification suggestions**: For each article, compare its content (title, related pages, relationship targets) against its assigned `topic_cluster`. If the majority of an article's relationships point to a different cluster, suggest reclassifying it.
 

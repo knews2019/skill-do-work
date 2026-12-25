@@ -114,7 +114,7 @@ Otherwise build one payload. For each accepted finding, keep the provenance bloc
 
 ### Step 8: Verify, Report, and Optionally Run (--capture only)
 
-Run `../../do-work/actions/verify-requests.md` on the new `UR-NNN` with no second prompt, through its Step 6 report, keeping that report for the combined one rather than printing it; do not enter its Step 7 (Offer Fixes). Then print one combined report: the triage Summary table (with the Discuss answers), the UR id with each REQ id and title (and any `## Folded Requests` lines), and the verify verdict with its gap list.
+Run `../../do-work/actions/verify-requests.md` on the new `UR-NNN` with no second prompt, through its Step 6 report, keeping that report for the combined one rather than printing it; do not enter its Step 7 (Apply Fixes). Then print one combined report: the triage Summary table (with the Discuss answers), the UR id with each REQ id and title (and any `## Folded Requests` lines), and the verify verdict with its gap list.
 
 - **Without `--run`:** stop. End the report with the next command: `do-work run UR-NNN` with the real id, or the two commands of the last bullet when the verify listed an Important, Minor or Ambiguous gap.
 - **With `--run`, and the UR owns no REQs** (every finding folded): skip the run and say so.

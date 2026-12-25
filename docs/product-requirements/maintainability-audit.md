@@ -6,9 +6,9 @@ The [audit action](../../skills/do-work-toolbox/actions/maintainability-audit.md
 
 ### Start from the last audit
 
-- **Rule:** Read the latest dated audit and the owner's waivers. On the first run, record the absence of a baseline. On a repeat, show what changed and ask whether to reuse the agreed calibration or recalibrate. An explicit recalibration starts the full proposal.
+- **Rule:** Read the latest dated audit and the owner's waivers. On the first run, record the absence of a baseline. On a repeat, show what changed, reuse the agreed calibration without asking, and say how to recalibrate. An explicit recalibration or a different scope starts the full proposal.
 - **Reason:** A delta is meaningful only when the reader knows its starting point and scope.
-- **Proof:** Repeat an audit with a prior report and a waiver. Expect the previous configuration to be offered and the waived class to stay out of the findings.
+- **Proof:** Repeat an audit with a prior report and a waiver. Expect the previous configuration to be reused and named, and the waived class to stay out of the findings.
 
 ### Agree on the measurements
 
