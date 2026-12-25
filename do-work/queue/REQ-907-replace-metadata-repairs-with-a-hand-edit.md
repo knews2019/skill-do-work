@@ -1,0 +1,75 @@
+---
+id: REQ-907
+title: 'Replace `cleanup --metadata-repairs` with a short rule for repairs by hand'
+status: pending
+created_at: 2026-12-25T18:17:31Z
+user_request: UR-255
+domain: backend
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, _dev/primes/prime-action-files.md]
+tdd: false
+maintenance: true
+impact: impact-user-visible
+effort_estimate: effort-substantive
+suggested_spec: refactor
+batch: slop-audit-2026-12-25
+---
+# Replace `cleanup --metadata-repairs` with a short rule for repairs by hand
+## What
+`cleanup --metadata-repairs` reads a JSON file of proposed repairs and writes missing details into old request records. Remove the option. Keep one short rule in `cleanup.md` that says how an agent makes such a repair by hand.
+
+## Why
+The option has 395 lines, and no session has run it since it was built. The user asked for the behaviour on 2026-12-07 and agreed on 2026-12-25 that a repair by hand is enough.
+
+## Detailed Requirements
+- Remove the option, its JSON format, its code in `internal/cleanup/` and `cleanup_metadata_test.go`.
+- Keep the wish of the user as a rule in `cleanup.md`: an agent may derive missing details from the request, related records and git history. It shows the proposed repairs and the open cases, changes only what the evidence settles, and names the evidence in the commit message.
+- Update the texts that point to the section "Historical metadata repair": `tidy-repo.md`, `capture.md`, `work-reference.md`, `cleanup-guide.md` and `docs/product-requirements/core-cli.md`.
+- Remove the four runs of the option in `_dev/tests/archive-consumer-behavior.py`, which `install-suite-behavior.sh` starts.
+- `internal/commandruntime/command_usage.go` holds the usage text of every command since v0.360.0. Remove the entries of deleted commands and options there too. `cmd/do-work-cli/command_usage_test.go` compares both.
+
+## Red-Green Proof
+**RED prompt/case:** `git grep -n -e "metadata-repairs" -- skills _dev | grep -v CHANGELOG`
+
+**Why RED now:** It lists the option, its tests and five places in `cleanup.md`.
+
+**GREEN when:** It lists nothing, `cleanup --metadata-repairs x` is refused as an unknown option, `cleanup --dry-run` works as before, and the tests of the package pass.
+
+**Validation:** Inferred during capture from the acceptance check in the request
+
+## Constraints
+- `cleanup` without this option does not change.
+- Batch: one release per REQ, so each cut can be refused or reverted alone. The changelog entry says what is gone and which version still has it.
+- Batch: change the matching rule in `docs/product-requirements/` in the same commit when a cut removes what it promises.
+- Batch: move a test that proves a race, a link refusal or byte-exact writing to the direct command. Do not drop it.
+- Batch: when this REQ is done, `go build ./...` passes in both modules, the full gate of this repository is green, and an update from the previous release works in a scratch project, where `just do-work-cleanup` still runs. What `capture`, `run`, `clarify`, `commit`, `cleanup`, `bkb`, `ai-report`, `narrate` and the board views do for the user does not change, unless a requirement above says so.
+- Batch: pushing and publishing stay with the user.
+
+## Dependencies
+None.
+
+## Builder Guidance
+Firm on the removal. The rule for repairs by hand should be a few sentences. File and line numbers come from v0.355.3 unless the text says otherwise, so search by name.
+
+## Required Lessons — Dropped for Budget
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (10,000 tokens): its area matches, but the satellite is only partly slugged and alone exceeds the 2,000 token budget. Search it by keyword.
+
+## Finding Provenance
+- **Finding:** T11, source: `do-work/inbox/2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`, no severity given
+- **Verbatim claim:** "`cleanup --metadata-repairs` | 395 | **Yes needed:** the owner asked for repairs on 2026-12-07, and nobody has run it. A hand edit with the evidence in the commit does the same"
+- **Verdict:** Accept
+- **Evidence:** v0.360.0: the option is in `cleanup_commands.go`, `cleanup.md`, the guide and the consumer test.
+- **Surface-cost:** N/A, a direct repair or deletion
+- **Queue check:** REQ-905 (foreign `do-work` folders) changes the same package and REQ-903 shortens `cleanup.md`, both with another goal. Start from the text they leave.
+
+## Assets
+- `do-work/user-requests/UR-255/assets/REQ-907-audit-notes.md`: where each part is, what breaks, and what the two reviewers corrected. Read the matching section before each cut.
+
+## Full Context
+See `do-work/user-requests/UR-255/input.md` for the complete input.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+
+*Source: the answers of the user on 2026-12-25 to the findings that UR-254 held back, finding T11 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
