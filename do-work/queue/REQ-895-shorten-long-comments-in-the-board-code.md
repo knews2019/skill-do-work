@@ -40,6 +40,7 @@ Comments are 29 percent of the Go files. The git log and the request records alr
 - Batch: one release per REQ, so each cut can be refused or reverted alone. The changelog entry says what is gone and which version still has it.
 - Batch: change the matching rule in `docs/product-requirements/` in the same commit when a cut removes what it promises.
 - Batch: move a test that proves a race, a link refusal or byte-exact writing to the direct command. Do not drop it.
+- Batch: when this REQ is done, `go build ./...` passes in both modules, the full gate of this repository is green, and an update from the previous release works in a scratch project, where `just do-work-cleanup` still runs. What `capture`, `run`, `clarify`, `commit`, `cleanup`, `bkb`, `ai-report`, `narrate` and the board views do for the user does not change, unless a requirement above says so.
 - Batch: pushing and publishing stay with the user.
 
 ## Dependencies
