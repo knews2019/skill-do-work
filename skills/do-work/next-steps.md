@@ -14,7 +14,7 @@ End the reply with the **one** step you recommend. Judge it from what the action
 
 - Say in one plain sentence what the step gives the user. Then put the command alone in a code block, with the actual target filled in. Nothing comes after the block.
 - When the next step is something only the user can do (a login, a deploy, a look at the page), name that act instead of a command. When nothing is left to do, say so and give no command.
-- Name another command only when it leads to a different result the user may want. Put it in a sentence before the recommended step, never in a menu.
+- Real follow-ups that remain come before the recommended step, each in one line with its command. A command that only shows or explains something is not a follow-up.
 - Take core commands from `SKILL.md`'s Routing table and extension commands from the owning sibling router. A capture suggestion is written `do-work capture-request: <text>`; extension commands use `do-work-board`, `do-work-knowledge`, or `do-work-toolbox` directly.
 
 ## Non-Obvious Cases

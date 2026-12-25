@@ -29,7 +29,7 @@ do-work — core request and queue orchestration
   do-work catch-up [REQ|UR]         Check whether an old plan still holds, without changing anything
   do-work roadmap [scope]           Summarize ready, blocked, stale, and completed work
   do-work trace <url|image|text|UR-NNN>
-                                      Show how much of a spec is captured and built, then ask before capturing the gaps
+                                      Show how much of a spec is captured and built; captures the gaps only when you say so
   do-work audit-current-folder-structure
                                       Audit the folder layout with you; write capture-request prompts
   do-work handoff                   Hand off to a fresh session with a paste-ready restart prompt

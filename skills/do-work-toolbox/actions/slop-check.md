@@ -1,6 +1,6 @@
 # Slop Check Action
 
-> **Part of the do-work-toolbox skill.** Validates a human-facing artifact against the anti-slop principles before it ships. Read-only by default — flags findings, offers a rewrite, never auto-applies. User-facing walkthrough: [`docs/slop-check-guide.md`](../docs/slop-check-guide.md).
+> **Part of the do-work-toolbox skill.** Validates a human-facing artifact against the anti-slop principles before it ships. Read-only — flags findings and writes a shorter copy only when the user asks for one. User-facing walkthrough: [`docs/slop-check-guide.md`](../docs/slop-check-guide.md).
 
 **Source-of-truth principles** live in `crew-members/anti-slop.md`. This action loads that file and runs each principle as an explicit check against the target artifact. The crew-member is *what* to enforce; this action is *how* to inspect a specific draft.
 
@@ -43,8 +43,6 @@ Apply the input resolution from the Input section above. Record:
 - **Word count** of the artifact (rough — `wc -w` or equivalent)
 - **Format** — markdown / plain text / HTML / slide deck source
 
-If the artifact is huge (>5,000 words), confirm with the user before proceeding — the check itself shouldn't produce a longer report than the artifact.
-
 ### Step 3: Run Each Principle as a Check
 
 For each principle, produce a PASS or FLAG with one-line evidence:
@@ -82,27 +80,24 @@ Flags: {N}/{7}
 - **Borderline** — 2–3 FLAGs, or a single FLAG on principles 1, 3, or 4
 - **Slop** — 4+ FLAGs, or FLAGs on both 1 and 3
 
-### Step 5: Offer a Rewrite (Optional)
+### Step 5: Name the Rewrite as a Follow-up
 
-If the verdict is Borderline or Slop, ask the user:
+If the verdict is Borderline or Slop, do not ask. Print this line after the verdict:
 
 ```
-Apply suggested fixes? (compress, lead with conclusion, add disclosure tags)
-[y/N]
+To get a shorter copy, say "rewrite it". The original stays unchanged.
 ```
 
-Only rewrite on explicit confirmation. The rewrite must:
+Rewrite only when the user asks for it. The rewrite must:
 
 - Cut word count by at least 30% (target the inflated patterns: throat-clearing, hedge words, unearned headers, redundant bullets)
 - Move the conclusion to the first sentence
 - Add an explicit disclosure tag if AI-generated and unverified
 - Preserve every factual claim verbatim — compression is not paraphrasing
 
-If the user declines, save the report and exit.
-
 ### Step 6: Report
 
-Print the table from Step 3, the verdict block from Step 4, and either the rewrite path (if applied) or the unchanged path. Do not pad with summary prose — the table is the report.
+Print the table from Step 3, the verdict block from Step 4, and the line from Step 5 or the path of the rewrite the user asked for. Do not pad with summary prose — the table is the report.
 
 ## Output Format
 
@@ -133,13 +128,13 @@ Print the table from Step 3, the verdict block from Step 4, and either the rewri
 
 ## Rewrite
 
-{Optional — only if user confirmed.}
+{Optional — only if the user asked for it.}
 {Path to rewritten file, or inline rewrite if input was pasted.}
 ```
 
 ## Rules
 
-- **Read-only by default.** Never overwrite the source artifact without explicit user confirmation. If applying a rewrite, write to a sibling path (`{name}.compressed.md`) and let the user decide whether to replace.
+- **Read-only by default.** Never overwrite the source artifact without explicit user confirmation. When the user asks for a rewrite, write to a sibling path (`{name}.compressed.md`) and let the user decide whether to replace.
 - **Cite, don't editorialize.** Every FLAG quotes the artifact or gives a line number. "Tone is bloated" is not evidence; "`it's worth noting` appears 6×" is.
 - **Don't run on code.** This action checks prose artifacts. If the input is a source file, refuse and redirect to `do-work-toolbox code-review`.
 - **The report is shorter than the artifact.** If your slop-check report is longer than the thing it's checking, you've just produced more slop. Tighten ruthlessly.
@@ -153,14 +148,14 @@ Print the table from Step 3, the verdict block from Step 4, and either the rewri
 | "I wrote most of this myself" | Check the AI scaffolding patterns anyway — they leak into prose even when the author thinks they're driving | Hedge words, unearned headers, and bullet-lists-for-everything are the tells |
 | "The reader can skim" | Note this as a slop flag — making the reader skim IS the slop tax | Skimming is the reader paying the cost the writer should have paid |
 | "FLAGging principle #6 ('needs to exist') feels harsh" | Flag it anyway when warranted — a 2-line answer beats a polished 2-page memo | The fact that documents are free to generate doesn't mean they're free to read |
-| "Just rewrite it without showing the findings" | Show the table first; only rewrite on confirmation | The user needs to see *why* the artifact failed, not just a replacement |
+| "Just rewrite it without showing the findings" | Show the table first; only rewrite when the user asks | The user needs to see *why* the artifact failed, not just a replacement |
 
 ## Red Flags
 
 - The slop-check report is longer than the artifact being checked
 - Every row is PASS but the artifact is obviously long-winded — checks were rubber-stamped
 - Every row is FLAG but the evidence column is empty or generic — findings without proof
-- A rewrite was applied without user confirmation — the action is read-only by default
+- A rewrite was written that the user did not ask for — the action is read-only by default
 - The rewrite paraphrased factual claims instead of preserving them verbatim — compression bled into editing
 
 ## Verification Checklist
@@ -169,5 +164,5 @@ Print the table from Step 3, the verdict block from Step 4, and either the rewri
 - [ ] Every row in the findings table has concrete evidence (quote or line ref), not generic prose
 - [ ] Verdict matches the threshold rules in Step 4 — no "Clean" with 3 FLAGs, no "Slop" with 0 FLAGs
 - [ ] Top fix is specific (`cut to 200 words, conclusion first`) — not generic (`be more concise`)
-- [ ] If a rewrite was applied, it was on explicit user confirmation and preserved factual claims verbatim
+- [ ] If a rewrite was written, the user asked for it and it preserved factual claims verbatim
 - [ ] The report itself is shorter than the artifact it checks

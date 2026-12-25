@@ -6,7 +6,7 @@ Create and audit prime files — AI context documents that help an AI coder navi
 
 | Sub-command | What it does |
 |---|---|
-| `create <path>` | Generate a new prime file for a utility via interactive Q&A |
+| `create <path>` | Generate a new prime file for a utility from a scan and one question |
 | `audit` | Read-only health check of all prime files — stale refs, missing primes, broken links |
 | (none) | Show help menu |
 
@@ -14,8 +14,8 @@ Create and audit prime files — AI context documents that help an AI coder navi
 
 1. **Scan** — globs the target directory for entry points, build system, and files to skip
 2. **Report** — shows a 3-line summary of what was found
-3. **Confirm the scan with focused questions** — the agent proposes Read-first and Do-not-edit lists with use/change/omit choices. For traps, it documents what the scan found, asks separately whether any drafted line is wrong, then asks whether you know a hidden production quirk or past incident. Each prompt is one decision, and **"Nothing to add" is a perfectly good answer**
-4. **Generate** — combines auto-detected facts with your answers
+3. **Take the scan results, then ask one question** — the agent uses its Read-first list, its Do-not-edit list and the traps it found, and states them so you can correct a line. It asks only whether you know a hidden production quirk or past incident. **"Nothing to add" is a perfectly good answer**
+4. **Generate** — combines auto-detected facts with your answer
 5. **Write** — saves to `{path}/prime-{short-name}.md`
 6. **Post-creation checks** — shows the result, checks CLAUDE.md registration, cross-links siblings
 
@@ -70,13 +70,13 @@ Markdown report with summary counts and a checklist of issues organized by categ
 
 - Follows the PRIME Files Philosophy from `crew-members/general.md`: low noise, high value, pointers not copies, no volatile metrics
 - Multiple primes per directory are valid for different concerns
-- `create` is interactive (asks 3 questions); `audit` is fully automated — read-only on the routing index, but it writes/refreshes each prime's `## Stakes` section
+- `create` asks one question; `audit` is fully automated — read-only on the routing index, but it writes/refreshes each prime's `## Stakes` section
 
 ## Usage
 
 ```
 do-work-toolbox prime                     # show sub-command help
-do-work-toolbox prime create src/auth/    # generate a prime file via Q&A
+do-work-toolbox prime create src/auth/    # generate a prime file
 do-work-toolbox prime audit               # audit all prime files
 do-work-toolbox prime create src/utils/   # reversed order also works
 do-work-toolbox prime audit              # same as prime audit

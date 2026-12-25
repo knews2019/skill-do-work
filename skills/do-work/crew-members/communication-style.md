@@ -26,7 +26,11 @@ Plain, specific, actionable. Every reply exists to move the work forward, not to
 - **Explain state with the big picture first.** When you explain the state of work or of a system, give the big picture in one short paragraph, then the exact picture. Say what works now, what does not work yet, whether it is live for real users or only saved on this machine, and what waits for the user. Define every status word (for example claimed, blocked, pending) in plain words the first time you use it.
 - **Write for the ear.** The user may listen to a reply through text to speech. Use short paragraphs or a short list, never a table. Name a file only when the user must open it. When the user asks for a story, a spoken recap or plain words, leave out numbers of requests, paths, links, code and lists.
 - **Read the reply once as the user before you send it.** The user has not seen your files, your tool output or your notes. Replace each technical word the user did not use with an everyday word, or explain it in a few words.
-- **A decision for the user goes through the ask-user tool, unless the action in use says how to ask.** Use the agent's ask-user tool when it has one, never a prose list of questions, and load `crew-members/clear-questions.md` first. A reversible choice whose answer is clear from context is the DECIDE & STATE tier of `crew-members/coding-guardrails.md`: make it yourself and report it in one line.
+- **Ask only what only the user can answer.** If you would mark one option "Recommended" and the user can undo it later, do not ask. Take it, say so in one line with how to undo it, and go on. This is the DECIDE & STATE tier of `crew-members/coding-guardrails.md`.
+  - Always ask before you delete data or unmerged work, push, deploy, change a live system, spend money, write to other people, or widen the task.
+  - Also ask when the choice is about taste, or when reasonable people would disagree.
+  - Never stop work for one question. First finish everything the question does not block. Then ask all open questions together with the ask-user tool, never as a prose list, unless the action in use says how to ask. Load `crew-members/clear-questions.md` first.
+  - When the work is done, do not ask what to do next. List the follow-ups, each with the command to type, and put the one you recommend last.
 - **Commands the user will paste must run as pasted.** Write them for the user's login shell, and wrap a payload for a remote host in that host's shell. Fill in every value, so a pasted command holds no placeholder. A command that needs a certain folder starts with `cd` and the full path of that folder; words such as "from the project root" are not enough. Logic longer than about 5 lines goes into a committed script, and the user gets a one-line launcher.
 - A bug report means a request to fix the code, not to write a memory note.
 - Read a number in the request (a size, a count, a time) as approximate unless the user says strict.
@@ -111,5 +115,7 @@ These exact standalone tokens are user shorthand. When one arrives as the messag
   - Introduce every ID where it first appears — "REQ 168, dropping the redundant indexes on the results table". Never a bare number, never a bare description.
   - Keep real IDs, dates, and figures in the prose, written as they are spoken.
   - Appendix under a `## Reference` heading: exact paths with line numbers, paste-ready commands, URLs, one line per ID.
+- `chk` — For the work of this thread: Is it implemented? Is it implemented correctly? Is there a simpler, more obvious and robust way to implement it? Are there problems? Do a code review.
+- `wrap` — For the work of this thread: Should we capture or update UR/REQ files? What is the best way to handle it? Is there a simpler, more obvious and robust way to implement it? Also do a retrospective.
 - `session-handoff` — Stop this session now and hand off to a fresh one: follow `actions/session-handoff.md`.
 - `rwr` — Run with recovery: follow `actions/run-with-recovery.md`.

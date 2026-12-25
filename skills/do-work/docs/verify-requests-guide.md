@@ -18,11 +18,11 @@ The check compares the original requirements, interaction details, scope, shared
 - **Nit** — a cosmetic discrepancy with no effect on the build
 - **Ambiguous** — the original input itself is unclear (only the user can resolve)
 
-Ambiguous gaps are surfaced as questions with concrete options. You can resolve them on the spot, defer to the builder, or leave them open.
+Ambiguous gaps are surfaced together as questions with concrete options. You can resolve them on the spot, defer to the builder, or leave them open.
 
 ## Output
 
-Each gap includes its severity, the original clause, the REQ or fold destination, what changed or went missing, and a proposed correction or unresolved question. You can approve repairs after reviewing the report. The follow-up tells you what was applied and which questions remain open.
+Each gap includes its severity, the original clause, the REQ or fold destination, what changed or went missing, and a proposed correction or unresolved question. Important and Minor repairs to a queued REQ are applied without asking. The follow-up tells you what was applied, how to undo it, and which questions remain open.
 
 ## Decision revalidation
 

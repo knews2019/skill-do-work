@@ -38,7 +38,7 @@ Run configuration values (not bands): `CHURN_WINDOW` defaults to `12 months` (al
 
 Plus **at most three focused domain questions** ("which area hurts most when you touch it?", "is the test suite trusted or tolerated?"). Then stop and wait for the go-ahead. On approval: run the installs, record versions, and lock the agreed bands as this run's config.
 
-**Repeat runs:** when the latest report in `do-work/audits/` records an agreed config, present a one-paragraph state delta instead of the full proposal and ask one question — "reuse last run's calibration, or recalibrate?" — then wait.
+**Repeat runs** reuse the config recorded in the latest report and skip this procedure, under the condition in Step 3 of `actions/maintainability-audit.md`.
 
 ## Default EXCLUDE (do-work repos)
 
@@ -135,6 +135,7 @@ Write `do-work/audits/audit-YYYY-MM-DD.md` (today's date; create `do-work/audits
 
 ## Header
 - Audited commit: [full SHA]  ([clean | DIRTY — findings may not reproduce at this SHA])
+- Scope: [full repo | the audited directories], excludes: [list]
 - Agreed bands: [the locked table from the calibration gate]
 - Tool availability: [tool → version | NOT-MEASURED (declined/absent)] per tool used or skipped
 - Measurement path: canonical `do-work-cli audit-metrics` subcommand per deterministic metric family
@@ -161,7 +162,7 @@ Write `do-work/audits/audit-YYYY-MM-DD.md` (today's date; create `do-work/audits
 ## Next steps
 Paste the Findings section above into: do-work-toolbox validate-feedback
 Capture its accepted findings through the validator's capture handoff, then: do-work run
-Re-audit after the fixes land — the repeat run asks "reuse or recalibrate?" and the delta table must move.
+Re-audit after the fixes land — the repeat run reuses this calibration unless you add `recalibrate`, and the delta table must move.
 A class you have decided to live with goes in do-work/audits/waivers.md, not into another round of triage.
 ```
 

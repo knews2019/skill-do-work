@@ -1,6 +1,8 @@
 package hookcommands
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,11 +31,104 @@ func TestSessionStartRendersExactBanner(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 2 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
 		t.Fatalf("output=%#v, want %q", result.ProtocolOutput, want)
 	}
+}
+
+const sessionStartFixtureBanner = "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n"
+
+// One transcript record per compaction, in the shape Claude Code 2.1.358 writes to disk.
+const compactionRecord = `{"parentUuid":null,"isSidechain":false,"type":"system","subtype":"compact_boundary","content":"Conversation compacted","isMeta":false,"level":"info","compactMetadata":{"trigger":"auto","preTokens":155000}}` + "\n"
+
+// The hook runs before the newest compaction is on disk, so a session with two compactions
+// has one record and a session with three has two.
+func TestSessionStartNamesSessionHandoffFromTheThirdCompaction(t *testing.T) {
+	for _, testCase := range []struct {
+		name            string
+		recordsOnDisk   int
+		wantHandoffLine string
+	}{
+		{name: "two compactions", recordsOnDisk: 1},
+		{name: "three compactions", recordsOnDisk: 2, wantHandoffLine: "do-work: tell the user in your next reply: the history of this session has been shortened 3 times. To continue in a fresh session, the user can say 'session-handoff'.\n"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			transcriptPath := writeSessionTranscript(t, strings.Repeat(compactionRecord, testCase.recordsOnDisk))
+			output := sessionStartOutput(t, strings.NewReader(sessionStartInput("compact", transcriptPath)))
+			if want := sessionStartFixtureBanner + testCase.wantHandoffLine; output != want {
+				t.Fatalf("output=%q, want %q", output, want)
+			}
+		})
+	}
+}
+
+// The transcripts that exist hold enough marker text for three compactions, so a skipped source,
+// type or read-error check would print the line.
+func TestSessionStartStaysSilentWithoutAReliableCompactionCount(t *testing.T) {
+	twoRecords := strings.Repeat(compactionRecord, 2)
+	compactedTranscript := writeSessionTranscript(t, twoRecords)
+	quotedMarkers := compactionRecord +
+		`{"type":"user","message":{"role":"user","content":"{\"type\":\"system\",\"subtype\":\"compact_boundary\"}"}}` + "\n" +
+		`{"type":"user","toolUseResult":{"type":"system","subtype":"compact_boundary"}}` + "\n" +
+		`{"type":"system","subtype":"compact_boundary"` + "\n"
+	overlongLine := `{"type":"user","message":"` + strings.Repeat("x", 16*1024*1024) + `"}` + "\n"
+
+	for _, testCase := range []struct {
+		name  string
+		input string
+	}{
+		{name: "no input", input: ""},
+		{name: "bad JSON", input: `{"source":"compact","transcript_path":"` + compactedTranscript + `"`},
+		{name: "another source", input: sessionStartInput("resume", compactedTranscript)},
+		{name: "no transcript path", input: `{"source":"compact"}`},
+		{name: "missing transcript", input: sessionStartInput("compact", compactedTranscript+".missing")},
+		{name: "quoted, nested and cut-off markers", input: sessionStartInput("compact", writeSessionTranscript(t, quotedMarkers))},
+		{name: "line too long to read", input: sessionStartInput("compact", writeSessionTranscript(t, twoRecords+overlongLine))},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			if output := sessionStartOutput(t, strings.NewReader(testCase.input)); output != sessionStartFixtureBanner {
+				t.Fatalf("output=%q, want only the banner", output)
+			}
+		})
+	}
+}
+
+// Run by hand, the hook inherits a terminal or an open pipe that never sends anything.
+func TestSessionStartDoesNotWaitForInputThatNeverComes(t *testing.T) {
+	openInput, inputWriter := io.Pipe()
+	defer inputWriter.Close()
+	rescueTimer := time.AfterFunc(10*time.Second, func() { inputWriter.Close() })
+
+	output := sessionStartOutput(t, openInput)
+	if !rescueTimer.Stop() {
+		t.Fatal("session-start waited until the open input was closed")
+	}
+	if output != sessionStartFixtureBanner {
+		t.Fatalf("output=%q, want only the banner", output)
+	}
+}
+
+func sessionStartOutput(t *testing.T, input io.Reader) string {
+	t.Helper()
+	repository, skillRoot := setupSessionStartFixture(t)
+	handler := Handlers(input)[CommandSessionStart]
+	result := handler(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	return valueOrEmpty(result.ProtocolOutput)
+}
+
+func sessionStartInput(source, transcriptPath string) string {
+	return fmt.Sprintf(`{"session_id":"a9e8e041","transcript_path":%q,"cwd":"/project","hook_event_name":"SessionStart","source":%q}`, transcriptPath, source)
+}
+
+func writeSessionTranscript(t *testing.T, contents string) string {
+	t.Helper()
+	transcriptPath := filepath.Join(t.TempDir(), "session.jsonl")
+	if err := os.WriteFile(transcriptPath, []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return transcriptPath
 }
 
 func TestSessionStartProjectsOneUnfinishedFinalizationLineReadOnly(t *testing.T) {
@@ -102,7 +197,7 @@ func TestSessionStartProjectsOneUnfinishedFinalizationLineReadOnly(t *testing.T)
 				t.Fatal(err)
 			}
 
-			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 			want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" +
 				"do-work: unfinished finalization for " + testCase.requestID + " — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n"
 			if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
@@ -164,7 +259,7 @@ func TestSessionStartProjectsMalformedAndUnreadableJournalEvidence(t *testing.T)
 			}
 			testCase.writeTail(t, filepath.Join(journalRoot, testCase.requestID+".json"))
 
-			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 			want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" +
 				"do-work: unfinished finalization for " + testCase.requestID + " — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n"
 			if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
@@ -197,7 +292,7 @@ func TestSessionStartProjectsArchiveGitInventoryFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" +
 		"do-work: unfinished finalization for REQ-714 — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
@@ -229,7 +324,7 @@ func TestSessionStartOmitsTailLineForCommittedBlankProvenanceArchive(t *testing.
 	runHookGit(t, repository, "add", "do-work/archive/REQ-715-clean.md")
 	runHookGit(t, repository, "commit", "-qm", "committed blank provenance")
 
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
 		t.Fatalf("output=%q, want %q", valueOrEmpty(result.ProtocolOutput), want)
@@ -273,7 +368,7 @@ func TestSessionStartCombinesReservationAndTimestampHousekeeping(t *testing.T) {
 	hookClock = func() time.Time { return time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC) }
 	t.Cleanup(func() { hookClock = originalClock })
 
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	want := "do-work v9.8.7 loaded. 1 pending REQ(s). Say 'do-work help' for commands.\n" +
 		"do-work: removed 1 stale REQ reservation marker(s) from do-work/.req-reservations/ — stage and commit the deletion(s).\n" +
 		"do-work: repaired do-work/queue/REQ-001-fixture.md created_at: 2093-01-01T00:00:00Z -> 2026-08-10T12:00:00Z (file mtime)\n" +
@@ -348,7 +443,7 @@ func TestSessionStartPreservesMultipleVersionLineQuirk(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = os.WriteFile(filepath.Join(skillRoot, "actions", "version.md"), []byte("**Current version**: 1\n**Current version**: 2\n"), 0o600)
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root=" + skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root=" + skillRoot}, strings.NewReader(""))
 	want := "do-work v1\n2 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
 		t.Fatalf("output=%#v, want %q", result.ProtocolOutput, want)
@@ -367,7 +462,7 @@ func TestRetainedSessionStartDifferentialTimestampRefusalShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = os.WriteFile(filepath.Join(queueRoot, "REQ-009-refused.md"), []byte("---\nid: REQ-009\nstatus: pending\ncreated_at: 2093-01-01T00:00:00.123Z\n---\n"), 0o600)
-	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot})
+	result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
 	wantOutput := "do-work v9.8.7 loaded. 1 pending REQ(s). Say 'do-work help' for commands.\n"
 	if result.ProtocolOutput == nil || *result.ProtocolOutput != wantOutput || len(result.Changes) != 0 {
 		t.Fatalf("refusal protocol/effects drifted: %+v", result)

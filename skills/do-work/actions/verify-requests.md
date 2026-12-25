@@ -2,7 +2,7 @@
 
 > **Part of the do-work skill.** Verifies captured REQs against their User Request (UR), or revalidates unfinished queued REQs after a recorded decision is superseded. User-facing walkthrough: [`docs/verify-requests-guide.md`](../docs/verify-requests-guide.md).
 
-The default mode is **capture QA**, which compares captured requests with the original user input and reports discrepancies. `--against` selects **decision revalidation**, a read-only full-queue scan that reports unfinished REQs which may still depend on an explicitly superseded decision. Neither mode reviews implementation quality.
+The default mode is **capture QA**, which compares captured requests with the original user input, reports discrepancies and repairs the clear ones. `--against` selects **decision revalidation**, a read-only full-queue scan that reports unfinished REQs which may still depend on an explicitly superseded decision. Neither mode reviews implementation quality.
 
 ## Philosophy
 
@@ -11,7 +11,7 @@ The default mode is **capture QA**, which compares captured requests with the or
 - **Intent signals matter** — not just WHAT was requested, but HOW firmly and with what scope guidance
 - **Proof reflects intent** — an inferred check satisfies capture QA when it demonstrates the requested outcome and respects the user’s constraints. Use the original request and recorded decisions to judge it.
 - **Behavioral proof matters** — when a request is testable, the REQ should preserve the RED/GREEN proof target: how we know it fails now and what turns it GREEN later
-- **Actionable output** — don't just report problems, offer to fix them
+- **Actionable output** — don't just report problems, repair the ones the original input settles
 - **A reversed decision must reach unfinished work** — revalidation reports likely and possible dependencies with evidence; it never silently rewrites intent or queue state
 
 ## When to Use
@@ -96,14 +96,12 @@ Group gaps by severity. For each gap, show the original clause, the affected REQ
   - **Correction or remaining ambiguity** — [Proposed edit or question requiring the user's answer]
 ```
 
-### Step 7: Offer Fixes
+### Step 7: Apply Fixes
 
 After presenting the report:
 
-1. Ask the user if they want to apply the recommended fixes
-2. If yes, update the REQ files directly:
-   - **Important/Minor gaps**: Add missing requirements to the appropriate sections, add or update Builder Guidance sections, add batch constraints to Constraints sections, and add or tighten `## Red-Green Proof` when the request is testable
-   - **Ambiguous gaps**: Follow the user's directions about asking, deferring, or parking questions. For each gap that needs an answer now:
+1. **Important/Minor gaps in a queued REQ nobody has claimed**: update the REQ file directly, without asking. Add missing requirements to the appropriate sections, add or update Builder Guidance sections, add batch constraints to Constraints sections, and add or tighten `## Red-Green Proof` when the request is testable. For any other Important or Minor gap (it needs a new REQ, or its REQ is claimed or archived), change no file and print the ready `do-work capture-request:` line.
+2. **Ambiguous gaps**: Follow the user's directions about asking, deferring, or parking questions. Ask everything that needs an answer now together, after the repairs. For each such gap:
      1. Present the question with recommended choices using the ask tool if your environment provides one; otherwise use your environment's normal ask-user prompt/tool:
         ```
         [Name the affected project, artifact, or workflow and what depends on the answer.]
@@ -114,7 +112,7 @@ After presenting the report:
      3. If the user defers ("let the builder decide") → add as `- [~] [question] → Builder decides`
      4. If the user can't answer now → add as unresolved `- [ ]` with choices. The builder will use best judgment when it picks up the REQ.
 3. **Recalculate the estimate after a material repair.** If the applied fixes materially changed a REQ's scope — added or changed requirements, constraints, acceptance criteria, or the Red-Green Proof, not cosmetic rewording — refresh that REQ's `estimate:` frontmatter block: follow `actions/estimate-reference.md` (extract the REQ's signals, run `<skill-root>/tools/estimate-p50.sh`), replace the block with the new result, stamp a fresh `calculated_at` (Timestamp rule, `actions/work-reference.md`), and update `basis` to reflect the changed scope. A repaired REQ with **no** prior estimate gets one the same way. REQs this step did not modify keep their estimates byte-untouched, and only `pending`/`pending-answers` queue REQs are ever recalculated — a claimed or archived REQ's estimate is frozen (`actions/work.md` Step 3.6). Estimation never blocks: on any failure, note it and finish the verify flow normally.
-4. Report the disposition of each gap after a repair attempt. Mark a correction as applied only when the repair succeeded. Report any recorded answer, deferral, or open question, and include any refreshed estimate.
+4. Report the disposition of each gap after a repair attempt. Mark a correction as applied only when the repair succeeded, and say how to undo it: `git checkout -- <file>` only when the repair is the one uncommitted change in the file (a recorded answer is a second change), otherwise the old text to put back. Report any recorded answer, deferral, or open question, and include any refreshed estimate.
 
 ## Legacy REQ Handling
 
@@ -207,13 +205,14 @@ Omit an empty candidate section. If there are no candidates, say so and still re
 - Don't classify something as Ambiguous when the answer is in the original input — that's an Important gap. Ambiguous means the *user's input itself* doesn't contain the answer.
 - Don't block on verification — it's advisory, not a gate (unless the user wants it as a gate)
 - Don't set `status: pending-answers` on REQs after verify — that status is for follow-ups from the work/review pipeline. Any remaining `- [ ]` items stay on a `pending` REQ and the builder will use best judgment.
-- In decision-revalidation mode, don't offer capture-QA Step 7 edits, change any queue status, recalculate any `estimate:` block, or scan claimed/archive content — report candidates and stop.
+- In decision-revalidation mode, don't make capture-QA Step 7 edits, change any queue status, recalculate any `estimate:` block, or scan claimed/archive content — report candidates and stop.
 
 ## Verification Checklist
 
 - [ ] Every captured REQ and fold destination checked against the input it was meant to carry
 - [ ] Original input compared against REQ content word by word (not skimmed)
 - [ ] Each gap classified as Important, Minor, Nit, or Ambiguous
+- [ ] Every applied repair is listed with how to undo it.
 - [ ] Material ambiguities were answered, deferred, or recorded as open.
 - [ ] In decision-revalidation mode, every source resolved an explicit old/new pair before the one shared queue scan.
 - [ ] Every revalidation candidate includes quoted REQ evidence and a concrete old → replacement conflict; historical-only mentions were excluded.

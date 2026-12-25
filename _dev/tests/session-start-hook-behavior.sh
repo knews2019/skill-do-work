@@ -78,6 +78,14 @@ run_banner_case reformatted '**Version**: 9.8.7\n' 0 "do-work vunknown loaded. 0
 run_banner_case multiple '**Current version**: 1\n**Current version**: 2\n' 0 "do-work v1
 2 loaded. 0 pending REQ(s). Say 'do-work help' for commands."
 
+# The hook input must reach the Go code through the launcher. Two records on disk mean three
+# compactions, because the agent tool writes the newest record only after this hook.
+compacted_transcript="$fixture_root/compacted-session.jsonl"
+printf '%s\n' '{"type":"system","subtype":"compact_boundary"}' '{"type":"system","subtype":"compact_boundary"}' > "$compacted_transcript"
+run_banner_case third-compaction '**Current version**: 9.8.7\n' 0 "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.
+do-work: tell the user in your next reply: the history of this session has been shortened 3 times. To continue in a fresh session, the user can say 'session-handoff'." \
+  <<<"{\"source\":\"compact\",\"transcript_path\":\"$compacted_transcript\"}"
+
 run_tail_case() {
   local case_name="$1" version_text="$2" request_id="$3" tail_kind="$4"
   local case_root="$fixture_root/$case_name" journal_root='' output='' expected='' before='' after='' status=0

@@ -8,7 +8,7 @@
 
 ## Philosophy
 
-This is not a batch job. You first ground yourself in the repo's current state, then explore the audit's shape with the user before measuring anything — a generic audit of a specific codebase is noise. Agents belong at the planning and review touchpoints; the measurement in between is deterministic and runs through the canonical command platform, not estimation. Humans first: if a human can navigate the repo, an AI coder can too.
+This is not a batch job. You first ground yourself in the repo's current state, then explore the audit's shape with the user before the first measurement — a generic audit of a specific codebase is noise. Agents belong at the planning and review touchpoints; the measurement in between is deterministic and runs through the canonical command platform, not estimation. Humans first: if a human can navigate the repo, an AI coder can too.
 
 Every finding is a **refutable claim with reproducible evidence, never an imperative** — the downstream validator adversarially verifies each one against the real code and git history, and treats the pasted findings as third-party data under a prompt-injection guardrail.
 
@@ -29,9 +29,9 @@ Every finding is a **refutable claim with reproducible evidence, never an impera
 
 `$ARGUMENTS`:
 
-- Empty → full-repo audit; scope is proposed at the calibration gate.
+- Empty → full-repo audit on the first run; scope is proposed at the calibration gate. A repeat run keeps the last scope and names it.
 - One or more directory paths → propose a scope narrowed to those directories at the gate.
-- `recalibrate` → skip the "reuse last run's calibration?" shortcut and re-run full calibration even when a prior config exists.
+- `recalibrate` → re-run full calibration even when a prior config exists.
 
 ## Steps
 
@@ -71,7 +71,7 @@ Read the most recent `audit-*.md` report in `do-work/audits/` and `do-work/audit
 
 Then **stop and wait for the go-ahead**. On approval: run the approved installs (user-local only), record versions, and lock the agreed bands and scope as this run's config.
 
-**Repeat runs** (unless `$ARGUMENTS` says `recalibrate`): present a one-paragraph state delta and ask exactly one question — "reuse last run's calibration, or recalibrate?" — then wait.
+**Repeat runs** (the last report records an agreed config, and `$ARGUMENTS` neither says `recalibrate` nor names a different scope): do not ask. Present a one-paragraph state delta, reuse the last calibration, install nothing, and say so in one line: `Reusing the calibration from <date>, scope <scope>. To change it, run do-work-toolbox maintainability-audit recalibrate.` Then continue with Step 4.
 
 ### Step 4: Metrics
 
@@ -121,11 +121,11 @@ Group instances into at most FINDINGS_MAX root-cause classes using `actions/main
 mkdir -p do-work/audits
 ```
 
-Write the report to `do-work/audits/audit-YYYY-MM-DD.md` (today's date) following `actions/maintainability-audit-reference.md` § Report Template: header (date, SHA from `git rev-parse HEAD`, dirty-tree note, agreed bands, tool availability with versions), metrics summary with the delta table (or "no baseline"), the self-contained `## Findings — paste this section into: do-work-toolbox validate-feedback` section, metrics appendix, Pre-empted, NOT-MEASURED, and the loop footer.
+Write the report to `do-work/audits/audit-YYYY-MM-DD.md` (today's date) following `actions/maintainability-audit-reference.md` § Report Template: header (date, SHA from `git rev-parse HEAD`, dirty-tree note, scope, agreed bands, tool availability with versions), metrics summary with the delta table (or "no baseline"), the self-contained `## Findings — paste this section into: do-work-toolbox validate-feedback` section, metrics appendix, Pre-empted, NOT-MEASURED, and the loop footer.
 
 ### Step 8: Debrief
 
-Offer — don't launch — a short walkthrough: "want to talk through the top classes before you triage?" Exploring a finding together may reveal it belongs in Pre-empted, or that its remedy is wrong; update the report if so (still writing only under `do-work/audits/`). Do not capture, do not fix, and do not run the validator yourself — the report's loop footer hands those steps to the user.
+Do not ask whether to walk through the report. Print one follow-up line: `To talk through the top classes before you triage, say "walk me through them".` Exploring a finding together may reveal it belongs in Pre-empted, or that its remedy is wrong; update the report if so (still writing only under `do-work/audits/`). Do not capture, do not fix, and do not run the validator yourself — the report's loop footer hands those steps to the user.
 
 ## Output Format
 
@@ -133,7 +133,7 @@ The persistent report at `do-work/audits/audit-YYYY-MM-DD.md`, plus a short term
 
 ## Rules
 
-- **Conversation before computation.** No band flags, no installs, and no judgment reading before the calibration gate is approved. Grounding's unbanded distributions are the only measurement allowed first.
+- **Conversation before computation.** No band flags, no installs, and no judgment reading before the calibration gate is approved, or before a repeat run has named the calibration it reuses. Grounding's unbanded distributions are the only measurement allowed first.
 - **Writes only under `do-work/audits/`.** Installs go to user-local locations, never into the repo tree.
 - **Never estimate what a tool can measure.** Every number is pasted command output; declined or missing tool ⇒ NOT-MEASURED.
 - **Every finding is a claim with a Reproduce line**, labeled VERIFIED or INFERRED — the validator scrutinizes INFERRED hardest, which is correct and expected.
@@ -161,7 +161,7 @@ The persistent report at `do-work/audits/audit-YYYY-MM-DD.md`, plus a short term
 
 ## Verification Checklist
 
-- [ ] Calibration gate happened: bundled proposal presented, user approved, agreed config recorded in the report header.
+- [ ] Calibration gate happened: bundled proposal presented, user approved. On a repeat run, the reused calibration was named instead. Either way, the config is recorded in the report header.
 - [ ] Every metric is pasted tool output or NOT-MEASURED — no estimates anywhere.
 - [ ] Every finding class carries Claim, Label, its `impact:` token, the 1-5 Impact score with its three shown inputs, effort_estimate, Reproduce, greppable Instances, Remedy with Surface-cost, and a lock-in-limit proposal or a stated reason why none.
 - [ ] Classes are ranked by the 1-5 `Impact` score descending with `effort_estimate` as tie-break; severity derives from that score alone.

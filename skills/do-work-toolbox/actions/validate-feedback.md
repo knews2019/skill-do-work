@@ -116,12 +116,12 @@ Otherwise build one payload. For each accepted finding, keep the provenance bloc
 
 ### Step 8: Verify, Report, and Optionally Run (--capture only)
 
-Run `../../do-work/actions/verify-requests.md` on the new `UR-NNN` with no second prompt, through its Step 6 report, keeping that report for the combined one rather than printing it; do not enter its Step 7 (Offer Fixes). Then print one combined report: the triage Summary table (with the Discuss answers), the UR id with each REQ id and title (and any `## Folded Requests` lines), and the verify verdict with its gap list.
+Run `../../do-work/actions/verify-requests.md` on the new `UR-NNN` with no second prompt, through its Step 6 report, keeping that report for the combined one rather than printing it; do not enter its Step 7 (Apply Fixes). Then print one combined report: the triage Summary table (with the Discuss answers), the UR id with each REQ id and title (and any `## Folded Requests` lines), and the verify verdict with its gap list.
 
 - **Without `--run`:** stop. End the report with the next command: `do-work run UR-NNN` with the real id, or the two commands of the last bullet when the verify listed an Important, Minor or Ambiguous gap.
 - **With `--run`, and the UR owns no REQs** (every finding folded): skip the run and say so.
 - **With `--run` and no Important, Minor or Ambiguous gap** (a Nit permits the run): continue into `do-work run UR-NNN` by following `../../do-work/actions/work.md` with that UR as its target.
-- **With `--run` and any such gap:** stop before the run. Print the gaps, then the commands to run after fixing them, `do-work verify-requests UR-NNN` then `do-work run UR-NNN`, written with the real id.
+- **With `--run` and any such gap:** stop before the run. Print the gaps, then the commands to run next, `do-work verify-requests UR-NNN` (it repairs the clear gaps and asks about the ambiguous ones) then `do-work run UR-NNN`, written with the real id.
 
 ## Output Format
 

@@ -151,7 +151,6 @@ this doesn't get renamed — you just don't add more.
 
 **Success indicators** — observable behaviors that show the principles are landing:
 
-- Clarifying questions appear *before* code starts, not after
 - Diffs stay small and focused on the REQ
 - Neighboring files stay untouched unless the REQ requires them
 - You talk in verification terms ("here's what turns GREEN") rather than "I implemented it"

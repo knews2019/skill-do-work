@@ -20,7 +20,7 @@ The `prime` command accepts a sub-command as its first argument. If no sub-comma
 
 | Sub-command | What it does |
 |---|---|
-| `create <path>` | Generate a new prime file for a utility via interactive Q&A |
+| `create <path>` | Generate a new prime file for a utility from a scan and one question |
 | `audit` | Health-check all prime files (stale refs, missing primes, broken links) **and refresh their `## Stakes`** (Req/Value/Risk for decisions) |
 | (none) | Show help menu |
 
@@ -33,7 +33,7 @@ When invoked with no sub-command (`do-work-toolbox prime`), show:
 ```
 prime — manage AI context documents (prime files)
 
-  do-work-toolbox prime create src/auth/    Generate a prime file via interactive Q&A
+  do-work-toolbox prime create src/auth/    Generate a prime file from a scan and one question
   do-work-toolbox prime audit               Health-check all primes + refresh their Stakes (value/risk)
 ```
 
@@ -64,48 +64,32 @@ Generate a prime file for the utility at `<path>` — a routing index that helps
 
 #### Step 2: Report
 
-Show the user a 3-line summary: entry points, build system, files to skip. Then proceed to questions.
+Show the user a 3-line summary: entry points, build system, files to skip. Then go on to Step 3.
 
-#### Step 3: Confirm the Scan with Focused Questions
+#### Step 3: Take the Scan Results, Then Ask One Question
 
-Load `crew-members/clear-questions.md`, then use your environment's ask-user prompt/tool. Ask one decision per prompt with concrete options. When the environment supplies a free-form `Other` path, use that path for corrections/additions instead of presenting a separate “Change” choice that cannot collect the change. Without an `Other` path, offer the conditional “Change”/“Add” choice and collect its text in one short follow-up detail prompt.
+Use the scan results without asking. The Step 2 summary states them, so the user can correct a line.
 
-**Q1: Confirm Read-first files.** Present the 2–4 entry points found in Step 1 and ask: `Should the prime use this Read first list?`
-- `Use this list` — record the scan result as-is
-- `Omit the section` — the utility is already self-discoverable
-- `Change the list` (only when the tool has no `Other`) — collect specific additions/removals next
+- **Read first** gets the core-logic entry points (not config or boilerplate).
+- **Do not edit** gets the dead-code, generated-output, vendor, or misleading-config paths.
 
-The confirmed core-logic entry points (not config or boilerplate) become the **Read first** section.
-
-**Q2: Confirm Do-not-edit files.** Present the generated/vendor/dead/config candidates found in Step 1 and ask: `Should the prime warn agents not to edit these paths?`
-- `Use this list` — record the scan result as-is
-- `Omit the section` — none of the candidates needs a durable warning
-- `Change the list` (only when the tool has no `Other`) — collect specific corrections next
-
-The confirmed dead-code, generated-output, vendor, or misleading-config paths become the **Do not edit** section.
-
-**Q3: Traps — document what the scan found; ask the user only for what the code can't reveal.**
+**Traps — document what the scan found; ask the user only for what the code can't reveal.**
 
 A trap is a **repo-specific fact where the obvious reading of the code is wrong** and which an AI cannot discover by reading files: dev/prod differences, a file that looks editable but is generated, naming that misleads, two-directory patterns. Litmus test: *would a competent AI, reading the code cold, reach a wrong conclusion?* If the code itself reveals it, it's not a trap. If it's a universal truism ("don't break the build"), it's noise.
 
-The burden of finding traps is on **you**, not the user. Traps you surfaced in the Step 1 scan that pass the litmus test go into the draft directly — do not ask the user to generate traps from memory or approve yours item-by-item (users discover traps by getting burned, not on demand; an empty prompt pressures them to invent filler like "the server shouldn't crash"). When presenting each trap, phrase it as *what you'd naturally do → what silently goes wrong* — that shape is what makes a trap legible to the user.
+The burden of finding traps is on **you**, not the user. Traps you surfaced in the Step 1 scan that pass the litmus test go into the draft directly — do not ask the user to generate traps from memory or approve yours item-by-item (users discover traps by getting burned, not on demand; an empty prompt pressures them to invent filler like "the server shouldn't crash"). Phrase each trap as *what you'd naturally do → what silently goes wrong* — that shape is what makes a trap legible to the user.
 
-If the scan found traps, first ask one correction decision: `Should I keep these drafted trap lines? Use Other to type a specific correction.`
-- `Keep them` — record all drafted lines
-- `Record none` — omit the scan-found traps
-- `Correct them` (only when the tool has no `Other`) — collect the corrected line(s) next
-
-Then ask the separate lived-experience decision: `Is there a hidden trap only you would know, such as a production-only quirk or a past incident the files do not reveal?`
+Load `crew-members/clear-questions.md`, then ask the one question of this workflow through your environment's ask-user prompt/tool: `Is there a hidden trap only you would know, such as a production-only quirk or a past incident the files do not reveal?`
 - `Nothing to add` — finish without another trap; this is a common, healthy answer
 - `Add a hidden trap` — collect its description in the prompt's text field or one short follow-up detail prompt; when the environment provides `Other`, use that path to collect it directly
 
-The user's role is **veto + lived experience**, not cold generation: scans reliably find structural candidates, while the separate lived-experience prompt captures historical ones (that one outage, the port chosen to dodge a collision). The result becomes the **Traps** section; if the scan found nothing and the user adds nothing, omit the section entirely — a prime without Traps is healthy, not incomplete.
+The user's role is **lived experience**, not cold generation: scans reliably find structural candidates, while this question captures historical ones (that one outage, the port chosen to dodge a collision). The result becomes the **Traps** section; if the scan found nothing and the user adds nothing, omit the section entirely — a prime without Traps is healthy, not incomplete.
 
 #### Step 4: Generate
 
-Combine auto-detected facts with user answers. Apply these rules:
+Combine auto-detected facts with the user's answer. Apply these rules:
 - If a section would be empty, omit it entirely
-- **Filter trap answers.** Drop any trap that an AI could discover from the code itself, and any universal truism — keep only repo-specific facts where the obvious reading misleads (the Q3 litmus test applies to the user's answers too)
+- **Filter trap answers.** Drop any trap that an AI could discover from the code itself, and any universal truism — keep only repo-specific facts where the obvious reading misleads (the Step 3 litmus test applies to the user's answer too)
 - If there's no build step, omit **Must build**
 - Every line must earn its place — "would an AI waste tokens without this?"
 - **Spelunk the Stakes.** For the utility's *load-bearing* elements only (the few whose contract, if changed wrong, has real blast radius), read the code and record `Req:` (what it must do / why it exists), `Value:` (what it enables), `Risk:` (what breaks if changed wrong; reversibility). This becomes the `## Stakes` section — its purpose is to let the user make high-impact decisions confidently without re-deriving the context, and it feeds the Value/Risk that `do-work clarify` surfaces. It counts against the file budget like every other section. Load-bearing only; if every element seems to qualify, the utility is too big — split it. No volatile metrics, pointers not copies. When the area has a requirements file (see Principles), a `Req:` line links to its rule there instead of restating it. Omit the section entirely for a utility with no high-stakes elements.
@@ -156,7 +140,7 @@ Accumulated lessons for [`prime-{short-name}.md`](prime-{short-name}.md). Read t
 
 #### Step 6: Post-creation checks
 
-1. Show the user both generated files and ask if anything is missing.
+1. Show the user both generated files, and say that they can name any line to change or delete.
 2. Check whether the prime should be registered in CLAUDE.md:
    - **Utility-specific primes** (live in a utility root): NOT registered — discovered by convention via glob
    - **Cross-cutting primes** (shared docs not in a utility root): SHOULD be registered in CLAUDE.md if it has a prime registry section
@@ -381,7 +365,7 @@ Be concise. Only flag actual issues. "Everything looks fine" for a prime is not 
 - `audit` reports no issues across the whole repo, but several primes haven't been touched in months — they're likely stale; spot-check before trusting the clean result.
 - `create <path>` was run on a path that already has a prime — avoid silent overwrite; ask before replacing.
 - A prime file lists line numbers or reproduces code — violates the "pointers over copies" principle; rewrite.
-- The **Traps** section contains truisms or facts derivable from the code — the Q3 litmus test wasn't applied; a trap must be a repo-specific fact an AI would read wrong.
+- The **Traps** section contains truisms or facts derivable from the code — the Step 3 litmus test wasn't applied; a trap must be a repo-specific fact an AI would read wrong.
 - Audit flags missing primes for paths the user doesn't care about (experimental, deprecated) — add an exclusion rather than forcing creation.
 - Audit reports lesson routing as healthy without comparing every source satellite to `do-work/lessons-index.md` in both directions — a missing row and a dead row are different failures, and either one breaks claim-time routing.
 

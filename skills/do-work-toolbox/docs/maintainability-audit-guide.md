@@ -7,7 +7,7 @@ A measured, repeatable code-health baseline with deltas across runs. Metrics (si
 The audit is one step in a cycle you drive. One pass:
 
 1. **Run it** — `do-work-toolbox maintainability-audit` (or `audit codebase`).
-2. **Calibrate** — before measuring anything, the audit grounds itself in the repo and presents one bundled, editable proposal at the calibration gate: tool installs (user-local only, exact commands), WATCH/FLAG bands proposed against the repo's own measured distributions, and scope/excludes — plus at most three focused questions ("which area hurts most when you touch it?"). Edit any line, approve, and measurement starts. Repeat runs skip the full gate and ask exactly one question: "reuse last run's calibration, or recalibrate?"
+2. **Calibrate** — before measuring anything, the audit grounds itself in the repo and presents one bundled, editable proposal at the calibration gate: tool installs (user-local only, exact commands), WATCH/FLAG bands proposed against the repo's own measured distributions, and scope/excludes — plus at most three focused questions ("which area hurts most when you touch it?"). Edit any line, approve, and measurement starts. Repeat runs skip the gate: they reuse the last calibration and say so. Add `recalibrate` to go through the gate again. A different scope goes through it too.
 3. **Read the report** — `do-work/audits/audit-<date>.md`: a metrics summary with a delta table against the prior run, at most a dozen root-cause finding classes, plus Pre-empted (candidates a documented decision or waiver already covers) and NOT-MEASURED (metrics whose tool was declined or absent — always stated, never estimated).
 4. **Triage** — paste the report's `## Findings` section into `do-work-toolbox validate-feedback`. Findings are refutable claims with reproduce commands, and the validator verifies each one against the real code before anything reaches the queue.
 5. **Capture and build** — accept findings through the validator's capture handoff; park anything you want to think about with `do-work-toolbox note`. Then `do-work run` builds the fixes.
@@ -28,7 +28,7 @@ Findings that collide with a documented decision or recorded lesson land in Pre-
 ## Usage
 
 ```
-do-work-toolbox maintainability-audit                # full-repo audit
+do-work-toolbox maintainability-audit                # full-repo audit (a repeat run keeps the last scope)
 do-work-toolbox maintainability-audit src/ lib/      # propose scope narrowed to these dirs
 do-work-toolbox maintainability-audit recalibrate    # force full calibration on a repeat run
 do-work-toolbox audit codebase                       # same action
