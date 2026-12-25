@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.360.2 — Faster Git Transactions and Reliable Heavy-Load Tests (2026-12-25)
+
+Two tests in the maintainer suite no longer fail when other sessions keep the machine busy, and `do-work-cli` spawns about half as many Git processes during guarded lifecycle mutations.
+
+- Batched per-path `git ls-files` and `git status` checks inside `gittransaction`, skipped redundant staged-index and ancestry queries when earlier output already proves the state, and short-circuited Markdown link scans when no external Markdown files are tracked.
+- Reused a shared Git fixture template and in-process command runtime in `lifecycleadvance` tests, cutting `run_scope_capacity_test.go` from about 24 seconds to about 12 seconds while keeping all 27 tests under the 30-second budget.
+- Raised the updater test's fixture web-server startup wait from 2 seconds to 15 seconds with early crash detection and cleanup on timeout.
+
 ## 0.360.1 — Keep Concept Context in Standalone Narration (2026-12-25)
 
 Long summaries from `do-work-toolbox narrate` dropped background detail, making unfamiliar ideas hard to follow while listening. Standalone narration now keeps the setup and plain-word explanations needed for the main point to stand on its own.
