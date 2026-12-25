@@ -46,6 +46,7 @@ def environment_file(name):
 
 
 MODEL_OVERRIDES = {}  # from --model, e.g. {"claude": "claude-fable-5-2"}
+PATIENCE = {"factor": 1}
 
 
 def load_models():
@@ -467,7 +468,7 @@ def run_once(case, scenario_name, agent, repetition, suite, round_dir, grade_onl
         if agent == "tool":
             transcript = Transcript()
         else:
-            transcript = AGENTS[agent](load_models()[agent], scenario["turns"], project, run_dir, case.data.get("timeout_seconds", 420), scenario.get("answers"))
+            transcript = AGENTS[agent](load_models()[agent], scenario["turns"], project, run_dir, case.data.get("timeout_seconds", 420) * PATIENCE["factor"], scenario.get("answers"))
         outcome["agent_seconds"] = round(time.time() - started, 1)
         outcome["usage"] = transcript.usage
         asked = sum(not (isinstance(turn, dict) and turn.get("compact")) for turn in scenario["turns"])
@@ -603,12 +604,14 @@ def main():
     parser.add_argument("--scenario", default="tuning", help="tuning, heldout or both")
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--parallel", type=int, default=6, help="sessions per agent at once")
+    parser.add_argument("--patience", type=float, default=1, help="multiply every time limit, for a slow model")
     parser.add_argument("--resume", action="store_true", help="keep the graded runs of this round and start only the missing ones")
     parser.add_argument("--regrade", action="store_true", help="apply the current checks to an existing round")
     parser.add_argument("--compare", default="", metavar="OLD_ROUND", help="start nothing, show what changed from this round to --round")
     options = parser.parse_args()
     if options.compare:
         return print_comparison(options.compare, options.round_name)
+    PATIENCE["factor"] = options.patience
     MODEL_OVERRIDES.update(pair.split("=", 1) for pair in options.model)
     wanted = [part for part in options.cases.split(",") if part]
     cases = {folder.name: Case(folder) for folder in sorted((EVALS_DIR / "cases").iterdir())
