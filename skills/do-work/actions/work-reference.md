@@ -773,8 +773,8 @@ The run ends with the **Decision Brief**, not with a list of requests.
 The canonical shape for handing work back to the user. Used by the end-of-run completion hand-back (work.md Step 10 / Progress Reporting), `actions/clarify.md`'s question presentation, and `actions/review-work.md`'s Step 9 report. The reader is the owner, who has not seen the REQ files: every line follows `crew-members/communication-style.md`, so it says what the owner gets in everyday words and never copies a request title. Lead with what works now and what needs the user; **never lead with a self-grade**. Applies `crew-members/anti-slop.md` § 8 (lead with the decision) and the decide-vs-escalate gate in `crew-members/coding-guardrails.md` § Think Before Coding. Render only the sections that have content. When the run manifest carries a hand-back emphasis note (`actions/worktree-isolation-reference.md` → **Mid-Run Messages (any step)**), read it first and order the sections, and what each shows, by it; each section keeps its own rules.
 
 ```
-<One or two sentences: what is better now, whether it is live or only saved on this
- machine, and the most important thing that is still missing.>
+<One or two sentences: what is better now, whether it is committed and whether it is
+ live, and the most important thing that is still missing.>
 
 WHAT WORKS NOW
   • <what the user can now do, or what no longer goes wrong> (REQ-NNN)

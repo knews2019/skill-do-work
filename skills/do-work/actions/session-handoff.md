@@ -79,7 +79,7 @@ When this session leaves a REQ claimed in `do-work/working/`, put one line per c
 
 Immediately after the commands, write: `These commands are sufficient; everything below them is context.` **If you cannot honestly write that sentence, return to Step 1 until you can.**
 
-**Reference** — after a `---`. Paths, merge ranges, evidence, worktree verdicts, and a heads-up list: anything that will bite the next session in its first ten minutes (uncommitted edits from another session in a shared checkout, a half-applied migration, a test that only passes on retry). One line each, naming who should act. This section is for humans and debugging; the next session must not need it to start.
+**Reference** — after a `---`. Start it with one plain line per REQ this session worked on: which parts already work, and which parts are still missing. A list of commits or files does not say that. Then paths, merge ranges, evidence, worktree verdicts, and a heads-up list: anything that will bite the next session in its first ten minutes (uncommitted edits from another session in a shared checkout, a half-applied migration, a test that only passes on retry). One line each, naming who should act. This section is for humans and debugging; the next session must not need it to start.
 
 Then commit the file. Before the commit run `git diff --cached --name-only` and stop if anything you did not stage is there — another session shares this index.
 

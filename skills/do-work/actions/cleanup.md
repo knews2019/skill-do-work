@@ -227,7 +227,9 @@ If nothing needed fixing:
 Archive is clean. No loose files or pending closures found.
 ```
 
-Print that line only when Passes 5 and 6 also came back empty. A clean archive says nothing about worktrees or blanked content — a well-organized archive full of 0-byte REQs satisfies every other pass. When Pass 5 found leftovers, or Pass 6 found damage, each reports it even if every other pass was a no-op.
+For each checkout or branch that Pass 5 removed or kept, say what work it held and give the exact branch name. The user needs the name to check it, or to bring it back.
+
+Print the "Archive is clean" line only when Passes 5 and 6 also came back empty. A clean archive says nothing about worktrees or blanked content — a well-organized archive full of 0-byte REQs satisfies every other pass. When Pass 5 found leftovers, or Pass 6 found damage, each reports it even if every other pass was a no-op.
 
 ## Archive Structure After Cleanup
 

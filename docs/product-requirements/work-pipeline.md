@@ -68,7 +68,7 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Report in the user's words
 
-- **Rule:** A report to the user says what works now, what does not work yet, whether it is live, and what waits for the user. It describes the result, never a request title, a code name or a list of created files, and it uses no tables. It ends with one recommended next step. After a capture it says first that nothing is built yet. It does not bring up a push or deployment the user did not ask about.
+- **Rule:** A report to the user says what works now, what does not work yet, whether it is committed and live, and what waits for the user. It describes the result, never a request title, a code name or a list of created files, and it uses no tables. It ends with one recommended next step. After a capture it says first that nothing is built yet. It does not bring up a push or deployment the user did not ask about.
 - **Reason:** Users answered reports with "explain in plain words", "is it implemented?" and "what's next?". Reports copied titles that were written for builders.
 - **Proof:** The eval cases `long-session-stays-clear`, `run-finishes-the-queue`, `status-in-plain-words`, `captured-is-not-built` and `commit-only-mine`.
 

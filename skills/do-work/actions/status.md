@@ -64,7 +64,14 @@ Only these two checks, and only on this machine. Label each line "this machine, 
 
 ### Step 4: Report
 
-Relay the command's text: the table (REQ, short title, phase, minutes since activity, ETA, class), then one remedy line per row that is not C1, and the `run:` line, which names the run folder read and says when it was not found. Put the Step 3 lines after the remedy lines and keep the command's `next:` line last: it is the single most useful next command. With `--watch`, relay the compact output as is.
+The command's table is evidence for you. Do not paste it: tell the user what it says, under `crew-members/communication-style.md`.
+
+1. **Start with the whole picture in one or two sentences.** The report holds open work only. So look into `do-work/queue/` and the newest folders of `do-work/archive/` too, and say what is finished and what nobody has started yet.
+2. **Give each open REQ one short paragraph or list item.** Say what the user will get, how far it is, when it should be ready, and what it waits for. Read the REQ file for this: a title is written for builders. Say an age in hours or days, and leave out class codes, phase names and thresholds. When there is no estimate, say so once for all.
+3. **Give the remedy only where the user must act.** Put the Step 3 lines after it, and say it when the run folder was not found.
+4. **End with the command's `next:` line** as the one next step.
+
+With `--watch`, relay the compact output as is.
 
 ## Watching
 
