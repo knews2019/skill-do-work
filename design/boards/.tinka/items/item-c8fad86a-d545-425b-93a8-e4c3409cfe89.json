@@ -1,0 +1,27 @@
+{
+  "title": "Presentation styles (8 live HTML options)",
+  "description": "",
+  "schemaVersion": 2,
+  "id": "item-c8fad86a-d545-425b-93a8-e4c3409cfe89",
+  "createdAt": "2026-12-25T20:40:21.723Z",
+  "updatedAt": "2026-12-25T20:40:21.723Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "build": {
+    "state": "ready",
+    "message": "",
+    "updatedAt": 0
+  },
+  "childBoardId": "presentation-style-gallery",
+  "changed": {
+    "at": "2026-12-25T20:40:21.723Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:d01b806840aa9a12"
+  }
+}

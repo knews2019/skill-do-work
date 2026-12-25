@@ -1,0 +1,27 @@
+{
+  "title": "Kanban UI — Round 1 alternatives",
+  "description": "",
+  "schemaVersion": 2,
+  "id": "item-b11462a1-1ec0-4c6d-828e-b11b21cee330",
+  "createdAt": "2026-12-25T20:42:55.651Z",
+  "updatedAt": "2026-12-25T20:42:55.651Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "build": {
+    "state": "ready",
+    "message": "",
+    "updatedAt": 0
+  },
+  "childBoardId": "kanban-redesign-r1",
+  "changed": {
+    "at": "2026-12-25T20:42:55.651Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:2d251ab153fd271d"
+  }
+}

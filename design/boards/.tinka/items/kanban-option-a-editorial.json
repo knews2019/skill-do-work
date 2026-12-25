@@ -1,0 +1,34 @@
+{
+  "id": "kanban-option-a-editorial",
+  "number": "01",
+  "title": "Option A — Calm Editorial Triage",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "prototypes",
+      "path": "kanban/option-a-editorial-v01.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Round 1 clickable prototype (-v01) — ready for comments.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:42:55.979Z",
+  "updatedAt": "2026-12-25T20:42:55.979Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:42:55.979Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:dec075c06a968291"
+  }
+}

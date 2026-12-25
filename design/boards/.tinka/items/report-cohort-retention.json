@@ -1,0 +1,34 @@
+{
+  "id": "report-cohort-retention",
+  "number": "05",
+  "title": "Cohort retention",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-12-24_2254_proposal-report-gallery/examples/cohort-retention.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Interactive report grammar example.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:48.247Z",
+  "updatedAt": "2026-12-25T20:40:48.247Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:48.247Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:c114f99138f94a7c"
+  }
+}

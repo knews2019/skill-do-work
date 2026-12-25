@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Option C — UR Story-Track Swimlanes · do-work / queue</title>
+  <style>
+    :root {
+      --bg: #edf1f7;
+      --surface: #ffffff;
+      --track-head: #1d293d;
+      --indigo: #4338ca;
+      --indigo-soft: #eef2ff;
+      --ink: #111827;
+      --ink-2: #475569;
+      --ink-3: #64748b;
+      --line: #d7e0ec;
+      --claimed: #2563eb;
+      --claimed-bg: #eff6ff;
+      --blocked: #dc2626;
+      --blocked-bg: #fef2f2;
+      --pending: #b45309;
+      --pending-bg: #fffbeb;
+      --done: #059669;
+      --done-bg: #ecfdf5;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 15;
+    }
+    .title-wrap { display: flex; align-items: center; gap: 10px; }
+    .title-wrap h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 22px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .stage-legend {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 0 18px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .track {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    }
+    .track-header {
+      background: var(--track-head);
+      color: #f8fafc;
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+    }
+    .track-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 10px;
+    }
+    .track-title { font-size: 15px; font-weight: 700; }
+    .track-goal { font-size: 12.5px; color: #cbd5e1; margin-top: 3px; }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+      justify-content: flex-end;
+    }
+    .alert-pill {
+      font-size: 11px;
+      font-weight: 700;
+      background: #ef4444;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .bar-bg {
+      width: 110px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; background: #34d399; border-radius: 999px; }
+    .pct { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #e2e8f0; }
+
+    .lanes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 14px 16px;
+      background: #fafcff;
+    }
+    .lane {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 92px;
+    }
+    .lane-empty {
+      font-size: 12px;
+      color: var(--ink-3);
+      text-align: center;
+      padding: 22px 6px;
+      opacity: 0.7;
+    }
+
+    .pill-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 3px solid transparent;
+      border-radius: 9px;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+    }
+    .pill-card:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08); }
+    .pill-card.st-pending { border-top-color: var(--pending); }
+    .pill-card.st-claimed { border-top-color: var(--claimed); }
+    .pill-card.st-needs-input { border-top-color: var(--blocked); background: var(--blocked-bg); }
+    .pill-card.st-done { border-top-color: var(--done); }
+    .pill-card.is-selected { box-shadow: 0 0 0 2px var(--indigo); }
+    .pill-card.is-dep { box-shadow: 0 0 0 2px #f59e0b; background: #fffbeb; }
+    .pill-card.is-dim { opacity: 0.38; }
+
+    .pill-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .pill-id { font-weight: 800; color: var(--ink); }
+    .pill-route { color: var(--ink-3); font-weight: 700; }
+    .pill-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+    .dep-tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-weight: 600;
+    }
+
+    .inline-detail {
+      border-top: 1px solid var(--line);
+      background: #f8fafc;
+      padding: 14px 18px;
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .inline-detail h3 { margin: 0 0 4px; font-size: 14.5px; }
+    .inline-detail p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+    .detail-close {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-wrap">
+      <h1>do-work / queue</h1>
+      <span class="badge">Option C · UR Story Tracks</span>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="chip-btn active" data-filter="all">All active URs</button>
+      <button type="button" class="chip-btn" data-filter="blocked">With blockers only</button>
+      <button type="button" class="chip-btn" id="dep-toggle">Highlight dependencies</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stage-legend">
+      <span>1 · Queued</span>
+      <span>2 · Building</span>
+      <span>3 · Needs Attention</span>
+      <span>4 · Shipped</span>
+    </div>
+    <div id="tracks" style="display:flex;flex-direction:column;gap:16px"></div>
+  </main>
+
+  <script>
+    const TRACKS = [
+      {
+        ur: 'UR-252',
+        title: 'Kanban v2 layout & docked inspector',
+        goal: 'Keep blocker triage and REQ details visible side by side with zero horizontal scrolling.',
+        reqs: [
+          { id: 'REQ-888', route: 'B', status: 'needs-input', title: 'Empty-blocker collapse rule', summary: 'Decide whether empty blocker rails collapse to 44px or hold width.', deps: [] },
+          { id: 'REQ-886', route: 'C', status: 'claimed', title: 'Dock 440px live inspector pane', summary: 'Replaces modal overlay drawer with a resizable docked panel.', deps: ['REQ-888'] },
+          { id: 'REQ-889', route: 'A', status: 'pending', title: 'Inspector keyboard hint footer', summary: 'Shows j/k and Escape hints once the docked inspector lands.', deps: ['REQ-886'] },
+          { id: 'REQ-882', route: 'A', status: 'done', title: 'Single-line topbar identity strip', summary: 'Prevents control pills from wrapping the topbar past 68px.', deps: [] }
+        ]
+      },
+      {
+        ur: 'UR-251',
+        title: 'Standalone AI report voice narration',
+        goal: 'Let reviewers listen to completed work summaries offline with synced chapter highlights.',
+        reqs: [
+          { id: 'REQ-887', route: 'B', status: 'claimed', title: 'Sync scrubber across speed toggles', summary: 'Fixes drift when switching 1.0x -> 1.35x inside offline HTML reports.', deps: ['REQ-884'] },
+          { id: 'REQ-884', route: 'A', status: 'done', title: 'Retain section headings in narrate', summary: 'Shipped in v0.360.1 so standalone transcripts keep context.', deps: [] },
+          { id: 'REQ-870', route: 'C', status: 'done', title: 'Embed inline audio player in reports', summary: 'Shipped core player controls and screenshot verification.', deps: [] }
+        ]
+      },
+      {
+        ur: 'UR-250',
+        title: 'Maintainer fast-gate speedups',
+        goal: 'Cut noisy git subprocess overhead so heavy verification stays calm on busy laptops.',
+        reqs: [
+          { id: 'REQ-890', route: 'B', status: 'pending', title: 'Cache preflight git status snapshot', summary: 'Shares one porcelain v2 snapshot across preflight, claim, and finalize.', deps: ['REQ-885'] },
+          { id: 'REQ-885', route: 'B', status: 'done', title: 'Cut git spawns in lifecycle advance', summary: 'Shipped in v0.360.2; cut 40% subprocess chatter on busy runs.', deps: [] }
+        ]
+      }
+    ];
+
+    const STAGES = ['pending', 'claimed', 'needs-input', 'done'];
+    let state = { filter: 'all', depMode: false, collapsed: new Set(), selectedByUr: { 'UR-252': 'REQ-886' } };
+
+    function render() {
+      const container = document.getElementById('tracks');
+      const visible = TRACKS.filter(t => state.filter === 'all' || t.reqs.some(r => r.status === 'needs-input'));
+
+      container.innerHTML = visible.map(track => {
+        const doneCount = track.reqs.filter(r => r.status === 'done').length;
+        const pct = Math.round((doneCount / track.reqs.length) * 100);
+        const blockedCount = track.reqs.filter(r => r.status === 'needs-input').length;
+        const collapsed = state.collapsed.has(track.ur);
+        const selId = state.selectedByUr[track.ur] || null;
+        const selReq = track.reqs.find(r => r.id === selId);
+
+        const related = new Set();
+        if (selReq) {
+          related.add(selReq.id);
+          selReq.deps.forEach(d => related.add(d));
+          track.reqs.forEach(r => { if (r.deps.includes(selReq.id)) related.add(r.id); });
+        }
+
+        const lanesHtml = collapsed ? '' : `<div class="lanes">${STAGES.map(stage => {
+          const cards = track.reqs.filter(r => r.status === stage);
+          return `<div class="lane">${cards.length ? cards.map(r => {
+            const isSel = r.id === selId;
+            const isDep = !isSel && related.has(r.id) && (state.depMode || selReq);
+            const isDim = state.depMode && selReq && !related.has(r.id);
+            return `<div class="pill-card st-${r.status} ${isSel ? 'is-selected' : ''} ${isDep ? 'is-dep' : ''} ${isDim ? 'is-dim' : ''}" data-pick="${track.ur}:${r.id}">
+              <div class="pill-top"><span class="pill-id">${r.id}</span><span class="pill-route">Route ${r.route}</span></div>
+              <div class="pill-title">${r.title}</div>
+              ${r.deps.length ? `<span class="dep-tag">↳ depends on ${r.deps.join(', ')}</span>` : ''}
+            </div>`;
+          }).join('') : '<div class="lane-empty">—</div>'}</div>`;
+        }).join('')}</div>`;
+
+        const detailHtml = (!collapsed && selReq) ? `
+          <div class="inline-detail">
+            <div>
+              <h3>${selReq.id} · ${selReq.title}</h3>
+              <p>${selReq.summary}${selReq.deps.length ? ` <strong>Depends on:</strong> ${selReq.deps.join(', ')}.` : ''}</p>
+            </div>
+            <button type="button" class="detail-close" data-clear-ur="${track.ur}">Close detail</button>
+          </div>` : '';
+
+        return `<section class="track">
+          <div class="track-header" data-toggle-ur="${track.ur}">
+            <div>
+              <div><span class="track-id">${track.ur}</span><span class="track-title">${track.title}</span></div>
+              <div class="track-goal">${track.goal}</div>
+            </div>
+            <div class="progress-wrap">
+              ${blockedCount ? `<span class="alert-pill">${blockedCount} waiting</span>` : ''}
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <span class="pct">${doneCount}/${track.reqs.length}</span>
+            </div>
+          </div>
+          ${lanesHtml}
+          ${detailHtml}
+        </section>`;
+      }).join('');
+
+      document.querySelectorAll('[data-toggle-ur]').forEach(el => {
+        el.addEventListener('click', () => {
+          const ur = el.dataset.toggleUr;
+          if (state.collapsed.has(ur)) state.collapsed.delete(ur);
+          else state.collapsed.add(ur);
+          render();
+        });
+      });
+      document.querySelectorAll('[data-pick]').forEach(el => {
+        el.addEventListener('click', () => {
+          const [ur, id] = el.dataset.pick.split(':');
+          state.selectedByUr[ur] = state.selectedByUr[ur] === id ? null : id;
+          render();
+        });
+      });
+      document.querySelectorAll('[data-clear-ur]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedByUr[el.dataset.clearUr] = null;
+          render();
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b === btn));
+        render();
+      });
+    });
+    document.getElementById('dep-toggle').addEventListener('click', e => {
+      state.depMode = !state.depMode;
+      e.target.classList.toggle('active', state.depMode);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

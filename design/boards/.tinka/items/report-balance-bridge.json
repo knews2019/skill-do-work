@@ -1,0 +1,34 @@
+{
+  "id": "report-balance-bridge",
+  "number": "02",
+  "title": "Balance bridge — Reconciliation",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-12-24_2254_proposal-report-gallery/examples/balance-bridge.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Featured interactive report grammar example.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:47.102Z",
+  "updatedAt": "2026-12-25T20:40:47.102Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:47.103Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:b1cddbbc7a493ca6"
+  }
+}

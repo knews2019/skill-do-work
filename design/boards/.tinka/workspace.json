@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "id": "workspace-10cafc5e-3918-4e82-bccd-797bed5f627d",
+  "revision": 44,
+  "createdAt": "2026-12-25T20:40:21.722Z",
+  "updatedAt": "2026-12-25T20:43:34.071Z",
+  "resourceRoots": {
+    "ai-reports": {
+      "path": "../../../ai-reports"
+    },
+    "prototypes": {
+      "path": "../../prototypes"
+    }
+  },
+  "homeBoardIds": [
+    "presentation-style-gallery",
+    "report-gallery-showcase",
+    "kanban-redesign-r1"
+  ],
+  "recentOperations": [],
+  "movementHistoryKey": "fff5743ebcd1d58590f3c114b6dac83f49e06fc549b640b6ad1baea8e3af7fdb"
+}

@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Option B — Command Center Split-Pane · do-work / queue</title>
+  <style>
+    :root {
+      --bg: #090d14;
+      --pane: #101622;
+      --pane-2: #151e2e;
+      --hover: #1b263b;
+      --line: rgba(148, 163, 184, 0.15);
+      --line-strong: rgba(148, 163, 184, 0.28);
+      --ink: #eef2f8;
+      --ink-2: #a5b1c5;
+      --ink-3: #6c7a92;
+      --cyan: #38bdf8;
+      --coral: #fb7185;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --violet: #a78bfa;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+
+    .topbar {
+      height: 50px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--pane);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 13px; }
+    .brand strong { color: var(--cyan); }
+    .badge-opt {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .top-tools { display: flex; align-items: center; gap: 8px; }
+    .search {
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      width: 220px;
+      font-family: var(--mono);
+    }
+    .search:focus { outline: none; border-color: var(--cyan); }
+    .btn {
+      background: var(--pane-2);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-2);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.active { background: rgba(56, 189, 248, 0.16); color: var(--cyan); border-color: rgba(56, 189, 248, 0.4); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr) 348px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: #0c111b;
+      padding: 14px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .kpi {
+      background: var(--pane);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 9px;
+    }
+    .kpi .v { font-family: var(--mono); font-size: 19px; font-weight: 700; line-height: 1.1; }
+    .kpi .l { font-size: 10.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 3px; }
+    .kpi.c-coral .v { color: var(--coral); }
+    .kpi.c-cyan .v { color: var(--cyan); }
+    .kpi.c-amber .v { color: var(--amber); }
+    .kpi.c-emerald .v { color: var(--emerald); }
+
+    .nav-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      padding: 0 6px;
+      margin-bottom: 4px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-btn {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--pane-2); color: var(--ink); }
+    .nav-btn.active { background: var(--hover); color: var(--ink); font-weight: 600; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 7px; }
+
+    .list-pane {
+      overflow-y: auto;
+      padding: 12px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .band-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      padding: 4px 8px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 6px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) 68px 66px 86px;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .compact .row { padding: 6px 10px; font-size: 12.5px; }
+    .row:hover { background: var(--pane-2); }
+    .row.selected {
+      background: var(--hover);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .row-id { font-family: var(--mono); font-size: 12px; font-weight: 700; display: flex; align-items: center; }
+    .row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 500; }
+    .ur-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--violet);
+      background: rgba(167, 139, 250, 0.13);
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-align: center;
+    }
+    .route-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+    .bar { width: 5px; height: 11px; border-radius: 2px; background: rgba(148,163,184,0.2); }
+    .bar.on { background: var(--cyan); }
+    .dur {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      text-align: right;
+    }
+
+    .inspector {
+      border-left: 1px solid var(--line);
+      background: var(--pane);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ins-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ins-status {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .ins-title { margin: 0; font-size: 16px; line-height: 1.35; }
+    .ins-summary { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+    .panel-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 11px 12px;
+    }
+    .panel-box h4 {
+      margin: 0 0 8px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+    .meta-kv {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      row-gap: 6px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+    .meta-kv span:nth-child(odd) { color: var(--ink-3); }
+    .cmd-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #070a10;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--cyan);
+    }
+    .copy-btn {
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 5px;
+      padding: 4px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+    .checks li { display: flex; gap: 7px; }
+    .files { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong>do-work/queue</strong>
+      <span>· Do-Work Suite</span>
+      <span class="badge-opt">Option B · Command Split-Pane</span>
+    </div>
+    <div class="top-tools">
+      <input class="search" id="search" type="search" placeholder="/ filter id, ur, domain" />
+      <button type="button" class="btn" id="density-btn">Compact rows</button>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace">
+    <aside class="sidebar">
+      <div class="kpi-grid" id="kpis"></div>
+      <div>
+        <div class="nav-label">Status</div>
+        <div class="nav-list" id="status-nav"></div>
+      </div>
+      <div>
+        <div class="nav-label">User Requests</div>
+        <div class="nav-list" id="ur-nav"></div>
+      </div>
+    </aside>
+
+    <section class="list-pane" id="list-pane" aria-label="Queue rows"></section>
+
+    <aside class="inspector" id="inspector" aria-label="Docked inspector"></aside>
+  </div>
+
+  <script>
+    const ITEMS = [
+      {
+        id: 'REQ-888', ur: 'UR-252', route: 'B', status: 'needs-input', domain: 'board-ui', dur: '42m wait',
+        title: 'Choose default column order when a queue has zero blocked tasks',
+        summary: 'Awaiting decision on whether empty blocker rails collapse to 44px or retain full geometry.',
+        cmd: 'do-work answer REQ-888',
+        files: ['web/board-cards.js', 'web/board.css'],
+        checks: [[true, 'Audit empty-blocker states'], [false, 'Confirm collapse policy'], [false, 'Add browser width probe']]
+      },
+      {
+        id: 'REQ-886', ur: 'UR-252', route: 'C', status: 'claimed', domain: 'board-ui', dur: '14m / 22m',
+        title: 'Dock card inspector beside active columns without hiding filter bar',
+        summary: 'Implements a resizable split inspector pane with persistent width and zero horizontal scroll.',
+        cmd: 'do-work catch-up REQ-886',
+        files: ['web/template.html', 'web/board-detail.js', 'web/board.css'],
+        checks: [[true, 'Keep topbar single-line at 1024px'], [true, 'Keep [hidden] authoritative'], [false, 'Run browser_probe_test.go']]
+      },
+      {
+        id: 'REQ-887', ur: 'UR-251', route: 'B', status: 'claimed', domain: 'ai-report', dur: '6m / 11m',
+        title: 'Keep audio player scrubber synced when switching narration speed',
+        summary: 'Anchors chapter highlight windows to HTMLMediaElement currentTime across 1.0x–1.5x toggles.',
+        cmd: 'do-work catch-up REQ-887',
+        files: ['docs/ai-report-kit/presentation.js'],
+        checks: [[true, 'Reproduce speed-switch drift'], [true, 'Recompute active cue on ratechange'], [true, 'Verify audio scrubber probe']]
+      },
+      {
+        id: 'REQ-889', ur: 'UR-252', route: 'A', status: 'pending', domain: 'board-ui', dur: 'est 5m',
+        title: 'Add keyboard shortcut hint row inside inspector footer',
+        summary: 'Displays j/k navigation and copy-command key hints in the bottom of the docked inspector.',
+        cmd: 'do-work run REQ-889',
+        files: ['web/template.html', 'web/board-controls.js'],
+        checks: [[false, 'Match existing shortcut guide text'], [false, 'Suppress hints on touch screens']]
+      },
+      {
+        id: 'REQ-890', ur: 'UR-250', route: 'B', status: 'pending', domain: 'core-cli', dur: 'est 12m',
+        title: 'Cache preflight git status snapshot across parallel read checks',
+        summary: 'Reuses one porcelain v2 scan across preflight, claim, and finalize guards.',
+        cmd: 'do-work run REQ-890',
+        files: ['internal/gittransaction/git_transaction.go'],
+        checks: [[false, 'Share immutable snapshot struct'], [false, 'Keep dirty filename quoting intact']]
+      },
+      {
+        id: 'REQ-885', ur: 'UR-250', route: 'B', status: 'done', domain: 'tests', dur: '11m',
+        title: 'Cut git subprocess overhead in lifecycle advance tests',
+        summary: 'Trimmed redundant git spawns and raised updater server timeout. Released in v0.360.2.',
+        cmd: 'git show 0d591904f --stat',
+        files: ['internal/lifecycleadvance/advance_test.go'],
+        checks: [[true, 'Replace subshells with direct exec'], [true, 'Release v0.360.2']]
+      },
+      {
+        id: 'REQ-884', ur: 'UR-251', route: 'A', status: 'done', domain: 'ai-report', dur: '7m',
+        title: 'Keep concept context visible in standalone narrate exports',
+        summary: 'Ensures offline narration packages carry their section headings cleanly. Released in v0.360.1.',
+        cmd: 'git show a15854b21 --stat',
+        files: ['skills/do-work-toolbox/actions/narrate.md'],
+        checks: [[true, 'Keep heading prefix on spoken blocks'], [true, 'Release v0.360.1']]
+      }
+    ];
+
+    const COLORS = {
+      'needs-input': 'var(--coral)',
+      claimed: 'var(--cyan)',
+      pending: 'var(--amber)',
+      done: 'var(--emerald)'
+    };
+    const BANDS = [
+      ['needs-input', 'Needs Input / Blocked'],
+      ['claimed', 'Building Now'],
+      ['pending', 'Queued Next'],
+      ['done', 'Shipped (24h)']
+    ];
+
+    let state = { status: 'all', ur: 'all', query: '', compact: false, selectedId: 'REQ-886' };
+
+    function filtered() {
+      const q = state.query.trim().toLowerCase();
+      return ITEMS.filter(i => {
+        if (state.status !== 'all' && i.status !== state.status) return false;
+        if (state.ur !== 'all' && i.ur !== state.ur) return false;
+        if (q && !`${i.id} ${i.ur} ${i.title} ${i.domain}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function routeBars(r) {
+      const n = r === 'A' ? 1 : r === 'B' ? 2 : 3;
+      return `<div class="route-bars" title="Route ${r}"><span>${r}</span>${[1,2,3].map(k => `<span class="bar ${k <= n ? 'on' : ''}"></span>`).join('')}</div>`;
+    }
+
+    function render() {
+      const list = filtered();
+      if (!list.some(i => i.id === state.selectedId) && list.length) {
+        state.selectedId = list[0].id;
+      }
+
+      const count = st => ITEMS.filter(i => i.status === st).length;
+      document.getElementById('kpis').innerHTML = `
+        <div class="kpi c-coral"><div class="v">${count('needs-input')}</div><div class="l">Blocked</div></div>
+        <div class="kpi c-cyan"><div class="v">${count('claimed')}</div><div class="l">Building</div></div>
+        <div class="kpi c-amber"><div class="v">${count('pending')}</div><div class="l">Queued</div></div>
+        <div class="kpi c-emerald"><div class="v">${count('done')}</div><div class="l">Done 24h</div></div>
+      `;
+
+      const statusOptions = [['all', 'All items', ITEMS.length], ...BANDS.map(([k, lbl]) => [k, lbl, count(k)])];
+      document.getElementById('status-nav').innerHTML = statusOptions.map(([k, lbl, n]) => `
+        <button type="button" class="nav-btn ${state.status === k ? 'active' : ''}" data-status="${k}">
+          <span>${k !== 'all' ? `<span class="dot" style="background:${COLORS[k]}"></span>` : ''}${lbl}</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">${n}</span>
+        </button>`).join('');
+
+      const urs = ['all', ...new Set(ITEMS.map(i => i.ur))];
+      document.getElementById('ur-nav').innerHTML = urs.map(u => {
+        const n = u === 'all' ? ITEMS.length : ITEMS.filter(i => i.ur === u).length;
+        return `<button type="button" class="nav-btn ${state.ur === u ? 'active' : ''}" data-ur="${u}">
+          <span style="font-family:${u === 'all' ? 'var(--sans)' : 'var(--mono)'}">${u === 'all' ? 'All URs' : u}</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">${n}</span>
+        </button>`;
+      }).join('');
+
+      const pane = document.getElementById('list-pane');
+      pane.classList.toggle('compact', state.compact);
+      pane.innerHTML = BANDS.map(([k, lbl]) => {
+        const rows = list.filter(i => i.status === k);
+        if (!rows.length) return '';
+        return `<div>
+          <div class="band-head"><span><span class="dot" style="background:${COLORS[k]}"></span>${lbl}</span><span>${rows.length}</span></div>
+          ${rows.map(item => `
+            <div class="row ${item.id === state.selectedId ? 'selected' : ''}" data-select="${item.id}">
+              <span class="row-id"><span class="dot" style="background:${COLORS[item.status]}"></span>${item.id}</span>
+              <span class="row-title">${item.title}</span>
+              <span class="ur-tag">${item.ur}</span>
+              ${routeBars(item.route)}
+              <span class="dur">${item.dur}</span>
+            </div>`).join('')}
+        </div>`;
+      }).join('') || '<div class="panel-box">No queue items match your filter.</div>';
+
+      const sel = ITEMS.find(i => i.id === state.selectedId);
+      const ins = document.getElementById('inspector');
+      if (sel) {
+        ins.innerHTML = `
+          <div class="ins-top">
+            <span style="font-family:var(--mono);font-weight:700;color:var(--cyan)">${sel.id} · ${sel.ur}</span>
+            <span class="ins-status" style="color:${COLORS[sel.status]};background:rgba(255,255,255,0.06)">${sel.status}</span>
+          </div>
+          <h2 class="ins-title">${sel.title}</h2>
+          <p class="ins-summary">${sel.summary}</p>
+          <div class="cmd-box">
+            <span>${sel.cmd}</span>
+            <button type="button" class="copy-btn" id="copy-cmd">Copy</button>
+          </div>
+          <div class="panel-box">
+            <h4>Telemetry</h4>
+            <div class="meta-kv">
+              <span>Route</span><span>Route ${sel.route}</span>
+              <span>Domain</span><span>${sel.domain}</span>
+              <span>Timing</span><span>${sel.dur}</span>
+            </div>
+          </div>
+          <div class="panel-box">
+            <h4>Checklist</h4>
+            <ul class="checks">${sel.checks.map(([ok, txt]) => `<li><span style="color:${ok ? 'var(--emerald)' : 'var(--ink-3)'}">${ok ? '✓' : '○'}</span><span>${txt}</span></li>`).join('')}</ul>
+          </div>
+          <div class="panel-box">
+            <h4>Target files</h4>
+            <div class="files">${sel.files.map(f => `<span>${f}</span>`).join('')}</div>
+          </div>`;
+
+        document.getElementById('copy-cmd')?.addEventListener('click', btnEv => {
+          navigator.clipboard?.writeText(sel.cmd).catch(() => {});
+          btnEv.target.textContent = 'Copied!';
+          setTimeout(() => { btnEv.target.textContent = 'Copy'; }, 1400);
+        });
+      }
+
+      document.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click', () => { state.status = b.dataset.status; render(); }));
+      document.querySelectorAll('[data-ur]').forEach(b => b.addEventListener('click', () => { state.ur = b.dataset.ur; render(); }));
+      document.querySelectorAll('[data-select]').forEach(r => r.addEventListener('click', () => { state.selectedId = r.dataset.select; render(); }));
+    }
+
+    document.getElementById('search').addEventListener('input', e => { state.query = e.target.value; render(); });
+    document.getElementById('density-btn').addEventListener('click', e => {
+      state.compact = !state.compact;
+      e.target.classList.toggle('active', state.compact);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

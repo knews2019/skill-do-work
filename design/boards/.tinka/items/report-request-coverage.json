@@ -1,0 +1,34 @@
+{
+  "id": "report-request-coverage",
+  "number": "09",
+  "title": "Request coverage",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-12-24_2254_proposal-report-gallery/examples/request-coverage.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Interactive report grammar example.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:48.880Z",
+  "updatedAt": "2026-12-25T20:40:48.880Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:48.881Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:5e4b6a8550dddb52"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "style-t2-stepped-diagram",
+  "number": "02",
+  "title": "T2 Stepped diagram",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-11-02_1757_presentation-style-gallery/t2-stepped-diagram.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Live standalone HTML from ai-reports.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:45.356Z",
+  "updatedAt": "2026-12-25T20:40:45.356Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:45.357Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:45c944e2cd99cd09"
+  }
+}

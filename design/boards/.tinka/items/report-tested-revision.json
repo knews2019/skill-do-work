@@ -1,0 +1,34 @@
+{
+  "id": "report-tested-revision",
+  "number": "13",
+  "title": "Tested revision",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-12-24_2254_proposal-report-gallery/examples/tested-revision.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Interactive report grammar example.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:49.508Z",
+  "updatedAt": "2026-12-25T20:40:49.508Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:49.508Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:96f506cb0ab7d083"
+  }
+}

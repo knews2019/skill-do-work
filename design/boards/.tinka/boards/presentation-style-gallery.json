@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 2,
+  "id": "presentation-style-gallery",
+  "ownerItemId": "item-c8fad86a-d545-425b-93a8-e4c3409cfe89",
+  "title": "Presentation styles (8 live HTML options)",
+  "description": "",
+  "createdAt": "2026-12-25T20:40:21.723Z",
+  "updatedAt": "2026-12-25T20:40:46.418Z",
+  "placements": [
+    {
+      "x": 0,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 2,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-0f62f521-5074-4263-a136-5501ab6e03ca",
+      "itemId": "style-t1-cause-chain"
+    },
+    {
+      "x": 988,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 3,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-98be69d1-ae73-4e1b-9ca2-99c270542279",
+      "itemId": "style-t2-stepped-diagram"
+    },
+    {
+      "x": 1976,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 4,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-fdbb6315-ba2c-4002-9510-17dad8d59e83",
+      "itemId": "style-t3-slide-deck"
+    },
+    {
+      "x": 2964,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 5,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-090caafa-495c-4ae6-b34c-e6ce4febec3d",
+      "itemId": "style-t4-terminal-replay"
+    },
+    {
+      "x": 0,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 6,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-d762ab9d-99b8-4620-a7b5-f5eaed1d1839",
+      "itemId": "style-t5-hover-glossary"
+    },
+    {
+      "x": 988,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 7,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-e43652cd-638d-45b7-8a63-f9143fab7966",
+      "itemId": "style-t6-three-depths"
+    },
+    {
+      "x": 1976,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 8,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-b2000cdc-23eb-49a7-b838-ede5d1574c31",
+      "itemId": "style-t7-comic-strip"
+    },
+    {
+      "x": 2964,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 9,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-90ee1a38-87bb-41f6-916c-b9117621c766",
+      "itemId": "style-t8-combined"
+    }
+  ],
+  "reviewOrder": [
+    "placement-0f62f521-5074-4263-a136-5501ab6e03ca",
+    "placement-98be69d1-ae73-4e1b-9ca2-99c270542279",
+    "placement-fdbb6315-ba2c-4002-9510-17dad8d59e83",
+    "placement-090caafa-495c-4ae6-b34c-e6ce4febec3d",
+    "placement-d762ab9d-99b8-4620-a7b5-f5eaed1d1839",
+    "placement-e43652cd-638d-45b7-8a63-f9143fab7966",
+    "placement-b2000cdc-23eb-49a7-b838-ede5d1574c31",
+    "placement-90ee1a38-87bb-41f6-916c-b9117621c766"
+  ],
+  "rounds": [],
+  "decorations": [
+    {
+      "type": "text",
+      "id": "o1-intro",
+      "text": "## Presentation styles — 8 ways to tell one story\nClick any live page to try its interactions, zoom out to compare all eight, or pin a note on what works.",
+      "x": 0,
+      "y": 0,
+      "width": 2400,
+      "textSize": 48,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 279,
+      "z": 1
+    }
+  ],
+  "changed": {
+    "at": "2026-12-25T20:40:46.418Z",
+    "what": [
+      "added",
+      "drawings",
+      "created"
+    ],
+    "sum": "1:95ba035bba40479b"
+  }
+}

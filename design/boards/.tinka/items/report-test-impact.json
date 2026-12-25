@@ -1,0 +1,34 @@
+{
+  "id": "report-test-impact",
+  "number": "12",
+  "title": "Test impact matrix",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-12-24_2254_proposal-report-gallery/examples/test-impact.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Interactive report grammar example.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:49.350Z",
+  "updatedAt": "2026-12-25T20:40:49.350Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:49.351Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:0f79a07e15c16a1f"
+  }
+}

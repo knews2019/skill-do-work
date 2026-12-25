@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 2,
+  "id": "report-gallery-showcase",
+  "ownerItemId": "item-2c8d0183-af03-4350-8870-0b7192e56d1e",
+  "title": "Report gallery examples",
+  "description": "",
+  "createdAt": "2026-12-25T20:40:46.600Z",
+  "updatedAt": "2026-12-25T20:43:33.751Z",
+  "placements": [
+    {
+      "x": 0,
+      "y": 220,
+      "width": 1028,
+      "height": 774,
+      "z": 2,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1000,
+          "height": 720
+        }
+      },
+      "id": "placement-74e6da4e-ba9e-4f05-afd4-9a8ac4296373",
+      "itemId": "report-annotated-inspection"
+    },
+    {
+      "x": 1088,
+      "y": 220,
+      "width": 1028,
+      "height": 774,
+      "z": 3,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1000,
+          "height": 720
+        }
+      },
+      "id": "placement-bba446cf-30cc-443e-bddc-8b591d0b833d",
+      "itemId": "report-balance-bridge"
+    },
+    {
+      "x": 0,
+      "y": 1054,
+      "width": 1028,
+      "height": 774,
+      "z": 4,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1000,
+          "height": 720
+        }
+      },
+      "id": "placement-045e2064-1976-4688-ac3c-936d5f3be70f",
+      "itemId": "report-parallel-capacity"
+    },
+    {
+      "x": 1088,
+      "y": 1054,
+      "width": 1028,
+      "height": 774,
+      "z": 5,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1000,
+          "height": 720
+        }
+      },
+      "id": "placement-f0fe354d-057c-4a8a-a98d-48c94b88251e",
+      "itemId": "report-queue-eligibility"
+    },
+    {
+      "x": 2176,
+      "y": 220,
+      "width": 640,
+      "height": 480,
+      "z": 6,
+      "id": "placement-3200c588-efbc-45f9-8580-13adad752493",
+      "itemId": "item-55136421-01c0-455b-8644-702aaeae8081"
+    }
+  ],
+  "reviewOrder": [
+    "placement-74e6da4e-ba9e-4f05-afd4-9a8ac4296373",
+    "placement-bba446cf-30cc-443e-bddc-8b591d0b833d",
+    "placement-045e2064-1976-4688-ac3c-936d5f3be70f",
+    "placement-f0fe354d-057c-4a8a-a98d-48c94b88251e",
+    "placement-3200c588-efbc-45f9-8580-13adad752493"
+  ],
+  "rounds": [],
+  "decorations": [
+    {
+      "type": "text",
+      "id": "o2-intro",
+      "text": "## Report gallery — 4 featured patterns\nFour distinct interactive formats side by side. Open the nested board on the right for the other 11 examples.",
+      "x": 0,
+      "y": 0,
+      "width": 2816,
+      "textSize": 48,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 279,
+      "z": 1
+    },
+    {
+      "type": "text",
+      "id": "o2-more-note",
+      "text": "Click the board card above to browse the remaining 11 report patterns without cluttering the main canvas.",
+      "x": 2176,
+      "y": 740,
+      "width": 640,
+      "textSize": 32,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 178,
+      "z": 7
+    }
+  ],
+  "changed": {
+    "at": "2026-12-25T20:43:33.751Z",
+    "what": [
+      "drawings",
+      "added",
+      "created"
+    ],
+    "sum": "1:bce46f69e2848882"
+  }
+}

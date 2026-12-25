@@ -1,0 +1,27 @@
+{
+  "title": "Report gallery examples",
+  "description": "",
+  "schemaVersion": 2,
+  "id": "item-2c8d0183-af03-4350-8870-0b7192e56d1e",
+  "createdAt": "2026-12-25T20:40:46.600Z",
+  "updatedAt": "2026-12-25T20:40:46.600Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "build": {
+    "state": "ready",
+    "message": "",
+    "updatedAt": 0
+  },
+  "childBoardId": "report-gallery-showcase",
+  "changed": {
+    "at": "2026-12-25T20:40:46.600Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:26563694568c1801"
+  }
+}

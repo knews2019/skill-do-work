@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Option A — Calm Editorial Triage · do-work / queue</title>
+  <style>
+    :root {
+      --bg: #f5f2ea;
+      --rail: #ece7db;
+      --paper: #ffffff;
+      --ink: #191c22;
+      --ink-2: #4b5260;
+      --ink-3: #767d8a;
+      --line: rgba(25, 28, 34, 0.11);
+      --line-strong: rgba(25, 28, 34, 0.22);
+      --alert: #c24b2d;
+      --alert-bg: #fdf1ed;
+      --claimed: #1e5aa8;
+      --claimed-bg: #eef4fc;
+      --pending: #996712;
+      --pending-bg: #fcf6e8;
+      --done: #23744b;
+      --done-bg: #edf7f1;
+      --ur: #6b46a8;
+      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 24px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand .sub {
+      font-size: 13px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .pill-tag {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--rail);
+      color: var(--ink-2);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search {
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      width: 210px;
+      outline: none;
+    }
+    .search:focus { border-color: var(--claimed); background: var(--paper); }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .summary-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--line);
+      background: #f9f7f2;
+      font-size: 13px;
+      color: var(--ink-2);
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .summary-metrics { display: flex; gap: 18px; flex-wrap: wrap; }
+    .metric strong { color: var(--ink); font-weight: 700; }
+    .metric.alert strong { color: var(--alert); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr) 260px;
+      gap: 20px;
+      padding: 20px 24px 32px;
+      flex: 1;
+      align-items: start;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .col-needs {
+      background: var(--rail);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .col-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .col-head h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .col-head .count {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+    .col-desc {
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 15px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+      border-left: 4px solid transparent;
+    }
+    .card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(25, 28, 34, 0.06);
+    }
+    .card.is-selected {
+      box-shadow: 0 0 0 2px var(--claimed);
+    }
+    .card.st-blocked, .card.st-needs-input { border-left-color: var(--alert); }
+    .card.st-claimed { border-left-color: var(--claimed); }
+    .card.st-pending { border-left-color: var(--pending); }
+    .card.st-done { border-left-color: var(--done); padding: 11px 13px; }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .id-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .req-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .ur-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ur);
+      background: rgba(107, 70, 168, 0.1);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .route-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      color: var(--ink-2);
+    }
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .st-blocked .status-badge, .st-needs-input .status-badge { background: var(--alert-bg); color: var(--alert); }
+    .st-claimed .status-badge { background: var(--claimed-bg); color: var(--claimed); }
+    .st-pending .status-badge { background: var(--pending-bg); color: var(--pending); }
+    .st-done .status-badge { background: var(--done-bg); color: var(--done); }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      line-height: 1.35;
+      font-weight: 650;
+    }
+    .card p.summary {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink-2);
+    }
+
+    .question-box {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--alert-bg);
+      border: 1px solid rgba(194, 75, 45, 0.22);
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #6f2311;
+    }
+    .inline-reply {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .inline-reply input {
+      flex: 1;
+      border: 1px solid rgba(194, 75, 45, 0.35);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .inline-reply button {
+      border: 0;
+      background: var(--alert);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .steps {
+      display: flex;
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .step-pill {
+      flex: 1;
+      font-size: 11px;
+      text-align: center;
+      padding: 3px 4px;
+      border-radius: 5px;
+      background: var(--bg);
+      color: var(--ink-3);
+      font-weight: 600;
+    }
+    .step-pill.done { background: var(--done-bg); color: var(--done); }
+    .step-pill.now { background: var(--claimed); color: #fff; }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      font-family: var(--mono);
+    }
+
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 6px 0 2px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .section-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 28, 34, 0.25);
+      z-index: 30;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 92vw);
+      background: var(--paper);
+      border-left: 1px solid var(--line-strong);
+      box-shadow: -12px 0 36px rgba(25, 28, 34, 0.14);
+      z-index: 40;
+      transform: translateX(100%);
+      transition: transform 0.18s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 12px;
+    }
+    .drawer-head h2 {
+      margin: 6px 0 0;
+      font-family: var(--serif);
+      font-size: 19px;
+      line-height: 1.3;
+    }
+    .close-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .drawer-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .drawer-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .drawer-box h4 {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
+    }
+    .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .checklist li { display: flex; gap: 8px; align-items: baseline; }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>do-work / queue</h1>
+      <span class="sub">Do-Work Suite</span>
+      <span class="pill-tag">Option A · Editorial Triage</span>
+    </div>
+    <div class="controls">
+      <input class="search" id="search" type="search" placeholder="Filter REQ, UR, or title…" />
+      <div class="seg" id="route-filter" role="group" aria-label="Route filter">
+        <button type="button" class="active" data-route="all">All routes</button>
+        <button type="button" data-route="A">Route A</button>
+        <button type="button" data-route="B">Route B</button>
+        <button type="button" data-route="C">Route C</button>
+      </div>
+      <div class="seg" id="lens-toggle" role="group" aria-label="View lens">
+        <button type="button" class="active" data-lens="triage">Triage</button>
+        <button type="button" data-lens="ur">Group by UR</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="summary-strip">
+    <div class="summary-metrics" id="metrics"></div>
+    <div>Focus-first layout: blockers stay pinned on the left; completed work stays quiet on the right.</div>
+  </div>
+
+  <main class="grid" id="board"></main>
+
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Request details">
+    <div class="drawer-head">
+      <div>
+        <div class="id-group" id="drawer-tags"></div>
+        <h2 id="drawer-title"></h2>
+      </div>
+      <button type="button" class="close-btn" id="drawer-close">Close</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ITEMS = [
+      {
+        id: 'REQ-888', ur: 'UR-252', route: 'B', status: 'needs-input', domain: 'board-ui',
+        title: 'Choose default column order when a queue has zero blocked tasks',
+        summary: 'Should the Needs You column collapse into a 44px summary strip when empty, or keep full width to avoid layout shift?',
+        question: 'Prefer auto-collapse when empty, or fixed 3-column geometry?',
+        elapsed: 'Waiting 42m', commit: null, phase: 1,
+        checks: [
+          ['done', 'Audit zero-blocker queues across 4 sample projects'],
+          ['todo', 'Lock collapse rule with maintainer'],
+          ['todo', 'Add browser contrast and width probe']
+        ]
+      },
+      {
+        id: 'REQ-886', ur: 'UR-252', route: 'C', status: 'claimed', domain: 'board-ui',
+        title: 'Dock card inspector beside active columns without hiding filter bar',
+        summary: 'Replaces full-height overlay drawer with a resizable 440px side sheet that preserves keyboard card stepping.',
+        elapsed: '14m active · est 22m', commit: 'wip/worktree-886', phase: 2,
+        checks: [
+          ['done', 'Preserve [hidden] authority across view switches'],
+          ['done', 'Keep topbar single-line down to 1024px'],
+          ['todo', 'Verify Escape closes drawer before leaving reader']
+        ]
+      },
+      {
+        id: 'REQ-887', ur: 'UR-251', route: 'B', status: 'claimed', domain: 'ai-report',
+        title: 'Keep audio player scrubber synced when switching narration speed',
+        summary: 'Fixes timestamp drift when toggling between 1.0x and 1.35x inside standalone HTML reports.',
+        elapsed: '6m active · est 11m', commit: 'wip/worktree-887', phase: 3,
+        checks: [
+          ['done', 'Reproduce drift at 1.35x playback rate'],
+          ['done', 'Anchor chapter markers to media currentTime'],
+          ['done', 'Pass headless playback verification']
+        ]
+      },
+      {
+        id: 'REQ-889', ur: 'UR-252', route: 'A', status: 'pending', domain: 'board-ui',
+        title: 'Add keyboard shortcut hint row inside inspector footer',
+        summary: 'Shows j/k card stepping and Escape close hints without adding toolbar clutter.',
+        elapsed: 'Queued · depends on REQ-886', commit: null, phase: 0,
+        checks: [
+          ['todo', 'Match existing key-guide wording'],
+          ['todo', 'Hide hints on touch-only viewports']
+        ]
+      },
+      {
+        id: 'REQ-890', ur: 'UR-250', route: 'B', status: 'pending', domain: 'core-cli',
+        title: 'Cache preflight git status snapshot across parallel read checks',
+        summary: 'Eliminates 3 duplicate git status calls during claim and finalize pre-checks.',
+        elapsed: 'Queued · ready now', commit: null, phase: 0,
+        checks: [
+          ['todo', 'Share snapshot inside single CLI transaction'],
+          ['todo', 'Confirm dirty-path quoting tests pass']
+        ]
+      },
+      {
+        id: 'REQ-885', ur: 'UR-250', route: 'B', status: 'done', domain: 'tests',
+        title: 'Cut git subprocess overhead in lifecycle advance tests',
+        summary: 'Stabilized two busy-host timing tests and released v0.360.2.',
+        elapsed: 'Shipped 1h ago · 11m', commit: '0d591904f', phase: 4,
+        checks: [
+          ['done', 'Replace shell subshells with direct git args'],
+          ['done', 'Verified on 3x parallel heavy lane run']
+        ]
+      },
+      {
+        id: 'REQ-884', ur: 'UR-251', route: 'A', status: 'done', domain: 'ai-report',
+        title: 'Keep concept context visible in standalone narrate exports',
+        summary: 'Retains section heading context when reading spoken summaries offline.',
+        elapsed: 'Shipped 2h ago · 7m', commit: 'a15854b21', phase: 4,
+        checks: [
+          ['done', 'Preserve section titles in transcript chunks'],
+          ['done', 'Release v0.360.1']
+        ]
+      }
+    ];
+
+    let state = { query: '', route: 'all', lens: 'triage', selectedId: null };
+
+    const statusLabel = {
+      'needs-input': 'Needs input',
+      blocked: 'Blocked',
+      claimed: 'Building',
+      pending: 'Queued',
+      done: 'Shipped'
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function filtered() {
+      const q = state.query.trim().toLowerCase();
+      return ITEMS.filter(item => {
+        if (state.route !== 'all' && item.route !== state.route) return false;
+        if (!q) return true;
+        return `${item.id} ${item.ur} ${item.title} ${item.domain}`.toLowerCase().includes(q);
+      });
+    }
+
+    function cardHtml(item) {
+      const steps = ['Plan', 'Build', 'Test', 'Review'];
+      const phaseBar = item.status === 'claimed'
+        ? `<div class="steps">${steps.map((s, idx) => `<span class="step-pill ${idx < item.phase ? 'done' : idx === item.phase ? 'now' : ''}">${s}</span>`).join('')}</div>`
+        : '';
+      const qBox = item.question
+        ? `<div class="question-box"><strong>Question:</strong> ${item.question}<div class="inline-reply"><input type="text" placeholder="Draft answer…" data-reply-input="${item.id}" /><button type="button" data-reply-send="${item.id}">Resolve</button></div></div>`
+        : '';
+      return `
+        <article class="card st-${item.status} ${state.selectedId === item.id ? 'is-selected' : ''}" data-open="${item.id}">
+          <div class="card-meta">
+            <div class="id-group">
+              <span class="req-id">${item.id}</span>
+              <span class="ur-chip">${item.ur}</span>
+              <span class="route-chip">Route ${item.route}</span>
+            </div>
+            <span class="status-badge">${statusLabel[item.status]}</span>
+          </div>
+          <h3>${item.title}</h3>
+          ${item.status !== 'done' ? `<p class="summary">${item.summary}</p>` : ''}
+          ${phaseBar}
+          ${qBox}
+          <div class="card-foot">
+            <span>${item.domain}</span>
+            <span>${item.elapsed}</span>
+          </div>
+        </article>`;
+    }
+
+    function render() {
+      const list = filtered();
+      const needs = list.filter(i => i.status === 'needs-input' || i.status === 'blocked');
+      const claimed = list.filter(i => i.status === 'claimed');
+      const pending = list.filter(i => i.status === 'pending');
+      const done = list.filter(i => i.status === 'done');
+
+      document.getElementById('metrics').innerHTML = `
+        <span class="metric alert"><strong>${needs.length}</strong> waiting on you</span>
+        <span class="metric"><strong>${claimed.length}</strong> building now</span>
+        <span class="metric"><strong>${pending.length}</strong> queued next</span>
+        <span class="metric"><strong>${done.length}</strong> shipped in 24h</span>
+      `;
+
+      const board = document.getElementById('board');
+      if (state.lens === 'ur') {
+        const urs = [...new Set(list.map(i => i.ur))];
+        board.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
+        board.innerHTML = urs.map(ur => {
+          const group = list.filter(i => i.ur === ur);
+          return `<section class="col col-needs">
+            <div class="col-head"><h2>${ur}</h2><span class="count">${group.length} REQs</span></div>
+            ${group.map(cardHtml).join('')}
+          </section>`;
+        }).join('');
+      } else {
+        board.style.gridTemplateColumns = '';
+        board.innerHTML = `
+          <section class="col col-needs">
+            <div class="col-head"><h2>Needs you</h2><span class="count">${needs.length}</span></div>
+            <p class="col-desc">Unblock or answer these first so active loops keep moving.</p>
+            ${needs.length ? needs.map(cardHtml).join('') : '<div class="drawer-box">Nothing waiting on you right now.</div>'}
+          </section>
+          <section class="col">
+            <div class="col-head"><h2>Active &amp; Up Next</h2><span class="count">${claimed.length + pending.length}</span></div>
+            <div class="section-divider">Building now (${claimed.length})</div>
+            ${claimed.map(cardHtml).join('')}
+            <div class="section-divider">Queued next (${pending.length})</div>
+            ${pending.map(cardHtml).join('')}
+          </section>
+          <section class="col">
+            <div class="col-head"><h2>Shipped today</h2><span class="count">${done.length}</span></div>
+            <p class="col-desc">Recent verified commits.</p>
+            ${done.map(cardHtml).join('')}
+          </section>`;
+      }
+      bindEvents();
+    }
+
+    function openDrawer(id) {
+      const item = ITEMS.find(i => i.id === id);
+      if (!item) return;
+      state.selectedId = id;
+      document.getElementById('drawer-tags').innerHTML = `
+        <span class="req-id">${item.id}</span>
+        <span class="ur-chip">${item.ur}</span>
+        <span class="route-chip">Route ${item.route}</span>`;
+      document.getElementById('drawer-title').textContent = item.title;
+      document.getElementById('drawer-body').innerHTML = `
+        <p style="margin:0;color:var(--ink-2)">${item.summary}</p>
+        <div class="drawer-box">
+          <h4>Checklist</h4>
+          <ul class="checklist">${item.checks.map(([st, txt]) => `<li><span>${st === 'done' ? '✓' : '○'}</span><span>${txt}</span></li>`).join('')}</ul>
+        </div>
+        <div class="drawer-box">
+          <h4>Provenance</h4>
+          <div style="font-family:var(--mono);font-size:12px;color:var(--ink-2)">
+            Domain: ${item.domain}<br/>
+            Timing: ${item.elapsed}<br/>
+            Ref: ${item.commit || 'uncommitted'}
+          </div>
+        </div>`;
+      document.getElementById('drawer').classList.add('open');
+      document.getElementById('backdrop').classList.add('open');
+      render();
+    }
+
+    function closeDrawer() {
+      state.selectedId = null;
+      document.getElementById('drawer').classList.remove('open');
+      document.getElementById('backdrop').classList.remove('open');
+      render();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-open]').forEach(el => {
+        el.addEventListener('click', e => {
+          if (e.target.closest('.inline-reply')) return;
+          openDrawer(el.dataset.open);
+        });
+      });
+      document.querySelectorAll('[data-reply-send]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = btn.dataset.replySend;
+          const input = document.querySelector(`[data-reply-input="${id}"]`);
+          const answer = (input?.value || '').trim() || 'Auto-collapse when empty';
+          const item = ITEMS.find(i => i.id === id);
+          if (item) {
+            item.status = 'pending';
+            item.question = null;
+            item.elapsed = 'Answered · ready now';
+            item.summary = `Decision recorded: ${answer}. Ready to claim.`;
+            showToast(`${id} answered and moved to Queued`);
+            render();
+          }
+        });
+      });
+    }
+
+    document.getElementById('search').addEventListener('input', e => {
+      state.query = e.target.value;
+      render();
+    });
+    document.getElementById('route-filter').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      state.route = btn.dataset.route;
+      document.querySelectorAll('#route-filter button').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+    document.getElementById('lens-toggle').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      state.lens = btn.dataset.lens;
+      document.querySelectorAll('#lens-toggle button').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+    document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+    document.getElementById('backdrop').addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && document.getElementById('drawer').classList.contains('open')) {
+        e.preventDefault();
+        closeDrawer();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

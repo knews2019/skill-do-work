@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "id": "report-gallery-more",
+  "ownerItemId": "item-55136421-01c0-455b-8644-702aaeae8081",
+  "title": "More report examples (11)",
+  "description": "",
+  "createdAt": "2026-12-25T20:40:47.623Z",
+  "updatedAt": "2026-12-25T20:40:49.844Z",
+  "placements": [
+    {
+      "x": 0,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 2,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-442a8302-b3fe-4e76-a119-ed2460840822",
+      "itemId": "report-cohort-retention"
+    },
+    {
+      "x": 988,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 3,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-b595177e-b76e-4e41-bf3d-ec265e2846e9",
+      "itemId": "report-feedback-triage"
+    },
+    {
+      "x": 1976,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 4,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-033f13ba-305d-41d3-a403-e84ffbb76fa5",
+      "itemId": "report-instruction-budget"
+    },
+    {
+      "x": 2964,
+      "y": 220,
+      "width": 928,
+      "height": 674,
+      "z": 5,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-9a2e09cb-8bb8-4a4d-8687-62a3cc797ca2",
+      "itemId": "report-narration-clarity"
+    },
+    {
+      "x": 0,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 6,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-a9a8f6fb-b222-456b-81b9-b2d30f76f443",
+      "itemId": "report-request-coverage"
+    },
+    {
+      "x": 988,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 7,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-e6ffbda7-3c1e-4440-9c36-337ca30e15ac",
+      "itemId": "report-resume-brief"
+    },
+    {
+      "x": 1976,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 8,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-8fb58456-5549-4ed3-a47a-f97ea227015b",
+      "itemId": "report-retirement-preview"
+    },
+    {
+      "x": 2964,
+      "y": 954,
+      "width": 928,
+      "height": 674,
+      "z": 9,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-2e7c1818-a2bc-4452-a154-33721028dfd7",
+      "itemId": "report-test-impact"
+    },
+    {
+      "x": 0,
+      "y": 1688,
+      "width": 928,
+      "height": 674,
+      "z": 10,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-e962a68a-51ca-495a-af10-7290c1f163ce",
+      "itemId": "report-tested-revision"
+    },
+    {
+      "x": 988,
+      "y": 1688,
+      "width": 928,
+      "height": 674,
+      "z": 11,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-022818f0-1a20-4188-9d78-f7229e93ec91",
+      "itemId": "report-threshold-crossing"
+    },
+    {
+      "x": 1976,
+      "y": 1688,
+      "width": 928,
+      "height": 674,
+      "z": 12,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 900,
+          "height": 620
+        }
+      },
+      "id": "placement-6a6f04bb-fd77-4ddb-8b78-7fdf50f17cd5",
+      "itemId": "report-uncertainty-range"
+    }
+  ],
+  "reviewOrder": [
+    "placement-442a8302-b3fe-4e76-a119-ed2460840822",
+    "placement-b595177e-b76e-4e41-bf3d-ec265e2846e9",
+    "placement-033f13ba-305d-41d3-a403-e84ffbb76fa5",
+    "placement-9a2e09cb-8bb8-4a4d-8687-62a3cc797ca2",
+    "placement-a9a8f6fb-b222-456b-81b9-b2d30f76f443",
+    "placement-e6ffbda7-3c1e-4440-9c36-337ca30e15ac",
+    "placement-8fb58456-5549-4ed3-a47a-f97ea227015b",
+    "placement-2e7c1818-a2bc-4452-a154-33721028dfd7",
+    "placement-e962a68a-51ca-495a-af10-7290c1f163ce",
+    "placement-022818f0-1a20-4188-9d78-f7229e93ec91",
+    "placement-6a6f04bb-fd77-4ddb-8b78-7fdf50f17cd5"
+  ],
+  "rounds": [],
+  "decorations": [
+    {
+      "type": "text",
+      "id": "o2-child-intro",
+      "text": "## More report examples (11)\nRemaining standalone HTML patterns from the Dec 24 report gallery proposal.",
+      "x": 0,
+      "y": 0,
+      "width": 2200,
+      "textSize": 48,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 204,
+      "z": 1
+    }
+  ],
+  "changed": {
+    "at": "2026-12-25T20:40:49.844Z",
+    "what": [
+      "added",
+      "drawings",
+      "created"
+    ],
+    "sum": "1:69de5146ef71f234"
+  }
+}

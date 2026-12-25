@@ -1,0 +1,34 @@
+{
+  "id": "style-t6-three-depths",
+  "number": "06",
+  "title": "T6 Three depths",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-11-02_1757_presentation-style-gallery/t6-three-depths.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Live standalone HTML from ai-reports.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:46.062Z",
+  "updatedAt": "2026-12-25T20:40:46.062Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:46.063Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:440c1fec37d9a363"
+  }
+}

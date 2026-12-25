@@ -1,0 +1,34 @@
+{
+  "id": "style-t3-slide-deck",
+  "number": "03",
+  "title": "T3 Slide deck",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-11-02_1757_presentation-style-gallery/t3-slide-deck.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Live standalone HTML from ai-reports.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:45.531Z",
+  "updatedAt": "2026-12-25T20:40:45.531Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:45.531Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:e1ad7d633125db00"
+  }
+}

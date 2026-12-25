@@ -1,0 +1,34 @@
+{
+  "id": "report-parallel-capacity",
+  "number": "03",
+  "title": "Parallel capacity — Builder scaling",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-12-24_2254_proposal-report-gallery/examples/parallel-capacity.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Featured interactive report grammar example.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:47.262Z",
+  "updatedAt": "2026-12-25T20:40:47.262Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:47.262Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:465be78a2c38bb78"
+  }
+}

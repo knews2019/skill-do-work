@@ -1,0 +1,34 @@
+{
+  "id": "style-t8-combined",
+  "number": "08",
+  "title": "T8 Combined",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-11-02_1757_presentation-style-gallery/t8-combined.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Live standalone HTML from ai-reports.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:46.418Z",
+  "updatedAt": "2026-12-25T20:40:46.418Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:46.418Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:7c41e24b4def9c23"
+  }
+}

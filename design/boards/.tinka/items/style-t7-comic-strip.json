@@ -1,0 +1,34 @@
+{
+  "id": "style-t7-comic-strip",
+  "number": "07",
+  "title": "T7 Comic strip",
+  "content": {
+    "kind": "html",
+    "resource": {
+      "rootId": "ai-reports",
+      "path": "2026-11-02_1757_presentation-style-gallery/t7-comic-strip.html"
+    }
+  },
+  "build": {
+    "state": "review",
+    "message": "Live standalone HTML from ai-reports.",
+    "updatedAt": 0
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-25T20:40:46.237Z",
+  "updatedAt": "2026-12-25T20:40:46.237Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-25T20:40:46.237Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:9108d222f872b395"
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "id": "kanban-redesign-r1",
+  "ownerItemId": "item-b11462a1-1ec0-4c6d-828e-b11b21cee330",
+  "title": "Kanban UI — Round 1 alternatives",
+  "description": "",
+  "createdAt": "2026-12-25T20:42:55.651Z",
+  "updatedAt": "2026-12-25T20:43:34.071Z",
+  "placements": [
+    {
+      "x": 0,
+      "y": 220,
+      "width": 1128,
+      "height": 794,
+      "z": 2,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1100,
+          "height": 740
+        }
+      },
+      "id": "placement-d5ac7a94-b1d4-431e-a992-44c391af2904",
+      "itemId": "kanban-option-a-editorial"
+    },
+    {
+      "x": 1188,
+      "y": 220,
+      "width": 1128,
+      "height": 794,
+      "z": 4,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1100,
+          "height": 740
+        }
+      },
+      "id": "placement-8e871123-3b28-4f5f-9326-a26f82c6e85d",
+      "itemId": "kanban-option-b-command"
+    },
+    {
+      "x": 2376,
+      "y": 220,
+      "width": 1128,
+      "height": 794,
+      "z": 6,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1100,
+          "height": 740
+        }
+      },
+      "id": "placement-f641dea3-fbb8-4963-8260-a228059bb744",
+      "itemId": "kanban-option-c-ur-tracks"
+    }
+  ],
+  "reviewOrder": [
+    "placement-d5ac7a94-b1d4-431e-a992-44c391af2904",
+    "placement-8e871123-3b28-4f5f-9326-a26f82c6e85d",
+    "placement-f641dea3-fbb8-4963-8260-a228059bb744"
+  ],
+  "rounds": [],
+  "decorations": [
+    {
+      "type": "text",
+      "id": "o3-intro",
+      "text": "## Kanban UI — Round 1 alternatives\nThree clickable layouts for do-work / queue. Open each option, test the controls, and pin comments for Round 2.",
+      "x": 0,
+      "y": 0,
+      "width": 3504,
+      "textSize": 48,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 279,
+      "z": 1
+    },
+    {
+      "type": "text",
+      "id": "o3-cap-1",
+      "text": "### Calm Editorial Triage\n**Gains:** Warm light surface, blockers pinned left with inline answer box, calm reading rhythm.\n**Costs:** Clicking a card opens a slide-over drawer over the right rail.",
+      "x": 0,
+      "y": 1054,
+      "width": 1128,
+      "textSize": 32,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 286,
+      "z": 3
+    },
+    {
+      "type": "text",
+      "id": "o3-cap-2",
+      "text": "### Command Center Split-Pane\n**Gains:** Zero horizontal scroll, live docked inspector, copyable CLI command, compact mode.\n**Costs:** Denser engineering console feel; less room for long card previews in the list.",
+      "x": 1188,
+      "y": 1054,
+      "width": 1128,
+      "textSize": 32,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 286,
+      "z": 5
+    },
+    {
+      "type": "text",
+      "id": "o3-cap-3",
+      "text": "### UR Story-Track Swimlanes\n**Gains:** User Requests stay first-class with progress bars and live dependency highlighting.\n**Costs:** Vertical scroll grows when more than 4–5 URs are active at once.",
+      "x": 2376,
+      "y": 1054,
+      "width": 1128,
+      "textSize": 32,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 286,
+      "z": 7
+    },
+    {
+      "type": "region",
+      "shape": "rectangle",
+      "color": "palette:gold",
+      "id": "o3-next-round",
+      "text": "Try the workflow: pin a comment on any option above, then tell me to check Tinka inbox. Round 2 stacks directly on the same tile.",
+      "x": 0,
+      "y": 1320,
+      "width": 780,
+      "height": 150,
+      "textSize": "large",
+      "z": 8
+    }
+  ],
+  "changed": {
+    "at": "2026-12-25T20:43:34.071Z",
+    "what": [
+      "drawings",
+      "added",
+      "created"
+    ],
+    "sum": "1:538452a45cfac191"
+  }
+}
