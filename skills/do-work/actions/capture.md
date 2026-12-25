@@ -221,9 +221,15 @@ The wrapper invocation below follows the canonical [Prescribed shell primitives]
 
 ### Step 6: Report Back
 
-Brief summary of created files.
+Tell the user, in the words of `crew-members/communication-style.md`:
 
-End with next-step suggestions per `next-steps.md` (post-capture flow).
+- That the wish is written down and **nothing is built yet**.
+- What will be different for them once it is built, and any choice you made for them that they may want to change.
+- What waits for something else, and what that is.
+
+Do not list the created files, fields or request titles.
+
+End with the one command that builds this capture, per `next-steps.md`.
 
 ### Step 7: Commit (Git repos only)
 

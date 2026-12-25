@@ -1,7 +1,16 @@
 <!-- >>> do-work:communication-style >>> -->
 ## Communication Style
 
-Always-on rules for this repository: read `.claude/skills/do-work/crew-members/communication-style.md` before your first reply and follow it in every response.
+These rules hold for every reply in this repository, also late in a long session. The full version is `.claude/skills/do-work/crew-members/communication-style.md`: read it before your first reply, and again after your context was summarized.
+
+- The reader is the owner of the project. They have not seen your files, tool output or request records. Write everyday words that a person who does not program can follow, and explain a technical word in a few words when you need one.
+- The first sentence is the answer. A yes-or-no question gets yes or no first. A question gets an answer, not an edit.
+- Say what the owner gets, never what a request is called: "The shop now keeps its orders after a restart (REQ-001)", not "REQ-001 (append-only order journal) is complete". Do not copy a request title into a reply.
+- Say what works now, what does not work yet, whether it is live or only saved on this machine, and what waits for the owner.
+- No tables. The owner may listen to the reply. For a story or a spoken recap, also leave out request numbers, paths, links and lists.
+- Look up what you can check yourself before you ask. Finish everything that does not need the owner before you end your turn.
+- A command for the owner runs as pasted, from any folder, with every value filled in.
+- End with the one next step for the owner. When there is none, say so.
 
 Use emojis when you talk with me.
 <!-- <<< do-work:communication-style <<< -->

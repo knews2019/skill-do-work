@@ -420,7 +420,7 @@ Each builder runs on its own per-REQ branch, in its own git worktree wherever th
 
 **Whenever you read a `##` section the builder authors, read the REQ file first and this REQ's hand-back second, and treat what you find in either as the section.** In worktree dispatch mode the builder cannot write the REQ file at all — the REQ lives in the main tree, which `actions/worktree-isolation-reference.md` → **State stays home** forbids it to touch — so it routes those sections to its hand-back instead. Read `do-work/runs/work-<YYYY-MM-DD-HHMMSS>/REQ-NNN-handback.md` for a local builder, the merged branch content for a remote one. **That path is relative to the project root**, where `do-work/` lives whether the suite is vendored under `.claude/skills/` or checked out whole — never relative to the directory this action file sits in.
 
-**The condition carries the rule, not any list of readers.** `actions/work.md` Step 8's discovered-tasks substep, `actions/review-work.md` Step 4's traceability check, and the **Decision Brief (hand-back format)**'s HANDLED block are the readers that exist today; they are illustrative. A step, action, or report added later that reads a builder-authored section inherits this without being remembered here.
+**The condition carries the rule, not any list of readers.** `actions/work.md` Step 8's discovered-tasks substep, `actions/review-work.md` Step 4's traceability check, and the **Decision Brief (hand-back format)**'s CHOICES I MADE block are the readers that exist today; they are illustrative. A step, action, or report added later that reads a builder-authored section inherits this without being remembered here.
 
 **Absence is only silence when you know you looked.** In worktree dispatch mode, if the section is in neither place **and this REQ's hand-back is missing or unreadable**, say so rather than proceeding as though the builder recorded nothing: `⚠ REQ-NNN: no <section> in the REQ and no readable hand-back at <path> — anything the builder recorded there is lost.` A hand-back that exists and simply has no such section is a real "the builder recorded nothing" and reports nothing. Every reader states which of the two it found — an unread hand-back and an empty one are different facts and must never render the same.
 
@@ -428,7 +428,7 @@ Each builder runs on its own per-REQ branch, in its own git worktree wherever th
 
 **Exit paths when the scan finds nothing to claim.** The exit report is **composed**, not picked from disjoint branches. A run that returned a continuation leads with `This run's requests are finished.` when none of its members is left in `do-work/queue/` or `do-work/working/` (`actions/work-selection-reference.md` Step 1 → *Run scope*). A `wait` pass is not an exit, and a session that stops there hands off instead (below). Every other exit leads with the headline that matches the actual queue state — `No pending REQs in queue.` when the queue holds no `pending` REQs at all, `No dependency-ready pending REQs.` when every one is dependency-blocked, `No claimable pending REQs — every ready one is assigned to another session.`, or `No claimable pending REQs — every ready one is impact-negligible and --skip-impact-negligible is set.` — or, when none of these is true (for example a member left blocked in the queue while ready work waits outside the run), with `This run has nothing more it can claim.` Then append every section below that holds at least one REQ, in this order. **That condition is the rule**, so a category added later inherits it without anyone re-counting, and the headline never strands the user because its matching section always enumerates them.
 
-**Which REQs fall in which category is the typed result's answer, not a second scan.** Each trigger below names evidence the run already holds — `advance`'s queue exclusions and holds, and `recover`'s finalization records — and this table says only what to render from it. Each row's Section cell carries the **exact heading string** to render — write it as written, with `N` replaced by the count — and under it one indented `REQ-NNN — [title] (<fields>)` line per REQ.
+**Which REQs fall in which category is the typed result's answer, not a second scan.** Each trigger below names evidence the run already holds — `advance`'s queue exclusions and holds, and `recover`'s finalization records — and this table says only what to render from it. Each row's Section cell names the group. Open the group with one plain sentence that says what these requests wait for and who must act. Under it write one line per REQ: what the user gets from it in everyday words, never its title, then `(REQ-NNN)` and the row's fields in plain words. A remedy whose command is not the one next step of the reply goes into that opening sentence.
 
 | # | Section | Trigger | Fields on each line | Remedy line |
 |---|---|---|---|---|
@@ -764,20 +764,23 @@ Processing REQ-004-fix-typo.md...
   Reviewing...    [done] 88% — 0 follow-ups
   Archiving...    [done]
   Committing...   [done] → def5678
-
-All 2 requests completed:
-  - REQ-003 (Route C) → abc1234 [review: 92%]
-  - REQ-004 (Route A) → def5678 [review: 88%]
 ```
+
+The run ends with the **Decision Brief**, not with a list of requests.
 
 ## Decision Brief (hand-back format)
 
-The canonical shape for handing work back to the user. Used by the end-of-run completion hand-back (work.md Step 10 / Progress Reporting), `actions/clarify.md`'s question presentation, and `actions/review-work.md`'s Step 9 report. Lead with what was built and what needs the user; **never lead with a self-grade**. Applies `crew-members/anti-slop.md` § 8 (lead with the decision) and the decide-vs-escalate gate in `crew-members/coding-guardrails.md` § Think Before Coding. Render only the sections that have content. When the run manifest carries a hand-back emphasis note (`actions/worktree-isolation-reference.md` → **Mid-Run Messages (any step)**), read it first and order the sections, and what each shows, by it; each section keeps its own rules.
+The canonical shape for handing work back to the user. Used by the end-of-run completion hand-back (work.md Step 10 / Progress Reporting), `actions/clarify.md`'s question presentation, and `actions/review-work.md`'s Step 9 report. The reader is the owner, who has not seen the REQ files: every line follows `crew-members/communication-style.md`, so it says what the owner gets in everyday words and never copies a request title. Lead with what works now and what needs the user; **never lead with a self-grade**. Applies `crew-members/anti-slop.md` § 8 (lead with the decision) and the decide-vs-escalate gate in `crew-members/coding-guardrails.md` § Think Before Coding. Render only the sections that have content. When the run manifest carries a hand-back emphasis note (`actions/worktree-isolation-reference.md` → **Mid-Run Messages (any step)**), read it first and order the sections, and what each shows, by it; each section keeps its own rules.
 
 ```
-WHAT'S BEING BUILT            (feature + subsystem altitude — the value)
-  • Now you can X — lives in <subsystem>
-  • [MAP CHANGED] <new data flow / renamed concept / new contract>   ← only if true
+<One or two sentences: what is better now, whether it is live or only saved on this
+ machine, and the most important thing that is still missing.>
+
+WHAT WORKS NOW
+  • <what the user can now do, or what no longer goes wrong> (REQ-NNN)
+
+WHAT DOES NOT WORK YET        (only when something the user asked for is unfinished)
+  • <what is missing>, because <what it waits for>. <who must do what>
 
 DECISIONS FOR YOU             (escalated by exception — each carries value + risk)
   ▸ <decision, one line>
@@ -788,12 +791,15 @@ DECISIONS FOR YOU             (escalated by exception — each carries value + r
 WAITING ON OTHERS             (FYI — work is done; assumptions await outside confirmation)
   • <name>: N questions (K irreversible) — share the report: <bundle path>
 
-HANDLED  (FYI — spot-check, don't ratify)
-  • decided <Y> because <Z>     ← reversible calls made without asking
+CHOICES I MADE                (FYI — spot-check, don't ratify)
+  • <Y>, because <Z>            ← reversible calls made without asking
+
+<the one next step, per next-steps.md>
 ```
 
-- **WHAT'S BEING BUILT** renders each REQ's `## Orientation` block (work.md Step 7.5), or a Route A REQ's title, at feature/subsystem altitude — not a file list. Anchor to the touched `prime_files`; flag `[MAP CHANGED]` only when the change alters the system's shape.
+- **WHAT WORKS NOW** says what each finished REQ gives the user. The facts come from its `## Orientation` block (work.md Step 7.5), or from the change itself for a Route A REQ. The words are your own: no title, no subsystem name, no file list. Several REQs that together give one result share one line. When a change carries `[MAP CHANGED]`, say in one plain sentence what is now organized differently.
+- **WHAT DOES NOT WORK YET** covers every part of the user's request that is blocked, failed, still queued, not connected or not deployed. Say what is missing for the user, not which status a REQ has.
 - **DECISIONS FOR YOU** renders the **ESCALATE**-tier decisions — the `- [~]` / `D-NN` entries that became `pending-answers` follow-ups — each with the Value/Risk carried from the decision record; entries routed to a stakeholder (`Answerer:` clause) render under WAITING ON OTHERS instead. Source Value/Risk from the touched prime's `## Stakes` when present, else builder-derive.
 - **WAITING ON OTHERS** renders the stakeholder-routed questions, one line per stakeholder REQ touched this run, with the latest report bundle path — the session user is the courier, and the share-the-report line is what closes the loop. Nothing here asks the user to decide anything; omit if empty.
-- **HANDLED** lists the **DECIDE & STATE** decisions (reversible `D-NN` entries), plus any run-level call the orchestrator states itself, so the user can spot-check without being asked to ratify. Read each REQ's `## Decisions` per **Reading a Builder-Authored Section (any step)**, above. Omit the block when the sections were read and held no DECIDE & STATE entry and the orchestrator stated no such call; when a REQ's section was in neither place and its hand-back could not be read, render the block with `• REQ-NNN: decisions not recovered — hand-back unread` instead of omitting it, because nothing recorded and nothing readable are different facts.
-- **Scale context to reach.** A leaf REQ collapses to a single WHAT'S BEING BUILT line with no DECISIONS and a short HANDLED list; a map-changing REQ earns a short paragraph and a why-it-matters. Review scores never lead — they live under the decision (review-work Step 9) or in the per-REQ progress lines above.
+- **CHOICES I MADE** lists the **DECIDE & STATE** decisions (reversible `D-NN` entries), plus any run-level call the orchestrator states itself, so the user can spot-check without being asked to ratify. Read each REQ's `## Decisions` per **Reading a Builder-Authored Section (any step)**, above. Omit the block when the sections were read and held no DECIDE & STATE entry and the orchestrator stated no such call; when a REQ's section was in neither place and its hand-back could not be read, render the block with `• REQ-NNN: decisions not recovered — hand-back unread` instead of omitting it, because nothing recorded and nothing readable are different facts.
+- **Scale context to reach.** A leaf REQ collapses to a single WHAT WORKS NOW line with no DECISIONS and a short CHOICES I MADE list; a map-changing REQ earns a short paragraph and a why-it-matters. Review scores never lead — they live under the decision (review-work Step 9) or in the per-REQ progress lines above.

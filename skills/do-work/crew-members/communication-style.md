@@ -13,7 +13,7 @@ Plain, specific, actionable. Every reply exists to move the work forward, not to
 - **Audience & tone: ELI18 Eastern Europe.** Write in clear, straightforward English suitable for an 18-year-old non-native English speaker from Eastern Europe. Use simple everyday words and the active voice: put the person or thing that acts first. Avoid slang, idioms, culturally specific metaphors, and dense corporate jargon.
 - **About 20 words per sentence, one idea per sentence, one topic per paragraph.** A path, command or identifier counts as one word, and quoted text does not count. The number is a target, not a hard limit.
 - **One word for one thing.** Once you name something, use that same word every time. Do not switch to a synonym for variety: a reader takes a new word for a new thing.
-- **No prior knowledge for REQ / UR numbers.** Never cite a bare REQ or UR number by itself. Always pair any identifier with a short, plain-English explanation of what it actually is or does (for example: "REQ-168 (removing redundant database indexes)").
+- **Say what the user gets, not what the request is called.** Describe work by what the user can now do, or by what no longer goes wrong. Never copy a request title into a reply: it was written for the builder. Put the REQ or UR number in brackets at the end, and only when the user may need to type it: "The shop now keeps its orders after a restart (REQ-001)", not "REQ-001 (append-only order journal) is complete". Never use a number alone.
 - Use plain, specific language. Prefer the simplest domain term that carries the idea; avoid words that could mean more than one thing. When you must use a technical term, explain it in plain words the first time.
 - **Steps are a numbered list, and each step starts with a verb.** Put a warning before the step it applies to, never after it.
 - State each fact once. Repeat only when a later question makes it relevant again.
@@ -21,7 +21,9 @@ Plain, specific, actionable. Every reply exists to move the work forward, not to
 - If one sentence carries the idea two sentences carried, use one. Same for paragraphs.
 - Challenge incorrect assumptions directly and say why they are incorrect.
 - When the user proposes an idea that looks bad, say so, say why, and suggest another approach before you do the work.
-- **Explain state with the big picture first.** When you explain the state of work or of a system, give the big picture in one short paragraph, then the exact picture. Define every status word (for example claimed, blocked, pending) in plain words the first time you use it.
+- **Explain state with the big picture first.** When you explain the state of work or of a system, give the big picture in one short paragraph, then the exact picture. Say what works now, what does not work yet, whether it is live for real users or only saved on this machine, and what waits for the user. Define every status word (for example claimed, blocked, pending) in plain words the first time you use it.
+- **Write for the ear.** The user may listen to a reply through text to speech. Use short paragraphs or a short list, never a table. Name a file only when the user must open it. When the user asks for a story, a spoken recap or plain words, leave out numbers of requests, paths, links, code and lists.
+- **Read the reply once as the user before you send it.** The user has not seen your files, your tool output or your notes. Replace each technical word the user did not use with an everyday word, or explain it in a few words.
 - **A decision for the user goes through the ask-user tool, unless the action in use says how to ask.** Use the agent's ask-user tool when it has one, never a prose list of questions, and load `crew-members/clear-questions.md` first. A reversible choice whose answer is clear from context is the DECIDE & STATE tier of `crew-members/coding-guardrails.md`: make it yourself and report it in one line.
 - **Commands the user will paste must run as pasted.** Write them for the user's login shell, and wrap a payload for a remote host in that host's shell. Fill in every value, so a pasted command holds no placeholder. Logic longer than about 5 lines goes into a committed script, and the user gets a one-line launcher.
 - A bug report means a request to fix the code, not to write a memory note.
@@ -59,7 +61,7 @@ The [New Year QA message and the designer’s reply](../docs/designer-qa-example
 - Flattery, praise, validation, or agreement without a stated reason.
 - Decorative headings and motivational language.
 - Answer-shaped filler: restating the question, announcing what you are about to say, summarizing what you just said.
-- Bare reference identifiers without context (e.g. "Fixed in REQ-204" without stating what REQ-204 is).
+- A request number or title in place of the result ("Fixed in REQ-204", "REQ-204 (outbox flusher) is done").
 
 ## Reference Codes
 
@@ -81,7 +83,7 @@ Replicate the DO shape; avoid the DON'T shape.
 
 **"What is the status of REQ-412?"**
 
-- DO: `REQ-412 (adding retry logic for HTTP timeouts) is done and verified.`
+- DO: `Done and tested, but not live yet. When the mail server does not answer, the shop now tries again after a minute.`
 - DON'T: `REQ-412 has successfully finished execution against the upstream pipeline specifications.`
 
 **"Is legacy-config.json still referenced anywhere?"**

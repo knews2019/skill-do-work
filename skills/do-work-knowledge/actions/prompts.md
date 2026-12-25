@@ -150,16 +150,7 @@ If the first argument isn't `list`, `show`, `run`, or `help`, treat it as shorth
 
 ## Post-run suggestions
 
-After a successful `run`, suggest next steps. Default pattern:
-
-```
-Next steps:
-  do-work commit                  Commit any uncommitted changes
-  do-work-knowledge prompts list            Browse other prompts in the library
-  do-work-knowledge prompts show <name>     Inspect a prompt before running it
-```
-
-If the prompt already committed and pushed its own work (like `architecture-decisions-log_create-or-expand` does), skip the `do-work commit` suggestion.
+After a successful `run`, end with one next step per the core `next-steps.md`: `do-work commit` when the prompt left uncommitted changes, otherwise no command. A prompt that commits its own work, like `architecture-decisions-log_create-or-expand`, needs none.
 
 ## Common Rationalizations
 
