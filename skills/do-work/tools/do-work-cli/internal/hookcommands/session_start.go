@@ -1,8 +1,12 @@
 package hookcommands
 
 import (
+	"bufio"
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,9 +20,20 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
+// The agent tool sends the hook input at once. A terminal or an open pipe may never send any,
+// so the hook stops waiting after this time.
+const sessionInputDeadline = time.Second
+
+const handoffCompactionThreshold = 3
+
 var hookClock = func() time.Time { return time.Now().UTC() }
 
-func handleSessionStart(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
+type sessionStartEvent struct {
+	Source         string `json:"source"`
+	TranscriptPath string `json:"transcript_path"`
+}
+
+func handleSessionStart(executionContext commandruntime.ExecutionContext, arguments []string, input io.Reader) resultmodel.CommandResult {
 	skillRoot := ""
 	for index := 0; index < len(arguments); index++ {
 		argument := arguments[index]
@@ -84,7 +99,73 @@ func handleSessionStart(executionContext commandruntime.ExecutionContext, argume
 			fmt.Fprintf(&output, "do-work: repaired %d detectably wrong timestamp(s) — review and commit the correction(s) with the next housekeeping commit.\n", repairCount)
 		}
 	}
+	output.WriteString(sessionHandoffLine(input))
 	return protocolResult(output.String(), operations...)
+}
+
+// sessionHandoffLine returns "" unless the session just restarted after a compaction and its
+// transcript gives a reliable count.
+func sessionHandoffLine(input io.Reader) string {
+	event := readSessionStartEvent(input)
+	if event.Source != "compact" {
+		return ""
+	}
+	recordCount, err := countCompactionRecords(event.TranscriptPath)
+	if err != nil {
+		return ""
+	}
+
+	// Claude Code writes the record of the newest compaction only after this hook: measured
+	// with 2.1.358, the hook after compaction 3 found 2 records on disk.
+	compactionCount := recordCount + 1
+	if compactionCount < handoffCompactionThreshold {
+		return ""
+	}
+	return fmt.Sprintf("do-work: the history of this session has been shortened %d times. To continue in a fresh session, the user can say 'session-handoff'.\n", compactionCount)
+}
+
+func readSessionStartEvent(input io.Reader) sessionStartEvent {
+	receivedEvent := make(chan sessionStartEvent, 1)
+	go func() {
+		var event sessionStartEvent
+		if json.NewDecoder(input).Decode(&event) != nil {
+			event = sessionStartEvent{}
+		}
+		receivedEvent <- event
+	}()
+
+	select {
+	case event := <-receivedEvent:
+		return event
+	case <-time.After(sessionInputDeadline):
+		return sessionStartEvent{}
+	}
+}
+
+func countCompactionRecords(transcriptPath string) (int, error) {
+	transcript, err := os.Open(transcriptPath)
+	if err != nil {
+		return 0, err
+	}
+	defer transcript.Close()
+
+	recordCount := 0
+	scanner := bufio.NewScanner(transcript)
+	scanner.Buffer(make([]byte, 64*1024), 16*1024*1024)
+	for scanner.Scan() {
+		// Transcripts reach 24 MB, so only lines with the marker text are parsed.
+		if !bytes.Contains(scanner.Bytes(), []byte("compact_boundary")) {
+			continue
+		}
+		var record struct {
+			Type    string `json:"type"`
+			Subtype string `json:"subtype"`
+		}
+		if json.Unmarshal(scanner.Bytes(), &record) == nil && record.Type == "system" && record.Subtype == "compact_boundary" {
+			recordCount++
+		}
+	}
+	return recordCount, scanner.Err()
 }
 
 func firstFinalizationTailRequestID(findings []resultmodel.CommandFinding) string {
