@@ -58,6 +58,16 @@ def load_models():
 
 # ---------------------------------------------------------------- suite and project
 
+def publish_suite(staging, target):
+    """Another round may have prepared the same suite in the meantime; then its copy is used."""
+    try:
+        staging.rename(target)
+    except OSError:
+        if not target.exists():
+            raise
+        shutil.rmtree(staging)
+
+
 def prepare_suite(suite_ref):
     """Return a folder holding the suite's packages: a git revision, or the working tree when ref is empty."""
     if suite_ref:
@@ -69,7 +79,7 @@ def prepare_suite(suite_ref):
             staging.mkdir(parents=True)
             archive = subprocess.run(["git", "-C", str(REPOSITORY), "archive", commit, "skills"], check=True, capture_output=True)
             subprocess.run(["tar", "-x", "-C", str(staging)], input=archive.stdout, check=True)
-            staging.rename(target)
+            publish_suite(staging, target)
         return target / "skills", commit
     digest = hashlib.sha256()
     for path in sorted((REPOSITORY / "skills").rglob("*")):
@@ -80,7 +90,7 @@ def prepare_suite(suite_ref):
     if not target.exists():
         staging = target.with_name(f".{name}-{os.getpid()}")
         shutil.copytree(REPOSITORY / "skills", staging / "skills", symlinks=True)
-        staging.rename(target)
+        publish_suite(staging, target)
     return target / "skills", name
 
 
