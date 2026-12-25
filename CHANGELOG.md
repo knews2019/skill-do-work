@@ -10,6 +10,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.357.0 — Agents Ask Only What Only You Can Answer (2026-12-25)
+
+Agents no longer stop for a choice they already recommend and you can undo. They take it, say so in one line with how to undo it, and go on. They still ask before they delete, push, deploy, spend, write to other people or widen the task, and when it is about taste.
+
+- The rule is in the communication rules that load in every session, and open questions now come together at the end.
+- `verify-requests` repairs clear gaps in unclaimed requests by itself and lists each repair with how to undo it.
+- `run-simple-reqs`, `present-work`, `code-review` resumes, repeat `maintainability-audit` runs and `prime create` go on without a confirmation.
+- `trace`, `ui-review`, `slop-check`, `folder-structure` and the lessons handoff print the command or the words for the next step, and they no longer ask for it.
+
 ## 0.356.0 — Earlier Reports Stay With Their Updates (2026-12-24)
 
 The gallery puts earlier versions under the latest report and opens matching versions when you search. The catalog lists them together, and each version keeps its own links, design and feedback.
