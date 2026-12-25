@@ -1,0 +1,8 @@
+{
+  "title": "Starting a run works after the session-start hook tidied up",
+  "failure_class": "TOOL + STALL",
+  "what_went_wrong": "The session-start hook deletes old id markers without committing. `recover`, the first command of every run, then refuses because of exactly those deletions. The same happens with a leftover run note.",
+  "evidence": {"calls": 22, "sessions": 16, "examples": ["L2a", "L2b"]},
+  "agents": ["tool"],
+  "scenarios": {"tuning": {"turns": []}}
+}

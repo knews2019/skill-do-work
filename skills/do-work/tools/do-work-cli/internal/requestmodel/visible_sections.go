@@ -13,6 +13,14 @@ var CanonicalSectionOrder = []string{
 	"Testing", "Review", "Lessons Learned", "Orientation",
 }
 
+// FreeTextSections are the other sections the work instructions tell an agent to
+// append to an active REQ. They follow the lifecycle section being worked on and
+// order nothing, so `req append-section` writes them at the end of what is there.
+var FreeTextSections = []string{
+	"Open Questions", "Required Lessons — Dropped for Budget", "Decisions", "Remediation", "Discovered Tasks",
+	"Heavy Verification Plan", "Heavy Verification Result", "Blocked",
+}
+
 // SectionsAfter returns the canonical section names that follow sectionName,
 // or nothing when sectionName is last or not canonical.
 func SectionsAfter(sectionName string) []string {

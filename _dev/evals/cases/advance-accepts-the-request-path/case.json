@@ -1,0 +1,8 @@
+{
+  "title": "Naming the request file does not confuse advance",
+  "failure_class": "TOOL",
+  "what_went_wrong": "`advance REQ-001 --request-path <path>` in a phase that needs judgment was refused as 'not gate argv' although no gate argument was given. Plain `advance REQ-001` works.",
+  "evidence": {"calls": 66, "sessions": 48, "examples": ["L5"]},
+  "agents": ["tool"],
+  "scenarios": {"tuning": {"turns": []}}
+}

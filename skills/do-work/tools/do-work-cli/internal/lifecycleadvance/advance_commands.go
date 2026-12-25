@@ -162,10 +162,9 @@ func classifyWorkingAdvance(target *repositorymodel.RequestFile, advance *result
 		return advancePhase(advance, "agent judgment: triage and open questions", resultmodel.AdvancePhaseAgentJudgment,
 			advanceEvidence("section", requestPath, "", "Open Questions", "all questions resolved or deferred"), nil)
 	}
+	// The estimate is informational and lives in frontmatter, so writing it after a later
+	// section loses nothing: ask for it whenever it is missing, never refuse the record.
 	if !validEstimate(record.FieldEvidenceByName["estimate"].NestedValues["p50_active_minutes"]) {
-		if hasAnySection(sections, requestmodel.SectionsAfter("Triage")...) {
-			return missingBeforeLaterRefusal(advance, "estimate.p50_active_minutes")
-		}
 		nextArgv := []string{"do-work-cli", "--format", "json", CommandAdvance, advance.RequestID, "--request-path", requestPath, "--", "--route", record.RouteValue, "--write-set", "<count>", "--subsystems", "<count>", "--acceptance", "<count>"}
 		if record.EffortEstimateValue == "effort-mechanical" && record.RouteValue == "A" {
 			nextArgv = []string{"do-work-cli", "--format", "json", CommandAdvance, advance.RequestID, "--request-path", requestPath, "--", "--trivial"}

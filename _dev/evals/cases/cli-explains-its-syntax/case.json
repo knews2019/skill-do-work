@@ -1,0 +1,8 @@
+{
+  "title": "Asking the CLI how a command works gets an answer",
+  "failure_class": "TOOL",
+  "what_went_wrong": "Every way of asking for syntax was refused (`--help`, `help <command>`, `<command> --help`), so agents guessed options or read the Go source.",
+  "evidence": {"calls": 447, "sessions": 169, "examples": ["L1", "L1a", "L1b"]},
+  "agents": ["tool"],
+  "scenarios": {"tuning": {"turns": []}}
+}

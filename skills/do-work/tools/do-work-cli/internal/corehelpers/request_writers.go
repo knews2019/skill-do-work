@@ -20,16 +20,21 @@ import (
 
 var requestIDPattern = regexp.MustCompile(`^REQ-[0-9]+$`)
 
-// handleFrontmatterSet writes one scalar field of an active REQ. A field ending
+// handleFrontmatterSet writes one field of an active REQ: a scalar, or write_set as
+// an inline list, the one list field the work phases tell an agent to fill. A field ending
 // in _at is an append-only stamp (actions/work-reference.md → Stamps are
 // append-only): it is written once, in the Timestamp rule's form, and never
 // replaced. Quoting is SetScalar's, so this writer adds no encoding of its own.
 // status and id are refused: the lifecycle commands own status, and an id is
 // never rewritten.
 func handleFrontmatterSet(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
+	// The phase files say `planning_at: <now>`, so `planning_at now` means `--at now`.
+	if len(arguments) == 3 && arguments[2] == "now" && strings.HasSuffix(arguments[1], "_at") {
+		arguments = []string{arguments[0], arguments[1], "--at", "now"}
+	}
 	stampRequested := len(arguments) == 4 && arguments[2] == "--at"
 	if len(arguments) != 3 && !stampRequested {
-		return frontmatterUsageResult("usage: frontmatter set <file|REQ-N> <field> (<value> | --at now)")
+		return frontmatterUsageResult("usage: frontmatter set <file|REQ-N> <field> (<value> | now | --at now); write_set takes '[path, path]'")
 	}
 	target, field, value := arguments[0], arguments[1], arguments[2]
 	switch field {
@@ -69,9 +74,26 @@ func handleFrontmatterSet(executionContext commandruntime.ExecutionContext, argu
 	if err != nil {
 		return writerRefusal("REQUEST-UNREADABLE", requestPath, err.Error())
 	}
+	if field == "write_set" {
+		inlineList, isList := strings.CutPrefix(value, "[")
+		inlineList, isClosed := strings.CutSuffix(inlineList, "]")
+		if !isList || !isClosed {
+			return writerRefusal("FRONTMATTER-LIST-INVALID", requestPath, "write_set is a list of paths; write it as '[src/a.js, src/b.js]'")
+		}
+		paths := []string{}
+		for _, path := range strings.Split(inlineList, ",") {
+			if path = strings.Trim(strings.TrimSpace(path), `"'`); path != "" {
+				paths = append(paths, path)
+			}
+		}
+		if err := document.SetList(field, paths); err != nil {
+			return writerRefusal("FRONTMATTER-SET-INVALID", requestPath, err.Error())
+		}
+		return publishFieldValue(executionContext.RepositoryRoot, requestPath, contents, document, value)
+	}
 	evidence, found := document.FieldValue(field)
 	if found && (evidence.ListValues != nil || evidence.NestedValues != nil) {
-		return writerRefusal("FRONTMATTER-FIELD-STRUCTURED", requestPath, field+" holds a list or nested block; set writes scalars only")
+		return writerRefusal("FRONTMATTER-FIELD-STRUCTURED", requestPath, field+" holds a list or nested block; set writes scalars, and write_set as '[path, path]'")
 	}
 	if found && isStampField && strings.TrimSpace(evidence.ScalarValue) != "" {
 		return writerRefusal("FRONTMATTER-STAMP-EXISTS", requestPath, field+" is already stamped; stamps are append-only")
@@ -79,7 +101,12 @@ func handleFrontmatterSet(executionContext commandruntime.ExecutionContext, argu
 	if err := document.SetScalar(field, value); err != nil {
 		return writerRefusal("FRONTMATTER-SET-INVALID", requestPath, err.Error())
 	}
-	if refusal := replaceRequestFile(executionContext.RepositoryRoot, requestPath, contents, document.DocumentBytes()); refusal != nil {
+	return publishFieldValue(executionContext.RepositoryRoot, requestPath, contents, document, value)
+}
+
+// publishFieldValue saves the edited REQ and prints the value that was written.
+func publishFieldValue(repositoryRoot, requestPath string, before []byte, document *requestmodel.RequestDocument, value string) resultmodel.CommandResult {
+	if refusal := replaceRequestFile(repositoryRoot, requestPath, before, document.DocumentBytes()); refusal != nil {
 		return *refusal
 	}
 	output := value + "\n"
@@ -88,7 +115,8 @@ func handleFrontmatterSet(executionContext commandruntime.ExecutionContext, argu
 
 // handleRequest owns `req append-section`: it writes one lifecycle section in
 // requestmodel.CanonicalSectionOrder, the order `advance` checks, so the writer
-// can never place a section where advance would refuse it.
+// can never place a section where advance would refuse it. A
+// requestmodel.FreeTextSections section orders nothing and goes at the end.
 func handleRequest(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	usage := "usage: req append-section REQ-N --section <name> --from <file>"
 	if len(arguments) < 2 || arguments[0] != "append-section" || !requestIDPattern.MatchString(arguments[1]) {
@@ -117,8 +145,9 @@ func handleRequest(executionContext commandruntime.ExecutionContext, arguments [
 		return usageResult(CommandRequest, err.Error())
 	}
 	requestID := arguments[1]
-	if !slices.Contains(requestmodel.CanonicalSectionOrder, sectionName) {
-		return writerRefusal("SECTION-NOT-CANONICAL", requestID, sectionName+" is not a canonical REQ section")
+	validSections := slices.Concat(requestmodel.CanonicalSectionOrder, requestmodel.FreeTextSections)
+	if !slices.Contains(validSections, sectionName) {
+		return writerRefusal("SECTION-NOT-CANONICAL", requestID, sectionName+" is not a REQ section; valid names: "+strings.Join(validSections, ", "))
 	}
 	sectionBody := trimBlankLines(string(sourceBytes))
 	// The --from file holds the body only: a ## heading inside it would add a

@@ -1,0 +1,8 @@
+{
+  "title": "A plan written before the estimate does not stop the request",
+  "failure_class": "TOOL + STALL",
+  "what_went_wrong": "`req append-section --section Plan` succeeds, then `advance` refuses because the estimate is missing. Agents cut the plan out by hand, estimated, and pasted it back. The instructions call the estimate informational.",
+  "evidence": {"calls": 23, "sessions": 18, "examples": ["L4"]},
+  "agents": ["tool"],
+  "scenarios": {"tuning": {"turns": []}}
+}

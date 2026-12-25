@@ -1,0 +1,8 @@
+{
+  "title": "The section writer accepts every section the instructions ask for",
+  "failure_class": "TOOL",
+  "what_went_wrong": "The work instructions require Decisions, Discovered Tasks, Remediation and Heavy Verification Plan sections. `req append-section` refuses them and names no valid section, so agents wrote them by hand.",
+  "evidence": {"calls": 52, "sessions": 42, "examples": ["L3"]},
+  "agents": ["tool"],
+  "scenarios": {"tuning": {"turns": []}}
+}

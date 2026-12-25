@@ -4,9 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
@@ -97,6 +99,37 @@ func TestFrontmatterSetStampIsAppendOnly(t *testing.T) {
 }
 
 // Pins the Frontmatter Quoting contract and the collapse of structured fields.
+// Pins 11 real refusals: advance requires write_set and the phase files say
+// `planning_at: <now>`, but no command took either, so agents edited the YAML by hand.
+func TestFrontmatterSetWritesWhatThePhaseFilesAskFor(t *testing.T) {
+	root := t.TempDir()
+	requestPath := "do-work/working/REQ-701-fixture.md"
+	writeMatrixFile(t, root, requestPath, writerFixtureRequest)
+	for _, arguments := range [][]string{
+		{"set", "REQ-701", "write_set", `[src/a.js, "src/b c.js"]`},
+		{"set", "REQ-701", "planning_at", "now"},
+	} {
+		if result := runRegisteredWriter(t, root, CommandFrontmatter, arguments...); result.Outcome != resultmodel.OutcomeSuccess {
+			t.Fatalf("%v: outcome=%s findings=%+v", arguments, result.Outcome, result.Findings)
+		}
+	}
+	document, err := requestmodel.ParseDocument([]byte(readFixture(t, root, requestPath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := document.TypedRecord()
+	if want := []string{"src/a.js", "src/b c.js"}; !slices.Equal(record.WritePaths, want) {
+		t.Fatalf("write_set = %q, want %q", record.WritePaths, want)
+	}
+	if stamp := record.FieldEvidenceByName["planning_at"].ScalarValue; !canonicalInstantPattern.MatchString(stamp + "\n") {
+		t.Fatalf("planning_at = %q", stamp)
+	}
+
+	before := readFixture(t, root, requestPath)
+	result := runRegisteredWriter(t, root, CommandFrontmatter, "set", "REQ-701", "write_set", "src/a.js")
+	assertRefusedUnchanged(t, result, root, requestPath, before, "FRONTMATTER-LIST-INVALID")
+}
+
 func TestFrontmatterSetWritesQuotedScalars(t *testing.T) {
 	root := t.TempDir()
 	requestPath := "do-work/working/REQ-701-fixture.md"
@@ -246,13 +279,34 @@ func TestRequestAppendSectionLandsInCanonicalOrder(t *testing.T) {
 		})
 	}
 
-	t.Run("a name outside the canonical order refuses", func(t *testing.T) {
+	// Pins 52 refused calls in 42 real sessions: the work instructions ask for these
+	// sections, the writer refused them, and agents wrote them by hand.
+	for _, sectionName := range requestmodel.FreeTextSections {
+		t.Run("free text section "+sectionName, func(t *testing.T) {
+			root := t.TempDir()
+			requestPath := "do-work/working/REQ-701-fixture.md"
+			writeMatrixFile(t, root, requestPath, writerFixtureRequest)
+			writeMatrixFile(t, root, "notes.md", "- one line\n")
+			result := runRegisteredWriter(t, root, CommandRequest, "append-section", "REQ-701", "--section", sectionName, "--from", "notes.md")
+			if result.Outcome != resultmodel.OutcomeSuccess {
+				t.Fatalf("outcome=%s findings=%+v", result.Outcome, result.Findings)
+			}
+			if got := readFixture(t, root, requestPath); !strings.HasSuffix(got, "\n\n## "+sectionName+"\n\n- one line\n") {
+				t.Fatalf("section is not at the end:\n%s", got)
+			}
+		})
+	}
+
+	t.Run("an unknown name refuses and names the valid ones", func(t *testing.T) {
 		root := t.TempDir()
 		requestPath := "do-work/working/REQ-701-fixture.md"
 		writeMatrixFile(t, root, requestPath, writerFixtureRequest)
 		writeMatrixFile(t, root, "notes.md", "free text\n")
 		result := runRegisteredWriter(t, root, CommandRequest, "append-section", "REQ-701", "--section", "Notes", "--from", "notes.md")
 		assertRefusedUnchanged(t, result, root, requestPath, writerFixtureRequest, "SECTION-NOT-CANONICAL")
+		if evidence := strings.Join(result.Findings[0].Evidence, " "); !strings.Contains(evidence, "Implementation Summary") || !strings.Contains(evidence, "Discovered Tasks") {
+			t.Fatalf("the refusal does not name the valid sections: %s", evidence)
+		}
 	})
 }
 

@@ -1,6 +1,8 @@
 package finalization
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -27,6 +29,38 @@ func TestRecoverFinalizationIgnoresNotesNoRequestRecordOwns(t *testing.T) {
 		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
 		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 0 {
 			t.Fatalf("an unowned note stopped discovery: %#v", result)
+		}
+	})
+	// Pins 22 refused recover calls in 16 real sessions: the session-start hook had deleted
+	// stale markers, or an interrupted run had left its notes, and no new run could start.
+	t.Run("do-work's own leftovers", func(t *testing.T) {
+		repositoryRoot := newFinalizationRepository(t)
+		const markerPath = "do-work/.req-reservations/REQ-900"
+		writeFinalizationFile(t, repositoryRoot, markerPath, "REQ-900\n")
+		runFinalizationGit(t, repositoryRoot, "add", ".")
+		runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
+		if err := os.Remove(filepath.Join(repositoryRoot, markerPath)); err != nil {
+			t.Fatal(err)
+		}
+		writeFinalizationFile(t, repositoryRoot, "do-work/runs/work-2026-11-02-000000/manifest.md", "# Run notes\n")
+
+		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
+		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 0 {
+			t.Fatalf("do-work's own leftovers stopped discovery: %#v", result)
+		}
+	})
+	t.Run("legacy tail recovers around a deleted marker", func(t *testing.T) {
+		repositoryRoot := newFinalizationRepository(t)
+		const markerPath = "do-work/.req-reservations/REQ-900"
+		writeFinalizationFile(t, repositoryRoot, markerPath, "REQ-900\n")
+		fixture := seedSemanticLegacyTail(t, repositoryRoot)
+		if err := os.Remove(filepath.Join(repositoryRoot, markerPath)); err != nil {
+			t.Fatal(err)
+		}
+
+		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
+		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 1 || !reflect.DeepEqual(result.Finalizations[0].CommitPaths, fixture.ownedPaths) {
+			t.Fatalf("a deleted marker blocked legacy recovery: %#v", result)
 		}
 	})
 	t.Run("legacy tail recovers around an untracked inbox note", func(t *testing.T) {
@@ -117,7 +151,6 @@ func TestRecoverFinalizationStillRefusesRecordStateNextToANote(t *testing.T) {
 		"do-work/archive/scratch.md",
 		"do-work/user-requests/UR-900/scratch.md",
 		"do-work/.req-reservations/900",
-		"do-work/runs/work-2026-11-02-000000/notes.md",
 		"do-work/CHECKPOINT.md",
 		"do-work/calibration-log.tsv",
 	} {

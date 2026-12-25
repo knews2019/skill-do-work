@@ -81,7 +81,7 @@ func handleFrontmatter(executionContext commandruntime.ExecutionContext, argumen
 		return handleFrontmatterSet(executionContext, arguments[1:])
 	}
 	if len(arguments) < 3 || arguments[0] != "get" {
-		return frontmatterUsageResult("usage: frontmatter get <file> <field> [--normalize] [--in-set SET] | frontmatter set <file|REQ-N> <field> (<value> | --at now)")
+		return frontmatterUsageResult("usage: frontmatter get <file> <field> [--normalize] [--in-set SET] | frontmatter set <file|REQ-N> <field> (<value> | now | --at now)")
 	}
 	filePath, field := arguments[1], arguments[2]
 	normalize, setGiven, setName := false, false, ""

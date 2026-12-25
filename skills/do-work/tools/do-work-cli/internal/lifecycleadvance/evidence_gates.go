@@ -105,6 +105,10 @@ func executeAdvanceEvidenceGates(executionContext commandruntime.ExecutionContex
 		}
 		records = append(records, composeGreenGate(executionContext, advance, inputs, true))
 	default:
+		// Naming the request file adds nothing to an agent-judgment phase and asks for no gate.
+		if inputs.diffRange == "" && len(inputs.gateArgv) == 0 && inputs.gateExitStatus == nil && !inputs.separatorSeen {
+			return projected
+		}
 		return irrelevantAdvanceGateInput(advance, "the current lifecycle phase requires agent judgment, not gate argv")
 	}
 	advance.GateRecords = records

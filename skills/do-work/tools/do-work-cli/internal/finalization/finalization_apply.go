@@ -532,7 +532,7 @@ func commitSafety(repositoryRoot string, journal *Journal) (string, string, []st
 		if !journal.Discovered {
 			continue
 		}
-		if !allowed[row.Path] && (sharedFinalizationPath(row.Path) || releasePaths[row.Path]) {
+		if !allowed[row.Path] && !deletedReservationMarker(repositoryRoot, row.Path) && (sharedFinalizationPath(row.Path) || releasePaths[row.Path]) {
 			blocked = append(blocked, row.Path)
 		}
 	}

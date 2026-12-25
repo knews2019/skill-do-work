@@ -74,7 +74,7 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** Queue wait, active work and measured command time answer different planning questions.
 - **Proof:** Run `_dev/tests/p50-estimator-determinism.sh` and compare the same estimator inputs twice. `TestTimingCommandsRecordThenFoldThroughArgv` and `TestTimingRecordingFailurePreservesChildExitAndDoesNotReportLaunchFailure` cover measurement. Send SIGTERM to the wrapper in `TestTimedCommandInterruptStopsDescendantAndRecordsFailure`.
 
-**Known implementation gap.** With no positive estimate the [advance classifier](../../skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go) returns to estimation and may refuse later phase evidence. The [original estimate requirement](../../do-work/archive/retired.md#req-209) and the owner’s decision below require a way forward. To verify a future fix, make estimation fail for a claimed, triaged REQ. The next phase must be reachable, the missing estimate must be visible, and the request must have no fabricated duration.
+**Known implementation gap.** With no positive estimate the [advance classifier](../../skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go) returns to estimation, also when a later section is already written, and stays there until an estimate exists. The [original estimate requirement](../../do-work/archive/retired.md#req-209) and the owner’s decision below require a way forward. To verify a future fix, make estimation fail for a claimed, triaged REQ. The next phase must be reachable, the missing estimate must be visible, and the request must have no fabricated duration.
 
 ### Keep the builder's changes attributable
 

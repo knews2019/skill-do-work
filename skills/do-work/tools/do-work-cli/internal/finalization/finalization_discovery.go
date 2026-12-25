@@ -135,11 +135,11 @@ func discoverFinalizationJournals(repositoryRoot string, assumeSoleReleaser bool
 		// A note no request record can own is not evidence. Each side of a
 		// rename is judged alone, so a move out of a record folder still leaves
 		// its record-side path as evidence.
-		if !unownedDoWorkNote(row.Path) {
+		if !unownedDoWorkNote(row.Path) && !deletedReservationMarker(repositoryRoot, row.Path) {
 			dirty[row.Path] = true
 		}
 		if row.Origin != "" {
-			if !unownedDoWorkNote(row.Origin) {
+			if !unownedDoWorkNote(row.Origin) && !deletedReservationMarker(repositoryRoot, row.Origin) {
 				dirty[row.Origin] = true
 			}
 			origins[row.Path] = row.Origin
@@ -1468,10 +1468,10 @@ func singleInsertion(before, after []byte) ([]byte, bool) {
 
 // sharedFinalizationPath reports whether a path lies where request records
 // live, the only part of do-work/ that can be finalization evidence: the queue,
-// working, archive and user-request folders, REQ reservation markers, run
-// records, and the two lifecycle record files every finalization writes
-// (CHECKPOINT.md claim records, calibration-log.tsv rows). Every other path
-// under do-work/ (an inbox note, a handoff note, an index) has no request
+// working, archive and user-request folders, REQ reservation markers, and the
+// two lifecycle record files every finalization writes (CHECKPOINT.md claim
+// records, calibration-log.tsv rows). Every other path under do-work/ (an inbox
+// note, a handoff note, the run notes an interrupted run left) has no request
 // owner, so recovery neither refuses on it nor associates it with a request,
 // and `do-work commit` stays free to commit it as an ordinary change.
 func sharedFinalizationPath(path string) bool {
@@ -1484,7 +1484,7 @@ func sharedFinalizationPath(path string) bool {
 	}
 	location, _, _ := strings.Cut(relative, "/")
 	switch location {
-	case "queue", "working", "archive", "user-requests", ".req-reservations", "runs", "CHECKPOINT.md", "calibration-log.tsv":
+	case "queue", "working", "archive", "user-requests", ".req-reservations", "CHECKPOINT.md", "calibration-log.tsv":
 		return true
 	}
 	return false
@@ -1494,6 +1494,17 @@ func sharedFinalizationPath(path string) bool {
 // location, which discovery leaves out of its evidence entirely.
 func unownedDoWorkNote(path string) bool {
 	return strings.HasPrefix(path, "do-work/") && !sharedFinalizationPath(path)
+}
+
+// deletedReservationMarker reports a REQ reservation marker that is gone from the working
+// tree. The session-start hook deletes stale markers and commits nothing, so a deletion is
+// do-work's own tidying, never an unfinished finalization.
+func deletedReservationMarker(repositoryRoot, path string) bool {
+	if !strings.HasPrefix(path, "do-work/.req-reservations/") {
+		return false
+	}
+	_, err := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(path)))
+	return os.IsNotExist(err)
 }
 
 func ambiguousSharedRemainder(dirty map[string]bool) []string {

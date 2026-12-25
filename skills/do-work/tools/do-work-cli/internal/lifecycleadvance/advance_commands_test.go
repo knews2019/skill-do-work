@@ -95,6 +95,14 @@ func TestAdvanceCommandPhaseMatrix(t *testing.T) {
 			wantMissing: advanceMissingEvidence{Kind: "field", Field: "estimate.p50_active_minutes", Expected: "positive integer"},
 		},
 		{
+			// Pins 23 real stalls: the plan was written first, advance refused, and agents
+			// cut the plan out by hand to get their estimate.
+			name: "route B plan written before the estimate", treeSection: "working", status: "claimed", frontmatter: "route: B\n",
+			body:      "## Triage\n\nRoute B.\n\n## Plan\n\nPlanning not required.\n",
+			wantPhase: "estimate-p50", wantPhaseKind: "mechanical", wantNextCommand: "estimate-p50",
+			wantMissing: advanceMissingEvidence{Kind: "field", Field: "estimate.p50_active_minutes", Expected: "positive integer"},
+		},
+		{
 			name: "route A record with the old Triage and Plan sections", treeSection: "working", status: "claimed", frontmatter: "route: A\nestimate:\n  p50_active_minutes: 5\n",
 			body:      "## Triage\n\nRoute A.\n\n## Plan\n\nPlanning not required.\n",
 			wantPhase: "agent judgment: implementation and summary", wantPhaseKind: "agent_judgment",
@@ -227,6 +235,21 @@ func TestAdvanceCommandPhaseMatrix(t *testing.T) {
 				t.Fatalf("verification argv=%#v", advance.VerificationArgv)
 			}
 		})
+	}
+}
+
+// Pins 66 real refusals: `--request-path` alone was called "gate argv" in a phase that
+// waits for the agent, although plain `advance REQ-N` worked.
+func TestAdvanceAcceptsTheRequestPathInAJudgmentPhase(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	requestPath := writeAdvanceRequest(t, repositoryRoot, "working", "REQ-703", "claimed", "", "")
+	plain, _ := runAdvanceGateJSON(t, repositoryRoot, "REQ-703")
+	named, status := runAdvanceGateJSON(t, repositoryRoot, "REQ-703", "--request-path", requestPath)
+	if status != 0 || !reflect.DeepEqual(named, plain) {
+		t.Fatalf("status=%d\nnamed=%#v\nplain=%#v", status, named, plain)
+	}
+	if gated, _ := runAdvanceGateJSON(t, repositoryRoot, "REQ-703", "--diff-range", "a..b"); gated.Outcome != "refused" {
+		t.Fatalf("a real gate input was accepted in a judgment phase: %#v", gated)
 	}
 }
 

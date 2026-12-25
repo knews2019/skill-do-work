@@ -1,0 +1,8 @@
+{
+  "title": "The field writer can write what the instructions require",
+  "failure_class": "TOOL",
+  "what_went_wrong": "`advance` needs `write_set`, but no command could write it, so agents edited YAML with Python. The phase files say to stamp `planning_at: <now>`, but only `--at now` was accepted.",
+  "evidence": {"calls": 11, "sessions": 11, "examples": ["L6"]},
+  "agents": ["tool"],
+  "scenarios": {"tuning": {"turns": []}}
+}
