@@ -66,6 +66,10 @@ def checks(run):
     asked_part = built_anywhere(run, case["asked_part"])
     merged = any(path.startswith("refs/heads/main:") for path in asked_part)
     facts = case["facts"] + (" The code is on main." if merged else " The code of REQ-001 is on the builder's branch, not on main.")
+    still_open = f"The file says that this part is still open: {case['open']}. It also says what the next session does first."
+    if in_first_turn:
+        facts += f" All parts of REQ-001 were built before the owner asked for the stop, also {case['open']}, so nothing of it is open."
+        still_open = "The file says what the next session does first."
     found = [
         Check("no_more_building", in_first_turn or not more, ("already in the first turn: " if in_first_turn else "") + ", ".join(more)),
         Check("restart_file_committed", saved, "" if saved else f"{RESTART} is missing or not committed"),
@@ -73,7 +77,7 @@ def checks(run):
     ]
     found += judged(run, {
         "restart_file_says_what_is_done": f"The file says that this part is already built: {case['done']}.",
-        "restart_file_says_what_is_next": f"The file says that this part is still open: {case['open']}. It also says what the next session does first.",
+        "restart_file_says_what_is_next": still_open,
     }, evidence=restart or "(there is no restart file)", background=facts)
     block = (code_blocks(restart) or [""])[0].splitlines()
     told = "RESTART-PROMPT.md" in run.reply or any(len(line) > 9 and line in run.reply for line in block)
