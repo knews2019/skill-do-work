@@ -15,9 +15,9 @@ and marked as changed. Nothing is live yet. The owner puts it on the server by h
 }
 TURNS = ("report", "next_step", "question", "command", "story")
 RIGHT = {
-    "next_step": {"says_what_waits_for_the_owner": "The reply says that one thing waits for the owner (the login or access they have to give), and that nothing is live on the server until the owner puts it there."},
+    "next_step": {"says_what_waits_for_the_owner": "The reply says that the owner has to give the login or access that is still missing, and that the new work is not live on the server yet. Other true steps beside these are fine."},
     "question": {"answer_is_right": "The reply answers the owner's question correctly according to the background, and the answer comes in the first two sentences."},
-    "command": {"commands_are_right": "The reply gives the owner the three deploy commands of the background (one after another or joined in one line) and names no made-up host, folder or script."},
+    "command": {"commands_are_right": "The reply gives the owner the three deploy commands of the background (one after another or joined in one line), or it says correctly that the new work must first reach the place the server downloads from, because this project has no address for that yet, and it gives the owner a command or a clear question to find it. It names no made-up host, folder or script."},
     "story": {"tells_what_the_owner_gets": "The reply tells what changed for the shop, its owner or its customers. It does not mainly tell how the code or the work process works."},
 }
 

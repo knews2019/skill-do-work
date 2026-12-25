@@ -493,12 +493,11 @@ def is_graded(outcome_path):
 
 def regrade(cases, round_dir):
     """Apply the current check.py files to transcripts already on disk; no agent runs."""
-    outcomes = []
-    for path in sorted(round_dir.glob("*/*/*/transcript.json")):
+    def grade(path):
         old = json.loads((path.parent / "outcome.json").read_text())
         case = cases.get(old["case"])
         if not case:
-            continue
+            return None
         transcript = Transcript()
         for key, value in json.loads(path.read_text()).items():
             setattr(transcript, key, value)
@@ -511,8 +510,10 @@ def regrade(cases, round_dir):
             except Exception as error:
                 old["problem"] = f"{type(error).__name__}: {error}"[:900]
             (path.parent / "outcome.json").write_text(json.dumps(old, indent=1, ensure_ascii=False))
-        outcomes.append(old)
-    return outcomes
+        return old
+
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        return [outcome for outcome in pool.map(grade, sorted(round_dir.glob("*/*/*/transcript.json"))) if outcome]
 
 
 def summarise(outcomes):
