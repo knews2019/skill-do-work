@@ -33,7 +33,15 @@ Find all `REQ-*.md` files in `do-work/queue/` with `status: pending-answers`. Al
 
 If no `pending-answers` or `blocked` REQ is found: report "No pending questions or blocked REQs — queue is clear" and exit. If only `blocked` REQs exist, skip Steps 3–5 and go straight to Step 5.5.
 
+### Step 2.5: Check the question before you ask it
+
+A stored question can rest on a wrong assumption, and the user cannot see that. Before you present a question, read the code it is about and the user's original request in the UR. Ask yourself two things: can the problem it describes really happen here, and has the user already decided it?
+
+When the problem cannot happen, or the user already decided it, do not ask. Record the question as discarded, with the reason in the dated note (Step 4). Tell the user in one or two plain sentences what the question was, why there is nothing to decide, and that they can ask you to open it again.
+
 ### Step 3: Present questions
+
+**Ask about the effect, not about the code.** The question names what the user, their customers or another person will see, get, pay or lose with each choice: "Should your accountant see 15.00 or 1500 as the price?", not "Should the export keep raw cents?". Put this wording into the ask-user tool too: many tools show only the dialog, so the user may never see the text you wrote above it.
 
 **Load `crew-members/clear-questions.md` first** — it is the contract for every question you're about to show. Then **rewrite** each REQ's question to that contract instead of rendering the stored `## Open Questions` text verbatim: that text was authored mid-implementation by a builder with the whole spec in its head, and is presumed too dense for a cold reader. Gloss every coined label or section reference, and state why the decision was escalated to the user (Principle 7). The rewrite applies to the question and option *wording* — the Decision Brief structure below stays as-is.
 
@@ -86,7 +94,7 @@ either of these? Ask and I'll show it.
 
 - Name the request in plain words after the header line; don't repeat bare ids mid-sentence.
 - Paraphrase every technical token on first use ("saved in the browser so it survives a refresh" for `localStorage`). Layer 2 may then use the token freely — the constraint is that no term the user needs *in order to choose* appears there cold.
-- No file paths, no section marks, no arrows or interpuncts or slashes standing in for words, no CamelCase or snake_case, no abbreviation the user didn't introduce.
+- No request title, no file paths, no section marks, no arrows or interpuncts or slashes standing in for words, no CamelCase or snake_case, no abbreviation the user didn't introduce.
 - One idea per sentence, and no nested parentheticals — a listener can't see brackets.
 - State options as alternatives with their consequence, builder's choice first (it is the default).
 
