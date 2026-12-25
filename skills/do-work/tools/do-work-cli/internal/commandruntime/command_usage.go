@@ -72,7 +72,13 @@ var CommandUsage = map[string]string{
        capture-files --example [--raw-input <file>]
   --example prints a manifest to fill in (text format only). --commit needs commit_message in the manifest.`,
 	"answer": `usage: answer --manifest <file.json> [--at <RFC3339>] [--dry-run | --commit]
-  --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.`,
+  --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.
+  Manifest for do-work clarify:
+  {"operation": "answer", "commit_message": "<text>", "answer": {
+    "request_path": "do-work/queue/REQ-NNN-name.md", "expected_status": "pending-answers", "mode": "clarify", "close_user_request": false,
+    "answers": [{"expected_line": "- [ ] <the exact question line>", "outcome": "confirmed", "summary": "<one line>",
+      "raw_answer": {"source_path": "<file with the reasoning>"}}]}}
+  outcome is answered, confirmed or discarded. raw_answer is optional. close_user_request is true only when this finishes the last open request of its UR.`,
 	"release": `usage: release --manifest <file.json> [--dry-run | --commit]
   --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.`,
 	"defer-gate": `usage: defer-gate --manifest <file.json> [--dry-run | --commit]
