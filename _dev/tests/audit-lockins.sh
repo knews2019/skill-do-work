@@ -45,7 +45,7 @@ callerless_shims="$(
   for f in "$repo_root"/skills/do-work-toolbox/scripts/*.sh; do
     [ -e "$f" ] || continue
     b=$(basename "$f")
-    n=$(rg -l --fixed-strings "$b" "$repo_root/skills" "$repo_root/suite" "$repo_root/README.md" "$repo_root/CLAUDE.md" "$repo_root/_dev/primes" --glob '!*CHANGELOG*' | grep -v "/$b$" | wc -l | tr -d ' ')
+    n=$(rg -l --fixed-strings "$b" "$repo_root/skills" "$repo_root/suite" "$repo_root/README.md" "$repo_root/AGENTS.md" "$repo_root/_dev/primes" --glob '!*CHANGELOG*' | grep -v "/$b$" | wc -l | tr -d ' ')
     [ "$n" -eq 0 ] && echo "$f"
   done
 )"
