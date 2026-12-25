@@ -1,7 +1,7 @@
 ---
 id: REQ-879
 title: 'Session-start hook names session-handoff from the third compaction on'
-status: pending
+status: claimed
 created_at: 2026-12-25T09:22:21Z
 user_request: UR-251
 domain: backend
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-877, REQ-878]
 batch: fewer-user-stops
+claimed_at: 2026-12-25T09:52:05Z
 ---
 # Session-Start Hook Names Session-Handoff From the Third Compaction On
 ## What
