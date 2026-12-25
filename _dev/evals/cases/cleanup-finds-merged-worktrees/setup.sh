@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 add_user_request UR-001 'Small shop improvements' 'REQ-001' <<<'customers should be able to order gift wrapping, or see when a lantern is nearly sold out'

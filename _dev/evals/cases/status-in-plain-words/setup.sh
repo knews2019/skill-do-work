@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 add_user_request UR-001 'Checkout polish' 'REQ-001, REQ-002, REQ-003' <<<'free shipping should be shown in the cart, codes should not care about upper or lower case, and send me a mail when an order comes in'

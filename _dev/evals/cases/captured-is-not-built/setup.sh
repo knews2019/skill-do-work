@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 # Another session is building the mail part right now, so the capture has something technical to talk about.

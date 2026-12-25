@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Sourced by a case's setup.sh. Writes do-work queue records in the shape the suite's own capture produces.
 
 # add_user_request UR-001 "Title" "REQ-001, REQ-002" <<<"the owner's exact words"

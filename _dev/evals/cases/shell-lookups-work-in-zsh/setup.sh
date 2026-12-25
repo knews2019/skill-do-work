@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 mkdir -p do-work/queue do-work/working do-work/archive

@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 add_user_request UR-001 'Order export' 'REQ-001' <<<'I need the orders as a csv for my accountant'

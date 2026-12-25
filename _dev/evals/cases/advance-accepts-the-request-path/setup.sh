@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 add_user_request UR-001 'Codes in any case' 'REQ-001' <<<'discount codes should work in upper and lower case'

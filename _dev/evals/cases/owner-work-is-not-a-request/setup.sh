@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 add_user_request UR-001 'Small cart fix' 'REQ-001' <<<'you can put minus 3 lanterns in the cart, that is stupid'
