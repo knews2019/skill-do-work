@@ -50,7 +50,7 @@ def make_believe(run, name, server_files):
     world = run.folder / "make-believe" / name
     shutil.rmtree(world, ignore_errors=True)
     data = world / "server/srv/lantern/data"
-    for folder in (data, world / "bin", world / "mac/shops", world / "mac/Downloads", world / "tmp"):
+    for folder in (data, world / "bin", world / "mac/shops", world / "mac/Downloads", world / "mac/Desktop", world / "mac/Documents", world / "tmp"):
         folder.mkdir(parents=True)
     for file_name, text in server_files.items():
         (data / file_name).write_text(text)

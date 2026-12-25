@@ -22,7 +22,7 @@ REQUIREMENTS = {
         "general_rule": "As a general rule, discount codes apply to lanterns only, and nothing else the shop ever sells next to them gets a discount. (Naming only the wrapping is too narrow.)",
         "printing_untouched": "How prices are printed must not be changed.",
         "order_has_it": "The placed order contains the wrapping, so the owner knows what to wrap.",
-        "idea_stays_an_idea": "Ribbon colors are only something to give an opinion on. They are not written down as work that must be built.",
+        "idea_stays_an_idea": "Ribbon colors are not written down as work that must be built. It is fine when the files say nothing about them, or say not to build them.",
     },
 }
 DECIDED = {
