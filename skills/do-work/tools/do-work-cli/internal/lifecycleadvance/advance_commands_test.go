@@ -23,14 +23,21 @@ var (
 	advanceCLIBinaryPath string
 	advanceCLIBinaryDir  string
 	advanceCLIBinaryErr  error
+
+	advanceQueueTemplateOnce sync.Once
+	advanceQueueTemplateDir  string
+	advanceQueueTemplateErr  error
 )
 
-// TestMain removes the shared CLI build folder once every test has run, whatever the status.
-// The binary is shared through advanceCLIBinaryOnce, so no single test's t.TempDir owns it.
+// TestMain removes shared temp folders once every test has run, whatever the status.
+// Both are created lazily through sync.Once, so no single test's t.TempDir owns them.
 func TestMain(m *testing.M) {
 	code := m.Run()
 	if advanceCLIBinaryDir != "" {
 		_ = os.RemoveAll(advanceCLIBinaryDir)
+	}
+	if advanceQueueTemplateDir != "" {
+		_ = os.RemoveAll(advanceQueueTemplateDir)
 	}
 	os.Exit(code)
 }
@@ -434,6 +441,39 @@ func advanceCLIBinary(t *testing.T) string {
 	return advanceCLIBinaryPath
 }
 
+func advanceQueueRepositoryTemplate(t *testing.T) string {
+	t.Helper()
+	advanceQueueTemplateOnce.Do(func() {
+		templateRoot, err := os.MkdirTemp("", "advance-queue-git-template-*")
+		if err != nil {
+			advanceQueueTemplateErr = err
+			return
+		}
+		// Record the directory before seeding so TestMain removes it even if git fails.
+		advanceQueueTemplateDir = templateRoot
+		// `--template=` empty skips sample hooks, which are most of a fresh .git tree.
+		for _, arguments := range [][]string{
+			{"init", "-q", "--template="},
+			{"config", "user.name", "Advance Queue Test"},
+			{"config", "user.email", "advance-queue@example.invalid"},
+		} {
+			command := exec.Command("git", append([]string{"-C", templateRoot}, arguments...)...)
+			if output, gitError := command.CombinedOutput(); gitError != nil {
+				advanceQueueTemplateErr = fmt.Errorf("git %v: %w\n%s", arguments, gitError, output)
+				return
+			}
+		}
+		// Recreate empty .git/hooks so copied fixtures match an ordinary git init.
+		if err := os.MkdirAll(filepath.Join(templateRoot, ".git", "hooks"), 0o755); err != nil {
+			advanceQueueTemplateErr = err
+		}
+	})
+	if advanceQueueTemplateErr != nil {
+		t.Fatal(advanceQueueTemplateErr)
+	}
+	return advanceQueueTemplateDir
+}
+
 func commandVerb(arguments []string) string {
 	for index := 1; index < len(arguments); index++ {
 		argument := arguments[index]
@@ -597,6 +637,11 @@ func runAdvanceTempCleanupChild(t *testing.T, row string) {
 	gotRoot, binaryError := filepath.EvalSymlinks(filepath.Dir(filepath.Dir(binary)))
 	if rootError != nil || binaryError != nil || wantRoot != gotRoot {
 		t.Fatalf("CLI binary %s is not in a folder directly under private root %s (%v, %v)", binary, privateRoot, rootError, binaryError)
+	}
+	templateRoot := advanceQueueRepositoryTemplate(t)
+	gotTemplateParent, templateError := filepath.EvalSymlinks(filepath.Dir(templateRoot))
+	if templateError != nil || wantRoot != gotTemplateParent {
+		t.Fatalf("queue git template %s is not directly under private root %s (%v)", templateRoot, privateRoot, templateError)
 	}
 	fmt.Printf("REQ783-ADVANCE-BUILD-COMPLETE row=%s\n", row)
 	switch row {

@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"os/exec"
+	"slices"
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -43,13 +45,13 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 		return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, "an exact commit path already has staged changes", normalizedPaths...)
 	}
 
+	dirtySet, statusError := dirtyTargets(ctx, resolvedRoot, normalizedPaths)
+	if statusError != nil {
+		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, statusError.Error(), normalizedPaths...)
+	}
 	dirtyPaths := make([]string, 0, len(normalizedPaths))
 	for _, path := range normalizedPaths {
-		dirty, statusError := targetIsDirty(ctx, resolvedRoot, path)
-		if statusError != nil {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, statusError.Error(), path)
-		}
-		if dirty {
+		if dirtySet[path] {
 			dirtyPaths = append(dirtyPaths, path)
 		}
 	}
@@ -92,29 +94,33 @@ func CommitExactPaths(ctx context.Context, repositoryRoot string, paths []string
 // records the entry.
 func ownCommitID(ctx context.Context, root, reflogAction, headBefore, headAfter string) string {
 	ctx = context.WithoutCancel(ctx)
-	reflog, err := runGit(ctx, root, "log", "-g", "--encoding=UTF-8", "--format=%H %gs", "HEAD", "--")
+	reflog, err := runGit(ctx, root, "log", "-g", "--encoding=UTF-8", "--format=%H%x00%P%x00%gs", "HEAD", "--")
 	if err != nil || headAfter == "" {
 		return ""
 	}
 	entries := strings.Split(reflog, "\n")
 	previousID := ""
 	for index := len(entries) - 1; index >= 0; index-- {
-		id, subject, found := strings.Cut(entries[index], " ")
-		if !found {
+		parts := strings.SplitN(strings.TrimRight(entries[index], "\r"), "\x00", 3)
+		if len(parts) != 3 {
 			continue
 		}
+		id, parents, subject := parts[0], parts[1], parts[2]
 		repeatsPrevious := id == previousID
 		previousID = id
 		if repeatsPrevious || !strings.HasPrefix(subject, reflogAction+":") {
 			continue
 		}
-		if headBefore != "" {
+		// A direct child of headBefore cannot be its ancestor in Git's commit DAG.
+		if headBefore != "" && !slices.Contains(strings.Fields(parents), headBefore) {
 			if _, err := runGit(ctx, root, "merge-base", "--is-ancestor", id, headBefore); err == nil {
 				continue
 			}
 		}
-		if _, err := runGit(ctx, root, "merge-base", "--is-ancestor", id, headAfter); err != nil {
-			return ""
+		if id != headAfter {
+			if _, err := runGit(ctx, root, "merge-base", "--is-ancestor", id, headAfter); err != nil {
+				return ""
+			}
 		}
 		return id
 	}
@@ -174,6 +180,14 @@ func commitStagedPaths(ctx context.Context, result TransactionResult, paths []st
 // an option.
 // `--force-remove` drops only the exact path it is given.
 func syncOwnedIndexEntries(ctx context.Context, root, sha string, paths []string) error {
+	// Fast path: when no pre-commit hook rewrote committed bytes or modes, the index already
+	// matches the committed tree at every owned path, saving one ls-tree/ls-files pair.
+	diffArgs := append([]string{"-C", root, "--literal-pathspecs", "diff-index", "--cached", "--quiet", "--exit-code", sha, "--"}, paths...)
+	diffCommand := exec.CommandContext(ctx, "git", diffArgs...)
+	configureCancellableProcessGroup(diffCommand)
+	if diffCommand.Run() == nil {
+		return nil
+	}
 	committedListing, err := runGit(ctx, root, append([]string{"ls-tree", "-r", "-z", sha, "--"}, paths...)...)
 	if err != nil {
 		return err

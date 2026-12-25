@@ -1,6 +1,7 @@
 package lifecycleadvance
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -8,6 +9,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 )
 
 type runScopeResult struct {
@@ -36,21 +39,14 @@ type runScopeEvidence struct {
 func runScopeJSON(t *testing.T, repositoryRoot string, arguments ...string) (runScopeResult, int) {
 	t.Helper()
 	commandArguments := append([]string{"--repo-root", repositoryRoot, "--format", "json", "advance"}, arguments...)
-	output, err := exec.Command(advanceCLIBinary(t), commandArguments...).CombinedOutput()
-	status := 0
-	if err != nil {
-		exitError, ok := err.(*exec.ExitError)
-		if !ok {
-			t.Fatalf("advance launch: %v", err)
-		}
-		status = exitError.ExitCode()
-	}
+	var output bytes.Buffer
+	status := commandruntime.NewRuntime(&output, Handlers()).Run(commandArguments)
 	var result runScopeResult
-	if decodeError := json.Unmarshal(output, &result); decodeError != nil {
-		t.Fatalf("decode advance result: %v\n%s", decodeError, output)
+	if decodeError := json.Unmarshal(output.Bytes(), &result); decodeError != nil {
+		t.Fatalf("decode advance result: %v\n%s", decodeError, output.Bytes())
 	}
 	if result.QueueAdvance == nil {
-		t.Fatalf("no queue_advance in result (status %d):\n%s", status, output)
+		t.Fatalf("no queue_advance in result (status %d):\n%s", status, output.Bytes())
 	}
 	return result, status
 }

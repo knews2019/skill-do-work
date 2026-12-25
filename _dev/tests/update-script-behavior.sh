@@ -280,14 +280,24 @@ archive_server_pid=''
 archive_server_url=''
 start_archive_server() {
   local tarball_path="$1" status_code="${2:-200}" url_file="$fixture_root/archive-server-url"
+  local start_timeout_seconds=15
+  local start_deadline=$((SECONDS + start_timeout_seconds))
   : > "$HTTP_CALL_LOG"
   rm -f "$url_file"
   "$archive_server_binary" "$tarball_path" "$url_file" "$HTTP_CALL_LOG" "$status_code" &
   archive_server_pid=$!
-  wait_count=0
-  while [ ! -s "$url_file" ] && [ "$wait_count" -lt 100 ]; do sleep 0.02; wait_count=$((wait_count + 1)); done
-  archive_server_url="$(cat "$url_file" 2>/dev/null)"
-  [ -n "$archive_server_url" ] || { record_failure 'archive fixture server did not start'; return 1; }
+  while [ ! -s "$url_file" ] && [ "$SECONDS" -lt "$start_deadline" ]; do
+    if ! kill -0 "$archive_server_pid" 2>/dev/null; then
+      break
+    fi
+    sleep 0.05
+  done
+  archive_server_url="$(cat "$url_file" 2>/dev/null || true)"
+  if [ -z "$archive_server_url" ]; then
+    stop_archive_server
+    record_failure "archive fixture server did not start within ${start_timeout_seconds}s"
+    return 1
+  fi
 }
 stop_archive_server() {
   [ -n "$archive_server_pid" ] || return 0

@@ -1366,3 +1366,46 @@ func TestCreationIntentPreservesForeignIndexBeforeTransactionStaging(t *testing.
 		t.Errorf("foreign state must remain unresolved: %+v", result.Rollback)
 	}
 }
+
+func TestParseDirtyTargetsMatchesExactRenamedAndChildPaths(t *testing.T) {
+	statusOutput := strings.Join([]string{
+		" M do-work/queue/REQ-1.md",
+		"R  moved/new.md",
+		"moved/old.md",
+		"C  copied/dst.md",
+		"copied/src.md",
+		"?? reports/item.txt",
+		"?? reports-other/item.txt",
+		"",
+	}, "\x00")
+	targets := []string{
+		"do-work/queue/REQ-1.md",
+		"do-work/queue/REQ-2.md",
+		"moved/new.md",
+		"moved/old.md",
+		"copied/dst.md",
+		"copied/src.md",
+		"reports",
+		"reports-clean",
+	}
+	got := parseDirtyTargets(statusOutput, targets)
+	want := map[string]bool{
+		"do-work/queue/REQ-1.md": true,
+		"moved/new.md":           true,
+		"moved/old.md":           true,
+		"copied/dst.md":          true,
+		"copied/src.md":          true,
+		"reports":                true,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("dirty targets = %#v, want %#v", got, want)
+	}
+	for path, wantDirty := range want {
+		if got[path] != wantDirty {
+			t.Errorf("dirty[%q] = %v, want %v", path, got[path], wantDirty)
+		}
+	}
+	if empty := parseDirtyTargets("", targets); len(empty) != 0 {
+		t.Fatalf("empty status produced %#v", empty)
+	}
+}

@@ -197,13 +197,13 @@ func PreflightTargets(ctx context.Context, repositoryRoot string, targetPaths []
 		result.Failure = &TransactionFailure{Kind: FailureInvalidOptions, Reason: err.Error(), Paths: normalizedPaths}
 		return result
 	}
+	dirtySet, statusError := dirtyTargets(ctx, resolvedRoot, normalizedPaths)
+	if statusError != nil {
+		result.Failure = &TransactionFailure{Kind: FailureInvalidOptions, Reason: statusError.Error(), Paths: normalizedPaths}
+		return result
+	}
 	for _, state := range states {
-		dirty, statusError := targetIsDirty(ctx, resolvedRoot, state.path)
-		if statusError != nil {
-			result.Failure = &TransactionFailure{Kind: FailureInvalidOptions, Reason: statusError.Error(), Paths: []string{state.path}}
-			return result
-		}
-		if dirty || (state.existed && !state.tracked) {
+		if dirtySet[state.path] || (state.existed && !state.tracked) {
 			result.Failure = &TransactionFailure{Kind: FailureDirtyTarget, Reason: fmt.Sprintf("target path %q is already dirty or not restorable from Git", state.path), Paths: []string{state.path}}
 			return result
 		}
@@ -522,6 +522,21 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, rootErr.Error())
 	}
 	defer root.Close()
+	var (
+		preflightDirtyLoaded bool
+		preflightDirty       map[string]bool
+	)
+	loadPreflightDirty := func() (map[string]bool, error) {
+		if !preflightDirtyLoaded {
+			var statusError error
+			preflightDirty, statusError = dirtyTargets(ctx, repositoryRoot, targetPaths)
+			if statusError != nil {
+				return nil, statusError
+			}
+			preflightDirtyLoaded = true
+		}
+		return preflightDirty, nil
+	}
 	for stateIndex := range states {
 		state := &states[stateIndex]
 		if _, allowed := dirtyAllowedSet[state.path]; allowed {
@@ -537,8 +552,8 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 				}
 				return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, reason, state.path)
 			}
-			dirty, statusError := targetIsDirty(ctx, repositoryRoot, state.path)
-			if statusError != nil || !dirty {
+			dirtySet, statusError := loadPreflightDirty()
+			if statusError != nil || !dirtySet[state.path] {
 				reason := fmt.Sprintf("existing dirty opt-in path %q is not dirty", state.path)
 				if statusError != nil {
 					reason = statusError.Error()
@@ -594,12 +609,12 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 			state.originalMode = completeRegularFileMode(fileInfo.Mode())
 		}
 	}
+	dirtySet, statusErr := loadPreflightDirty()
+	if statusErr != nil {
+		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, statusErr.Error(), targetPaths...)
+	}
 	for _, state := range states {
-		dirty, statusErr := targetIsDirty(ctx, repositoryRoot, state.path)
-		if statusErr != nil {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, statusErr.Error(), state.path)
-		}
-		if dirty && !state.existingUntrackedAllowed && !state.privateUntracked && !state.existingDirtyAllowed {
+		if dirtySet[state.path] && !state.existingUntrackedAllowed && !state.privateUntracked && !state.existingDirtyAllowed {
 			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyTarget, fmt.Sprintf("target path %q is already dirty", state.path), state.path)
 		}
 		if state.existed && !state.tracked && !state.existingUntrackedAllowed && !state.privateUntracked {
@@ -614,12 +629,16 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, "dirty-target commit authority requires at least one exact dirty target")
 		}
 		// An opted-in untracked target can have a staged deletion. Rollback must preserve it.
-		empty, indexErr := indexIsEmpty(ctx, repositoryRoot, targetPaths...)
-		if indexErr != nil {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, indexErr.Error())
-		}
-		if !empty {
-			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, "a transaction target already has staged changes", targetPaths...)
+		// When batched status returned empty output for all target paths, none of them has
+		// a staged or worktree change, so diff --cached is guaranteed clean.
+		if len(dirtySet) > 0 {
+			empty, indexErr := indexIsEmpty(ctx, repositoryRoot, targetPaths...)
+			if indexErr != nil {
+				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, indexErr.Error())
+			}
+			if !empty {
+				return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, "a transaction target already has staged changes", targetPaths...)
+			}
 		}
 		if strings.TrimSpace(options.CommitMessage) == "" {
 			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, "--commit requires a non-empty commit message")
@@ -642,7 +661,7 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 	if captureError := recorder.captureTrackedPublications(root); captureError != nil {
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureMutation, captureError)
 	}
-	changedPaths, err := changedTargets(ctx, repositoryRoot, states)
+	changedPaths, verifiedGitDirty, err := changedTargets(ctx, repositoryRoot, states)
 	if err != nil {
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureMutation, err)
 	}
@@ -673,7 +692,7 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 	if !options.Commit || len(changedPaths) == 0 {
 		return result
 	}
-	commitPaths, err := committableChangedPaths(repositoryRoot, states, changedPaths)
+	commitPaths, err := committableChangedPaths(repositoryRoot, states, changedPaths, verifiedGitDirty)
 	if err != nil {
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureCommit, err)
 	}
@@ -741,12 +760,13 @@ func verifyPublishedPrivateTargets(root *os.Root, states []targetState, recorder
 	return nil
 }
 
-func committableChangedPaths(repositoryRoot string, states []targetState, changedPaths []string) ([]string, error) {
+func committableChangedPaths(repositoryRoot string, states []targetState, changedPaths []string, verifiedGitDirty map[string]bool) ([]string, error) {
 	stateByPath := make(map[string]targetState, len(states))
 	for _, state := range states {
 		stateByPath[state.path] = state
 	}
-	paths := make([]string, 0, len(changedPaths))
+	candidates := make([]string, 0, len(changedPaths))
+	needsStatusCheck := make([]string, 0, len(changedPaths))
 	for _, path := range changedPaths {
 		state := stateByPath[path]
 		if state.privateUntracked {
@@ -763,11 +783,18 @@ func committableChangedPaths(repositoryRoot string, states []targetState, change
 				return nil, statError
 			}
 		}
-		dirty, statusError := targetIsDirty(context.Background(), repositoryRoot, path)
-		if statusError != nil {
-			return nil, statusError
+		candidates = append(candidates, path)
+		if !verifiedGitDirty[path] {
+			needsStatusCheck = append(needsStatusCheck, path)
 		}
-		if !dirty {
+	}
+	extraDirty, statusError := dirtyTargets(context.Background(), repositoryRoot, needsStatusCheck)
+	if statusError != nil {
+		return nil, statusError
+	}
+	paths := make([]string, 0, len(candidates))
+	for _, path := range candidates {
+		if !verifiedGitDirty[path] && !extraDirty[path] {
 			continue
 		}
 		paths = append(paths, path)
@@ -900,18 +927,86 @@ func inspectTargets(ctx context.Context, repositoryRoot string, paths []string) 
 		if existed && !info.Mode().IsRegular() {
 			return nil, fmt.Errorf("target %q is not a regular file; declare exact regular files instead", path)
 		}
-		_, trackedErr := runGit(ctx, repositoryRoot, "ls-files", "--error-unmatch", "--", path)
-		states = append(states, targetState{path: path, tracked: trackedErr == nil, existed: existed})
+		states = append(states, targetState{path: path, existed: existed})
+	}
+	if len(paths) == 0 {
+		return states, nil
+	}
+	trackedOutput, trackedErr := runGit(ctx, repositoryRoot, append([]string{"ls-files", "-z", "--"}, paths...)...)
+	if trackedErr != nil {
+		return nil, fmt.Errorf("inspect tracked targets: %w", trackedErr)
+	}
+	trackedSet := map[string]bool{}
+	for _, entry := range strings.Split(trackedOutput, "\x00") {
+		if entry != "" {
+			trackedSet[filepath.ToSlash(filepath.Clean(entry))] = true
+		}
+	}
+	for index := range states {
+		states[index].tracked = trackedSet[states[index].path]
 	}
 	return states, nil
 }
 
 func targetIsDirty(ctx context.Context, repositoryRoot, path string) (bool, error) {
-	output, err := runGit(ctx, repositoryRoot, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", path)
+	dirty, err := dirtyTargets(ctx, repositoryRoot, []string{path})
 	if err != nil {
 		return false, err
 	}
-	return len(output) > 0, nil
+	return dirty[path], nil
+}
+
+func dirtyTargets(ctx context.Context, repositoryRoot string, paths []string) (map[string]bool, error) {
+	if len(paths) == 0 {
+		return map[string]bool{}, nil
+	}
+	output, err := runGit(ctx, repositoryRoot, append([]string{"status", "--porcelain=v1", "-z", "--untracked-files=all", "--"}, paths...)...)
+	if err != nil {
+		return nil, err
+	}
+	return parseDirtyTargets(output, paths), nil
+}
+
+func parseDirtyTargets(statusOutput string, paths []string) map[string]bool {
+	dirty := map[string]bool{}
+	if len(statusOutput) == 0 || len(paths) == 0 {
+		return dirty
+	}
+	entries := strings.Split(statusOutput, "\x00")
+	reported := make([]string, 0, len(entries))
+	exact := make(map[string]struct{}, len(entries))
+	recordPath := func(raw string) {
+		cleaned := filepath.ToSlash(filepath.Clean(raw))
+		reported = append(reported, cleaned)
+		exact[cleaned] = struct{}{}
+	}
+	for index := 0; index < len(entries); index++ {
+		entry := entries[index]
+		if len(entry) < 4 {
+			continue
+		}
+		recordPath(entry[3:])
+		if entry[0] == 'R' || entry[0] == 'C' || entry[1] == 'R' || entry[1] == 'C' {
+			if index+1 < len(entries) && entries[index+1] != "" {
+				recordPath(entries[index+1])
+				index++
+			}
+		}
+	}
+	for _, target := range paths {
+		if _, found := exact[target]; found {
+			dirty[target] = true
+			continue
+		}
+		prefix := target + "/"
+		for _, item := range reported {
+			if strings.HasPrefix(item, prefix) {
+				dirty[target] = true
+				break
+			}
+		}
+	}
+	return dirty
 }
 
 // indexIsEmpty answers whether anything is staged. With no pathspecs it asks about the
@@ -936,13 +1031,23 @@ func indexIsEmpty(ctx context.Context, repositoryRoot string, pathspecs ...strin
 	return false, fmt.Errorf("inspect Git index: %w", err)
 }
 
-func changedTargets(ctx context.Context, repositoryRoot string, states []targetState) ([]string, error) {
+func changedTargets(ctx context.Context, repositoryRoot string, states []targetState) ([]string, map[string]bool, error) {
 	changed := make([]string, 0, len(states))
 	root, rootError := os.OpenRoot(repositoryRoot)
 	if rootError != nil {
-		return nil, rootError
+		return nil, nil, rootError
 	}
 	defer root.Close()
+	ordinaryPaths := make([]string, 0, len(states))
+	for _, state := range states {
+		if !state.existingDirtyAllowed && !state.privateUntracked && !state.existingUntrackedAllowed {
+			ordinaryPaths = append(ordinaryPaths, state.path)
+		}
+	}
+	ordinaryDirty, statusErr := dirtyTargets(ctx, repositoryRoot, ordinaryPaths)
+	if statusErr != nil {
+		return nil, nil, statusErr
+	}
 	for _, state := range states {
 		if state.existingDirtyAllowed {
 			if !state.existed {
@@ -952,7 +1057,7 @@ func changedTargets(ctx context.Context, repositoryRoot string, states []targetS
 					continue
 				}
 				if !os.IsNotExist(statError) {
-					return nil, statError
+					return nil, nil, statError
 				}
 				continue
 			}
@@ -962,7 +1067,7 @@ func changedTargets(ctx context.Context, repositoryRoot string, states []targetS
 				continue
 			}
 			if snapshotError != nil {
-				return nil, snapshotError
+				return nil, nil, snapshotError
 			}
 			continue
 		}
@@ -974,7 +1079,7 @@ func changedTargets(ctx context.Context, repositoryRoot string, states []targetS
 					continue
 				}
 				if snapshotError != nil {
-					return nil, snapshotError
+					return nil, nil, snapshotError
 				}
 				continue
 			}
@@ -984,7 +1089,7 @@ func changedTargets(ctx context.Context, repositoryRoot string, states []targetS
 				continue
 			}
 			if !os.IsNotExist(statError) {
-				return nil, statError
+				return nil, nil, statError
 			}
 			continue
 		}
@@ -995,19 +1100,15 @@ func changedTargets(ctx context.Context, repositoryRoot string, states []targetS
 				continue
 			}
 			if readError != nil {
-				return nil, readError
+				return nil, nil, readError
 			}
 			continue
 		}
-		dirty, err := targetIsDirty(ctx, repositoryRoot, state.path)
-		if err != nil {
-			return nil, err
-		}
-		if dirty {
+		if ordinaryDirty[state.path] {
 			changed = append(changed, state.path)
 		}
 	}
-	return changed, nil
+	return changed, ordinaryDirty, nil
 }
 
 // rollbackFailure restores under the root ExecuteTransaction opened and still holds, so
