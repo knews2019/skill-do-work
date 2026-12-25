@@ -27,6 +27,16 @@ uv run --no-project python3 _dev/evals/run_agent_evals.py --round tools --agents
 
 Claude Code uses the subscription it is signed in to. Gemini runs through `agy`, the Antigravity CLI, because the old `gemini` CLI is refused for personal subscriptions. No API key is read.
 
+## What the first improvement round reached
+
+On 25 December 2026, share of runs that pass every check, three runs per case and story. Before is 0.356.0, after is 0.360.0.
+
+- Claude Opus 5.6: tuning 89% before, 98% after. Heldout 83% before, 98% after.
+- Gemini Hydrogen: tuning 68% before, 97% after. Heldout 65% before, 95% after.
+- CLI cases: 0 of 6 before, 6 of 6 after.
+
+One case can move by one run of three without any change in the text, so read a single case as noise until it repeats. Some heldout replies were read while the texts were written, so for those cases heldout is no longer independent. Add a new story before you trust it again.
+
 ## Change the environment
 
 Everything the agent sees is a file. Your real `~/.claude/CLAUDE.md` is shut out on purpose. Gemini still reads its own small global files in `~/.gemini/`, because `agy` has no switch for that.

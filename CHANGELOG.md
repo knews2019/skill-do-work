@@ -10,6 +10,18 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.360.0 — Replies the Owner Can Follow (2026-12-25)
+
+Agents answered in builder words, ended with a menu, and built things you had only asked them to check. The rules that load in every session now stop this. They were tested on replays of 27 real failures, with Claude Code and Gemini.
+
+- The first sentence is the answer. A report says in everyday words what works, what does not work yet, whether it is committed and live, and what waits for you. It ends with one next step and has no tables.
+- `validate-feedback`, `clarify` and capture never build. A yes covers the step that was offered, not the steps after it.
+- Before a stored question reaches you, the agent checks in the code whether the problem is real, and closes the question with the reason when it is not.
+- Agents search the project before they ask you, fill in every value of a command, and do not suggest a push you did not mention.
+- `do-work status` tells you the state in plain words. The table is still there with `--watch`.
+- Capture keeps your whole message, also the parts that become no request.
+- Every `do-work-cli` command explains its input when a call is refused. Six refusals that sent agents in circles are gone, and a check that ends very fast is no longer reported as broken.
+
 ## 0.359.0 — A Long Session Suggests a Fresh One (2026-12-25)
 
 When the history of a session has been shortened three times or more, the agent now tells you the count and that you can say `session-handoff` to continue in a fresh session. It only informs you: the session goes on, and no handoff starts by itself.
