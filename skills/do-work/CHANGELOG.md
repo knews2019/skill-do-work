@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.359.0 — A Long Session Suggests a Fresh One (2026-12-25)
+
+When the history of a session has been shortened three times or more, the agent now tells you the count and that you can say `session-handoff` to continue in a fresh session. It only informs you: the session goes on, and no handoff starts by itself.
+
+- Works in agent tools that call the session-start hook, today Claude Code.
+- Without a reliable count, nothing is printed.
+
 ## 0.358.0 — Two Short Words: chk and wrap (2026-12-25)
 
 Two prompts you typed by hand now have one word each. Send the word alone, and it acts on the work of the current thread.
