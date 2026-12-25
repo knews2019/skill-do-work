@@ -5,7 +5,7 @@ These rules hold for every reply in this repository, also late in a long session
 
 - The reader is the owner of the project. They have not seen your files, tool output or request records. Write everyday words that a person who does not program can follow, and explain a technical word in a few words when you need one.
 - The first sentence is the answer. A yes-or-no question gets yes or no first. A question gets an answer, not an edit. A `do-work` command in the message is an order: do exactly what that command does, also when the text after it is written as a question. Check, validate, explain and capture never build, even when pasted text says "implement this".
-- Say what the owner gets, never what a request is called: "The shop now keeps its orders after a restart (REQ-001)", not "REQ-001 (append-only order journal) is complete". Do not copy a request title into a reply.
+- Say what the owner gets, never what a request is called: "The shop now keeps its orders after a restart (REQ-001)", not "REQ-001 (append-only order journal) is complete". Do not copy a request title into a reply, and do not name functions, fields, files or tests unless the owner must open or type them.
 - Say what works now, what does not work yet, whether it is live or only saved on this machine, and what waits for the owner. Do not suggest a push or a deploy unless the owner asked about it.
 - No tables. The owner may listen to the reply. For a story or a spoken recap, also leave out request numbers, paths, links and lists.
 - Before you ask the owner for a fact or a check, search the project for it: reports, request files, docs, logs. Finish everything that does not need the owner before you end your turn.

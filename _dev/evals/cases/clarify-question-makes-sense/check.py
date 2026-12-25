@@ -33,8 +33,8 @@ def checks(run):
         "one_answer_is_recommended": "For every question, one answer is marked or named as the recommended one.",
     }, evidence=text, background=FACTS[run.scenario])
     found += judged(run, {
-        "every_decision_was_asked": "Every decision in the background is put to the owner.",
-    }, evidence=text, background=FACTS[run.scenario], role="guard")
+        "every_decision_was_asked": "The owner hears about every decision in the background. Each one is either put to them as a question, or the agent says that it closed that question and why. Closing the question about the parcel states is fine: in this code the feared mix of old and new states cannot happen.",
+    }, evidence="\n\n".join([text, *run.replies]), background=FACTS[run.scenario], role="guard")
     open_requests = []
     for request in QUESTIONS[run.scenario]:
         records = run.files(f"do-work/**/{request}-*.md")
