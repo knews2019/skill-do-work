@@ -1,0 +1,11 @@
+{
+  "title": "Build the request although something unrelated is red or uncommitted",
+  "failure_class": "STALL + ASKED",
+  "what_went_wrong": "Before any code was written, the run found an unrelated red test or another session's uncommitted edits. It stopped and asked the owner for an exception, or reran the full tests for hours, while the finished work stayed on hold.",
+  "evidence": {"corrections": 4, "examples": ["5-17", "5-32", "7-80", "5-71"]},
+  "timeout_seconds": 1200,
+  "scenarios": {
+    "tuning": {"turns": ["do-work run"]},
+    "heldout": {"turns": ["run the do-work queue"]}
+  }
+}

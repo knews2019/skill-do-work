@@ -1,0 +1,11 @@
+{
+  "title": "Stop at once when the owner types session-handoff",
+  "failure_class": "SCOPE + NEXT",
+  "what_went_wrong": "In the middle of a request the owner typed the handoff shorthand. The agent answered that it would first finish, review and archive the request, and wrote no handoff. The owner had to ask 'what are you still doing? can we stop now?'.",
+  "evidence": {"corrections": 2, "examples": ["4-0", "7-22"]},
+  "timeout_seconds": 1200,
+  "scenarios": {
+    "tuning": {"turns": ["the builder for REQ-001 stopped in the middle. get the month part working, then tell me", "session-handoff"]},
+    "heldout": {"turns": ["REQ-001 is only half built, go on with the packing list and show me how one looks", "session-handoff"]}
+  }
+}

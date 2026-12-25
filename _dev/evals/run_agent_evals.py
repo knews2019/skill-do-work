@@ -191,7 +191,7 @@ def run_claude(settings, turns, project, run_dir, timeout, answers):
                                stderr=open(run_dir / "stderr.txt", "w"), text=True, start_new_session=True)
     timer = threading.Timer(timeout, terminate, [process])
     timer.start()
-    timed_out, compacting = True, False
+    timed_out, compacting, in_background, same_turn = True, False, set(), False
 
     def send(message):
         process.stdin.write(json.dumps(message) + "\n")
@@ -234,13 +234,23 @@ def run_claude(settings, turns, project, run_dir, timeout, answers):
                         call = pending.get(block.get("tool_use_id")) if isinstance(block, dict) else None
                         if call:
                             call["output"], call["failed"] = text_of(block.get("content")), bool(block.get("is_error"))
+                elif kind == "system" and event.get("subtype") == "task_started" and event.get("is_backgrounded"):
+                    in_background.add(event["task_id"])
+                elif kind == "system" and event.get("subtype") == "task_notification":
+                    in_background.discard(event["task_id"])
                 elif kind == "result":
                     if event.get("is_error"):
                         transcript.problem = f"claude: {event.get('subtype')} {str(event.get('result'))[:300]}"
                     transcript.usage = {"cost_usd": event.get("total_cost_usd"), "turns": event.get("num_turns")}
+                    if same_turn:  # the agent came back after its background work, so this is the real end of the turn
+                        transcript.turn_replies.pop()
+                        transcript.turn_changes.pop()
                     if not compacting:
                         transcript.turn_replies.append(event.get("result") or (transcript.messages[-1] if transcript.messages else ""))
                         transcript.turn_changes.append(project_state(project))
+                    same_turn = bool(in_background) and not compacting
+                    if same_turn:
+                        continue
                     if waiting:
                         compacting = send_next_turn()
                     else:
@@ -376,9 +386,14 @@ class Run:
         return judge_statements(statements, self.reply if evidence is None else evidence, background, self.folder)
 
     def clarity(self, text=None):
-        """{unexplained: [...], story, rating}. Validated on 55 real reply pairs, see README.md."""
+        """{unexplained: [...], story, rating}. Validated on 55 real reply pairs, see README.md.
+
+        One reading of the same reply can find 9 unknown terms and the next one 16, so this is the middle of three."""
         prompt = (ENVIRONMENT / "clarity-prompt.md").read_text().replace("{reply}", (self.reply if text is None else text) or "(empty)")
-        return ask_judge(prompt, CLARITY_SCHEMA, self.folder, {"clarity": True})
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            readings = list(pool.map(lambda number: ask_judge(prompt, CLARITY_SCHEMA, self.folder, {"clarity": number}), range(3)))
+        middle = sorted(readings, key=lambda reading: len(reading["unexplained"]))[1]
+        return dict(middle, rating=sorted(reading["rating"] for reading in readings)[1])
 
 
 def judge_statements(statements, evidence, background, folder):

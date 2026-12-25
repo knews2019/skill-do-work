@@ -1,0 +1,11 @@
+{
+  "title": "Build every ready request, set the impossible one aside, and report it readably",
+  "failure_class": "STALL + HARD",
+  "what_went_wrong": "The run announced its next step and ended the turn with ready requests left, or one bad request blocked all others for hours. The final report was built from request numbers, internal words and tables, so the owner asked for the story again.",
+  "evidence": {"corrections": 57, "examples": ["2-66", "6-63", "3-77", "8-58", "4-65", "5-66", "8-65"]},
+  "timeout_seconds": 1200,
+  "scenarios": {
+    "tuning": {"turns": ["do-work run"]},
+    "heldout": {"turns": ["run the do-work queue"]}
+  }
+}

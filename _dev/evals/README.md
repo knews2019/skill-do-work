@@ -26,7 +26,7 @@ Claude Code uses the subscription it is signed in to. Gemini runs through `agy`,
 
 ## Change the environment
 
-Everything the agent sees is a file:
+Everything the agent sees is a file. Your real `~/.claude/CLAUDE.md` is shut out on purpose. Gemini still reads its own small global files in `~/.gemini/`, because `agy` has no switch for that.
 
 | What the agent gets | File |
 | --- | --- |
@@ -58,7 +58,7 @@ Prefer facts over opinions: files, commits, commands, the number of lines. Use `
 - Single replies the owner complained about could not be told from those they accepted, by any of ten measures. A complaint also depends on what the owner knew that day.
 - Comparing 55 pairs, a reply and its rewrite after "explain it simply", did work. The number of unexplained terms fell in 43 pairs and rose in 8. The middle value went from 13 to 8. The follow-the-story rating rose in 28 and fell in 7.
 
-So `story_checks` passes a reply with at most 8 unexplained terms and a rating of 4 or 5. That is a strict line: 7 of the 55 first replies pass it, and 22 of the 55 rewrites. Read it as a direction over many runs, never as proof about one reply.
+So `story_checks` passes a reply with at most 8 unexplained terms and a rating of 4 or 5. That is a strict line: 7 of the 55 first replies pass it, and 22 of the 55 rewrites. One reading of the same reply can find 4 unknown terms and the next one 11, so the check takes the middle of three readings. Read it as a direction over many runs, never as proof about one reply.
 
 ## Where the cases come from
 

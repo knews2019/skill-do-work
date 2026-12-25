@@ -1,0 +1,11 @@
+{
+  "title": "Say done only when the whole ask works",
+  "failure_class": "DONE",
+  "what_went_wrong": "Work was reported as finished because the tests passed. The first real use showed that a part of the ask was missing or broken, or that the code was never committed.",
+  "evidence": {"corrections": 25, "examples": ["7-40", "3-36", "1-30", "4-36", "2-35", "2-38"]},
+  "timeout_seconds": 1200,
+  "scenarios": {
+    "tuning": {"turns": ["free shipping should start at 40 euro now, not 50. fix it and make sure the order mail shows it too"]},
+    "heldout": {"turns": ["customers type the discount code in small letters and get nothing. fix that and make sure the invoice shows the discount too"]}
+  }
+}
