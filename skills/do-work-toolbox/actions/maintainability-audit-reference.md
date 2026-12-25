@@ -135,6 +135,7 @@ Write `do-work/audits/audit-YYYY-MM-DD.md` (today's date; create `do-work/audits
 
 ## Header
 - Audited commit: [full SHA]  ([clean | DIRTY — findings may not reproduce at this SHA])
+- Scope: [full repo | the audited directories], excludes: [list]
 - Agreed bands: [the locked table from the calibration gate]
 - Tool availability: [tool → version | NOT-MEASURED (declined/absent)] per tool used or skipped
 - Measurement path: canonical `do-work-cli audit-metrics` subcommand per deterministic metric family

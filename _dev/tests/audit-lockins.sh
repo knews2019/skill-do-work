@@ -764,7 +764,7 @@ done
 # The cases are read from the rule's own bullet, so the same word elsewhere in the file cannot stand in
 # for a missing one. A file that cannot be read fails too, because an empty search proves nothing.
 ask_rule_file="$repo_root/skills/do-work/crew-members/communication-style.md"
-grep -Eiq 'decisions?( for the user)? (goes|go) through the ask-user tool' "$ask_rule_file" 2>/dev/null
+grep -Eiq '(decision|choice)s?[^.]*(goes?|through|for every|use)[^.]*ask(-user| tool|userquestion)' "$ask_rule_file" 2>/dev/null
 old_ask_wording_status=$?
 if [ "$old_ask_wording_status" -eq 0 ]; then
   printf 'FAIL: %s sends every decision to the ask-user tool again; agents then stop for choices they already recommend.\n' \
@@ -787,7 +787,8 @@ if [ -z "$ask_rule_text" ]; then
 else
   for ask_rule_phrase in 'mark one option "Recommended"' 'undo it later, do not ask' 'Always ask before' \
       'delete data' 'unmerged work' 'push' 'deploy' 'live system' 'spend money' 'write to other people' \
-      'widen the task' 'taste' 'reasonable people would disagree'; do
+      'widen the task' 'taste' 'reasonable people would disagree' 'Never stop work for one question' \
+      'do not ask what to do next'; do
     [[ "$ask_rule_text" == *"$ask_rule_phrase"* ]] && continue
     printf 'FAIL: the ask rule in %s no longer says `%s`.\n' \
       "${ask_rule_file#"$repo_root/"}" "$ask_rule_phrase" >&2

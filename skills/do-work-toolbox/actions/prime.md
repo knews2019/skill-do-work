@@ -365,7 +365,7 @@ Be concise. Only flag actual issues. "Everything looks fine" for a prime is not 
 - `audit` reports no issues across the whole repo, but several primes haven't been touched in months — they're likely stale; spot-check before trusting the clean result.
 - `create <path>` was run on a path that already has a prime — avoid silent overwrite; ask before replacing.
 - A prime file lists line numbers or reproduces code — violates the "pointers over copies" principle; rewrite.
-- The **Traps** section contains truisms or facts derivable from the code — the Q3 litmus test wasn't applied; a trap must be a repo-specific fact an AI would read wrong.
+- The **Traps** section contains truisms or facts derivable from the code — the Step 3 litmus test wasn't applied; a trap must be a repo-specific fact an AI would read wrong.
 - Audit flags missing primes for paths the user doesn't care about (experimental, deprecated) — add an exclusion rather than forcing creation.
 - Audit reports lesson routing as healthy without comparing every source satellite to `do-work/lessons-index.md` in both directions — a missing row and a dead row are different failures, and either one breaks claim-time routing.
 
