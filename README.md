@@ -30,7 +30,7 @@ One reviewed archive installs four required sibling skills at one shared version
 - `.claude/skills/do-work-knowledge/` — BKB, memory, dreams, interviews, prompts, and the product-requirements baseline
 - `.claude/skills/do-work-toolbox/` — audits, reports, presentation, and repository utilities
 
-The installer validates all four modules before the first managed write, asks once, verifies every installed byte before reporting success, and restores every changed managed module/configuration path after failure. It creates or refreshes the sentinel-owned Just section, links the always-on communication-style crew member from a managed section in the project's `CLAUDE.md` (creating the file when absent, touching nothing outside the markers), enables core hooks, leaves memory capture disabled on fresh installs, and preserves existing optional knowledge hooks. Project `do-work/`, the knowledge base (`docs/kb/`, or a root `kb/` in an older project), application files, and unrelated Just/settings bytes stay outside the managed plan.
+The installer validates all four modules before the first managed write, asks once, verifies every installed byte before reporting success, and restores every changed managed module/configuration path after failure. It creates or refreshes the sentinel-owned Just section, links the always-on communication-style crew member from a managed section in the project's `CLAUDE.md`, or in `AGENTS.md` when `CLAUDE.md` imports it (creating the file when absent, touching nothing outside the markers), enables core hooks, leaves memory capture disabled on fresh installs, and preserves existing optional knowledge hooks. Project `do-work/`, the knowledge base (`docs/kb/`, or a root `kb/` in an older project), application files, and unrelated Just/settings bytes stay outside the managed plan.
 
 Claude Code can invoke the four skill names directly. In Codex or Gemini, point the agent at the appropriate sibling `SKILL.md` once per session, or add those pointers to the project's agent instructions. Commit all four `.claude/skills/do-work*` directories so each repository carries its suite.
 
@@ -128,6 +128,8 @@ To check that a report's citations say what it claims, `do-work-toolbox source-a
 To check that intended content reached its consumer, `do-work-toolbox release-check <target> [--brief <path>]` traces it from source to package to serving environment to consumer-visible behavior, reports implementation, integration, deployment and live acceptance separately with evidence, and returns a ready, not ready or unknown verdict without deploying or repairing anything.
 
 For repository layout, `do-work-toolbox folder-structure` checks the tree against one target layout: `cmd/` for every script the justfile runs, `src/<role>-<tech>/` per app (for example `src/be-golang/`), `data/<app>/` for everything apps store, and all docs under `docs/`. It sorts each gap into a `tidy-repo` move, a REQ, or an exception, and moves nothing. The mechanical half is `do-work-cli folder-structure-check`, which exits 1 on any gap so a project can run it in CI.
+
+To give every agent tool the same project rules, `do-work-toolbox agent-instructions` moves the text of `CLAUDE.md` into `AGENTS.md`, merges what both files hold, and leaves `CLAUDE.md` as the single line `@AGENTS.md`. Later suite updates keep that arrangement.
 
 ### Deterministic commands without an agent
 

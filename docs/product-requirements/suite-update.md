@@ -95,9 +95,14 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 ## What it writes
 
 ### Exactly the managed paths
-- **Rule:** An install writes the four module folders under `.claude/skills/`, the marked recipe section of the Justfile, the marked communication-style section of `CLAUDE.md`, and the do-work hooks in `.claude/settings.json`. It never writes `do-work/`, the knowledge base, application files, or bytes outside those marked sections.
+- **Rule:** An install writes the four module folders under `.claude/skills/`, the marked recipe section of the Justfile, the marked communication-style section of the project's instructions file, and the do-work hooks in `.claude/settings.json`. It never writes `do-work/`, the knowledge base, application files, or bytes outside those marked sections.
 - **Reason:** The project owns everything else, and the queue and knowledge base hold the project's own records.
 - **Proof:** `suiteinstall` `TestFreshInstallWritesFourModulesAndEveryManagedConfiguration`; shell cases `partial failure: preserves queue runtime` and `partial failure: preserves KB runtime`.
+
+### The instructions section follows the project's rules
+- **Rule:** The communication-style section goes into `CLAUDE.md`. When `CLAUDE.md` holds an `@AGENTS.md` line and no section of its own, and `AGENTS.md` is a regular file, the section goes into `AGENTS.md` instead.
+- **Reason:** Some projects keep all rules in `AGENTS.md` so that every agent tool reads them. Writing to `CLAUDE.md` there would add a second copy.
+- **Proof:** `suiteinstall` `TestInstallKeepsManagedInstructionsInTheFileThatHoldsTheRules`.
 
 ### Bytes outside the markers are kept
 - **Rule:** A reinstall keeps every byte and file mode outside the managed markers, and a second identical install changes nothing.
@@ -132,7 +137,7 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 - **Proof:** `suiteinstall` `TestAnAvailableUpdateInstallsAndVerifiesTheNewVersion`.
 
 ### A failed install restores everything
-- **Rule:** Any failure after the first write restores the module folders, Justfile, settings, `CLAUDE.md` and the Git index to their state before the install. Files the install created are removed.
+- **Rule:** Any failure after the first write restores the module folders, Justfile, settings, the instructions file and the Git index to their state before the install. Files the install created are removed.
 - **Reason:** The project must end either fully updated or exactly as it was.
 - **Proof:** `suiteinstall` `TestPostWriteValidationFailureRestoresExactManagedOriginals`; shell cases `partial failure: …`.
 

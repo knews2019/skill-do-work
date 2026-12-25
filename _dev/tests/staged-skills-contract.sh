@@ -177,6 +177,7 @@ toolbox_actions=(
   stray-check
   folder-structure
   tidy-repo
+  agent-instructions
   tutorial
   install
 )

@@ -2,7 +2,7 @@
 
 > **Part of the do-work skill.** Handles version reporting, update checks, and work recaps. User-facing walkthrough: [`docs/version-guide.md`](../docs/version-guide.md).
 
-**Current version**: 0.360.2
+**Current version**: 0.361.0
 
 **Prerequisite:** Go 1.24.0 or newer, or a host the prebuilt binary covers. The update engine is the `do-work-cli` command; `tools/do-work-cli.sh` runs it through `go tool`, which compiles it on first use and reuses the cached executable while its sources are unchanged. When the toolchain is missing or too old, the launcher instead fetches and checksum-verifies the prebuilt binary for the installed version from the GitHub release (`DO_WORK_CLI_RELEASE_BASE` points it at a mirror), and refuses with an actionable message only when neither route works.
 
@@ -57,7 +57,7 @@ bash "<skill-root>/tools/do-work-cli.sh" --repo-root "$PROJECT_ROOT" update-suit
 
 Relay that suggestion when the engine reports a total fetch failure. Editing a vendored file is never the answer.
 
-The installed manifest validator approves all four modules first, then the updater delegates that same downloaded archive to its installed full-suite installer. The installer owns the reviewed confirmation, refreshes the marked Just section and the marked do-work section of `CLAUDE.md`, composes core hook settings, verifies every installed byte, and restores every changed managed path on failure. After a verified install that changed files, the engine also regenerates the derived report gallery page `<project-root>/docs/report-gallery/index.html` outside that recovery. A failure there is only a `Report gallery:` warning. The update does not mutate `do-work/`, the knowledge base, application files, bytes outside those marked sections, unrelated settings entries, or any other project configuration.
+The installed manifest validator approves all four modules first, then the updater delegates that same downloaded archive to its installed full-suite installer. The installer owns the reviewed confirmation, refreshes the marked Just section and the marked do-work section of `CLAUDE.md` (or of `AGENTS.md`, when `CLAUDE.md` only imports it), composes core hook settings, verifies every installed byte, and restores every changed managed path on failure. After a verified install that changed files, the engine also regenerates the derived report gallery page `<project-root>/docs/report-gallery/index.html` outside that recovery. A failure there is only a `Report gallery:` warning. The update does not mutate `do-work/`, the knowledge base, application files, bytes outside those marked sections, unrelated settings entries, or any other project configuration.
 
 ## Responding to Recap Requests
 

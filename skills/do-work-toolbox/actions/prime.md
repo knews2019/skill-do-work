@@ -141,7 +141,7 @@ Accumulated lessons for [`prime-{short-name}.md`](prime-{short-name}.md). Read t
 #### Step 6: Post-creation checks
 
 1. Show the user both generated files, and say that they can name any line to change or delete.
-2. Check whether the prime should be registered in CLAUDE.md:
+2. Check whether the prime should be registered in CLAUDE.md (everywhere in this action, use AGENTS.md instead when CLAUDE.md only holds `@AGENTS.md`):
    - **Utility-specific primes** (live in a utility root): NOT registered — discovered by convention via glob
    - **Cross-cutting primes** (shared docs not in a utility root): SHOULD be registered in CLAUDE.md if it has a prime registry section
 3. Check if sibling primes exist in the same area. If so, add cross-links.

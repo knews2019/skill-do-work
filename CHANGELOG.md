@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.361.0 — One Rules File for Every Agent Tool (2026-12-26)
+
+Projects that keep their rules in `CLAUDE.md` left Codex and other tools with a pointer, or with a second copy that drifted. `do-work-toolbox agent-instructions` now puts all the text in `AGENTS.md` and leaves `CLAUDE.md` as the single line `@AGENTS.md`.
+
+- When both files hold rules, the command merges them, checks that no line was lost, and asks only when two rules contradict each other. It stops when a project setting locks `CLAUDE.md`.
+- Suite updates refresh the do-work section in `AGENTS.md` when `CLAUDE.md` imports it, so an update does not put a second copy back.
+
 ## 0.360.2 — Faster Git Transactions and Reliable Heavy-Load Tests (2026-12-25)
 
 Two tests in the maintainer suite no longer fail when other sessions keep the machine busy, and `do-work-cli` spawns about half as many Git processes during guarded lifecycle mutations.

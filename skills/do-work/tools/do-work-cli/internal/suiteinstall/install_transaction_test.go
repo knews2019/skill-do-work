@@ -232,6 +232,39 @@ func TestFreshInstallWritesFourModulesAndEveryManagedConfiguration(t *testing.T)
 	}
 }
 
+// An update used to write the managed section into CLAUDE.md even when the project keeps its
+// rules in AGENTS.md, so the one-line CLAUDE.md grew a second copy on every arranged project.
+func TestInstallKeepsManagedInstructionsInTheFileThatHoldsTheRules(t *testing.T) {
+	const staleSection = "<!-- >>> do-work:communication-style >>> -->\nstale\n<!-- <<< do-work:communication-style <<< -->\n"
+	for _, scenario := range []struct {
+		name         string
+		claudeBefore string
+		agentsBefore string
+		claudeAfter  string
+		agentsAfter  string
+	}{
+		{"imported rules hold the section", "@AGENTS.md\n", "# Rules\n\n" + staleSection + "\nAfter.\n",
+			"@AGENTS.md\n", "# Rules\n\n" + agentInstructionsTemplateBytes + "\nAfter.\n"},
+		{"section already in CLAUDE.md stays there", "@AGENTS.md\n\n" + staleSection, "# Rules\n",
+			"@AGENTS.md\n\n" + agentInstructionsTemplateBytes, "# Rules\n"},
+		{"a mention is not an import", staleSection + "\nSee AGENTS.md.\n", "READ CLAUDE.md\n",
+			agentInstructionsTemplateBytes + "\nSee AGENTS.md.\n", "READ CLAUDE.md\n"},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			projectRoot := newProjectRepository(t)
+			writeTestFile(t, filepath.Join(projectRoot, "CLAUDE.md"), scenario.claudeBefore)
+			writeTestFile(t, filepath.Join(projectRoot, "AGENTS.md"), scenario.agentsBefore)
+			mustInstall(t, projectRoot, newSuiteSourceTree(t, fixtureSuiteVersion))
+			if claudeAfter := readTestFile(t, filepath.Join(projectRoot, "CLAUDE.md")); claudeAfter != scenario.claudeAfter {
+				t.Errorf("CLAUDE.md = %q, want %q", claudeAfter, scenario.claudeAfter)
+			}
+			if agentsAfter := readTestFile(t, filepath.Join(projectRoot, "AGENTS.md")); agentsAfter != scenario.agentsAfter {
+				t.Errorf("AGENTS.md = %q, want %q", agentsAfter, scenario.agentsAfter)
+			}
+		})
+	}
+}
+
 func TestReinstallPreservesCustomBytesAndModesAndIsByteIdempotent(t *testing.T) {
 	projectRoot := newProjectRepository(t)
 	sourceRoot := newSuiteSourceTree(t, fixtureSuiteVersion)

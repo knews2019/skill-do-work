@@ -386,8 +386,30 @@ func (transaction *installTransaction) resolveProjectRoot(ctx context.Context) e
 	}
 
 	transaction.settingsTarget = filepath.Join(physicalRoot, ".claude", "settings.json")
-	transaction.instructionsTarget = filepath.Join(physicalRoot, "CLAUDE.md")
+	transaction.instructionsTarget = resolveInstructionsTarget(physicalRoot)
 	return nil
+}
+
+// resolveInstructionsTarget picks the file that holds the managed instructions section. That
+// is CLAUDE.md, unless the project keeps its rules in AGENTS.md and CLAUDE.md imports them
+// with an `@AGENTS.md` line: writing to CLAUDE.md there would leave the section in two files
+// after every update. A section already in CLAUDE.md stays there.
+func resolveInstructionsTarget(projectRoot string) string {
+	claudeInstructionsPath := filepath.Join(projectRoot, "CLAUDE.md")
+	sharedInstructionsPath := filepath.Join(projectRoot, "AGENTS.md")
+	claudeInstructions, err := os.ReadFile(claudeInstructionsPath)
+	if err != nil || bytes.Contains(claudeInstructions, []byte(instructionsBeginMarker)) {
+		return claudeInstructionsPath
+	}
+	if info, err := os.Lstat(sharedInstructionsPath); err != nil || !info.Mode().IsRegular() {
+		return claudeInstructionsPath
+	}
+	for _, line := range bytes.Split(claudeInstructions, []byte("\n")) {
+		if string(bytes.TrimSpace(line)) == "@AGENTS.md" {
+			return sharedInstructionsPath
+		}
+	}
+	return claudeInstructionsPath
 }
 
 func (transaction *installTransaction) createWorkingDirectories() error {
@@ -653,7 +675,7 @@ func (transaction *installTransaction) discoverJustTarget() error {
 	return nil
 }
 
-// buildInstructionsCandidate reconciles CLAUDE.md's managed section. The shipped template is
+// buildInstructionsCandidate reconciles the managed section of the instructions target. The shipped template is
 // itself exactly one managed section, so it doubles as the section file and the create-from
 // template on both paths.
 func (transaction *installTransaction) buildInstructionsCandidate() error {

@@ -1,7 +1,7 @@
 ---
 name: do-work-toolbox
 description: ai-report gallery, ai-report gallery generate, ai-report publish-audio, ai-report second-opinion, generate a second opinion, second opinion preset. Use narrate for a standalone spoken MP3 and narrate --list-voices for the available voices. Optional reviews, discovery, presentation, reporting, repository utilities, and companion installers for the modular do-work suite
-argument-hint: "periodic-check | validate-feedback | code-review | maintainability-audit | architecture-report | ui-review | journey-qa | ai-report | narrate | present-work | present-video | slop-check | source-audit | release-check | quick-wins | scan-ideas | deep-explore | prime | inspect | note | stray-check | folder-structure | tidy-repo | tutorial | install | help"
+argument-hint: "periodic-check | validate-feedback | code-review | maintainability-audit | architecture-report | ui-review | journey-qa | ai-report | narrate | present-work | present-video | slop-check | source-audit | release-check | quick-wins | scan-ideas | deep-explore | prime | inspect | note | stray-check | folder-structure | tidy-repo | agent-instructions | tutorial | install | help"
 ---
 
 # Do-Work Toolbox Skill
@@ -38,6 +38,7 @@ Before invoking AGY / Antigravity CLI, read [the AGY usage prime](./docs/prime-a
 | `stray-check`, `stray files`, `orphans`, `junk` | `./actions/stray-check.md` |
 | `folder-structure`, `audit-current-folder-structure`, `ideal structure`, `project layout` | `./actions/folder-structure.md` |
 | `tidy-repo`, `reorg`, `restructure`, `declutter` | `./actions/tidy-repo.md` |
+| `agent-instructions`, `agents-md`, `move CLAUDE.md to AGENTS.md`, `one instructions file` | `./actions/agent-instructions.md` |
 | `tutorial`, `learn`, `getting started` | `./actions/tutorial.md` |
 | `install`, `install-`, `setup` | `./actions/install.md` |
 
