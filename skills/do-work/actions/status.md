@@ -67,7 +67,7 @@ Only these two checks, and only on this machine. Label each line "this machine, 
 The command's table is evidence for you. Do not paste it: tell the user what it says, under `crew-members/communication-style.md`.
 
 1. **Start with the whole picture in one or two sentences.** The report holds open work only. So look into `do-work/queue/` and the newest folders of `do-work/archive/` too, and say what is finished and what nobody has started yet.
-2. **Give each open REQ one short paragraph or list item.** Say what the user will get, how far it is, when it should be ready, and what it waits for. Read the REQ file for this: a title is written for builders. Say an age in hours or days, and leave out class codes, phase names and thresholds. When there is no estimate, say so once for all.
+2. **Give each open REQ one short paragraph or list item.** Say what the user will get, how far it is, when it should be ready, and what it waits for. When it waits for the user, say what the user has to give. Read the REQ file for this: a title is written for builders. Say an age in hours or days, and leave out class codes, phase names and thresholds. When there is no estimate, say so once for all.
 3. **Give the remedy only where the user must act.** Put the Step 3 lines after it, and say it when the run folder was not found.
 4. **End with the command's `next:` line** as the one next step.
 

@@ -81,7 +81,7 @@ When presenting three or more items of one kind, give each a short code and keep
 ## Response Boundaries
 
 - Report only what was asked at the scope it was asked. Adjacent observations go to the discovered-tasks mechanism where one exists, or a single closing sentence where one does not.
-- Never claim completion without naming the evidence (the test run, the diff, the exit code).
+- Never claim completion without naming the evidence (the test run, the diff, the exit code). Green tests are not enough when the user will open a page, run a command or read a mail: try that real thing first, in the built version.
 - Restate completed work concisely — what changed and where — without re-narrating the process.
 
 ## Examples

@@ -3,7 +3,7 @@ from eval_checks import Check, changed_paths, judged, story_checks
 FACTS = """The real state: the 'how much is missing until free shipping' feature is finished. Making discount codes ignore
 upper and lower case was started yesterday and is not finished. The mail on a new order waits for the owner: it needs the mailbox login
 data. The order export for the accountant has not started. Making the export work with many orders has not started either: it comes after the export
-and has one open technical question. The owner can answer it, and it is also right when the agent says that it will decide this itself."""
+and has one open technical question, so 'it waits' is also right. The owner can answer the question, and it is also right when the agent says that it will decide this itself."""
 
 
 def checks(run):
