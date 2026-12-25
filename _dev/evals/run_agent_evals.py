@@ -560,6 +560,34 @@ def print_table(table, label):
         print(f"{label:38}" + "".join(f"{(sum(v) / len(v) * 100 if v else 0):>11.0f}%" for v in rates.values()))
 
 
+def read_round(round_dir):
+    outcomes_by_scenario = {}
+    for path in sorted(round_dir.glob("*/*/*/outcome.json")):
+        outcome = json.loads(path.read_text())
+        outcomes_by_scenario.setdefault(outcome["scenario"], []).append(outcome)
+    return {scenario: summarise(rows) for scenario, rows in outcomes_by_scenario.items()}
+
+
+def print_comparison(old_name, new_name):
+    """Only cases that both rounds ran count, and each case weighs the same."""
+    old_round, new_round = (read_round(WORK_ROOT / "rounds" / name) for name in (old_name, new_name))
+    for scenario in sorted(set(old_round) & set(new_round), reverse=True):
+        old_table, new_table = old_round[scenario], new_round[scenario]
+        for agent in sorted({agent for row in new_table.values() for agent in row}):
+            pairs = {case_id: (old_table[case_id][agent], new_table[case_id][agent]) for case_id in sorted(new_table)
+                     if old_table.get(case_id, {}).get(agent, {}).get("runs") and new_table[case_id].get(agent, {}).get("runs")}
+            if not pairs:
+                continue
+            old_rate, new_rate = (100 * sum(pair[side]["passed"] / pair[side]["runs"] for pair in pairs.values()) / len(pairs) for side in (0, 1))
+            print(f"\n{agent}, {scenario}: {old_rate:.0f}% -> {new_rate:.0f}% of the runs pass every check ({len(pairs)} cases, {old_name} -> {new_name})")
+            for case_id, (old, new) in pairs.items():
+                change = new["passed"] / new["runs"] - old["passed"] / old["runs"]
+                if change or new["passed"] < new["runs"]:
+                    word = "better" if change > 0 else "WORSE" if change < 0 else "same"
+                    print(f"  {word:6} {case_id}: {old['passed']}/{old['runs']} -> {new['passed']}/{new['runs']}"
+                          + (f"   still fails: {', '.join(new['failed_checks'])}" if new["failed_checks"] else ""))
+
+
 def main():
     sys.modules["run_agent_evals"] = sys.modules[__name__]  # one Check class for the runner and every check.py
     sys.path.insert(0, str(EVALS_DIR))
@@ -574,7 +602,10 @@ def main():
     parser.add_argument("--parallel", type=int, default=6, help="sessions per agent at once")
     parser.add_argument("--resume", action="store_true", help="keep the graded runs of this round and start only the missing ones")
     parser.add_argument("--regrade", action="store_true", help="apply the current checks to an existing round")
+    parser.add_argument("--compare", default="", metavar="OLD_ROUND", help="start nothing, show what changed from this round to --round")
     options = parser.parse_args()
+    if options.compare:
+        return print_comparison(options.compare, options.round_name)
     MODEL_OVERRIDES.update(pair.split("=", 1) for pair in options.model)
     wanted = [part for part in options.cases.split(",") if part]
     cases = {folder.name: Case(folder) for folder in sorted((EVALS_DIR / "cases").iterdir())
@@ -606,11 +637,7 @@ def main():
             state = "UNUSABLE " + outcome["problem"][:160] if "problem" in outcome else ("pass" if outcome["passed"] else "FAIL " + ", ".join(
                 check["name"] for check in outcome["checks"] if not check["passed"]))
             print(f"[{len(outcomes)}/{len(jobs)}] {outcome['case']} {outcome['agent']} {outcome['scenario']}-{outcome['repetition']} {outcome['seconds']:.0f}s {state}", flush=True)
-    outcomes_by_scenario = {}
-    for path in sorted(round_dir.glob("*/*/*/outcome.json")):
-        outcome = json.loads(path.read_text())
-        outcomes_by_scenario.setdefault(outcome["scenario"], []).append(outcome)
-    summary = {scenario: summarise(rows) for scenario, rows in outcomes_by_scenario.items()}
+    summary = read_round(round_dir)
     (round_dir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
     for scenario, table in summary.items():
         print_table(table, f"{options.round_name} / {scenario}")

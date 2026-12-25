@@ -13,6 +13,9 @@ uv run --no-project python3 _dev/evals/run_agent_evals.py --round my-idea --repe
 # the same cases on an older version, to compare
 uv run --no-project python3 _dev/evals/run_agent_evals.py --round before --suite-ref main --repetitions 3
 
+# what changed between two rounds, starts nothing
+uv run --no-project python3 _dev/evals/run_agent_evals.py --round my-idea --compare before
+
 # only the CLI cases: no model, about 20 seconds
 uv run --no-project python3 _dev/evals/run_agent_evals.py --round tools --agents tool
 ```
@@ -48,7 +51,7 @@ A case is a folder in `cases/` with up to three files:
 - `setup.sh` builds the situation on top of the shop. `fixture_records.sh` has helpers for requests and commits.
 - `check.py` returns a list of `Check`. A `failure` check fails when the real failure happens again. A `guard` check fails when the agent avoided the failure by not doing the job. A run passes only when all checks pass.
 
-Prefer facts over opinions: files, commits, commands, the number of lines. Use `run.judge` only for meaning, with one concrete statement per fact. Keep names, hosts and texts made up. Never paste from a real session.
+Prefer facts over opinions: files, commits, commands, the number of lines. Use `run.judge` only for meaning, with one concrete statement per fact. Keep names, hosts and texts made up. Never paste from a real session; a few harmless words of the owner's complaint in `what_went_wrong` are enough.
 
 ## How far to trust the reading check
 
