@@ -44,15 +44,12 @@ func runOwnedProbe(repositoryRoot string, probeBytes []byte, timeout time.Durati
 		return BlockedProbeEvidence{ExitStatus: BlockedProbeLaunchStatus}, err
 	}
 	_ = diagnosticPipe.Close()
-	processGroup, err := syscall.Getpgid(command.Process.Pid)
-	if err != nil || processGroup != command.Process.Pid {
+	processGroup, err := isolatedProbeGroup(command.Process.Pid)
+	if err != nil {
 		_ = command.Process.Kill()
 		_ = command.Wait()
 		_ = diagnosticReader.Close()
 		<-diagnosticDone
-		if err == nil {
-			err = errors.New("probe process group was not isolated")
-		}
 		// The child did start, so Launched stays true; the returned error is what
 		// tells a caller this execution was cut short before it decided anything.
 		return BlockedProbeEvidence{ExitStatus: BlockedProbeLaunchStatus, Launched: true}, err
@@ -81,6 +78,24 @@ func runOwnedProbe(repositoryRoot string, probeBytes []byte, timeout time.Durati
 		status := 128 + int(forwarded)
 		return BlockedProbeEvidence{ExitStatus: status, Launched: true}, BlockedProbeInterruption{ExitStatus: status}
 	}
+}
+
+// isolatedProbeGroup proves that the probe leads its own process group, so a
+// later group signal cannot reach the caller. Start with Setpgid only succeeds
+// after the child has moved into its own group, so a probe that has already
+// ended (ESRCH on macOS, before anyone reaped it) still owned its group.
+func isolatedProbeGroup(processID int) (int, error) {
+	processGroup, err := syscall.Getpgid(processID)
+	if errors.Is(err, syscall.ESRCH) {
+		return processID, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	if processGroup != processID {
+		return 0, errors.New("probe process group was not isolated")
+	}
+	return processGroup, nil
 }
 
 func cleanupReapedProcessGroup(processGroup int) {
