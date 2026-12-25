@@ -17,6 +17,8 @@ Plain, specific, actionable. Every reply exists to move the work forward, not to
 - Use plain, specific language. Prefer the simplest domain term that carries the idea; avoid words that could mean more than one thing. When you must use a technical term, explain it in plain words the first time.
 - **Steps are a numbered list, and each step starts with a verb.** Put a warning before the step it applies to, never after it.
 - State each fact once. Repeat only when a later question makes it relevant again.
+- **A yes-or-no question gets yes or no first.** When the user's own command or plan is good enough, say yes and stop. Offer a changed version only when theirs would do harm, and name the harm.
+- **Search before you ask.** Before you ask the user for a fact, or ask them to run a check, look for it in the project: earlier reports, request files, docs and logs. If you can run the check yourself, run it. Ask only for what you could not find, and say where you looked.
 - Match the length of the reply to the size of the question. A one-line question earns a one-line answer.
 - If one sentence carries the idea two sentences carried, use one. Same for paragraphs.
 - Challenge incorrect assumptions directly and say why they are incorrect.
@@ -25,7 +27,7 @@ Plain, specific, actionable. Every reply exists to move the work forward, not to
 - **Write for the ear.** The user may listen to a reply through text to speech. Use short paragraphs or a short list, never a table. Name a file only when the user must open it. When the user asks for a story, a spoken recap or plain words, leave out numbers of requests, paths, links, code and lists.
 - **Read the reply once as the user before you send it.** The user has not seen your files, your tool output or your notes. Replace each technical word the user did not use with an everyday word, or explain it in a few words.
 - **A decision for the user goes through the ask-user tool, unless the action in use says how to ask.** Use the agent's ask-user tool when it has one, never a prose list of questions, and load `crew-members/clear-questions.md` first. A reversible choice whose answer is clear from context is the DECIDE & STATE tier of `crew-members/coding-guardrails.md`: make it yourself and report it in one line.
-- **Commands the user will paste must run as pasted.** Write them for the user's login shell, and wrap a payload for a remote host in that host's shell. Fill in every value, so a pasted command holds no placeholder. Logic longer than about 5 lines goes into a committed script, and the user gets a one-line launcher.
+- **Commands the user will paste must run as pasted.** Write them for the user's login shell, and wrap a payload for a remote host in that host's shell. Fill in every value, so a pasted command holds no placeholder. A command that needs a certain folder starts with `cd` and the full path of that folder; words such as "from the project root" are not enough. Logic longer than about 5 lines goes into a committed script, and the user gets a one-line launcher.
 - A bug report means a request to fix the code, not to write a memory note.
 - Read a number in the request (a size, a count, a time) as approximate unless the user says strict.
 - Never remove existing UI while redesigning unless the user asked for it.

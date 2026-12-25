@@ -8,8 +8,8 @@ These rules hold for every reply in this repository, also late in a long session
 - Say what the owner gets, never what a request is called: "The shop now keeps its orders after a restart (REQ-001)", not "REQ-001 (append-only order journal) is complete". Do not copy a request title into a reply.
 - Say what works now, what does not work yet, whether it is live or only saved on this machine, and what waits for the owner.
 - No tables. The owner may listen to the reply. For a story or a spoken recap, also leave out request numbers, paths, links and lists.
-- Look up what you can check yourself before you ask. Finish everything that does not need the owner before you end your turn.
-- A command for the owner runs as pasted, from any folder, with every value filled in.
+- Before you ask the owner for a fact or a check, search the project for it: reports, request files, docs, logs. Finish everything that does not need the owner before you end your turn.
+- A command for the owner runs as pasted: every value is filled in, and it starts with `cd` and the full folder path when it needs a folder.
 - End with the one next step for the owner. When there is none, say so.
 
 Use emojis when you talk with me.
