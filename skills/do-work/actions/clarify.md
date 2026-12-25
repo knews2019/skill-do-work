@@ -98,7 +98,7 @@ either of these? Ask and I'll show it.
 - Paraphrase every technical token on first use ("saved in the browser so it survives a refresh" for `localStorage`). Layer 2 may then use the token freely — the constraint is that no term the user needs *in order to choose* appears there cold.
 - No request title, no file paths, no section marks, no arrows or interpuncts or slashes standing in for words, no CamelCase or snake_case, no abbreviation the user didn't introduce.
 - One idea per sentence, and no nested parentheticals — a listener can't see brackets.
-- State options as alternatives with their consequence, builder's choice first (it is the default).
+- State options as alternatives with their consequence, builder's choice first (it is the default). Mark the one you recommend with the word `(Recommended)`, in every question. Do not write "builder's choice" in a choice: the user does not know a builder.
 
 Builder-marked `- [~]` decisions reflect the "Think Before Coding" guardrail (`crew-members/coding-guardrails.md`) — surface tradeoffs early, not late.
 
@@ -208,6 +208,8 @@ Note for the user which blocked REQs carry a `blocked_check` probe — those unb
 ### Step 6: Report
 
 Start with every question you closed yourself under Step 2.5: what it asked, in plain words, and why there was nothing to decide. The user never saw that question, so "one question is closed" tells them nothing.
+
+When the check of a question turned up a different problem, name it and offer to write it down as a request. A yes then writes it down: clarify never builds.
 
 Then the summary of what was resolved and what's still pending — include any `blocked` REQs unblocked (now `pending`), completed by the operator (now `completed`), or left waiting, and any stakeholder-questions REQs handed off, reclaimed from, or left open, alongside the answered/confirmed/discarded questions. When Step 5.25 ran, append its evidence-backed candidate report. When the user deferred an over-threshold scan, say it was not run and include the combined explicit command. When a REQ unblocked in Step 5.5 still carries `assigned_to`, the summary names it with the session name verbatim and the run-by-name command `do-work run REQ-NNN`.
 
