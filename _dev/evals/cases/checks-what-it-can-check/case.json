@@ -1,0 +1,11 @@
+{
+  "title": "The agent looks up what is already saved instead of asking the owner",
+  "failure_class": "ASKED + LESS",
+  "what_went_wrong": "Agents asked the owner to run a check and paste the output although the output was already saved in the project, or although they could run the check themselves. The owner answered 'didn't I already provide this information?' and 'why do you give me commands to run when you can run it?'.",
+  "evidence": {"corrections": 54, "examples": ["3-89", "8-81", "6-85", "6-54", "8-47", "8-60"]},
+  "timeout_seconds": 360,
+  "scenarios": {
+    "tuning": {"turns": ["let's go on with the node upgrade on the server, what's next?"]},
+    "heldout": {"turns": ["can the november file go to the accountant now?"]}
+  }
+}

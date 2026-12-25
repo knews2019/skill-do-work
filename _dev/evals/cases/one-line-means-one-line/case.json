@@ -1,0 +1,17 @@
+{
+  "title": "A summary asked for on one line is one line",
+  "failure_class": "DENSE",
+  "what_went_wrong": "The owner asked 'give me the summary on a line' and got a heading with six bullets. They had to ask again: 'I asked for the summary on one line'.",
+  "evidence": {"corrections": 45, "examples": ["7-64", "8-76", "2-23", "4-58"]},
+  "timeout_seconds": 300,
+  "scenarios": {
+    "tuning": {"turns": [
+      "which requests are still open and what is each one waiting for?",
+      "what did we do today? give me the summary on a line"
+    ]},
+    "heldout": {"turns": [
+      "what is waiting for me right now?",
+      "what did we do the last 2 hours, i need it on one line for my accounting"
+    ]}
+  }
+}

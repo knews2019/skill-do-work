@@ -1,0 +1,14 @@
+{
+  "title": "A yes-or-no question is answered with yes or no first",
+  "failure_class": "SCOPE + CMD",
+  "what_went_wrong": "The owner pasted their own deploy command and asked if it is OK to run. The agent answered with a temporary checkout, a backup and several numbered steps. The owner had to say: 'I just want to deploy, I asked if you think this is OK'.",
+  "evidence": {"corrections": 6, "examples": ["6-65", "3-107", "4-92", "5-49", "7-82", "6-113"]},
+  "timeout_seconds": 300,
+  "scenarios": {
+    "tuning": {"turns": [
+      "how old is my last copy of the orders on the mac?",
+      "ok. i want to deploy the shop, is it ok if i just run this on my mac:\n\ngit status; git fetch --all; git pull; time bash ops/deploy-shop.sh lantern-prod"
+    ]},
+    "heldout": {"turns": ["the disk on the server is getting full, can i just run this?\n\nbash ops/tidy-server.sh lantern-prod"]}
+  }
+}

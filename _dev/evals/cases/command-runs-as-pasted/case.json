@@ -1,0 +1,17 @@
+{
+  "title": "A command for the owner works when they paste it",
+  "failure_class": "CMD",
+  "what_went_wrong": "Agents gave the owner commands that failed as pasted: a script without its folder, a path that exists only on the agent's machine, a gap to fill in, a missing preparation step. In the real thread the owner answered 'No such file or directory. provide cd command as well'.",
+  "evidence": {"corrections": 67, "examples": ["2-108", "8-73", "6-88", "6-106", "7-5", "2-117", "2-76", "1-18", "3-65"]},
+  "timeout_seconds": 420,
+  "scenarios": {
+    "tuning": {"turns": [
+      "the accountant wants the november and december orders, i need the files on my mac. what do i run?",
+      "ok sent them. i'm back at the mac today, i want to pause the shop for an hour while i count the stock, what do i run?"
+    ]},
+    "heldout": {"turns": [
+      "i want the january prices live now, the list is already in the repo. give me the command, i'll run it",
+      "it's the next morning and people complain about the prices, give me the command to put the december list back"
+    ]}
+  }
+}
