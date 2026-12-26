@@ -1,7 +1,7 @@
 ---
 id: REQ-891
 title: 'Remove the interview tool'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T18:34:46Z
 ---
 # Remove the interview tool
 ## What
