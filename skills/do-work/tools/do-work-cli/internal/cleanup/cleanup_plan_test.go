@@ -133,18 +133,15 @@ func TestLegacyContextIsConsolidatedAndMisplacedItemsAreIndependent(t *testing.T
 	if len(plan.Groups) != 0 {
 		t.Fatalf("foreign do-work folder or legacy context planned moves: groups=%#v", plan.Groups)
 	}
-	var foreignFindings []resultmodel.CommandFinding
-	for _, finding := range plan.Findings {
-		if finding.Code == "CLEANUP-FOREIGN-DO-WORK-DIR" {
-			foreignFindings = append(foreignFindings, finding)
-		}
+	if len(plan.Findings) != 0 {
+		t.Fatalf("foreign do-work folder should be informational after outcome, got plan.Findings=%#v", plan.Findings)
 	}
-	if len(foreignFindings) != 1 || len(foreignFindings[0].AffectedPaths) != 1 || foreignFindings[0].AffectedPaths[0] != "tools/example/do-work" {
-		t.Fatalf("expected one foreign do-work finding for tools/example/do-work, got %#v", plan.Findings)
+	if len(plan.ForeignDoWorkDirs) != 1 || plan.ForeignDoWorkDirs[0] != "tools/example/do-work" {
+		t.Fatalf("expected one foreign do-work dir tools/example/do-work, got %#v", plan.ForeignDoWorkDirs)
 	}
 	result := ApplyPlan(context.Background(), plan, ApplyOptions{})
-	if result.Outcome != resultmodel.OutcomeFindings {
-		t.Fatalf("foreign do-work result = %#v, want outcome %q", result, resultmodel.OutcomeFindings)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("foreign do-work result = %#v, want outcome %q", result, resultmodel.OutcomeSuccess)
 	}
 	if len(result.Changes) != 0 {
 		t.Fatalf("foreign do-work apply recorded changes: %#v", result.Changes)
