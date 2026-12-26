@@ -9,20 +9,13 @@ import (
 // Timeline aggregation for the board's Timeline view.
 //
 // One row per REQ, two spans per row: created_at→claimed_at is the WAIT, and
-// claimed_at→completed_at is the WORK. Everything here comes from stamps the
-// board already parsed onto each ticket — no new frontmatter field, no second
-// walk of the archive, the same posture durations.go takes.
+// claimed_at→completed_at is the WORK, from stamps the board already parsed. An
+// open span (a REQ still waiting or still running) is a normal shape here, not a
+// missing value.
 //
-// Two things separate this from the Durations view rather than duplicating it.
-// The wait is measured nowhere else on the board, and on a queue with real
-// backlog it is usually the larger share of calendar time. And a REQ that is
-// claimed and still running contributes to no other panel of any view, so an
-// open span is a first-class shape here rather than a missing value.
-//
-// Spans are SIGNED and never clamped. A negative span is the reversed-stamp
-// anomaly the board already surfaces, and this file consumes that verdict from
-// the ticket rather than restating the rule: detectCompletionAnomaly
-// (model.go) decides what is broken, this decides how it is measured.
+// Spans are SIGNED and never clamped: a negative span is the reversed-stamp
+// anomaly. detectCompletionAnomaly (model.go) decides what is broken; this file
+// only measures it.
 
 // TimelineRow is one REQ's bar: the instants it is drawn between, both spans,
 // and the flags saying which spans are still running.
@@ -36,11 +29,8 @@ type TimelineRow struct {
 	// WaitMinutes is claimed_at − created_at, or now − created_at when a REQ that
 	// is still in the queue has not been claimed, in which case WaitOpen is true.
 	//
-	// OPEN MEANS STILL RUNNING, and that is a question about the REQ's STATE, not
-	// about whether a stamp string happened to parse. Inferring it from a missing
-	// stamp made this board describe 25 of 26 rows as "still open" that were
-	// `completed` or `cancelled`, each drawn as a dashed bar running to the
-	// now-line — REQ-059, completed, drew 24.8 days of work in flight.
+	// OPEN MEANS STILL RUNNING. Decide it from the REQ's status, never from a
+	// missing stamp, or a completed REQ with a bad stamp draws as work in flight.
 	WaitMinutes float64
 	WaitOpen    bool
 
@@ -107,34 +97,23 @@ func buildTimelineAggregate(tickets []*RequestTicket, now time.Time) TimelineAgg
 			AnomalyReason: ticket.CompletionAnomalyReason,
 		}
 
-		// Has this REQ stopped? The board decides that in one place, and this
-		// consumes the verdict rather than listing statuses of its own. It is the
-		// question every "open" flag below turns on: a span is open because the
-		// work is still running, never because a stamp failed to parse.
+		// Has this REQ stopped? Every "open" flag below turns on this verdict: a
+		// span is open because the work is still running, never because a stamp
+		// failed to parse.
 		//
-		// isStoppedStatus, NOT isTerminalResolvedStatus. The narrower one excludes
-		// `failed`, and reading it here made every failed REQ draw an open bar to the
-		// now-line with its completed_at sitting right there — a regression this file
-		// introduced and Codex caught on the pull request.
+		// isStoppedStatus, NOT isTerminalResolvedStatus: the narrower one excludes
+		// `failed`, and a failed REQ would draw an open bar to the now-line.
 		hasStopped := isStoppedStatus(ticket.Status)
 		// WHERE it stopped.
 		//
-		// CompletionTime is the instant buildBoard already worked out — from frontmatter
-		// or from the commit hash's committer date (resolveCompletionTime, model.go) —
-		// and reading it rather than re-parsing completed_at is what stopped REQ-311
-		// and REQ-302 being drawn as still waiting beside calendar entries dating them
-		// days earlier.
+		// CompletionTime is the instant buildBoard worked out, from frontmatter or
+		// from the commit's committer date (resolveCompletionTime, model.go). Read it
+		// rather than re-parsing completed_at, or a REQ dated from git draws as still
+		// waiting.
 		//
-		// completed_at is the fallback for the one status buildBoard declines to
-		// resolve: a `failed` REQ, whose own stamp is where buildCalendar dates it from
-		// too, so this mirrors that rather than inventing a second rule.
-		//
-		// The ORDER of the two is not observable, and saying so is worth more than a
-		// claim that it is: resolveCompletionTime derives CompletionTime FROM
-		// completed_at whenever that stamp parses, so a git-derived instant only exists
-		// where the stamp did not parse. They cannot disagree. CompletionTime is read
-		// first because it is the board's own verdict, not because the outcome depends
-		// on it — swapping the branches passes every test in this file, deliberately.
+		// completed_at is the fallback for a `failed` REQ, which buildBoard does not
+		// resolve; buildCalendar dates it the same way. The order of the two does not
+		// matter: they cannot disagree when completed_at parses.
 		endInstant := time.Time{}
 		endResolved := false
 		if hasStopped {
@@ -186,17 +165,10 @@ func buildTimelineAggregate(tickets []*RequestTicket, now time.Time) TimelineAgg
 	}
 
 	// By created_at, NEWEST first, with the id as the tiebreak so two REQs
-	// captured in the same second cannot swap places between builds. The view
-	// states this ordering rather than leaving the reader to infer it.
-	//
-	// Newest-first because the reader is almost always asking about current
-	// work: on a queue carrying hundreds of archived REQs, oldest-first put
-	// today's row thousands of pixels below the fold and opened every visit on
-	// REQ-001. The tiebreak reverses WITH the instants rather than staying
-	// ascending — one instant's rows read the same direction as the list around
-	// them, and within a second the higher id was captured later. It stays
-	// NUMERIC through requestIdLess: past four digits a lexical compare puts
-	// REQ-999 above REQ-1000 and claims the older id came last.
+	// captured in the same second cannot swap places between builds. Newest first
+	// because the reader usually asks about current work. The tiebreak is
+	// descending too, and stays NUMERIC through requestIdLess: a lexical compare
+	// puts REQ-999 above REQ-1000.
 	sort.SliceStable(aggregate.Rows, func(earlier, later int) bool {
 		if aggregate.Rows[earlier].CreatedTime.Equal(aggregate.Rows[later].CreatedTime) {
 			return requestIdLess(aggregate.Rows[later].RequestId, aggregate.Rows[earlier].RequestId)
@@ -374,13 +346,9 @@ func timelineProjectedSpan(ticket *RequestTicket, projection TimelineProjection)
 }
 
 // timelineChainStart is when the first unstarted REQ can begin: after whatever is
-// already running. The in-flight REQ's own `estimate:` block would be the better
-// offset for exactly this bar. Since REQ-486 the board DOES read that block —
-// RequestTicket.EstimateP50ActiveMinutes carries the saved p50_active_minutes —
-// and this bar still deliberately does not use it: the request that added the
-// reader forbade changing the Timeline's forecast behaviour merely because the
-// value became available. The stated assumption below is a choice now, not a
-// missing parser, and moving the bar onto the saved figure is its own request.
+// already running. It uses the stated assumption below and not the in-flight REQ's
+// saved RequestTicket.EstimateP50ActiveMinutes; changing that changes the forecast
+// and is its own decision.
 func timelineChainStart(tickets []*RequestTicket, projection TimelineProjection, now time.Time) time.Time {
 	chainStart := now.UTC()
 	for _, ticket := range tickets {
@@ -423,15 +391,11 @@ func timelineChain(tickets []*RequestTicket, projection TimelineProjection) ([]T
 			pendingTickets = append(pendingTickets, ticket)
 		case isNeedsInputOrBlockedStatus(ticket.Status) && ticket.Status != "failed",
 			!isKnownSchemaFieldValue("status", ticket.Status):
-			// Two kinds of REQ that get no start time but must still be NAMED. One
-			// waits on a person or an external condition. The other carries a status
-			// outside the Schema Read Contract vocabulary — a typo, or a value
-			// retired from the schema and still sitting in an old file. This is the
-			// only arm that names anything, so whatever falls past it leaves the
-			// chain, the queue-end figure AND the exclusion list at once, which reads
-			// exactly like having no such REQ at all. bucketColumns (model.go)
-			// already warns about the second kind; the forecast owes that reader a
-			// line rather than silence.
+			// Two kinds of REQ get no start time but must still be NAMED: one that waits
+			// on a person or an external condition, and one whose status is outside the
+			// Schema Read Contract vocabulary. This is the only arm that names anything,
+			// so a REQ that falls past it leaves the chain, the queue-end figure AND the
+			// exclusion list, as if it did not exist.
 			exclusions = append(exclusions, TimelineExclusion{
 				RequestId: ticket.RequestId,
 				Reason:    timelineExclusionReason(ticket),

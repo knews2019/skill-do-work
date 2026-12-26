@@ -9,26 +9,18 @@ import (
 )
 
 // The `open-work` subcommand: the terminal answer to "what is in flight right
-// now?", meant to be read in two seconds without a browser.
+// now?", readable in two seconds without a browser.
 //
-// It is deliberately NOT a second `summary`. Summary is the parser's smoke test —
-// every column's count, completion anomalies, calendar entries, dependency edges,
-// warnings — and its shape is asserted by tests and relayed by
-// actions/forensics.md. This digest answers a different question and so carries
-// per-ticket lines instead of counts alone: the open total (everything the board
-// buckets outside the terminal-resolved set), every claimed REQ with its title,
-// and every needs-input/blocked REQ with the status that put it there. Nothing
-// terminal appears at all — recently-done is history, not open work — which is
-// why the recent-window is inert here. (The calendar is a different surface: it
-// carries every REQ, open ones included, and is not a model for this digest.)
+// It is NOT a second `summary`, whose shape tests assert and
+// actions/forensics.md relays. This digest prints per-ticket lines: the open
+// total (everything outside the terminal-resolved set), every claimed REQ with
+// its title, and every needs-input/blocked REQ with its status. Nothing terminal
+// appears, so the recent-window does nothing here. It is read-only.
 //
-// This digest is read-only.
-//
-// `--format json` prints the same open tickets as machine facts for
-// do-work-cli run-status, which cannot import this module: the column, the
-// sentence bucketColumns wrote for it, and, for claimed tickets, the last
-// activity attachRequestActivity computes for the HTML board. One home for the
-// partition and the correlation; the reader only quotes them.
+// `--format json` prints the same open tickets for do-work-cli run-status, which
+// cannot import this module: the column, the sentence bucketColumns wrote for it,
+// and, for claimed tickets, the last activity attachRequestActivity computes. The
+// partition and the correlation are decided here; the reader only quotes them.
 
 // openWorkCounts is the headline breakdown: the open total plus the per-bucket
 // split behind it. Open means "not terminally resolved" — bucketColumns puts

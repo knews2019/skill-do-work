@@ -11,18 +11,15 @@ import (
 	"unicode/utf8"
 )
 
-// Testing-view write API — the ONE part of the board that writes to the tree,
-// and it writes only the testing placeholders (testing.go): the testing_*
-// frontmatter fields of a single REQ file, and the do-work/testers.md profile
-// store. The work pipeline's fields (status, claimed_at, …) are never touched.
+// Testing-view write API: the ONE part of the board that writes to the tree, and
+// it writes only the testing_* frontmatter fields of a single REQ file and the
+// do-work/testers.md profile store (testing.go). The work pipeline's fields
+// (status, claimed_at, …) are never touched.
 //
 // Writes are serialized in testing.go so concurrent requests cannot lose one
-// another's updates. Every write still lands directly in the user's working
-// tree, where git is the audit trail and rollback mechanism. Writes are
-// loopback-only regardless of the bind address — a LAN-exposed board is
-// read-only — and the two browser-facing guards below (JSON content type +
-// same-origin check) additionally stop a hostile web page from firing
-// cross-site writes at localhost. There is no authentication; remote testing
+// another's updates. They are loopback-only regardless of the bind address, and
+// the JSON content type and same-origin guards below stop a hostile web page from
+// firing cross-site writes at localhost. There is no authentication; remote testing
 // would need a session token, not a wider guard.
 
 // testingApiMaxBodyBytes bounds a testing API request body. Feedback is capped
@@ -74,18 +71,15 @@ func writeTestingApiError(responseWriter http.ResponseWriter, httpStatus int, er
 	writeTestingApiJson(responseWriter, httpStatus, testingApiResponse{Ok: false, Error: errorText})
 }
 
-// guardTestingApiWrite enforces the write guards shared by both endpoints:
-// loopback callers only (the Origin/content-type checks below only stop
-// browser CSRF — a non-browser client on a LAN-exposed bind sends no Origin at
-// all, and writes must not be reachable from other machines; same rule as
-// /file's read guard in serve.go), POST only, a JSON content type (a
-// cross-origin page cannot send application/json without a CORS preflight,
-// which this server never grants), and — when the browser attaches an Origin
-// header — a normalized HTTP origin whose authority matches the Host the
-// request arrived on. This uses the same no-DNS authority normalization as the
-// production listener boundary in serve.go.
-// Returns false after writing the error response when the request must be
-// rejected.
+// guardTestingApiWrite enforces the write guards shared by both endpoints, and
+// returns false after writing the error response when the request is rejected:
+//   - loopback callers only: a non-browser client on a LAN-exposed bind sends no
+//     Origin, so the checks below do not stop it;
+//   - POST only;
+//   - a JSON content type, which a cross-origin page cannot send without a CORS
+//     preflight this server never grants;
+//   - an Origin header, when present, whose authority matches the request's Host,
+//     by the same no-DNS normalization as the listener boundary in serve.go.
 func guardTestingApiWrite(responseWriter http.ResponseWriter, httpRequest *http.Request) bool {
 	if !isLoopbackRemoteAddr(httpRequest.RemoteAddr) {
 		writeTestingApiError(responseWriter, http.StatusForbidden, "testing writes are loopback-only")

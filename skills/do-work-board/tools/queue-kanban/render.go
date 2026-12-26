@@ -10,18 +10,15 @@ import (
 )
 
 // markdownToHtmlRenderer converts a REQ/UR Markdown body to HTML at generate
-// time so the static page needs no runtime renderer. GFM is enabled for tables,
-// strikethrough, autolinks, and — importantly for the REQ format — task-list
-// checkboxes (the `- [ ]` / `- [x]` AI Execution State items render as disabled
-// checkbox inputs). Hard-wraps are deliberately NOT enabled: REQ bodies wrap
-// their prose at a column width, so a single source newline is a soft wrap that
-// must collapse to a space (standard Markdown) rather than a forced <br>. The
-// one exception is the Open Questions option format, handled by
-// insertQuestionOptionHardBreaks below — those continuation lines are
-// semantically separate lines, not wrapped prose. Raw
-// HTML embedded in a body stays ESCAPED (WithUnsafe is NOT set), so a malicious
-// or accidental `<script>` in a Markdown body is rendered as inert text rather
-// than executed in the shareable artifact.
+// time so the static page needs no runtime renderer. GFM gives tables,
+// strikethrough, autolinks and task-list checkboxes (disabled inputs).
+//
+// Hard-wraps are NOT enabled: REQ bodies wrap prose at a column width, so a single
+// newline must collapse to a space. The one exception, the Open Questions option
+// format, is handled by insertQuestionOptionHardBreaks below.
+//
+// Raw HTML in a body stays ESCAPED (WithUnsafe is NOT set), so a `<script>` in a
+// Markdown body is inert text in the shareable artifact.
 var markdownToHtmlRenderer = goldmark.New(
 	goldmark.WithExtensions(extension.GFM),
 	goldmark.WithParserOptions(

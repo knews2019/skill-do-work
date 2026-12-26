@@ -8,20 +8,14 @@ import (
 
 // repoFileMentionPattern extracts repo-relative file-path mentions from REQ/UR
 // Markdown bodies: one or more directory segments followed by a filename whose
-// dot extension starts with a letter — so "and/or", bare directories, numeric
-// ratios ("2.0/5.75"), and placeholder paths containing <angle-bracket> tokens
-// never match.
+// dot extension starts with a letter, so "and/or", bare directories, numeric
+// ratios ("2.0/5.75") and paths containing <angle-bracket> tokens never match.
 //
-// This is the ONE definition of a repo-relative path in Go: citations.go's
-// bodyTicketMentionPattern composes this variable rather than restating the
-// syntax, so the two cannot drift. Editing it changes both.
-//
-// The remaining copy is across the wire — the file-path alternative of
-// bodyMentionPattern in web/board-detail.js, which a browser cannot import
-// from here. The frontend only decorates paths this scanner has classified, so
-// a drift makes mentions silently fall back to plain text;
-// TestJavaScriptBehaviorTicketMentionPatternAndResolverAgreeWithGo pins the
-// pair over one corpus in both directions.
+// It is the ONE definition of a repo-relative path in Go: citations.go's
+// bodyTicketMentionPattern composes it, so editing it changes both. The copy in
+// bodyMentionPattern (web/board-detail.js) must match, or mentions silently fall
+// back to plain text;
+// TestJavaScriptBehaviorTicketMentionPatternAndResolverAgreeWithGo pins the pair.
 var repoFileMentionPattern = regexp.MustCompile(
 	`(?:[A-Za-z0-9_@-]+(?:\.[A-Za-z0-9_-]+)*/)+[A-Za-z0-9_@-][A-Za-z0-9_@.-]*\.[A-Za-z][A-Za-z0-9]{0,7}`)
 

@@ -12,9 +12,8 @@ import (
 // solaris and netbsd have no syscall.Statfs, and openbsd's Statfs_t names its
 // fields differently, so those fall to disk_space_unsupported.go.
 //
-// Free space is Bavail (blocks this user may write), not Bfree (which counts the
-// root-reserved blocks a builder cannot use). Field types differ per OS, so
-// every conversion happens here.
+// Free space is Bavail (blocks this user may write), not Bfree, which counts the
+// root-reserved blocks. Field types differ per OS, so conversions happen here.
 func measureDiskSpace(directory string) (diskSpaceMeasurement, error) {
 	var filesystemStatus syscall.Statfs_t
 	if statfsError := syscall.Statfs(directory, &filesystemStatus); statfsError != nil {

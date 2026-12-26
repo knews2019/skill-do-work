@@ -6,39 +6,31 @@ import (
 	"time"
 )
 
-// Duration aggregation for the board's Durations view.
+// Duration aggregation for the board's Durations view, derived from tickets the
+// board has already parsed. A REQ contributes one sample when it reached terminal
+// success, its completion stamp parses, and it carries at least one parseable
+// origin-eligible lifecycle stamp (measureImplementationSpan below).
 //
-// Everything here is derived from tickets the board has already parsed — no new
-// frontmatter field, no second walk of the archive. A REQ contributes one sample
-// when it reached terminal success, its completion stamp parses, and it carries
-// at least one parseable origin-eligible lifecycle stamp to open the span
-// (measureImplementationSpan below).
+// The wall span is raw and signed. A negative span is the reversed-stamp anomaly;
+// rounding it up to zero would hide it.
 //
-// The wall span is recorded raw and signed. A negative span is data, not an
-// error to swallow: it is the reversed-stamp anomaly class the board learned to
-// surface, and rounding it up to zero would hide exactly the bookkeeping bug the
-// reader is meant to see.
+// Panels A and B disagree on purpose about which samples count. Panel A plots
+// every sample, so an outlier stays visible. Panel B applies the calibration's
+// read-time rule: a span whose largest gap between consecutive lifecycle stamps
+// exceeds 2h is excluded as idle-gap, a negative span as reversed. A REQ with no
+// phase stamps has one gap, its whole span, so over 2h it is excluded even when
+// the work was continuous.
 //
-// Panels A and B deliberately disagree about which samples count, and that split
-// is the point. Panel A plots every sample raw, so an outlier stays visible.
-// Panel B applies the calibration's documented read-time rule — a span whose
-// largest gap between consecutive lifecycle stamps exceeds 2h is excluded as
-// idle-gap, a negative span as reversed — so one idle stretch cannot invent a
-// five-hour day while a long session with phase stamps along the way still
-// counts. A REQ with no phase stamps has one gap, its whole claimed_at →
-// completed_at span, so a phaseless REQ that ran over 2h is excluded even when
-// the work was continuous. The rule is stated once, in
-// skills/do-work/actions/estimate-reference.md → Calibration; this is its
-// second reader, not a second definition. The core CLI writes the same gap
-// into the calibration log's max_stamp_gap_minutes column, from the same stamp
-// set (claimed_at through completed_at, release_at excluded), in whole minutes
-// rounded down — so this reader compares whole minutes too, or a 2h00m40s gap
-// would be excluded here and kept by a re-fit reading the logged 120.
+// The rule's home is skills/do-work/actions/estimate-reference.md → Calibration.
+// The core CLI writes the same gap into the calibration log's
+// max_stamp_gap_minutes column, from the same stamps (claimed_at through
+// completed_at, release_at excluded), in whole minutes rounded down. This reader
+// compares whole minutes too, or the two would disagree on a 2h00m40s gap.
 //
-// Stamps only, on purpose: the calibration-log writer runs inside the lifecycle
-// transaction and cannot read git, and both readers must agree exactly. The
-// drawer's "Largest gap between events" row (activity_correlation.go) also
-// uses commits, so it can show a smaller gap for a REQ this rule excludes.
+// Stamps only: the calibration-log writer runs inside the lifecycle transaction
+// and cannot read git. The drawer's "Largest gap between events" row
+// (activity_correlation.go) also uses commits, so it can show a smaller gap for a
+// REQ this rule excludes.
 
 // activityGapCeiling is the read-time rule's upper bound: a gap between two
 // consecutive lifecycle stamps longer than this, in whole minutes rounded down,
@@ -63,13 +55,9 @@ type DurationSample struct {
 	DayMedianExclusion string
 
 	// The REQ's effort_estimate bucket, normalized (effortMechanical or
-	// effortSubstantive; absent reads as substantive, per the closed two-value
-	// enum in model.go, whose read-only aliases carry the pre-rename
-	// trivial/normal spellings on archived REQs). Panel
-	// A and the medians ignore it; the Timeline's forward projection splits its
-	// medians by it, and carrying it here is what lets that projection read the
-	// bucket off a sample the read-time rule has ALREADY classified rather than
-	// re-walking the tickets and re-deciding what counts.
+	// effortSubstantive; absent reads as substantive). Panel A and the medians
+	// ignore it. The Timeline's forecast splits its medians by it, and reads it
+	// here so it does not decide again which samples count.
 	EffortEstimate string
 }
 
@@ -133,14 +121,11 @@ func buildDurationAggregate(tickets []*RequestTicket) DurationAggregate {
 }
 
 // ImplementationSpan is one REQ's measured earliest-stamp-to-completion span
-// with the read-time rule's verdict already applied. It is the single place that
-// span and that verdict are decided: the Durations view's samples and the
-// Recently-Done card's duration reading are both readers of it, so the ceiling
-// above keeps exactly one definition and a card can never disagree with the
-// chart.
+// with the read-time rule's verdict already applied. The Durations view and the
+// Recently-Done card both read it, so a card cannot disagree with the chart.
 //
-// StampsParsed false is a real state, not a span of zero — a zero would print as
-// instant work on the card instead of as unmeasured.
+// StampsParsed false means unmeasured, not a span of zero, which would print as
+// instant work on the card.
 type ImplementationSpan struct {
 	StampsParsed      bool
 	CompletionInstant time.Time // parsed completed_at, in UTC
@@ -149,16 +134,10 @@ type ImplementationSpan struct {
 }
 
 // implementationSpanOriginExcludedFields names the lifecycle stamps that may NOT
-// open an implementation span, and says why each one is out. Everything else
-// model.go declares is origin-eligible, so a work-pipeline stamp added to the
-// schema reaches this reader from that one edit — the exclusion is the list, not
-// the inventory of eligible fields.
-//
-// The roles the exclusions cover are the ones model.go's RequestTicket already
-// documents: capture, the two ends, and the stamps that are not work-pipeline
-// milestones at all. Those last three can each be written while a REQ is still
-// waiting to be claimed, so admitting them would charge queue wait to the work —
-// the same reason created_at is out.
+// open an implementation span, and says why. Every other stamp model.go declares
+// is eligible, so a work-pipeline stamp added to the schema needs no edit here.
+// A stamp that can be written while a REQ still waits to be claimed must be
+// listed, or queue wait is charged to the work.
 var implementationSpanOriginExcludedFields = map[string]string{
 	"created_at":         "capture — queue wait is not implementation time",
 	"completed_at":       "the span's end, never its origin",
@@ -170,13 +149,9 @@ var implementationSpanOriginExcludedFields = map[string]string{
 
 // earliestImplementationOrigin returns the earliest parseable instant among the
 // ticket's origin-eligible lifecycle stamps, and false when it carries none.
-//
-// The candidates come from model.go's lifecycleTimestampFields — the one
-// enumeration of what REQ frontmatter can carry — filtered by role through
-// implementationSpanOriginExcludedFields above, so no second field list exists
-// here to drift from the schema. An unparseable stamp is skipped rather than
-// fatal: bookkeeping damage in one field must not erase the span the other
-// fields can still state.
+// Candidates are lifecycleTimestampFields (model.go) minus
+// implementationSpanOriginExcludedFields. An unparseable stamp is skipped: damage
+// in one field must not erase the span the others can still state.
 func earliestImplementationOrigin(ticket *RequestTicket) (time.Time, bool) {
 	var earliestInstant time.Time
 	originFound := false
@@ -197,28 +172,18 @@ func earliestImplementationOrigin(ticket *RequestTicket) (time.Time, bool) {
 }
 
 // measureImplementationSpan reads both instants off the ticket's FRONTMATTER and
-// nowhere else. Deliberately not RequestTicket.CompletionTime: that field falls
-// back to the commit's git committer date (see model.go's resolveCompletionTime),
-// which measures when a commit landed rather than how long the work took, and
-// would make a card state a duration for exactly the REQs the Durations view
-// excludes. A REQ whose completion instant came from git therefore has no span.
+// nowhere else. Not RequestTicket.CompletionTime: that falls back to the commit's
+// git date (resolveCompletionTime, model.go), which says when a commit landed, not
+// how long the work took.
 //
-// The span runs from the EARLIEST recorded lifecycle stamp to completion, not
-// from claimed_at. A claim stamp rewritten after the work happened would
-// otherwise erase every phase that preceded it: REQ-505 carried planning_at at
-// 16:49 against a 23:00 claim and a 23:01 completion, and the card read 1m 23s
-// for six hours of recorded work. Where claimed_at IS the earliest stamp — every
-// REQ whose bookkeeping ran in order — the reading is unchanged.
+// The span runs from the EARLIEST recorded lifecycle stamp, not from claimed_at: a
+// claim stamp rewritten after the work would erase every phase before it. This is
+// therefore not the interval the Timeline's work bar draws (claimed_at to
+// completed_at).
 //
-// This is NOT the interval the timeline's work bar draws. That bar splits a REQ
-// into created_at→claimed_at waiting and claimed_at→completed_at working, which
-// is a statement about the claim itself; this span is a statement about how long
-// the recorded work took, so a rewritten claim moves one and not the other.
-//
-// A REQ carrying no origin-eligible stamp has no span at all (StampsParsed
-// false) rather than a span of zero — a zero would print as instant work.
-//
-// The caller decides WHICH tickets to ask about — this says nothing about status.
+// A REQ carrying no origin-eligible stamp has no span (StampsParsed false) rather
+// than a span of zero. The caller decides WHICH tickets to ask about; this says
+// nothing about status.
 func measureImplementationSpan(ticket *RequestTicket) ImplementationSpan {
 	if ticket == nil {
 		return ImplementationSpan{}

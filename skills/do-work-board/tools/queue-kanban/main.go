@@ -8,17 +8,8 @@ import (
 	"time"
 )
 
-// queue-kanban parses the do-work/ Markdown tree into a board model and renders
-// it. The model + parser (LoadBoard) is the foundation; on top of it sit the
-// board subcommands — `summary` (column counts), `open-work` (a per-ticket
-// digest of what is in flight), `generate` (a self-contained static board), and
-// `serve` (a live local board that re-walks the tree per
-// request) — plus the read-only `request-commits` commit evidence for do-work
-// trace, and `verify`, which checks the cross-file invariants otherwise checked
-// by hand.
-//
-// Dispatch is a minimal hand-rolled subcommand switch over os.Args[1] — no
-// external CLI library — with each subcommand owning its own flag.FlagSet:
+// queue-kanban parses the do-work/ Markdown tree into a board model (LoadBoard)
+// and renders or checks it:
 //
 //	queue-kanban summary      [--repo-root DIR] [--recent-window DUR]
 //	queue-kanban open-work    [--repo-root DIR] [--format text|json]
@@ -27,23 +18,18 @@ import (
 //	queue-kanban verify       [--repo-root DIR]
 //	queue-kanban request-commits [--repo-root DIR] REQ-NNN [REQ-NNN ...]
 //
-// Invoking the binary with no subcommand prints the model summary.
+// Invoking the binary with no subcommand prints the model summary. Each
+// subcommand owns its flag.FlagSet and rejects leftover tokens
+// (rejectLeftoverArguments).
 //
-// Every subcommand rejects leftover tokens rather than ignoring them (see
-// rejectLeftoverArguments).
-//
-// Only summary exposes --recent-window: the HTML board picks its visible
-// Recently-done window client-side (the 24h/48h/7d toggle, default 24h), so a
-// server-side window flag on generate/serve would be advertised but inert. The
-// same reasoning keeps it off open-work, which shows only open work and so has no
-// recently-done section for a window to size.
+// Only summary exposes --recent-window. The HTML board picks its Recently-done
+// window client-side and open-work shows no finished work, so the flag would do
+// nothing there.
 //
 // Project-file writes, in full: the board's testing view (serve; see testing.go)
 // writes the testing-track frontmatter fields plus do-work/testers.md.
-// `generate --out` writes the static board the user asked for, which is build
-// output, not a project write.
-// Everything else here is read-only, and no subcommand ever writes CHANGELOG.md,
-// which stays an owner-only, human-authored file.
+// `generate --out` writes build output. Everything else is read-only, and no
+// subcommand ever writes CHANGELOG.md, which is owner-only.
 func main() {
 	subcommand := ""
 	subcommandArgs := os.Args[1:]

@@ -10,10 +10,9 @@ import (
 )
 
 // request-commits lists, for each named REQ, every commit in the full history
-// that the board's activity correlation credits to it (requestIdsCreditedByCommit:
-// a touched REQ path or a bracketed [REQ-NNN] subject token). It is the commit
-// evidence `do-work trace` reads (../../../do-work/actions/trace-reference.md),
-// so trace never keeps a second copy of the attribution rule. Read-only.
+// that requestIdsCreditedByCommit credits to it. It is the commit evidence
+// `do-work trace` reads (../../../do-work/actions/trace-reference.md), so trace
+// keeps no second copy of the attribution rule. Read-only.
 //
 // Output is tab-separated with a header line, one row per (requested id,
 // commit) in git log order (newest first). paths_outside_do_work counts touched
