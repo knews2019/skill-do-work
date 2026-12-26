@@ -433,6 +433,7 @@ func TestJavaScriptBehaviorTestingDoneWindowIsViewSpecific(t *testing.T) {
 var filterState = { searchText: "", domain: "", status: "", doneWindow: "168" };
 var viewState = { view: "board" };
 var nodesBySelector = {};
+function updateColumnCopyButton() {}
 function makeNode() {
   return {
     childNodes: [],

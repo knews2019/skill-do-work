@@ -1193,19 +1193,7 @@
   // length that render at different widths mean one advance cannot describe the
   // face, and the caller falls back to showing the id alone.
   function timelineMeasureLabelAdvance(rowsSvg) {
-    // Not every host can measure text. The Node behavior lane drives this
-    // renderer against a DOM stub, and a stub that cannot lay text out has no
-    // advance to report — the same honest answer as a proportional face, and the
-    // same consequence: labels fall back to the id alone. Checked up front
-    // rather than caught, because a throw here would take the whole render with
-    // it for a label that was never going to be measurable.
-    if (!rowsSvg || typeof rowsSvg.appendChild !== "function" || typeof rowsSvg.removeChild !== "function") {
-      return 0;
-    }
     var probeText = document.createElementNS(SVG_NAMESPACE, "text");
-    if (!probeText || typeof probeText.getComputedTextLength !== "function") {
-      return 0;
-    }
     probeText.setAttribute("class", "timeline-row-label");
     // Deliberately off-canvas rather than hidden: display:none and
     // visibility:hidden both make getComputedTextLength return 0, which would
@@ -1216,7 +1204,7 @@
 
     function widthOf(sample) {
       probeText.textContent = sample;
-      return probeText.getComputedTextLength ? probeText.getComputedTextLength() : 0;
+      return probeText.getComputedTextLength();
     }
     // Two samples of equal length whose glyphs have very different proportional
     // widths. In a monospace face they measure the same; in any proportional one
@@ -2141,12 +2129,7 @@
       // a drag frame, a filter change — rather than only the one the keyboard takes,
       // which is why the keydown handler no longer does it itself.
       var focusedRowIdBeforeRebuild = null;
-      if (
-        typeof rowsSvg.contains === "function" &&
-        document.activeElement &&
-        rowsSvg.contains(document.activeElement) &&
-        document.activeElement.closest
-      ) {
+      if (document.activeElement && rowsSvg.contains(document.activeElement)) {
         var focusedRowBeforeRebuild = document.activeElement.closest("[data-detail-id]");
         focusedRowIdBeforeRebuild = focusedRowBeforeRebuild
           ? focusedRowBeforeRebuild.getAttribute("data-detail-id")
@@ -2360,13 +2343,8 @@
       // window no longer draws that row. Only when focus was INSIDE the rows before
       // the rebuild: a reader who has tabbed away must not be dragged back.
       if (focusedRowIdBeforeRebuild) {
-        var rebuiltRow = rowsSvg.querySelector
-          ? rowsSvg.querySelector('[data-detail-id="' + focusedRowIdBeforeRebuild + '"]')
-          : null;
-        var focusTarget = rebuiltRow || scrollHost;
-        if (focusTarget && typeof focusTarget.focus === "function") {
-          focusTarget.focus();
-        }
+        var rebuiltRow = rowsSvg.querySelector('[data-detail-id="' + focusedRowIdBeforeRebuild + '"]');
+        (rebuiltRow || scrollHost).focus();
       }
     }
 
@@ -2936,10 +2914,8 @@
       timelineViewState.rovingRowIndex = nextRowIndex;
       scrollTimelineRowIntoView(nextRowIndex);
       renderVisibleRows();
-      var nextRowGroup = rowsSvg.querySelector
-        ? rowsSvg.querySelector('[data-row-index="' + nextRowIndex + '"]')
-        : null;
-      if (nextRowGroup && typeof nextRowGroup.focus === "function") {
+      var nextRowGroup = rowsSvg.querySelector('[data-row-index="' + nextRowIndex + '"]');
+      if (nextRowGroup) {
         nextRowGroup.focus();
       }
     }
@@ -2962,9 +2938,7 @@
         return;
       }
       timelineViewState.rovingRowIndex = focusedRowIndex;
-      var previousStop = rowsSvg.querySelector
-        ? rowsSvg.querySelector('[data-row-index][tabindex="0"]')
-        : null;
+      var previousStop = rowsSvg.querySelector('[data-row-index][tabindex="0"]');
       if (previousStop && previousStop !== focusedRowGroup) {
         previousStop.setAttribute("tabindex", "-1");
       }

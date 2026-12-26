@@ -3432,6 +3432,8 @@ function makeStubNode(nodeName) {
     classList: { add: function () {}, remove: function () {}, toggle: function () {} },
     setAttribute: function (attributeName, attributeValue) { this.attributes[attributeName] = String(attributeValue); },
     appendChild: function (childNode) { this.children.push(childNode); return childNode; },
+    removeChild: function (childNode) { this.children.splice(this.children.indexOf(childNode), 1); return childNode; },
+    getComputedTextLength: function () { return 0; },
     addEventListener: function () {},
     removeEventListener: function () {},
     getBoundingClientRect: function () { return { width: 900, height: 400, left: 0, top: 0 }; }
