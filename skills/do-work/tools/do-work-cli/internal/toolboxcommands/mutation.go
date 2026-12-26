@@ -41,28 +41,16 @@ func absentTransactionDirectories(repositoryRoot string, candidates ...string) [
 	return absent
 }
 
-func transactionResult(command string, transaction gittransaction.TransactionResult, exactText string) resultmodel.CommandResult {
-	result := gittransaction.BuildCommandResult(command, transaction)
-	if result.Outcome == resultmodel.OutcomeSuccess && exactText != "" {
-		result.ExactTextOutput = &exactText
-	}
-	return result
-}
-
 func runTransaction(command, repositoryRoot string, targets, directories []string, dryRun, commit bool, message string, mutate func(*gittransaction.MutationRecorder) error) resultmodel.CommandResult {
-	return runTransactionContext(context.Background(), command, repositoryRoot, targets, directories, dryRun, commit, message, mutate)
+	return runTransactionContext(context.Background(), command, repositoryRoot, targets, nil, directories, dryRun, commit, message, mutate)
 }
 
-func runTransactionContext(ctx context.Context, command, repositoryRoot string, targets, directories []string, dryRun, commit bool, message string, mutate func(*gittransaction.MutationRecorder) error) resultmodel.CommandResult {
-	return runTransactionContextWithExisting(ctx, command, repositoryRoot, targets, nil, directories, dryRun, commit, message, mutate)
-}
-
-func runTransactionContextWithExisting(ctx context.Context, command, repositoryRoot string, targets, existingUntracked, directories []string, dryRun, commit bool, message string, mutate func(*gittransaction.MutationRecorder) error) resultmodel.CommandResult {
+func runTransactionContext(ctx context.Context, command, repositoryRoot string, targets, existingUntracked, directories []string, dryRun, commit bool, message string, mutate func(*gittransaction.MutationRecorder) error) resultmodel.CommandResult {
 	transaction := gittransaction.ExecuteTransaction(ctx, gittransaction.TransactionOptions{
 		RepositoryRoot: repositoryRoot, TargetPaths: targets, ExistingUntrackedTargetPaths: existingUntracked, CreatedDirectoryPaths: directories,
 		DryRun: dryRun, Commit: commit, CommitMessage: message,
 	}, mutate)
-	return transactionResult(command, transaction, "")
+	return gittransaction.BuildCommandResult(command, transaction)
 }
 
 // validateNoLinkedAncestors rejects linked path components while os.Root
@@ -190,6 +178,39 @@ func rootedPublishFileChecked(repositoryRoot, relative string, data []byte, mode
 			}
 		}
 	}
+	if !replace {
+		return publishNewFile(parent, leaf, data, mode)
+	}
+	return publishTemporaryFile(parent, leaf, data, mode, func(temporary string) error {
+		currentInfo, statErr := parent.Lstat(leaf)
+		if statErr != nil || !os.SameFile(originalInfo, currentInfo) || originalInfo.Mode() != currentInfo.Mode() {
+			return fmt.Errorf("target changed before confined replacement: %s", relative)
+		}
+		currentBytes, readErr := parent.ReadFile(leaf)
+		if readErr != nil || !bytes.Equal(originalBytes, currentBytes) {
+			return fmt.Errorf("target changed before confined replacement: %s", relative)
+		}
+		return parent.Rename(temporary, leaf)
+	})
+}
+
+// publishNewFile claims leaf with a hard link, so a file that is already there is never replaced.
+func publishNewFile(parent *os.Root, leaf string, data []byte, mode os.FileMode) error {
+	return publishTemporaryFile(parent, leaf, data, mode, func(temporary string) error {
+		if err := parent.Link(temporary, leaf); err != nil {
+			return err
+		}
+		if err := parent.Remove(temporary); err != nil {
+			_ = parent.Remove(leaf)
+			return err
+		}
+		return nil
+	})
+}
+
+// publishTemporaryFile writes and syncs a private file beside leaf, then hands its name to install.
+// Any failure, also one of install, removes the private file.
+func publishTemporaryFile(parent *os.Root, leaf string, data []byte, mode os.FileMode, install func(temporary string) error) (err error) {
 	random := make([]byte, 12)
 	if _, err := rand.Read(random); err != nil {
 		return err
@@ -199,9 +220,8 @@ func rootedPublishFileChecked(repositoryRoot, relative string, data []byte, mode
 	if err != nil {
 		return err
 	}
-	keep := false
 	defer func() {
-		if !keep {
+		if err != nil {
 			_ = parent.Remove(temporary)
 		}
 	}()
@@ -216,30 +236,7 @@ func rootedPublishFileChecked(repositoryRoot, relative string, data []byte, mode
 	if err := handle.Close(); err != nil {
 		return err
 	}
-	if replace {
-		currentInfo, statErr := parent.Lstat(leaf)
-		if statErr != nil || !os.SameFile(originalInfo, currentInfo) || originalInfo.Mode() != currentInfo.Mode() {
-			return fmt.Errorf("target changed before confined replacement: %s", relative)
-		}
-		currentBytes, readErr := parent.ReadFile(leaf)
-		if readErr != nil || !bytes.Equal(originalBytes, currentBytes) {
-			return fmt.Errorf("target changed before confined replacement: %s", relative)
-		}
-		if err := parent.Rename(temporary, leaf); err != nil {
-			return err
-		}
-		keep = true
-		return nil
-	}
-	if err := parent.Link(temporary, leaf); err != nil {
-		return err
-	}
-	if err := parent.Remove(temporary); err != nil {
-		_ = parent.Remove(leaf)
-		return err
-	}
-	keep = true
-	return nil
+	return install(temporary)
 }
 
 func rootedReadFile(repositoryRoot, relative string) ([]byte, error) {
@@ -282,36 +279,5 @@ func rootedPublishInOwnedDirectory(repositoryRoot, directoryRelative string, own
 	if err != nil || !os.SameFile(ownedDirectory, opened) {
 		return fmt.Errorf("owned publication directory changed while opening: %s", directoryRelative)
 	}
-	random := make([]byte, 12)
-	if _, err := rand.Read(random); err != nil {
-		return err
-	}
-	temporary := "." + leaf + ".publishing-" + hex.EncodeToString(random)
-	handle, err := directory.OpenFile(temporary, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
-	if err != nil {
-		return err
-	}
-	if _, err := handle.Write(data); err != nil {
-		handle.Close()
-		_ = directory.Remove(temporary)
-		return err
-	}
-	if err := handle.Sync(); err != nil {
-		handle.Close()
-		_ = directory.Remove(temporary)
-		return err
-	}
-	if err := handle.Close(); err != nil {
-		_ = directory.Remove(temporary)
-		return err
-	}
-	if err := directory.Link(temporary, leaf); err != nil {
-		_ = directory.Remove(temporary)
-		return err
-	}
-	if err := directory.Remove(temporary); err != nil {
-		_ = directory.Remove(leaf)
-		return err
-	}
-	return nil
+	return publishNewFile(directory, leaf, data, mode)
 }
