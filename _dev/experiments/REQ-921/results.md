@@ -12,6 +12,7 @@ Processor time is user plus system time of `do-work narrate` and all its child p
 
 ## Environment
 
+- The user's own installation (`~/.local/share/kokoro`, `~/.local/bin`) was not touched. All runs used scratch homes.
 - Virtual Mac, Apple M4 Max (virtual), 8 logical cores, 20 GB memory, macOS 26.5.2 with working Metal.
 - Node 22.23.2, Go 1.27.4, `do-work-cli` built from this branch.
 - Scratch home, made by the installer. Voice `af_heart`. Text: `speech-text.txt` (10 lines, about 43 s of speech at 1×). The short text is its first two lines.
@@ -53,13 +54,13 @@ The times for five at once are for the whole group.
 | cpu-2x.mp3 | 21.43 | 0.06 | 0.09 | -2.43 | 0 | 0 | 0 |
 | mlx-2x.mp3 | 21.55 | 0.05 | 0.09 | -2.43 | 0 | 0 | 0 |
 
-A pause here is a stretch below -45 dBFS. The one difference in the pause count comes from the 0.25 s limit: both backends have gaps of 0.23 to 0.27 s at the same places. Both backends get the same phoneme input from the same tokenizer, and the same voice style. Their lengths differ by less than 1%. That does not prove that they sound alike.
+A pause here is a stretch below -45 dBFS. Both backends get the same phoneme input from the same tokenizer, and the same voice style. Their lengths differ by less than 1%. That does not prove that they sound alike.
 
 ## Compared with the user's numbers
 
 The user reported CPU time 12.86 s to 1.69 s and wall time 11.03 s to 5.96 s. The text of that run is not known.
 
-- **Length of the text.** The long text here is longer. Three more pairs on the two-line short text at 2× gave processor time 10.71 s against 1.49 s (86% less) and wall time 8.92 s against 3.28 s (63% less), medians. The runs were 11.28, 10.71, 9.95 against 1.49, 1.36, 1.58 processor seconds. That is close to the user's 12.86 s and 1.69 s, so their text was probably a little longer than two lines. These pairs ran with the repaired installer of `6cb97aba3`, at load 45 to 57.
+- **Length of the text.** The long text here is longer. Three more pairs on the two-line short text at 2× gave processor time 10.71 s against 1.49 s (86% less) and wall time 8.92 s against 3.28 s (63% less), medians. The runs were 11.28, 10.71, 9.95 against 1.49, 1.36, 1.58 processor seconds. Their wall times were 8.92, 7.10, 8.92 (CPU) against 3.28, 3.15, 4.13 (MLX). The processor times are close to the user's 12.86 s and 1.69 s. These pairs ran with the repaired installer of `6cb97aba3`, at load 45 to 57.
 - **Load.** The wall times here were taken at load 20 to 47. They say little about an idle machine.
 - **Cold or warm.** All runs here were warm.
 
@@ -69,21 +70,110 @@ Processor time stayed low (13.11 s against 72.95 s), so the CPU advantage was no
 
 ## Other checks
 
-| check | result |
-|---|---|
-| Clean install into an empty home | MLX, 61 s, 1.3 GB |
-| Reinstall over it, then upgrade with the repaired installer | user file and old recording kept |
-| Clean install without `uv` (no Apple parts) | CPU only, no `mlx` folder; `auto` and `cpu` speak, forced `mlx` exits 1 |
-| Upgrade of that CPU install with `uv` | `auto` then used MLX |
-| Direct command, WAV and MP3, `auto`, `cpu`, `mlx` | one JSON object, 48 kHz mono, decodes; `auto` used MLX |
-| Metal blocked with `sandbox-exec` | `auto` recorded on the CPU and named the cause; forced `mlx` exits 1 |
-| MLX weights missing | the same |
-| `ai-report-narrate`, MLX installed | player, download link, speech file and hashes match; decodes; muted browser playback passed |
-| `ai-report-narrate`, MLX weights missing | the same, 2× report audio made |
+`5b5e3ef08` and `6cb97aba3` name the installer version that ran. "Seen" quotes the output of that run. The commands use these short names:
 
-To block Metal: `sandbox-exec -p '(version 1)(allow default)(deny iokit-open)' <command>`.
+    E="env -i HOME=<home> PATH=<shim>:/usr/bin:/bin TMPDIR=<scratch>"
+    I="node skills/do-work-toolbox/tools/kokoro-speech/install-kokoro.mjs"
+    S="<home>/.local/bin/kokoro-say"
 
-The first two report runs were skipped: full Google Chrome needed 70 to 99 s to open an empty page at that load, with either home folder. The passing runs put Playwright's `chrome-headless-shell` on `PATH` as `chromium`.
+`<shim>` holds links to `node`, `npm` and `uv`. `<shim-without-uv>` holds only `node` and `npm`.
+
+**C1. Clean install into an empty home** (`5b5e3ef08`)
+
+    $E /usr/bin/time -l $I
+
+Seen: `is ready. Backend: MLX, with the CPU as fallback.`, 61 s, 1.3 GB.
+
+**C2. Reinstall** (`5b5e3ef08`) and **upgrade with the repaired installer** (`6cb97aba3`, over an install of `5b5e3ef08`)
+
+    mkdir -p <home>/.local/share/kokoro/session-audio
+    echo keep > <home>/.local/share/kokoro/session-audio/marker
+    echo keep > <home>/Music/Kokoro/old-recording.mp3
+    $E $I
+    cat <home>/.local/share/kokoro/session-audio/marker <home>/Music/Kokoro/old-recording.mp3
+
+Seen both times: the same `Backend: MLX` line, then `keep` twice. For `auto` after a reinstall see C8, which recorded `Kokoro backend mlx`.
+
+**C3. Install without `uv`** (`5b5e3ef08`)
+
+    env -i HOME=<home2> PATH=<shim-without-uv>:/usr/bin:/bin TMPDIR=<scratch> $I
+    echo "CPU check number one." | env -i HOME=<home2> PATH=<shim-without-uv>:/usr/bin:/bin TMPDIR=<scratch> \
+      KOKORO_DEBUG=1 KOKORO_BACKEND=<auto|cpu|mlx> <home2>/.local/bin/kokoro-say --voice af_heart --speed 1 --format <mp3|wav>
+
+Seen: `MLX setup failed, so speech uses the CPU: uv was not found.` and no `mlx` folder. `auto` (MP3) and `cpu` (WAV): `Kokoro backend cpu`. `mlx` (MP3): `Error: MLX is not installed.`, exit 1.
+
+**C4. Upgrade of that install with `uv`** (`5b5e3ef08`)
+
+    env -i HOME=<home2> PATH=<shim>:/usr/bin:/bin TMPDIR=<scratch> $I
+    echo "Upgraded check number two." | <the C3 speech command with KOKORO_BACKEND=auto>
+
+Seen: `Kokoro backend mlx`.
+
+**C5. Direct command: WAV, MP3, JSON** (`5b5e3ef08`)
+
+    echo "Priya counted 37 crates on May 6th." | $E KOKORO_DEBUG=1 KOKORO_BACKEND=<auto|cpu|mlx> $S --voice af_heart --speed 1 --format <wav|mp3>
+    <home>/.local/share/kokoro/bin/ffmpeg -hide_banner -xerror -i <outputPath> -f null -
+
+Seen in all six runs: one line of JSON with `outputPath`, `speechSpeed` 1 and `durationSeconds`, then a clean decode at 48000 Hz mono. `auto` and `mlx`: `Kokoro backend mlx`. `cpu`: `Kokoro backend cpu`.
+
+**C6. Metal blocked** (`5b5e3ef08`)
+
+    B="sandbox-exec -p '(version 1)(allow default)(deny iokit-open)'"
+    echo "Sandbox check, Metal is blocked." | $B $E KOKORO_DEBUG=1 $S --speed 1
+    echo "Sandbox check, Metal is blocked." | $B $E KOKORO_BACKEND=mlx $S --speed 1
+
+Seen: `MLX unavailable, retrying on CPU. ImportError: [metal::load_device] No Metal device available.` then `Kokoro backend cpu`, exit 0. Forced: `MLX failed.` with the same cause, exit 1.
+
+**C7. MLX weights missing** (`5b5e3ef08`). The input is the three lines `The north crane lifted 4,218 crates in 2026.`, `The second gate stayed closed for 12 days in March.` and `Priya Nandakumar will open dock B first, on May 6th.`
+
+    mv <home>/.local/share/kokoro/mlx/model/kokoro-v1_0.safetensors <scratch>/weights.hidden
+    $E KOKORO_DEBUG=1 $S --speed 1 --format wav < <three lines>
+    $E KOKORO_BACKEND=mlx $S --speed 1 < <three lines>
+    mv <scratch>/weights.hidden <home>/.local/share/kokoro/mlx/model/kokoro-v1_0.safetensors
+
+Seen: `MLX unavailable, retrying on CPU. RuntimeError: [load_safetensors] Failed to open file` then `Kokoro backend cpu`, exit 0. Forced: `MLX failed.`, exit 1.
+
+**C8. Report narration** (`6cb97aba3`, a new scratch home, installed and then reinstalled). Run with MLX, then again with the weights moved away as in C7. The smallest page used, `<project>/ai-reports/harbor-note/index.html`, inside a Git repository:
+
+    <!doctype html>
+    <title>Harbor note</title>
+    <!-- report-audio-slot -->
+    <p>The north crane lifted 4,218 crates in 2026.</p>
+    <p>Priya Nandakumar will open dock B first, on May 6th.</p>
+
+The speech input is the text of the two paragraphs, one per line.
+
+    env -i HOME=<home> PATH=<home>/.local/bin:<browser-shim>:<node-folder>:/usr/bin:/bin TMPDIR=<scratch> \
+      DO_WORK_NARRATION_VOICES=af_heart KOKORO_DEBUG=1 NODE_OPTIONS=--import=<scratch>/record-kokoro.mjs KOKORO_RECORD=<record> \
+      <do-work-cli> --repo-root <project> --format json ai-report-narrate ai-reports/harbor-note < <speech.txt>
+
+`do-work-cli` does not show what `kokoro-say` prints, so two recorders wrote to `<record>`. `record-kokoro.mjs` appends the arguments, stdout and stderr of the Node process:
+
+    import { appendFileSync } from 'node:fs';
+    const record = (label, value) => appendFileSync(process.env.KOKORO_RECORD, `${label}: ${value}\n`);
+    record('kokoro-say arguments', process.argv.slice(2).join(' '));
+    for (const name of ['stdout', 'stderr']) {
+      const write = process[name].write.bind(process[name]);
+      process[name].write = (chunk, ...rest) => { record(name, String(chunk).trimEnd()); return write(chunk, ...rest); };
+    }
+
+The scratch `bin/ffmpeg` was moved to `bin/ffmpeg.real` and replaced by a script that appends its arguments:
+
+    #!/bin/sh
+    echo "ffmpeg: $*" >> "$KOKORO_RECORD"
+    exec "$(dirname "$0")/ffmpeg.real" "$@"
+
+| seen | MLX | weights moved away |
+|---|---|---|
+| backend lines | `Kokoro backend mlx` | `MLX unavailable, retrying on CPU. RuntimeError: [load_safetensors] Failed to open file`, then `Kokoro backend cpu` |
+| `kokoro-say` arguments | `--voice af_heart --speed 1 --format wav` | the same |
+| length of that 1× WAV (its JSON) | 8.61 s | 8.69 s |
+| last FFmpeg call | `-i pipe:0 -af atempo=2.0000 -c:a libmp3lame ... pipe:1` | the same |
+| length of the report MP3 | 4.34 s decoded, `4.30 seconds at 2.00x` in the result | 4.37 s decoded, `4.34 seconds at 2.00x` |
+
+Seen in both runs: outcome `success`; the player and the download link name the new MP3; the two hashes in the page equal `shasum -a 256` of the MP3 and the speech file; the speech file equals the two paragraphs; `ffmpeg -xerror` decodes the MP3 (48000 Hz mono); no WAV stays in `Music/Kokoro`. The publisher's muted browser playback check is part of this command.
+
+`<browser-shim>` holds Playwright's `chrome-headless-shell` under the name `chromium`. Without it, two earlier runs were skipped: full Google Chrome needed 70 to 99 s to open an empty page at that load, with either home folder.
 
 ## Listening list
 
@@ -95,4 +185,4 @@ Nobody has listened. The files are not in Git. A second run made them after a re
 | `cpu-1x.mp3`, then `mlx-1x.mp3` | names: Maren Holt, Priya, Tomasz, Okafor, Siobhan. Numbers: 4,218, 2026, 37 percent, 3,079, $8,450, 2.5, 3.14, May 6th |
 | any pair | the pause after "Dr." before "Okafor". The command treats "Dr." as a whole sentence |
 | `cpu-1.5x.mp3`, then `mlx-1.5x.mp3` | the pace sounds like 1.5×, without clicks or rough sound |
-| `report-cpu-fallback.mp3` | three report sentences, usable after the fallback to the CPU |
+| `report-cpu-fallback.mp3` | three report sentences, made with the MLX weights hidden. Usable as report audio |
