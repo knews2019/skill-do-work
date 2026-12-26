@@ -11,11 +11,6 @@ do-work-knowledge	bkb	direct	bkb
 do-work-knowledge	bkb	direct	build knowledge base
 do-work-knowledge	bkb	direct	knowledge base
 do-work-knowledge	bkb	direct	kb
-do-work-knowledge	memory	direct	memory
-do-work-knowledge	memory	direct	remember
-do-work-knowledge	memory	direct	forget
-do-work-knowledge	memory	direct	recall
-do-work-knowledge	memory	direct	what do you remember
 do-work-knowledge	dream	direct	dream
 do-work-knowledge	dream	direct	consolidate memory
 do-work-knowledge	dream	direct	clean up wiki
@@ -165,15 +160,6 @@ do-work-board	board	setup-space	setup run-kanban
 do-work-board	board	install-space	install run-do-work-update
 do-work-board	board	install-prefix	install-run-do-work-update
 do-work-board	board	setup-space	setup run-do-work-update
-do-work-knowledge	setup-memory	install-space	install memory-module
-do-work-knowledge	setup-memory	install-prefix	install-memory-module
-do-work-knowledge	setup-memory	setup-space	setup memory-module
-do-work-knowledge	setup-memory	install-space	install memory module
-do-work-knowledge	setup-memory	install-prefix	install-memory module
-do-work-knowledge	setup-memory	setup-space	setup memory module
-do-work-knowledge	setup-memory	install-space	install memory hooks
-do-work-knowledge	setup-memory	install-prefix	install-memory hooks
-do-work-knowledge	setup-memory	setup-space	setup memory hooks
 do-work-toolbox	install	install-head	install
 do-work-toolbox	install	install-head	setup
 do-work-toolbox	install	install-head	install-

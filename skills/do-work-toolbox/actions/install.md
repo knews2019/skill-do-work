@@ -1,6 +1,6 @@
 # Install Action
 
-> **Part of the do-work-toolbox skill.** Installs four optional companion capabilities into the current project: `ui-design`, `bowser`, `last30days`, and `ideation-adhd`. Board recipes belong to `do-work-board`, memory setup belongs to `do-work-knowledge`, and suite self-update belongs to core `do-work`.
+> **Part of the do-work-toolbox skill.** Installs four optional companion capabilities into the current project: `ui-design`, `bowser`, `last30days`, and `ideation-adhd`. Board recipes belong to `do-work-board` and suite self-update belongs to core `do-work`.
 
 Each target is idempotent and follows detect → install → verify → report. The action dispatches on the first argument and never chains targets.
 

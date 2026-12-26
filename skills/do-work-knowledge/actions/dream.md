@@ -34,17 +34,17 @@ The four phases run in order. Phases 1–2 are strictly read-only reconnaissance
 1. **Peel out the mode token first.** If `$ARGUMENTS` contains `--dry-run` as a standalone token, set `mode = dry-run` and strip it from `$ARGUMENTS`. The remaining text (if any) is the path. If `--dry-run` is absent, `mode = interactive`.
 
 2. **Resolve the path.** If the cleaned `$ARGUMENTS` is non-empty, treat it as the target. Otherwise, try these in order — first hit wins:
-   - `./memory/`
-   - `./wiki/`
    - `<project-root>/docs/kb/wiki/`
    - `./kb/wiki/`
    - `./knowledge-base/wiki/`
+   - `./wiki/`
+   - `./memory/`
 
    If none of those exist, stop and report:
    ```
    No memory directory found.
 
-   I checked: ./memory, ./wiki, ./docs/kb/wiki, ./kb/wiki, ./knowledge-base/wiki.
+   I checked: ./docs/kb/wiki, ./kb/wiki, ./knowledge-base/wiki, ./wiki, ./memory.
 
    Dream consolidates an existing plain-text memory store — it does not create one.
    If you want to start a knowledge base, run: do-work-knowledge bkb init

@@ -477,3 +477,10 @@ func TestRetainedSessionStartDifferentialTimestampRefusalShape(t *testing.T) {
 		t.Fatalf("typed refusal findings missing: %+v", result.Findings)
 	}
 }
+
+func valueOrEmpty(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}

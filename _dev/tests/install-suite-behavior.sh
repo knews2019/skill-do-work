@@ -272,9 +272,6 @@ else
   if grep -q 'do-work/hooks/pipeline-guard\.sh' "$fresh_project/.claude/settings.json"; then
     fail 'fresh settings must not enable the retired pipeline Stop hook'
   fi
-  if grep -q 'memory-' "$fresh_project/.claude/settings.json"; then
-    fail 'fresh install must not enable memory hooks'
-  fi
 fi
 assert_output_contains "$(cat "$bootstrap_output")" 'Installed do-work suite v[0-9]+\.[0-9]+\.[0-9]+' 'bootstrap must report the verified installed suite version'
 if [ "$(grep -c '^Install this complete four-skill suite?' "$bootstrap_output")" -ne 1 ]; then
@@ -286,7 +283,7 @@ fi
 assert_output_contains "$(cat "$bootstrap_output")" '--- managed configuration: CLAUDE\.md ---' \
   'install review must present the agent instructions surface'
 
-# Reinstall preserves custom Just bytes and composes current modular hooks.
+# Reinstall preserves custom Just bytes, composes current modular hooks and drops retired ones.
 cat > "$fresh_project/justfile" <<'JUST'
 set shell := ["bash", "-cu"]
 custom-before:
@@ -388,14 +385,6 @@ cat > "$workdir/expected-settings.json" <<'JSON'
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work-knowledge/hooks/memory-session-start.sh\""
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work/hooks/session-start.sh\""
           }
         ]
@@ -413,14 +402,6 @@ cat > "$workdir/expected-settings.json" <<'JSON'
       {
         "matcher": "preserve-empty",
         "hooks": []
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work-knowledge/hooks/memory-stop-capture.sh\""
-          }
-        ]
       }
     ]
   }

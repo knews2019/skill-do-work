@@ -11,9 +11,7 @@ for prescribed_script in \
   skills/do-work/scripts/add-local-git-exclude.sh \
   skills/do-work/scripts/atomic-download.sh \
   skills/do-work/scripts/protected-inventory.sh \
-  skills/do-work/scripts/stage-exact-deletion.sh \
-  skills/do-work-knowledge/scripts/lexical-memory-recall.sh \
-  skills/do-work-knowledge/scripts/install-memory-hooks.sh
+  skills/do-work/scripts/stage-exact-deletion.sh
 do
   if [ ! -x "$repo_root/$prescribed_script" ]; then
     printf 'FAIL: prescribed shell script is missing or not executable: %s\n' "$prescribed_script" >&2
@@ -92,8 +90,6 @@ done
 
 for sibling_site in \
   skills/do-work-board/actions/board.md \
-  skills/do-work-knowledge/actions/memory-reference.md \
-  skills/do-work-knowledge/actions/setup-memory.md \
   skills/do-work-knowledge/crew-members/background-agents.md \
   skills/do-work-toolbox/actions/ai-report.md \
   skills/do-work-toolbox/actions/inspect.md \

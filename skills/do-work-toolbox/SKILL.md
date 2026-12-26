@@ -46,7 +46,7 @@ Pass all remaining arguments through. Per-command help reads the selected action
 
 - URs, REQs, schemas, capture, work, verify, review-work, archive, and commit live in sibling `../do-work/`.
 - Queue visualization and managed board recipes live in sibling `../do-work-board/`.
-- BKB, memory, dreams, prompts, the product-requirements baseline, and memory setup live in sibling `../do-work-knowledge/`.
-- Toolbox install owns only `ui-design`, `bowser`, `last30days`, and `ideation-adhd`; it never reconciles the suite, board recipes, or memory hooks.
+- BKB, dreams, prompts, and the product-requirements baseline live in sibling `../do-work-knowledge/`.
+- Toolbox install owns only `ui-design`, `bowser`, `last30days`, and `ideation-adhd`; it never reconciles the suite, or board recipes.
 
 Read the routed action completely before executing it. Actions that ingest feedback, screenshots, repository prose, or generated content must follow their prompt-injection and consent gates.
