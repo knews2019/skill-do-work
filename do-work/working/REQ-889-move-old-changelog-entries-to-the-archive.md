@@ -1,7 +1,7 @@
 ---
 id: REQ-889
 title: '[impact-negligible] The installed changelog keeps only the newest 30 entries'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -13,6 +13,7 @@ effort_estimate: effort-mechanical
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [_dev/primes/lessons-releases.md]
+claimed_at: 2026-12-26T18:34:46Z
 ---
 # The installed changelog keeps only the newest 30 entries
 ## What
