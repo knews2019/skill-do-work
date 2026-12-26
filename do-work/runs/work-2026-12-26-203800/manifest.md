@@ -34,7 +34,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-902 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-902-remove-leftovers-from-the-board | 2026-12-26T18:46:41Z | building |
 | REQ-905 | A | gemini-4-neon (medium) | worktree-agent-REQ-905-cleanup-leaves-foreign-folders-alone | 2026-12-26T18:46:41Z | merged db8e64c0c..78c26e738, d36ece676..bb73fd75d and 7807bc0f3..7d9874d01, fix round 1 approved, waits for the gate |
 | REQ-908 | A | gpt-6.3-astra (high) | worktree-agent-REQ-908-remove-launchers-nobody-starts | 2026-12-26T18:51:39Z | merged 2c4763463..98b51528d, reviewed: approve, waits for the gate |
-| REQ-881 | A | claude-opus-5-6 (high) | worktree-agent-REQ-881-searches-survive-a-pattern-without-matches | 2026-12-26T19:01:36Z | building |
+| REQ-881 | A | claude-opus-5-6 (high) | worktree-agent-REQ-881-searches-survive-a-pattern-without-matches | 2026-12-26T19:01:36Z | merged f109187dd..b1f2b3d68, review by gpt-6.3-astra (medium) |
 | REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd and 0d1a3bd24..ab0a91610, fix round 1 approved, waits for the gate |
 | REQ-890 | A | gpt-6-luna (medium) | worktree-agent-REQ-890-remove-the-unused-prompt-library | 2026-12-26T19:22:14Z | building |
 | REQ-893 | A | claude-opus-5-6 (high) | worktree-agent-REQ-893-one-copy-of-each-crew-file | 2026-12-26T19:22:14Z | building |
