@@ -26,9 +26,9 @@ A suite release identifies the version delivered to projects that install do-wor
 
 ### Account for every owned target exactly once
 
-- **Rule:** Declare each publication path exactly once as a project target or a required maintainer mirror. In this repository the root VERSION and changelog are project targets. The core package VERSION, its version action and its installed changelog mirror the release. The other shipped modules ride the suite version. A consumer project cannot declare maintainer mirrors or publish into its installed copy of the suite.
+- **Rule:** Name each publication path exactly once as a version target or a changelog. In this repository the root VERSION and changelog lead the release. The core package VERSION, its version action and its installed changelog mirror the release. The other shipped modules ride the suite version. A consumer project never names a file inside its installed copy of the suite.
 - **Reason:** A partial update makes the installer, launcher or version command advertise a different release.
-- **Proof:** `TestBuildReleasePlanRequiresExactOwnershipPartition`, `TestBuildReleasePlanAcceptsDeclaredMaintainerMirrors` and `TestBuildReleasePlanRefusesOwnedMarkdownVersionMirrors`. Run `_dev/tests/suite-manifest-contract.sh` to check the VERSION files and version action agree.
+- **Proof:** `TestBuildReleasePlanAcceptsDeclaredMaintainerMirrors` and `TestBuildReleasePlanRefusesOwnedMarkdownVersionMirrors`. Run `_dev/tests/suite-manifest-contract.sh` to check the VERSION files and version action agree.
 
 ### Discover mirrors by ownership and content
 

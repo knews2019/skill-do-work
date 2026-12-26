@@ -128,3 +128,7 @@ Append-only timeline. Historical entries use the original decision dates from `C
 ## [2026-11-15] No external review canvas for ai-report bundles
 
 - Accepted [[adr-023-adopt-no-external-review-canvas]]: ai-report bundles are reviewed as browser pages with feedback in chat, not on Tinka or another external canvas. Two proposals on 2026-11-14 tested Tinka; REQ-721 shipped a canvas offer as 0.316.0, 0.316.1 fixed its canvas id, and 0.317.0 removed it the same day. A page about 5,000 pixels tall becomes an unreadable strip tile with folded sections closed (38 to 46% of the text), Tinka answers on 127.0.0.1 only, and an isolated live tile works one page at a time, as a browser tab already does. The direction taken instead is a zoomable relation map inside the report. Reopen only if Tinka shows several isolated live pages side by side, or do-work gets a project of many screen-design rounds.
+
+## [2026-12-26] Parallel memory engine not adopted
+
+- Closed [[adr-017-run-a-parallel-memory-engine-experiment-with-usage-ledgers]] as declined. The trial never started, so there was no usage data to judge. The memory engine and its hooks are removed; the knowledge-base usage audit stays as `bkb-usage-audit`.

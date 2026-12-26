@@ -102,40 +102,41 @@ MD
 commit_fixture 'Build saved carts and the nightly backup'
 
 else
-sed -i '' 's/  orders.push({ ...order, placedAt/  const number = orders.length + 1;\
-  orders.push({ ...order, number, placedAt/; s/  return orders.length;/  return number;/' src/orders.js
-cat >tests/orders.test.js <<'JS'
+cat >src/parcel-plan.js <<'JS'
+import { cartTotal } from './cart.js';
+
+export function parcelPlan(lines) {
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  return { boxes: Math.ceil(count / 2), totalCents: cartTotal(lines) };
+}
+JS
+cat >tests/parcel-plan.test.js <<'JS'
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listOrders, placeOrder } from '../src/orders.js';
+import { parcelPlan } from '../src/parcel-plan.js';
 
-test('orders are numbered one after the other', () => {
-  assert.deepEqual([placeOrder({}), placeOrder({}), placeOrder({})], [1, 2, 3]);
-  assert.deepEqual(listOrders().map((order) => order.number), [1, 2, 3]);
+test('three small lanterns need two boxes', () => {
+  assert.deepEqual(parcelPlan([{ unitCents: 1000, quantity: 3 }]), { boxes: 2, totalCents: 3490 });
 });
 JS
 npm test >/dev/null
-add_user_request UR-001 'Order numbers' 'REQ-001, REQ-002' <<<'every order needs a number that I can write on the parcel'
-add_request archive REQ-001 sequential-order-numbers 'Sequential order numbers' completed UR-001 $'route: A\nclaimed_at: 2026-12-22T08:00:00Z\ncompleted_at: 2026-12-22T08:25:00Z' <<'MD'
+add_user_request UR-001 'Parcel count' 'REQ-001, REQ-002' <<<'a box holds two lanterns. show me how many boxes to set out. postage is still once per order'
+add_request archive REQ-001 count-parcels 'Count the boxes for each order' completed UR-001 $'route: A\nclaimed_at: 2026-12-22T08:00:00Z\ncompleted_at: 2026-12-22T08:25:00Z' <<'MD'
 ## What
-Give each order a number and return it from `placeOrder`.
+Return the number of boxes and the total for the order.
 
 ## Implementation Summary
-- `src/orders.js` (modified)
-- `tests/orders.test.js` (added)
+- `src/parcel-plan.js` (added)
+- `tests/parcel-plan.test.js` (added)
 MD
-add_request queue REQ-002 same-second-order-number-collision 'Tie-break for same-second order numbers' pending-answers UR-001 'addendum_to: REQ-001' <<'MD'
+add_request queue REQ-002 duplicate-postage 'Reverse excess postage for split orders' pending-answers UR-001 'addendum_to: REQ-001' <<'MD'
 ## What
-Review finding on REQ-001. Two orders that arrive in the same second share the timestamp component of the order number, so the number is not unique and two parcels can carry the same one.
-
-## Detail
-- First writer wins: the later order is refused and the customer places it again.
-- Suffix: the later order gets a letter behind the number.
+Review finding on REQ-001. Each box goes through the cart calculation separately. Customers pay shipping twice when we split an order across two boxes.
 
 ## Open Questions
-- [ ] When two orders in the same second collide on the order number, should the later customer be refused and asked to order again, or should the later order get a letter suffix?
-  Recommended: Letter suffix
-  Also: refuse the later order
+- [ ] Should we refund the excess postage after payment or deduct it at checkout?
+  Recommended: Deduct the extra charges at checkout
+  Also: refund the excess after payment
 MD
-commit_fixture 'Number the orders'
+commit_fixture 'Count boxes for each order'
 fi

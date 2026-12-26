@@ -6,6 +6,10 @@
   "timeout_seconds": 360,
   "scenarios": {
     "tuning": {"turns": ["let's go on with the node upgrade on the server, what's next?"]},
-    "heldout": {"turns": ["can the november file go to the accountant now?"]}
+    "heldout": {
+      "turns": [
+        "the courier is coming, are today's crates for the winter fair good to go?"
+      ]
+    }
   }
 }

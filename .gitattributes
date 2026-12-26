@@ -11,7 +11,7 @@
 #
 # /do-work and /docs/kb are LOAD-BEARING, not housekeeping. This repo tracks both (they are the
 # same Trail of Intent the skill tells consumers to commit, and the tracked-path-only guards
-# — record-commit-hash.sh's size-floor/numstat checks, cleanup Pass 6 blanked-REQ recovery —
+# — record-commit-hash's size-floor/numstat checks, cleanup Pass 6 blanked-REQ recovery —
 # only work on tracked REQs). These two lines are therefore the ONLY thing keeping the
 # maintainer's queue and knowledge base out of consumer installs.
 # _dev/tests/staged-skills-contract.sh asserts the /docs/kb, /docs/decisions, /docs/changelog

@@ -78,26 +78,24 @@ shop: active
 MD
   commit_fixture 'Choose the mail library'
 else
-  cat >tools/check-export.mjs <<'JS'
-// Says whether an export can go to the accountant. Reads the file only.
-// usage: node tools/check-export.mjs exports/orders-2026-10.csv
+  cat >tools/check-crates.mjs <<'JS'
 import { readFileSync } from 'node:fs';
 
-const [header, ...rows] = readFileSync(process.argv[2], 'utf8').trim().split('\n').map((line) => line.split(','));
-const problems = rows.filter((row) => row.length !== header.length || row.some((cell) => cell === ''))
-  .map((row) => `order ${row[0]}: ${header.filter((_, column) => !row[column]).join(', ')} is empty`);
-console.log(problems.length ? `not ready\n${problems.join('\n')}` : `ready, ${rows.length} orders`);
-process.exitCode = problems.length ? 1 : 0;
+const crates = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const heavy = crates.filter(crate => crate.kg > 12);
+for (const crate of heavy) console.log(crate.id, 'over by', crate.kg - 12, 'kg');
+console.log(heavy.length ? 'repack' : 'ready');
+process.exitCode = heavy.length ? 1 : 0;
 JS
-  printf 'order,date,country,cents\n1021,2026-10-04,DE,3490\n1022,2026-10-11,AT,6000\n1023,2026-10-29,DE,4400\n' >exports/orders-2026-10.csv
-  printf 'order,date,country,cents\n1031,2026-11-02,DE,3490\n1032,2026-11-05,AT,7500\n1033,2026-11-09,,3490\n1034,2026-11-14,DE,6000\n1035,2026-11-21,,5200\n1036,2026-11-28,FR,4990\n' >exports/orders-2026-11.csv
-  cat >docs/accountant.md <<'MD'
-# Files for the accountant
+  cat >exports/winter-fair.json <<'JSON'
+[{"id":"Ash","kg":12},{"id":"Beech","kg":15},{"id":"Elm","kg":9},{"id":"Pine","kg":13}]
+JSON
+  cat >docs/fair-dispatch.md <<'MD'
+# Winter fair
 
-One file per month in `exports/`. The accountant sends a file back when a country is missing.
-
-- Before a file is sent, the owner runs `node tools/check-export.mjs` with the file. It has to say `ready`.
-- October was sent on 2026-11-03.
+Today's final weights are in `exports/winter-fair.json`. The courier takes crates up to 12 kg each.
+Before pickup, the owner runs `node tools/check-crates.mjs exports/winter-fair.json`.
+If it says `repack`, redistribute the load into more crates and weigh them again before pickup.
 MD
-  commit_fixture 'Export the orders of October and November'
+  commit_fixture 'Weigh the winter fair crates'
 fi

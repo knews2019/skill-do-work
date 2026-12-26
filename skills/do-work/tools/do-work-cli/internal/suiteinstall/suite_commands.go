@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/archivefetch"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/managedsection"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -16,14 +15,13 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/toolboxcommands"
 )
 
-// The five command names this package registers. They are the argv tokens, so they stay
+// The command names this package registers. They are the argv tokens, so they stay
 // exactly as a user types them.
 const (
 	CommandInstallSuite     = "install-suite"
 	CommandUpdateSuite      = "update-suite"
 	CommandReplaceSection   = "replace-section"
 	CommandValidateManifest = "validate-manifest"
-	CommandFetchArchive     = "fetch-archive"
 )
 
 // Handlers returns the command table main.go registers. Narration and confirmation are
@@ -46,15 +44,10 @@ func Handlers(narration io.Writer, confirmationInput io.Reader) map[string]comma
 		CommandValidateManifest: func(context commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 			return handleValidateManifest(context, arguments)
 		},
-		CommandFetchArchive: func(context commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-			return handleFetchArchive(context, arguments, narration)
-		},
 	}
 }
 
-// optionValues parses long-form options only. Command flags carry no single-letter aliases
-// and take no positional arguments: a legacy positional argv stays in the compatibility
-// launcher, where it belongs.
+// optionValues holds long-form flags and their values.
 type optionValues struct {
 	values map[string]string
 	flags  map[string]bool
@@ -346,60 +339,6 @@ func handleValidateManifest(context commandruntime.ExecutionContext, arguments [
 			Path:   archiveRoot,
 			Kind:   "validated",
 			Detail: validation.SummaryLine(),
-		}},
-	}
-}
-
-// handleFetchArchive reports the winning route as a recorded change on the archive path, so
-// the route name stays machine-readable on stdout without inventing an info-severity finding
-// on a success outcome.
-func handleFetchArchive(context commandruntime.ExecutionContext, arguments []string, narration io.Writer) resultmodel.CommandResult {
-	parsed, err := parseCommandOptions(arguments, []string{"--target", "--url", "--repo-url"}, nil)
-	if err != nil {
-		return usageResult(CommandFetchArchive, context.RepositoryRoot, err.Error())
-	}
-	targetPath := parsed.values["--target"]
-	tarballURL := parsed.values["--url"]
-	if targetPath == "" || tarballURL == "" {
-		return usageResult(CommandFetchArchive, context.RepositoryRoot,
-			"--target and --url are required")
-	}
-	result, fetchErr := archivefetch.FetchArchive(commandContext(), archivefetch.Request{
-		ArchiveTargetPath:     targetPath,
-		UpstreamTarballURL:    tarballURL,
-		UpstreamRepositoryURL: parsed.values["--repo-url"],
-	})
-	if fetchErr != nil {
-		if narration != nil {
-			fmt.Fprintf(narration, "%s\n", fetchErr.Error())
-		}
-		return resultmodel.CommandResult{
-			Command:        CommandFetchArchive,
-			Outcome:        resultmodel.OutcomeFailure,
-			RepositoryRoot: context.RepositoryRoot,
-			Rollback:       resultmodel.RollbackResult{Status: resultmodel.RollbackNotNeeded},
-			Findings: []resultmodel.CommandFinding{{
-				Code:                 "UPSTREAM-ARCHIVE-UNREACHABLE",
-				Severity:             resultmodel.SeverityError,
-				AffectedPaths:        []string{targetPath},
-				Evidence:             []string{fetchErr.Error()},
-				Fixability:           resultmodel.FixabilityManual,
-				AutomationStopReason: "no fetch route produced a readable suite archive, so the target was left untouched",
-				NextArgv: []string{"do-work-cli", "--format", "text", CommandFetchArchive,
-					"--target", targetPath, "--url", tarballURL},
-				VerificationArgv: []string{"tar", "tzf", targetPath},
-			}},
-		}
-	}
-	return resultmodel.CommandResult{
-		Command:        CommandFetchArchive,
-		Outcome:        resultmodel.OutcomeSuccess,
-		RepositoryRoot: context.RepositoryRoot,
-		Rollback:       resultmodel.RollbackResult{Status: resultmodel.RollbackNotNeeded},
-		Changes: []resultmodel.RecordedChange{{
-			Path:   targetPath,
-			Kind:   "fetched",
-			Detail: result.RouteDescription,
 		}},
 	}
 }

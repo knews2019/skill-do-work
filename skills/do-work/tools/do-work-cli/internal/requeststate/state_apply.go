@@ -118,9 +118,6 @@ func ApplyPlan(ctx context.Context, plan StatePlan) resultmodel.CommandResult {
 				return replaceError
 			}
 		}
-		if verifyError := verifyArchivedCalibrationEvidence(plan); verifyError != nil {
-			return verifyError
-		}
 		if writeError := writeCoupledFile(plan.RepositoryRoot, recorder, plan.CheckpointPath, plan.CheckpointBytes, plan.CheckpointExisted); writeError != nil {
 			return writeError
 		}
@@ -490,33 +487,6 @@ func nonEmptyPaths(path string) []string {
 		return nil
 	}
 	return []string{path}
-}
-
-func verifyArchivedCalibrationEvidence(plan StatePlan) error {
-	if plan.CalibrationPath == "" {
-		return nil
-	}
-	archivedBytes, readError := os.ReadFile(filepath.Join(plan.RepositoryRoot, filepath.FromSlash(plan.DestinationPath)))
-	if readError != nil {
-		return fmt.Errorf("re-read archived calibration source: %w", readError)
-	}
-	document, parseError := requestmodel.ParseDocument(archivedBytes)
-	if parseError != nil {
-		return parseError
-	}
-	record := document.TypedRecord()
-	completedAt, completedError := requestmodel.ParseTimestamp(record.CompletedAt)
-	if completedError != nil {
-		return fmt.Errorf("archived calibration timestamps are not parseable")
-	}
-	wantRow, rowError := requestmodel.FormatCalibrationRow(record, completedAt, plan.CalibrationBytes)
-	if rowError != nil {
-		return fmt.Errorf("archived calibration evidence: %w", rowError)
-	}
-	if !bytes.HasSuffix(plan.CalibrationBytes, []byte(wantRow)) {
-		return fmt.Errorf("planned calibration row does not match archived lifecycle stamps")
-	}
-	return nil
 }
 
 // setLifecycleStampWhenAbsent writes a lifecycle timing stamp only when the

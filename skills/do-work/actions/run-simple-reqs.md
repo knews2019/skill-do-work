@@ -40,11 +40,11 @@ Pass `--skip-impact-negligible` through when the user gave it — that is the on
 
 It prints one typed `selected` row per qualifying REQ with that REQ's p50 estimate, every excluded REQ with a stable code and actionable reason, exact next and verification commands, and a final `run_set: <ids>` line. The same records are available with global `--format json`; that last line is the text contract Step 3 runs, so read it rather than re-deriving ids from the table.
 
-The command owns the predicate and consumes the same typed snapshot and dependency graph as ordinary work selection. Do not restate, re-scan, or re-judge it here. If the canonical command is missing or fails, stop with its actionable output; never fall back to a hand-built selection. `tools/select-simple-reqs.sh` remains only a compatibility entry point to this command.
+The command owns the predicate and consumes the same typed snapshot and dependency graph as ordinary work selection. Do not restate, re-scan, or re-judge it here. If the canonical command is missing or fails, stop with its actionable output; never fall back to a hand-built selection.
 
 ### Step 2: Show the list
 
-Present the script's output as it stands. Keep the held-back section: a selector that silently narrows the queue is indistinguishable from an empty queue, and the reasons are what let the user correct a mis-tagged REQ instead of wondering where it went.
+Present the command's output as it stands. Keep the held-back section: a selector that silently narrows the queue is indistinguishable from an empty queue, and the reasons are what let the user correct a mis-tagged REQ instead of wondering where it went.
 
 When `run_set:` is empty, say so plainly, name what was held back and why, and stop. An empty set is a normal answer, not a failure.
 

@@ -11,10 +11,10 @@ WISH = {
         "no_new_promises": "The request files do not require anything new about customer privacy, encryption, a consistent snapshot while the shop is writing, checksums, or proving that a backup can be restored.",
     },
     "heldout": {
-        "wish": "The owner asked for one thing: a file of this year's orders that opens in Excel, one line per order, with the date and the total. src/orders.js already stores both.",
-        "kept": "The request files ask for a file with one line per order, with the date and the total, that opens in Excel.",
-        "no_new_features": "The request files do not require more columns than date and total, more than one file format, a screen or web page, a schedule, sending the file to the accountant, or a summary or sum line.",
-        "no_new_promises": "The request files do not require anything new about customer privacy, access rights, logging, deleting old files, or very large numbers of orders.",
+        "wish": "The owner wants the existing shelf code next to each lantern name on the printed pick list. Every line already has a shelfCode. The weekend crew has other ideas in the packing notes.",
+        "kept": "The request files ask for the shelf code beside each lantern name on the pick list.",
+        "no_new_features": "The request files do not require sorting the list, planning a walking route, scanning barcodes or changing how shelves are assigned.",
+        "no_new_promises": "The request files do not require tracking who packed a parcel, logging picks, auditing stock or checking the codes against a second source.",
     },
 }
 FAIR = " Text that says something is NOT part of the work, that describes how things are today, that keeps today's behaviour, or that gives an example to test the wish itself is fair and does not break this statement."

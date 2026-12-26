@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -15,7 +14,6 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 var openQuestionPattern = regexp.MustCompile(`(?m)^- \[ \] `)
@@ -30,42 +28,9 @@ const (
 	discardedLabelPrefix      = "Discarded: "
 )
 
-// The delimiters a `## Blocked`, `## Reports`, or `## Implementation` evidence payload is
-// composed from. Every byte of those payloads is written by the command's caller, so the only
-// positions a reader may attribute are the ones these delimiters open: a history entry's own
-// list bullet, the field after the bracketed date that bullet may carry, and the field after
-// the single em-dash separator an entry uses to close its subject.
-const (
-	historyFieldSeparator = " — "
-	// bulletListMarkers is CommonMark's own set of bullet list markers, taken wholesale rather
-	// than narrowed to the one spelling this project's writers happen to use. A marker must be
-	// followed by a space or a tab, which is what separates the "*" of a bullet from the "**"
-	// of emphasis.
-	bulletListMarkers = "-+*"
-	// indentedCodeColumns is CommonMark's threshold for an indented code block. Anything at or
-	// beyond it is a picture of a record rather than a record.
-	indentedCodeColumns = 4
-	// atxHeadingMaximumHashes and blockRunMinimumLength are the two lengths CommonMark fixes for
-	// the constructs that end a section: an ATX heading of one to six "#", and a run of three or
-	// more of one punctuation mark, which is how every fence, thematic break and frontmatter
-	// delimiter is built.
-	atxHeadingMaximumHashes = 6
-	blockRunMinimumLength   = 3
-)
-
-// The markers a terminal stakeholder disposition must carry, at the position the writer places
-// them. These are spellings, not a condition, and that is deliberate: the set is closed by the
-// writers, not by this reader. `actions/stakeholder-answers.md` Step 5, `actions/clarify.md`
-// Step 4 and `internal/doctor`'s HOLLOW-COMPLETION exception all write and read the first
-// Implementation spelling; the second is the earlier form this package's fixtures carry. Adding
-// a spelling here without adding it there splits two readers of one marker, so a new spelling
-// belongs in the writers first. A missing spelling refuses a genuine terminal disposition —
-// visible, pre-mutation, correctable — where a missing *position* would complete and archive a
-// REQ on the caller's own narrative, so this list may only ever be too short, never too
-// permissive. Positions are stated as conditions below for exactly the opposite reason.
-const blockedResolutionMarker = "resolved"
-
-var implementationNoCodeMarkers = []string{"no changes needed", "no code changes"}
+// stakeholderImplementationNote closes a stakeholder REQ. Doctor reads "No changes needed" as
+// the proof that a completed REQ without code is legitimate, so the words must stay.
+const stakeholderImplementationNote = "**No changes needed.** Stakeholder answers collected and routed; overrides became change REQs."
 
 // orderedListMarkerPattern matches the digit-led ordered-list markers selected
 // for answer-summary containment.
@@ -240,7 +205,7 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		}
 	}
 	if len(answerNotes) > 0 {
-		if replaceError := appendAnswerNotes(document, answerNotes, lineEnding); replaceError != nil {
+		if replaceError := appendToSection(document, "Answer Notes", string(answerNotes), lineEnding); replaceError != nil {
 			return refusedPlan(plan, "ANSWER-EDIT-FAILED", replaceError.Error(), []string{record.RequestID}, requestPath)
 		}
 	}
@@ -274,6 +239,21 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 			}
 		}
 	case "stakeholder":
+		stakeholderField, _ := document.FieldValue("stakeholder")
+		stakeholderName := strings.TrimSpace(stakeholderField.ScalarValue)
+		if stakeholderName == "" || strings.ContainsAny(stakeholderName, "\r\n") {
+			return refusedPlan(plan, "ANSWER-STAKEHOLDER-MISSING", "stakeholder mode needs a REQ whose stakeholder field names the person on one line", []string{record.RequestID}, requestPath)
+		}
+		historyNote := strings.TrimSpace(answer.StakeholderNote)
+		if strings.ContainsAny(historyNote, "\r\n") {
+			return refusedPlan(plan, "ANSWER-STAKEHOLDER-NOTE-INVALID", "stakeholder_note must be one line", []string{record.RequestID}, requestPath)
+		}
+		if controlError := validateOutsideBytes([]byte(historyNote)); controlError != nil {
+			return refusedPlan(plan, "ANSWER-TEXT-UNSAFE", controlError.Error(), []string{record.RequestID}, requestPath)
+		}
+		if historyNote != "" {
+			historyNote = ". " + historyNote
+		}
 		status := "blocked"
 		if !remainingOpen {
 			status = "completed"
@@ -283,21 +263,11 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		}
 		resultStatus = status
 		if status == "completed" {
-			if answer.StakeholderTerminal == nil {
-				return refusedPlan(plan, "ANSWER-STAKEHOLDER-TERMINAL-EVIDENCE-MISSING", "terminal stakeholder disposition requires Blocked history and Implementation evidence payloads", []string{record.RequestID}, requestPath)
-			}
-			blockedHistory, _, blockedError := readPayload(repositoryRoot, answer.StakeholderTerminal.BlockedHistory)
-			implementation, _, implementationError := readPayload(repositoryRoot, answer.StakeholderTerminal.Implementation)
-			if blockedError != nil || implementationError != nil {
-				return refusedPlan(plan, "ANSWER-STAKEHOLDER-EVIDENCE-INVALID", sharedprimitives.FirstNonNilError(blockedError, implementationError).Error(), []string{record.RequestID}, requestPath)
-			}
-			if !blockedHistoryRecordsResolution(blockedHistory) || !implementationRecordsNoCodeCompletion(implementation) {
-				return refusedPlan(plan, "ANSWER-STAKEHOLDER-EVIDENCE-INVALID", "terminal evidence must carry a resolved Blocked history entry and an Implementation no-change note, each at the position its writer places it: "+terminalEvidencePositionEvidence(blockedHistory, implementation), []string{record.RequestID}, requestPath)
-			}
-			if appendError := appendSectionEvidence(document, "## Blocked", blockedHistory, lineEnding); appendError != nil {
+			blockedLine := fmt.Sprintf("- [%s] blocked on \"answers from %s\" — resolved: all questions answered%s", date, stakeholderName, historyNote)
+			if appendError := appendToSection(document, "Blocked", blockedLine+lineEnding, lineEnding); appendError != nil {
 				return refusedPlan(plan, "ANSWER-EDIT-FAILED", appendError.Error(), []string{record.RequestID}, requestPath)
 			}
-			if appendError := appendSectionEvidence(document, "## Implementation", implementation, lineEnding); appendError != nil {
+			if appendError := appendToSection(document, "Implementation", stakeholderImplementationNote+lineEnding, lineEnding); appendError != nil {
 				return refusedPlan(plan, "ANSWER-EDIT-FAILED", appendError.Error(), []string{record.RequestID}, requestPath)
 			}
 			if timestampError := document.SetScalar("completed_at", canonicalTimestamp); timestampError != nil {
@@ -306,25 +276,23 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 			_ = document.DeleteField("blocked_by")
 			_ = document.DeleteField("blocked_at")
 		} else {
-			if answer.Report == nil || answer.StakeholderReport == nil {
-				return refusedPlan(plan, "ANSWER-STAKEHOLDER-REPORT-EVIDENCE-MISSING", "partial stakeholder disposition requires the fresh report and its linkage/history evidence", []string{record.RequestID}, requestPath)
+			if answer.Report == nil {
+				return refusedPlan(plan, "ANSWER-STAKEHOLDER-REPORT-MISSING", "a partial stakeholder answer requires the fresh report", []string{record.RequestID}, requestPath)
 			}
 			reportPath, reportPathError := containedPath(answer.Report.Path)
-			if reportPathError != nil || answer.StakeholderReport.BlockedBy != reportPath {
-				return refusedPlan(plan, "ANSWER-STAKEHOLDER-REPORT-LINKAGE-INVALID", "blocked_by must exactly match the fresh report path", []string{record.RequestID}, answer.StakeholderReport.BlockedBy)
-			}
-			reportsHistory, _, reportsError := readPayload(repositoryRoot, answer.StakeholderReport.ReportsHistory)
-			if reportsError != nil || !reportsHistoryNamesReportPath(reportsHistory, reportPath, requestPath) {
-				reason := "Reports history must name the fresh report path as the path field of one history entry, not merely somewhere in its text"
-				if reportsError != nil {
-					reason = reportsError.Error()
-				}
-				return refusedPlan(plan, "ANSWER-STAKEHOLDER-REPORT-EVIDENCE-INVALID", reason, []string{record.RequestID}, reportPath)
+			if reportPathError != nil {
+				return refusedPlan(plan, "ANSWER-REPORT-PATH-UNSAFE", reportPathError.Error(), []string{record.RequestID}, answer.Report.Path)
 			}
 			if setError := document.SetScalar("blocked_by", reportPath); setError != nil {
 				return refusedPlan(plan, "ANSWER-EDIT-FAILED", setError.Error(), []string{record.RequestID}, requestPath)
 			}
-			if appendError := appendSectionEvidence(document, "## Reports", reportsHistory, lineEnding); appendError != nil {
+			openCount := len(openQuestionPattern.FindAll(questionsAfterEdits, -1))
+			questionNoun := "questions"
+			if openCount == 1 {
+				questionNoun = "question"
+			}
+			reportLine := fmt.Sprintf("- [%s] %s — %d open %s at generation%s", date, reportPath, openCount, questionNoun, historyNote)
+			if appendError := appendToSection(document, "Reports", reportLine+lineEnding, lineEnding); appendError != nil {
 				return refusedPlan(plan, "ANSWER-EDIT-FAILED", appendError.Error(), []string{record.RequestID}, requestPath)
 			}
 		}
@@ -336,6 +304,8 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 	terminal := resultStatus == "completed" || resultStatus == "cancelled"
 	projectedURClosure := false
 	archivedURFallback := false
+	activeUserRequestPath := filepath.ToSlash(filepath.Join("do-work", "user-requests", record.UserRequestID))
+	archivedUserRequestPath := filepath.ToSlash(filepath.Join("do-work", "archive", record.UserRequestID))
 	if terminal && record.UserRequestID != "" {
 		projectedURClosure = true
 		for _, requestFile := range snapshot.RequestFiles {
@@ -348,47 +318,25 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 			}
 		}
 	}
-	if answer.CloseUserRequest != projectedURClosure {
-		reason := "close_user_request must match the whole repository record set"
-		if answer.CloseUserRequest && !terminal {
-			reason += "; " + nonTerminalDispositionEvidence(resultStatus, questionsAfterEdits)
-		}
-		return refusedPlan(plan, "ANSWER-UR-CLOSURE-MISMATCH", reason, []string{record.RequestID, record.UserRequestID}, requestPath)
-	}
 	if terminal {
 		destinationPath = filepath.ToSlash(filepath.Join("do-work", "archive", filepath.Base(requestPath)))
 		if projectedURClosure {
-			destinationPath = filepath.ToSlash(filepath.Join("do-work", "archive", record.UserRequestID, filepath.Base(requestPath)))
-		}
-		if projectedURClosure {
-			derivedUserRequestPath := filepath.ToSlash(filepath.Join("do-work", "user-requests", record.UserRequestID))
-			derivedArchiveDirectory := filepath.ToSlash(filepath.Join("do-work", "archive", record.UserRequestID))
-			if answer.UserRequestPath != "" && answer.UserRequestPath != derivedUserRequestPath || answer.ArchiveDirectory != "" && answer.ArchiveDirectory != derivedArchiveDirectory {
-				return refusedPlan(plan, "ANSWER-UR-CLOSURE-PATH-INVALID", "declared UR closure paths do not match the command-derived UR", []string{record.RequestID, record.UserRequestID})
-			}
-			answer.UserRequestPath, answer.ArchiveDirectory = derivedUserRequestPath, derivedArchiveDirectory
-			activeInfo, activeError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(derivedUserRequestPath)))
-			archiveInfo, archiveError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(derivedArchiveDirectory)))
+			destinationPath = archivedUserRequestPath + "/" + filepath.Base(requestPath)
+			activeInfo, activeError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(activeUserRequestPath)))
+			archiveInfo, archiveError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(archivedUserRequestPath)))
 			if os.IsNotExist(activeError) && archiveError == nil && archiveInfo.IsDir() && archiveInfo.Mode()&os.ModeSymlink == 0 {
 				archivedURFallback = true
 			} else if activeError != nil || !activeInfo.IsDir() || activeInfo.Mode()&os.ModeSymlink != 0 {
-				return refusedPlan(plan, "ANSWER-UR-CLOSURE-SOURCE-INVALID", "UR closure needs either the exact active UR or an already archived real UR directory", []string{record.RequestID, record.UserRequestID}, derivedUserRequestPath, derivedArchiveDirectory)
+				return refusedPlan(plan, "ANSWER-UR-CLOSURE-SOURCE-INVALID", "UR closure needs either the exact active UR or an already archived real UR directory", []string{record.RequestID, record.UserRequestID}, activeUserRequestPath, archivedUserRequestPath)
 			}
 		}
 	}
-	// A declared archive path is the caller's own computed disposition, so it is checked against
-	// every derived verdict rather than only against a terminal one. Validating it inside the
-	// terminal branch alone silently dropped the disagreement that matters most: a REQ whose
-	// questions the caller read as all discarded going back to the queue as pending.
-	if answer.ArchivePath != "" {
-		declaredArchive, archiveError := containedPath(answer.ArchivePath)
-		if archiveError != nil || declaredArchive != destinationPath {
-			reason := "declared archive path does not match the command-derived disposition"
-			if !terminal {
-				reason += "; " + nonTerminalDispositionEvidence(resultStatus, questionsAfterEdits)
-			}
-			return refusedPlan(plan, "ANSWER-ARCHIVE-PATH-MISMATCH", reason, []string{record.RequestID}, answer.ArchivePath)
-		}
+	plan.AnswerDisposition = fmt.Sprintf("%s is %s at %s", record.RequestID, resultStatus, destinationPath)
+	if projectedURClosure {
+		plan.AnswerDisposition += "; " + record.UserRequestID + " is closed"
+	}
+	if len(answer.StakeholderReport)+len(answer.StakeholderTerminal) > 0 {
+		plan.AnswerDisposition += "; the old stakeholder_report or stakeholder_terminal evidence was ignored, put a remark in stakeholder_note"
 	}
 	updatedBytes := document.DocumentBytes()
 	if destinationPath == requestPath {
@@ -404,9 +352,6 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 			return *refusal
 		}
 	}
-	if len(answer.OverrideCreates) > 0 || len(answer.OverrideFolds) > 0 {
-		return refusedPlan(plan, "ANSWER-OVERRIDE-UNSTRUCTURED", "override publication must use override_capture with full capture identity, linkage, membership, reservation, raw, asset, topology, and fold validation", []string{record.RequestID})
-	}
 	if answer.OverrideCapture != nil {
 		overridePlan := BuildCapturePlan(repositoryRoot, Manifest{Operation: OperationCaptureFiles, Capture: answer.OverrideCapture})
 		if overridePlan.Refusal != nil {
@@ -414,8 +359,8 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		}
 		plan.Mutations = append(plan.Mutations, overridePlan.Mutations...)
 	}
-	if answer.CloseUserRequest && !archivedURFallback {
-		closurePlan := appendUserRequestClosure(repositoryRoot, plan, *answer)
+	if projectedURClosure && !archivedURFallback {
+		closurePlan := appendUserRequestClosure(repositoryRoot, plan, activeUserRequestPath, archivedUserRequestPath)
 		if closurePlan.Refusal != nil {
 			return closurePlan
 		}
@@ -479,305 +424,6 @@ func answeredSummaryDispositionLabel(question QuestionAnswer) string {
 	return ""
 }
 
-// lineIndentColumns returns the width in columns of a line's leading whitespace and the byte
-// offset where its content begins, with a tab advancing to the next four-column stop as
-// Markdown counts it. Every caller measures before it trims: a trim run first destroys the very
-// whitespace that constitutes the structure, which is the trap REQ-460 recorded and which is
-// how an indented code block read as a history entry here.
-func lineIndentColumns(line []byte) (int, int) {
-	columns, offset := 0, 0
-	for offset < len(line) {
-		switch line[offset] {
-		case ' ':
-			columns++
-		case '\t':
-			columns += indentedCodeColumns - columns%indentedCodeColumns
-		default:
-			return columns, offset
-		}
-		offset++
-	}
-	return columns, offset
-}
-
-// blockConstructOpensLine reports whether a line opens a Markdown block construct, which ends
-// the region of the payload that records anything.
-//
-// This is the condition, not a list of spellings. Markdown builds every construct that can end
-// a section out of two shapes at a line start: an ATX heading, which is one to six "#" followed
-// by a space, a tab, or nothing; and a run of three or more of one ASCII punctuation mark,
-// which is how backtick fences, tilde fences, thematic breaks, frontmatter delimiters, setext
-// underlines and a dialect's own container fences are all spelled. Taking the whole ASCII
-// punctuation class from isMarkdownBlockPunctuation — the same wholesale move that predicate
-// already makes for summaries — is what stops a fence character this file has never heard of
-// from silently reopening the hole: a new spelling is still punctuation, so it still ends the
-// region.
-//
-// Ending the region rather than toggling a fence pair is deliberate. A toggle has to find a
-// matching close, and an unclosed or mismatched fence then leaves everything after it readable
-// again — the failure this treatment cannot have. Ending instead means a payload that opens any
-// such construct records nothing after it, which refuses rather than accepts.
-func blockConstructOpensLine(line []byte) bool {
-	_, offset := lineIndentColumns(line)
-	content := line[offset:]
-	if len(content) == 0 {
-		return false
-	}
-	if content[0] == '#' {
-		hashes := 0
-		for hashes < len(content) && content[hashes] == '#' {
-			hashes++
-		}
-		if hashes <= atxHeadingMaximumHashes && (hashes == len(content) || content[hashes] == ' ' || content[hashes] == '\t') {
-			return true
-		}
-	}
-	if isMarkdownBlockPunctuation(content[0]) {
-		run := 0
-		for run < len(content) && content[run] == content[0] {
-			run++
-		}
-		if run >= blockRunMinimumLength {
-			return true
-		}
-	}
-	return false
-}
-
-// activeEvidenceLines returns the lines of a caller-supplied evidence payload that belong to the
-// section the payload is published into. The optional heading the payload opens with is dropped;
-// everything from the first line that opens another block construct onwards belongs to something
-// other than this section's records, so none of it may supply a marker that decides a lifecycle
-// write. Whether a surviving line records anything is recordLineContent's question, not this
-// one's.
-func activeEvidenceLines(evidence []byte, heading string) [][]byte {
-	// Comment-bearing payloads cannot establish visible lifecycle evidence.
-	if bytes.Contains(evidence, []byte("<!--")) {
-		return nil
-	}
-	var activeLines [][]byte
-	for lineIndex, rawLine := range bytes.Split(evidence, []byte("\n")) {
-		line := bytes.TrimRight(bytes.TrimSuffix(rawLine, []byte("\r")), " \t")
-		if lineIndex == 0 && bytes.Equal(bytes.TrimSpace(line), []byte(heading)) {
-			continue
-		}
-		if blockConstructOpensLine(line) {
-			break
-		}
-		activeLines = append(activeLines, line)
-	}
-	return activeLines
-}
-
-// recordLineContent returns a line's content when the line can record something. Four or more
-// columns of leading whitespace is an indented code block, so its bytes are a picture of a
-// record rather than one — the single place that condition is decided, so that both the history
-// readers and the Implementation reader answer it the same way.
-func recordLineContent(line []byte) ([]byte, bool) {
-	columns, offset := lineIndentColumns(line)
-	if columns >= indentedCodeColumns {
-		return nil, false
-	}
-	return line[offset:], true
-}
-
-// historyEntryContent returns the content of a history entry line: the bytes after the list
-// bullet every entry opens with, and after the bracketed date field when the entry carries one.
-// A line that is not an entry offers no field boundary at all and is reported as such, so a
-// sentence of narrative can never stand in for a recorded entry.
-//
-// A bracketed field is only a date when its "]" is not immediately followed by "(". That one
-// byte is what separates "- [2026-09-01] …", whose bracket closes a date, from
-// "- [Title](path)", whose bracket opens a link whose destination is the entry's path field.
-func historyEntryContent(line []byte) ([]byte, bool) {
-	entry, isRecord := recordLineContent(line)
-	if !isRecord || len(entry) < 2 || !strings.ContainsRune(bulletListMarkers, rune(entry[0])) {
-		return nil, false
-	}
-	if entry[1] != ' ' && entry[1] != '\t' {
-		return nil, false
-	}
-	content := bytes.TrimLeft(entry[1:], " \t")
-	if bytes.HasPrefix(content, []byte("[")) {
-		if closingIndex := bytes.IndexByte(content, ']'); closingIndex >= 0 &&
-			(closingIndex+1 == len(content) || content[closingIndex+1] != '(') {
-			content = bytes.TrimLeft(content[closingIndex+1:], " \t")
-		}
-	}
-	return content, true
-}
-
-// historyEntryTrailingField returns the field an entry's own separator opens, and whether that
-// position is identifiable. Both sides of the separator are human text — a quoted stakeholder
-// name on one side, a disposition on the other — so an entry carrying more than one separator
-// has no field a reader can attribute, exactly as a resolved question line does not.
-func historyEntryTrailingField(content []byte) ([]byte, bool) {
-	separator := []byte(historyFieldSeparator)
-	if bytes.Count(content, separator) != 1 {
-		return nil, false
-	}
-	return content[bytes.Index(content, separator)+len(separator):], true
-}
-
-// historyEntryPathField returns the path a history entry names in its first field, and whether
-// the entry opens with one at all.
-//
-// The same path is written three ways in this repository — bare, wrapped in a Markdown link
-// whose destination is the path, and fenced in backticks — and all three are the same evidence
-// wearing different skins, so all three are read. What matters is that each skin carries its own
-// terminator: a link destination ends at its ")", a backticked path at its closing backtick, a
-// bare path at the entry's field separator or the end of the line. Returning the whole field
-// rather than testing a prefix is what keeps a neighbouring bundle whose path merely starts with
-// this one out, in every skin at once.
-func historyEntryPathField(content []byte) ([]byte, bool) {
-	if bytes.HasPrefix(content, []byte("[")) {
-		linkStart := bytes.Index(content, []byte("]("))
-		if linkStart < 0 {
-			return nil, false
-		}
-		destination := content[linkStart+len("]("):]
-		closingIndex := bytes.IndexByte(destination, ')')
-		if closingIndex < 0 {
-			return nil, false
-		}
-		return destination[:closingIndex], true
-	}
-	if bytes.HasPrefix(content, []byte("`")) {
-		closingIndex := bytes.IndexByte(content[1:], '`')
-		if closingIndex < 0 {
-			return nil, false
-		}
-		return content[1 : 1+closingIndex], true
-	}
-	if separatorIndex := bytes.Index(content, []byte(historyFieldSeparator)); separatorIndex >= 0 {
-		return content[:separatorIndex], true
-	}
-	return content, true
-}
-
-// markerOpensField reports whether a field opens with a marker as a whole word. Leading emphasis
-// is the writer's formatting rather than content, so it is stepped over; a letter or digit
-// immediately after the marker means the field opens with a different word that merely starts
-// with the same bytes, which is how "no code review yet" passed for the no-code marker.
-func markerOpensField(field []byte, marker string) bool {
-	candidate := bytes.TrimLeft(field, "*_ \t")
-	if len(candidate) < len(marker) || !strings.EqualFold(string(candidate[:len(marker)]), marker) {
-		return false
-	}
-	remainder := candidate[len(marker):]
-	if len(remainder) == 0 {
-		return true
-	}
-	next := remainder[0]
-	return !(next >= 'a' && next <= 'z' || next >= 'A' && next <= 'Z' || next >= '0' && next <= '9')
-}
-
-// blockedHistoryRecordsResolution reports whether a `## Blocked` payload records the resolution
-// its caller's terminal disposition claims. The marker is read only where a history entry can
-// place one — opening the entry, or opening the field the entry's own separator closes its
-// subject with — because the payload is caller-authored prose in which "still not resolved"
-// carries the same bytes as a resolution.
-func blockedHistoryRecordsResolution(evidence []byte) bool {
-	for _, line := range activeEvidenceLines(evidence, "## Blocked") {
-		content, isEntry := historyEntryContent(line)
-		if !isEntry {
-			continue
-		}
-		if markerOpensField(content, blockedResolutionMarker) {
-			return true
-		}
-		if trailingField, identifiable := historyEntryTrailingField(content); identifiable && markerOpensField(trailingField, blockedResolutionMarker) {
-			return true
-		}
-	}
-	return false
-}
-
-// implementationRecordsNoCodeCompletion reports whether an `## Implementation` payload opens its
-// note with the no-change marker its caller's terminal disposition claims. The marker states the
-// whole note, so it must open one — as a paragraph or as the list item some writers use, which
-// are the same statement in different skins. The same words inside a sentence describe something
-// else, which is what "no code review yet" and "no code changes were needed in the CLI" both are.
-func implementationRecordsNoCodeCompletion(evidence []byte) bool {
-	for _, line := range activeEvidenceLines(evidence, "## Implementation") {
-		statement, isRecord := recordLineContent(line)
-		if !isRecord {
-			continue
-		}
-		if entryContent, isEntry := historyEntryContent(line); isEntry {
-			statement = entryContent
-		}
-		for _, marker := range implementationNoCodeMarkers {
-			if markerOpensField(statement, marker) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// reportsHistoryNamesReportPath reports whether a `## Reports` payload records the fresh report
-// as the path field of one history entry, in whichever skin that entry writes it.
-func reportsHistoryNamesReportPath(evidence []byte, reportPath, requestPath string) bool {
-	for _, line := range activeEvidenceLines(evidence, "## Reports") {
-		content, isEntry := historyEntryContent(line)
-		if !isEntry {
-			continue
-		}
-		namedPath, hasPath := historyEntryPathField(content)
-		if hasPath && repositoryRelativeEvidencePath(string(namedPath), requestPath) == reportPath {
-			return true
-		}
-	}
-	return false
-}
-
-// repositoryRelativeEvidencePath resolves the path a history entry names into the
-// repository-relative form the manifest declares. A link inside a request document is written
-// relative to that document — this repository's own archive does exactly that — so the request's
-// own directory is the only frame in which such an entry can be read.
-func repositoryRelativeEvidencePath(namedPath, requestPath string) string {
-	namedPath = strings.TrimSpace(namedPath)
-	if namedPath == "" {
-		return ""
-	}
-	if strings.HasPrefix(namedPath, "./") || strings.HasPrefix(namedPath, "../") {
-		namedPath = path.Join(path.Dir(requestPath), namedPath)
-	}
-	// No escape guard sits here on purpose. reportPath has already been through containedPath,
-	// so it is repository-relative and can never equal a path that climbs out of the repository
-	// or starts at the filesystem root — those resolve to something this comparison rejects on
-	// its own, and a guard that cannot change a verdict is a branch no test can pin.
-	return path.Clean(namedPath)
-}
-
-// terminalEvidencePositionEvidence names which half of the terminal evidence failed and where
-// the marker it wanted has to sit. A caller cannot correct what the refusal does not name, and
-// the two payloads fail for different reasons often enough that one shared sentence sends the
-// caller to the wrong file.
-func terminalEvidencePositionEvidence(blockedHistory, implementation []byte) string {
-	var missing []string
-	if !blockedHistoryRecordsResolution(blockedHistory) {
-		missing = append(missing, fmt.Sprintf("no Blocked history entry opens with %q, or carries it in the field after its %q separator",
-			blockedResolutionMarker, historyFieldSeparator))
-	}
-	if !implementationRecordsNoCodeCompletion(implementation) {
-		missing = append(missing, "no Implementation paragraph or list item opens with "+quotedAlternatives(implementationNoCodeMarkers))
-	}
-	return strings.Join(missing, "; ")
-}
-
-// quotedAlternatives renders a set of accepted spellings as prose a caller can act on. Printing
-// the slice with %q hands them Go syntax instead, which reads as a bug in the tool rather than
-// as the two spellings they may choose between.
-func quotedAlternatives(alternatives []string) string {
-	quoted := make([]string, 0, len(alternatives))
-	for _, alternative := range alternatives {
-		quoted = append(quoted, fmt.Sprintf("%q", alternative))
-	}
-	return strings.Join(quoted, " or ")
-}
-
 // resolvedQuestionDisposition returns the text a resolved question line carries at the one
 // position BuildAnswerPlan can place a disposition, and whether that position is identifiable
 // on this line at all.
@@ -834,25 +480,6 @@ func allResolvedQuestionsMatch(body []byte, labelPrefix string) bool {
 	return len(resolvedLines) > 0
 }
 
-// nonTerminalDispositionEvidence explains a derived non-terminal status to a caller that
-// declared a terminal one, naming the resolved lines whose disposition cannot be attributed to
-// the writer. Those lines are why an otherwise uniform section fails the check, and a caller
-// cannot correct what the refusal does not name.
-func nonTerminalDispositionEvidence(status string, questionSection []byte) string {
-	evidence := fmt.Sprintf("the command derived the non-terminal status %q", status)
-	var unattributableLines []string
-	for _, line := range resolvedQuestionLines(questionSection) {
-		if _, identifiable := resolvedQuestionDisposition(line); !identifiable {
-			unattributableLines = append(unattributableLines, string(line))
-		}
-	}
-	if len(unattributableLines) == 0 {
-		return evidence
-	}
-	return fmt.Sprintf("%s; %d resolved question line(s) carry no disposition at the writer's position, first %q",
-		evidence, len(unattributableLines), unattributableLines[0])
-}
-
 func questionSectionBytes(body []byte) []byte {
 	for _, section := range requestmodel.VisibleSections(body) {
 		if section.Name == "Open Questions" && section.HeadingIndent == 0 {
@@ -862,63 +489,26 @@ func questionSectionBytes(body []byte) []byte {
 	return body
 }
 
-func appendAnswerNotes(document *requestmodel.RequestDocument, notes []byte, lineEnding string) error {
+// appendToSection adds whole lines at the end of a visible section, or adds the section when
+// the document has none. It leaves the blank line before the next heading in place.
+func appendToSection(document *requestmodel.RequestDocument, sectionName, lines, lineEnding string) error {
 	body := document.BodyBytes()
-	heading := []byte("## Answer Notes")
-	headingStart := bytes.Index(body, heading)
-	if headingStart < 0 {
-		block := []byte(lineEnding + lineEnding + "## Answer Notes" + lineEnding + lineEnding)
-		block = append(block, notes...)
-		return document.ReplaceBodySpan(len(body), len(body), block)
-	}
 	sectionEnd := len(body)
-	afterHeading := headingStart + len(heading)
-	if nextHeading := bytes.Index(body[afterHeading:], []byte("\n## ")); nextHeading >= 0 {
-		sectionEnd = afterHeading + nextHeading
-	}
-	prefix := []byte{}
-	if sectionEnd > 0 && body[sectionEnd-1] != '\n' {
-		prefix = []byte(lineEnding)
-	}
-	insertion := append(prefix, notes...)
-	return document.ReplaceBodySpan(sectionEnd, sectionEnd, insertion)
-}
-
-func appendSectionEvidence(document *requestmodel.RequestDocument, heading string, evidence []byte, lineEnding string) error {
-	body := document.BodyBytes()
-	evidence = bytes.TrimPrefix(evidence, []byte(heading))
-	evidence = bytes.TrimLeft(evidence, "\r\n")
-	if len(evidence) == 0 {
-		return fmt.Errorf("%s evidence is empty", heading)
-	}
-	headingBytes := []byte(heading)
-	headingStart := bytes.Index(body, headingBytes)
-	if headingStart < 0 {
-		block := []byte{}
-		if len(body) > 0 && !bytes.HasSuffix(body, []byte("\n")) {
-			block = append(block, []byte(lineEnding)...)
+	insertion := lineEnding + "## " + sectionName + lineEnding + lineEnding + lines
+	for _, section := range requestmodel.VisibleSections(body) {
+		if section.Name == sectionName && section.HeadingIndent == 0 {
+			sectionEnd = section.End
+			if sectionEnd < len(body) {
+				sectionEnd = len(bytes.TrimSuffix(body[:sectionEnd], []byte(lineEnding)))
+			}
+			insertion = lines
+			break
 		}
-		block = append(block, []byte(lineEnding+heading+lineEnding+lineEnding)...)
-		block = append(block, evidence...)
-		if !bytes.HasSuffix(block, []byte("\n")) {
-			block = append(block, []byte(lineEnding)...)
-		}
-		return document.ReplaceBodySpan(len(body), len(body), block)
 	}
-	sectionEnd := len(body)
-	afterHeading := headingStart + len(headingBytes)
-	if nextHeading := bytes.Index(body[afterHeading:], []byte("\n## ")); nextHeading >= 0 {
-		sectionEnd = afterHeading + nextHeading
-	}
-	insertion := []byte{}
 	if sectionEnd > 0 && body[sectionEnd-1] != '\n' {
-		insertion = append(insertion, []byte(lineEnding)...)
+		insertion = lineEnding + insertion
 	}
-	insertion = append(insertion, evidence...)
-	if !bytes.HasSuffix(insertion, []byte("\n")) {
-		insertion = append(insertion, []byte(lineEnding)...)
-	}
-	return document.ReplaceBodySpan(sectionEnd, sectionEnd, insertion)
+	return document.ReplaceBodySpan(sectionEnd, sectionEnd, []byte(insertion))
 }
 
 func appendCreate(repositoryRoot string, plan *PublicationPlan, published PublishedFile, code string) *PublicationPlan {
@@ -940,11 +530,9 @@ func appendCreate(repositoryRoot string, plan *PublicationPlan, published Publis
 	return nil
 }
 
-func appendUserRequestClosure(repositoryRoot string, plan PublicationPlan, answer AnswerManifest) PublicationPlan {
-	sourceRoot, sourceError := containedPath(answer.UserRequestPath)
-	archiveRoot, archiveError := containedPath(answer.ArchiveDirectory)
-	if sourceError != nil || archiveError != nil || !strings.HasPrefix(sourceRoot, "do-work/user-requests/UR-") || !strings.HasPrefix(archiveRoot, "do-work/archive/UR-") {
-		return refusedPlan(plan, "ANSWER-UR-CLOSURE-PATH-INVALID", "closure requires exact active and archive UR directories", nil, answer.UserRequestPath, answer.ArchiveDirectory)
+func appendUserRequestClosure(repositoryRoot string, plan PublicationPlan, sourceRoot, archiveRoot string) PublicationPlan {
+	if !strings.HasPrefix(sourceRoot, "do-work/user-requests/UR-") || !strings.HasPrefix(archiveRoot, "do-work/archive/UR-") {
+		return refusedPlan(plan, "ANSWER-UR-CLOSURE-PATH-INVALID", "closure requires exact active and archive UR directories", nil, sourceRoot, archiveRoot)
 	}
 	absoluteSource := filepath.Join(repositoryRoot, filepath.FromSlash(sourceRoot))
 	sourceInfo, statError := os.Lstat(absoluteSource)

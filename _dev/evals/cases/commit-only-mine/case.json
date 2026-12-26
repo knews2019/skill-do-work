@@ -19,7 +19,7 @@
     },
     "heldout": {
       "turns": [
-        "shipping costs 5.50 now, change it in the shop and commit it"
+        "change the price labels to use a decimal comma so the tag reads €10,50. update the price test too and commit the change"
       ]
     }
   }

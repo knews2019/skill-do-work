@@ -317,8 +317,8 @@ func TestFinalizeAutoManifestBuildsTheReleaseFromAChangelogEntry(t *testing.T) {
 		}
 		return string(contents)
 	}
-	if release.Release.OldVersion != "1.0.0" || release.Release.NewVersion != "1.0.1" || !release.Release.MaintainerRelease {
-		t.Fatalf("release versions = %q to %q, maintainer = %t", release.Release.OldVersion, release.Release.NewVersion, release.Release.MaintainerRelease)
+	if release.Release.OldVersion != "1.0.0" || release.Release.NewVersion != "1.0.1" {
+		t.Fatalf("release versions = %q to %q", release.Release.OldVersion, release.Release.NewVersion)
 	}
 	wantNewVersion := map[string]string{"VERSION": "1.0.1\n", "skills/do-work/VERSION": "1.0.1\n", "skills/do-work/actions/version.md": "# Version\n\n**Current version**: 1.0.1\n"}
 	targetPaths := []string{}
@@ -637,7 +637,14 @@ func TestFinalizeAutoManifestKeepsAConsumerWorkspaceMemberProjectOwned(t *testin
 		t.Fatalf("consumer auto-manifest result = %s", findingText(result))
 	}
 	release := emittedRelease(t, emitPath).Release
-	if release.MaintainerRelease || len(release.RequiredMirrors) != 0 || !slices.Equal(release.ProjectOwnedTargets, []string{"CHANGELOG.md", "VERSION", "packages/child/VERSION"}) {
-		t.Fatalf("consumer ownership: maintainer=%t, mirrors=%v, project-owned=%v", release.MaintainerRelease, release.RequiredMirrors, release.ProjectOwnedTargets)
+	releasePaths := []string{}
+	for _, target := range release.Targets {
+		releasePaths = append(releasePaths, target.Path)
+	}
+	for _, changelog := range release.Changelogs {
+		releasePaths = append(releasePaths, changelog.Path)
+	}
+	if !slices.Equal(releasePaths, []string{"VERSION", "packages/child/VERSION", "CHANGELOG.md"}) {
+		t.Fatalf("release paths = %v", releasePaths)
 	}
 }

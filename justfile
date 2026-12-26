@@ -85,38 +85,13 @@ bkb-lint-structure *args:
     project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" bkb-lint-structure "$@"
 
 # Run Dream's seven read-only deterministic scans
-dream-scan path="memory":
+dream-scan path="docs/kb/wiki":
     project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" dream-scan --path {{quote(path)}}
 
-# Curate an explicit fact into working memory
+# Measure whether the knowledge base is used
 [positional-arguments]
-memory-remember text *args:
-    text="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" memory-remember "$@" "$text"
-
-# Discover or apply confirmed memory-forget matches
-[positional-arguments]
-memory-forget query *args:
-    query="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" memory-forget "$@" "$query"
-
-# Run bounded attributed lexical memory recall
-[positional-arguments]
-memory-recall *args:
-    query="${1-}"; if [ "$#" -gt 0 ]; then shift; fi; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" memory-recall "$@" "$query"
-
-# Read memory store health
-[positional-arguments]
-memory-status *args:
-    project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" memory-status "$@"
-
-# Publish an approved one-time bootstrap manifest
-[positional-arguments]
-memory-bootstrap manifest *args:
-    manifest="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" memory-bootstrap --manifest "$manifest" "$@"
-
-# Collect deterministic memory-engine audit evidence
-[positional-arguments]
-memory-audit *args:
-    project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" memory-audit "$@"
+bkb-usage-audit *args:
+    project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" bkb-usage-audit "$@"
 
 # Run deterministic toolbox operations through the canonical command platform
 [positional-arguments]
@@ -131,9 +106,6 @@ generate-report-image *args:
 [positional-arguments]
 generate-report-image-batch *args:
     project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" generate-report-image-batch "$@"
-[positional-arguments]
-publish-portfolio-summary *args:
-    project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" publish-portfolio-summary "$@"
 
 # Open the local gallery for report and figure feedback (Ctrl-C to stop)
 [positional-arguments]

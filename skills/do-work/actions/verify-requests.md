@@ -82,19 +82,7 @@ For each gap found:
 
 ### Step 6: Generate Report
 
-Group gaps by severity. For each gap, show the original clause, the affected REQ or fold destination, what changed or went missing, and the proposed correction or remaining ambiguity. If there are no gaps, say so.
-
-```
-## Verification Report: UR-NNN
-
-### Gaps Found
-
-**[Severity]**
-- **Original clause** — "[Exact quote]"
-  - **Affected destination** — [REQ-NNN or fold destination]
-  - **Changed or missed** — [Discrepancy or materially different readings]
-  - **Correction or remaining ambiguity** — [Proposed edit or question requiring the user's answer]
-```
+Use the comparison as evidence. Under `crew-members/communication-style.md`, explain the important gaps first, what the original asked for, what was missed, and the proposed correction or question. Describe work before any identifier. If there are no gaps, say so. After the repair, explain what changed and how to undo it as Step 7 requires.
 
 ### Step 7: Apply Fixes
 
@@ -145,9 +133,9 @@ Inventory before semantically reading queue bodies:
 1. Enumerate the exact `do-work/queue/REQ-*.md` files. Normalize each `status` under `actions/work-reference.md`'s Schema Read Contract and exclude every terminal status: `completed`, `completed-with-issues`, `failed`, and `cancelled`. Scan every other canonical state, including `blocked`; an unrecognized status is treated as non-terminal for this read-only scan and carries the normal schema warning.
 2. Exclude every source follow-up REQ by id — it contains the correction and would otherwise match its own old choice.
 3. Do not scan `do-work/working/`, `do-work/archive/`, or legacy REQs at `do-work/` root. Read only frontmatter from `do-work/working/REQ-*.md` and list every claimed REQ id as **excluded from v1** so in-flight risk is visible without paying to ingest those living logs.
-4. Mechanically count whitespace-delimited words across the selected queue files before semantic reading. Display: source count, queued-file count, queued words, an explicitly approximate input range of 1.3–1.6 tokens per word, and the claimed ids excluded from the scan (omit that final item when none exist).
+4. Mechanically count whitespace-delimited words across the selected queue files before semantic reading. Keep the count as evidence for the clarify threshold; report claimed work excluded from the scan in plain words.
 
-An explicit `--against` invocation always proceeds after displaying this cost line. The 10,000-word confirmation threshold belongs only to clarify's automatic caller below; do not add a second confirmation here.
+An explicit `--against` invocation always proceeds. The 10,000-word confirmation threshold belongs only to clarify's automatic caller below; do not add a second confirmation here.
 
 ### Revalidation Step 3: Scan Once, With Evidence
 
@@ -171,31 +159,7 @@ For every candidate preserve:
 
 ### Revalidation Step 4: Report Without Mutating
 
-Render one report for the full batch:
-
-```markdown
-## Decision Revalidation
-
-**Mode:** Read-only — no REQ content or status changed
-**Sources:** <N source ids/paths with old → replacement summaries>
-**Cost:** <N queued REQs, W words, approximately X–Y input tokens>
-**Claimed work excluded from v1:** <ids, when any>
-
-### Likely affected
-- **REQ-NNN — title** (`status`)
-  - Source: <source>
-  - Evidence: "<exact REQ excerpt>"
-  - Conflict: <old → replacement and why this work depends on it>
-  - Reconcile: `do-work capture-request: ...`
-
-### Possibly affected
-- ...
-
-### Scan summary
-Scanned N non-terminal queued REQs; N likely affected, N possibly affected.
-```
-
-Omit an empty candidate section. If there are no candidates, say so and still render the source, cost, scan count, and claimed-work exclusion. If candidates exist, warn: `Do not run these candidate REQs until you reconcile or dismiss the reported dependency.` The report is evidence for a user decision, never an authoritative stale-state declaration. Decision revalidation changes no REQ body, frontmatter, status, or location.
+Use the scan as evidence and answer under `crew-members/communication-style.md`. Explain each conflict in plain words, quote the governing sentence, describe the affected work before its identifier, and give the copyable reconciliation command. Say what claimed work was not checked and that nothing changed. If no candidates exist, say so. If candidates exist, warn not to run them until the dependency is reconciled or dismissed. Do not print word or token costs or scan counts. This report is evidence for a user decision, not an authoritative stale-state declaration.
 
 ## What NOT To Do
 
@@ -216,5 +180,5 @@ Omit an empty candidate section. If there are no candidates, say so and still re
 - [ ] Material ambiguities were answered, deferred, or recorded as open.
 - [ ] In decision-revalidation mode, every source resolved an explicit old/new pair before the one shared queue scan.
 - [ ] Every revalidation candidate includes quoted REQ evidence and a concrete old → replacement conflict; historical-only mentions were excluded.
-- [ ] The cost line names queued files/words and any claimed REQs excluded from v1.
+- [ ] The report describes any claimed work excluded from the scan.
 - [ ] Decision revalidation changed no REQ content, frontmatter, status, or filesystem location.

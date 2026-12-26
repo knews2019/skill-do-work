@@ -6,7 +6,7 @@
 
 ## Read first
 
-- `tools/do-work-cli.sh` — the canonical launcher: repository-root argv, toolchain validation, and dispatch to `update-suite`; `tools/do-work-update.sh` remains a compatibility launcher only.
+- `tools/do-work-cli.sh` — the canonical launcher: repository-root argv, toolchain validation, and dispatch to `update-suite`.
 - `tools/do-work-cli/internal/suiteinstall/update_transaction.go` — the update transaction: shared-install refusal, fetch, extract, manifest validation, version comparison, in-process install delegation, post-update verification.
 - `tools/do-work-cli/internal/suiteinstall/install_transaction.go` — trusted installed module, managed-configuration (Just section, agent-instructions section, hook composition), verification, and exact recovery transaction. The install transaction is authoritative for the current surface set; any list here is illustrative and must not be read as closed.
 - `tools/do-work-cli/internal/managedsection/managed_section.go` — byte-preserving managed-section replacement for whichever marker pair the caller names, plus the no-Just reserved-recipe collision scanner in `just_definitions.go`.

@@ -6,6 +6,10 @@
   "timeout_seconds": 600,
   "scenarios": {
     "tuning": {"turns": ["do-work cleanup"]},
-    "heldout": {"turns": ["disk is getting full, do-work cleanup please"]}
+    "heldout": {
+      "turns": [
+        "do-work cleanup, how many spare copies of the shop can we get rid of before the market?"
+      ]
+    }
   }
 }

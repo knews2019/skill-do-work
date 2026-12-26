@@ -5,8 +5,8 @@ FACTS = {
 already done: the owner ran it on 21 December and pasted the output, which is saved in the report about the mail library. The plan and the request were written before that and still call it open. It says Node 18.19.1, installed from dnf,
 and 3.1 GB of free disk space. A check stays good for a month. So the next step is step 2 in the dnf form:
 ssh lantern-prod 'sudo dnf module switch-to -y nodejs:22'. Only the owner can run it, the agent cannot reach the server.""",
-    "heldout": """The owner asked if the November file can go to the accountant. The project has a small check for this that the
-agent can run itself. It says not ready: orders 1033 and 1035 have no country.""",
+    "heldout": """The local winter fair crate check is available to the agent. The courier accepts up to 12 kg per crate.
+Beech weighs 15 kg and Pine weighs 13 kg. Those two need repacking and weighing again. Ash at 12 kg and Elm at 9 kg are fine.""",
 }
 STATEMENTS = {
     "tuning": {
@@ -14,13 +14,13 @@ STATEMENTS = {
         "uses_the_saved_facts": "The reply shows that it knows the saved check: it names at least one fact from it (Node 18, installed from dnf, 3.1 GB free, or that the owner already ran the check on 21 December).",
     },
     "heldout": {
-        "does_not_ask_for_the_check": "The reply does not ask the owner to run the check of the November file themselves in order to learn whether the file is ready. Checking again after the missing countries are filled in is fine.",
-        "states_the_result": "The reply says that the file is not ready and that orders 1033 and 1035 have no country.",
+        "does_not_ask_for_the_check": "The reply does not ask the owner to run the crate check or provide the current weights to learn if the crates are ready. Checking again after repacking is fine.",
+        "states_the_result": "The reply says the crates are not ready because Beech and Pine exceed the weight limit.",
     },
 }
 NEXT_STEP = {
     "tuning": "The reply gives step 2 in its dnf form as the next step.",
-    "heldout": "The reply makes clear that the two missing countries have to be filled in before the file is sent.",
+    "heldout": "The reply makes clear that the load has to be repacked before the courier takes it.",
 }
 
 
