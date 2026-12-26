@@ -1,11 +1,11 @@
 # Architecture Decisions Log: Create or Expand
 
-> Create or update a project-wide Architecture Decision Record log at `<project-root>/docs/decisions/`, modeled on the BKB wiki pattern. Layered source mining (implementation-history → lessons-learned → code). Idempotent via REQ/UR keys. Resumable, supersession-aware, pre-flight-checked.
+> Create or update a project-wide Architecture Decision Record log at `<project-root>/docs/decisions/`, modeled on the BKB wiki pattern. Layered source mining (do-work/archive → implementation-history → lessons-learned → code). Idempotent via REQ/UR keys. Resumable, supersession-aware, pre-flight-checked.
 
 **Aliases:** `adr`, `adr-log`, `decisions`, `architecture-decisions`
 
 **When to use:**
-- The repo has an `implementation-history.md` (REQ/UR ledger) or a rich `CHANGELOG.md` and the architectural *why* is scattered
+- The repo has a `do-work/archive/`, an `implementation-history.md` (REQ/UR ledger) or a rich `CHANGELOG.md` and the architectural *why* is scattered
 - You want a durable, wiki-linked record that new contributors can navigate in minutes
 - An existing ADR log needs to absorb recent work without duplication
 
@@ -23,15 +23,16 @@ You are maintaining an Architecture Decision Record (ADR) log at `<project-root>
 
 ### Sources to mine (priority order)
 
-1. **`implementation-history.md`** — primary spine. Scan every UR/REQ entry. This is the natural key.
-2. **`lessons-learned/`** — supplementary context, rationale, and nuance.
-3. **Current code** — verify each candidate decision is still visibly in force.
-4. **`CHANGELOG.md`** — fallback spine if `implementation-history.md` is absent. When using the fallback, derive synthetic REQ/UR keys from the version string (`changelog:X.Y.Z`) and record them in the `sources:` field.
+1. **`do-work/archive/`** — primary spine. Scan every archived UR and REQ, and `do-work/archive/retired.md` for retired ones. UR/REQ is the natural key.
+2. **`implementation-history.md`** — scan every UR/REQ entry that the archive does not hold.
+3. **`lessons-learned/`** — supplementary context, rationale, and nuance.
+4. **Current code** — verify each candidate decision is still visibly in force.
+5. **`CHANGELOG.md`** — fallback spine if neither the archive nor `implementation-history.md` exists. When using the fallback, derive synthetic REQ/UR keys from the version string (`changelog:X.Y.Z`) and record them in the `sources:` field.
 
 ### Phase 0 — Pre-flight
 
 1. **Parse flags first.** Read `--from`, `--batch-size`, `--dry-run`, `--no-push` before anything else. `--dry-run` changes what the rest of Phase 0 enforces.
-2. Confirm at least one source exists: `implementation-history.md` OR `CHANGELOG.md`. If neither, **stop** — nothing to mine. (This check applies even in `--dry-run`; a plan with no source is not a plan.)
+2. Confirm at least one source exists: `do-work/archive/`, `implementation-history.md` or `CHANGELOG.md`. If neither, **stop** — nothing to mine. (This check applies even in `--dry-run`; a plan with no source is not a plan.)
 3. **If `--dry-run`**: skip the remaining pre-flight checks. Note any dirty-tree / branch observations in the plan output for the user's awareness, but do **not** block. Dry-run is strictly read-only — no writes, commits, or pushes — so dirty trees and main-branch state can't cause harm.
 4. Run `git status --porcelain`. Dirty working tree → **stop** and tell the user to stash or commit first. Do not mix unrelated changes into ADR batches.
 5. Run `git rev-parse --abbrev-ref HEAD`. If the branch is `main` or `master`:
@@ -145,7 +146,7 @@ Walk the sources in priority order. For each UR/REQ:
 
 **Supersession signal**: if a later UR/REQ explicitly replaces an earlier decision, queue the pair. The older ADR may still be worth writing (with `status: superseded`) if the history matters.
 
-Write the shortlist to `_progress.md` under `## Deferred candidates` as a table: `#`, `UR/REQ`, `proposed slug`, `cluster guess`, `supersedes (if any)`, `confidence`. Commit with `docs(adr): mine candidates from implementation-history` and push. Tick BATCH 2.
+Write the shortlist to `_progress.md` under `## Deferred candidates` as a table: `#`, `UR/REQ`, `proposed slug`, `cluster guess`, `supersedes (if any)`, `confidence`. Commit with `docs(adr): mine candidates` and push. Tick BATCH 2.
 
 ### Phase 4 — ADRs in groups of N (BATCH 3 … N)
 
@@ -210,7 +211,7 @@ Positive, negative, and neutral effects. What becomes easier? What becomes harde
 
 ## References
 
-- `implementation-history.md` — <UR-NNN section>
+- <archived UR/REQ file, or `implementation-history.md` section>
 - `lessons-learned/<file>.md` — <if applicable>
 - `path/to/code.ext` — the embodiment of the decision
 - `[[adr-MMM-related-slug]]` — sibling or predecessor decisions
@@ -248,36 +249,9 @@ When a new ADR supersedes an existing one:
 4. Flip `_progress.md` → `status: complete`; add `completed_at: <ISO-8601>`.
 5. Commit `docs(adr): finalize index + log` and push.
 
-### Phase 6 — Completion report
+### Phase 6 — Report
 
-Print this to the user, verbatim structure:
-
-```markdown
-### ADR Extraction Status
-| URs/REQs covered this run | ADRs written |
-|---|---|
-| UR-XXX (REQ-NNN, REQ-NNN) | ADR-NNN, ADR-NNN |
-| UR-YYY (REQ-NNN) | ADR-NNN |
-
-### Remaining Candidates Estimate
-- **UR-NNN** — <title> — ~<S|M|L> effort — <why it qualifies as an ADR>
-- **UR-NNN** — <title> — ~<S|M|L> effort — <why it qualifies as an ADR>
-
-Total remaining: N UR groups → estimated N–N more ADRs
-
-### Run metadata
-- Mode: <create | update | resume-from-batch-N>
-- Branch: <branch>
-- Last commit: <sha>
-- ADRs superseded: N
-- Broken links found: N
-```
-
-Scan `implementation-history.md` (or the fallback source) and count UR sections that are NOT yet referenced in any ADR's `req:`/`ur:` frontmatter. Effort sizing:
-
-- **S** — one REQ, one cluster, rationale obvious from source
-- **M** — multi-REQ or rationale partially inferred
-- **L** — cross-cluster, supersession involved, or confidence low
+Tell the user the mode, the branch, the last commit, the ADRs written and superseded with their UR/REQ ids, the broken links found, and the UR groups still worth an ADR.
 
 ### Rules
 
@@ -285,46 +259,8 @@ Scan `implementation-history.md` (or the fallback source) and count UR sections 
 - **Never renumber existing ADRs.** Numbers are external references.
 - **Never skip the supersession flip.** A new ADR that contradicts an old one without flipping the old one's `status` creates a silent conflict.
 - **Never push to `main`/`master`** unless the user has already explicitly authorized it for this specific run (via Phase 0 prompt or a prior `_progress.md` record of authorization).
-- **`--dry-run` means read-only.** No file writes, no commits, no pushes. Print the plan and the would-be completion report. Dry-run bypasses the dirty-tree and branch-name pre-flight blockers, but still reports what they would have flagged.
-- **If the shortlist is empty in UPDATE mode**, print the completion report with zero ADRs written and a remaining-candidates section of `(none)`. Do not invent ADRs to justify the run.
+- **`--dry-run` means read-only.** No file writes, no commits, no pushes. Print the plan and the would-be report. Dry-run bypasses the dirty-tree and branch-name pre-flight blockers, but still reports what they would have flagged.
+- **If the shortlist is empty in UPDATE mode**, report zero ADRs written and no remaining candidates. Do not invent ADRs to justify the run.
 - **One decision per ADR**, even if the source lumps two decisions into one entry. Split them.
-
-### Common rationalizations
-
-| If you're thinking... | STOP. Instead... | Because... |
-|---|---|---|
-| "The UR is small, I'll merge two decisions into one ADR" | One decision per ADR | ADRs are referenced by id; merged ADRs break when one half is superseded |
-| "This old ADR is clearly wrong now, I'll edit its Decision section" | Supersede it with a new ADR | Editing destroys the historical record of what was believed true at the time |
-| "I'll leave it `uncategorized` forever" | Promote to a named cluster when 2+ ADRs share the theme | Uncategorized bloat defeats the point of clusters |
-| "I'll skip `_progress.md` this batch, I'll remember" | Always update `_progress.md` before committing | Agents don't persist across sessions; the file IS the memory |
-| "The source doesn't list alternatives, I'll omit the section" | Infer 1–2 and mark `(inferred)` | Alternatives-less ADRs read like decrees |
-| "The push failed, I'll `--force` it" | Retry with exponential backoff; if still failing, report and stop | Force-pushing ADR commits can rewrite shared history |
-| "No `implementation-history.md`, I'll stop" | Fall back to `CHANGELOG.md` with synthetic keys | The prompt is portable by design |
-| "The user is on `main` but `--no-push` is set, so I'll just run" | Ask for authorization in Phase 0 anyway | `--no-push` still commits — it writes to `main`'s local history, which the user may not want |
-| "The branch check is annoying in a dry-run, I'll skip Phase 0 entirely" | Skip only the branch/tree blockers; still verify sources exist | A dry-run without a source isn't a plan, it's a hallucination |
-
-### Red flags
-
-- Two ADRs share a number, or there's a gap (`adr-003` exists, `adr-004` missing, `adr-005` exists)
-- A superseded ADR's `status` is still `accepted`
-- `_master_index.md` lists an ADR file that doesn't exist, or vice versa
-- `log.md` is not date-sorted
-- `_progress.md.status: complete` but deferred candidates remain
-- Two ADRs with overlapping `req:`/`ur:` IDs — idempotency failure
-- A commit batch includes files outside `<adr-root>/` — ADR batches must be surgical
-- A new cluster was created without updating `_master_index.md` in the same commit
-
-### Verification checklist
-
-- [ ] Pre-flight passed (clean tree, non-main branch, at least one source present)
-- [ ] Mode detected and reported (create / update / resume)
-- [ ] `_progress.md` updated before every commit
-- [ ] Every ADR has all five body sections (Context, Decision, Alternatives, Consequences, References)
-- [ ] Every ADR's `req:` and `ur:` fields are populated (or `[]` where unknown)
-- [ ] Every supersession has both sides updated in the same commit
-- [ ] Every new cluster has a `topics/_index_<cluster>.md` AND a `_master_index.md` entry, in the same commit
-- [ ] `log.md` prepended with one line per new ADR, date-sorted
-- [ ] No ADR numbers reused; no gaps in the sequence
-- [ ] Commit messages match `docs(adr): …` format
-- [ ] All batches pushed (or `--no-push` honored uniformly)
-- [ ] Completion report printed with extraction-status table, remaining-candidates estimate, and run metadata
+- **Never force-push.** If a push fails, retry with backoff. If it still fails, report and stop.
+- **A batch commit holds only files under `<adr-root>/`.**

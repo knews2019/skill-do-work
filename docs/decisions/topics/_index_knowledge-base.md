@@ -14,7 +14,6 @@ sources:
   - CHANGELOG.md (0.46.0 The Agent Crew)
   - CHANGELOG.md (0.47.0 The Full Crew)
   - SKILL.md
-  - actions/bkb-reference.md
   - docs/bkb-guide.md
 related:
   - page: adr-009-build-knowledge-base-as-a-compiled-interlinked-wiki

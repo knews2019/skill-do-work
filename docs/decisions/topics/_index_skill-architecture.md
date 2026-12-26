@@ -15,7 +15,6 @@ sources:
   - CLAUDE.md
   - README.md
   - actions/bkb.md
-  - actions/bkb-reference.md
   - actions/capture.md
   - actions/review-work.md
   - actions/work.md
