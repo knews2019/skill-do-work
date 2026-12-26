@@ -312,9 +312,10 @@ func addCoreRequestFindings(result *resultmodel.CommandResult, snapshot *reposit
 					"failed REQ has no addendum_to recovery path", resultmodel.FixabilityManual, "recovery scope and cancellation require judgment", doctorArgv(), doctorJSONArgv()))
 			}
 		}
-		if record.OriginalStatus == "" || !record.StatusEvidence.IsRecognized {
+		blankStatus := strings.TrimSpace(record.OriginalStatus) == ""
+		if blankStatus || !record.StatusEvidence.IsRecognized {
 			statusProblem := fmt.Sprintf("status %q is outside the schema vocabulary", record.OriginalStatus)
-			if record.OriginalStatus == "" {
+			if blankStatus {
 				statusProblem = "status is empty or absent, so no run will claim this REQ"
 			}
 			result.Findings = append(result.Findings, doctorFinding("INVALID-STATUS", resultmodel.SeverityWarning, nonEmptyString(requestID), []string{requestRepositoryPath(requestFile)},
