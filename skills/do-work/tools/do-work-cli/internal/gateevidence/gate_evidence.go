@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
@@ -138,7 +139,7 @@ func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceCon
 		result.State = resultmodel.GateEvidenceDifferentRepository
 		return result, nil
 	}
-	if record.GateCommandSHA256 != context.gateCommandSHA256 || !equalArgv(record.GateCommand, gateCommand) {
+	if record.GateCommandSHA256 != context.gateCommandSHA256 || !slices.Equal(record.GateCommand, gateCommand) {
 		result.State = resultmodel.GateEvidenceDifferentArgv
 		return result, nil
 	}
@@ -201,12 +202,6 @@ func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceCon
 	result.MatchBasis = "gate_log_only_descendant"
 	result.BaselineRevision = targetRevision
 	return result, nil
-}
-
-// checkGreenGateAtRevision preserves the package-private test seam while the
-// exported function is shared with repair validation.
-func checkGreenGateAtRevision(repositoryRoot string, gateCommand []string, targetRevisionSpec string) (resultmodel.GateEvidenceResult, error) {
-	return CheckGreenGateAtRevision(repositoryRoot, gateCommand, targetRevisionSpec)
 }
 
 func GateCommandSHA256(gateCommand []string) string {
@@ -285,7 +280,7 @@ func publishEvidenceRecord(recordPath string, expected storedGateEvidence, conte
 		if current.SchemaVersion != gateEvidenceSchemaVersion || current.RecordProvenance != reportedGateProvenance || current.GateExitStatus != 0 || current.RecordedRevision == "" {
 			return fmt.Errorf("existing green-gate evidence has an unsupported or incomplete record schema")
 		}
-		if current.RepositoryIdentity != expected.RepositoryIdentity || current.GateCommandSHA256 != expected.GateCommandSHA256 || !equalArgv(current.GateCommand, expected.GateCommand) {
+		if current.RepositoryIdentity != expected.RepositoryIdentity || current.GateCommandSHA256 != expected.GateCommandSHA256 || !slices.Equal(current.GateCommand, expected.GateCommand) {
 			return fmt.Errorf("existing green-gate evidence does not match this repository and argv")
 		}
 		return atomicfile.ReplaceExisting(recordPath, contents)
@@ -437,16 +432,4 @@ func runGitStatus(repositoryRoot string, arguments ...string) ([]byte, int, erro
 		return output, exitError.ExitCode(), nil
 	}
 	return output, -1, fmt.Errorf("launch git %s: %w", strings.Join(arguments, " "), err)
-}
-
-func equalArgv(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
 }
