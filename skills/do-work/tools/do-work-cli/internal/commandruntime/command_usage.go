@@ -195,10 +195,8 @@ var CommandUsage = map[string]string{
   Without options it moves the report folders.`,
 	"generate-report-image":       `usage: generate-report-image [--dry-run | --commit] <absolute-output-png> <style-brief> <sanitized-description>`,
 	"generate-report-image-batch": `usage: generate-report-image-batch [--dry-run | --commit] <report-directory> <style-brief> <target-name>:<prompt>...`,
-	"publish-portfolio-summary": `usage: publish-portfolio-summary [--dry-run | --commit] --canonical-only <source> <canonical>
-       publish-portfolio-summary [--dry-run | --commit] --with-snapshot <source> <canonical> <candidate>`,
-	"install-last30days":     `usage: install-last30days [--dry-run] <check|install> <project-root> [<source-repository>]`,
-	"folder-structure-check": `usage: folder-structure-check [--allow <root-entry>]...`,
+	"install-last30days":          `usage: install-last30days [--dry-run] <check|install> <project-root> [<source-repository>]`,
+	"folder-structure-check":      `usage: folder-structure-check [--allow <root-entry>]...`,
 	"audit-metrics": `usage: audit-metrics inventory [--repo-root <dir>] [--exclude-path <path>]... [--top-count <N>] [--watch-lines <N>] [--flag-lines <N>] [--watch-words <N>] [--flag-words <N>]
        audit-metrics folders [--repo-root <dir>] [--exclude-path <path>]... [--top-count <N>] [--watch-files <N>] [--flag-files <N>]
        audit-metrics churn [--repo-root <dir>] [--exclude-path <path>]... [--top-count <N>] [--since-window <window>]

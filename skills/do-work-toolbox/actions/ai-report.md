@@ -2,7 +2,7 @@
 
 > **Part of the do-work-toolbox skill.** Creates the canonical detailed stakeholder HTML for one completed UR or REQ; its `ai-report second-opinion` form asks another model to clarify an existing bundle, completing the report workflow in this package, and its `--kind proposal|root-cause` forms present open work as a decision brief instead. It adapts its evidence to visual UI work, backend work, refactors, infrastructure, and other non-visual changes while preserving a timestamped, self-contained `ai-reports/` bundle. User-facing walkthrough: [`docs/ai-report-guide.md`](../docs/ai-report-guide.md).
 
-`ai-report` is the only action that produces detailed stakeholder-facing HTML. The narrow open-questions digest for an outside stakeholder is not a detailed report — that is `stakeholder-report.md`, a non-routed file invoked by core. Cross-project portfolio presentation belongs to `present-work`; an animated walkthrough belongs to the separate present-video action.
+`ai-report` is the only action that produces detailed stakeholder-facing HTML. The narrow open-questions digest for an outside stakeholder is not a detailed report — that is `stakeholder-report.md`, a non-routed file invoked by core.
 
 ## Philosophy
 
@@ -25,8 +25,6 @@
 
 **Do NOT use when:**
 
-- The user wants a cross-project portfolio; use `do-work-toolbox present-work`.
-- The user wants an animated walkthrough; use the separate present-video action.
 - The target is unfinished or unsuccessful and no `--kind` is given; report its status instead of presenting it as shipped (a revise targets an existing report, and its step 2 covers unfinished linked work).
 
 ## Input

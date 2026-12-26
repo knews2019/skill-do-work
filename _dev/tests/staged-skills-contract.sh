@@ -157,10 +157,8 @@ toolbox_actions=(
   architecture-report
   ui-review
   journey-qa
-  present-work
   ai-report
   narrate
-  present-video
   slop-check
   source-audit
   release-check
@@ -191,8 +189,6 @@ toolbox_files=(
   skills/do-work-toolbox/docs/prime-periodic-check.example.md
   skills/do-work-toolbox/shortcuts/periodic-check.md
   skills/do-work-toolbox/docs/code-review-guide.md
-  skills/do-work-toolbox/docs/present-work-guide.md
-  skills/do-work-toolbox/docs/present-video-guide.md
   skills/do-work-toolbox/crew-members/ui-design.md
   skills/do-work-toolbox/crew-members/supply-chain.md
 )
@@ -226,7 +222,6 @@ for sibling_script_contract in \
   'skills/do-work-board/actions/board.md|<skill-root>/../do-work/scripts/add-local-git-exclude.sh|skills/do-work/scripts/add-local-git-exclude.sh' \
   'skills/do-work-knowledge/actions/setup-memory.md|<skill-root>/../do-work/scripts/add-local-git-exclude.sh|skills/do-work/scripts/add-local-git-exclude.sh' \
   'skills/do-work-toolbox/actions/install.md|<skill-root>/../do-work/scripts/atomic-download.sh|skills/do-work/scripts/atomic-download.sh' \
-  'skills/do-work-toolbox/actions/present-work.md|<core-skill-root>/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/install.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/ai-report-reference.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/narrate.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
@@ -473,7 +468,6 @@ expected_direct_counts = {
     ("do-work-toolbox", "validate-feedback"): 8,
     ("do-work-toolbox", "code-review"): 5,
     ("do-work-toolbox", "ui-review"): 6,
-    ("do-work-toolbox", "present-work"): 7,
     ("do-work-toolbox", "ai-report"): 7,
     ("do-work-toolbox", "slop-check"): 3,
     ("do-work-toolbox", "quick-wins"): 7,

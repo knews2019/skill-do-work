@@ -111,7 +111,7 @@ Request:
 
 Run each sibling's `help` command for its menu. Core guides live in [`skills/do-work/docs/`](./skills/do-work/docs/); extension guides live with their owning skill.
 
-For presentation, choose the artifact explicitly: `do-work-toolbox ai-report REQ-NNN` creates detailed stakeholder HTML for one completed item, `do-work-toolbox present-work all` refreshes the cross-project portfolio, and `do-work-toolbox present-video REQ-NNN` creates a source-only Remotion walkthrough. `showcase`, `visual report`, and `proof of work` are aliases for `ai-report`; `portfolio` and `work portfolio` are aliases for `present-work`; `remotion` and `video walkthrough` are aliases for `present-video`.
+For presentation, `do-work-toolbox ai-report REQ-NNN` creates detailed stakeholder HTML for one completed item. `showcase`, `visual report`, and `proof of work` are aliases for `ai-report`.
 
 To listen without creating a report, use `do-work-toolbox narrate notes.md`. [Narrate](skills/do-work-toolbox/actions/narrate.md) turns text, Markdown, requests or existing reports into a standalone MP3 with [local Kokoro](skills/do-work-toolbox/docs/ai-report-guide.md#set-up-local-speech-generation). Long documents get a short spoken summary by default. Each narration picks a voice from the [English rotation](skills/do-work-toolbox/docs/narration-voices.md). Run `do-work-toolbox narrate --list-voices` to see the choices. The MP3 and matching `.speech.txt` stay local. [AI reports](skills/do-work-toolbox/docs/ai-report-guide.md#listen-to-a-report) can also use public Cloudflare audio after you approve a site deployment.
 
