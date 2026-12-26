@@ -178,6 +178,9 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 			t.Errorf("the pane does not show %q: %q", wantText, clicked.PaneText)
 		}
 	}
+	if strings.Contains(clicked.PaneText, "Blocked by") {
+		t.Errorf("a claimed card is not blocked, but the pane says so: %q", clicked.PaneText)
+	}
 	if want := []string{"ticked: The panel opens", "not ticked: The panel closes"}; !reflect.DeepEqual(clicked.Checklist, want) {
 		t.Errorf("checklist = %q, want %q", clicked.Checklist, want)
 	}
@@ -190,6 +193,9 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 
 	// The keyboard, and a redraw while the list is in use.
 	pressKey("End", 35)
+	if finished := measure("the finished card"); strings.Contains(finished.PaneText, "Blocked by") {
+		t.Errorf("a finished card is not blocked, but the pane says so: %q", finished.PaneText)
+	}
 	pressKey("ArrowUp", 38)
 	moved := measure("End, then up")
 	if moved.Selected != "REQ-840" || moved.PaneId != "REQ-840" || moved.ListScroll <= 0 {
