@@ -32,6 +32,11 @@ estimate:
     - full-suite verification
 dispatch_at: 2026-12-26T12:08:03Z
 builder_handback_at: 2026-12-26T12:37:48Z
+integration_at: 2026-12-26T12:37:49Z
+review_at: 2026-12-26T12:51:39Z
+remediation_at: 2026-12-26T12:52:33Z
+re_review_at: 2026-12-26T13:00:06Z
+commit: dcd7587549cc5156cecdb240273d302b27d6444f
 ---
 # Board: add a UR tracks view with one progress row per user request
 ## What
@@ -91,9 +96,9 @@ Firm: a new view beside the current ones, with one track per UR. Free: the exact
 See `do-work/user-requests/UR-256/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** failing tests first, then goal line in Go, shared reason lines, the view, the open points N1 to N5, screenshots, docs.
+- [x] **[APPLY]:** as planned. The screenshots led to these fixes: the selected card stays above the sticky detail line at every drawer width, also above a horizontal scrollbar; the detail reaches the edge on a phone; the top bar keeps its height.
+- [x] **[UNIFY]:** 20 files, 1939 insertions, 101 deletions, all inside the scope. `git status --short` is empty. - `go test ./... -count=1`: ok - `maintainer-verify.sh --heavy-lane queue-kanban-javascript`: exit 0, 87 tests - `maintainer-verify.sh --heavy-lane queue-kanban-browser`: exit 0, 46 tests - `gofmt -l`: empty. `go vet`: clean - `shipped-package-reference-contract.sh`: PASS. `audit-lockins.sh`: passed - `index.html` of the made-up project: 715 kB, under 1 MiB - Browser of all probes and screenshots: Google Chrome 159.0.8154.113 - The full repository gate was not run, as the brief says.
 
 *Source: "given the concept can you add it to the dashboard?", "do not replace the current view, just add new views", "experiment with colors use what you think it makes more sense, have it configurable"*
 
@@ -146,3 +151,138 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - [ ] A user request with 20 or more cards stays readable
 - [ ] Current views, links and the first view are unchanged
 - [ ] Works live and static, with filters, time window and timers, empty and full, light and dark, wide and narrow
+
+## Implementation Summary
+
+**Files changed:**
+- `docs/product-requirements/kanban-board.md` (modified)
+- `skills/do-work-board/docs/board-guide.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/request_brief.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/request_brief_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/split_pane_view_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/triage_view_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/ur_tracks_view_test.go` (new)
+- `skills/do-work-board/tools/queue-kanban/web/board-controls.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-detail.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-filters.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-split-pane.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-triage.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-ur-tracks.js` (new)
+- `skills/do-work-board/tools/queue-kanban/web/board.css` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/template.html` (modified)
+
+**What was done:** The Board page has a new lens, UR tracks, at `#board/ur-tracks`: one track for each active user request, with its goal, its progress, its cards in four stages, and marks on the cards that depend on each other. A click on a card opens its details inside the track. The open review points N1, N3, N4 and N5 of Split pane are fixed too. A repair round removed a false "Blocked by" line that the N3 change had put on claimed and finished cards in Split pane.
+
+## Decisions
+
+- **D-01** `waits for` names dependencies that are not met, `depends on` the met ones. Value: the reader sees what really holds a card. Risk: two words to learn; the guide explains them.
+- **D-02** Finished cards are folded behind their count and open as a row under the stages. A selected or linked one shows anyway, and all are open when a filter leaves only finished cards. Value: open work stays in view. Risk: one more click to see finished cards.
+- **D-03** All tracks share one set of column widths. Value: a stage stands at the same place in every track. Risk: a short track shows empty room when another track is long.
+- **D-04** On a board of 1000px or less the stages stand one under the other. Value: no sideways scroll beside the drawer. Risk: longer pages.
+- **D-05** "N waiting on you" counts the Needs attention cards, the same words as in Triage. That includes failed and blocked cards.
+- **D-06** One selected card for the whole page, not one per track.
+- **D-07** Dimmed cards are paler by colour, not by opacity, so their text keeps at least 4.5:1 contrast.
+- **D-08** Cancelled cards are named beside the figure ("1/8 done, 1 cancelled"), because By UR does not count them as successful.
+- **D-09** A note counts open cards without a user request, which have no track.
+- **D-10** Fold and selection live only in the page and reset on reload, as in By UR.
+- **D-11** Below 1160px the lens and window buttons stand closer (5px at the sides, before 8px). Value: the top bar does not get another row. Risk: smaller click targets at these widths, in every lens.
+- **D-12** The Split pane test already failed at random on the base (2 of 25 runs): the list moves one frame after the drawer changes the width. The test now waits for that frame. 45 of 45 runs passed after it.
+
+## Discovered Tasks
+
+- [impact-negligible] `renderMarkdownBodyToHtml` in `render.go` is now used only by tests. The file is outside the scope, so it stays. → report only
+- [impact-user-visible] The finding texts of the Verify strip (`.board-findings-subject`) are wider than a narrow board. The board then gets a sideways scrollbar, seen at 420px and with the drawer open at 1024px. The new view does not cause it: Triage has the same width problem at 420px. → report only
+- [impact-user-visible] In the drawer a status beside a long dependency title breaks inside the word ("pendi / ng"). The drawer rows were not changed here. → report only
+
+## Qualification
+
+- **Files:** 20 files changed in `82610a2cb..dcd758754`, all inside the declared scope.
+- **Substance:** the orchestrator read the view script and every change to shared code. Progress comes from `summarizeUserRequestProgress`, open stages from `boardData.columns`, and the command from the Split pane code. No second counting rule and no second command table.
+- **Requirements:** each acceptance line has a test or a looked-at picture in the hand-back. The orchestrator looked at the real queue in light, the dependency marks in dark, and the drawer at 1280 px.
+- **Judged deviation:** finished cards are folded behind "N done" and open as a row under the stages (D-02), because a user request here can have 40 of them.
+
+## Remediation
+
+**First attempt** (`b5eca32cc`): the view was complete, but the repair of the Split pane point N3 put "Blocked by: the record gives no reason" on every claimed and finished card in Split pane (F1). Closing the finished cards of a track also threw an error (F3).
+
+**Repair** (`dcd758754`, commits `540e975c4` failing tests, `bfadac780`, made by the orchestrator): a reason line shows only for statuses that explain a hold, the redraw no longer walks the row that it removes, and the focus stays clear of the sticky stage line (F5).
+
+**Fix check:** F1, F2, F3 and F5 are fixed. N1 remains after the one allowed round, so this request ends `completed-with-issues`. The REQ-914 builder works in the same files next and gets N1 and N2 in its brief.
+
+## Testing
+
+**Tests run:**
+- Repository gate on the merged tree after the repair: `bash _dev/tests/maintainer-verify.sh` (exit 0, 136 s). It also passed on the first merge.
+- Focused: `go -C skills/do-work-board/tools/queue-kanban test ./...` (exit 0)
+- On the repaired branch: Node lane (87 tests) and browser lane with Chrome (46 tests), both exit 0
+
+**Result:** ✓ All passing
+
+**Red-green validation:** (failing tests are commits `dc74f8ea7` and `540e975c4`, before the code)
+- `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks`: ✗ the view did not exist → ✓ after. This is the captured RED/GREEN case: one track with 1/3 done, three cards in their stages, and the claimed card marked as a dependency of the pending one.
+- `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether`: ✗ "a claimed card is not blocked, but the pane says so" → ✓ after the repair
+- `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks`: ✗ "closing the finished cards stops the redraw halfway" → ✓ after the repair
+- `TestGenerateOffersEveryBoardReading` and the goal line test in `request_brief_test.go`: ✗ before → ✓ after
+
+**New tests added:** `ur_tracks_view_test.go`
+
+**Existing tests updated:** `request_brief_test.go`, `generate_test.go`, `javascript_behavior_d_test.go`, `split_pane_view_test.go`, `triage_view_test.go`. A Split pane test that failed at random (2 of 25 runs) now waits for the layout to settle.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+**Overall: 93%** | second review after the repair
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 94% |
+| Code Quality | 92% |
+| Test Adequacy | 89% |
+| Scope | 97% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**First review:** Request changes for F1. F1, F2, F3 and F5 are fixed, see `## Remediation`. The fix check approves.
+
+**Important findings (proven wrong behaviour, open after the one repair round):**
+- N1 `web/board-triage.js:281`: a cancelled card whose record still holds a `blocked_by` value shows "Blocked by" in Split pane. `do-work abandon` leaves that value. No card in the real queue is in this state. `impact-user-visible` → report only (passed to the REQ-914 builder)
+
+**Minor findings:**
+- F4 `web/board-ur-tracks.js:260`: a search for a finished card can leave it folded behind "N done" when other cards match too. `impact-user-visible` → report only
+- N2 `web/board.css:3285`: the Copy button of the open detail line can get the focus partly under the stage line. `impact-negligible` → report only (passed to the REQ-914 builder)
+- F6 `web/board-ur-tracks.js:595`: unfolding a track can leave the selected card partly covered. `impact-negligible` → report only
+- F7 `web/board-ur-tracks.js:99`: a blocked card without a user request counts in Triage but not here. `impact-negligible` → report only
+- N3: no test protects the scroll margin of F5. `impact-negligible` → report only
+
+**Acceptance:** Pass. Both reviewers drove the built page with real mouse and keyboard input, on the real queue and on made-up projects with every status. The progress figures equal By UR, also under filters. Older views, the drawer and the height of the top bar are unchanged.
+**Restatement sweep:** the list of lenses, the links and the hold reasons were redefined. Rules, guide and prime agree.
+**Suggested testing:** a screen reader, touch, another browser.
+**Follow-ups created:** None (report only)
+
+*Reviewed by review-work action*
+
+## Lessons Learned
+
+**What worked:** The view reuses the shared figures, groups, commands and card parts, so it cannot disagree with the other views about a number or a command.
+**What didn't:** The small repair for Split pane (N3) said "every status except two explains a hold". It was right for the cards that the test looked at and wrong for all claimed and finished ones.
+**Worth knowing:** Name the statuses that a rule covers, not the ones that it leaves out. A browser test that never listens for page errors stays green when a redraw stops halfway.
+
+## Orientation
+
+The Board page has a new lens, UR tracks (`#board/ur-tracks`): one track for each active user request, with progress, stages and dependencies. It lives in the queue-kanban tool. [MAP CHANGED] `request_brief.go` now also reads the goal line of a user request, and `web/board-ur-tracks.js` is a new script of the board. `prime-do-kanban.md` describes both.
+
+## Heavy Verification Plan
+
+- Base revision: `82610a2cb0b8b1aa5ade1b4aa501e9fd85d439cd`
+- Target revision: `dcd7587549cc5156cecdb240273d302b27d6444f`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 18 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 18 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 19 changed paths, first: skills/do-work-board/docs/board-guide.md matched subtree skills
