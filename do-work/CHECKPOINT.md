@@ -12,3 +12,5 @@ queue_state: [1 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 - REQ-923: Addendum: crash recovery leaves a run alone that another session works on — claimed 2026-12-26T23:41:34Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-924: Addendum: repairs for the voice installer and clear speech errors — claimed 2026-12-26T23:41:44Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-925: [impact-negligible] Review fix: the board warning keeps a lone slash — claimed 2026-12-26T23:42:36Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

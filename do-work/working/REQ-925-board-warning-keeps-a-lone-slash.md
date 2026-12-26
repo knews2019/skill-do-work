@@ -1,7 +1,7 @@
 ---
 id: REQ-925
 title: '[impact-negligible] Review fix: the board warning keeps a lone slash'
-status: pending
+status: claimed
 created_at: 2026-12-26T21:31:09Z
 user_request: UR-261
 addendum_to: REQ-902
@@ -14,6 +14,7 @@ impact: impact-negligible
 effort_estimate: effort-mechanical
 related: [REQ-922, REQ-923, REQ-924, REQ-926, REQ-927]
 batch: run-follow-ups-2026-12-26
+claimed_at: 2026-12-26T23:42:36Z
 ---
 # Review Fix: The Board Warning Keeps a Lone Slash
 
