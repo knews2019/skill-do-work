@@ -223,15 +223,18 @@ func TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord(t *testing.T) {
 	tests := []struct {
 		name       string
 		builder    bool
+		prefix     string
 		questions  string
 		answers    []QuestionAnswer
 		wantStatus string
 		archive    bool
 	}{
-		{"open wins", true, "- [ ] First?\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "discarded", Summary: "not needed"}}, "pending-answers", false},
-		{"all discarded", false, "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "discarded", Summary: "not needed"}}, "cancelled", true},
-		{"builder confirmed", true, "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "confirmed", Summary: "use default"}}, "completed", true},
-		{"ordinary answered", false, "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending", false},
+		{"open wins", true, "", "- [ ] First?\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "discarded", Summary: "not needed"}}, "pending-answers", false},
+		{"all discarded", false, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "discarded", Summary: "not needed"}}, "cancelled", true},
+		{"builder confirmed", true, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "confirmed", Summary: "use default"}}, "completed", true},
+		{"ordinary answered", false, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending", false},
+		{"heading mentioned in earlier section", false, "## What\n\nStill to decide, see ## Open Questions.\n\n", "- [ ] First?\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending-answers", false},
+		{"heading mentioned in earlier section second answer releases", false, "## What\n\nStill to decide, see ## Open Questions.\n\n", "- [x] First? → choose blue\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] Second?", Outcome: "answered", Summary: "large"}}, "pending", false},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -240,7 +243,7 @@ func TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord(t *testing.T) {
 			if test.builder {
 				builder = "builder_decided: true\n"
 			}
-			request := []byte("---\nid: REQ-1\nstatus: pending-answers\n" + builder + "---\n## Open Questions\n\n" + test.questions)
+			request := []byte("---\nid: REQ-1\nstatus: pending-answers\n" + builder + "---\n" + test.prefix + "## Open Questions\n\n" + test.questions)
 			writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
 			answer := &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "pending-answers", Mode: "clarify", Answers: test.answers}
 			if test.archive {
