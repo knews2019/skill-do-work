@@ -14,6 +14,8 @@ register_probe() {
   launch_probe "$probe_name" "$failure_message" "$probe_script"
 }
 
+register_probe release_version_probe "$repo_root/_dev/tests/release-version-contract.sh" \
+  'the version line and the newest changelog entry disagree (see the FAIL line above).'
 register_probe suite_manifest_probe "$repo_root/_dev/tests/suite-manifest-contract.sh" \
   'suite manifest contract probes failed (see the FAIL lines above).'
 register_probe shipped_reference_probe "$repo_root/_dev/tests/shipped-package-reference-contract.sh" \

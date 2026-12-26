@@ -17,9 +17,6 @@ import (
 // Verify probe categories. Each finding carries one so callers (and tests) can
 // name a probe instead of matching report prose.
 const (
-	verifyCategoryVersionChangelogMismatch     = "version-changelog-mismatch"
-	verifyCategoryChangelogVersionNotAhead     = "changelog-version-not-ahead"
-	verifyCategoryReusedChangelogTitle         = "reused-changelog-title"
 	verifyCategoryDuplicateRequestId           = "duplicate-req-id"
 	verifyCategoryStructurallyDamagedRequest   = "structurally-damaged-req"
 	verifyCategoryUnrecognizedRequestStatus    = "unrecognized-req-status"
@@ -119,20 +116,13 @@ type VerifyFinding struct {
 	Remedy   string
 }
 
-// VerifyReport is the whole read-only result: what was wrong, which probes could not run,
-// and which do not apply to this repo at all. A skipped probe is reported, never silently
-// dropped — silence would read as "checked and clean."
-//
-// SkippedProbes and NotApplicableProbes are different claims and are rendered separately.
-// Skipped means "this invariant is real here and went unverified" — someone should act.
-// Not applicable means "this invariant is not this repo's" — there is nothing to act on,
-// and filing it as a skip trains readers to scroll past the skipped section, including on
-// the day a genuinely skipped probe means something (REQ-282).
+// VerifyReport is the whole read-only result: what was wrong and which probes could not
+// run. A skipped probe is reported, never silently dropped — silence would read as
+// "checked and clean."
 type VerifyReport struct {
-	RepoRoot            string
-	Findings            []VerifyFinding
-	SkippedProbes       []string
-	NotApplicableProbes []string
+	RepoRoot      string
+	Findings      []VerifyFinding
+	SkippedProbes []string
 	// RepoRootDiskSpace is the disk-space probe's reading of the repo root,
 	// kept healthy or not so the board can show free space before it becomes a
 	// finding. Nil only when the probe never ran.
@@ -150,9 +140,8 @@ func (report VerifyReport) FixableCount() int {
 	return fixableCount
 }
 
-// ExitCode is 1 when there are findings, 0 otherwise. Neither skipped nor not-applicable
-// probes fail the run — a missing git binary is not a repo defect, and neither is a repo
-// that simply is not the suite.
+// ExitCode is 1 when there are findings, 0 otherwise. Skipped probes do not fail the
+// run — a missing git binary is not a repo defect.
 func (report VerifyReport) ExitCode() int {
 	if len(report.Findings) > 0 {
 		return 1
@@ -160,8 +149,7 @@ func (report VerifyReport) ExitCode() int {
 	return 0
 }
 
-// runVerifyProbes checks the release-ritual and queue invariants that are
-// otherwise verified by hand, and reports. It is strictly READ-ONLY: it opens
+// runVerifyProbes checks the queue invariants that are otherwise verified by hand, and reports. It is strictly READ-ONLY: it opens
 // files and shells out to git for read commands, and writes nothing anywhere —
 // repairs belong to actions/cleanup.md, which asks before it acts.
 //
@@ -201,7 +189,6 @@ func collectVerifyFindings(repoRoot string, board *Board, now time.Time) VerifyR
 func collectVerifyFindingsFromGitState(repoRoot string, board *Board, now time.Time, gitState worktreeAgentGitState) VerifyReport {
 	report := VerifyReport{RepoRoot: repoRoot}
 
-	appendReleaseFindings(&report, repoRoot)
 	appendDuplicateRequestIdFindings(&report, board)
 	appendStructuralDamageFindings(&report, board)
 	appendUnrecognizedStatusFindings(&report, board)
@@ -333,117 +320,6 @@ func appendStrayRequestFileFindings(report *VerifyReport, board *Board) {
 			Detail:   "is a REQ file outside queue/, working/, and archive/, and is invisible to normal request/card probes",
 			Remedy:   "inspect the REQ, then move it to do-work/archive/ if resolved or do-work/queue/ if it still needs work; verify is read-only and relocation is a human decision",
 		})
-	}
-}
-
-// releaseFindingSubject is the one thing all three release probes are about, so
-// the board prints that heading once instead of repeating it per row.
-const releaseFindingSubject = "CHANGELOG.md"
-
-// appendReleaseFindings covers the two release invariants the commit ritual asks a
-// human to verify by eye every time: the version file must agree with the newest
-// CHANGELOG.md entry, and that entry's title must not already be in use. They are
-// the two cross-file checks, and the two that have already been gotten wrong.
-func appendReleaseFindings(report *VerifyReport, repoRoot string) {
-	// Not the writer's resolver: this one knows the modular suite layout, and it separates
-	// "no version file anywhere" (this is not a suite checkout, so the probes do not apply)
-	// from every failure reachable after one resolves (a real unverified invariant, still
-	// skipped). Collapsing those two is what would let the not-applicable path silence the
-	// probes in the very repo that owns them — the failure REQ-282 exists to end.
-	versionFilePath, isSuiteCheckout := resolveReleaseProbeVersionFilePath(repoRoot)
-	if !isSuiteCheckout {
-		report.NotApplicableProbes = append(report.NotApplicableProbes,
-			"release probes: they verify the suite's own release ritual, and this repo root is not a suite checkout")
-		return
-	}
-	changelogPath := filepath.Join(repoRoot, "CHANGELOG.md")
-
-	currentVersion, versionError := readCurrentVersion(versionFilePath)
-	if versionError != nil {
-		report.SkippedProbes = append(report.SkippedProbes,
-			fmt.Sprintf("version-vs-changelog probes: %v", versionError))
-		return
-	}
-
-	changelogEntries, changelogError := readChangelogEntries(changelogPath)
-	if changelogError != nil {
-		report.SkippedProbes = append(report.SkippedProbes,
-			fmt.Sprintf("version-vs-changelog probes: no readable CHANGELOG.md at %s", changelogPath))
-		return
-	}
-	if len(changelogEntries) == 0 {
-		// The repo either has no entries yet or uses a different convention.
-		// actions/work-reference.md → Changelog Entry Procedure says match the
-		// existing format rather than impose the house one, so these two probes
-		// have nothing to assert against and say so.
-		report.SkippedProbes = append(report.SkippedProbes,
-			fmt.Sprintf("version-vs-changelog probes: %s has no `## X.Y.Z — Title (YYYY-MM-DD)` entries (empty, or a different changelog convention)", changelogPath))
-		return
-	}
-
-	newestEntry := changelogEntries[0]
-
-	// The version file and the newest entry must AGREE. "Strictly greater" is the
-	// rule while you are composing a release (the new version must beat the newest
-	// entry that already exists) — the
-	// moment the entry is written, the two are equal, and equality is the steady
-	// state a check running at an arbitrary time should see. So the finding is a
-	// mismatch, and its direction names the cause: ahead means a bump landed
-	// without its entry (the pre-commit half-done state), behind means an entry
-	// landed with a version the version file never received.
-	comparison, compareError := compareSemanticVersions(currentVersion, newestEntry.Version)
-	switch {
-	case compareError != nil:
-		report.SkippedProbes = append(report.SkippedProbes,
-			fmt.Sprintf("version-vs-changelog probe: %v", compareError))
-	case comparison > 0:
-		report.Findings = append(report.Findings, VerifyFinding{
-			Category: verifyCategoryVersionChangelogMismatch,
-			Subject:  releaseFindingSubject,
-			Detail: fmt.Sprintf("version %s is ahead of the newest CHANGELOG.md entry %s (%s) — a bump without its changelog entry",
-				currentVersion, newestEntry.Version, newestEntry.Title),
-			Remedy: "write the entry for " + currentVersion + ", or revert the bump (expected mid-release; a finding only if the release is done)",
-		})
-	case comparison < 0:
-		report.Findings = append(report.Findings, VerifyFinding{
-			Category: verifyCategoryVersionChangelogMismatch,
-			Subject:  releaseFindingSubject,
-			Detail: fmt.Sprintf("version %s is behind the newest CHANGELOG.md entry %s (%s) — an entry whose version was never written to the version file",
-				currentVersion, newestEntry.Version, newestEntry.Title),
-			Remedy: "set the version to " + newestEntry.Version + ", or correct the entry heading",
-		})
-	}
-
-	// The "strictly greater" ordering that actually survives into the committed
-	// state is WITHIN the changelog: the newest entry must beat every earlier one.
-	// This is the check that catches duplicate version numbers, which have already
-	// happened in this repo more than once.
-	for _, earlierEntry := range changelogEntries[1:] {
-		entryComparison, entryCompareError := compareSemanticVersions(newestEntry.Version, earlierEntry.Version)
-		if entryCompareError != nil || entryComparison > 0 {
-			continue
-		}
-		report.Findings = append(report.Findings, VerifyFinding{
-			Category: verifyCategoryChangelogVersionNotAhead,
-			Subject:  releaseFindingSubject,
-			Detail: fmt.Sprintf("newest CHANGELOG.md entry %s is not strictly greater than the earlier entry %s (%s)",
-				newestEntry.Version, earlierEntry.Version, earlierEntry.Date),
-			Remedy: "renumber the newest entry — a duplicate or out-of-order version breaks every version-ordered reader",
-		})
-		break
-	}
-
-	for _, earlierEntry := range changelogEntries[1:] {
-		if strings.EqualFold(earlierEntry.Title, newestEntry.Title) {
-			report.Findings = append(report.Findings, VerifyFinding{
-				Category: verifyCategoryReusedChangelogTitle,
-				Subject:  releaseFindingSubject,
-				Detail: fmt.Sprintf("newest entry title %q is already used by %s (%s)",
-					newestEntry.Title, earlierEntry.Version, earlierEntry.Date),
-				Remedy: "retitle the newest entry so a reader scanning headings can tell them apart",
-			})
-			break
-		}
 	}
 }
 
@@ -1332,9 +1208,7 @@ func classifyWorktreeLeftover(repoRoot string, board *Board, leftoverName string
 // explicit that silence reads as "checked and clean," and for an unmerged branch
 // verify has no way to know a run is active (see classifyWorktreeMergeState) — so
 // suppression would have to guess, and would hide genuinely stranded work whenever
-// it guessed wrong. This mirrors how version-changelog-mismatch handles its own
-// expected mid-release state: reported, with the transient case named in the
-// remedy, and not fixable.
+// it guessed wrong.
 func routeWorktreeLeftover(disposition worktreeLeftoverDisposition, requestId string) (category string, fixable bool, remedy string) {
 	switch disposition {
 	case worktreeLeftoverFinishedResidue:
@@ -1702,11 +1576,6 @@ func renderVerifyReport(report VerifyReport) string {
 	}
 	for _, skippedProbe := range report.SkippedProbes {
 		fmt.Fprintf(&builder, "  - skipped %s\n", skippedProbe)
-	}
-	// Rendered with its own marker and word so a reader can tell the two apart at a glance:
-	// a skip is work left undone, a not-applicable is a question this repo was never asked.
-	for _, notApplicableProbe := range report.NotApplicableProbes {
-		fmt.Fprintf(&builder, "  ~ not applicable: %s\n", notApplicableProbe)
 	}
 	if fixableCount := report.FixableCount(); fixableCount > 0 {
 		fmt.Fprintf(&builder, "  %d fixable: run do-work cleanup\n", fixableCount)

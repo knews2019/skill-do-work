@@ -140,7 +140,7 @@ func TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor(t *testing.T) {
 	if !strings.Contains(action, "Crash Recovery (Step 1)") {
 		t.Error("forensics action does not delegate stuck-work takeover judgment to Crash Recovery")
 	}
-	for _, retainedAuthority := range []string{"Recurring Corrections (judgment-owned)", "Release and Queue Invariants (board-owned)", "queue-kanban verify", "`skipped_work`", "## Skipped or Unverified Coverage", "0 critical, 0 warnings, 0 info items found."} {
+	for _, retainedAuthority := range []string{"Recurring Corrections (judgment-owned)", "Queue Invariants (board-owned)", "queue-kanban verify", "`skipped_work`", "## Skipped or Unverified Coverage", "0 critical, 0 warnings, 0 info items found."} {
 		if !strings.Contains(action, retainedAuthority) {
 			t.Errorf("forensics action omitted retained authority %q", retainedAuthority)
 		}
@@ -189,8 +189,8 @@ func TestForensicsActionPlacesAndCountsBoardFindingsDeterministically(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	boardFindingCategories := []string{"version-changelog-mismatch"}
-	categoryDeclaration := regexp.MustCompile(`verifyCategoryVersionChangelogMismatch\s*=\s*"` + regexp.QuoteMeta(boardFindingCategories[0]) + `"`)
+	boardFindingCategories := []string{"claim-needs-attention"}
+	categoryDeclaration := regexp.MustCompile(`verifyCategoryClaimNeedsAttention\s*=\s*"` + regexp.QuoteMeta(boardFindingCategories[0]) + `"`)
 	if !categoryDeclaration.Match(verifyBytes) {
 		t.Fatalf("board fixture category %q is not emitted by queue-kanban verify", boardFindingCategories[0])
 	}

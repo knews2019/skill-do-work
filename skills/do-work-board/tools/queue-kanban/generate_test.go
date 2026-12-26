@@ -3070,8 +3070,6 @@ type spanRoundingCase struct {
 func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows(t *testing.T) {
 	claimedAt := time.Date(2026, 8, 19, 9, 0, 0, 0, time.UTC)
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		// A stale claim: must appear in verifyFindings.
 		{"do-work/working/REQ-820-stale-claim.md",
 			"---\nid: REQ-820\ntitle: fixture\nstatus: claimed\n" +
@@ -3140,8 +3138,6 @@ func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadySho
 // must not describe the filesystem of the machine that produced it.
 func TestGeneratedVerifyPayloadCarriesNoAbsolutePaths(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/working/REQ-830-stale-claim.md",
 			"---\nid: REQ-830\ntitle: fixture\nstatus: claimed\n" +
 				"claimed_at: 2026-08-19T09:00:00Z\n---\n"},
@@ -3222,10 +3218,7 @@ func TestGeneratedVerifyPayloadCarriesNoAbsolutePaths(t *testing.T) {
 // Pins a measurement error naming the absolute repo root reaching a shareable
 // static snapshot through the disk readout's skip reason.
 func TestGeneratedVerifyPayloadReducesTheDiskSpaceSkipReason(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
-	})
+	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{})
 	moment := time.Date(2026, 8, 19, 13, 0, 0, 0, time.UTC)
 	previousMeasurer := diskSpaceMeasurer
 	t.Cleanup(func() { diskSpaceMeasurer = previousMeasurer })
@@ -3823,8 +3816,6 @@ func clipboardProbeDocument(t *testing.T, documentText string, resolver *ticketM
 // verbatim a few fields above it.
 func TestGeneratedRequestCarriesTheNestedEstimateP50(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-860-with-estimate.md",
 			"---\nid: REQ-860\ntitle: Carries a forecast\nstatus: pending\n" +
 				"estimate:\n  p50_active_minutes: 75\n  confidence: medium\n---\n\nBody.\n"},
