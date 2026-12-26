@@ -67,6 +67,7 @@ func TestBoardJavaScriptAssemblyStructure(t *testing.T) {
 		"web/board-core.js",
 		"web/board-filters.js",
 		"web/board-cards.js",
+		"web/board-triage.js",
 		"web/board-calendar.js",
 		"web/board-durations.js",
 		"web/board-timeline.js",
@@ -2781,13 +2782,14 @@ func TestTimelinePanelStatesItsKeyboardInteraction(t *testing.T) {
 // and adds the fold, so it carries the same data-lens-target as By UR plus the
 // fold attribute — that is what keeps every other "is the UR lens on screen"
 // test (filters, testing transitions, the recently-done chip) correct for it.
-func TestGenerateOffersThreeLensButtons(t *testing.T) {
+func TestGenerateOffersEveryBoardReading(t *testing.T) {
 	indexHtml := generateLiveSite(t)
 	for _, requiredToken := range []string{
 		`data-lens-target="flat"`,
 		`data-lens-target="user-request"`,
 		`data-ur-cards="folded"`,
 		"URs&nbsp;only",
+		`data-lens-target="triage"`,
 		`applyLensSelection(button.getAttribute("data-lens-target"), button.getAttribute("data-ur-cards"))`,
 	} {
 		if !strings.Contains(indexHtml, requiredToken) {

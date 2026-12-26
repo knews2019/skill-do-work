@@ -421,31 +421,29 @@ func TestJavaScriptBehaviorRecentlyDoneWindowRefreshesVisibleLens(t *testing.T) 
 	recentWindowFunction := sliceBalancedBlockAfter(t, indexHtml, "function applyRecentWindowSelection(")
 	javascriptProbe := `
 var viewState = { windowHours: 24, view: "board", lens: "user-request" };
-var renderedOnce = { userRequestLens: true };
 var selectedWindow = "";
 var columnRenderCount = 0;
-var lensRenderCount = 0;
 function setActiveButton(selector, attributeName, attributeValue) { selectedWindow = attributeValue; }
 function renderColumns() { columnRenderCount += 1; }
-function renderUserRequestLens() { lensRenderCount += 1; }
-` + recentWindowFunction + `
+` + boardReadingsProbeSource(t, indexHtml) + recentWindowFunction + `
+drawnReadings["user-request"] = true;
 applyRecentWindowSelection(168);
 var visibleLensState = {
   windowHours: viewState.windowHours,
   selectedWindow: selectedWindow,
   columnRenderCount: columnRenderCount,
-  lensRenderCount: lensRenderCount,
-  lensFresh: renderedOnce.userRequestLens
+  lensRenderCount: readingDrawCounts.renderUserRequestLens,
+  lensFresh: drawnReadings["user-request"] === true
 };
-viewState.lens = "columns";
+viewState.lens = "flat";
 applyRecentWindowSelection(48);
 process.stdout.write(JSON.stringify({
   visibleLensState: visibleLensState,
   hiddenLensState: {
     windowHours: viewState.windowHours,
     columnRenderCount: columnRenderCount,
-    lensRenderCount: lensRenderCount,
-    lensFresh: renderedOnce.userRequestLens
+    lensRenderCount: readingDrawCounts.renderUserRequestLens,
+    lensFresh: drawnReadings["user-request"] === true
   }
 }));`
 	probeOutput := runJavaScriptBehaviorProbe(t, "recent-window transition", javascriptProbe)
@@ -2613,7 +2611,7 @@ var document = {
 };
 var viewState = { view: "board", lens: "flat" };
 var renderedOnce = {
-  userRequestLens: true, calendar: true, durations: true,
+  calendar: true, durations: true,
   timeline: true, activity: true, testing: true
 };
 var boardData = {};
