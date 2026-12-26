@@ -14,6 +14,22 @@ suggested_spec: ui-component
 related: [REQ-912, REQ-913, REQ-914]
 batch: kanban-concept-views
 claimed_at: 2026-12-26T10:39:39Z
+route: B
+write_set: [skills/do-work-board/tools/queue-kanban/web/board-triage.js, skills/do-work-board/tools/queue-kanban/web/board.js, skills/do-work-board/tools/queue-kanban/web/board-controls.js, skills/do-work-board/tools/queue-kanban/web/board-filters.js, skills/do-work-board/tools/queue-kanban/web/board-cards.js, skills/do-work-board/tools/queue-kanban/web/board-testing.js, skills/do-work-board/tools/queue-kanban/web/board-clipboard.js, skills/do-work-board/tools/queue-kanban/web/board.css, skills/do-work-board/tools/queue-kanban/web/template.html, skills/do-work-board/tools/queue-kanban/generate.go, skills/do-work-board/tools/queue-kanban/model.go, skills/do-work-board/tools/queue-kanban/request_brief.go, 'skills/do-work-board/tools/queue-kanban/*_test.go', skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, docs/product-requirements/kanban-board.md, skills/do-work-board/docs/board-guide.md, skills/do-work-board/actions/board.md]
+estimate:
+  p50_active_minutes: 65
+  confidence: medium
+  calculated_at: 2026-12-26T10:40:32Z
+  basis:
+    - Route B
+    - 17-file write set
+    - 3 new files
+    - 2 subsystems involved
+    - 11 acceptance criteria
+    - browser evidence
+    - cross-route regression gates
+    - full-suite verification
+dispatch_at: 2026-12-26T10:41:51Z
 ---
 # Board: add a Triage view that puts what waits on the user first
 ## What
@@ -78,3 +94,56 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "given the concept can you add it to the dashboard?", "do not replace the current view, just add new views", "experiment with colors use what you think it makes more sense, have it configurable"*
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is clear and has a clickable concept. The places to change had to be found in the board code, so exploration ran and a separate plan did not.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+- **View switch.** The Lens group in `web/template.html` (line 118 on) and `web/board-controls.js` (`applyLensSelection`, `applyLens`, `boardStateFromFragment`, `boardFragmentFromState`, `applyBoardStateSelection`) know two values: `flat` and `user-request`. URs only is `user-request` plus a fold.
+- **Copies of one rule.** Four places each decide by themselves whether the By UR view must be drawn again: `board-cards.js:559` (time window), `board-filters.js:175` and `:195` (filters), `board-testing.js:344` (testing change), `board-controls.js:376` (Active / All). Three more views would multiply these copies. One shared "draw the active reading again" function, fed by a small table of readings, is the simple form.
+- **Script order.** `boardJavaScriptFragmentPaths` in `generate.go` is the only manifest. Each new `web/*.js` file goes there. Function declarations are hoisted inside the one closure, so the order matters only for top-level code.
+- **Columns.** `boardData.columns` already has `needsInputOrBlocked`, `claimed`, `pendingReady`, `pendingWaiting`, `pendingEarmarked`. `recentlyDoneIds(windowHours)` gives the finished cards. Triage reuses these and never sorts statuses itself.
+- **Missing data.** The page has `bodyHtml` for the drawer, but no short summary and no open question as fields. Go must read them from the Markdown body: the first paragraph of `## What`, and the first open `- [ ]` item of `## Open Questions` with its `Recommended:` line. `render.go:31` documents this question format. A fenced or quoted example in a body is not a question.
+- **Phases.** `phaseBreakdown` holds the observed phases in pipeline order: claim, planning, dispatch, builder handback, integration, review, remediation, re-review, completion, release. There is no "test" stamp.
+- **Drawer.** Any element with `data-detail-kind` and `data-detail-id` opens the docked drawer. Nothing new is needed for the click.
+- **Timers.** `refreshTickingSurfaces` in `board-core.js` updates every node that the shared time helpers made.
+- **Copy.** `board-clipboard.js` owns the clipboard and its feedback.
+- **Tests that pin the current state.** `TestGenerateOffersThreeLensButtons` (generate_test.go), the fragment tests in `javascript_behavior_d_test.go` from line 1448, `TestBrowserBehaviorTopBarStaysInsideTheViewport`, `TestBoardJavaScriptAssemblyStructure`.
+- **Rules to extend.** `docs/product-requirements/kanban-board.md`: "Three readings of the board" and "Each page and lens has a link". `board-guide.md:25-29`.
+- **Size.** `index.html` is 587 KB now. The limit is 1 MiB.
+
+*Explored by the orchestrator*
+
+## Scope
+
+**Files I will touch** (under `skills/do-work-board/tools/queue-kanban/` unless a longer path is given):
+- `web/board-triage.js` (new): draws the Triage view
+- `web/board.js`, `web/board-controls.js`, `web/board-filters.js`, `web/board-cards.js`, `web/board-testing.js` (modify): one table of readings and one shared redraw
+- `web/board-clipboard.js` (modify): copy a command, when the existing helper needs it
+- `web/template.html`, `web/board.css` (modify): the button, the panel and its styles
+- `request_brief.go` (new), `generate.go`, `model.go` (modify): the short summary and the open question for the page
+- `*_test.go` (new and modify): tests for the new fields, the view, its link and its layout
+- `prime-do-kanban.md` (modify), `docs/product-requirements/kanban-board.md`, `skills/do-work-board/docs/board-guide.md`, `skills/do-work-board/actions/board.md` (modify): rules and guide
+
+**Files I will NOT touch:** `VERSION`, both changelogs and other release files (the orchestrator writes the release), `web/board-detail.js`, the Timeline, Durations, Activity, Calendar and Testing pages, and the concept pages.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] Triage is offered beside Columns, By UR and URs only, and `#board/triage` opens it
+- [ ] Four counts: waiting on you, building now, queued next, done in the window
+- [ ] Left: every Needs input · Blocked card, with its open question, the recommended answer and a Copy button for the answer command
+- [ ] Middle: Building now, then Queued next with Ready, Waiting and Earmarked still visible as groups
+- [ ] Right: the Recently done window, quiet, and named after the window
+- [ ] Cards show id, UR, route, status, title, a short summary when there is one, domain and time
+- [ ] Claimed cards show observed steps and where the work is now
+- [ ] Route filter: all, A, B, C
+- [ ] A click opens the existing drawer, and the right column stays usable
+- [ ] Current views, links and the first view are unchanged
+- [ ] Works live and static, with filters, time window and timers, empty and full, light and dark, wide and narrow
