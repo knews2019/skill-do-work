@@ -1,7 +1,7 @@
 ---
 id: REQ-920
 title: 'Install and upgrade shared Kokoro with Apple MLX and CPU fallback'
-status: pending
+status: claimed
 created_at: 2026-12-26T19:45:22Z
 user_request: UR-260
 domain: general
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-921]
 batch: shared-kokoro-mlx
+claimed_at: 2026-12-26T19:46:20Z
 ---
 # Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
 
