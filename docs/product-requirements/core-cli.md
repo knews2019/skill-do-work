@@ -250,7 +250,6 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
   - `status`: `pending`, `claimed`, `completed`, `completed-with-issues`, `failed`, `cancelled`, `pending-answers`, `blocked`, `blocked-archive-collision`, `blocked-dependency-cycle` (`complete`, `done`, `finished`, `closed` read as `completed`, and `canceled`, `abandoned`, `wont-do`, `wontfix` read as `cancelled`). No default.
   - `domain`: `frontend`, `backend`, `ui-design`, `general`, `security`, `testing`, `cms` (`back-end`, `back_end`, `front-end`, `front_end`, `ui_design`, `sec`, `test`, `content-management`, `content_management`). Default `general`.
   - `route`: `A`, `B`, `C`, read in upper case. No default.
-  - `caveman`: `false`, `true`, `lite`, `full`, `ultra` (`yes`, `on`, `light`). Default `false`.
   - `maintenance`, `gate_deferred`, `repository_gate_repair`: `true`, `false` (`yes`, `on`, `t`, `no`, `off`, `f`). Default `false`. `tdd` is the same and also reads `test_first` as `true`.
   - `builder_decided`: only `true`, read in any letter case (`TRUE` reads as `true`). Default `false`.
   - `error_type`: `intent`, `spec`, `code`, `environment`. Default `code`.

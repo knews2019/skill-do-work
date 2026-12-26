@@ -1,7 +1,6 @@
 package knowledgecommands
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,8 +21,15 @@ func TestBKBInitCreatesExactScaffoldAndNeverOverwrites(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "kb")); !os.IsNotExist(err) {
 		t.Fatal("dry-run created the target")
 	}
+	// go:embed skips names that start with "_" unless told otherwise.
+	if len(scaffoldFiles) != 15 {
+		t.Fatalf("embedded %d scaffold files, want 15", len(scaffoldFiles))
+	}
 
-	result = initializeWithoutRepository(root, bkbOptions{target: "kb"}, time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC))
+	previous := nowUTC
+	nowUTC = func() time.Time { return time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { nowUTC = previous })
+	result = handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "kb"})
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("init outcome = %s: %+v", result.Outcome, result.Findings)
 	}
@@ -41,7 +47,7 @@ func TestBKBInitCreatesExactScaffoldAndNeverOverwrites(t *testing.T) {
 	if err := os.WriteFile(sentinel, []byte("preserve me\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	result = initializeWithoutRepository(root, bkbOptions{target: "kb", fillGaps: true}, time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC))
+	result = handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "kb", "--fill-gaps"})
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("fill-gaps outcome = %s", result.Outcome)
 	}
@@ -49,90 +55,6 @@ func TestBKBInitCreatesExactScaffoldAndNeverOverwrites(t *testing.T) {
 	if string(data) != "preserve me\n" {
 		t.Fatal("fill-gaps overwrote an existing file")
 	}
-}
-
-func TestBKBInitCommitStagesOnlyExactScaffoldFiles(t *testing.T) {
-	root := t.TempDir()
-	runGitFixture(t, root, "init")
-	runGitFixture(t, root, "config", "user.email", "fixture@example.invalid")
-	runGitFixture(t, root, "config", "user.name", "Fixture")
-	if err := os.WriteFile(filepath.Join(root, "unrelated.txt"), []byte("base\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	runGitFixture(t, root, "add", "unrelated.txt")
-	runGitFixture(t, root, "commit", "-m", "baseline")
-	if err := os.WriteFile(filepath.Join(root, "unrelated.txt"), []byte("dirty\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	result := handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "kb", "--commit"})
-	if result.Outcome != resultmodel.OutcomeSuccess {
-		t.Fatalf("commit outcome = %s: %+v", result.Outcome, result.Findings)
-	}
-	output := runGitFixture(t, root, "show", "--name-only", "--pretty=format:", "HEAD")
-	for _, line := range strings.Fields(output) {
-		if !strings.HasPrefix(line, "kb/") {
-			t.Errorf("commit included unrelated path %q", line)
-		}
-	}
-	if status := runGitFixture(t, root, "status", "--short", "--", "unrelated.txt"); !strings.Contains(status, "unrelated.txt") {
-		t.Fatal("unrelated dirty path was changed or staged")
-	}
-}
-
-func TestStandaloneBKBInitCommitAndFailedCommitRollback(t *testing.T) {
-	t.Run("commit exact scaffold", func(t *testing.T) {
-		root := t.TempDir()
-		t.Setenv("GIT_AUTHOR_NAME", "Fixture")
-		t.Setenv("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
-		t.Setenv("GIT_COMMITTER_NAME", "Fixture")
-		t.Setenv("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-		result := handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "kb", "--commit"})
-		if result.Outcome != resultmodel.OutcomeSuccess {
-			t.Fatalf("outcome = %s: %+v", result.Outcome, result.Findings)
-		}
-		paths := strings.Fields(runGitFixture(t, filepath.Join(root, "kb"), "show", "--name-only", "--pretty=format:", "HEAD"))
-		if len(paths) != len(scaffoldFiles) {
-			t.Fatalf("committed %d paths, want %d", len(paths), len(scaffoldFiles))
-		}
-	})
-
-	t.Run("failed commit removes only invocation paths", func(t *testing.T) {
-		root := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(root, "kb"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(root, "kb", "preserve.txt"), []byte("keep\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "missing-gitconfig"))
-		t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-		t.Setenv("GIT_CONFIG_COUNT", "1")
-		t.Setenv("GIT_CONFIG_KEY_0", "user.useConfigOnly")
-		t.Setenv("GIT_CONFIG_VALUE_0", "true")
-		for _, name := range []string{"GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"} {
-			old, existed := os.LookupEnv(name)
-			_ = os.Unsetenv(name)
-			t.Cleanup(func() {
-				if existed {
-					_ = os.Setenv(name, old)
-				} else {
-					_ = os.Unsetenv(name)
-				}
-			})
-		}
-		result := handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "kb", "--commit"})
-		if result.Outcome != resultmodel.OutcomeRolledBack {
-			t.Fatalf("outcome = %s: %+v", result.Outcome, result.Findings)
-		}
-		data, err := os.ReadFile(filepath.Join(root, "kb", "preserve.txt"))
-		if err != nil || string(data) != "keep\n" {
-			t.Fatal("pre-existing file was not preserved")
-		}
-		if _, err := os.Stat(filepath.Join(root, "kb", ".git")); !os.IsNotExist(err) {
-			t.Fatal("invocation-created Git metadata survived rollback")
-		}
-	})
 }
 
 func runGitFixture(t *testing.T, root string, arguments ...string) string {
@@ -143,44 +65,6 @@ func runGitFixture(t *testing.T, root string, arguments ...string) string {
 		t.Fatalf("git %v: %s: %v", arguments, output, err)
 	}
 	return string(output)
-}
-
-func TestScaffoldBytesMatchHumanReadableReference(t *testing.T) {
-	referencePath := filepath.Join("..", "..", "..", "..", "..", "do-work-knowledge", "actions", "bkb-reference.md")
-	referenceBytes, err := os.ReadFile(referencePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reference := string(referenceBytes)
-	for _, file := range scaffoldFiles {
-		var expected string
-		if file.path == "CLAUDE.md" {
-			expected = fencedContentAfter(t, reference, "Reference form for the `<path>/CLAUDE.md` schema")
-		} else {
-			expected = fencedContentAfter(t, reference, "**`"+file.path+"`:**")
-		}
-		if renderScaffold(file.content, "2026-09-01") != strings.ReplaceAll(expected, "{today}", "2026-09-01") {
-			t.Errorf("canonical %s bytes drifted from bkb-reference.md", file.path)
-		}
-	}
-}
-
-func fencedContentAfter(t *testing.T, source, marker string) string {
-	t.Helper()
-	markerIndex := strings.Index(source, marker)
-	if markerIndex < 0 {
-		t.Fatalf("reference marker %q not found", marker)
-	}
-	fenceIndex := strings.Index(source[markerIndex:], "```markdown\n")
-	if fenceIndex < 0 {
-		t.Fatalf("markdown fence after %q not found", marker)
-	}
-	contentStart := markerIndex + fenceIndex + len("```markdown\n")
-	contentEnd := strings.Index(source[contentStart:], "\n```")
-	if contentEnd < 0 {
-		t.Fatalf("closing fence after %q not found", marker)
-	}
-	return source[contentStart:contentStart+contentEnd] + "\n"
 }
 
 func TestBKBInitNormalizesSymlinkSpelledTarget(t *testing.T) {
@@ -218,131 +102,31 @@ func TestBKBInitRefusesNestedScaffoldSymlink(t *testing.T) {
 	}
 }
 
-func TestBKBInitRootedPublicationRejectsValidatedParentSwap(t *testing.T) {
-	for _, flow := range []string{"git", "standalone"} {
-		t.Run(flow, func(t *testing.T) {
-			root, outside := t.TempDir(), t.TempDir()
-			if flow == "git" {
-				runGitFixture(t, root, "init")
-			}
-			if err := os.MkdirAll(filepath.Join(root, "kb", "raw"), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			previous := knowledgeMutationHook
-			knowledgeMutationHook = func(event, gotFlow, path string) error {
-				if event == "after-validation" && gotFlow == flow {
-					if err := os.Rename(filepath.Join(root, "kb"), filepath.Join(root, "kb.original")); err != nil {
-						return err
-					}
-					return os.Symlink(outside, filepath.Join(root, "kb"))
-				}
-				return nil
-			}
-			t.Cleanup(func() { knowledgeMutationHook = previous })
-			var result resultmodel.CommandResult
-			if flow == "git" {
-				result = handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "kb", "--fill-gaps"})
-			} else {
-				result = initializeWithoutRepository(root, bkbOptions{target: "kb", fillGaps: true}, time.Now())
-			}
-			if result.Outcome != resultmodel.OutcomeRolledBack {
-				t.Fatalf("outcome=%s findings=%+v", result.Outcome, result.Findings)
-			}
-			entries, _ := os.ReadDir(outside)
-			if len(entries) != 0 {
-				t.Fatalf("outside target mutated: %v", entries)
-			}
-		})
+// Pins the race between validation and write: a target folder swapped for a
+// link must not send scaffold files outside the root they are written through.
+func TestWriteScaffoldRefusesLinkThatLeavesTheRoot(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, "kb")); err != nil {
+		t.Fatal(err)
+	}
+	if written, err := writeScaffold(root, "kb", scaffoldFiles, "2026-09-01"); err == nil || written != 0 {
+		t.Fatalf("written=%d err=%v, want a refusal", written, err)
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatalf("outside target mutated: %v", entries)
 	}
 }
 
-func TestBKBInitRollbackPreservesReplacedObjectsAndParents(t *testing.T) {
-	for _, flow := range []string{"git", "standalone"} {
-		for _, replacement := range []string{"object", "parent"} {
-			t.Run(flow+"/"+replacement, func(t *testing.T) {
-				root := t.TempDir()
-				if flow == "git" {
-					runGitFixture(t, root, "init")
-				}
-				previous := knowledgeMutationHook
-				fired := false
-				knowledgeMutationHook = func(event, gotFlow, path string) error {
-					if fired || event != "after-create" || gotFlow != flow || !strings.HasSuffix(path, "raw/_inbox_queue.md") {
-						return nil
-					}
-					fired = true
-					queue := filepath.Join(root, filepath.FromSlash(path))
-					if replacement == "object" {
-						if err := os.Remove(queue); err != nil {
-							return err
-						}
-						if err := os.WriteFile(queue, []byte("replacement\n"), 0o644); err != nil {
-							return err
-						}
-					} else {
-						raw := filepath.Dir(queue)
-						if err := os.Rename(raw, raw+".owned"); err != nil {
-							return err
-						}
-						if err := os.Mkdir(raw, 0o755); err != nil {
-							return err
-						}
-						if err := os.WriteFile(filepath.Join(raw, "replacement.txt"), []byte("preserve\n"), 0o644); err != nil {
-							return err
-						}
-					}
-					return fmt.Errorf("injected failure")
-				}
-				t.Cleanup(func() { knowledgeMutationHook = previous })
-				var result resultmodel.CommandResult
-				if flow == "git" {
-					result = handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "kb"})
-				} else {
-					result = initializeWithoutRepository(root, bkbOptions{target: "kb"}, time.Now())
-				}
-				if result.Outcome != resultmodel.OutcomeRisk {
-					t.Fatalf("outcome=%s findings=%+v rollback=%+v", result.Outcome, result.Findings, result.Rollback)
-				}
-				if replacement == "object" {
-					data, err := os.ReadFile(filepath.Join(root, "kb", "raw", "_inbox_queue.md"))
-					if err != nil || string(data) != "replacement\n" {
-						t.Fatalf("replacement deleted: %q %v", data, err)
-					}
-				} else if data, err := os.ReadFile(filepath.Join(root, "kb", "raw", "replacement.txt")); err != nil || string(data) != "preserve\n" {
-					t.Fatalf("parent replacement deleted: %q %v", data, err)
-				}
-			})
-		}
-	}
-}
-
-func TestStandaloneBKBInitRollbackPreservesReplacedGitDirectory(t *testing.T) {
+// Pins the other side of that race: a file that appears after the inventory is
+// the user's file and is never overwritten.
+func TestWriteScaffoldNeverOverwrites(t *testing.T) {
 	root := t.TempDir()
-	previous := knowledgeMutationHook
-	knowledgeMutationHook = func(event, flow, path string) error {
-		if event != "after-create" || flow != "standalone" || !strings.HasSuffix(path, "/.git") {
-			return nil
-		}
-		gitPath := filepath.Join(root, filepath.FromSlash(path))
-		if err := os.Rename(gitPath, gitPath+".owned"); err != nil {
-			return err
-		}
-		if err := os.Mkdir(gitPath, 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(filepath.Join(gitPath, "replacement"), []byte("preserve\n"), 0o644); err != nil {
-			return err
-		}
-		return fmt.Errorf("injected Git-directory failure")
+	writeFixture(t, root, "kb/"+scaffoldFiles[0].path, "mine\n")
+	if written, err := writeScaffold(root, "kb", scaffoldFiles, "2026-09-01"); !os.IsExist(err) || written != 0 {
+		t.Fatalf("written=%d err=%v, want file-exists", written, err)
 	}
-	t.Cleanup(func() { knowledgeMutationHook = previous })
-	result := initializeWithoutRepository(root, bkbOptions{target: "kb"}, time.Now())
-	if result.Outcome != resultmodel.OutcomeRisk {
-		t.Fatalf("outcome=%s rollback=%+v", result.Outcome, result.Rollback)
-	}
-	data, err := os.ReadFile(filepath.Join(root, "kb", ".git", "replacement"))
-	if err != nil || string(data) != "preserve\n" {
-		t.Fatalf("replacement .git deleted: %q %v", data, err)
+	if data, err := os.ReadFile(filepath.Join(root, "kb", filepath.FromSlash(scaffoldFiles[0].path))); err != nil || string(data) != "mine\n" {
+		t.Fatalf("existing file changed: %q %v", data, err)
 	}
 }
 

@@ -27,7 +27,6 @@ type bkbOptions struct {
 	target   string
 	fillGaps bool
 	dryRun   bool
-	commit   bool
 }
 
 func Handlers() map[string]commandruntime.CommandHandler {
@@ -61,16 +60,11 @@ func parseBKBOptions(arguments []string, mutable bool) (bkbOptions, error) {
 			options.fillGaps = true
 		case argument == "--dry-run" && mutable:
 			options.dryRun = true
-		case argument == "--commit" && mutable:
-			options.commit = true
 		case !strings.HasPrefix(argument, "-") && !seenTarget:
 			options.target, seenTarget = argument, true
 		default:
 			return options, fmt.Errorf("unknown option %q", argument)
 		}
-	}
-	if options.dryRun && options.commit {
-		return options, fmt.Errorf("--dry-run and --commit cannot be combined")
 	}
 	// An empty target means "not supplied": resolveKnowledgeBaseLocation picks it.
 	if seenTarget {

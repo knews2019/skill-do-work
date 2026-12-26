@@ -38,11 +38,6 @@ var fieldContracts = map[string]fieldContract{
 		aliasValues:     map[string]string{},
 		upperCase:       true,
 	},
-	"caveman": {
-		canonicalValues: []string{"false", "true", "lite", "full", "ultra"},
-		aliasValues:     map[string]string{"yes": "true", "on": "true", "light": "lite"},
-		defaultValue:    "false",
-	},
 	"maintenance": {
 		canonicalValues: []string{"true", "false"},
 		aliasValues:     map[string]string{"yes": "true", "on": "true", "t": "true", "no": "false", "off": "false", "f": "false"},

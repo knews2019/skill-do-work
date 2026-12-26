@@ -56,8 +56,6 @@ type RequestRecord struct {
 	ImplementationCommit                string
 	HeavyVerifiedAt                     string
 	HeavyVerifiedRevision               string
-	CavemanValue                        string
-	CavemanEvidence                     schemanormalization.FieldResult
 	DomainValue                         string
 	DomainEvidence                      schemanormalization.FieldResult
 	RouteValue                          string
@@ -275,7 +273,6 @@ func (document *RequestDocument) FieldValue(fieldName string) (FieldEvidence, bo
 func (document *RequestDocument) TypedRecord() RequestRecord {
 	status := document.scalarValue("status")
 	statusEvidence := schemanormalization.NormalizeField("status", status)
-	cavemanEvidence := schemanormalization.NormalizeField("caveman", document.scalarValue("caveman"))
 	domainEvidence := schemanormalization.NormalizeField("domain", document.scalarValue("domain"))
 	routeEvidence := schemanormalization.NormalizeField("route", document.scalarValue("route"))
 	impactEvidence := schemanormalization.NormalizeField("impact", document.scalarValue("impact"))
@@ -320,7 +317,6 @@ func (document *RequestDocument) TypedRecord() RequestRecord {
 		CreatedAt:  document.scalarValue("created_at"), ClaimedAt: document.scalarValue("claimed_at"),
 		CompletedAt: document.scalarValue("completed_at"), ImplementationCommit: strings.TrimSpace(document.scalarValue("commit")),
 		HeavyVerifiedAt: document.scalarValue("heavy_verified_at"), HeavyVerifiedRevision: strings.TrimSpace(document.scalarValue("heavy_verified_revision")),
-		CavemanValue: cavemanEvidence.ResolvedValue, CavemanEvidence: cavemanEvidence,
 		DomainValue: domainEvidence.ResolvedValue, DomainEvidence: domainEvidence,
 		RouteValue: routeEvidence.ResolvedValue, RouteEvidence: routeEvidence,
 		ImpactValue: impactEvidence.ResolvedValue, ImpactEvidence: impactEvidence,
