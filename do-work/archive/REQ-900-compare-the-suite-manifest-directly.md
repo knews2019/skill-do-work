@@ -1,7 +1,7 @@
 ---
 id: REQ-900
 title: '[impact-negligible] Check the suite manifest by comparing its four rows'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -31,6 +31,8 @@ review_at: 2026-12-26T18:48:36Z
 commit: 02f4ab32bbd7400a5b682c19f0cc10794e5f6f18
 heavy_verified_at: 2026-12-26T19:52:51Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:42Z
+release_at: 2026-12-26T19:53:42Z
 ---
 # Check the suite manifest by comparing its four rows
 ## What
@@ -156,3 +158,14 @@ All requirements met. The reviewer ran the old and the new program on 24 row ord
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:39:52Z to 2026-12-26T18:46:30Z: 6m 38s total, 6m 38s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 6m 36s | 1 |
+| handback-merge | 2s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 6m 36s, outcome success.
