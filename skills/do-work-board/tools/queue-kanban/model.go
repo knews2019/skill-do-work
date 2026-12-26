@@ -214,9 +214,9 @@ type RequestTicket struct {
 	// never derived from the impact verdict. Absent or unrecognized reads as
 	// effort-substantive, and the read-only `trivial`/`normal` aliases cover older
 	// REQs. DISPLAY ONLY: a card chip (only when effort-mechanical) and a drawer
-	// row; the board never buckets, orders, or schedules on it. Keep this parser
-	// in lock-step with the Schema Read Contract in actions/work-reference.md, in
-	// the same commit.
+	// row. No column places or orders a card by it; only the Timeline forecast
+	// takes its medians per effort. Keep this parser in lock-step with the Schema
+	// Read Contract in actions/work-reference.md, in the same commit.
 	EffortEstimate             string `json:"effortEstimate,omitempty"`
 	OriginalEffortEstimate     string `json:"originalEffortEstimate,omitempty"` // verbatim frontmatter effort_estimate before normalization ("" when absent)
 	EffortEstimateUnrecognized bool   `json:"effortEstimateUnrecognized,omitempty"`

@@ -231,8 +231,7 @@
     if (request.effortEstimate === "effort-mechanical" || request.effortEstimateUnrecognized) {
       // The size triage bit: this REQ is a small mechanical fix, not real work.
       // Only `effort-mechanical` chips; `effort-substantive` is the default and would
-      // chip every card. Display only: the board never buckets, orders, or schedules
-      // on it.
+      // chip every card. Display only: no column places or orders a card by it.
       //
       // An UNRECOGNIZED value also chips, or a typo'd effort_estimate would resolve to
       // the default and leave no trace on the card. Domain and route do the same.
