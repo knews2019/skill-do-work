@@ -42,16 +42,8 @@ const (
 	verifyCategoryLowDiskSpace                   = "low-disk-space"
 )
 
-// maxNamedItemsInFindingDetail bounds how many entries a finding detail spells
-// out before it stops naming them and says how many are left. Five is enough to
-// recognize what kind of thing the list holds; the count carries the size.
-//
-// The bound exists because the lists these details carry have no natural size.
-// A builder worktree whose do-work/ is untracked expands under
-// `--untracked-files=all` to one path per file — roughly 700 of them when this
-// was observed on 2026-09-05 — and every surface prints the detail whole: the
-// board's findings strip renders producer text verbatim, renderVerifyReport
-// puts it on one terminal line, and the shareable static snapshot embeds it.
+// maxNamedItemsInFindingDetail caps unbounded lists in findings, which are
+// printed in full on the board, terminal and static snapshot.
 const maxNamedItemsInFindingDetail = 5
 
 // joinCappedItemList renders a list for a finding detail: the first
@@ -160,17 +152,9 @@ func runVerifyProbes(repoRootOverride string, now time.Time) (VerifyReport, erro
 	return collectVerifyFindings(repoRoot, board, now), nil
 }
 
-// collectVerifyFindings is runVerifyProbes' body over a board the caller already
-// built. The split exists so the board's own producer can emit these findings into
-// the page without building the board a second time per request (REQ-284) — the
-// board build is the expensive half, the probes are the cheap half.
-//
-// `now` is a parameter rather than read here for the same reason it always was:
-// claim-age findings must be deterministic in tests, and — since serve runs the
-// probes outside its mtime cache (through collectVerifyFindingsFromGitState) — a
-// claim must be able to cross the staleness threshold on a tree where no file has
-// changed. Passing a stale `now` would silently restore the blind spot the split
-// was made to remove.
+// collectVerifyFindings reuses the board already built by the caller. The caller
+// supplies now for deterministic tests and fresh claim-age findings, even when
+// no file has changed and the server uses its mtime cache.
 func collectVerifyFindings(repoRoot string, board *Board, now time.Time) VerifyReport {
 	return collectVerifyFindingsFromGitState(repoRoot, board, now, readWorktreeAgentGitState(repoRoot, runGitCommand))
 }
