@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -841,56 +842,9 @@ func ExitCode(outcome CommandOutcome) int {
 
 func NormalizeResult(result CommandResult) CommandResult {
 	result.SchemaVersion = SchemaVersion
-	if result.Findings == nil {
-		result.Findings = []CommandFinding{}
-	}
-	if result.Changes == nil {
-		result.Changes = []RecordedChange{}
-	}
-	if result.SkippedWork == nil {
-		result.SkippedWork = []SkippedWork{}
-	}
-	if result.Selected == nil {
-		result.Selected = []SelectionRecord{}
-	}
-	if result.Excluded == nil {
-		result.Excluded = []SelectionExclusion{}
-	}
-	if result.Finalizations == nil {
-		result.Finalizations = []FinalizationResult{}
-	}
-	if result.HeavyVerification != nil {
-		if result.HeavyVerification.SourceRanges == nil && result.HeavyVerification.Mode != "" {
-			result.HeavyVerification.SourceRanges = []HeavySourceRange{}
-		}
-		if result.HeavyVerification.ChangedPaths == nil {
-			result.HeavyVerification.ChangedPaths = []string{}
-		}
-		if result.HeavyVerification.UncoveredPaths == nil {
-			result.HeavyVerification.UncoveredPaths = []string{}
-		}
-		if result.HeavyVerification.SelectedLanes == nil {
-			result.HeavyVerification.SelectedLanes = []HeavyLaneSelection{}
-		}
-		for laneIndex := range result.HeavyVerification.SelectedLanes {
-			lane := &result.HeavyVerification.SelectedLanes[laneIndex]
-			if lane.CommandArgv == nil {
-				lane.CommandArgv = []string{}
-			}
-			if lane.Reasons == nil {
-				lane.Reasons = []string{}
-			}
-		}
-	}
 	if result.HeavyVerificationRun != nil {
-		if result.HeavyVerificationRun.Lanes == nil {
-			result.HeavyVerificationRun.Lanes = []HeavyLaneExecution{}
-		}
 		for laneIndex := range result.HeavyVerificationRun.Lanes {
 			lane := &result.HeavyVerificationRun.Lanes[laneIndex]
-			if lane.CommandArgv == nil {
-				lane.CommandArgv = []string{}
-			}
 			if lane.Disposition == "" {
 				// A lane with no stated disposition was executed: reuse is the
 				// case that has to be declared, never the one inferred.
@@ -907,12 +861,6 @@ func NormalizeResult(result CommandResult) CommandResult {
 	} else if len(result.Finalizations) > 1 {
 		result.Finalization = nil
 	}
-	for index := range result.Finalizations {
-		normalizeFinalization(&result.Finalizations[index])
-	}
-	if result.Finalization != nil {
-		normalizeFinalization(result.Finalization)
-	}
 	for index := range result.Selected {
 		selection := &result.Selected[index]
 		if selection.SelectionPriority == "" {
@@ -926,15 +874,6 @@ func NormalizeResult(result CommandResult) CommandResult {
 		}
 		if !selection.ProbeAttempted {
 			selection.ProbeExitCode = -1
-		}
-		if selection.Dependencies == nil {
-			selection.Dependencies = []string{}
-		}
-		if selection.NextArgv == nil {
-			selection.NextArgv = []string{}
-		}
-		if selection.VerificationArgv == nil {
-			selection.VerificationArgv = []string{}
 		}
 	}
 	for index := range result.Excluded {
@@ -951,186 +890,11 @@ func NormalizeResult(result CommandResult) CommandResult {
 		if !exclusion.ProbeAttempted {
 			exclusion.ProbeExitCode = -1
 		}
-		if exclusion.NextArgv == nil {
-			exclusion.NextArgv = []string{}
-		}
-		if exclusion.ClaimEvidence == nil {
-			exclusion.ClaimEvidence = []SelectionClaimEvidence{}
-		}
-		if exclusion.VerificationArgv == nil {
-			exclusion.VerificationArgv = []string{}
-		}
-	}
-	if result.Rollback.Actions == nil {
-		result.Rollback.Actions = []string{}
-	}
-	if result.Rollback.Errors == nil {
-		result.Rollback.Errors = []string{}
-	}
-	if result.AIReportSecondOpinion != nil {
-		if result.AIReportSecondOpinion.BackendRuns == nil {
-			result.AIReportSecondOpinion.BackendRuns = []AIReportSecondOpinionRun{}
-		}
-		for i := range result.AIReportSecondOpinion.BackendRuns {
-			row := &result.AIReportSecondOpinion.BackendRuns[i]
-			if row.JudgeFindings == nil {
-				row.JudgeFindings = []AIReportSecondOpinionFinding{}
-			}
-			if row.OutsidePaths == nil {
-				row.OutsidePaths = []string{}
-			}
-		}
-	}
-	if result.AuditMetrics != nil {
-		metrics := result.AuditMetrics
-		if metrics.Aggregates == nil {
-			metrics.Aggregates = []AuditAggregate{}
-		}
-		if metrics.Distributions == nil {
-			metrics.Distributions = []AuditDistribution{}
-		}
-		if metrics.Files == nil {
-			metrics.Files = []AuditFileMeasurement{}
-		}
-		if metrics.Folders == nil {
-			metrics.Folders = []AuditFolderMeasurement{}
-		}
-		if metrics.Bands == nil {
-			metrics.Bands = []AuditBand{}
-		}
-		if metrics.Churn == nil {
-			metrics.Churn = []AuditChurnMeasurement{}
-		}
-		if metrics.Hotspots == nil {
-			metrics.Hotspots = []AuditHotspot{}
-		}
-		if metrics.UnavailablePaths == nil {
-			metrics.UnavailablePaths = []string{}
-		}
-	}
-	if result.GateDeferral != nil && result.GateDeferral.GateCommand == nil {
-		result.GateDeferral.GateCommand = []string{}
-	}
-	if result.GateEvidence != nil && result.GateEvidence.GateCommand == nil {
-		result.GateEvidence.GateCommand = []string{}
-	}
-	if result.AlreadyGreenRepair != nil {
-		validation := result.AlreadyGreenRepair
-		if validation.GateCommand == nil {
-			validation.GateCommand = []string{}
-		}
-		if validation.CanonicalCompletionPaths == nil {
-			validation.CanonicalCompletionPaths = []string{}
-		}
-		if validation.StagedPaths == nil {
-			validation.StagedPaths = []string{}
-		}
-		if validation.ProjectChangedPaths == nil {
-			validation.ProjectChangedPaths = []string{}
-		}
-		if validation.ReasonCodes == nil {
-			validation.ReasonCodes = []string{}
-		}
-		if validation.OffendingPaths == nil {
-			validation.OffendingPaths = []string{}
-		}
-	}
-	if result.Advance != nil {
-		if result.Advance.MissingEvidence == nil {
-			result.Advance.MissingEvidence = []AdvanceMissingEvidence{}
-		}
-		if result.Advance.NextArgv == nil {
-			result.Advance.NextArgv = []string{}
-		}
-		if result.Advance.VerificationArgv == nil {
-			result.Advance.VerificationArgv = []string{}
-		}
-		if result.Advance.GateRecords == nil {
-			result.Advance.GateRecords = []AdvanceGateRecord{}
-		}
-		for gateIndex := range result.Advance.GateRecords {
-			gate := &result.Advance.GateRecords[gateIndex]
-			if gate.Findings == nil {
-				gate.Findings = []CommandFinding{}
-			}
-			if gate.Changes == nil {
-				gate.Changes = []RecordedChange{}
-			}
-			if gate.OutputLines == nil {
-				gate.OutputLines = []string{}
-			}
-			if gate.NextArgv == nil {
-				gate.NextArgv = []string{}
-			}
-			if gate.VerificationArgv == nil {
-				gate.VerificationArgv = []string{}
-			}
-		}
-	}
-	if result.QueueAdvance != nil {
-		queueAdvance := result.QueueAdvance
-		if queueAdvance.TargetTokens == nil {
-			queueAdvance.TargetTokens = []string{}
-		}
-		if queueAdvance.FrozenMembers == nil {
-			queueAdvance.FrozenMembers = []string{}
-		}
-		if queueAdvance.Claimed == nil {
-			queueAdvance.Claimed = []QueueAdvanceMember{}
-		}
-		if queueAdvance.Phases == nil {
-			queueAdvance.Phases = []QueueAdvancePhase{}
-		}
-		for phaseIndex := range queueAdvance.Phases {
-			if queueAdvance.Phases[phaseIndex].Changes == nil {
-				queueAdvance.Phases[phaseIndex].Changes = []RecordedChange{}
-			}
-			if queueAdvance.Phases[phaseIndex].Findings == nil {
-				queueAdvance.Phases[phaseIndex].Findings = []CommandFinding{}
-			}
-		}
-		if queueAdvance.ContinuationArgv == nil {
-			queueAdvance.ContinuationArgv = []string{}
-		}
-		if queueAdvance.VerificationArgv == nil {
-			queueAdvance.VerificationArgv = []string{}
-		}
-	}
-	if result.Recovery != nil {
-		if result.Recovery.Claims == nil {
-			result.Recovery.Claims = []RecoveryClaimResult{}
-		}
-		for claimIndex := range result.Recovery.Claims {
-			if result.Recovery.Claims[claimIndex].CheckpointEvidence == nil {
-				result.Recovery.Claims[claimIndex].CheckpointEvidence = []SelectionClaimEvidence{}
-			}
-		}
-		if result.Recovery.NextArgv == nil {
-			result.Recovery.NextArgv = []string{}
-		}
-		if result.Recovery.VerificationArgv == nil {
-			result.Recovery.VerificationArgv = []string{}
-		}
 	}
 	setAsideSelfRefusal := false
 	allRefusalBlockersOwned := true
 	for index := range result.Findings {
 		finding := &result.Findings[index]
-		if finding.AffectedIDs == nil {
-			finding.AffectedIDs = []string{}
-		}
-		if finding.AffectedPaths == nil {
-			finding.AffectedPaths = []string{}
-		}
-		if finding.Evidence == nil {
-			finding.Evidence = []string{}
-		}
-		if finding.NextArgv == nil {
-			finding.NextArgv = []string{}
-		}
-		if finding.VerificationArgv == nil {
-			finding.VerificationArgv = []string{}
-		}
 		if finding.Fixability == FixabilityRefused && len(finding.AffectedIDs) == 0 {
 			allRefusalBlockersOwned = false
 		}
@@ -1149,7 +913,35 @@ func NormalizeResult(result CommandResult) CommandResult {
 	if setAsideSelfRefusal && allRefusalBlockersOwned {
 		result.Outcome = OutcomeFindings
 	}
+	fillNilSlices(reflect.ValueOf(&result))
 	return result
+}
+
+func fillNilSlices(value reflect.Value) {
+	switch value.Kind() {
+	case reflect.Pointer:
+		if !value.IsNil() {
+			fillNilSlices(value.Elem())
+		}
+	case reflect.Struct:
+		for index := 0; index < value.NumField(); index++ {
+			fillNilSlices(value.Field(index))
+		}
+	case reflect.Slice:
+		if value.IsNil() {
+			if value.CanSet() {
+				value.Set(reflect.MakeSlice(value.Type(), 0, 0))
+			}
+			return
+		}
+		for index := 0; index < value.Len(); index++ {
+			fillNilSlices(value.Index(index))
+		}
+	case reflect.Array:
+		for index := 0; index < value.Len(); index++ {
+			fillNilSlices(value.Index(index))
+		}
+	}
 }
 
 func nextCommandVerb(arguments []string) string {
@@ -1172,27 +964,6 @@ func nextCommandVerb(arguments []string) string {
 		return argument
 	}
 	return ""
-}
-
-func normalizeFinalization(record *FinalizationResult) {
-	if record.CommitPaths == nil {
-		record.CommitPaths = []string{}
-	}
-	if record.BlockedPaths == nil {
-		record.BlockedPaths = []string{}
-	}
-	if record.ReasonCodes == nil {
-		record.ReasonCodes = []string{}
-	}
-	if record.NextArgv == nil {
-		record.NextArgv = []string{}
-	}
-	if record.VerificationArgv == nil {
-		record.VerificationArgv = []string{}
-	}
-	if record.CollectionArgv == nil {
-		record.CollectionArgv = []string{}
-	}
 }
 
 func RenderResult(result CommandResult, outputFormat OutputFormat) ([]byte, error) {

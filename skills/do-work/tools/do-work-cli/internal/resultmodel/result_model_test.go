@@ -803,3 +803,121 @@ func TestTextRendererPrintsSharedTrailerOncePerGroup(t *testing.T) {
 		t.Errorf("finding lines lost or reordered:\n%s", text)
 	}
 }
+
+// Pins the core-cli rule that no list field anywhere in a normalized JSON result
+// encodes as null. Walking CommandResult by reflection ensures newly added fields,
+// including lists inside lists and inside pointers, are checked automatically.
+func TestNormalizeResultEncodesNoNilSliceAsNull(t *testing.T) {
+	for _, populateLists := range []bool{false, true} {
+		var full CommandResult
+		populateResultForNullCheck(reflect.ValueOf(&full), populateLists, map[reflect.Type]int{})
+		normalized := NormalizeResult(full)
+		assertNoNilSlicesInValue(t, reflect.ValueOf(normalized), "CommandResult")
+
+		encoded, err := RenderResult(normalized, FormatJSON)
+		if err != nil {
+			t.Fatalf("RenderResult(populateLists=%t): %v", populateLists, err)
+		}
+		var decoded any
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			t.Fatalf("decode JSON(populateLists=%t): %v", populateLists, err)
+		}
+		assertNoNullJSONValues(t, decoded, "$")
+	}
+}
+
+func populateResultForNullCheck(value reflect.Value, populateLists bool, depth map[reflect.Type]int) {
+	switch value.Kind() {
+	case reflect.Pointer:
+		if value.IsNil() {
+			if depth[value.Type()] >= 2 {
+				return
+			}
+			value.Set(reflect.New(value.Type().Elem()))
+		}
+		depth[value.Type()]++
+		populateResultForNullCheck(value.Elem(), populateLists, depth)
+		depth[value.Type()]--
+	case reflect.Struct:
+		for index := 0; index < value.NumField(); index++ {
+			field := value.Field(index)
+			if !field.CanSet() {
+				continue
+			}
+			populateResultForNullCheck(field, populateLists, depth)
+		}
+	case reflect.Slice:
+		if !populateLists || !containsNestedContainers(value.Type().Elem()) || depth[value.Type()] >= 2 {
+			return
+		}
+		// Two elements test both sides at every depth: element 0 keeps its own
+		// nested lists nil, while element 1 recurses into deeper lists.
+		slice := reflect.MakeSlice(value.Type(), 2, 2)
+		depth[value.Type()]++
+		populateResultForNullCheck(slice.Index(0), false, depth)
+		populateResultForNullCheck(slice.Index(1), true, depth)
+		depth[value.Type()]--
+		value.Set(slice)
+	}
+}
+
+func containsNestedContainers(target reflect.Type) bool {
+	switch target.Kind() {
+	case reflect.Slice, reflect.Pointer, reflect.Array:
+		return true
+	case reflect.Struct:
+		for index := 0; index < target.NumField(); index++ {
+			if containsNestedContainers(target.Field(index).Type) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func assertNoNilSlicesInValue(t *testing.T, value reflect.Value, path string) {
+	t.Helper()
+	switch value.Kind() {
+	case reflect.Pointer:
+		if !value.IsNil() {
+			assertNoNilSlicesInValue(t, value.Elem(), path)
+		}
+	case reflect.Struct:
+		structType := value.Type()
+		for index := 0; index < value.NumField(); index++ {
+			fieldType := structType.Field(index)
+			if !fieldType.IsExported() {
+				continue
+			}
+			assertNoNilSlicesInValue(t, value.Field(index), path+"."+fieldType.Name)
+		}
+	case reflect.Slice:
+		if value.IsNil() {
+			t.Errorf("normalized slice %s remained nil", path)
+			return
+		}
+		for index := 0; index < value.Len(); index++ {
+			assertNoNilSlicesInValue(t, value.Index(index), path+"[]")
+		}
+	case reflect.Array:
+		for index := 0; index < value.Len(); index++ {
+			assertNoNilSlicesInValue(t, value.Index(index), path+"[]")
+		}
+	}
+}
+
+func assertNoNullJSONValues(t *testing.T, value any, path string) {
+	t.Helper()
+	switch typed := value.(type) {
+	case nil:
+		t.Errorf("JSON field %s encoded as null", path)
+	case map[string]any:
+		for key, item := range typed {
+			assertNoNullJSONValues(t, item, path+"."+key)
+		}
+	case []any:
+		for _, item := range typed {
+			assertNoNullJSONValues(t, item, path+"[]")
+		}
+	}
+}
