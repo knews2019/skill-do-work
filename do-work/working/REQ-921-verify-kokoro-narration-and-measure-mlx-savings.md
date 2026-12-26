@@ -29,6 +29,7 @@ builder_handback_at: 2026-12-26T20:48:08Z
 integration_at: 2026-12-26T20:48:09Z
 review_at: 2026-12-26T20:49:29Z
 remediation_at: 2026-12-26T20:49:29Z
+re_review_at: 2026-12-26T21:01:28Z
 ---
 # Verify Standalone and Report Narration and Measure MLX Savings
 
@@ -126,3 +127,13 @@ Measured on this Mac with real speech: for one narration, MLX used 86 to 92 perc
 The builder checked for real: a clean installation, a second installation, an upgrade with the repaired installer, an installation without Apple parts, a blocked graphics chip, missing model files, standalone narration at three speeds, and report narration with both ways of speaking.
 
 Open: nobody has listened to the recordings. Only a person can judge names, numbers, sentence openings and sound. The coordinator saved the recordings for the user outside Git. The real installation was not touched, so the check on it is also the user's step.
+
+## Remediation
+
+**Fix round 1** (`54577014a`, one file, no shipped file changed)
+
+- F1 accepted and fixed: `_dev/experiments/REQ-921/results.md` now gives the command, the input, the installer version and the observed output of every other check (C1 to C8).
+- C8, the report narration, was run again because the first round had no backend proof for it. With MLX the record shows `Kokoro backend mlx`. With the weights moved away it shows the retry on the CPU, then `Kokoro backend cpu`. Both runs made a working MP3 and a player.
+- C1 to C7 quote the first round and were not repeated.
+- The remarks that did not block are done too: two guesses removed, raw times added, one line about the user's own installation.
+- Still open: nobody has listened to the recordings. Only the user can do that, so the request closes as `completed-with-issues`.
