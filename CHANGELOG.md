@@ -11,6 +11,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.384.0 — Ten Launcher Scripts Are Gone (2026-12-26)
+
+Ten small scripts only passed their arguments on to the command-line program. They are gone, and every action calls the program directly. Nothing changes for you unless your own scripts call one of them.
+
+- Call `tools/do-work-cli.sh <command>` with named options instead, for example `show-commit-diff --commit <hash>`. `tools/do-work-cli.sh help <command>` shows the options.
+- `protected-inventory` and `qualify` have a new option `--output-rows`. It prints the plain rows that their scripts printed.
+- Version 0.377.0 still has the scripts.
+
 ## 0.383.0 — Go 1.25 Is the New Minimum (2026-12-26)
 
 The command line tool now needs Go 1.25.0 or newer when it builds itself. With an older Go, or without Go, it uses the ready-made program from GitHub, as before.

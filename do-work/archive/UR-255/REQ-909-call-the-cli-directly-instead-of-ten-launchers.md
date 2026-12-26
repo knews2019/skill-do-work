@@ -1,7 +1,7 @@
 ---
 id: REQ-909
 title: 'Call `do-work-cli` directly instead of the last ten launchers'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -31,6 +31,8 @@ review_at: 2026-12-26T20:41:35Z
 commit: eda52821bc394c0e1979649fecb869757d1cb60f
 heavy_verified_at: 2026-12-26T20:59:06Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:40Z
+release_at: 2026-12-26T20:59:40Z
 ---
 # Call `do-work-cli` directly instead of the last ten launchers
 ## What
@@ -242,3 +244,14 @@ Risk: low.
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T20:04:31Z to 2026-12-26T20:18:42Z: 14m 11s total, 14m 11s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 14m 04s | 1 |
+| handback-merge | 7s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 14m 04s, outcome success.

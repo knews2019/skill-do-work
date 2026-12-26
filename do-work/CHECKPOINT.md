@@ -45,4 +45,3 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 - REQ-899: [impact-negligible] Keep one copy of each small helper in the CLI — claimed 2026-12-26T20:04:29Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
-- REQ-909: Call `do-work-cli` directly instead of the last ten launchers — claimed 2026-12-26T20:04:30Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
