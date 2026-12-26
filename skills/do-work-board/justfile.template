@@ -131,9 +131,6 @@ generate-report-image *args:
 [positional-arguments]
 generate-report-image-batch *args:
     project_root="{{justfile_directory()}}"; bash "$project_root/.claude/skills/do-work/tools/do-work-cli.sh" --repo-root "$project_root" generate-report-image-batch "$@"
-[positional-arguments]
-publish-portfolio-summary *args:
-    project_root="{{justfile_directory()}}"; bash "$project_root/.claude/skills/do-work/tools/do-work-cli.sh" --repo-root "$project_root" publish-portfolio-summary "$@"
 
 # Open the local gallery for report and figure feedback (Ctrl-C to stop)
 [positional-arguments]

@@ -18,7 +18,6 @@ const (
 	CommandNarrate               = "narrate"
 	CommandReportImage           = "generate-report-image"
 	CommandReportImageBatch      = "generate-report-image-batch"
-	CommandPortfolio             = "publish-portfolio-summary"
 	CommandLast30Days            = "install-last30days"
 	CommandAuditMetrics          = "audit-metrics"
 	CommandAIReportJudge         = "ai-report-judge"
@@ -38,7 +37,6 @@ func Handlers() map[string]commandruntime.CommandHandler {
 		CommandNarrate:               handleNarrate,
 		CommandReportImage:           handleReportImage,
 		CommandReportImageBatch:      handleReportImageBatch,
-		CommandPortfolio:             handlePortfolio,
 		CommandLast30Days:            handleLast30Days,
 		CommandAuditMetrics:          handleAuditMetrics,
 		CommandAIReportJudge:         handleAIReportJudge,

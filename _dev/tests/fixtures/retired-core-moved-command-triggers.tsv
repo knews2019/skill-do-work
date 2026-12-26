@@ -42,13 +42,6 @@ do-work-toolbox	ui-review	direct	design review
 do-work-toolbox	ui-review	direct	validate ui
 do-work-toolbox	ui-review	direct	ui audit
 do-work-toolbox	ui-review	direct	design audit
-do-work-toolbox	present-work	direct	present
-do-work-toolbox	present-work	direct	present-work
-do-work-toolbox	present-work	direct	present work
-do-work-toolbox	present-work	direct	showcase
-do-work-toolbox	present-work	direct	deliver
-do-work-toolbox	present-work	direct	pitch
-do-work-toolbox	present-work	direct	client brief
 do-work-toolbox	ai-report	direct	ai-report
 do-work-toolbox	ai-report	direct	ai report
 do-work-toolbox	ai-report	direct	make-report

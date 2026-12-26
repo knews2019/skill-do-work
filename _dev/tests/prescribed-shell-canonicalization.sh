@@ -63,7 +63,6 @@ for required_heading in \
   '## Local Git ignore' \
   '## Verified exact publication' \
   '## Atomic download publication' \
-  '## Portfolio summary publication' \
   '## Report image batch publication' \
   '## Raw text before shell quoting' \
   '## Diff output filtering' \
@@ -99,7 +98,6 @@ for sibling_site in \
   skills/do-work-toolbox/actions/ai-report.md \
   skills/do-work-toolbox/actions/inspect.md \
   skills/do-work-toolbox/actions/install.md \
-  skills/do-work-toolbox/actions/present-work.md \
   skills/do-work-toolbox/actions/stray-check.md \
   skills/do-work-toolbox/crew-members/background-agents.md
 do
