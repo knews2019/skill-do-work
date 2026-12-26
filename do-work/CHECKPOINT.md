@@ -70,3 +70,5 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-897: [impact-negligible] Fill empty result fields and next-command hints in one place — claimed 2026-12-26T19:40:12Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-920: Install and upgrade shared Kokoro with Apple MLX and CPU fallback — claimed 2026-12-26T19:46:20Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-910: Raise the minimum Go version of the CLI from 1.24 to 1.25 — claimed 2026-12-26T19:51:18Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

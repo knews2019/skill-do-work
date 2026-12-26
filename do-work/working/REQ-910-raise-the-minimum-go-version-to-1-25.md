@@ -1,7 +1,7 @@
 ---
 id: REQ-910
 title: 'Raise the minimum Go version of the CLI from 1.24 to 1.25'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [_dev/primes/lessons-releases.md]
+claimed_at: 2026-12-26T19:51:18Z
 ---
 # Raise the minimum Go version of the CLI from 1.24 to 1.25
 ## What
