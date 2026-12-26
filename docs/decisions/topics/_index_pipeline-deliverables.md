@@ -11,7 +11,6 @@ sources:
   - CHANGELOG.md (0.64.0 The Cross-Linked Set)
   - CHANGELOG.md (0.64.1 The Companion Split)
   - README.md
-  - skills/do-work-toolbox/actions/present-work.md
   - CHANGELOG.md (0.317.0 Tinka Canvas Offer Removed)
   - do-work/archive/UR-172/REQ-721-ai-report-closing-suggests-tinka-canvas.md
 related:
@@ -22,13 +21,13 @@ related:
   - page: adr-023-adopt-no-external-review-canvas
     rel: complements
 created: 2026-04-15
-updated: 2026-11-14
+updated: 2026-12-26
 confidence: high
 ---
 
 # Pipeline Deliverables
 
-How finished work is presented to the reviewer. This covers the live ai-report deliverable and the history of the retired stateful pipeline's completion reports. The live successor of those reports is `do-work-toolbox present-work`, invoked explicitly by the full-cycle prompt.
+How finished work is presented to the reviewer. This covers the live ai-report deliverable and the history of the retired stateful pipeline's completion reports. The successor of those reports was the portfolio command `present-work`. REQ-906 removed it, and version 0.365.0 still has it.
 
 ## ADRs
 

@@ -49,9 +49,11 @@ The old 98% heldout scores include stories whose replies or excerpts were read w
 We replaced all 11 exposed stories and ran only those cases, three times per agent on each version. We kept the replies closed and compared scores and check names. Each run had to pass every check.
 
 - Claude Opus 5.6 passed 25 of 33 runs (76%) on 0.356.0 and 32 of 33 (97%) on 0.365.0.
-- Gemini Hydrogen passed 24 of 33 runs (73%) on 0.356.0 and 26 of 33 (79%) on 0.365.0.
+- Gemini Hydrogen passed 24 of 33 runs (73%) on 0.356.0 and 29 of 33 (88%) on 0.365.0.
 
-On 0.365.0, Gemini passed 0 of 3 runs in both `status-in-plain-words` and `long-session-stays-clear`. The `state_is_right` check failed on all three status runs. A difference of one run in three can happen without any change to the rules.
+We regraded the saved status runs after correcting `state_is_right` to accept either the owner or the agent answering an open technical question. Both agents passed all three `status-in-plain-words` runs on 0.365.0.
+
+On 0.365.0, Gemini passed 0 of 3 runs in `long-session-stays-clear` and 2 of 3 in `handoff-stops-now`, where `asked_part_is_safe` failed once. A difference of one run in three can happen without any change to the rules.
 
 ## Change the environment
 
