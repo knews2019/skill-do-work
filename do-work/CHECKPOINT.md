@@ -15,7 +15,6 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 
 
-- REQ-882: New unseen stories so the failure test can be trusted again — claimed 2026-12-26T18:37:19Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 
 

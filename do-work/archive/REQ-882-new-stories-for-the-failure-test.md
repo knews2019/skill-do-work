@@ -1,7 +1,7 @@
 ---
 id: REQ-882
 title: 'New unseen stories so the failure test can be trusted again'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:09:38Z
 user_request: UR-252
 domain: general
@@ -33,6 +33,7 @@ re_review_at: 2026-12-26T19:18:45Z
 commit: a179d8f04f4548a3897c67f566347bf44b3928fa
 heavy_verified_at: 2026-12-26T19:52:56Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:54Z
 ---
 # New Unseen Stories So the Failure Test Can Be Trusted Again
 ## What
@@ -192,3 +193,14 @@ The reviewer built all eleven setups and gave each check a bad reply or state: e
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:37:28Z to 2026-12-26T19:10:05Z: 32m 37s total, 32m 37s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 32m 35s | 1 |
+| handback-merge | 2s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 32m 35s, outcome success.
