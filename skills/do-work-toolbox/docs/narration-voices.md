@@ -6,7 +6,7 @@ Each standalone recording, report page and second opinion gets one random voice.
 
 ## Default rotation
 
-These were the clearest choices for everyday English reports as judged by speech recognition modelss. Accent and tone are subjective.
+These were the clearest choices for everyday English reports in our listening tests. Accent and tone are subjective.
 
 | Voice | ID | English | Listening notes | Faster than 1× |
 |---|---|---|---|---|
