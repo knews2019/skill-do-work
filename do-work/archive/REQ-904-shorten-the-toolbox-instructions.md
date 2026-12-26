@@ -1,7 +1,7 @@
 ---
 id: REQ-904
 title: '[impact-rule-change] Shorten toolbox instructions that repeat themselves'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T19:56:12Z
 commit: ef62ff341cbac3b575bc4668cbe56f7a225ce644
 heavy_verified_at: 2026-12-26T20:59:05Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:32Z
+release_at: 2026-12-26T20:59:32Z
 ---
 # Shorten toolbox instructions that repeat themselves
 ## What
@@ -208,3 +210,14 @@ The reviewer found no safety rule without a home, ran the focused tests and the 
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:31:46Z to 2026-12-26T19:46:18Z: 14m 32s total, 14m 32s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 14m 28s | 1 |
+| handback-merge | 4s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 14m 28s, outcome success.

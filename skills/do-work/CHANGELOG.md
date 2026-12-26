@@ -11,6 +11,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.380.0 — Shorter Toolbox Instructions (2026-12-26)
+
+The instructions of the toolbox say each rule once. What the actions do for you stays the same.
+
+- `inspect` and `ui-review` are clearly shorter. `inspect` still changes nothing and never opens a secret file. `ui-review` takes its design rules from the shared file.
+- `architecture-report-preflight --publish` has no `--dry-run` and no `--commit` any more. Commit the report yourself.
+- `do-work-toolbox install ideation-adhd` is gone. An installed copy stays where it is.
+- Version 0.365.0 still has all of this.
+
 ## 0.379.0 — Shorter Instructions for the Core Commands (2026-12-26)
 
 The instructions for the core commands say each rule once, in the step where it matters. What the commands do for you stays the same, and agents read about 1,170 lines less.
