@@ -57,6 +57,7 @@ func TestEmbeddedAuthoredJavaScriptInventory(t *testing.T) {
 		"web/board-triage.js",
 		"web/board-ur-tracks.js",
 		"web/board-user-request-summary.js",
+		"web/board-view-colours.js",
 		"web/board.js",
 	}
 	if strings.Join(authoredJavaScriptPaths, "\n") != strings.Join(wantAuthoredJavaScriptPaths, "\n") {
@@ -73,6 +74,7 @@ func TestBoardJavaScriptAssemblyStructure(t *testing.T) {
 		"web/board-triage.js",
 		"web/board-split-pane.js",
 		"web/board-ur-tracks.js",
+		"web/board-view-colours.js",
 		"web/board-calendar.js",
 		"web/board-durations.js",
 		"web/board-timeline.js",

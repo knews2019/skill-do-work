@@ -421,6 +421,6 @@ func TestBrowserBehaviorSplitPaneTextKeepsReadableContrast(t *testing.T) {
 	session.waitForPageCondition(t, "the lines", `document.querySelectorAll('#split-list [role="option"]').length === 8`)
 	for _, requestId := range []string{"REQ-801", "REQ-802", "REQ-803", "REQ-805", "REQ-806", "REQ-807", "REQ-808"} {
 		session.evaluateInPage(t, `(document.querySelector('[data-split-request="`+requestId+`"]').click(), true)`)
-		assertReadableContrast(t, session, "split-pane-view")
+		assertReadableContrastInEverySet(t, session, "split-pane-view")
 	}
 }
