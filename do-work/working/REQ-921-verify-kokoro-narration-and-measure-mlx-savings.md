@@ -14,6 +14,19 @@ related: [REQ-920]
 batch: shared-kokoro-mlx
 depends_on: [REQ-920]
 claimed_at: 2026-12-26T20:01:49Z
+route: A
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-26T20:01:50Z
+  basis:
+    - Route A
+    - 6-file write set
+    - 4 new files
+    - 6 acceptance criteria
+dispatch_at: 2026-12-26T20:01:50Z
+builder_handback_at: 2026-12-26T20:48:08Z
+integration_at: 2026-12-26T20:48:09Z
 ---
 # Verify Standalone and Report Narration and Measure MLX Savings
 
@@ -71,7 +84,43 @@ See `narrate.go`, `narration_voices.go` and `report_narration.go` in the toolbox
 See UR-260 (shared Kokoro narration) in `do-work/user-requests/UR-260/input.md` for the user’s words and repository clarification.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work capture-request: Make the shared Kokoro installation reproducible with Apple MLX acceleration and automatic CPU fallback, preserving the existing local implementation and CLI contract. Add a repeatable installer, upgrade support, documentation and performance verification.*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/experiments/REQ-921/compare_backends.py` (new)
+- `_dev/experiments/REQ-921/results.md` (new)
+- `_dev/experiments/REQ-921/speech-text.txt` (new)
+
+**What was done:** A repeatable comparison of speech on the processor and on the graphics chip for do-work narrate, its measured results, and a list for listening. Real checks of the installed speech command, of standalone narration and of report narration. The files are for maintainers and are not shipped.
+
+## Decisions
+
+- **D-01** The timed runs and most checks are not repeated after the merge, as the coordinator asked. The repair changes how the command reads its input, not how speech is made.
+- **D-02** No speech-to-text run. `mlx-whisper`, which REQ-875 used, was not installed (only its models were cached).
+  - Value: nothing extra was downloaded for a one-off check.
+  - Risk: a lost sentence opening or a wrong number is found only by the listener.
+- **D-03** For the report check I put Playwright's `chrome-headless-shell` on `PATH` as `chromium`. The publisher's playback check is the same, muted.
+- **D-04** The five-at-once group ran twice per backend and was not repeated.
+- **D-05** After the restart I recreated the lost listening files and added three short-text pairs, one generation at a time.
+
+## Discovered Tasks
+
+- `kokoro-say` splits text after "Dr." into two sentences (`Intl.Segmenter`), so there is a pause between "Dr." and the name. Both backends do this, and the splitting code predates the installer. impact-user-visible → report only
+- The report publisher skips audio when headless Chrome is very slow on a loaded Mac. The reason it prints ("Narration playhead did not advance", "could not load the playback check") does not say that load can cause it. impact-negligible → report only
+- A forced `mlx` run without MLX installed prints a Node stack trace around the plain message. impact-negligible → report only
+- Homebrew's `ffprobe` on this Mac does not start (missing `libx265.216.dylib`). The speech setup uses its own FFmpeg and is not affected. impact-negligible → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. The change adds three files in `_dev/experiments/REQ-921/` that do not ship.
+
+Measured on this Mac with real speech: for one narration, MLX used 86 to 92 percent less processor time than the normal processor. For five narrations at once it used 82 percent less, but the whole group was only 10 percent faster. The user had reported 87 percent for one narration.
+
+The builder checked for real: a clean installation, a second installation, an upgrade with the repaired installer, an installation without Apple parts, a blocked graphics chip, missing model files, standalone narration at three speeds, and report narration with both ways of speaking.
+
+Open: nobody has listened to the recordings. Only a person can judge names, numbers, sentence openings and sound. The coordinator saved the recordings for the user outside Git. The real installation was not touched, so the check on it is also the user's step.
