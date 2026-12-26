@@ -31,15 +31,15 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-892 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-892-remove-the-memory-engine | 2026-12-26T18:43:26Z | merged ba6adad84..e43cc451e and 84f523554..fc832461f, fix round 1 approved, waits for the gate |
 | REQ-906 | A | gemini-4-neon (high) | worktree-agent-REQ-906-remove-the-portfolio-and-video-tool | 2026-12-26T18:43:26Z | merged 4ac6705a8..ad4c5f7d9 and a179d8f04..ba6adad84, reviewed: approve, waits for the gate |
 | REQ-880 | A | gpt-6.1-terra (high) | worktree-agent-REQ-880-roadmap-verify-abandon-answer-in-plain-words | 2026-12-26T18:44:22Z | merged 437c07a35..77b7ddbf3 and 2ef3604e2..cc608a204, fix round 1 done, one finding left open, waits for the gate |
-| REQ-902 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-902-remove-leftovers-from-the-board | 2026-12-26T18:46:41Z | full test run green, waits for slow tests or release |
+| REQ-902 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-902-remove-leftovers-from-the-board | 2026-12-26T18:46:41Z | closed with one open finding (F4), released 0.377.0 |
 | REQ-905 | A | gemini-4-neon (medium) | worktree-agent-REQ-905-cleanup-leaves-foreign-folders-alone | 2026-12-26T18:46:41Z | merged db8e64c0c..78c26e738, d36ece676..bb73fd75d and 7807bc0f3..7d9874d01, fix round 1 approved, waits for the gate |
 | REQ-908 | A | gpt-6.3-astra (high) | worktree-agent-REQ-908-remove-launchers-nobody-starts | 2026-12-26T18:51:39Z | merged 2c4763463..98b51528d, reviewed: approve, waits for the gate |
 | REQ-881 | A | claude-opus-5-6 (high) | worktree-agent-REQ-881-searches-survive-a-pattern-without-matches | 2026-12-26T19:01:36Z | merged f109187dd..b1f2b3d68 and f970f6099..75ffb3e27, fix round 1 done, waits for the gate |
 | REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd and 0d1a3bd24..ab0a91610, fix round 1 approved, waits for the gate |
 | REQ-890 | A | gpt-6-luna (medium) | worktree-agent-REQ-890-remove-the-unused-prompt-library | 2026-12-26T19:22:14Z | merged 5fe842162..a060ea617, a78fdae7e..cb33b7c16, reviewed, 1 fix round, waits for gate |
-| REQ-893 | A | claude-opus-5-6 (high) | worktree-agent-REQ-893-one-copy-of-each-crew-file | 2026-12-26T19:22:14Z | full test run green, waits for slow tests or release |
+| REQ-893 | A | claude-opus-5-6 (high) | worktree-agent-REQ-893-one-copy-of-each-crew-file | 2026-12-26T19:22:14Z | closed, released 0.375.0 |
 | REQ-896 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-896-remove-dead-options-and-code-from-the-cli | 2026-12-26T19:22:14Z | full test run green, waits for slow tests or release |
-| REQ-901 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-901-smaller-knowledge-base-setup | 2026-12-26T19:22:14Z | full test run green, waits for slow tests or release |
+| REQ-901 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-901-smaller-knowledge-base-setup | 2026-12-26T19:22:14Z | closed, released 0.376.0 |
 | REQ-895 | A | gpt-6.1-terra (medium), then claude-opus-5-6 (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | full test run green, waits for slow tests or release |
 | REQ-903 | A | gpt-6.1-terra (high), then gpt-6.3-astra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | full test run green, waits for slow tests or release |
 | REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | full test run green, waits for slow tests or release |
