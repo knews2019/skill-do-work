@@ -2,17 +2,6 @@
 
 > **Part of the do-work-toolbox skill.** Validates UI quality against design best practices without making changes. Read-only audit that produces a structured findings report. User-facing walkthrough: [`docs/ui-review-guide.md`](../docs/ui-review-guide.md).
 
-## Philosophy
-
-This action is a **validation-only** pass. It does not modify code — it identifies issues and recommends what should be updated. Think of it as a design-aware code review: it reads the UI, evaluates it against a comprehensive design checklist, and reports findings with severity and concrete fix suggestions.
-
-It combines two layers of design knowledge:
-
-1. **`../../do-work/crew-members/ui-design.md`** — the structured 6-phase design workflow (IA, wireframing, visual aesthetics, component systems, UX copy, interaction & motion) plus quality checks, accessibility baseline, and implementation patterns.
-2. **`frontend-design` skill** (if installed at `.claude/skills/frontend-design/SKILL.md`) — Anthropic's production-grade aesthetics guidance covering typography, color, motion, and backgrounds.
-
-Together, these provide both the structural rigor of a design system review and the aesthetic eye of a visual design audit.
-
 ## When to Use
 
 **Use when:**
@@ -68,60 +57,9 @@ Combine all resolved file paths into a single deduplicated list. This is the **r
 
 5. **Read the scoped files**: Read all files in the review scope. For large scopes (>20 files), prioritize component files and page/view files over utility/helper files.
 
-### Step 3: Structural & IA Review (Phase 1–2)
+### Step 3: Review design and accessibility
 
-Evaluate the UI structure against Phase 1 and Phase 2 criteria from `../../do-work/crew-members/ui-design.md`:
-
-- **Navigation & information hierarchy**: Is the navigation structure clear? Are content groups logical?
-- **Screen completeness**: Are edge cases handled — empty states, error states, loading states, permission states?
-- **Layout structure**: Are regions well-defined (header, main, sidebar, footer)? Is there a clear visual hierarchy with primary/secondary/tertiary actions?
-- **Mobile-first approach**: Does the layout adapt from small to large viewports? Or is it desktop-only?
-- **Reusable patterns**: Are shared UI patterns (forms, cards, tables, nav) extracted or duplicated?
-
-### Step 4: Visual Aesthetics Review (Phase 3)
-
-Evaluate against Phase 3 criteria from `../../do-work/crew-members/ui-design.md` and the `frontend-design` skill (if available):
-
-- **Typography**: Is there a consistent type scale? Are there too many font sizes/weights/families? Generic defaults (Inter, Roboto, system-ui only) without intentional pairing?
-- **Color palette**: Is the palette cohesive and intentional? Are semantic colors (success, warning, error, info) consistent? Any accessibility contrast issues?
-- **Spacing system**: Is spacing consistent and systematic (multiples of 4/8)? Magic numbers? Cramped or overly airy areas?
-- **Component visual consistency**: Do buttons, inputs, cards share border-radius, shadow, and padding logic?
-- **Design distinctiveness**: Does the UI have a clear aesthetic identity, or does it fall into generic "AI slop" defaults (purple gradients, centered hero sections, generic card grids)?
-
-### Step 5: Component System Review (Phase 4)
-
-Evaluate against Phase 4 criteria:
-
-- **Component inventory**: Are there components that serve the same purpose but look different?
-- **Variant consistency**: Do components have consistent size/state/hierarchy variants?
-- **Naming conventions**: Are component names code-friendly and consistent?
-- **State coverage**: Do interactive components handle all states (default, hover, active, disabled, loading, error)?
-- **Redundancy**: Are there components that should be consolidated?
-
-### Step 6: UX Copy Review (Phase 5)
-
-Evaluate against Phase 5 criteria:
-
-- **Button labels**: Do they describe outcomes ("Save changes") or mechanisms ("Submit")?
-- **Error messages**: Do they explain what happened, what to do, and avoid blame?
-- **Empty states**: Do they guide the user toward a first action?
-- **Helper text**: Do form fields explain what's expected?
-- **Tone consistency**: Is the voice consistent throughout (concise, friendly, professional)?
-- **Jargon**: Is there technical language where plain language would work?
-
-### Step 7: Interaction & Accessibility Review (Phase 6)
-
-Evaluate against Phase 6 criteria and the accessibility baseline:
-
-- **Interactive states**: Do elements have hover, focus, press, disabled states?
-- **Focus indicators**: Are focus styles visible on all interactive elements?
-- **Keyboard operability**: Can all interactive flows be completed by keyboard?
-- **Semantic HTML**: `button` for buttons, `nav` for navigation, `main` for primary content, proper heading hierarchy?
-- **ARIA usage**: Are labels, alt text, and ARIA attributes present where needed? Are they correct (no redundant ARIA on semantic elements)?
-- **Color contrast**: Text contrast >= 4.5:1, large text/UI elements >= 3:1?
-- **Touch targets**: Are tap targets >= 44px on mobile?
-- **Motion**: Are transitions reasonable (150–300ms)? Is `prefers-reduced-motion` respected?
-- **Screen reader compatibility**: Would a screen reader user be able to navigate and use this UI?
+Review the six phases, accessibility baseline and implementation patterns in `../../do-work/crew-members/ui-design.md`, applying the project design language. Also check for generic AI-looking defaults (purple gradients, centered heroes and generic card grids), redundant ARIA on semantic elements, and unnecessary `!important`, deeply nested selectors and inline styles.
 
 #### Automated Accessibility Tooling
 
@@ -138,18 +76,9 @@ Before or alongside the manual checks above, check if the project has automated 
 
 **If no tools are configured:** Note this in the report as a recommendation. For projects with UI, `eslint-plugin-jsx-a11y` (static, zero-config with most ESLint setups) and `axe-core` (rendered DOM, catches contrast and landmark issues) cover the most ground with the least effort.
 
-### Step 8: Implementation Patterns Review
-
-Evaluate against the implementation patterns section:
-
-- **Styling approach**: Does the code use the project's existing styling method, or does it introduce a conflicting system?
-- **Design tokens**: Are values hardcoded (magic numbers) or referenced from a system (CSS custom properties, Tailwind config, theme object)?
-- **Responsive breakpoints**: Is the UI tested/designed for at least 320px, 768px, and 1280px?
-- **CSS quality**: Any `!important` overrides, deeply nested selectors, or inline styles that should be in stylesheets?
-
 ### Step 8.5: Visual Verification (if browser tools available)
 
-If Playwright CLI or the Bowser skill was detected in Step 2.4, use it to validate the rendered UI. If neither is available, skip this step entirely — the code-level review (Steps 3–8) stands on its own.
+If Playwright CLI or the Bowser skill was detected in Step 2.4, use it to validate the rendered UI. If neither is available, skip this step entirely — the code-level review (Step 3) stands on its own.
 
 **If the app can be started** (check for `dev`/`start` scripts in `package.json`, or a running dev server):
 
@@ -225,34 +154,9 @@ Compile all findings into a structured markdown report. **Do not modify any file
 
 ## Findings by Category
 
-### Structure & Information Architecture
-| # | Finding | Severity | File:Line | Suggested Fix |
-|---|---------|----------|-----------|---------------|
-| 1 | ...     | high/medium/low | ... | ... |
-
-### Visual Aesthetics
-| # | Finding | Severity | File:Line | Suggested Fix |
-|---|---------|----------|-----------|---------------|
-
-### Component System
-| # | Finding | Severity | File:Line | Suggested Fix |
-|---|---------|----------|-----------|---------------|
-
-### UX Copy
-| # | Finding | Severity | File:Line | Suggested Fix |
-|---|---------|----------|-----------|---------------|
-
-### Interaction & Accessibility
-| # | Finding | Severity | File:Line | Suggested Fix |
-|---|---------|----------|-----------|---------------|
-
-### Implementation Patterns
-| # | Finding | Severity | File:Line | Suggested Fix |
-|---|---------|----------|-----------|---------------|
-
-### Visual Verification (if performed)
-| # | Finding | Severity | Viewport/Context | Suggested Fix |
-|---|---------|----------|------------------|---------------|
+| Category | Finding | Location | Severity | Recommendation |
+|---|---|---|---|---|
+| {category} | {finding} | {file:line} | {severity} | {recommendation} |
 
 ## Severity Summary
 
@@ -292,7 +196,7 @@ do-work capture-request: [what to fix] (domain: ui-design). UI review findings: 
 - **Proportional depth**: A 3-file review gets a focused report. A 50-file review gets broader patterns, not 50x the findings.
 - **Acknowledge strengths**: A report that's all negatives is demoralizing and incomplete. Note what works.
 - **frontend-design skill is additive**: If not installed, still run the full review using `../../do-work/crew-members/ui-design.md`. The skill adds aesthetic depth but isn't required.
-- **Playwright CLI / Bowser skill are additive**: If not available, the code-level review (Steps 3–8) is still comprehensive. Visual verification adds rendered-page evidence but is not a prerequisite. Always recommend `do-work-toolbox install bowser` when missing — it's high-value and low-effort.
+- **Playwright CLI / Bowser skill are additive**: If not available, the code-level review (Step 3) is still comprehensive. Visual verification adds rendered-page evidence but is not a prerequisite. Always recommend `do-work-toolbox install bowser` when missing — it's high-value and low-effort.
 
 ## Verification Checklist
 
