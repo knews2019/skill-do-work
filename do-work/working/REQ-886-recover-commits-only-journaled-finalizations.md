@@ -1,7 +1,7 @@
 ---
 id: REQ-886
 title: '`recover` stops committing edits that it only guesses about'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: bug-fix
 batch: slop-audit-2026-12-25
 required_lessons: [_dev/primes/lessons-releases.md]
+claimed_at: 2026-12-26T18:34:39Z
 ---
 # `recover` stops committing edits that it only guesses about
 ## What
