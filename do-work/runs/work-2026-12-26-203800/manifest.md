@@ -57,3 +57,4 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 - 19:27Z the full gate runs on 84d7fb3a7 in .git/work-run-work-2026-12-26-203800/gate for every request merged before it. REQ-902 and the repair of REQ-881 came later and get the next run.
 - 19:31Z REQ-890, 893 and 901 are merged before the first group is closed, because five waiting requests need them. The heavy lanes run once on the tree that holds both groups.
 - gate run 1 on 84d7fb3a7: red only on time (report_second_opinion_test.go 30.70 s, limit 30 s, load 15-34); gate run 2 on cb33b7c16: green, 372 s
+- 22 requests closed: releases 0.365.1 to 0.374.0, REQ-882 and REQ-889 without a release, REQ-880 completed-with-issues
