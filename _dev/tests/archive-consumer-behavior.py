@@ -87,6 +87,26 @@ class ConsumerProbe:
         return (self.archive_snapshot(), (self.project_root / ".git/index").read_bytes(),
                 self.git_command("-c", "diff.autoRefreshIndex=false", "diff", "--no-ext-diff", "HEAD", "--").decode())
 
+    def capture_preview(self, number):
+        """Dry-run a one-request capture under this number; writes only in the evidence folder."""
+        request_id, user_request_id = f"REQ-{number}", "UR-900"
+        payload_root = self.evidence_root / f"capture-{number}"
+        write_file(payload_root, "ur.md", f"---\nid: {user_request_id}\ntitle: 'Next request'\n"
+                   f"created_at: 2026-01-01T12:00:00Z\nrequests: [{request_id}]\nword_count: 2\n---\n\n# Next request\n")
+        write_file(payload_root, "req.md", f"---\nid: {request_id}\ntitle: 'Next request'\nstatus: pending\n"
+                   f"created_at: 2026-01-01T12:00:00Z\nuser_request: {user_request_id}\ndomain: general\n"
+                   "prime_files: []\ntdd: false\ndepends_on: []\nmaintenance: false\n---\n\n# Next request\n")
+        write_file(payload_root, "manifest.json", json.dumps({"operation": "capture-files", "capture": {
+            "user_request_id": user_request_id,
+            "user_request": {"path": f"do-work/user-requests/{user_request_id}/input.md",
+                             "payload": {"source_path": str(payload_root / "ur.md")}},
+            "requests": [{"id": request_id, "user_request_id": user_request_id,
+                          "file": {"path": f"do-work/queue/{request_id}-next.md",
+                                   "payload": {"source_path": str(payload_root / "req.md")}},
+                          "reservation_path": f"do-work/.req-reservations/{request_id}"}]}}))
+        return self.cli_result(f"capture-{number}", "capture-files", "--manifest",
+                               payload_root / "manifest.json", "--dry-run")
+
     def prepare_fixture(self, installer_path, archive_path):
         self.project_root.mkdir()  # Refuse reuse; --verify-only deliberately resumes this fixture.
         self.git_command("init", "-q", "--initial-branch=main", "--template=")
@@ -253,12 +273,12 @@ class ConsumerProbe:
             shown = self.run_command(["bash", self.launcher_path, "--repo-root", self.project_root,
                                       "--format", "text", "show", request_id], label="show-" + request_id)
             assert shown == retained_bytes[path], f"Git lookup lost bytes for {request_id}"
-        board_module = self.project_root / ".claude/skills/do-work-board/tools/queue-kanban"
-        next_number = self.run_command(["go", "-C", board_module, "run", ".", "next-req", "--repo-root", self.project_root], label="next-request")
-        assert next_number.strip() == b"991", next_number
-        reservation_path = self.project_root / "do-work/.req-reservations/REQ-991"
-        assert reservation_path.is_file(), "allocator did not reserve the next ID"
-        reservation_path.unlink()  # Remove only this probe's allocation, before checking revert cleanliness.
+        # Numbers continue after a retirement: 990 left the tree but stays taken, 991 is free.
+        refused = self.capture_preview(990)
+        assert refused["findings"][0]["code"] == "CAPTURE-COLLISION", refused
+        assert "do-work/archive/retired.md" in refused["findings"][0]["affected_paths"], refused
+        accepted = self.capture_preview(991)
+        assert accepted["outcome"] == "success", accepted
         assert "retired.md#req-990" in guide_path.read_text()
         self.git_command("revert", "--no-edit", retirement_commit, label="revert")
         assert self.git_command("rev-parse", "HEAD^{tree}") == tree_before, "revert failed exact tree restoration"

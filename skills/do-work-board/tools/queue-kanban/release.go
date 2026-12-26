@@ -9,29 +9,16 @@ import (
 	"strings"
 )
 
-// currentVersionLinePrefix is the anchor for the version this tool reads and
-// writes. It is a PREFIX, not a path: do-work keeps its version inside an action
-// file (actions/version.md) rather than a dedicated data file, and anchoring on
-// the marker rather than the location is what lets --version-file point anywhere
-// the same convention is used.
+// currentVersionLinePrefix marks the version line `verify` compares with the changelog.
+// do-work keeps its version inside an action file rather than a dedicated data file.
 const currentVersionLinePrefix = "**Current version**: "
 
-// defaultVersionFileRelativePath is where a skill-development checkout keeps its
-// version line. In a CONSUMER install this path does not exist at the repo root
-// (the board skill lives under .claude/skills/do-work-board/ while do-work/ sits at the
-// consumer root), and that is deliberate: next-version then reports and writes
-// nothing, and the calling action falls back to the Changelog Entry Procedure's
-// own version-source resolution (actions/work-reference.md). This tool is an
-// accelerator for a repo that matches do-work's convention, never a dependency.
+// defaultVersionFileRelativePath is where a checkout from before the four-skill split
+// keeps its version line.
 const defaultVersionFileRelativePath = "actions/version.md"
 
-// suiteVersionFileRelativePath is where the SAME version line lives in the suite's own
-// development checkout since the four-skill split: the core package became a subdirectory,
-// so `actions/version.md` stopped resolving from the repo root while the release CHANGELOG.md
-// stayed at the root. One additional known location, not a search — and deliberately NOT
-// consulted by resolveVersionFilePath, because that function is next-version's writer path
-// and teaching it this location would make next-version start rewriting a file it correctly
-// finds nothing at today (REQ-282).
+// suiteVersionFileRelativePath is where the same line lives since the split: the core
+// package became a subdirectory while the release CHANGELOG.md stayed at the root.
 const suiteVersionFileRelativePath = "skills/do-work/actions/version.md"
 
 // semanticVersionPattern matches a bare X.Y.Z. Pre-release and build metadata are
@@ -54,16 +41,6 @@ type ChangelogEntry struct {
 	Version string
 	Title   string
 	Date    string
-}
-
-// resolveVersionFilePath returns the version file to read or write: the override
-// when non-empty, else <repoRoot>/actions/version.md. Read-and-WRITE, so its resolution is
-// deliberately narrow — see resolveReleaseProbeVersionFilePath for the read-only variant.
-func resolveVersionFilePath(repoRoot string, versionFileOverride string) string {
-	if strings.TrimSpace(versionFileOverride) != "" {
-		return versionFileOverride
-	}
-	return filepath.Join(repoRoot, defaultVersionFileRelativePath)
 }
 
 // resolveReleaseProbeVersionFilePath finds the version file the READ-ONLY release probes
@@ -93,8 +70,8 @@ func resolveReleaseProbeVersionFilePath(repoRoot string) (versionFilePath string
 }
 
 // readCurrentVersion returns the X.Y.Z on the file's `**Current version**: `
-// line. A missing file, or a file with no such line, is an error — never a
-// guessed-at default, because a guess here would be written back as fact.
+// line. A missing file, or a file with no such line, is an error, never a
+// guessed-at default.
 func readCurrentVersion(versionFilePath string) (string, error) {
 	fileBytes, readError := os.ReadFile(versionFilePath)
 	if readError != nil {
@@ -112,99 +89,8 @@ func readCurrentVersion(versionFilePath string) (string, error) {
 		}
 		return versionText, nil
 	}
-	return "", fmt.Errorf("%s has no %q line — this tool only allocates versions for a repo that uses that marker",
+	return "", fmt.Errorf("%s has no %q line",
 		versionFilePath, strings.TrimSuffix(currentVersionLinePrefix, " "))
-}
-
-// bumpSemanticVersion applies an explicitly named bump size. The size is an
-// ARGUMENT and never an inference: patch vs minor vs major is a judgment about
-// what the change did to consumers (actions/work-reference.md → Changelog Entry
-// Procedure), which a tool reading a version string cannot make. An empty or
-// unrecognized size is an error rather than a default to patch — a wrong-but-
-// plausible bump is worse than a refusal, because it ships.
-func bumpSemanticVersion(currentVersion string, bumpSize string) (string, error) {
-	match := semanticVersionPattern.FindStringSubmatch(strings.TrimSpace(currentVersion))
-	if match == nil {
-		return "", fmt.Errorf("%q is not an X.Y.Z version", currentVersion)
-	}
-	majorNumber, _ := strconv.Atoi(match[1])
-	minorNumber, _ := strconv.Atoi(match[2])
-	patchNumber, _ := strconv.Atoi(match[3])
-
-	switch strings.TrimSpace(bumpSize) {
-	case "patch":
-		patchNumber++
-	case "minor":
-		minorNumber++
-		patchNumber = 0
-	case "major":
-		majorNumber++
-		minorNumber = 0
-		patchNumber = 0
-	default:
-		return "", fmt.Errorf("bump size must be one of patch | minor | major (got %q) — the tool must not infer it", bumpSize)
-	}
-	return fmt.Sprintf("%d.%d.%d", majorNumber, minorNumber, patchNumber), nil
-}
-
-// allocateNextVersion bumps the version file's `**Current version**: ` line by
-// the named size, writes it back, re-reads the file to confirm the value landed,
-// and returns the new version.
-//
-// The read-back is the point (REQ-072 requirement 6): reporting a number the
-// caller then puts in a changelog heading, when the write silently failed or was
-// clobbered, would produce exactly the version/changelog mismatch `verify` exists
-// to catch.
-//
-// This is the tool's ONLY write outside the board's testing fields, and its whole
-// write surface is this one line in this one file: nothing under do-work/, no REQ
-// frontmatter, no status, and never CHANGELOG.md.
-func allocateNextVersion(versionFilePath string, bumpSize string) (string, error) {
-	currentVersion, readError := readCurrentVersion(versionFilePath)
-	if readError != nil {
-		return "", readError
-	}
-	bumpedVersion, bumpError := bumpSemanticVersion(currentVersion, bumpSize)
-	if bumpError != nil {
-		return "", bumpError
-	}
-
-	originalBytes, readError := os.ReadFile(versionFilePath)
-	if readError != nil {
-		return "", readError
-	}
-
-	rewrittenLines := strings.Split(string(originalBytes), "\n")
-	replacedLineCount := 0
-	for lineIndex, line := range rewrittenLines {
-		if !strings.HasPrefix(strings.TrimSpace(line), currentVersionLinePrefix) {
-			continue
-		}
-		// Preserve whatever leading whitespace the line had; only the version
-		// text changes. The surrounding file is a prompt an agent reads, so any
-		// edit beyond this line would be a silent instruction change.
-		leadingWhitespace := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
-		rewrittenLines[lineIndex] = leadingWhitespace + currentVersionLinePrefix + bumpedVersion
-		replacedLineCount++
-	}
-	if replacedLineCount != 1 {
-		return "", fmt.Errorf("%s has %d %q lines — expected exactly 1; refusing to write",
-			versionFilePath, replacedLineCount, strings.TrimSuffix(currentVersionLinePrefix, " "))
-	}
-
-	if writeError := writeFileAtomically(versionFilePath, []byte(strings.Join(rewrittenLines, "\n"))); writeError != nil {
-		return "", writeError
-	}
-
-	confirmedVersion, confirmError := readCurrentVersion(versionFilePath)
-	if confirmError != nil {
-		return "", fmt.Errorf("wrote %s but could not read it back: %w", bumpedVersion, confirmError)
-	}
-	if confirmedVersion != bumpedVersion {
-		return "", fmt.Errorf("wrote %s to %s but it reads back as %s — the write did not land",
-			bumpedVersion, versionFilePath, confirmedVersion)
-	}
-	return bumpedVersion, nil
 }
 
 // readChangelogEntries parses every house-format entry heading in a CHANGELOG.md,
