@@ -25,6 +25,9 @@ estimate:
 dispatch_at: 2026-12-26T19:28:27Z
 builder_handback_at: 2026-12-26T19:47:50Z
 integration_at: 2026-12-26T19:47:51Z
+review_at: 2026-12-26T19:55:25Z
+remediation_at: 2026-12-26T19:55:25Z
+re_review_at: 2026-12-26T19:55:26Z
 ---
 # Shorten comments in the board code that retell old bugs
 ## What
@@ -144,3 +147,11 @@ See `do-work/user-requests/UR-254/input.md` for the complete input.
 Passed. The typed check is satisfied. The coordinator compared all 39 changed files with an own tool, not the one of the builder: Go files as tokens with `go/scanner`, and JavaScript, CSS and HTML with a small comment remover that knows strings, templates and regular expressions. Without comments, each file is identical before and after.
 
 All listed blocks of 8 lines or more were read. 212 such blocks with 2,879 lines became 111 with 1,253. The request expected 400 to 700 lines in total and calls that no target; the result is 1,065. The blocks that the request names (`classifyWorktreeLeftover`, `buildCalendar` and the one in `board-timeline.js`) keep their rules. No test file changed.
+
+## Remediation
+
+**Fix round 1:** the comment above the forecast says again that it includes requests that are reserved for a person. Two comments that claimed too much about effort are corrected.
+
+**Merge:** `3764540aa..36566d6c3`, branch commit `dc8aefc30`.
+
+**Checks:** the coordinator made this repair of three comments and compared the files without their comments: no code changed. The board package vets clean.
