@@ -18,9 +18,9 @@ Evaluates the diff across four dimensions:
 
 | Dimension | What it checks |
 |-----------|---------------|
-| **Code Quality** (0-100%) | Patterns, naming, readability, error handling, diff hygiene |
-| **Test Adequacy** (0-100%) | Meaningful tests exist, right tests run, red-green validation |
-| **Scope Discipline** (0-100%) | Stayed focused, no feature creep, files touched match declared scope |
+| **Code Quality** | Patterns, naming, readability, error handling, diff hygiene |
+| **Test Adequacy** | Meaningful tests exist, right tests run, red-green validation |
+| **Scope Discipline** | Stayed focused, no feature creep, files touched match declared scope |
 | **Risk** (Critical/Low/None) | Security, performance, data integrity, regression risk |
 
 ### Phase 3: Acceptance Testing
@@ -35,22 +35,9 @@ Result: **Pass** / **Partial** / **Fail** / **Untested**
 
 The result covers only the delivery stages the review actually checked: implementation, integration, deployment and live acceptance. A stage that applies but was not checked, such as the served site for a web change, is listed under Suggested Additional Testing as unassessed.
 
-## Scoring
+## Verdict
 
-Reviews average the percentage dimensions with qualitative modifiers. Scores are observations, as described in the [blocking bar](../actions/review-work.md#blocking-bar):
-
-| Range | Meaning |
-|-------|---------|
-| 90-100% | Ship-ready |
-| 75-89% | Minor issues, not worth blocking |
-| 50-74% | Needs attention |
-| Below 50% | Significant problems |
-
-Critical risk caps at 60%. Acceptance fail caps at 50%.
-
-## Guardrails
-
-Includes anti-rationalization tables, red flags (patterns that trigger extra scrutiny like "summary lists files but diff shows no changes"), and a verification checklist to ensure all scoring dimensions are filled and every requirement is walked against the diff.
+The [ordinary review](../actions/review-work.md#step-9-report) requests changes for a blocking finding or failed acceptance. Otherwise a pass earns approval. Partial or untested work receives approval with follow-ups that name the gaps.
 
 ## Follow-ups
 
@@ -58,11 +45,11 @@ The parent applies the [blocking bar](../actions/review-work.md#blocking-bar). E
 
 ## Output
 
-Structured report with scores table, requirements checklist, findings by severity, acceptance result, and suggested additional testing.
+Structured report with verdict, risk, requirements checklist, findings by severity, acceptance result, and suggested additional testing.
 
 ## Optional AI-Evaluation-Loop during run
 
-Select it through `do-work run REQ-042 --review-mode sol-loop` or `do-work run UR-011 --review-mode council`; add `--jester` for optional Gemini advice. These action-owned flags are consumed before CLI `advance`. Standalone `review-work` keeps the ordinary scoring and write behavior above.
+Select it through `do-work run REQ-042 --review-mode sol-loop` or `do-work run UR-011 --review-mode council`; add `--jester` for optional Gemini advice. These action-owned flags are consumed before CLI `advance`. Standalone `review-work` keeps the ordinary verdict and write behavior above.
 
 In a selected loop, reviewers use caller-owned evidence-only review: independent read-only results, no REQ or follow-up writes. The parent validates findings, writes the durable ledger and Review, and owns the decision. Sol requires an actual verified GPT Sol invocation; council requires independent OpenAI, Anthropic and Google invocations with recorded model/identity evidence. A missing or failed required reviewer never approves.
 

@@ -32,11 +32,11 @@ A post-work quality gate with three jobs: (1) confirm the implementation matches
 
 Both modes follow the same workflow. Step 4 owns their diff-acquisition procedure.
 
-**Caller-owned evidence-only review:** When the orchestrator requests this form for an AI-Evaluation-Loop, return evidence without writes. Use the caller's frozen candidate manifest and bytes (including staged, unstaged and untracked implementation), not a convenient HEAD-only diff. Return that candidate ID, findings, actual checks and limitations, and your explicit approve/request-changes verdict. Do not edit source, append REQ sections, create follow-ups, update lessons or commit. Steps 9, 9.5 and 10 and **Append to REQ File** produce proposed content/routing for the parent to validate and write. Return self-validation findings before your final verdict. Score bands below are observations only in this form: give your verdict with required acceptance evidence and findings; the parent applies the Blocking bar below. The parent applies `actions/ai-evaluation-loop-reference.md`; an individual verdict is not the loop outcome. In this form, Steps 1–4 use the supplied REQ/UR extracts and candidate snapshot; do not read the parent's private control notes or role assignments. Load the shared-principles crew as usual. Standalone reviews keep their existing write behavior.
+**Caller-owned evidence-only review:** When the orchestrator requests this form for an AI-Evaluation-Loop, return evidence without writes. Use the caller's frozen candidate manifest and bytes (including staged, unstaged and untracked implementation), not a convenient HEAD-only diff. Return that candidate ID, findings, actual checks and limitations, and your explicit approve/request-changes verdict. Do not edit source, append REQ sections, create follow-ups, update lessons or commit. Steps 9, 9.5 and 10 and **Append to REQ File** produce proposed content/routing for the parent to validate and write. Return self-validation findings before your final verdict. Give required acceptance evidence and findings. The parent applies the Blocking bar below. The parent applies `actions/ai-evaluation-loop-reference.md`; an individual verdict is not the loop outcome. In this form, Steps 1–4 use the supplied REQ/UR extracts and candidate snapshot; do not read the parent's private control notes or role assignments. Load the shared-principles crew as usual. Standalone reviews keep their existing write behavior.
 
 ## Blocking bar
 
-The orchestrating parent applies this bar to every reviewer's findings, including the first review, every reviewer seat, the ordinary single review, self-validation, and every fix check. A finding blocks approval only when evidence shows wrong behavior, an unmet requirement, data loss or damage, or a broken entry path. The parent records findings below the bar as report only, keeping the reviewer's own rating. A request-changes verdict based only on those findings does not block approval. A finding that meets the bar blocks approval. The parent applies the bar without re-scoring the finding; scores and verdict mappings are observations, not triggers for a fix round.
+The orchestrating parent applies this bar to every reviewer's findings, including the first review, every reviewer seat, the ordinary single review, self-validation, and every fix check. A finding blocks approval only when evidence shows wrong behavior, an unmet requirement, data loss or damage, or a broken entry path. The parent records findings below the bar as report only, keeping the reviewer's own rating. A request-changes verdict based only on those findings does not block approval. A finding that meets the bar blocks approval. Only blocking findings trigger a fix round.
 
 Review findings never mark a REQ `failed`. If blocking findings remain after the allowed fix round, end the REQ `completed-with-issues`, keep the findings in its `## Review`, and route them by impact under Step 10. A coordinated run's prompt cannot override this rule.
 
@@ -102,34 +102,32 @@ This is not a code quality check — it's a checklist. Go requirement by require
    - **N/A**: Requirement doesn't apply (e.g., deferred by Open Questions)
 3. **Compare against Implementation Summary claims.** If the builder says it did something, verify it actually appears in the diff.
 
-Score: **Requirements Compliance (0-100%)** — percentage of requirements that are fully delivered.
-
 ### Step 6: Code Review
 
 Evaluate the implementation quality by reading the diff:
 
-**Code Quality (0-100%)**
+**Code Quality**
 - Does it follow existing project patterns and conventions?
 - Naming clarity, readability, maintainability
 - Appropriate error handling for the context
 - No obvious bugs or logic errors in the diff
 - Diff hygiene — no debug artifacts — console.log/print lines no contract reads (a check's own reporting is contract output), or temporary files left behind. **Protect lessons learned** — comments that document *why* something was done, what was tried and didn't work, or architectural reasoning are valuable and should stay. Strip noise, keep knowledge.
 
-**Test Adequacy (0-100%)**
+**Test Adequacy**
 - Are there tests for the new/changed behavior?
 - Do tests cover the important paths (not just the happy path)?
 - Are test assertions meaningful (not just "doesn't throw")?
 - **Were the right tests run?** Check the prime file for a testing section that maps code areas to test commands. If the prime says "changes to `lib/foo.js` → run `npm run test:foo`" and the builder only ran `node -c`, flag it. The prime's test map is the project-specific source of truth for which tests validate which code.
 - **Do the tests prove the request is implemented?** For bug fixes and new features, look for red-green validation — tests that failed before implementation and pass after. If the Testing section has no red-green evidence for a behavioral change, the tests may not actually validate it. For non-behavioral changes (refactors, config, docs, cleanup), red-green may not apply — targeted regression tests, lint/build validation, or non-regression evidence is appropriate proof instead.
 - **Were behavior changes to other requests documented?** If existing tests were updated, verify each update is traced to the originating REQ and the behavior change is intentional. This is how we track which request altered which other request's behavior. Missing traceability here is an Important finding.
-- If no tests exist and the project has no test infrastructure, score N/A — this dimension is excluded from the overall average (don't count it as 0%)
+- If no tests exist and the project has no test infrastructure, mark test adequacy N/A.
 
-**Scope Discipline (0-100%)**
+**Scope Discipline**
 - Did the implementation stay focused on the request?
 - Any unnecessary refactoring, feature additions, or style changes?
 - Files touched that didn't need touching?
 - **If a `## Scope` section exists in the REQ** (Routes B/C): compare the Implementation Summary file list against the Scope declaration. Files touched that were not declared = scope drift. Declared files not touched = incomplete scope. Flag significant drift as an Important finding.
-- **Find the `## Decisions` section before judging it.** The builder writes that section, so under worktree dispatch it lives in the hand-back rather than the REQ — locate it per `actions/work-reference.md` → **Reading a Builder-Authored Section (any step)**. Where it exists, verify that significant implementation choices visible in the diff are documented. Undocumented decisions that changed behavior (e.g., choosing a different API shape than the pattern suggests, adding an unexpected dependency) are an Important finding — they break traceability. Where it is in neither place, say which absence you found: an empty hand-back is a real "no decisions recorded" and scores clean; a hand-back that could not be read is an unknown and must be reported as one, never scored as clean traceability.
+- **Find the `## Decisions` section before judging it.** The builder writes that section, so under worktree dispatch it lives in the hand-back rather than the REQ — locate it per `actions/work-reference.md` → **Reading a Builder-Authored Section (any step)**. Where it exists, verify that significant implementation choices visible in the diff are documented. Undocumented decisions that changed behavior (e.g., choosing a different API shape than the pattern suggests, adding an unexpected dependency) are an Important finding — they break traceability. Where it is in neither place, say which absence you found: an empty hand-back is a real "no decisions recorded" and is clean; a hand-back that could not be read is an unknown and must be reported as one, never treated as clean traceability.
 
 **Risk Assessment (Critical / Low / None)**
 - Security concerns (injection, auth bypass, data exposure)
@@ -139,14 +137,12 @@ Evaluate the implementation quality by reading the diff:
 
 **Restatement Sweep (when the diff redefines something other text restates)**
 
-Risk Assessment above covers the *code* consumers of a changed interface. This is its documented-consumer twin, and it is the check that catches the most common way a high-scoring REQ still ships broken: the meaning of something changes in its canonical home while a restatement or consumer elsewhere keeps the old meaning.
+Check documented consumers as well as code.
 
 1. **Trigger — ask the question, don't consult a list.** For each element the diff touches: *does this change the meaning of something that is stated in more than one place?* A contract token, a schema field's semantics, a gate's wording, what a stored value actually holds, the shape a prescribed command's output is consumed as — anything whose definition lives in one home while other files restate, gloss, parse, or act on it. Those are illustrative examples, not the set to check against; a hand-maintained token list goes stale the moment the contract grows, so ask the question of whatever *this* diff redefines.
 2. **Sweep each redefined element.** Grep the repo for every other statement or consumer of it — the token itself, the phrasings that gloss it, and the tests, tooling, and templates that parse or restate it — and verify each still agrees with the new meaning. This generalizes the rule already required for prescribed shell commands (when a fix changes a command primitive, grep that primitive across every action before calling it fixed — these get copy-pasted, so the fix is rarely local) from commands to contracts.
 3. **Every stale restatement is a finding, and its fix deletes it to a pointer.** Severity is your judgment: **Important** when the stale text would lead a reader or an agent to act on the old contract, **Minor** when it's cosmetic. A file the REQ never declared still counts, and is not the builder's scope drift. The pointer names the rule's one home, widening the home when the pointer's case is not covered there; never reword the copy. A lesson bullet is history: annotate it instead. It routes like any other finding (Step 10).
 4. **Skip it when the trigger set is empty**. A typo fix, a new case inside one function, or text nothing else restates gets no sweep. The trigger is redefinition, not diff size — this is not a blanket "grep everything" pass on every change.
-
-Origin: the REQ-035–040 batch reviewed at 86–98%, yet every top defect a later independent pass found was this one class — a token changed in its canonical home with a restatement elsewhere left on the old semantics, and no review step forcing the sweep.
 
 **Coding-Guardrails Principle Check (informational)**
 
@@ -154,7 +150,7 @@ Read `crew-members/coding-guardrails.md` and spot-check the diff against its cur
 
 **Domain-Specific Review (if domain rules provided)**
 
-If `crew-members/[domain].md` was provided alongside this review, apply any review criteria defined in that file in addition to the standard rubric above. Report domain-specific findings in a separate `### Domain Review` subsection within the `## Review` output. Domain-specific scores are advisory — they inform the overall assessment but don't replace the standard dimensions.
+If `crew-members/[domain].md` was provided alongside this review, apply any review criteria defined in that file in addition to the standard rubric above. Report domain-specific findings in a separate `### Domain Review` subsection within the `## Review` output.
 
 ### Step 7: Acceptance Testing
 
@@ -192,13 +188,13 @@ Actually verify the implementation works. Reading diffs catches logic errors; ru
 
 **If you can't run the code** (e.g., requires external services, credentials, or hardware you don't have), note what you couldn't test and include it in the "Suggested Additional Testing" section.
 
-Score: **Acceptance (Pass / Partial / Fail / Untested)**
+**Acceptance (Pass / Partial / Fail / Untested)**
 - **Pass**: Feature works end-to-end as specified
 - **Partial**: Core functionality works but edge cases or secondary behaviors don't
 - **Fail**: Feature doesn't work as specified
 - **Untested**: Couldn't run the code (note why)
 
-The result scores only the stages this review exercised, so a Pass from local runs says nothing about deployment or live acceptance. Name the stages you covered in the result's one-line summary, both in the report and on the `**Acceptance:**` line of the Append to REQ File block, because that line is the durable record. Step 8 lists every applicable stage you did not exercise.
+The result covers only the stages this review exercised, so a Pass from local runs says nothing about deployment or live acceptance. Name the stages you covered in the result's one-line summary, both in the report and on the `**Acceptance:**` line of the Append to REQ File block, because that line is the durable record. Step 8 lists every applicable stage you did not exercise.
 
 ### Step 8: Suggest Additional Testing
 
@@ -217,22 +213,11 @@ After completing your review and acceptance testing, recommend what else should 
 
 Only include categories that are relevant to this specific change. A copy change doesn't need security review suggestions. A new auth flow does.
 
-### Scoring Guidelines
-
-Scores are observations; the parent applies the Blocking bar above.
-
-**Computing the overall score:** Average the percentage dimensions — Requirements, Code Quality, Test Adequacy (skip if N/A), and Scope Discipline. Then apply qualitative modifiers: Risk = Critical caps the overall at 60% max; Acceptance = Fail caps at 50% max; Acceptance = Partial applies a 10-point penalty.
-
-**90-100%**: Ship-ready. Clean implementation, good tests, on-spec, acceptance passes.
-**75-89%**: Minor issues. Style nits, a missing edge case test, small scope drift. Not worth blocking.
-**50-74%**: Needs attention. Missed requirements, inadequate tests, acceptance issues, or code quality concerns.
-**Below 50%**: Significant problems. Major requirements missed, no tests for new behavior, acceptance fails, or risky code.
-
-Nit findings carry zero weight on the overall score — they're stylistic suggestions only and never block a recommendation of Approve.
-
 ### Step 9: Report
 
-Load `crew-members/anti-slop.md` before composing the report — the review output is a human-facing artifact and falls under those principles, especially **§ 8: lead with the decision/verdict in words, demote the self-grade**. Shape the report as the **Decision Brief** (`actions/work-reference.md` → **Decision Brief (hand-back format)**): the worded verdict and what's-built first; the score table on the record, below. **This restructures only the human-facing report** — the persisted `## Review` block (see **Append to REQ File**) keeps `Overall: [X]%` first as the stable review record. Presentation actions consume archive evidence under their own contracts; this review format does not delegate artifact ownership to them.
+Load `crew-members/anti-slop.md` and use the **Decision Brief** in `actions/work-reference.md`. Lead with the verdict and what works.
+
+**Ordinary verdict mapping.** Request changes for any blocking finding or Acceptance Fail. Otherwise Approve for Pass and Approve with follow-ups for Partial or Untested. Name any unverified behavior. The label alone never queues work. Revisit the verdict after self-validation.
 
 **Orchestrated mode:** Report to actions/work.md orchestrator (which reports to the user).
 **Standalone mode:** Report directly to the user.
@@ -248,6 +233,8 @@ Route [A/B/C] | [commit hash or "uncommitted"]
 ### What's built
 - [1-3 lines at feature altitude — what now works, what's still missing]
 
+**Risk:** [Critical/Low/None] — [reason]
+
 ### Decisions / risks for you
 - [Anything the user must weigh, each with its value + risk; "None" if clean]
 
@@ -260,7 +247,7 @@ Route [A/B/C] | [commit hash or "uncommitted"]
 - [Style nit or suggestion] — [impact token] → report only
 
 **Nit:**
-- [Optional stylistic suggestion — no score impact] — [impact token] → report only
+- [Optional stylistic suggestion] — [impact token] → report only
 
 ### Requirements Checklist
 
@@ -281,24 +268,9 @@ Route [A/B/C] | [commit hash or "uncommitted"]
 - [Browser testing: verify localStorage persistence in Safari private mode]
 - [Edge case: toggle rapidly between modes to check for flicker/race conditions]
 
-### Scores (on the record — not the headline)
-
-**Overall: [X]%**
-
-| Dimension | Score | Notes |
-|-----------|-------|-------|
-| Requirements | 95% | All requirements implemented |
-| Code Quality | 85% | Clean, follows patterns |
-| Test Adequacy | 70% | Missing edge case coverage |
-| Scope | 100% | Focused, no drift |
-| Risk | None | — |
-| Acceptance | Pass | Feature works end-to-end |
-
 ### Follow-ups created
 - [critical REQ entries only, or `None (N findings report only)` when every finding is noncritical]
 ```
-
-**Ordinary verdict mapping** (an observation; the parent applies the Blocking bar above): **Approve** = Acceptance Pass *and* Overall ≥ 75%. **Approve with follow-ups** = Acceptance Partial *or* Overall 50–74% (only critical findings auto-queue; the label also covers report-only findings). **Request changes** = Acceptance Fail *or* Overall < 50%. The percentage still appears (under **Scores**) for the review record and commit-message format.
 
 ### Step 9.5: Self-Validation & Lessons Learned
 
@@ -343,7 +315,7 @@ In orchestrated review, return proposed routing to the parent; do not create fol
 
 Record the answer on the finding's line — in the report and in the appended `## Review` section — as the bare token `impact-user-visible` (yes to a), `impact-rule-change` (yes to b; a wins when both are yes), or `impact-negligible` (no to both). A critical-grade finding — security vulnerability, data-loss risk, broken functionality in a production path — is `impact-critical` regardless of the two answers. The token is mandatory and auditable. A finding line without one is a skipped judgment.
 
-**The impact judgment routes; it never re-scores.** Severity (Important/Minor/Nit) is judged exactly as before. Do not downgrade a real issue to keep it out of the queue. The parent applies the Blocking bar above without re-scoring. Findings below it stay report only, even when rated critical. Of the remaining findings, only `impact-critical` findings auto-queue. Every report-only finding remains in this report and the appended `## Review`; its line must end with the literal suffix `→ report only`. Do not create, append to, convert, or otherwise mutate a REQ, sweep, `pending-answers` item, or prose backlog for it.
+**Impact determines routing.** Judge severity (Important/Minor/Nit) separately. Do not downgrade a real issue to keep it out of the queue. The parent applies the Blocking bar above without changing severity. Findings below it stay report only, even when rated critical. Of the remaining findings, only `impact-critical` findings auto-queue. Every report-only finding remains in this report and the appended `## Review`; its line must end with the literal suffix `→ report only`. Do not create, append to, convert, or otherwise mutate a REQ, sweep, `pending-answers` item, or prose backlog for it.
 
 Do not ask the maintainer whether to fix report-only findings: the default is "fix none". Print the command that queues one instead, `do-work capture-request: <complete finding line>`. When they come from one small rule that has already spread into a third caller, also print the command that captures removing the rule that causes them. When the user runs it, that is new user intent; the review never pre-creates a placeholder for it.
 
@@ -397,16 +369,8 @@ After generating the report, prepare the Review section below (Route A: `actions
 ```markdown
 ## Review
 
-**Overall: [X]%** | <timestamp>
-
-| Dimension | Score |
-|-----------|-------|
-| Requirements | X% |
-| Code Quality | X% |
-| Test Adequacy | X% |
-| Scope | X% |
-| Risk | [level] |
-| Acceptance | [result] |
+**Verdict:** [Approve / Approve with follow-ups / Request changes] | <timestamp>
+**Risk:** [Critical/Low/None] — [reason]
 
 **Important findings (each with its recorded impact token — this is the durable audit record the judgment mandates):**
 - [finding, one line] — [impact-critical → REQ-NNN created/appended | impact-user-visible → report only | impact-rule-change → report only | impact-negligible → report only]
@@ -421,7 +385,7 @@ After generating the report, prepare the Review section below (Route A: `actions
 *Reviewed by review-work action*
 ```
 
-For a selected AI-Evaluation-Loop, the parent adds the explicit loop result, candidate identity, counters, required verdicts and remaining concerns from `actions/ai-evaluation-loop-reference.md` alongside this block. Per-review scores never override that result.
+For a selected AI-Evaluation-Loop, the parent adds the explicit loop result, candidate identity, counters, required verdicts and remaining concerns from `actions/ai-evaluation-loop-reference.md` alongside this block. Individual verdicts never override that result.
 
 In standalone mode, this is an exception to the archive immutability rule — review annotations are post-work metadata, not content changes.
 
@@ -443,7 +407,7 @@ git add do-work/queue/REQ-NNN-slug.md
 git add do-work/queue/REQ-NNN-existing-sweep.md
 
 git commit -m "$(cat <<'EOF'
-[REQ-NNN] review: {score}% (Route {route})
+[REQ-NNN] review: <verdict>
 
 Reviewed: do-work/archive/UR-NNN/REQ-NNN-slug.md
 Critical follow-ups: {REQ-NNN, REQ-NNN} or "None"
@@ -452,7 +416,7 @@ EOF
 )"
 ```
 
-**Format:** `[REQ-NNN] review: {score}% (Route {route})` — where `{score}` is the overall review percentage and `{route}` is the original triage route. List the reviewed file path and any critical follow-up REQs created.
+List the reviewed file path and any critical follow-up REQs created.
 
 Stage only the modified archived REQ and critical follow-up destinations — never `git add -A`/`.` or bypass a hook (see `actions/commit.md` § Rules for the full guard).
 

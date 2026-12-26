@@ -50,7 +50,7 @@ As the request moves through the pipeline, sections are appended:
 - `## Scope` — declared files to touch and acceptance criteria (Routes B & C)
 - `## Implementation Summary` — manifest of files changed (mandatory)
 - `## Testing` — test results, red-green validation
-- `## Review` — scores, findings, acceptance result (Route A: only when a finding remains; otherwise the `review_at` stamp)
+- `## Review` — verdict, risk, findings, acceptance result (Route A: only when a finding remains; otherwise the `review_at` stamp)
 - `## Decisions` — numbered implementation choices (D-01, D-02...)
 - `## Discovered Tasks` — out-of-scope issues found during work; only `impact-critical` items auto-queue, and every noncritical line ends `→ report only` in the archived REQ
 - `## Lessons Learned` — what worked, what didn't
@@ -59,7 +59,7 @@ As the request moves through the pipeline, sections are appended:
 
 Without an explicitly selected AI-Evaluation-Loop, a multi-dimensional review runs after testing:
 
-The parent applies the [blocking bar](../actions/review-work.md#blocking-bar) to findings and follows the [ordinary review procedure](../actions/work-review-reference.md). Scores are observations.
+The parent applies the [blocking bar](../actions/review-work.md#blocking-bar) to findings and follows the [ordinary review procedure](../actions/work-review-reference.md).
 
 ## Optional AI-Evaluation-Loop
 
@@ -104,7 +104,7 @@ A typical `do-work run` session:
 3. **Estimate** — ensures a P50 forecast exists and prints the estimate line before planning
 4. **Build** — implements the request (planning and exploration for B/C routes)
 5. **Test** — runs the project's test suite, validates red-green if TDD targets exist
-6. **Review** — scores the work against requirements, code quality, and acceptance criteria
+6. **Review** — checks the work against requirements, code quality, and acceptance criteria
 7. **Prepare** — chooses the terminal result and routes critical findings
 8. **Finalize** — journals and applies archive, release, commit, and provenance once
 9. **Loop** — follows `advance`'s frozen continuation (every run but the serial loop), starts a fresh advance (the serial loop), or writes the checkpoint through `advance --checkpoint`

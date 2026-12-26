@@ -496,7 +496,7 @@ After writing this template, apply the Scope-to-`write_set` mirror in `actions/w
 
 ## Finding-Closure Ratchet (Step 6.5)
 
-**A review- or triage-finding-origin REQ closes only when its captured GREEN names a regression test/check that fails before the fix and passes after, or when the exact named finding surface is deleted.** Closure evidence must match that named check or deletion surface. A bare patch, unrelated green tests, `tdd: false`, and a high review score are not closure evidence.
+**A review- or triage-finding-origin REQ closes only when its captured GREEN names a regression test/check that fails before the fix and passes after, or when the exact named finding surface is deleted.** Closure evidence must match that named check or deletion surface. A bare patch, unrelated green tests, `tdd: false`, and a favorable review are not closure evidence.
 
 ## Deferred Prime-Link Path Computation (Step 7.5)
 
@@ -677,7 +677,7 @@ Processing REQ-003-dark-mode.md...
   Summary...      [done] 3 files changed
   Qualifying...   [done] ✓ files verified, requirements traced
   Testing...      [done] ✓ 12 tests passing
-  Reviewing...    [done] 92% — 0 follow-ups
+  Reviewing...    [done] Approve — 0 follow-ups
   Archiving...    [done]
   Committing...   [done] → abc1234
 
@@ -687,7 +687,7 @@ Processing REQ-004-fix-typo.md...
   Summary...      [done] 1 file changed
   Qualifying...   [done] ✓ verified
   Testing...      [done] ✓ 3 tests passing
-  Reviewing...    [done] 88% — 0 follow-ups
+  Reviewing...    [done] Approve — 0 follow-ups
   Archiving...    [done]
   Committing...   [done] → def5678
 ```
@@ -728,4 +728,4 @@ CHOICES I MADE                (FYI — spot-check, don't ratify)
 - **DECISIONS FOR YOU** renders the **ESCALATE**-tier decisions — the `- [~]` / `D-NN` entries that became `pending-answers` follow-ups — each with the Value/Risk carried from the decision record; entries routed to a stakeholder (`Answerer:` clause) render under WAITING ON OTHERS instead. Source Value/Risk from the touched prime's `## Stakes` when present, else builder-derive.
 - **WAITING ON OTHERS** renders the stakeholder-routed questions, one line per stakeholder REQ touched this run, with the latest report bundle path — the session user is the courier, and the share-the-report line is what closes the loop. Nothing here asks the user to decide anything; omit if empty.
 - **CHOICES I MADE** lists the **DECIDE & STATE** decisions (reversible `D-NN` entries), plus any run-level call the orchestrator states itself, so the user can spot-check without being asked to ratify. Read each REQ's `## Decisions` per **Reading a Builder-Authored Section (any step)**, above. Omit the block when the sections were read and held no DECIDE & STATE entry and the orchestrator stated no such call; when a REQ's section was in neither place and its hand-back could not be read, render the block with `• REQ-NNN: decisions not recovered — hand-back unread` instead of omitting it, because nothing recorded and nothing readable are different facts.
-- **Scale context to reach.** A leaf REQ collapses to a single WHAT WORKS NOW line with no DECISIONS and a short CHOICES I MADE list; a map-changing REQ earns a short paragraph and a why-it-matters. Review scores never lead — they live under the decision (review-work Step 9) or in the per-REQ progress lines above.
+- **Scale context to reach.** A leaf REQ collapses to a single WHAT WORKS NOW line with no DECISIONS and a short CHOICES I MADE list; a map-changing REQ earns a short paragraph and a why-it-matters.
