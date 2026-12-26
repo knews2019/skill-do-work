@@ -1044,3 +1044,24 @@ func runTestCommand(t *testing.T, name string, arguments ...string) {
 		t.Fatalf("%s %s: %v: %s", name, strings.Join(arguments, " "), err, output)
 	}
 }
+
+// The justfile recipe puts its own --skill-root in front of the arguments of the user, so the
+// user's --skill-root must win. An empty value is refused and never means the default folder.
+func TestUpdateTakesTheLastSkillRootAndRefusesAnEmptyOne(t *testing.T) {
+	projectRoot := newProjectRepository(t)
+	usersRoot := filepath.Join(projectRoot, "users-choice")
+	if err := os.MkdirAll(usersRoot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	recipeRoot := filepath.Join(projectRoot, "recipe-default")
+	for _, testCase := range []struct{ value, want string }{
+		{usersRoot, "SKILL.md is missing at "},
+		{"", "--skill-root requires a value"},
+	} {
+		exitCode, standardOutput, _ := runCommand(t, projectRoot, "json", "", CommandUpdateSuite,
+			"--skill-root", recipeRoot, "--skill-root", testCase.value)
+		if exitCode != 2 || !strings.Contains(standardOutput, testCase.want) {
+			t.Errorf("last --skill-root %q: exit = %d, want 2 and %q\n%s", testCase.value, exitCode, testCase.want, standardOutput)
+		}
+	}
+}
