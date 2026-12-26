@@ -35,7 +35,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-905 | A | gemini-4-neon (medium) | worktree-agent-REQ-905-cleanup-leaves-foreign-folders-alone | 2026-12-26T18:46:41Z | merged db8e64c0c..78c26e738 and d36ece676..bb73fd75d, fix round 1 approved, waits for the gate |
 | REQ-908 | A | gpt-6.3-astra (high) | worktree-agent-REQ-908-remove-launchers-nobody-starts | 2026-12-26T18:51:39Z | merged 2c4763463..98b51528d, review by claude-opus-5-6 (high) |
 | REQ-881 | A | claude-opus-5-6 (high) | worktree-agent-REQ-881-searches-survive-a-pattern-without-matches | 2026-12-26T19:01:36Z | building |
-| REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd, review by claude-opus-5-6 (medium) |
+| REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd, review found 1 blocking, fix round 1 running |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
