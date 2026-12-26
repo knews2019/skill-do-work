@@ -29,13 +29,13 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-917 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-917-narrate-read-only-git-evidence | 2026-12-26T18:39:14Z | merged 864aa69bb..aeda7ea7f, reviewed: approve, waits for the gate |
 | REQ-900 | A | gemini-4-neon (high) | worktree-agent-REQ-900-compare-the-suite-manifest-directly | 2026-12-26T18:39:52Z | merged 9a1921b56..02f4ab32b, reviewed: approve, waits for the gate |
 | REQ-892 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-892-remove-the-memory-engine | 2026-12-26T18:43:26Z | merged ba6adad84..e43cc451e, review by gpt-6.3-astra (high) |
-| REQ-906 | A | gemini-4-neon (high) | worktree-agent-REQ-906-remove-the-portfolio-and-video-tool | 2026-12-26T18:43:26Z | merged 4ac6705a8..ad4c5f7d9 and a179d8f04..ba6adad84, review by gpt-6.3-astra (high) |
+| REQ-906 | A | gemini-4-neon (high) | worktree-agent-REQ-906-remove-the-portfolio-and-video-tool | 2026-12-26T18:43:26Z | merged 4ac6705a8..ad4c5f7d9 and a179d8f04..ba6adad84, reviewed: approve, waits for the gate |
 | REQ-880 | A | gpt-6.1-terra (high) | worktree-agent-REQ-880-roadmap-verify-abandon-answer-in-plain-words | 2026-12-26T18:44:22Z | merged 437c07a35..77b7ddbf3 and 2ef3604e2..cc608a204, fix round 1 done, one finding left open, waits for the gate |
 | REQ-902 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-902-remove-leftovers-from-the-board | 2026-12-26T18:46:41Z | building |
 | REQ-905 | A | gemini-4-neon (medium) | worktree-agent-REQ-905-cleanup-leaves-foreign-folders-alone | 2026-12-26T18:46:41Z | merged db8e64c0c..78c26e738, d36ece676..bb73fd75d and 7807bc0f3..7d9874d01, fix round 1 approved, waits for the gate |
 | REQ-908 | A | gpt-6.3-astra (high) | worktree-agent-REQ-908-remove-launchers-nobody-starts | 2026-12-26T18:51:39Z | merged 2c4763463..98b51528d, reviewed: approve, waits for the gate |
 | REQ-881 | A | claude-opus-5-6 (high) | worktree-agent-REQ-881-searches-survive-a-pattern-without-matches | 2026-12-26T19:01:36Z | building |
-| REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd, review found 1 blocking, fix round 1 running |
+| REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd and 0d1a3bd24..ab0a91610, fix round 1 approved, waits for the gate |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
