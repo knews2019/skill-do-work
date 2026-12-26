@@ -4,6 +4,8 @@ Seen during the run and not captured as requests. Nothing here stops the daily u
 
 ## Worth a request
 
+State on 2026-12-26: the user declined point 1, because people should not put their own files into the skill folders. Points 2 to 5 are captured in UR-261 as REQ-922 to REQ-927. Point 5 became three requests.
+
 1. **Own files survive an update.** A second installation deletes a user's own files inside the managed folders, for example `.claude/skills/do-work/scripts/my-own.sh`. Tested on 0.385.1 with `install-suite`: the file appears only as a removed file in a long diff. `update-suite` did the same earlier in this run. Smallest repair: name such files in one plain line and stop before anything is written, or keep them.
 2. **A stopped commit does not block the queue.** When `finalize` is killed inside the commit hook, its files stay staged. `recover` then refuses and gives an empty list of paths, so nobody sees what to clear.
 3. **A fresh session does not take over a running one.** The recovery steps in `skills/do-work/crew-members/background-agents.md` pick the newest unfinished run and start its missing agents again, without a look whether another session is still working on it. The code review got a rule for this in REQ-883 (activity in the last 60 minutes). Reuse that rule. `deep-explore continue` is started by the user on purpose and needs no change.
