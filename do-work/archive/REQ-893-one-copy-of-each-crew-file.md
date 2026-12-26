@@ -1,7 +1,7 @@
 ---
 id: REQ-893
 title: '[impact-rule-change] Keep one copy of each crew rule file'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T19:39:14Z
 commit: a57fc4611160a30f582a2039d8ee2109bf41da16
 heavy_verified_at: 2026-12-26T20:14:15Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T20:14:34Z
+release_at: 2026-12-26T20:14:34Z
 ---
 # Keep one copy of each crew rule file
 ## What
@@ -239,3 +241,14 @@ All other requirements are met. The reviewer compared all 22 deleted copies with
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:22:14Z to 2026-12-26T19:30:27Z: 8m 13s total, 8m 13s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 8m 10s | 1 |
+| handback-merge | 3s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 8m 10s, outcome success.

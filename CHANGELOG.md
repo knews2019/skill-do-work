@@ -11,6 +11,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.375.0 — Each Agent Rule File Exists Once (2026-12-26)
+
+The toolbox and the knowledge package carried their own copies of the rule files for agents, and 15 copies had drifted from the original. Now every command reads the one file in the core package, so a changed rule reaches all commands at once.
+
+- A code review names the rule files that it loads. Security and supply-chain rules are always checked when they apply.
+- The unused rule files `approach-directives`, `caveman` and `interviewer` are gone, and so is the `caveman` field. An old request that still has the field stays readable.
+- Version 0.365.0 still has the copies.
+
 ## 0.374.0 — Only the Decision Log Is Left of the Prompt Library (2026-12-26)
 
 The knowledge package shipped 17 ready-made prompts. Nobody had started 16 of them, so they are gone, together with the `prompts` command, its index and its guide.
