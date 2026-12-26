@@ -29,6 +29,8 @@ builder_handback_at: 2026-12-26T19:59:43Z
 integration_at: 2026-12-26T19:59:44Z
 review_at: 2026-12-26T20:03:55Z
 commit: 3fc92ecefc36dbdb3833fe8648475b8a78d30671
+heavy_verified_at: 2026-12-26T20:59:05Z
+heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
 ---
 # Shorten core instructions that repeat themselves
 ## What
@@ -258,3 +260,16 @@ RISK: Low. ACCEPTANCE: Pass.
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 53 changed paths, first: _dev/tests/audit-lockins.sh matched subtree _dev/tests
 - `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 3 changed paths, first: _dev/tests/audit-lockins.sh matched subtree _dev/tests
 - `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 3 changed paths, first: README.md matched exact path README.md
+
+## Heavy Verification Result
+
+- **Target revision:** `3fc92ecefc36dbdb3833fe8648475b8a78d30671`
+- **Execution revision:** `eda52821bc394c0e1979649fecb869757d1cb60f`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 74 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 330 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 33 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 34 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 43 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

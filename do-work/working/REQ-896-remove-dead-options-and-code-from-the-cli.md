@@ -30,6 +30,8 @@ review_at: 2026-12-26T19:47:18Z
 remediation_at: 2026-12-26T19:47:18Z
 re_review_at: 2026-12-26T19:50:37Z
 commit: 42f7f6d07795ccb78b9ec8119458f523d3c243d0
+heavy_verified_at: 2026-12-26T20:59:04Z
+heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
 ---
 # Remove options and code that nothing uses from the CLI
 ## What
@@ -236,3 +238,16 @@ All eight cuts are right. The reviewer ran the tests of all 17 touched packages 
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
 - `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
 - `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `42f7f6d07795ccb78b9ec8119458f523d3c243d0`
+- **Execution revision:** `eda52821bc394c0e1979649fecb869757d1cb60f`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 74 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 330 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 33 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 34 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 43 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

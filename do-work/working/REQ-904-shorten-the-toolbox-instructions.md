@@ -30,6 +30,8 @@ review_at: 2026-12-26T19:52:23Z
 remediation_at: 2026-12-26T19:52:24Z
 re_review_at: 2026-12-26T19:56:12Z
 commit: ef62ff341cbac3b575bc4668cbe56f7a225ce644
+heavy_verified_at: 2026-12-26T20:59:05Z
+heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
 ---
 # Shorten toolbox instructions that repeat themselves
 ## What
@@ -193,3 +195,16 @@ The reviewer found no safety rule without a home, ran the focused tests and the 
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
 - `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
 - `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `ef62ff341cbac3b575bc4668cbe56f7a225ce644`
+- **Execution revision:** `eda52821bc394c0e1979649fecb869757d1cb60f`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 74 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 330 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 33 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 34 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 43 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

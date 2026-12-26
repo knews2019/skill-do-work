@@ -30,6 +30,8 @@ review_at: 2026-12-26T20:07:20Z
 remediation_at: 2026-12-26T20:07:20Z
 re_review_at: 2026-12-26T20:12:33Z
 commit: 835645ed48272ad8a44f1646a1a0be1a5c06558d
+heavy_verified_at: 2026-12-26T20:59:04Z
+heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
 ---
 # Fill empty result fields and next-command hints in one place
 ## What
@@ -223,3 +225,16 @@ The reviewer compared 33 cases in text and JSON between the old and the new prog
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 88 changed paths, first: _dev/tests/contracts/probe-lanes.sh matched subtree _dev/tests
 - `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 72 changed paths, first: _dev/tests/contracts/probe-lanes.sh matched subtree _dev/tests
 - `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 71 changed paths, first: README.md matched exact path README.md
+
+## Heavy Verification Result
+
+- **Target revision:** `835645ed48272ad8a44f1646a1a0be1a5c06558d`
+- **Execution revision:** `eda52821bc394c0e1979649fecb869757d1cb60f`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 74 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 330 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 33 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 34 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 43 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

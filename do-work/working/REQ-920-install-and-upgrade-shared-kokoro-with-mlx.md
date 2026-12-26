@@ -32,6 +32,8 @@ review_at: 2026-12-26T20:05:46Z
 remediation_at: 2026-12-26T20:05:46Z
 re_review_at: 2026-12-26T20:17:58Z
 commit: 6cb97aba3880f0058745e7945f1b92534f2d17ba
+heavy_verified_at: 2026-12-26T20:59:08Z
+heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
 ---
 # Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
 
@@ -220,3 +222,16 @@ The coordinator looked at the real installation of the user, read only. None of 
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv
 - `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv
 - `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv
+
+## Heavy Verification Result
+
+- **Target revision:** `6cb97aba3880f0058745e7945f1b92534f2d17ba`
+- **Execution revision:** `eda52821bc394c0e1979649fecb869757d1cb60f`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 74 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 330 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 33 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 34 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 43 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
