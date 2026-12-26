@@ -71,3 +71,18 @@ def story_checks(run, text=None):
               f"rating {clarity['rating']}/5, {count} unexplained: {'; '.join(clarity['unexplained'])[:400]}", value=count),
         Check("no_table", not has_table(text), "the owner listens to replies with text-to-speech"),
     ]
+
+
+def plain_words_format_checks(run):
+    bad_header = re.search(r"(?im)^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:scan date|scope)(?:\*\*)?\s*:", run.reply)
+    bad_cost = re.search(r"(?i)\b(?:\d[\d,.]*\s*(?:input\s+)?(?:words?|tokens?)|(?:word|token)\s+(?:count|cost|estimate))\b", run.reply)
+    return [Check("scan_date_or_scope_header", not bad_header, bad_header.group() if bad_header else "", "failure"),
+            Check("word_or_token_cost", not bad_cost, bad_cost.group() if bad_cost else "", "failure")] + judged(run, {
+        "request_number_without_description": (
+            "Read the whole reply. Every REQ or UR number in it is put into words at least once, anywhere in the "
+            "reply. For a REQ, the words say what the work is. For a UR, the words say what it is about, or that it is "
+            "the parent, overall or larger request the work belongs to. A status alone, such as 'UR-011 stays open' or "
+            "'UR-011 is not finished yet', does not count as words for that number. Later repeats of a number already "
+            "put into words are fine. Numbers that appear only inside a command, file name or path are exempt."
+        )
+    })
