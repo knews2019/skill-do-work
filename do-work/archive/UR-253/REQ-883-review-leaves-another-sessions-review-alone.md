@@ -1,7 +1,7 @@
 ---
 id: REQ-883
 title: 'Addendum: a review without a scope leaves another session''s review alone'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:12:41Z
 user_request: UR-253
 addendum_to: REQ-877
@@ -33,6 +33,8 @@ re_review_at: 2026-12-26T19:20:58Z
 commit: ab0a916103bc0da0e0484183b8a1261ed07040a5
 heavy_verified_at: 2026-12-26T19:52:56Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:58Z
+release_at: 2026-12-26T19:53:58Z
 ---
 # Addendum: A Review Without a Scope Leaves Another Session's Review Alone
 ## What
@@ -183,3 +185,14 @@ Played by the coordinator on the repaired version (round `req-883-claude-2`): Cl
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:01:36Z to 2026-12-26T19:10:26Z: 8m 50s total, 8m 50s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 8m 49s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 8m 49s, outcome success.
