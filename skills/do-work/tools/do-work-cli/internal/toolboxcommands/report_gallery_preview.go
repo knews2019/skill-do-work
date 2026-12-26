@@ -85,9 +85,9 @@ func captureMissingReportGalleryPreviews(repositoryRoot string) ([]resultmodel.R
 	}
 	browser := reportGalleryBrowserDiscovery()
 	if browser == "" {
-		return nil, []resultmodel.CommandFinding{toolboxFinding(CommandAIReportGallery, "AI-REPORT-GALLERY-PREVIEWS-MISSING", resultmodel.SeverityWarning,
+		return nil, []resultmodel.CommandFinding{reportGalleryFinding("AI-REPORT-GALLERY-PREVIEWS-MISSING", resultmodel.SeverityWarning,
 			[]string{reportGalleryFolder + "/previews"}, reportGalleryMissingPreviewsMessage(len(entries)),
-			resultmodel.FixabilityManual, "install Chromium or a Chrome-family browser, then regenerate the gallery")}
+			"install Chromium or a Chrome-family browser, then regenerate the gallery")}
 	}
 	changes, findings, err := captureReportGalleryEntries(repositoryRoot, repository, browser, entries)
 	if err != nil {

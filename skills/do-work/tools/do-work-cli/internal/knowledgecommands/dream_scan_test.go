@@ -84,8 +84,11 @@ func TestDreamScanAbsoluteTargetBoundariesVocabularyAndPhysicalRoot(t *testing.T
 	stale := []string{}
 	relativeEvidence := ""
 	for _, finding := range result.Findings {
-		if strings.Join(finding.NextArgv, "\x00") != strings.Join([]string{"do-work-cli", CommandDreamScan, "--path", target}, "\x00") {
-			t.Fatalf("target lost: %v", finding.NextArgv)
+		if len(finding.NextArgv) != 0 {
+			t.Fatalf("dream-scan finding must not suggest rerunning itself: %v", finding.NextArgv)
+		}
+		if strings.Join(finding.VerificationArgv, "\x00") != strings.Join([]string{"do-work-cli", "--format", "json", CommandDreamScan, "--path", target}, "\x00") {
+			t.Fatalf("target lost: %v", finding.VerificationArgv)
 		}
 		if finding.Code == "DREAM-STALE-PAGE" {
 			stale = append(stale, strings.Join(finding.AffectedPaths, ""))

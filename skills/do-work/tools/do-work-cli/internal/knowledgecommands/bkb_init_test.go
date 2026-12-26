@@ -246,7 +246,7 @@ func TestBKBInitOutsideInvocationRepositoryPreservesTargetAndRepository(t *testi
 				t.Fatalf("refusal=%#v", refusal)
 			}
 			finding := refusal.Findings[0]
-			joined := strings.Join(append(append(append([]string{}, finding.NextArgv...), finding.VerificationArgv...), finding.NextJustRecipe), "\x00")
+			joined := strings.Join(append(append([]string{}, finding.NextArgv...), finding.VerificationArgv...), "\x00")
 			if !strings.Contains(joined, cleanTarget) {
 				t.Fatalf("refusal lost exact target %q: %#v", cleanTarget, finding)
 			}

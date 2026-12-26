@@ -222,7 +222,7 @@ func surveyWorktreeCommits(repositoryRoot, integrationBranch string, record hand
 
 func surveyWorktreeStatus(repositoryRoot, mainRoot string, record handoffWorktreeRecord) []resultmodel.CommandFinding {
 	if info, err := os.Stat(record.path); err != nil || !info.IsDir() {
-		return []resultmodel.CommandFinding{helperFinding("HANDOFF-WORKTREE-MISSING", resultmodel.SeverityWarning, []string{record.path}, "worktree path is missing or prunable", resultmodel.FixabilityManual, "prune or restore the worktree", []string{"git", "worktree", "prune", "--dry-run"}, nil)}
+		return []resultmodel.CommandFinding{helperFinding("HANDOFF-WORKTREE-MISSING", resultmodel.SeverityWarning, []string{record.path}, "worktree path is missing or prunable", resultmodel.FixabilityManual, "prune or restore the worktree", []string{"git", "worktree", "prune", "--dry-run"}, []string{"git", "worktree", "list", "--porcelain"})}
 	}
 	// The dirt reader cleanup uses: status minus the links `worktree new` created, plus
 	// the index entries whose changes status hides.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -55,7 +56,6 @@ type CommandFinding struct {
 	Fixability           FindingFixability `json:"fixability"`
 	AutomationStopReason string            `json:"automation_stop_reason"`
 	NextArgv             []string          `json:"next_argv"`
-	NextJustRecipe       string            `json:"next_just_recipe"`
 	VerificationArgv     []string          `json:"verification_argv"`
 }
 
@@ -131,72 +131,6 @@ type HeavyVerificationRun struct {
 	Lanes             []HeavyLaneExecution `json:"lanes"`
 }
 
-// AuditMetricsResult is the machine projection of the maintainability-audit
-// measurements. Compatibility Markdown and JSON are rendered from this same
-// ordered data; consumers never need to parse a table back into numbers.
-type AuditMetricsResult struct {
-	Kind             string                   `json:"kind"`
-	SinceWindow      string                   `json:"since_window"`
-	ShallowClone     bool                     `json:"shallow_clone"`
-	CommitCount      int                      `json:"commit_count"`
-	BinaryCount      int                      `json:"binary_count"`
-	UnreadableCount  int                      `json:"unreadable_count"`
-	Aggregates       []AuditAggregate         `json:"aggregates"`
-	Distributions    []AuditDistribution      `json:"distributions"`
-	Files            []AuditFileMeasurement   `json:"files"`
-	Folders          []AuditFolderMeasurement `json:"folders"`
-	Bands            []AuditBand              `json:"bands"`
-	Churn            []AuditChurnMeasurement  `json:"churn"`
-	Hotspots         []AuditHotspot           `json:"hotspots"`
-	UnavailablePaths []string                 `json:"unavailable_paths"`
-}
-
-type AuditAggregate struct {
-	Extension string `json:"extension"`
-	Files     int    `json:"files"`
-	Lines     int    `json:"lines"`
-	Words     int    `json:"words"`
-}
-
-type AuditDistribution struct {
-	Metric string `json:"metric"`
-	Median int    `json:"median"`
-	P90    int    `json:"p90"`
-	P95    int    `json:"p95"`
-	Max    int    `json:"max"`
-}
-
-type AuditFileMeasurement struct {
-	Path   string `json:"path"`
-	Lines  int    `json:"lines"`
-	Words  int    `json:"words"`
-	Binary bool   `json:"binary"`
-}
-
-type AuditFolderMeasurement struct {
-	Folder string `json:"folder"`
-	Files  int    `json:"files"`
-}
-
-type AuditBand struct {
-	Path   string `json:"path"`
-	Metric string `json:"metric"`
-	Value  int    `json:"value"`
-	Band   string `json:"band"`
-}
-
-type AuditChurnMeasurement struct {
-	Path    string `json:"path"`
-	Commits int    `json:"commits"`
-}
-
-type AuditHotspot struct {
-	Path    string `json:"path"`
-	Commits int    `json:"commits"`
-	Lines   int    `json:"lines"`
-	Score   int    `json:"score"`
-}
-
 type SelectionProbeStatus string
 
 const (
@@ -228,7 +162,6 @@ type SelectionRecord struct {
 	EstimateMinutes   int                  `json:"estimate_minutes"`
 	EstimateKnown     bool                 `json:"estimate_known"`
 	NextArgv          []string             `json:"next_argv"`
-	NextJustRecipe    string               `json:"next_just_recipe"`
 	VerificationArgv  []string             `json:"verification_argv"`
 }
 
@@ -260,7 +193,6 @@ type SelectionExclusion struct {
 	Reason            string                   `json:"reason"`
 	ClaimEvidence     []SelectionClaimEvidence `json:"claim_evidence"`
 	NextArgv          []string                 `json:"next_argv"`
-	NextJustRecipe    string                   `json:"next_just_recipe"`
 	VerificationArgv  []string                 `json:"verification_argv"`
 }
 
@@ -794,7 +726,6 @@ type CommandResult struct {
 	SelectionSummary      SelectionSummary              `json:"selection_summary"`
 	Rollback              RollbackResult                `json:"rollback"`
 	ProtocolOutput        *string                       `json:"protocol_output,omitempty"`
-	AuditMetrics          *AuditMetricsResult           `json:"audit_metrics,omitempty"`
 	GateDeferral          *GateDeferralResult           `json:"gate_deferral,omitempty"`
 	GateEvidence          *GateEvidenceResult           `json:"gate_evidence,omitempty"`
 	FocusedTest           *FocusedTestResult            `json:"focused_test,omitempty"`
@@ -841,56 +772,9 @@ func ExitCode(outcome CommandOutcome) int {
 
 func NormalizeResult(result CommandResult) CommandResult {
 	result.SchemaVersion = SchemaVersion
-	if result.Findings == nil {
-		result.Findings = []CommandFinding{}
-	}
-	if result.Changes == nil {
-		result.Changes = []RecordedChange{}
-	}
-	if result.SkippedWork == nil {
-		result.SkippedWork = []SkippedWork{}
-	}
-	if result.Selected == nil {
-		result.Selected = []SelectionRecord{}
-	}
-	if result.Excluded == nil {
-		result.Excluded = []SelectionExclusion{}
-	}
-	if result.Finalizations == nil {
-		result.Finalizations = []FinalizationResult{}
-	}
-	if result.HeavyVerification != nil {
-		if result.HeavyVerification.SourceRanges == nil && result.HeavyVerification.Mode != "" {
-			result.HeavyVerification.SourceRanges = []HeavySourceRange{}
-		}
-		if result.HeavyVerification.ChangedPaths == nil {
-			result.HeavyVerification.ChangedPaths = []string{}
-		}
-		if result.HeavyVerification.UncoveredPaths == nil {
-			result.HeavyVerification.UncoveredPaths = []string{}
-		}
-		if result.HeavyVerification.SelectedLanes == nil {
-			result.HeavyVerification.SelectedLanes = []HeavyLaneSelection{}
-		}
-		for laneIndex := range result.HeavyVerification.SelectedLanes {
-			lane := &result.HeavyVerification.SelectedLanes[laneIndex]
-			if lane.CommandArgv == nil {
-				lane.CommandArgv = []string{}
-			}
-			if lane.Reasons == nil {
-				lane.Reasons = []string{}
-			}
-		}
-	}
 	if result.HeavyVerificationRun != nil {
-		if result.HeavyVerificationRun.Lanes == nil {
-			result.HeavyVerificationRun.Lanes = []HeavyLaneExecution{}
-		}
 		for laneIndex := range result.HeavyVerificationRun.Lanes {
 			lane := &result.HeavyVerificationRun.Lanes[laneIndex]
-			if lane.CommandArgv == nil {
-				lane.CommandArgv = []string{}
-			}
 			if lane.Disposition == "" {
 				// A lane with no stated disposition was executed: reuse is the
 				// case that has to be declared, never the one inferred.
@@ -907,12 +791,6 @@ func NormalizeResult(result CommandResult) CommandResult {
 	} else if len(result.Finalizations) > 1 {
 		result.Finalization = nil
 	}
-	for index := range result.Finalizations {
-		normalizeFinalization(&result.Finalizations[index])
-	}
-	if result.Finalization != nil {
-		normalizeFinalization(result.Finalization)
-	}
 	for index := range result.Selected {
 		selection := &result.Selected[index]
 		if selection.SelectionPriority == "" {
@@ -926,15 +804,6 @@ func NormalizeResult(result CommandResult) CommandResult {
 		}
 		if !selection.ProbeAttempted {
 			selection.ProbeExitCode = -1
-		}
-		if selection.Dependencies == nil {
-			selection.Dependencies = []string{}
-		}
-		if selection.NextArgv == nil {
-			selection.NextArgv = []string{}
-		}
-		if selection.VerificationArgv == nil {
-			selection.VerificationArgv = []string{}
 		}
 	}
 	for index := range result.Excluded {
@@ -951,193 +820,17 @@ func NormalizeResult(result CommandResult) CommandResult {
 		if !exclusion.ProbeAttempted {
 			exclusion.ProbeExitCode = -1
 		}
-		if exclusion.NextArgv == nil {
-			exclusion.NextArgv = []string{}
-		}
-		if exclusion.ClaimEvidence == nil {
-			exclusion.ClaimEvidence = []SelectionClaimEvidence{}
-		}
-		if exclusion.VerificationArgv == nil {
-			exclusion.VerificationArgv = []string{}
-		}
-	}
-	if result.Rollback.Actions == nil {
-		result.Rollback.Actions = []string{}
-	}
-	if result.Rollback.Errors == nil {
-		result.Rollback.Errors = []string{}
-	}
-	if result.AIReportSecondOpinion != nil {
-		if result.AIReportSecondOpinion.BackendRuns == nil {
-			result.AIReportSecondOpinion.BackendRuns = []AIReportSecondOpinionRun{}
-		}
-		for i := range result.AIReportSecondOpinion.BackendRuns {
-			row := &result.AIReportSecondOpinion.BackendRuns[i]
-			if row.JudgeFindings == nil {
-				row.JudgeFindings = []AIReportSecondOpinionFinding{}
-			}
-			if row.OutsidePaths == nil {
-				row.OutsidePaths = []string{}
-			}
-		}
-	}
-	if result.AuditMetrics != nil {
-		metrics := result.AuditMetrics
-		if metrics.Aggregates == nil {
-			metrics.Aggregates = []AuditAggregate{}
-		}
-		if metrics.Distributions == nil {
-			metrics.Distributions = []AuditDistribution{}
-		}
-		if metrics.Files == nil {
-			metrics.Files = []AuditFileMeasurement{}
-		}
-		if metrics.Folders == nil {
-			metrics.Folders = []AuditFolderMeasurement{}
-		}
-		if metrics.Bands == nil {
-			metrics.Bands = []AuditBand{}
-		}
-		if metrics.Churn == nil {
-			metrics.Churn = []AuditChurnMeasurement{}
-		}
-		if metrics.Hotspots == nil {
-			metrics.Hotspots = []AuditHotspot{}
-		}
-		if metrics.UnavailablePaths == nil {
-			metrics.UnavailablePaths = []string{}
-		}
-	}
-	if result.GateDeferral != nil && result.GateDeferral.GateCommand == nil {
-		result.GateDeferral.GateCommand = []string{}
-	}
-	if result.GateEvidence != nil && result.GateEvidence.GateCommand == nil {
-		result.GateEvidence.GateCommand = []string{}
-	}
-	if result.AlreadyGreenRepair != nil {
-		validation := result.AlreadyGreenRepair
-		if validation.GateCommand == nil {
-			validation.GateCommand = []string{}
-		}
-		if validation.CanonicalCompletionPaths == nil {
-			validation.CanonicalCompletionPaths = []string{}
-		}
-		if validation.StagedPaths == nil {
-			validation.StagedPaths = []string{}
-		}
-		if validation.ProjectChangedPaths == nil {
-			validation.ProjectChangedPaths = []string{}
-		}
-		if validation.ReasonCodes == nil {
-			validation.ReasonCodes = []string{}
-		}
-		if validation.OffendingPaths == nil {
-			validation.OffendingPaths = []string{}
-		}
-	}
-	if result.Advance != nil {
-		if result.Advance.MissingEvidence == nil {
-			result.Advance.MissingEvidence = []AdvanceMissingEvidence{}
-		}
-		if result.Advance.NextArgv == nil {
-			result.Advance.NextArgv = []string{}
-		}
-		if result.Advance.VerificationArgv == nil {
-			result.Advance.VerificationArgv = []string{}
-		}
-		if result.Advance.GateRecords == nil {
-			result.Advance.GateRecords = []AdvanceGateRecord{}
-		}
-		for gateIndex := range result.Advance.GateRecords {
-			gate := &result.Advance.GateRecords[gateIndex]
-			if gate.Findings == nil {
-				gate.Findings = []CommandFinding{}
-			}
-			if gate.Changes == nil {
-				gate.Changes = []RecordedChange{}
-			}
-			if gate.OutputLines == nil {
-				gate.OutputLines = []string{}
-			}
-			if gate.NextArgv == nil {
-				gate.NextArgv = []string{}
-			}
-			if gate.VerificationArgv == nil {
-				gate.VerificationArgv = []string{}
-			}
-		}
-	}
-	if result.QueueAdvance != nil {
-		queueAdvance := result.QueueAdvance
-		if queueAdvance.TargetTokens == nil {
-			queueAdvance.TargetTokens = []string{}
-		}
-		if queueAdvance.FrozenMembers == nil {
-			queueAdvance.FrozenMembers = []string{}
-		}
-		if queueAdvance.Claimed == nil {
-			queueAdvance.Claimed = []QueueAdvanceMember{}
-		}
-		if queueAdvance.Phases == nil {
-			queueAdvance.Phases = []QueueAdvancePhase{}
-		}
-		for phaseIndex := range queueAdvance.Phases {
-			if queueAdvance.Phases[phaseIndex].Changes == nil {
-				queueAdvance.Phases[phaseIndex].Changes = []RecordedChange{}
-			}
-			if queueAdvance.Phases[phaseIndex].Findings == nil {
-				queueAdvance.Phases[phaseIndex].Findings = []CommandFinding{}
-			}
-		}
-		if queueAdvance.ContinuationArgv == nil {
-			queueAdvance.ContinuationArgv = []string{}
-		}
-		if queueAdvance.VerificationArgv == nil {
-			queueAdvance.VerificationArgv = []string{}
-		}
-	}
-	if result.Recovery != nil {
-		if result.Recovery.Claims == nil {
-			result.Recovery.Claims = []RecoveryClaimResult{}
-		}
-		for claimIndex := range result.Recovery.Claims {
-			if result.Recovery.Claims[claimIndex].CheckpointEvidence == nil {
-				result.Recovery.Claims[claimIndex].CheckpointEvidence = []SelectionClaimEvidence{}
-			}
-		}
-		if result.Recovery.NextArgv == nil {
-			result.Recovery.NextArgv = []string{}
-		}
-		if result.Recovery.VerificationArgv == nil {
-			result.Recovery.VerificationArgv = []string{}
-		}
 	}
 	setAsideSelfRefusal := false
 	allRefusalBlockersOwned := true
 	for index := range result.Findings {
 		finding := &result.Findings[index]
-		if finding.AffectedIDs == nil {
-			finding.AffectedIDs = []string{}
-		}
-		if finding.AffectedPaths == nil {
-			finding.AffectedPaths = []string{}
-		}
-		if finding.Evidence == nil {
-			finding.Evidence = []string{}
-		}
-		if finding.NextArgv == nil {
-			finding.NextArgv = []string{}
-		}
-		if finding.VerificationArgv == nil {
-			finding.VerificationArgv = []string{}
-		}
 		if finding.Fixability == FixabilityRefused && len(finding.AffectedIDs) == 0 {
 			allRefusalBlockersOwned = false
 		}
 		isRefusalFinding := result.Outcome == OutcomeRefused || finding.Fixability == FixabilityRefused
 		if isRefusalFinding && nextCommandVerb(finding.NextArgv) == result.Command {
 			finding.NextArgv = []string{}
-			finding.NextJustRecipe = ""
 			if finding.AutomationStopReason == "" {
 				finding.AutomationStopReason = "no distinct resolving command is available"
 			}
@@ -1149,7 +842,35 @@ func NormalizeResult(result CommandResult) CommandResult {
 	if setAsideSelfRefusal && allRefusalBlockersOwned {
 		result.Outcome = OutcomeFindings
 	}
+	fillNilSlices(reflect.ValueOf(&result))
 	return result
+}
+
+func fillNilSlices(value reflect.Value) {
+	switch value.Kind() {
+	case reflect.Pointer:
+		if !value.IsNil() {
+			fillNilSlices(value.Elem())
+		}
+	case reflect.Struct:
+		for index := 0; index < value.NumField(); index++ {
+			fillNilSlices(value.Field(index))
+		}
+	case reflect.Slice:
+		if value.IsNil() {
+			if value.CanSet() {
+				value.Set(reflect.MakeSlice(value.Type(), 0, 0))
+			}
+			return
+		}
+		for index := 0; index < value.Len(); index++ {
+			fillNilSlices(value.Index(index))
+		}
+	case reflect.Array:
+		for index := 0; index < value.Len(); index++ {
+			fillNilSlices(value.Index(index))
+		}
+	}
 }
 
 func nextCommandVerb(arguments []string) string {
@@ -1172,27 +893,6 @@ func nextCommandVerb(arguments []string) string {
 		return argument
 	}
 	return ""
-}
-
-func normalizeFinalization(record *FinalizationResult) {
-	if record.CommitPaths == nil {
-		record.CommitPaths = []string{}
-	}
-	if record.BlockedPaths == nil {
-		record.BlockedPaths = []string{}
-	}
-	if record.ReasonCodes == nil {
-		record.ReasonCodes = []string{}
-	}
-	if record.NextArgv == nil {
-		record.NextArgv = []string{}
-	}
-	if record.VerificationArgv == nil {
-		record.VerificationArgv = []string{}
-	}
-	if record.CollectionArgv == nil {
-		record.CollectionArgv = []string{}
-	}
 }
 
 func RenderResult(result CommandResult, outputFormat OutputFormat) ([]byte, error) {
@@ -1476,8 +1176,8 @@ func renderText(result CommandResult) []byte {
 		}
 		fmt.Fprintln(&output)
 		fmt.Fprintf(&output, "  next: %s\n", joinArgv(selection.NextArgv))
-		if selection.NextJustRecipe != "" {
-			fmt.Fprintf(&output, "  just: just %s\n", selection.NextJustRecipe)
+		if recipe := JustRecipeForArgv(selection.NextArgv); recipe != "" {
+			fmt.Fprintf(&output, "  just: just %s\n", recipe)
 		}
 		fmt.Fprintf(&output, "  verify: %s\n", joinArgv(selection.VerificationArgv))
 		selectedIDs = append(selectedIDs, selection.RequestID)
@@ -1499,8 +1199,8 @@ func renderText(result CommandResult) []byte {
 		if len(exclusion.NextArgv) > 0 {
 			fmt.Fprintf(&output, "  next: %s\n", joinArgv(exclusion.NextArgv))
 		}
-		if exclusion.NextJustRecipe != "" {
-			fmt.Fprintf(&output, "  just: just %s\n", exclusion.NextJustRecipe)
+		if recipe := JustRecipeForArgv(exclusion.NextArgv); recipe != "" {
+			fmt.Fprintf(&output, "  just: just %s\n", recipe)
 		}
 		if len(exclusion.VerificationArgv) > 0 {
 			fmt.Fprintf(&output, "  verify: %s\n", joinArgv(exclusion.VerificationArgv))
@@ -1557,7 +1257,7 @@ func renderFindingGroups(output *strings.Builder, findings []CommandFinding) {
 
 func sameFindingTrailer(left, right CommandFinding) bool {
 	return left.Code == right.Code && left.Severity == right.Severity && left.Fixability == right.Fixability &&
-		left.AutomationStopReason == right.AutomationStopReason && left.NextJustRecipe == right.NextJustRecipe &&
+		left.AutomationStopReason == right.AutomationStopReason &&
 		slices.Equal(left.NextArgv, right.NextArgv) && slices.Equal(left.VerificationArgv, right.VerificationArgv)
 }
 
@@ -1569,21 +1269,99 @@ func renderFindingTrailer(output *strings.Builder, finding CommandFinding) {
 	if len(finding.NextArgv) > 0 {
 		fmt.Fprintf(output, "  next: %s\n", joinArgv(finding.NextArgv))
 	}
-	if finding.NextJustRecipe != "" {
-		fmt.Fprintf(output, "  just: just %s\n", finding.NextJustRecipe)
+	if recipe := JustRecipeForArgv(finding.NextArgv); recipe != "" {
+		fmt.Fprintf(output, "  just: just %s\n", recipe)
 	}
 	if len(finding.VerificationArgv) > 0 {
 		fmt.Fprintf(output, "  verify: %s\n", joinArgv(finding.VerificationArgv))
 	}
 }
 
+// managedJustRecipes maps each CLI command that has a direct `*args` forwarding
+// recipe in justfile.template to its recipe name. Commands without a direct
+// forwarding recipe (natural-language actions, help, recover, update-suite,
+// dream-scan) are omitted so text output never invents an uninstalled recipe.
+var managedJustRecipes = map[string]string{
+	"cleanup":                       "do-work-cleanup",
+	"doctor":                        "do-work-doctor",
+	"next":                          "do-work-next",
+	"claim":                         "do-work-claim",
+	"complete":                      "do-work-complete",
+	"fail":                          "do-work-fail",
+	"cancel":                        "do-work-cancel",
+	"unblock":                       "do-work-unblock",
+	"answer":                        "do-work-answer",
+	"capture-files":                 "do-work-capture-files",
+	"defer-gate":                    "do-work-defer-gate",
+	"release":                       "do-work-release",
+	"bkb-init":                      "bkb-init",
+	"bkb-status":                    "bkb-status",
+	"bkb-lint-structure":            "bkb-lint-structure",
+	"bkb-usage-audit":               "bkb-usage-audit",
+	"do-work-note":                  "do-work-note",
+	"architecture-report-preflight": "architecture-report-preflight",
+	"generate-report-image":         "generate-report-image",
+	"generate-report-image-batch":   "generate-report-image-batch",
+	"install-last30days":            "install-last30days",
+	"audit-metrics":                 "audit-metrics",
+}
+
+// JustRecipeForArgv derives the managed `just` recipe invocation (without the
+// leading `just `) for a CLI next_argv, or returns "" when no managed recipe
+// forwards those arguments directly.
+func JustRecipeForArgv(argv []string) string {
+	if len(argv) < 2 || strings.TrimSuffix(filepath.Base(argv[0]), ".sh") != "do-work-cli" {
+		return ""
+	}
+	index := 1
+	for index < len(argv) {
+		argument := argv[index]
+		if !strings.HasPrefix(argument, "-") {
+			break
+		}
+		if argument == "--format" && index+1 < len(argv) && argv[index+1] == string(FormatText) {
+			index += 2
+			continue
+		}
+		if argument == "--format="+string(FormatText) {
+			index++
+			continue
+		}
+		return ""
+	}
+	if index >= len(argv) {
+		return ""
+	}
+	recipe, ok := managedJustRecipes[argv[index]]
+	if !ok {
+		return ""
+	}
+	parts := make([]string, 0, len(argv)-index)
+	parts = append(parts, recipe)
+	for _, argument := range argv[index+1:] {
+		parts = append(parts, quoteJustRecipeArgument(argument))
+	}
+	return strings.Join(parts, " ")
+}
+
+func isBareArgvToken(value string) bool {
+	return value != "" && strings.IndexFunc(value, func(character rune) bool {
+		return !(character == '-' || character == '_' || character == '/' || character == '.' || character == ':' ||
+			character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z' || character >= '0' && character <= '9')
+	}) == -1
+}
+
+func quoteJustRecipeArgument(value string) string {
+	if isBareArgvToken(value) {
+		return value
+	}
+	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
+}
+
 func joinArgv(argv []string) string {
 	quoted := make([]string, len(argv))
 	for index, argument := range argv {
-		if argument != "" && strings.IndexFunc(argument, func(character rune) bool {
-			return !(character == '-' || character == '_' || character == '/' || character == '.' || character == ':' ||
-				character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z' || character >= '0' && character <= '9')
-		}) == -1 {
+		if isBareArgvToken(argument) {
 			quoted[index] = argument
 		} else {
 			quoted[index] = strconv.Quote(argument)

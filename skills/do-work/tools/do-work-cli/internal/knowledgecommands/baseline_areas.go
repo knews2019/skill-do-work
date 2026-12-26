@@ -147,6 +147,5 @@ func baselineFinding(code string, paths, requestIDs []string, evidence string) r
 	finding := knowledgeFinding(CommandBaselineAreas, code, resultmodel.SeverityInfo, nil, evidence, resultmodel.FixabilityManual, "grouping values into feature areas is the action's judgment")
 	finding.AffectedPaths = append([]string(nil), paths...)
 	finding.AffectedIDs = append([]string(nil), requestIDs...)
-	finding.NextJustRecipe = ""
 	return finding
 }

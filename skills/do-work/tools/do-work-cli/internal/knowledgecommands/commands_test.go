@@ -110,7 +110,7 @@ func TestParseOptionsAcceptsDocumentedPaths(t *testing.T) {
 func TestKnowledgeFindingsCarryTargetPreservingNextAndVerificationCommands(t *testing.T) {
 	root := t.TempDir()
 	missing := handleBKBStatus(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "knowledge base"})
-	if len(missing.Findings) != 1 || strings.Join(missing.Findings[0].NextArgv, " ") != "do-work-cli bkb-init --kb knowledge base" || missing.Findings[0].NextJustRecipe != "bkb-init 'knowledge base'" {
+	if len(missing.Findings) != 1 || strings.Join(missing.Findings[0].NextArgv, " ") != "do-work-cli bkb-init --kb knowledge base" || resultmodel.JustRecipeForArgv(missing.Findings[0].NextArgv) != "bkb-init --kb 'knowledge base'" {
 		t.Fatalf("missing-KB remediation = %+v", missing.Findings)
 	}
 	if err := os.MkdirAll(filepath.Join(root, "kb", "raw"), 0o755); err != nil {

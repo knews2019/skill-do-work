@@ -60,7 +60,6 @@ func publishReportAudio(ctx context.Context, repo string, args []string, transpo
 	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ReportAudio: plan}
 	fail := func(reason error) resultmodel.CommandResult {
 		finding := toolboxFinding(CommandPublishAudio, "AI-REPORT-AUDIO-PUBLICATION", resultmodel.SeverityError, nil, reason.Error(), resultmodel.FixabilityManual, "check the site and preview again before requesting a new deployment")
-		finding.NextArgv, finding.VerificationArgv = nil, nil
 		result.Outcome = resultmodel.OutcomeFailure
 		result.Findings = []resultmodel.CommandFinding{finding}
 		return result

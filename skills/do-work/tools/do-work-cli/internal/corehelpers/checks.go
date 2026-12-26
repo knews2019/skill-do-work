@@ -158,7 +158,7 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 		findings = append(findings, helperFinding("SCOPE-DECLARED-NOT-TOUCHED", resultmodel.SeverityWarning, []string{path}, "declared in Scope but absent from Implementation Summary", resultmodel.FixabilityManual, "the declared write set was not fully implemented", nil, nil))
 	}
 	for _, path := range extra {
-		findings = append(findings, helperFinding("SCOPE-UNDECLARED-TOUCH", resultmodel.SeverityError, []string{path}, "present in Implementation Summary but absent from Scope", resultmodel.FixabilityManual, "the implementation exceeded its write set", nil, nil))
+		findings = append(findings, helperFinding("SCOPE-UNDECLARED-TOUCH", resultmodel.SeverityError, []string{path}, "present in Implementation Summary but absent from Scope", resultmodel.FixabilityManual, "the implementation exceeded its write set", []string{"git", "diff", "--", path}, []string{"git", "diff", "--name-only", "--", path}))
 	}
 	return successResult(nil, findings)
 }
@@ -255,7 +255,7 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 		}
 	}
 	if nonDoWork == 0 {
-		findings = append(findings, helperFinding("QUALIFY-NO-PROJECT-FILES", resultmodel.SeverityError, nil, "Implementation Summary contains only do-work paths", resultmodel.FixabilityManual, "no implementation was claimed", nil, nil))
+		findings = append(findings, helperFinding("QUALIFY-NO-PROJECT-FILES", resultmodel.SeverityError, nil, "Implementation Summary contains only do-work paths", resultmodel.FixabilityManual, "no implementation was claimed", []string{"git", "diff", "--name-only", "--", ".", ":(exclude)do-work/"}, []string{"git", "status", "--short", "--", ".", ":(exclude)do-work/"}))
 	}
 	unifyPattern := regexp.MustCompile(`(?m)^\s*-\s*\[[ x~]\]\s*\*\*\[UNIFY\]`)
 	uncheckedPattern := regexp.MustCompile(`(?m)^\s*-\s*\[ \]\s*\*\*\[(PLAN|APPLY|UNIFY)\]`)
@@ -308,7 +308,7 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 				evidence += " — relocated, not added"
 				stop = "the marker was relocated rather than introduced; inspect its retained intent"
 			}
-			findings = append(findings, helperFinding(code, severity, []string{path}, evidence, resultmodel.FixabilityManual, stop, nil, nil))
+			findings = append(findings, helperFinding(code, severity, []string{path}, evidence, resultmodel.FixabilityManual, stop, []string{"git", "diff", "-U0", "--", path}, nil))
 		}
 		addedOutput, removedOutput := countMatchingLines(changes.Added, outputPattern), countMatchingLines(changes.Removed, outputPattern)
 		for _, line := range changes.Added {
@@ -321,7 +321,7 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 				} else if qualificationPathOwnsExit(executionContext.RepositoryRoot, path, diffRange) {
 					severity, code, stop = resultmodel.SeverityWarning, "QUALIFY-REPORTER-OUTPUT", "reporter output requires human judgment"
 				}
-				findings = append(findings, helperFinding(code, severity, []string{path}, line, resultmodel.FixabilityManual, stop, nil, nil))
+				findings = append(findings, helperFinding(code, severity, []string{path}, line, resultmodel.FixabilityManual, stop, []string{"git", "diff", "-U0", "--", path}, nil))
 			}
 		}
 	}

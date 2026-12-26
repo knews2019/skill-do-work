@@ -404,19 +404,21 @@ func reportCatalogHandMadeFindings(repositoryRoot, command string) []resultmodel
 			existing, _ = os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(output.relative)))
 		}
 		if !bytes.Contains(existing, []byte(output.marker)) {
-			findings = append(findings, toolboxFinding(command, "AI-REPORT-INDEX-HAND-MADE", resultmodel.SeverityError,
+			finding := toolboxFinding(command, "AI-REPORT-INDEX-HAND-MADE", resultmodel.SeverityError,
 				[]string{output.relative}, output.relative+" was not written by ai-report-index (no generator marker); move it aside by hand, then rerun",
-				resultmodel.FixabilityManual, "a hand-made catalog file is never overwritten"))
+				resultmodel.FixabilityManual, "a hand-made catalog file is never overwritten")
+			finding.VerificationArgv = []string{"do-work-cli", "--format", "json", command}
+			findings = append(findings, finding)
 		}
 	}
 	return findings
 }
 
 func reportIndexFailure(relative string, err error) resultmodel.CommandResult {
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{
-		toolboxFinding(CommandAIReportIndex, "AI-REPORT-INDEX-FAILED", resultmodel.SeverityError, []string{relative}, err.Error(),
-			resultmodel.FixabilityManual, "the report catalog could not be read or written"),
-	}}
+	finding := toolboxFinding(CommandAIReportIndex, "AI-REPORT-INDEX-FAILED", resultmodel.SeverityError, []string{relative}, err.Error(),
+		resultmodel.FixabilityManual, "the report catalog could not be read or written")
+	finding.VerificationArgv = []string{"do-work-cli", "--format", "json", CommandAIReportIndex}
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{finding}}
 }
 
 func renderReportCatalog(bundles []reportBundle) []byte {
