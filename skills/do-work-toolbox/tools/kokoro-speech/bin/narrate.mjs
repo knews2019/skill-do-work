@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -24,7 +25,8 @@ if (!Number.isFinite(speechSpeed) || speechSpeed < 0.5 || speechSpeed > 2) {
 }
 if (!['wav', 'mp3'].includes(voiceOptions.format)) throw Error('Choose mp3 or wav.');
 if (process.stdin.isTTY) throw Error('Pipe the spoken script into this command.');
-const spokenText = readFileSync(0, 'utf8').trim();
+// A blocking read fails with EAGAIN when the text arrives late.
+const spokenText = (await text(process.stdin)).trim();
 if (!spokenText) throw Error('The spoken script is empty.');
 
 // Keep individual calls short. Kokoro silently truncates oversized phoneme sequences.
