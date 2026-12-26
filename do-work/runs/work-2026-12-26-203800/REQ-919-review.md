@@ -12,3 +12,9 @@ Not blocking, and given to the builder with the repair:
 - "Read that answer in full" in Step 1 pulls against a wish for a short version.
 
 The rules of REQ-916 and REQ-917 are all kept.
+
+## Fix check
+
+Reviewer: claude-opus-5-6 (medium). Verdict: approve. The fifth case has one clear result now: the script holds only the text of the user, and the reply names the missing time. The other four cases give the same results as before.
+
+Not blocking: the guide uses a finished HTML report as its example and does not say there that a report gets a summary. The rule about gaps in a reading stands twice in Step 2.
