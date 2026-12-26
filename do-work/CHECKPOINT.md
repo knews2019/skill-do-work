@@ -26,7 +26,6 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 - REQ-907: Replace `cleanup --metadata-repairs` with a short rule for repairs by hand — claimed 2026-12-26T18:39:12Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
-- REQ-917: Addendum: Narrate verified commits and repository answers — claimed 2026-12-26T18:39:12Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-900: [impact-negligible] Check the suite manifest by comparing its four rows — claimed 2026-12-26T18:39:51Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 

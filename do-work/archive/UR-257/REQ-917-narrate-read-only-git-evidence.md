@@ -1,7 +1,7 @@
 ---
 id: REQ-917
 title: 'Addendum: Narrate verified commits and repository answers'
-status: claimed
+status: completed
 created_at: 2026-12-26T18:24:29Z
 user_request: UR-257
 addendum_to: REQ-874
@@ -30,6 +30,8 @@ review_at: 2026-12-26T18:46:28Z
 commit: aeda7ea7f9e72a00b4ac817f2c37dc8f743203ff
 heavy_verified_at: 2026-12-26T19:52:55Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:33Z
+release_at: 2026-12-26T19:53:33Z
 ---
 # Addendum: Narrate verified commits and repository answers
 ## What
@@ -126,3 +128,14 @@ All requirements met. The reviewer followed the action by hand for "the last com
 - `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:39:14Z to 2026-12-26T18:44:00Z: 4m 46s total, 4m 46s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 4m 45s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 4m 45s, outcome success.
