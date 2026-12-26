@@ -128,7 +128,7 @@ Finish with each page/reply path, backend/model, judge verdict and narration res
 
 ## Steps
 
-The steps and checklist below apply to ordinary creation, `--kind` briefs, and revise. The second-opinion form completes through its own dispatcher above.
+The steps below apply to ordinary creation, `--kind` briefs, and revise. The second-opinion form completes through its own dispatcher above.
 
 ### Step 1: Resolve and Read the Completed Work
 

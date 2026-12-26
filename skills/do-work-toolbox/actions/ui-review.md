@@ -47,7 +47,7 @@ Combine all resolved file paths into a single deduplicated list. This is the **r
 3. **Check for project design tokens**: Look for existing design system files — `tailwind.config.*`, `theme.*`, `tokens.*`, `design-system.*`, CSS custom properties files, or equivalent. These establish the project's design language and serve as the baseline for consistency checks.
 
 4. **Check for browser/visual verification tools** (in this order):
-   - **Playwright CLI (`playwright-cli`)**: Check if `playwright-cli` is available — run `playwright-cli --help 2>/dev/null` or check for it in `node_modules/.bin/`. This is the preferred tool for visual verification (Step 8.5). It's token-efficient, supports headed/headless modes, parallel sessions, and screenshots via simple CLI commands.
+   - **Playwright CLI (`playwright-cli`)**: Check if `playwright-cli` is available — run `playwright-cli --help 2>/dev/null` or check for it in `node_modules/.bin/`. This is the preferred tool for visual verification (Step 4). It's token-efficient, supports headed/headless modes, parallel sessions, and screenshots via simple CLI commands.
    - **Bowser skill**: Check if `.claude/skills/playwright-bowser/SKILL.md` exists from the project root. If available, use it — it wraps `playwright-cli` with session management and viewport configuration.
    - **Neither available**: Note in the report that visual verification was skipped. Recommend installing via do-work:
      ```
@@ -72,11 +72,11 @@ Before or alongside the manual checks above, check if the project has automated 
 | `axe-core` in dev dependencies, `@axe-core/cli` | axe-core (CLI) | Same as above, runnable from terminal: `npx axe http://localhost:3000` |
 | `pa11y` in dependencies or CI | Pa11y | WCAG 2.1 AA automated checks against rendered pages |
 
-**If tools are configured:** Run them and include findings in the report. Tool-caught issues go in the Interaction & Accessibility table with a note that they were tool-detected.
+**If tools are configured:** Run them and include findings in the report. Tool-caught issues go in the findings table under Interaction & Accessibility with a note that they were tool-detected.
 
 **If no tools are configured:** Note this in the report as a recommendation. For projects with UI, `eslint-plugin-jsx-a11y` (static, zero-config with most ESLint setups) and `axe-core` (rendered DOM, catches contrast and landmark issues) cover the most ground with the least effort.
 
-### Step 8.5: Visual Verification (if browser tools available)
+### Step 4: Visual Verification (if browser tools available)
 
 If Playwright CLI or the Bowser skill was detected in Step 2.4, use it to validate the rendered UI. If neither is available, skip this step entirely — the code-level review (Step 3) stands on its own.
 
@@ -123,7 +123,7 @@ If Playwright CLI or the Bowser skill was detected in Step 2.4, use it to valida
    - Does the layout break at any viewport width?
    - Are interactive elements (dropdowns, modals, tooltips) positioned correctly?
 
-5. **Add findings** from visual verification to the report under a new `### Visual Verification` category in Step 9. Include screenshot file paths as evidence where relevant.
+5. **Add findings** from visual verification to the report under the Visual Verification category in Step 5. Include screenshot file paths as evidence where relevant.
 
 6. **Clean up sessions** — always close all review sessions when done:
    ```bash
@@ -134,7 +134,7 @@ If Playwright CLI or the Bowser skill was detected in Step 2.4, use it to valida
 
 Note in the report that visual verification was attempted but the app could not be started. Include the error. This is not a failure of the review — the code-level analysis is still complete.
 
-### Step 9: Synthesize Report
+### Step 5: Synthesize Report
 
 Compile all findings into a structured markdown report. **Do not modify any files** — output the report only. The header's `**Date**` is the current **UTC** calendar date — the date-only shape in the Timestamp rule (`../../do-work/actions/work-reference.md`).
 
@@ -154,9 +154,9 @@ Compile all findings into a structured markdown report. **Do not modify any file
 
 ## Findings by Category
 
-| Category | Finding | Location | Severity | Recommendation |
-|---|---|---|---|---|
-| {category} | {finding} | {file:line} | {severity} | {recommendation} |
+| Number | Category | Finding | Location | Severity | Recommendation |
+|---|---|---|---|---|---|
+| {number} | {category} | {finding} | {file:line} | {severity} | {recommendation} |
 
 ## Severity Summary
 
@@ -178,7 +178,7 @@ Compile all findings into a structured markdown report. **Do not modify any file
 - **Medium**: Confusing UX but workaround exists, inconsistency across screens, missing states
 - **Low**: Cosmetic polish, best-practice improvement, nice-to-have
 
-### Step 10: Print the Capture Commands
+### Step 6: Print the Capture Commands
 
 Do not ask whether to capture the findings, and create no REQ. When the report has high or medium severity findings, end it with one ready line per logical group of related findings (e.g., all accessibility issues in one, all component inconsistencies in another):
 

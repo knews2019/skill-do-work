@@ -9,10 +9,10 @@ import (
 )
 
 type auditChurnReport struct {
-	shallow     bool
-	commits     int
-	window      string
-	touches     map[string]int
+	shallow bool
+	commits int
+	window  string
+	touches map[string]int
 }
 type auditChurnRow struct {
 	path    string
