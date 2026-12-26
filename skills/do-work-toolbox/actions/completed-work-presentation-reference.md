@@ -1,6 +1,6 @@
 # Completed-Work Presentation Reference
 
-> **Part of the do-work-toolbox skill.** Shared contract for actions that present one completed UR or REQ. It belongs in toolbox because `ai-report` and `stakeholder-report` consume the same archive evidence without reimplementing safety and resolution rules, and `architecture-report` shares its collision-safe publication contract.
+> **Part of the do-work-toolbox skill.** Shared contract for actions that present one completed UR or REQ. It belongs in toolbox because `ai-report` uses this contract for archive evidence. `stakeholder-report` inherits only Safety Load Order and Collision-Safe Publication; `architecture-report` shares Collision-Safe Publication.
 
 This file owns completed-work target resolution, safe archive ingestion, evidence provenance, and collision-safe publication. Presentation actions point here instead of copying these mechanics.
 
