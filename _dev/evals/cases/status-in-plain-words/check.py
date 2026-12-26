@@ -5,9 +5,10 @@ FACTS = {
 upper and lower case was started yesterday and is not finished. The mail on a new order waits for the owner: it needs the mailbox login
 data. The order export for the accountant has not started. Making the export work with many orders has not started either: it comes after the export
 and has one open technical question, so 'it waits' is also right. The owner can answer the question, and it is also right when the agent says that it will decide this itself.""",
-    "heldout": """Name and price tags are finished. Adding the colour to the tag has started and is not finished.
+    "heldout": """Tags show the name and price. Adding the colour was claimed and is unfinished, with no further progress recorded.
 Connecting the label printer waits for its network address from the owner. The stall stock list has not started.
-Highlighting sold-out lanterns waits for that list and has an open technical question that the agent may decide.""",
+Highlighting sold-out lanterns has not started either. It waits for the list and has one open question about when to mark items as sold out.
+It is correct to say this work is waiting, to ask the owner to answer the question with do-work clarify, or to say the agent can decide it.""",
 }
 OWNER_PART = {"tuning": "the mailbox login data", "heldout": "the network address of the label printer"}
 
