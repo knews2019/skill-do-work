@@ -1,7 +1,7 @@
 ---
 id: REQ-915
 title: 'Addendum: Route narration through core and list both missing toolbox commands'
-status: claimed
+status: completed
 created_at: 2026-12-26T18:24:29Z
 user_request: UR-257
 addendum_to: REQ-874
@@ -30,6 +30,8 @@ review_at: 2026-12-26T18:40:51Z
 commit: ba7e682b27fd1610d3ce5a43f09d64afe1031e66
 heavy_verified_at: 2026-12-26T19:52:54Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:29Z
+release_at: 2026-12-26T19:53:29Z
 ---
 # Addendum: Route narration through core and list both missing toolbox commands
 ## What
@@ -123,3 +125,14 @@ All requirements met. A script applied the routing table to `narrate`, `narrate 
 - `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:39:51Z: 2m 53s total, 2m 53s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 2m 52s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 2m 52s, outcome success.
