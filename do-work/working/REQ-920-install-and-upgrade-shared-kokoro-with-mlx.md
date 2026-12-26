@@ -28,6 +28,8 @@ estimate:
 dispatch_at: 2026-12-26T19:46:56Z
 builder_handback_at: 2026-12-26T20:01:28Z
 integration_at: 2026-12-26T20:01:29Z
+review_at: 2026-12-26T20:05:46Z
+remediation_at: 2026-12-26T20:05:46Z
 ---
 # Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
 
