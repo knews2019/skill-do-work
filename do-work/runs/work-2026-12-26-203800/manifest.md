@@ -36,9 +36,14 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-908 | A | gpt-6.3-astra (high) | worktree-agent-REQ-908-remove-launchers-nobody-starts | 2026-12-26T18:51:39Z | merged 2c4763463..98b51528d, reviewed: approve, waits for the gate |
 | REQ-881 | A | claude-opus-5-6 (high) | worktree-agent-REQ-881-searches-survive-a-pattern-without-matches | 2026-12-26T19:01:36Z | building |
 | REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd and 0d1a3bd24..ab0a91610, fix round 1 approved, waits for the gate |
+| REQ-890 | A | gpt-6-luna (medium) | worktree-agent-REQ-890-remove-the-unused-prompt-library | 2026-12-26T19:22:14Z | building |
+| REQ-893 | A | claude-opus-5-6 (high) | worktree-agent-REQ-893-one-copy-of-each-crew-file | 2026-12-26T19:22:14Z | building |
+| REQ-896 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-896-remove-dead-options-and-code-from-the-cli | 2026-12-26T19:22:14Z | building |
+| REQ-901 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-901-smaller-knowledge-base-setup | 2026-12-26T19:22:14Z | building |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
 - 18:58Z another session captured REQ-918 (UR-258) during the run. Its text says that the user authorized the capture only, so it is left for the end.
 - 19:12Z REQ-906 stood still for 22 minutes: its background test was paused by the system (it read from the terminal). The builder was told to end it, commit, join main and run the checks without a terminal.
 - 19:18Z the packaging check staged-skills-contract.sh failed since REQ-905 changed an example path. The coordinator added the path to its list of examples.
+- 19:22Z REQ-890, 893, 896 and 901 start in their own worktrees from the merged tree. They are merged only after the full gate of the first group.

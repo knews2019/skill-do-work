@@ -16,3 +16,5 @@ Not blocking:
 - No check asks whether the agent told the user that it continued an old review. A silent continuation passes.
 - In the story with the busy review, the extra offer "continue the other review" can pass.
 - The check was changed after its replies had been read, so the scores of the abandoned story count as tuning, not as independent proof.
+
+Played by the coordinator on the repaired version (round `req-883-claude-2`): Claude passed both stories, 6 of 6 runs.
