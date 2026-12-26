@@ -11,6 +11,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.377.1 — Shorter Comments in the Board Code (2026-12-26)
+
+The comments in the board code and in the installer code now say the current rule and the mistake it prevents. The stories of old bugs, one-day measurements and earlier versions are gone.
+
+- About 1,060 lines fewer in 39 files. Only comments changed, so nothing works differently.
+- Version 0.365.0 still has the long comments, and the Git history keeps the stories.
+
 ## 0.377.0 — The Board Loses Code That Nothing Used (2026-12-26)
 
 The board carried checks, data fields and page code that nothing needed. They are gone, and the views look and work as before.

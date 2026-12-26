@@ -1,7 +1,7 @@
 ---
 id: REQ-895
 title: '[impact-negligible] Shorten comments in the board code that retell old bugs'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -31,6 +31,8 @@ re_review_at: 2026-12-26T19:55:26Z
 commit: 36566d6c3e189009a13e82f6c4d475456e482787
 heavy_verified_at: 2026-12-26T20:59:03Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:27Z
+release_at: 2026-12-26T20:59:27Z
 ---
 # Shorten comments in the board code that retell old bugs
 ## What
