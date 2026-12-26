@@ -1,7 +1,7 @@
 ---
 id: REQ-893
 title: '[impact-rule-change] Keep one copy of each crew rule file'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -12,6 +12,7 @@ impact: impact-rule-change
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T19:22:05Z
 ---
 # Keep one copy of each crew rule file
 ## What

@@ -52,3 +52,5 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-883: Addendum: a review without a scope leaves another session's review alone — claimed 2026-12-26T19:01:34Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-890: Remove the prompt library and keep only the decision-log prompt — claimed 2026-12-26T19:22:03Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-893: [impact-rule-change] Keep one copy of each crew rule file — claimed 2026-12-26T19:22:05Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
