@@ -12,5 +12,5 @@ Gate: `bash _dev/tests/maintainer-verify.sh`
 |---|---|---|---|---|---|
 | REQ-911 | B | worktree-agent-REQ-911-board-triage-view | do-work/runs/work-2026-12-26-104136/REQ-911-handback.md | 2026-12-26T10:41:51Z | merged and approved, held for the slow test lanes |
 | REQ-912 | B | worktree-agent-REQ-912-board-split-pane-view | do-work/runs/work-2026-12-26-104136/REQ-912-handback.md | 2026-12-26T11:15:26Z | merged and repaired, held for the slow test lanes, closes as completed-with-issues (N1) |
-| REQ-913 | - | - | - | - | waits for REQ-911 |
+| REQ-913 | B | worktree-agent-REQ-913-board-ur-tracks-view | do-work/runs/work-2026-12-26-104136/REQ-913-handback.md | 2026-12-26T12:08:03Z | working |
 | REQ-914 | - | - | - | - | waits for the three views |
