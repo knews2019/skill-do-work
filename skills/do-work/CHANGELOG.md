@@ -11,6 +11,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.365.1 — Agents Judge the Request Size Themselves (2026-12-26)
+
+Agents no longer get a hint to ask you how big a request is. They judge the size, or leave the field empty when judging is not possible.
+
 ## 0.365.0 — Choose the Colours of the New Board Lenses (2026-12-26)
 
 Triage, Split pane and UR tracks can now have their own look. A Colours list in each of them offers Like the board, Warm paper, Cool light and Dark blue.

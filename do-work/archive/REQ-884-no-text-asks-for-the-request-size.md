@@ -1,7 +1,7 @@
 ---
 id: REQ-884
 title: '[impact-rule-change] Addendum: no text tells the agent to ask for the size of a request'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:12:41Z
 user_request: UR-253
 addendum_to: REQ-877
@@ -29,6 +29,8 @@ review_at: 2026-12-26T18:40:02Z
 commit: e1701021613f2286ccd9d0a92cd3ced5283b84be
 heavy_verified_at: 2026-12-26T19:52:41Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:10Z
+release_at: 2026-12-26T19:53:10Z
 ---
 # Addendum: No Text Tells the Agent to Ask for the Size of a Request
 ## What
@@ -114,3 +116,14 @@ The reviewer opened the hand-back by accident before it read that it should not,
 - `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:37:49Z: 51s total, 51s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 51s | 1 |
+| handback-merge | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 51s, outcome success.
