@@ -1,7 +1,7 @@
 ---
 id: REQ-898
 title: '[impact-negligible] Make the code that writes request records smaller'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -12,6 +12,7 @@ impact: impact-negligible
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T18:39:11Z
 ---
 # Make the code that writes request records smaller
 ## What
