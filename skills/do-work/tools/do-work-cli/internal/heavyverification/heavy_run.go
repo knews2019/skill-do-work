@@ -84,9 +84,9 @@ type LaneRunRequest struct {
 // lane's deterministic fingerprint still matches a stored successful result no
 // older than four hours; expiry and fingerprint equality are independent, so
 // either alone forces execution. RunLanes does not plan (that is Plan), does
-// not judge the stored plan prose, and does not build an answer manifest; a red
-// or skipped lane is evidence the caller records rather than a failure of this
-// command. Lane output is teed to LaneOutputWriter so a caller watching a long
+// not judge the stored plan prose, and does not build an answer manifest.
+// A failed or skipped lane leaves later lanes runnable.
+// Lane output is teed to LaneOutputWriter so a caller watching a long
 // drain still sees progress.
 func RunLanes(request LaneRunRequest) (resultmodel.HeavyVerificationRun, []resultmodel.CommandFinding, error) {
 	// A request that names no lane is not "run nothing, successfully".
@@ -443,7 +443,7 @@ func laneRedFinding(execution resultmodel.HeavyLaneExecution, announcedSkipLine 
 		Code: "HEAVY-RUN-LANE-RED", Severity: resultmodel.SeverityWarning,
 		Evidence:             evidence,
 		Fixability:           resultmodel.FixabilityManual,
-		AutomationStopReason: "a red heavy lane is a result to record, not a failure of this command",
+		AutomationStopReason: "a heavy lane failed, so the run returns findings",
 		NextArgv:             append([]string(nil), execution.CommandArgv...),
 		VerificationArgv:     []string{"do-work-cli", "--format", "json", CommandRunHeavyVerification, "--lane", execution.LaneID},
 	}

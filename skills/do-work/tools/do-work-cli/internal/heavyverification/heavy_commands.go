@@ -218,7 +218,14 @@ func runHeavyVerificationLanes(executionContext commandruntime.ExecutionContext,
 	if err != nil {
 		return runFailure(LaneRunRefusalCode(err), err)
 	}
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, HeavyVerificationRun: &run, Findings: findings}
+	outcome := resultmodel.OutcomeSuccess
+	for _, lane := range run.Lanes {
+		if lane.ExitStatus != 0 || lane.Skipped {
+			outcome = resultmodel.OutcomeFindings
+			break
+		}
+	}
+	return resultmodel.CommandResult{Outcome: outcome, HeavyVerificationRun: &run, Findings: findings}
 }
 
 func handlePlanHeavyRevalidation(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
