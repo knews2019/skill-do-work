@@ -1711,7 +1711,7 @@ func TestVerifyRoutesQueueOrderingRemedyToTheSessionStartRepairer(t *testing.T) 
 	if !strings.Contains(orderingFindings[0].Remedy, "do-work-cli.sh --format text repair-req-timestamps") {
 		t.Errorf("queue remedy %q does not name the canonical repair command", orderingFindings[0].Remedy)
 	}
-	if strings.Contains(orderingFindings[0].Remedy, "audit-archive-timestamps.sh") {
+	if strings.Contains(orderingFindings[0].Remedy, "audit-archive-timestamps") {
 		t.Errorf("queue remedy %q sends the reader to the archive-only tool", orderingFindings[0].Remedy)
 	}
 }

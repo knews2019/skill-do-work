@@ -388,35 +388,6 @@ else
   done
 fi
 
-# Finding 7: stale-shell-ownership-prose (REQ-555)
-#   The orchestration claim: any line that names the protected-inventory launcher AND one of the two
-#   check launchers it was said to drive. A rewording ("that orchestrates", "coordinates", "a wrapper
-#   that orchestrates") is the same false claim, and all three used to pass a fixed-string test.
-shell_ownership_guide="$repo_root/skills/do-work/docs/prescribed-shell-primitives.md"
-if [ ! -f "$shell_ownership_guide" ]; then
-  printf 'FAIL: cannot read %s; cannot check inventory ownership\n' \
-    "${shell_ownership_guide#"$repo_root/"}" >&2
-  failure_count=$((failure_count + 1))
-else
-  orchestration_claim_lines="$(awk '
-    /scripts\/protected-inventory\.sh/ &&
-      (/tools\/checks\/uncommitted-inventory\.sh/ || /tools\/checks\/associate-files\.sh/) { print FNR }
-  ' "$shell_ownership_guide")"
-  orchestration_scan_status=$?
-  if [ "$orchestration_scan_status" -ne 0 ]; then
-    printf 'FAIL: could not scan %s for the orchestration claim (awk exit %s).\n' \
-      "${shell_ownership_guide#"$repo_root/"}" "$orchestration_scan_status" >&2
-    failure_count=$((failure_count + 1))
-  elif [ -n "$orchestration_claim_lines" ]; then
-    while IFS= read -r orchestration_claim_line; do
-      [ -z "$orchestration_claim_line" ] && continue
-      printf 'FAIL: %s:%s names the protected-inventory launcher beside a check launcher it was said to drive; the do-work-cli subcommand owns the whole check and launches neither.\n' \
-        "${shell_ownership_guide#"$repo_root/"}" "$orchestration_claim_line" >&2
-      failure_count=$((failure_count + 1))
-    done <<< "$orchestration_claim_lines"
-  fi
-fi
-
 # Finding 4: per-req-duplicate-go-helpers (REQ-557)
 # Six helper names carried fifteen definitions across the CLI's internal packages, each
 # duplicate sitting in a package that already imported a package holding an earlier copy.

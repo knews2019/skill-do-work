@@ -14,11 +14,3 @@ fixture_repo_commit_all() {
   git -C "$repository_path" add -A
   git -C "$repository_path" commit -qm "$commit_message"
 }
-
-fixture_repo_clone_script() {
-  local script_source="$1"
-  local script_target="$2"
-  mkdir -p "$(dirname "$script_target")"
-  cp "$script_source" "$script_target"
-  chmod +x "$script_target"
-}

@@ -27,7 +27,7 @@ estimate:
 
 ## Extracting Signals from a REQ
 
-The agent supplies judgment; the shipped script does the arithmetic — same normalized signals, same estimate, always. Read the REQ and map what you find onto the estimator's flags:
+The agent supplies judgment; the CLI does the arithmetic — same normalized signals, same estimate, always. Read the REQ and map what you find onto the estimator's flags:
 
 | REQ evidence | Flag |
 |---|---|
@@ -47,12 +47,12 @@ The agent supplies judgment; the shipped script does the arithmetic — same nor
 Independent review and ordinary remediation cost are folded into the route base — no flag. Missing signals never prevent estimation: omit the flag and the estimator still answers.
 
 ```bash
-<skill-root>/tools/estimate-p50.sh --route C --write-set 12 --browser --persistence --full-suite
+<skill-root>/tools/do-work-cli.sh estimate-p50 --route C --write-set 12 --browser --persistence --full-suite
 ```
 
 The output lines map directly onto the block: `p50_active_minutes`, `confidence`, and the `basis` list. Stamp `calculated_at` with the current UTC instant (Timestamp rule, `actions/work-reference.md`).
 
-## Confidence Rubric (deterministic — computed by the script)
+## Confidence Rubric (deterministic — computed by the CLI)
 
 - **high** — mechanical-effort short-circuit, or Route A with a raw score ≤ 10 minutes.
 - **low** — Route C with a write set ≥ 15 files, ≥ 3 subsystems, or a raw score ≥ 75 minutes: wide scope, wide error bars.
@@ -63,17 +63,17 @@ The output lines map directly onto the block: `p50_active_minutes`, `confidence`
 A REQ with `effort_estimate: effort-mechanical` (or obvious Route A indicators) gets the floor estimate without loading this file or extracting signals:
 
 ```bash
-<skill-root>/tools/estimate-p50.sh --trivial
+<skill-root>/tools/do-work-cli.sh estimate-p50 --trivial
 ```
 
-The `--trivial` flag names the estimator's own floor mode, not the schema token — it is the script's interface and does not change with the field's vocabulary. That keeps estimation overhead near zero exactly where the estimate is worth the least. `effort_estimate` itself stays the closed two-value triage chip, `effort-mechanical` | `effort-substantive` (`actions/work-reference.md` → Request File Schema); this short-circuit is the only bridge between the two fields.
+The `--trivial` flag names the estimator's own floor mode, not the schema token — it is the CLI's interface and does not change with the field's vocabulary. That keeps estimation overhead near zero exactly where the estimate is worth the least. `effort_estimate` itself stays the closed two-value triage chip, `effort-mechanical` | `effort-substantive` (`actions/work-reference.md` → Request File Schema); this short-circuit is the only bridge between the two fields.
 
 ## Multi-REQ Totals and Critical Path
 
 For a selected set of more than one REQ, compute both figures with the estimator's graph mode — per-REQ minutes plus `depends_on` edges as `ID:MINUTES[:DEP,...]` triples:
 
 ```bash
-<skill-root>/tools/estimate-p50.sh critical-path REQ-208:85 REQ-209:60:REQ-208 REQ-210:25:REQ-208
+<skill-root>/tools/do-work-cli.sh estimate-p50 critical-path REQ-208:85 REQ-209:60:REQ-208 REQ-210:25:REQ-208
 ```
 
 `total_estimated_effort_minutes` is the plain sum; `critical_path_minutes` is the longest path through the dependency graph — never the sum of parallel branches. A dependency id outside the set contributes zero (an archived dependency is already done). A **selected member without an estimate enters as a zero-minute vertex** (`REQ-NNN:0:deps`) so the edges through it survive — dropping it would break the transitive chain and understate the critical path. Build each member's dependency list by resolving the legacy `dependencies:` alias exactly as the work action's selection scan does (canonical `depends_on` wins when both are present). Present both figures, clearly labeled:

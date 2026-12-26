@@ -182,7 +182,7 @@ if [ "$missing_status" -eq 0 ] || ! grep -q 'canonical launcher is missing' "$mi
   failure_count=$((failure_count + 1))
 fi
 
-if grep -Eq 'cleanup-req-reservations\.sh|repair-req-timestamps\.sh|sed |awk |find ' "$repo_root/skills/do-work/hooks/session-start.sh"; then
+if grep -Eq 'cleanup-req-reservations|repair-req-timestamps|sed |awk |find ' "$repo_root/skills/do-work/hooks/session-start.sh"; then
   printf 'FAIL: retained SessionStart path contains domain logic instead of a thin launcher.\n' >&2
   failure_count=$((failure_count + 1))
 fi

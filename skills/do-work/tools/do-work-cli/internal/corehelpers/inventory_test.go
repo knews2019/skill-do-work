@@ -699,19 +699,17 @@ func hasFinding(result resultmodel.CommandResult, code string) bool {
 	return false
 }
 
-func TestProtectedInventoryCompatibilityShimPreservesErrors(t *testing.T) {
-	t.Setenv("DO_WORK_COMPATIBILITY_SHIM", "1")
-
+func TestProtectedInventoryRowsPreserveErrors(t *testing.T) {
 	t.Run("preserves NO-DO-WORK-DIR", func(t *testing.T) {
 		repository := newGitFixture(t)
 		if err := os.WriteFile(filepath.Join(repository, "file.txt"), []byte("changed\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		start := handleProtectedInventory(testContext(repository), []string{"start"})
+		start := handleProtectedInventory(testContext(repository), []string{"start", "--output-rows"})
 		if start.Outcome != resultmodel.OutcomeSuccess {
 			t.Fatalf("start failed: %#v", start)
 		}
-		associate := handleProtectedInventory(testContext(repository), []string{"associate"})
+		associate := handleProtectedInventory(testContext(repository), []string{"associate", "--output-rows"})
 		rendered, err := resultmodel.RenderResult(associate, resultmodel.FormatText)
 		if err != nil {
 			t.Fatal(err)
@@ -726,13 +724,13 @@ func TestProtectedInventoryCompatibilityShimPreservesErrors(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(repository, "file.txt"), []byte("changed\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		start := handleProtectedInventory(testContext(repository), []string{"start"})
+		start := handleProtectedInventory(testContext(repository), []string{"start", "--output-rows"})
 		if start.Outcome != resultmodel.OutcomeSuccess {
 			t.Fatalf("start failed: %#v", start)
 		}
 		writeMatrixFile(t, repository, "do-work/working/REQ-999.md", "---\nid: REQ-999\nstatus: claimed\n---\n\n## Implementation Summary\n- `unmatched\n")
 		writeMatrixFile(t, repository, "do-work/archive/REQ-503-owner.md", "---\nid: REQ-503\nstatus: completed\ncompleted_at: 2026-08-06T12:00:00Z\n---\n\n## Implementation Summary\n- `file.txt` (modified)\n")
-		associate := handleProtectedInventory(testContext(repository), []string{"associate"})
+		associate := handleProtectedInventory(testContext(repository), []string{"associate", "--output-rows"})
 		if associate.Outcome != resultmodel.OutcomeSuccess {
 			t.Fatalf("associate must succeed past an unparseable REQ file: %#v", associate)
 		}
@@ -753,7 +751,7 @@ func TestProtectedInventoryCompatibilityShimPreservesErrors(t *testing.T) {
 			t.Fatalf("want one ASSOCIATION-SUMMARY-UNPARSED finding, got %#v", associate.Findings)
 		}
 		// The runtime prints warning findings to stderr after the exact text, so
-		// the severity is what makes the skipped file visible in shim mode.
+		// the severity is what makes the skipped file visible in row mode.
 		finding := unparsedFindings[0]
 		if finding.Severity != resultmodel.SeverityWarning || len(finding.AffectedPaths) != 1 || finding.AffectedPaths[0] != "do-work/working/REQ-999.md" || len(finding.Evidence) != 1 || finding.Evidence[0] == "" {
 			t.Fatalf("finding must be a warning naming the REQ file with the parser message: %#v", finding)
@@ -768,7 +766,7 @@ func TestProtectedInventoryCompatibilityShimPreservesErrors(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(repository, "file.txt"), []byte("changed\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		start := handleProtectedInventory(testContext(repository), []string{"start"})
+		start := handleProtectedInventory(testContext(repository), []string{"start", "--output-rows"})
 		if start.Outcome != resultmodel.OutcomeSuccess {
 			t.Fatalf("start failed: %#v", start)
 		}
@@ -780,7 +778,7 @@ func TestProtectedInventoryCompatibilityShimPreservesErrors(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer os.Chmod(workingReq, 0o644)
-		associate := handleProtectedInventory(testContext(repository), []string{"associate"})
+		associate := handleProtectedInventory(testContext(repository), []string{"associate", "--output-rows"})
 		rendered, err := resultmodel.RenderResult(associate, resultmodel.FormatText)
 		if err != nil {
 			t.Fatal(err)
