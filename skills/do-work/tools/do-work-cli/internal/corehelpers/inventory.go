@@ -19,7 +19,7 @@ import (
 type inventoryRow struct{ Classification, Path, Origin string }
 
 // ProtectedInventoryRow exposes the canonical commit-action classification to
-// other mutation owners without making them parse compatibility text.
+// other mutation owners without making them parse text rows.
 type ProtectedInventoryRow struct{ Classification, Path, Origin string }
 
 // ReadProtectedInventory returns the complete Git inventory used by the
@@ -377,7 +377,7 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 		return usageResult(CommandProtectedInventory, "start or associate is required")
 	}
 	mode := arguments[0]
-	outputRows := os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1"
+	outputRows := false
 	quarantineName := "do-work-commit-secret-quarantine"
 	dryRun := false
 	for index := 1; index < len(arguments); index++ {

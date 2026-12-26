@@ -10,7 +10,7 @@ mkdir -p "$repair_mtime_project/do-work/queue"
 printf -- '---\nid: REQ-801\nstatus: pending\ncreated_at: 2093-01-01T00:00:00Z\n---\n\nbody\n' \
   > "$repair_mtime_project/do-work/queue/REQ-801-future.md"
 TZ=UTC touch -m -t 202608101200.00 "$repair_mtime_project/do-work/queue/REQ-801-future.md"
-repair_mtime_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_mtime_project")" \
+repair_mtime_output="$("$core_cli" --repo-root "$repair_mtime_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps future-stamp case returned nonzero'
 grep -q '^created_at: 2026-08-10T12:00:00Z$' "$repair_mtime_project/do-work/queue/REQ-801-future.md" \
   || fail_case 'repair-req-timestamps future-stamp case did not rewrite the stamp to the file mtime'
@@ -26,7 +26,7 @@ mkdir -p "$repair_order_project/do-work/working"
 printf -- '---\nid: REQ-802\nstatus: completed\ncreated_at: 2026-08-10T12:00:00Z\nclaimed_at: 2026-08-01T09:00:00Z\ncompleted_at: 2026-08-03T10:00:00Z\n---\nbody\n' \
   > "$repair_order_project/do-work/working/REQ-802-order.md"
 TZ=UTC touch -m -t 202608050800.00 "$repair_order_project/do-work/working/REQ-802-order.md"
-repair_order_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_order_project")" \
+repair_order_output="$("$core_cli" --repo-root "$repair_order_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps ordering case returned nonzero'
 grep -q '^claimed_at: 2026-08-10T12:00:00Z$' "$repair_order_project/do-work/working/REQ-802-order.md" \
   || fail_case 'repair-req-timestamps ordering case did not clamp claimed_at up to created_at'
@@ -46,7 +46,7 @@ printf -- '---\nid: REQ-803\nstatus: pending\ncreated_at: 2026-08-14T09:00:00Z\n
 git -C "$repair_blame_project" add -A
 GIT_AUTHOR_DATE='2026-08-15T14:00:00Z' GIT_COMMITTER_DATE='2026-08-15T14:05:00Z' \
   git -C "$repair_blame_project" commit -qm fixture
-repair_blame_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_blame_project")" \
+repair_blame_output="$("$core_cli" --repo-root "$repair_blame_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps committed-file case returned nonzero'
 grep -q '^claimed_at: 2026-08-15T14:00:00Z$' "$repair_blame_project/do-work/queue/REQ-803-committed.md" \
   || fail_case 'repair-req-timestamps committed-file case did not use the introducing commit author time (quoted stamps must be repairable too)'
@@ -66,7 +66,7 @@ printf -- '---\nid: REQ-805\nstatus: completed\ncreated_at: 2093-03-03T03:03:03Z
   > "$repair_clean_project/do-work/archive/REQ-805-archived.md"
 cp "$repair_clean_project/do-work/queue/REQ-804-clean.md" "$fixture_root/repair-clean-before.md"
 cp "$repair_clean_project/do-work/archive/REQ-805-archived.md" "$fixture_root/repair-archive-before.md"
-repair_clean_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_clean_project")" \
+repair_clean_output="$("$core_cli" --repo-root "$repair_clean_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps clean-fixture case returned nonzero'
 [ -z "$repair_clean_output" ] \
   || fail_case 'repair-req-timestamps clean-fixture case printed output for a no-op run'
@@ -90,7 +90,7 @@ fixture_repo_commit_all "$repair_guard_project" fixture
 head -n 5 "$repair_guard_project/do-work/queue/REQ-806-truncated.md" > "$fixture_root/repair-truncated.tmp"
 mv "$fixture_root/repair-truncated.tmp" "$repair_guard_project/do-work/queue/REQ-806-truncated.md"
 cp "$repair_guard_project/do-work/queue/REQ-806-truncated.md" "$fixture_root/repair-guard-before.md"
-repair_guard_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_guard_project")" \
+repair_guard_output="$("$core_cli" --repo-root "$repair_guard_project" repair-req-timestamps)" \
   && fail_case 'repair-req-timestamps tripped-guard case exited zero on a truncated file'
 cmp -s "$fixture_root/repair-guard-before.md" "$repair_guard_project/do-work/queue/REQ-806-truncated.md" \
   || fail_case 'repair-req-timestamps tripped-guard case modified the truncated file'
@@ -105,7 +105,7 @@ mkdir -p "$repair_space_project/do-work/queue"
 printf -- '---\nid: REQ-807\nstatus: pending\ncreated_at: 2093-01-01 00:00:00\n---\nbody\n' \
   > "$repair_space_project/do-work/queue/REQ-807-space.md"
 TZ=UTC touch -m -t 202608101200.00 "$repair_space_project/do-work/queue/REQ-807-space.md"
-repair_space_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_space_project")" \
+repair_space_output="$("$core_cli" --repo-root "$repair_space_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps space-separated case returned nonzero'
 grep -q '^created_at: 2026-08-10T12:00:00Z$' "$repair_space_project/do-work/queue/REQ-807-space.md" \
   || fail_case 'repair-req-timestamps space-separated case did not rewrite the whole value to the canonical form'
@@ -123,7 +123,7 @@ mkdir -p "$repair_quoted_space_project/do-work/queue"
 printf -- '---\nid: REQ-808\nstatus: pending\ncreated_at: "2093-01-01 00:00:00"\n---\nbody\n' \
   > "$repair_quoted_space_project/do-work/queue/REQ-808-quoted-space.md"
 TZ=UTC touch -m -t 202608101200.00 "$repair_quoted_space_project/do-work/queue/REQ-808-quoted-space.md"
-repair_quoted_space_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_quoted_space_project")" \
+repair_quoted_space_output="$("$core_cli" --repo-root "$repair_quoted_space_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps quoted-space case returned nonzero'
 grep -q '^created_at: 2026-08-10T12:00:00Z$' "$repair_quoted_space_project/do-work/queue/REQ-808-quoted-space.md" \
   || fail_case 'repair-req-timestamps quoted-space case did not repair the quoted instant to the canonical unquoted form'
@@ -138,7 +138,7 @@ mkdir -p "$repair_crlf_project/do-work/queue"
 printf -- '---\r\nid: REQ-809\r\nstatus: pending\r\ncreated_at: 2093-03-03T03:03:03Z\r\n---\r\nbody\r\n' \
   > "$repair_crlf_project/do-work/queue/REQ-809-crlf.md"
 TZ=UTC touch -m -t 202608101200.00 "$repair_crlf_project/do-work/queue/REQ-809-crlf.md"
-repair_crlf_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_crlf_project")" \
+repair_crlf_output="$("$core_cli" --repo-root "$repair_crlf_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps CRLF case returned nonzero'
 grep -q $'^created_at: 2026-08-10T12:00:00Z\r$' "$repair_crlf_project/do-work/queue/REQ-809-crlf.md" \
   || fail_case 'repair-req-timestamps CRLF case did not repair the stamp behind the CRLF fence (or dropped the CR)'
@@ -155,7 +155,7 @@ mkdir -p "$repair_bom_project/do-work/queue"
 printf -- '\xef\xbb\xbf---\nid: REQ-810\nstatus: pending\ncreated_at: 2093-04-04T04:04:04Z\n---\nbody\n' \
   > "$repair_bom_project/do-work/queue/REQ-810-bom.md"
 TZ=UTC touch -m -t 202608101200.00 "$repair_bom_project/do-work/queue/REQ-810-bom.md"
-repair_bom_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_bom_project")" \
+repair_bom_output="$("$core_cli" --repo-root "$repair_bom_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps BOM case returned nonzero'
 grep -q '^created_at: 2026-08-10T12:00:00Z$' "$repair_bom_project/do-work/queue/REQ-810-bom.md" \
   || fail_case 'repair-req-timestamps BOM case did not repair the stamp behind the BOM-prefixed fence'
@@ -184,7 +184,7 @@ TZ=UTC touch -m -t 202608101200.00 "$repair_calendar_project/do-work/queue/"REQ-
 for impossible_fixture in REQ-811-impossible REQ-812-april-31 REQ-813-not-a-leap-year; do
   cp "$repair_calendar_project/do-work/queue/$impossible_fixture.md" "$fixture_root/$impossible_fixture-before.md"
 done
-repair_calendar_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_calendar_project")" \
+repair_calendar_output="$("$core_cli" --repo-root "$repair_calendar_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps calendar case returned nonzero'
 for impossible_fixture in REQ-811-impossible REQ-812-april-31 REQ-813-not-a-leap-year; do
   cmp -s "$fixture_root/$impossible_fixture-before.md" "$repair_calendar_project/do-work/queue/$impossible_fixture.md" \
@@ -220,7 +220,7 @@ TZ=UTC touch -m -t 202608101200.00 "$repair_refused_shape_project/do-work/queue/
 for refused_fixture in "$repair_refused_shape_project/do-work/queue/"REQ-8[12]*.md; do
   cp "$refused_fixture" "$fixture_root/refused-$(basename "$refused_fixture")"
 done
-repair_refused_shape_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_refused_shape_project")" \
+repair_refused_shape_output="$("$core_cli" --repo-root "$repair_refused_shape_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps refused-shape case returned nonzero for shapes it deliberately does not repair'
 [ -z "$repair_refused_shape_output" ] \
   || fail_case 'repair-req-timestamps refused-shape case logged a correction for an offset or fractional stamp'
@@ -266,7 +266,7 @@ board_timestamp_layout_count="$(printf '%s\n' "$board_timestamp_layout_lines" | 
   || fail_case "repair-req-timestamps read-side-layout case extracted ZERO layouts from parseTimestamp — the slice moved or was restructured, so this guard is blind rather than passing; fix the extraction before trusting a green run"
 board_timestamp_layouts="$(printf '%s\n' "$board_timestamp_layout_lines" | tr '\n' ' ')"
 [ "$board_timestamp_layouts" = 'time.RFC3339 "2006-01-02T15:04:05" "2006-01-02 15:04:05" "2006-01-02" ' ] \
-  || fail_case "repair-req-timestamps read-side-layout case: the board's parseTimestamp layouts are now [$board_timestamp_layouts] — re-decide what repair-req-timestamps.sh refuses before widening the read side"
+  || fail_case "repair-req-timestamps read-side-layout case: the board's parseTimestamp layouts are now [$board_timestamp_layouts] — re-decide what repair-req-timestamps refuses before widening the read side"
 
 # repair-req-timestamps: a duplicated anchor key follows the last occurrence,
 # exactly like the read side (the board's YAML dedup keeps the LAST value of a
@@ -282,7 +282,7 @@ printf -- '---\nid: REQ-816\nstatus: pending\ncreated_at: 2026-08-01T09:00:00Z\n
   > "$repair_duplicate_project/do-work/working/REQ-816-shadowed-first.md"
 TZ=UTC touch -m -t 202608121200.00 "$repair_duplicate_project/do-work/working/"REQ-81*.md
 cp "$repair_duplicate_project/do-work/working/REQ-816-shadowed-first.md" "$fixture_root/repair-shadowed-before.md"
-repair_duplicate_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_duplicate_project")" \
+repair_duplicate_output="$("$core_cli" --repo-root "$repair_duplicate_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps duplicate-anchor case returned nonzero'
 grep -q '^claimed_at: 2026-08-12T12:00:00Z$' "$repair_duplicate_project/do-work/working/REQ-815-duplicate-anchor.md" \
   || fail_case 'repair-req-timestamps duplicate-anchor case reported clean instead of repairing the effective (last) occurrence'
@@ -311,7 +311,7 @@ TZ=UTC touch -m -t 202608101200.00 "$repair_unterminated_project/do-work/queue/"
 for unterminated_fixture in REQ-823-unterminated-body REQ-824-unterminated-eof; do
   cp "$repair_unterminated_project/do-work/queue/$unterminated_fixture.md" "$fixture_root/$unterminated_fixture-before.md"
 done
-repair_unterminated_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_unterminated_project")" \
+repair_unterminated_output="$("$core_cli" --repo-root "$repair_unterminated_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps unterminated-fence case exited nonzero — a shape that fails every session with no self-heal is exactly the defect'
 [ -z "$repair_unterminated_output" ] \
   || fail_case 'repair-req-timestamps unterminated-fence case printed output for a file the read side sees no frontmatter in'
@@ -333,7 +333,7 @@ printf -- '---\nid: REQ-826\nstatus: pending\ncreated_at: "2093-01-01T00:00:00Z\
   > "$repair_padded_quote_project/do-work/queue/REQ-826-non-ascii-pad.md"
 TZ=UTC touch -m -t 202608101200.00 "$repair_padded_quote_project/do-work/queue/"REQ-82*.md
 cp "$repair_padded_quote_project/do-work/queue/REQ-826-non-ascii-pad.md" "$fixture_root/repair-non-ascii-pad-before.md"
-repair_padded_quote_output="$("$core_scripts/repair-req-timestamps.sh" "$repair_padded_quote_project")" \
+repair_padded_quote_output="$("$core_cli" --repo-root "$repair_padded_quote_project" repair-req-timestamps)" \
   || fail_case 'repair-req-timestamps padded-quote case returned nonzero'
 grep -q '^created_at: 2026-08-10T12:00:00Z$' "$repair_padded_quote_project/do-work/queue/REQ-825-padded-quote.md" \
   || fail_case 'repair-req-timestamps padded-quote case refused a padded quoted instant the board parses and future-badges'
@@ -377,7 +377,7 @@ mkdir -p "$repair_floor_bin"
     'exec "$real_git" "$@"'
 } > "$repair_floor_bin/git"
 chmod +x "$repair_floor_bin/git"
-repair_floor_output="$(PATH="$repair_floor_bin:$PATH" "$core_scripts/repair-req-timestamps.sh" "$repair_floor_project" 2>&1)" \
+repair_floor_output="$(PATH="$repair_floor_bin:$PATH" "$core_cli" --repo-root "$repair_floor_project" repair-req-timestamps 2>&1)" \
   && fail_case 'repair-req-timestamps unreadable-floor case exited zero with the truncation floor unchecked'
 grep -q 'truncation floor' <<<"$repair_floor_output" \
   || fail_case 'repair-req-timestamps unreadable-floor case did not say which guard could not run'
@@ -390,7 +390,7 @@ mkdir -p "$repair_uncommitted_project/do-work/queue"
 printf -- '---\nid: REQ-925\nstatus: pending\ncreated_at: 2093-01-01T00:00:00Z\n---\nbody\n' \
   > "$repair_uncommitted_project/do-work/queue/REQ-925-future.md"
 git -C "$repair_uncommitted_project" add -A
-"$core_scripts/repair-req-timestamps.sh" "$repair_uncommitted_project" >/dev/null 2>&1 \
+"$core_cli" --repo-root "$repair_uncommitted_project" repair-req-timestamps >/dev/null 2>&1 \
   || fail_case 'repair-req-timestamps uncommitted-baseline case failed a staged-but-uncommitted file that simply has no HEAD blob'
 grep -q '^created_at: 2093-01-01T00:00:00Z$' "$repair_uncommitted_project/do-work/queue/REQ-925-future.md" \
   && fail_case 'repair-req-timestamps uncommitted-baseline case left a future stamp unrepaired because HEAD held no blob'

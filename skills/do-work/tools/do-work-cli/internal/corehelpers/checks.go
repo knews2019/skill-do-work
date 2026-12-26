@@ -165,7 +165,7 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 
 func handleQualify(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	requestPath, diffRange := "", ""
-	outputRows := os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1"
+	outputRows := false
 	for index := 0; index < len(arguments); index++ {
 		switch {
 		case arguments[index] == "--request-path" || strings.HasPrefix(arguments[index], "--request-path="):

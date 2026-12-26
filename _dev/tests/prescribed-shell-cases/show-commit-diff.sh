@@ -16,7 +16,7 @@ printf 'main\n' > "$merge_repo/main.txt"
 fixture_repo_commit_all "$merge_repo" main
 git -C "$merge_repo" merge --no-ff -qm merge feature
 merge_commit="$(git -C "$merge_repo" rev-parse HEAD)"
-merge_output="$(cd "$merge_repo" && "$core_scripts/show-commit-diff.sh" "$merge_commit" 2>&1)" || fail_case 'show-commit-diff real-merge case returned nonzero'
+merge_output="$(cd "$merge_repo" && "$core_cli" show-commit-diff --commit "$merge_commit" 2>&1)" || fail_case 'show-commit-diff real-merge case returned nonzero'
 grep -q 'feature.txt' <<<"$merge_output" || fail_case 'show-commit-diff real-merge case hid the merged file'
 
 prescribed_shell_finish

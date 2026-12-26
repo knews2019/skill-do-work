@@ -16,6 +16,6 @@ count_named_case_headers() {
   script_under_test="${script_under_test%.sh}"
 
   # Keep the qualifier open-ended, but require a real boundary after the exact script
-  # name. Stopping at a period keeps wrapped prose such as `# qualify.sh ...` out too.
+  # name. Stopping at a period keeps wrapped prose such as `# example.sh ...` out too.
   grep -cE "^# ${script_under_test}([^[:alnum:]_.:][^.:]*)?: " "$case_file_path"
 }

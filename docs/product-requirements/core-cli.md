@@ -668,12 +668,12 @@ The core program has no command that reserves a number ahead of time. The rules 
 ### add-local-git-exclude writes only Git's private exclude file
 - **Rule:** `add-local-git-exclude --probe-path P [--pattern X]` appends one line to the exclude file that `git rev-parse --git-path info/exclude` names, so it works in linked worktrees. It never edits `.gitignore`. The default pattern is `**/P`. It writes nothing when Git already ignores the probe path or when the exact pattern line is already there. A path or pattern with a newline is refused. Outside Git it succeeds with a warning and writes nothing. `--dry-run` checks everything and writes nothing.
 - **Reason:** Transient local files must stay out of commits without changing the project's shared ignore rules.
-- **Proof:** `corehelpers` `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell case `add-local-git-exclude subdirectory case` in `prescribed-shell-cases/add-local-git-exclude.sh`.
+- **Proof:** `corehelpers` `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell case `add-local-git-exclude subdirectory case`.
 
 ### stage-exact-deletion stages one exact deletion
 - **Rule:** `stage-exact-deletion --path P` stages the deletion of one tracked path, read as a literal path and never as a pathspec pattern. When the index already holds exactly that deletion, it succeeds without changing the index. Before staging, it checks that the path is exactly one unstaged tracked deletion, and refuses with the index unchanged otherwise. It stages with `git rm --cached` on that one path, which removes only the index entry and never stages file content. After staging it checks that the index holds exactly one deletion of that path. `--dry-run` checks that the path is exactly one unstaged tracked deletion and leaves the index unchanged.
 - **Reason:** The commit action stages deletions of protected paths, so no other path and no file content may enter the index with them.
-- **Proof:** `corehelpers` `TestStageExactDeletionStagesOnlyNamedPath`, `TestStageExactDeletionRefusesModifiedFile`, `TestStageExactDeletionRefusesTrackedDirectory`, `TestStageExactDeletionRefusalLeavesIndexBytesUnchanged` and `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell cases `stage-exact-deletion pathological-name case` and `stage-exact-deletion literal-pathspec case` in `prescribed-shell-cases/stage-exact-deletion.sh`.
+- **Proof:** `corehelpers` `TestStageExactDeletionStagesOnlyNamedPath`, `TestStageExactDeletionRefusesModifiedFile`, `TestStageExactDeletionRefusesTrackedDirectory`, `TestStageExactDeletionRefusalLeavesIndexBytesUnchanged` and `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell cases `stage-exact-deletion pathological-name case` and `stage-exact-deletion literal-pathspec case`.
 
 ---
 
@@ -853,11 +853,6 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Reason:** Archived records change only by a deliberate user audit, and a partial walk must never look clean.
 - **Proof:** Shell cases `audit-archive-timestamps fixing case`, `audit-archive-timestamps report-only case`, `audit-archive-timestamps clean-archive case`, `audit-archive-timestamps blameless report-only case`, `audit-archive-timestamps voiced-refusal case` and `audit-archive-timestamps failed-walk case`. `corehelpers` `TestAuditArchiveTimestampsReportOnlyFailsOnUnrepairableStamp`. No hook: none yet.
 
-### The timestamp scripts forward to the CLI
-- **Rule:** `scripts/repair-req-timestamps.sh [root]` and `scripts/audit-archive-timestamps.sh [--fix] [root]` only forward to `do-work-cli` with `--format text`. When the CLI launcher is missing, they exit non-zero and never report clean.
-- **Reason:** One Go implementation means one set of guards, and a partial install must not claim it checked anything.
-- **Proof:** Shell case `audit-archive-timestamps missing-library case`.
-
 ## SessionStart hook
 
 The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), the [finalization check](#unfinished-finalizations-are-reported-never-resumed) and the [stamp repair](#repair-req-timestamps-fixes-queue-and-working-stamps-in-place).
@@ -870,7 +865,7 @@ The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), t
 ## Forensics action
 
 ### Forensics delegates every mechanical check to doctor
-- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp scripts or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
+- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp commands or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
 - **Reason:** Two mechanical authorities would drift apart, and lesson prose needs judgment that a program cannot give.
 - **Proof:** `doctor` `TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor` and `TestForensicsActionPlacesAndCountsBoardFindingsDeterministically`.
 
