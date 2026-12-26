@@ -263,6 +263,8 @@ Exact `##` sections are intermediate evidence. A clean preflight has no durable 
 
 ## Verify
 
+These test files and commands exist only in the suite's own repository, not in installed copies.
+
 - Focused package: `go test ./internal/<package>`
 - Green-gate evidence: `go test ./internal/gateevidence`
 - Lifecycle timing: `go test ./internal/lifecycletiming`
