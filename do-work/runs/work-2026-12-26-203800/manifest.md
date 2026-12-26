@@ -14,13 +14,14 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 
 | REQ | Route | Builder (effort) | Operative name | Dispatch | Status |
 |---|---|---|---|---|---|
-| REQ-884 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-884-no-text-asks-for-the-request-size | | |
-| REQ-886 | A | gpt-6.3-astra (high) | worktree-agent-REQ-886-recover-commits-only-journaled-finalizations | | |
-| REQ-887 | A | gemini-4-neon (medium) | worktree-agent-REQ-887-answer-reads-open-questions-by-section | | |
-| REQ-889 | A | claude-haiku-5-5 (medium) | worktree-agent-REQ-889-move-old-changelog-entries-to-the-archive | | |
-| REQ-891 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-891-remove-the-interview-tool | | |
-| REQ-894 | A | claude-opus-5-6 (high) | worktree-agent-REQ-894-remove-board-copies-of-cli-commands | | |
-| REQ-915 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-915-core-narration-routing-and-help | | |
-| REQ-916 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-916-narration-playback-reminder | | |
+| REQ-884 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-884-no-text-asks-for-the-request-size | 2026-12-26T18:36:58Z | building |
+| REQ-886 | A | gpt-6.3-astra (high) | worktree-agent-REQ-886-recover-commits-only-journaled-finalizations | 2026-12-26T18:36:58Z | building |
+| REQ-887 | A | gemini-4-neon (medium) | worktree-agent-REQ-887-answer-reads-open-questions-by-section | 2026-12-26T18:36:58Z | building |
+| REQ-889 | A | claude-haiku-5-5 (medium) | worktree-agent-REQ-889-move-old-changelog-entries-to-the-archive | 2026-12-26T18:36:58Z | building |
+| REQ-891 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-891-remove-the-interview-tool | 2026-12-26T18:36:58Z | building |
+| REQ-894 | A | claude-opus-5-6 (high) | worktree-agent-REQ-894-remove-board-copies-of-cli-commands | 2026-12-26T18:36:58Z | building |
+| REQ-915 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-915-core-narration-routing-and-help | 2026-12-26T18:36:58Z | building |
+| REQ-916 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-916-narration-playback-reminder | 2026-12-26T18:36:58Z | building |
+| REQ-882 | A | gpt-6.3-astra (high) | worktree-agent-REQ-882-new-stories-for-the-failure-test | 2026-12-26T18:37:28Z | building |
 
 ## Log
