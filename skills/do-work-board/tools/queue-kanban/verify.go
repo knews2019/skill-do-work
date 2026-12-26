@@ -85,13 +85,11 @@ var requestIdMentionPattern = regexp.MustCompile(`REQ-\d+`)
 // VerifyFinding is one thing verify found wrong.
 //
 // Fixable means specifically: `do-work cleanup` can mechanically resolve it.
-// Everything else is a human decision, and must not be advertised otherwise —
-// an inflated fixable count sends the user to a command that will not help.
-// Subject is the thing the finding is about — a worktree name, a REQ id, a file
-// path — and it exists so a reader can see several findings about one thing as
-// one block. It is set by the probe that knows, and stays empty when a probe has
-// no natural subject; the board groups on an exact string match and never parses
-// it back out of Detail, which is prose and free to change.
+// Everything else is a human decision, and must not be advertised otherwise.
+// Subject is the thing the finding is about (a worktree name, a REQ id, a file
+// path), so the board can group findings about one thing. It stays empty when a
+// probe has no natural subject. The board groups on an exact string match and
+// never parses it out of Detail, which is prose and free to change.
 type VerifyFinding struct {
 	Category string
 	Detail   string
@@ -282,23 +280,14 @@ func formatGibibytes(byteCount uint64) string {
 
 // appendStructuralDamageFindings reports a REQ file whose frontmatter no longer
 // holds the fields the whole pipeline reads off it. The parser recovers from
-// every shape below rather than erroring (splitFrontmatter and
-// parseFrontmatterFields both document recovery as their contract), so the damage
-// surfaces as EMPTY FIELDS on a card that still renders — which is why verify
-// printed `OK: no findings` on a queue where six of seven files were broken.
-// Detection here changes nothing about that leniency: a damaged REQ still parses
-// and still appears on the board, it just stops passing the mechanical check.
+// every shape below, so the damage shows only as EMPTY FIELDS on a card that still
+// renders. This probe changes nothing about that leniency.
 //
-// Like appendCompletionAnomalyFindings, this forwards
-// what buildBoard already produced — the ticket's own parsed fields and its
-// retained frontmatter bytes. No warning prose is matched and the tree is not
-// walked a second time.
+// It forwards what buildBoard already produced: the ticket's parsed fields and
+// its retained frontmatter bytes. No second walk of the tree.
 //
-// A file with no leading fence reports ONE finding and stops. Its id, status and
-// user_request are all empty as a CONSEQUENCE of the missing fence, and the
-// remedy for the fence repairs all of them; reporting each separately would be
-// four findings for one defect, the same double-report that
-// appendTimestampOrderingFindings' outer-pair carve-out avoids.
+// A file with no leading fence reports ONE finding and stops: its empty id,
+// status and user_request are a CONSEQUENCE of the missing fence.
 func appendStructuralDamageFindings(report *VerifyReport, board *Board) {
 	for _, ticket := range board.AllRequests {
 		if ticket.FrontmatterMarkdown == "" {
@@ -379,21 +368,16 @@ func userRequestMayBeAbsent(frontmatterFields map[string]any) bool {
 	return coerceScalarToString(frontmatterFields["context_ref"]) != ""
 }
 
-// requestFrontmatterFields re-reads one ticket's OWN retained frontmatter bytes
-// through the same two parsers buildBoard used. This is neither a second tree walk
-// nor a second parser: RequestTicket.FrontmatterMarkdown is the original fence
-// bytes buildBoard already sliced off the file and kept on the ticket, and both
-// functions called here are the production ones.
+// requestFrontmatterFields re-reads one ticket's retained frontmatter bytes
+// (RequestTicket.FrontmatterMarkdown) through the same two parsers buildBoard
+// used.
 //
-// It exists because two of the fields this probe needs are the ones the ticket
-// cannot answer for. RequestTicket.RequestId falls back to the filename, so an
-// empty `id:` is indistinguishable from a present one by the time it reaches a
-// ticket; `stakeholder:` is not parsed onto the ticket at all. Promoting either to
-// a RequestTicket field is model.go's call.
+// The ticket cannot answer for two of the fields this probe needs:
+// RequestTicket.RequestId falls back to the filename, which hides an empty `id:`,
+// and `stakeholder:` is not parsed onto the ticket at all.
 //
-// parseFrontmatterFields never returns an error (recovery is its contract), so a
-// block strict YAML rejects still yields whatever the lenient line scan recovered —
-// the leniency this REQ was told to keep.
+// parseFrontmatterFields never returns an error, so a block strict YAML rejects
+// still yields whatever the lenient line scan recovered.
 func requestFrontmatterFields(ticket *RequestTicket) map[string]any {
 	yamlText, _, _, hasFrontmatter := splitFrontmatter(ticket.FrontmatterMarkdown)
 	if !hasFrontmatter {
@@ -404,20 +388,15 @@ func requestFrontmatterFields(ticket *RequestTicket) map[string]any {
 }
 
 // appendCompletionAnomalyFindings lifts the board's completion-anomaly tickets
-// into findings, so a broken terminal record fails the mechanical check instead
-// of passing an `OK: no findings` while the summary shows a flagged strip
-// (REQ-214 — verify was blind to every anomaly class until then). It forwards
-// buildBoard's structured evidence: no
-// warning-prose parsing, no second walk. The per-ticket reason already names
+// into findings, so a broken terminal record fails the mechanical check. It
+// forwards buildBoard's structured evidence; the per-ticket reason already names
 // the broken field(s) and the fix, so the remedy stays generic routing.
 //
 // One class is environment-sensitive: a ticket whose ONLY problem is a commit
-// hash git could not date (completed_at absent) is indistinguishable from a
-// healthy record when git itself is missing or the tree is not a repository —
-// the same dating probe would fail for every valid hash. Per the ExitCode
-// contract, availability gaps are skipped probes, never findings; every other
-// class (unparseable completed_at, reversed span, neither field) is a genuine
-// on-disk defect regardless of git and still fails the check.
+// hash git could not date (completed_at absent) looks the same as a healthy record
+// when git is missing or the tree is not a repository. Per the ExitCode contract,
+// availability gaps are skipped probes, never findings. Every other class is a
+// genuine on-disk defect regardless of git.
 func appendCompletionAnomalyFindings(report *VerifyReport, repoRoot string, board *Board) {
 	commitDatingUsable := gitBinaryAvailable()
 	if commitDatingUsable {
@@ -444,25 +423,18 @@ func appendCompletionAnomalyFindings(report *VerifyReport, repoRoot string, boar
 
 // appendTimestampOrderingFindings reports a REQ whose stamps cannot describe a
 // real sequence of events: created_at after claimed_at, or claimed_at after
-// completed_at. detectCompletionAnomaly (model.go) already covers the single
-// completed_at < claimed_at case for terminal tickets, but only there — nothing
-// checked created_at at all, so a claimed_at fabricated to any instant before
-// completion passed every check the suite had. That is the class this probe
-// closes, and it deliberately covers queue, working AND archive: the archive is
-// where nothing auto-repairs, because the SessionStart repairer never touches it.
+// completed_at. detectCompletionAnomaly (model.go) covers only the second pair, and
+// only for terminal tickets. This probe covers queue, working AND archive: the
+// SessionStart repairer never touches the archive.
 //
-// The predicate is NOT a fourth spelling of the ordering rule. It is the same
-// created_at <= claimed_at <= completed_at that the registered Go SessionStart
-// repair owner enforces. Two boundary decisions are shared by both read and repair sides:
-// the comparison is strict (equal stamps are legal — Step 2's claim and Step 3.6's
-// estimate can read the same instant), and an absent or unparseable stamp is other
-// checks' territory rather than a violation here, matching detectCompletionAnomaly's
-// carve-out. If either spelling changes, change both.
+// The predicate, created_at <= claimed_at <= completed_at, is the one the Go
+// SessionStart repair enforces; if either changes, change both. Both sides compare
+// strictly (equal stamps are legal, because two steps can read the same instant),
+// and leave an absent or unparseable stamp to other checks.
 //
-// Each violated pair is its own finding: a REQ can be wrong in both pairs, and
-// collapsing them would hide half the repair. Not Fixable — `do-work cleanup` does
-// not rewrite stamps; the remedy names the tool that does, which differs by where
-// the file lives.
+// Each violated pair is its own finding, or half the repair is hidden. Not
+// Fixable: `do-work cleanup` does not rewrite stamps. The remedy names the tool
+// that does, which differs by where the file lives.
 func appendTimestampOrderingFindings(report *VerifyReport, board *Board) {
 	for _, ticket := range board.AllRequests {
 		createdInstant, createdParsed := parseTimestamp(ticket.CreatedAt)
@@ -548,11 +520,9 @@ func appendCheckpointGhostFindings(report *VerifyReport, repoRoot string, board 
 // checkpointMentionedRequestIds returns the distinct REQ ids a checkpoint's
 // free text names, in first-mention order. A match whose digit run continues
 // straight into `[` is skipped: that is a quoted shell glob
-// (`REQ-0[0-9][0-9]-*.md` in session notes), not a REQ id — its `REQ-0` prefix
-// used to be reported as a ghost. Go's RE2 has no lookahead, so the boundary
-// is checked here rather than in the pattern; only `[` is treated as a glob
-// continuation, because `*` and `?` legitimately follow real ids in prose
-// (`**REQ-093**` emphasis, a sentence ending "…REQ-093?").
+// (`REQ-0[0-9][0-9]-*.md`), not a REQ id. RE2 has no lookahead, so the boundary is
+// checked here. Only `[` counts, because `*` and `?` legitimately follow real ids
+// in prose (`**REQ-093**`, "…REQ-093?").
 func checkpointMentionedRequestIds(checkpointText string) []string {
 	var mentionedIds []string
 	seenIds := map[string]bool{}
@@ -623,11 +593,10 @@ func appendClaimFindings(report *VerifyReport, board *Board, now time.Time) {
 // appendFinishGapFinding reports, once for the run, that REQs are claimed and
 // none has completed for finishGapThreshold. The clock starts at the later of
 // the newest completion and the oldest usable claim, so the first claim after a
-// quiet night does not trip it. Cancelled REQs release a claim but finish no
-// work, so only completed ones reset the clock. A claim stamp that is missing,
-// unparseable or future-dated is skipped here: appendClaimFindings already
-// reports each one. A future-dated completion is skipped too, so it cannot
-// become the clock start and hide the line.
+// quiet night does not trip it. Cancelled REQs finish no work, so only completed
+// ones reset the clock. A claim stamp that is missing, unparseable or future-dated
+// is skipped: appendClaimFindings already reports it. A future-dated completion is
+// skipped too, or it would become the clock start and hide the line.
 func appendFinishGapFinding(report *VerifyReport, board *Board, now time.Time) {
 	claimedCount := len(board.Columns.Claimed)
 	if claimedCount == 0 {
@@ -692,17 +661,16 @@ func appendStrandedFinishedFindings(report *VerifyReport, board *Board) {
 }
 
 // appendAssignedElsewhereFindings flags a REQ that reached do-work/working/ while
-// still carrying assigned_to. Clearing that field is part of Step 2's claim
-// (actions/work.md), so its survival past the move means either the claim skipped
-// the clear or a session claimed work earmarked for another one. The marker is now
-// actively wrong: it tells every other checkout to skip a REQ this one is building.
+// still carrying assigned_to. Step 2's claim clears that field (actions/work.md),
+// so either the claim skipped the clear or a session claimed work earmarked for
+// another one. The marker now tells every other checkout to skip a REQ this one is
+// building.
 //
-// A terminally-resolved REQ stranded in working/ is deliberately NOT reported here:
-// appendStrandedFinishedFindings already owns that state, it is mechanically
-// fixable, and this probe's remedy would tell the user to clear or release a claim
-// on work that is already done.
+// A terminally-resolved REQ stranded in working/ is NOT reported here:
+// appendStrandedFinishedFindings owns that state, and this probe's remedy would
+// tell the user to release a claim on work that is already done.
 //
-// Read-only and not fixable — whose claim wins is a human call, and cleanup asks.
+// Not fixable: whose claim wins is a human call, and cleanup asks.
 func appendAssignedElsewhereFindings(report *VerifyReport, board *Board) {
 	for _, ticket := range board.AllRequests {
 		if ticket.AssignedTo == "" || ticket.TreeSection != "working" {
@@ -723,31 +691,24 @@ func appendAssignedElsewhereFindings(report *VerifyReport, board *Board) {
 }
 
 // appendArchivedUserRequestLiveMemberFindings flags an archived UR that still has a
-// member REQ sitting in do-work/queue/ or do-work/working/. A UR reaches
-// do-work/archive/ only once every member is terminally resolved (actions/work.md
-// Step 8), so this state means the closure check ran on stale information or a
-// folder was moved by hand — and the live REQ is now orphaned from the input.md
-// that records why it exists.
+// member REQ sitting in do-work/queue/ or do-work/working/. A UR is archived only
+// once every member is terminally resolved (actions/work.md Step 8), so the live
+// REQ is now orphaned from the input.md that records why it exists.
 //
 // Membership is the UR's RequestIds, which linkRequestsToUserRequests fills from
-// each REQ's `user_request:` frontmatter — deliberately NOT the UR's own
-// `requests:` array. That array is written once at capture time and can be wrong in
-// both directions (a follow-up REQ captured later is absent from it, a split or
-// abandoned REQ lingers in it), which is exactly why Step 8's closure predicate is
-// a frontmatter scan. A probe reading the array would go silent on the follow-up
-// case, which is the common one.
+// each REQ's `user_request:` frontmatter, NOT the UR's own `requests:` array. That
+// array is written once at capture, so a follow-up REQ captured later is absent
+// from it. Step 8's closure predicate scans frontmatter for the same reason.
 //
-// A terminally-resolved member stranded in queue/ or working/ is deliberately NOT
-// reported here: appendStrandedFinishedFindings already owns that state, it is
-// mechanically fixable, and this probe's remedy would tell the user to run or
-// abandon a REQ that is already resolved.
+// A terminally-resolved member stranded in queue/ or working/ is NOT reported
+// here: appendStrandedFinishedFindings owns that state, and this probe's remedy
+// would tell the user to run or abandon a resolved REQ.
 //
-// After that ownership carve-out, an exact review_generated: true marker exempts
-// a non-terminal queue/working member: REQ-193 keeps that follow-up on the same
-// already-closed UR without reopening it. Ordinary siblings remain anomalies.
+// An exact review_generated: true marker exempts a non-terminal member: such a
+// follow-up stays on the same closed UR without reopening it.
 //
-// Read-only and not fixable: the archived UR stays closed while a human resolves
-// or abandons the ordinary live REQ, or corrects its user_request association.
+// Not fixable: the archived UR stays closed while a human resolves or abandons the
+// live REQ, or corrects its user_request association.
 func appendArchivedUserRequestLiveMemberFindings(report *VerifyReport, board *Board) {
 	for _, userRequestTicket := range board.UserRequests {
 		if !isArchivedUserRequestPath(userRequestTicket.FilePath) {
@@ -785,18 +746,13 @@ func appendArchivedUserRequestLiveMemberFindings(report *VerifyReport, board *Bo
 }
 
 // isArchivedUserRequestPath reports whether a UR's input.md lives under
-// do-work/archive/. The UR ticket carries no TreeSection of its own (unlike a REQ),
-// so the path is the only evidence.
+// do-work/archive/. The UR ticket carries no TreeSection, so the path is the only
+// evidence.
 //
-// The match must NOT require a leading separator. resolveRepoRootOrDefault returns
-// an explicit --repo-root override verbatim, so `verify --repo-root .` yields ticket
-// paths like "do-work/archive/UR-090/input.md" with no leading slash at all — and a
-// leading-slash pattern silently recognized zero archived URs in that supported CLI
-// mode, which is exactly the mode actions/forensics.md Check 14 can invoke. Anchor
-// on the trailing separator instead: "do-work/archive/" still cannot match a
-// directory merely named "archive", and it matches under both absolute and relative
-// roots. Guard the prefix case explicitly rather than trusting Contains, so a path
-// like "my-do-work/archive/" cannot satisfy it either.
+// Do NOT require a leading separator: `verify --repo-root .` yields relative ticket
+// paths like "do-work/archive/UR-090/input.md". The trailing separator keeps out a
+// directory merely named "archive", and the explicit prefix case keeps out a path
+// like "my-do-work/archive/".
 func isArchivedUserRequestPath(userRequestFilePath string) bool {
 	normalizedPath := filepath.ToSlash(userRequestFilePath)
 	const archiveSegment = "do-work/archive/"
@@ -819,17 +775,16 @@ const (
 // classifyWorktreeMergeState answers whether leftoverName is already contained in
 // the integration branch, which it reads as the repo-root checkout's HEAD.
 //
-// Merged-ness is HEAD-relative — `git branch -d`'s own trap, documented at
-// ../../../do-work/actions/worktree-isolation-reference.md → Worktree Dispatch Mode, "Cleanup — happy path":
-// asked from an unrelated checkout, a perfectly merged branch reads unmerged and
-// an unmerged one can read merged. `git -C repoRoot` pins the question to the
-// main checkout the orchestrator merges into, never to a builder's worktree.
+// Merged-ness is HEAD-relative: asked from an unrelated checkout, a merged branch
+// can read unmerged and the reverse
+// (../../../do-work/actions/worktree-isolation-reference.md → Worktree Dispatch Mode, "Cleanup — happy path").
+// `git -C repoRoot` pins the question to the main checkout, never to a builder's
+// worktree.
 //
-// It CANNOT tell a builder that is still running from one that died and left this
-// behind. There is no lock, heartbeat, or claim registry to ask, and REQ-073
-// forbids adding one; a time threshold is not a stand-in either (see
-// staleClaimThreshold's own doc comment). So the unmerged case names the
-// still-in-flight possibility in its remedy instead of guessing between them.
+// It CANNOT tell a running builder from one that died. There is no lock,
+// heartbeat, or claim registry to ask, and none may be added; a time threshold is
+// not a stand-in either (see staleClaimThreshold). So the unmerged case names the
+// still-in-flight possibility in its remedy instead of guessing.
 func classifyWorktreeMergeState(repoRoot string, leftoverName string) worktreeMergeState {
 	command := exec.Command("git", "-C", repoRoot, "merge-base", "--is-ancestor", leftoverName, "HEAD")
 	runError := command.Run()
@@ -890,14 +845,10 @@ func requestIdFromWorktreeName(leftoverName string) string {
 }
 
 // requestPipelineState is what the board can honestly say about the REQ a
-// worktree name carries. Three answers rather than two, because a boolean folds
-// "the board has never seen this id" into "this REQ has moved on" and only the
-// second of those is something verify read (REQ-458).
-//
-// Absence has causes verify cannot tell apart — a REQ file never created,
-// deleted, renamed, or parked somewhere the walk reports as a stray (see
-// appendStrayRequestFileFindings) — and none of them is evidence that the run
-// which created the worktree finished.
+// worktree name carries. Three answers, not a boolean, which would fold "the board
+// has never seen this id" into "this REQ has moved on". A missing REQ file can be
+// deleted, renamed, or a stray (appendStrayRequestFileFindings); none of that is
+// evidence that the run which created the worktree finished.
 type requestPipelineState int
 
 const (
@@ -930,30 +881,24 @@ func classifyRequestPipelineState(board *Board, requestId string) requestPipelin
 }
 
 // noOptionalLocksFlag keeps `git status` from refreshing the index it read.
-// Without it, a status run rewrites .git/worktrees/<name>/index whenever a stat
-// looks stale, so verify would leave a changed file behind on every run — which
-// contradicts runVerifyProbes' contract that it writes nothing anywhere, and the
-// board prime's "`frontmatter` and `verify` write nothing at all".
+// Without it, a status run can rewrite .git/worktrees/<name>/index, and verify's
+// contract is that it writes nothing anywhere.
 //
 // It is a top-level git option, so it must come BEFORE -C and before the
 // subcommand; git rejects it after the subcommand name.
 const noOptionalLocksFlag = "--no-optional-locks"
 
 // worktreeHasUncommittedWork reports whether a builder's worktree holds any
-// uncommitted change at all — modified tracked files, staged edits, or untracked
-// files.
-//
-// Deliberately the WHOLE worktree, not the do-work/ subset worktreeDirtyQueueState
-// asks about. The two answer different questions: that one asks whether a builder
-// broke the "state stays home" rule, this one asks whether Pass 5's non-forced
-// `git worktree remove` would refuse, and it refuses for dirt anywhere.
+// uncommitted change at all: modified tracked files, staged edits, or untracked
+// files. It covers the WHOLE worktree, not the do-work/ subset
+// worktreeDirtyQueueState asks about, because Pass 5's non-forced `git worktree
+// remove` refuses for dirt anywhere.
 //
 // The symlinks `worktree new` created from do-work/worktree-links are not
 // uncommitted work: Pass 5 removes them before its `git worktree remove`.
 //
 // A non-nil error means the question went unanswered. Callers must not read that
-// as clean — VerifyReport's contract is that silence reads as "checked and clean,"
-// which is the one thing an unanswered probe must never say.
+// as clean.
 func worktreeHasUncommittedWork(worktreePath string, mainWorktreePath string) (bool, error) {
 	command := exec.Command("git", noOptionalLocksFlag, "-C", worktreePath, "status", "--porcelain", "-z", "--untracked-files=all")
 	output, runError := command.Output()
@@ -1006,8 +951,7 @@ func worktreeHasUncommittedWork(worktreePath string, mainWorktreePath string) (b
 // both together. A link is owned when do-work/worktree-links in the main tree
 // lists its path and it is a symlink to that same path in the main tree. A config
 // with an absolute or .. line is invalid as a whole. An unknown main tree, or an
-// unreadable or invalid config, owns nothing, so the probe reports dirt exactly as
-// before.
+// unreadable or invalid config, owns nothing, so its links count as dirt.
 func ownedWorktreeLinkPaths(mainWorktreePath string, worktreePath string) map[string]bool {
 	ownedLinks := map[string]bool{}
 	if mainWorktreePath == "" {
@@ -1043,29 +987,22 @@ func ownedWorktreeLinkPaths(mainWorktreePath string, worktreePath string) map[st
 // REQ named by the worktree sits in the do-work tree.
 //
 // None of the three asks whether a builder is alive, and none may be replaced by
-// something that does — REQ-073 rules out a lock, heartbeat, PID check, mtime
-// heuristic and time threshold alike (see staleClaimThreshold's own comment). The
-// two added facts hold regardless of any process: a dirty worktree is dirty
-// whether or not anyone still holds it, and a REQ in working/ is unfinished
-// whether or not its builder still runs.
+// something that does: no lock, heartbeat, PID check, mtime heuristic or time
+// threshold (see staleClaimThreshold's own comment). A dirty worktree is dirty, and
+// a REQ in working/ is unfinished, whether or not a builder still runs.
 //
-// requestId is the REQ id the caller already read out of leftoverName, passed in
-// rather than re-derived so one name yields one id. mainWorktreePath is the main
-// tree the worktree's owned links point into.
+// requestId is the REQ id the caller already read out of leftoverName, so one name
+// yields one id. mainWorktreePath is the main tree the worktree's owned links
+// point into.
 //
 // The returned error is non-nil exactly when a fact could not be established; the
 // disposition is then worktreeLeftoverStateUnknown, never a silent "clean". A REQ
-// id the board does not carry is one of those unestablished facts, not a quiet
-// "finished": absence proves nothing about a run.
+// id the board does not carry is one of those facts, not a quiet "finished".
 //
-// Precedence among the merged sub-states is deliberate. An in-flight run is
-// reported first because it is the fact that decides what to do — a builder's
-// worktree being dirty during its own run is expected rather than notable, while
-// "this belongs to a run that has not finished" is the reason to leave it alone
-// either way. Cleanliness is probed last, and only once the board has placed the
-// REQ outside working/: a worktree whose finishedness verify could not establish
-// gets inspected by hand whether or not it is also dirty, so the earlier question
-// is the one that decides.
+// Precedence among the merged sub-states: an in-flight run is reported first,
+// because dirt is expected during a run and the run is the reason to leave the
+// worktree alone. Cleanliness is probed last, and only once the board has placed
+// the REQ outside working/.
 func classifyWorktreeLeftover(repoRoot string, board *Board, leftoverName string, requestId string, worktreePath string, hasWorktree bool, mainWorktreePath string) (worktreeLeftoverDisposition, error) {
 	switch classifyWorktreeMergeState(repoRoot, leftoverName) {
 	case worktreeMergeStateUnmerged:
@@ -1109,19 +1046,13 @@ func classifyWorktreeLeftover(repoRoot string, board *Board, leftoverName string
 //
 // Fixable is true for finished residue and nothing else, because that is the only
 // state actions/cleanup.md → Pass 5 resolves mechanically: `git worktree remove`
-// plus `git branch -d`, neither forcing. Every other state lands on Pass 5's
-// consent-gated path, where the pass "stops being mechanical" and asks — a human
-// decision, which VerifyFinding.Fixable's doc comment says must not be advertised
-// otherwise. The two present-and-non-fixable states earn separate categories and
-// separate remedies because their remedies genuinely differ: one asks the reader
-// to resolve uncommitted edits, the other asks them to leave the worktree alone.
+// plus `git branch -d`, neither forcing. Every other state needs consent there.
+// The two present-and-non-fixable states have separate categories because their
+// remedies differ: resolve uncommitted edits, or leave the worktree alone.
 //
-// An unmerged leftover stays a reported finding during a live run rather than
-// being suppressed while builders are in flight. VerifyReport's doc comment is
-// explicit that silence reads as "checked and clean," and for an unmerged branch
-// verify has no way to know a run is active (see classifyWorktreeMergeState) — so
-// suppression would have to guess, and would hide genuinely stranded work whenever
-// it guessed wrong.
+// An unmerged leftover stays a reported finding during a live run. verify cannot
+// know a run is active (see classifyWorktreeMergeState), so suppressing it would
+// be a guess that can hide stranded work.
 func routeWorktreeLeftover(disposition worktreeLeftoverDisposition, requestId string) (category string, fixable bool, remedy string) {
 	switch disposition {
 	case worktreeLeftoverFinishedResidue:
@@ -1150,10 +1081,9 @@ func routeWorktreeLeftover(disposition worktreeLeftoverDisposition, requestId st
 // write queue state (../../../do-work/actions/worktree-isolation-reference.md → Worktree Dispatch Mode, "state
 // stays home" and "sole integrator").
 //
-// Each name is classified rather than reported as one kind of thing, so the report
-// routes only the mechanically-resolvable ones to cleanup. The board answers where
-// a leftover's REQ sits — in do-work/working/, past it, or nowhere the index knows
-// — and it is the board this run already built, never a second walk of the tree.
+// Each name is classified, so the report routes only the mechanically-resolvable
+// ones to cleanup. Where a leftover's REQ sits comes from the board this run
+// already built, never a second walk of the tree.
 func appendWorktreeFindings(report *VerifyReport, repoRoot string, board *Board, gitState worktreeAgentGitState) {
 	if !gitBinaryAvailable() {
 		report.SkippedProbes = append(report.SkippedProbes, "worktree probes: git is not on PATH")
@@ -1215,15 +1145,13 @@ func appendWorktreeFindings(report *VerifyReport, repoRoot string, board *Board,
 		})
 
 		// Checked before the worktree guard below: a builder's committed queue edits
-		// live in the branch, so they are detectable — and just as wrong — after the
+		// live in the branch, so they are detectable, and just as wrong, after the
 		// worktree itself is gone.
 		//
-		// Not checked at all when the merge state came back undetermined: the branch
-		// git could not resolve for `merge-base` is the same one `git diff
-		// <ref>...<name>` needs, so the probe would fail for the reason already
-		// reported and print a second row for one fact. The undetermined remedy
-		// carries "this went unchecked" instead — moved, not dropped, because
-		// silence in this report reads as checked-and-clean.
+		// Not checked when the merge state came back undetermined: `git diff
+		// <ref>...<name>` needs the same branch git could not resolve, so it would
+		// print a second row for one fact. The undetermined remedy says "this went
+		// unchecked" instead, because silence reads as checked-and-clean.
 		if integrationRefError == nil && disposition != worktreeLeftoverMergeStateUndetermined {
 			committedQueuePaths, committedError := worktreeCommittedQueueState(repoRoot, integrationRef, leftoverName)
 			switch {
@@ -1259,14 +1187,10 @@ func appendWorktreeFindings(report *VerifyReport, repoRoot string, board *Board,
 // resolveIntegrationBranchRef names the point a builder branch is compared
 // against: the repo-root checkout's own branch.
 //
-// Named explicitly rather than passed as `HEAD`, because `HEAD` means whatever
-// checkout the command runs in — inside a builder's worktree it names the
-// builder's own branch, and the comparison would silently become branch-against-
-// itself. That is the same class of error as `git branch -d` testing merged-ness
-// against whatever HEAD happens to be (../../../do-work/actions/worktree-isolation-reference.md → Worktree
-// Dispatch Mode, "Cleanup — happy path"). A detached repo-root checkout has no
-// branch name, so the commit id is returned instead — it names the same point
-// just as explicitly.
+// Named explicitly rather than passed as `HEAD`: inside a builder's worktree
+// `HEAD` is the builder's own branch, and the comparison would silently become
+// branch-against-itself. A detached repo-root checkout has no branch name, so the
+// commit id is returned instead.
 func resolveIntegrationBranchRef(repoRoot string, runner gitCommandRunner) (string, error) {
 	branchOutput, branchError := runner(repoRoot, "rev-parse", "--abbrev-ref", "HEAD")
 	if branchError != nil {
@@ -1284,21 +1208,16 @@ func resolveIntegrationBranchRef(repoRoot string, runner gitCommandRunner) (stri
 }
 
 // worktreeCommittedQueueState returns the do-work/ paths a builder's BRANCH has
-// added or changed relative to the integration branch — the owner impersonation
-// that survives a commit, and the shape REQ-072 requirement 3 actually asked for.
+// added or changed relative to the integration branch: queue writes that survive
+// a commit.
 //
-// The three dots are load-bearing. `A...B` diffs from merge-base(A,B) to B, so it
-// reports what the builder's branch changed and stays blind to how far the
-// integration branch has moved since the branch point. That distinction is what
-// worktreeDirtyQueueState's doc comment (below) is protecting: where a consumer
-// commits do-work/, the worktree legitimately carries a stale snapshot while the
-// main tree moves constantly as the orchestrator claims and archives. A two-tree
-// comparison would fire on nearly every run; this one fires only on the builder's
-// own writes.
+// Keep the three dots. `A...B` diffs from merge-base(A,B) to B, so it reports only
+// the builder's own writes. Where a consumer commits do-work/, the main tree moves
+// constantly as the orchestrator claims and archives, and a two-tree comparison
+// would fire on nearly every run.
 //
-// Where do-work/ is untracked — the common install — there is nothing committed
-// to diff and this simply returns nothing, leaving the porcelain check as the
-// only probe that can see anything. That is correct, not a gap.
+// Where do-work/ is untracked, the common install, this returns nothing and the
+// porcelain check is the only probe that can see anything. That is correct.
 func worktreeCommittedQueueState(repoRoot string, integrationRef string, branchName string) ([]string, error) {
 	command := exec.Command("git", "-C", repoRoot, "diff", "--name-only",
 		integrationRef+"..."+branchName, "--", "do-work/")
@@ -1502,24 +1421,19 @@ func renderVerifyReport(report VerifyReport) string {
 const calibrationToleranceMinutes = 1
 
 // appendCalibrationLogFindings reconciles do-work/calibration-log.tsv against the
-// frontmatter each row was derived from. The log is an independent third record —
-// written once by actions/work.md Step 8 substep 7.5 as completed_at − claimed_at,
-// never revised, and read back by actions/estimate-reference.md as the corpus the
-// scoring table is fit from. Nothing compared the two, so a corpus that feeds every
-// future estimate was decaying unaudited: measured on this repo, 10 of 72 rows
-// disagree and eight of those materially.
+// frontmatter each row was derived from. actions/work.md Step 8 substep 7.5 writes
+// a row once as completed_at − claimed_at and never revises it, and
+// actions/estimate-reference.md fits the scoring table from those rows, so an
+// unnoticed mismatch skews every future estimate.
 //
-// It reports and never repairs, and it deliberately does NOT pick a winner. Either
-// record can legitimately be the wrong one: the log line is written once, while the
-// frontmatter can be rewritten afterwards by the registered Go SessionStart repair
-// owner, by the canonical audit command's --fix mode, or by a crash-recovery
-// pass that cleared and re-stamped a claim. Resolving the disagreement needs a human
-// who knows which happened, which is also why nothing here is Fixable.
+// It reports and never picks a winner, so nothing here is Fixable. Either record
+// can be the wrong one: the frontmatter can be rewritten afterwards by the Go
+// SessionStart repair, by the audit command's --fix mode, or by a crash-recovery
+// pass that re-stamped a claim. Only a human knows which happened.
 //
-// A row this probe cannot reconcile at all — malformed, naming a REQ that exists
-// nowhere, or naming one whose stamps are absent or unparseable — is its own finding
-// and never a disagreement. Reporting it as a mismatch would put a number next to a
-// value that was never computed.
+// A row this probe cannot reconcile at all (malformed, naming a REQ that exists
+// nowhere, or one whose stamps are absent or unparseable) is its own finding and
+// never a disagreement, because no value was computed to compare.
 func appendCalibrationLogFindings(report *VerifyReport, repoRoot string, board *Board) {
 	logPath := filepath.Join(repoRoot, "do-work", "calibration-log.tsv")
 	logBytes, readError := os.ReadFile(logPath)
