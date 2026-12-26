@@ -20,6 +20,7 @@ Moved to [suite-update requirements](https://github.com/knews2019/skill-do-work/
 ## Traps
 
 - **The running binary sits inside a directory the install removes.** In the update flow the command lives at `.claude/skills/do-work/tools/do-work-cli/do-work-cli`, and the install replaces that whole module. Anything resolved relative to `os.Executable` must be read before the write phase, not after.
+- **The board `justfile.template` must stay exactly one marked section.** The install passes the file itself as the new section, and the installed engine reads the template of the newer archive. So a line outside the markers blocks every update to that version.
 - **The launcher's staleness check is mtime-based.** It rebuilds whenever any `*.go`, `go.mod` or `go.sum` is newer than the binary, and `cp -R` copies in readdir order. A fixture that needs no rebuild must set mtimes explicitly rather than rely on copy order.
 - **The built binary is not suite content.** Go embeds the build directory, so two projects that build it under different paths hold different bytes for identical sources. Never compare it as installed bytes; filter it out of a diff's output by path, never with `diff -x do-work-cli`, which would also match the module directory of the same name.
 

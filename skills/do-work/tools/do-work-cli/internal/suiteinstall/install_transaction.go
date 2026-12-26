@@ -572,11 +572,6 @@ func (transaction *installTransaction) buildJustCandidate(ctx context.Context) e
 	if err := transaction.discoverJustTarget(); err != nil {
 		return err
 	}
-	managedSectionPath := filepath.Join(transaction.installTmp, "do-work-recipes.just")
-	if err := extractManagedSection(boardTemplate, managedSectionPath); err != nil {
-		return failInstall("board template does not contain one complete managed recipe section")
-	}
-
 	transaction.justCandidate = filepath.Join(transaction.installTmp, "justfile.candidate")
 	if transaction.justExisted {
 		if err := copyPreservingMode(ctx, transaction.justTarget, transaction.justCandidate); err != nil {
@@ -584,7 +579,7 @@ func (transaction *installTransaction) buildJustCandidate(ctx context.Context) e
 		}
 		if _, err := managedsection.ReplaceSection(managedsection.ReplaceRequest{
 			TargetPath:             transaction.justCandidate,
-			SectionFilePath:        managedSectionPath,
+			SectionFilePath:        boardTemplate,
 			RejectRecipeCollisions: true,
 		}); err != nil {
 			return &installFailure{
@@ -594,7 +589,7 @@ func (transaction *installTransaction) buildJustCandidate(ctx context.Context) e
 		}
 	} else if _, err := managedsection.ReplaceSection(managedsection.ReplaceRequest{
 		TargetPath:       transaction.justCandidate,
-		SectionFilePath:  managedSectionPath,
+		SectionFilePath:  boardTemplate,
 		TemplateFilePath: boardTemplate,
 	}); err != nil {
 		return failInstall("complete Justfile candidate creation failed; no client files were changed: %v", err)
@@ -1150,39 +1145,6 @@ func (transaction *installTransaction) writeNarration(data []byte) {
 		return
 	}
 	_, _ = transaction.options.Narration.Write(data)
-}
-
-// extractManagedSection copies the board template's managed span into its own file, which is
-// what the section replacer consumes. The template is entirely one section today, so this is
-// a byte-identical copy — but reading the span rather than the whole file keeps that an
-// observation instead of an assumption.
-func extractManagedSection(templatePath, sectionPath string) error {
-	templateData, err := os.ReadFile(templatePath)
-	if err != nil {
-		return err
-	}
-	beginOffset := indexOfExactLine(templateData, managedsection.DefaultBeginMarker)
-	endOffset := indexOfExactLine(templateData, managedsection.DefaultEndMarker)
-	if beginOffset < 0 || endOffset < 0 || endOffset < beginOffset {
-		return errors.New("board template does not contain one complete managed recipe section")
-	}
-	endOfSection := endOffset + len(managedsection.DefaultEndMarker)
-	if endOfSection < len(templateData) && templateData[endOfSection] == '\n' {
-		endOfSection++
-	}
-	return os.WriteFile(sectionPath, templateData[beginOffset:endOfSection], 0o644)
-}
-
-// indexOfExactLine finds a line equal to the marker, never a line merely containing it.
-func indexOfExactLine(data []byte, marker string) int {
-	offset := 0
-	for _, line := range bytes.SplitAfter(data, []byte("\n")) {
-		if string(bytes.TrimRight(line, "\r\n")) == marker {
-			return offset
-		}
-		offset += len(line)
-	}
-	return -1
 }
 
 func countExactLines(data []byte, marker string) int {
