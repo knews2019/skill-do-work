@@ -16,14 +16,14 @@ var allowedBoardDataKeys = strings.Fields(`
 activity activity[].id activity[].stampAt activity[].stampField activity[].transition
 
 calendar calendar[].dayKey calendar[].entryTime calendar[].id calendar[].status
-calendar[].timeSource
+
 
 columns columns.claimed columns.completionAnomalies columns.needsInputOrBlocked
 columns.pending columns.pendingEarmarked columns.pendingReady columns.pendingWaiting
 columns.recentlyDone
 
-diskSpace diskSpace.directory diskSpace.freeBytes diskSpace.freeText diskSpace.level
-diskSpace.skipReason diskSpace.totalBytes diskSpace.totalText
+diskSpace diskSpace.freeText diskSpace.level
+diskSpace.skipReason diskSpace.totalText
 
 durations durations.days durations.days[].completedCount durations.days[].dayKey
 durations.days[].dayTime durations.days[].hasMedian durations.days[].keptCount
@@ -41,30 +41,30 @@ requestActivity.*.largestActivityGap.toPhase requestActivity.*.lastActivityAt
 requestActivity.*.lastActivityKind requestActivity.*.lastActivityPhase
 
 requestOrder requests requests.*
-requests.*.assignedTo requests.*.batch requests.*.blockedAt requests.*.blockedBy
-requests.*.blockedCheck requests.*.bodyHtml requests.*.builderHandbackAt
-requests.*.citedTicketIds requests.*.claimedAt requests.*.completedAt
+requests.*.assignedTo requests.*.blockedAt requests.*.blockedBy
+requests.*.blockedCheck requests.*.bodyHtml
+requests.*.citedTicketIds requests.*.claimedAt
 requests.*.completionAnomaly requests.*.completionAnomalyReason
 requests.*.completionTime requests.*.completionTimeSource requests.*.createdAt
-requests.*.dependents requests.*.dependsOn requests.*.dispatchAt requests.*.domain
+requests.*.dependents requests.*.dependsOn requests.*.domain
 requests.*.domainUnrecognized requests.*.effortEstimate
 requests.*.effortEstimateUnrecognized requests.*.error requests.*.errorType
 requests.*.errorTypeUnrecognized requests.*.estimateP50ActiveMinutes
 requests.*.fileModifiedAt requests.*.futureTimestampFields
 requests.*.hasEstimateP50ActiveMinutes requests.*.hasImplementationSpan requests.*.id
 requests.*.impact requests.*.impactUnrecognized requests.*.implementationSpanMinutes
-requests.*.implementationSpanReason requests.*.integrationAt requests.*.openQuestion
+requests.*.implementationSpanReason requests.*.openQuestion
 requests.*.openQuestion.openCount requests.*.openQuestion.questionText
 requests.*.openQuestion.recommendedAnswer
 requests.*.originalDomain requests.*.originalEffortEstimate requests.*.originalErrorType
-requests.*.originalImpact requests.*.originalPriority requests.*.originalRoute
+requests.*.originalImpact requests.*.originalRoute
 requests.*.originalStatus requests.*.originalTestingStatus requests.*.phaseBreakdown
 requests.*.phaseBreakdown[].elapsedMinutes requests.*.phaseBreakdown[].fieldName
 requests.*.phaseBreakdown[].hasElapsed requests.*.phaseBreakdown[].instant
 requests.*.phaseBreakdown[].label requests.*.phaseBreakdown[].previousLabel
-requests.*.planningAt requests.*.priority requests.*.priorityUnrecognized
-requests.*.reReviewAt requests.*.related requests.*.releaseAt requests.*.remediationAt
-requests.*.reviewAt requests.*.route requests.*.routeUnrecognized requests.*.status
+requests.*.priority
+
+requests.*.route requests.*.routeUnrecognized requests.*.status
 requests.*.statusChangedAt requests.*.statusUnrecognized requests.*.summaryText
 requests.*.sweep requests.*.sweepInstancesDone requests.*.sweepInstancesOpen
 requests.*.testedBy requests.*.testingFeedback requests.*.testingStatus
@@ -83,7 +83,7 @@ timeline.projection.queueEnd timeline.projection.rows timeline.projection.rows[]
 timeline.projection.rows[].endTime timeline.projection.rows[].id
 timeline.projection.rows[].position timeline.projection.rows[].startTime
 timeline.projection.trivialMinutes timeline.projection.trivialSamples
-timeline.projection.windowSamples timeline.projection.windowSize timeline.rangeEnd
+timeline.projection.windowSamples timeline.rangeEnd
 timeline.rangeStart timeline.rows timeline.rows[].anomaly timeline.rows[].anomalyReason
 timeline.rows[].claimedTime timeline.rows[].completedTime timeline.rows[].createdTime
 timeline.rows[].hasWork timeline.rows[].id timeline.rows[].waitMinutes

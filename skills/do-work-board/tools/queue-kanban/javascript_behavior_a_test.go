@@ -1309,7 +1309,7 @@ var confidentProjection = {
   confident: true,
   chainStart: "2026-06-20T12:00:00Z",
   queueEnd: "2026-06-20T14:30:00Z",
-  windowSamples: 60, windowSize: 60, minimumSamples: 5,
+  windowSamples: 60, minimumSamples: 5,
   normalSamples: 55, normalMinutes: 40,
   trivialSamples: 5, trivialMinutes: 10,
   rows: [{ id: "REQ-401" }, { id: "REQ-402" }],

@@ -3207,8 +3207,7 @@ func TestGeneratedVerifyPayloadCarriesNoAbsolutePaths(t *testing.T) {
 
 	// REQ-627: the repo root's reading rides the payload too, reduced the same way.
 	wantDiskSpace := generatedDiskSpace{
-		FreeBytes: 2 << 30, TotalBytes: 500 << 30, FreeText: "2.0 GiB", TotalText: "500.0 GiB",
-		Level: "critical", Directory: ".",
+		FreeText: "2.0 GiB", TotalText: "500.0 GiB", Level: "critical",
 	}
 	if boardData.DiskSpace == nil || *boardData.DiskSpace != wantDiskSpace {
 		t.Errorf("payload DiskSpace = %+v, want %+v", boardData.DiskSpace, wantDiskSpace)
@@ -3233,7 +3232,7 @@ func TestGeneratedVerifyPayloadReducesTheDiskSpaceSkipReason(t *testing.T) {
 	boardData := generatedBoardData{}
 	attachVerifyReport(&boardData, board, collectVerifyFindings(board.RepoRoot, board, moment))
 
-	wantDiskSpace := generatedDiskSpace{Level: "neutral", Directory: ".", SkipReason: "not measured: statfs .: permission denied"}
+	wantDiskSpace := generatedDiskSpace{Level: "neutral", SkipReason: "not measured: statfs .: permission denied"}
 	if boardData.DiskSpace == nil || *boardData.DiskSpace != wantDiskSpace {
 		t.Errorf("payload DiskSpace = %+v, want %+v", boardData.DiskSpace, wantDiskSpace)
 	}

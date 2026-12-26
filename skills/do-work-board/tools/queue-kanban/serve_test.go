@@ -174,7 +174,7 @@ func TestStaticAndLivePriorityPayloadsAgree(t *testing.T) {
 	if !reflect.DeepEqual(staticData.Columns.PendingReady, []string{"REQ-303", "REQ-301", "REQ-302"}) || !reflect.DeepEqual(staticData.Columns.PendingWaiting, []string{"REQ-305", "REQ-304"}) {
 		t.Fatalf("priority columns = ready %v waiting %v", staticData.Columns.PendingReady, staticData.Columns.PendingWaiting)
 	}
-	if staticData.Requests["REQ-303"].Priority != requestPriorityNow || staticData.Requests["REQ-301"].Priority != requestPriorityNext || staticData.Requests["REQ-302"].Priority != requestPriorityLater || staticData.Requests["REQ-304"].Priority != requestPriorityNext || !staticData.Requests["REQ-304"].PriorityUnrecognized {
+	if staticData.Requests["REQ-303"].Priority != requestPriorityNow || staticData.Requests["REQ-301"].Priority != requestPriorityNext || staticData.Requests["REQ-302"].Priority != requestPriorityLater || staticData.Requests["REQ-304"].Priority != requestPriorityNext {
 		t.Fatalf("priority projections = %#v", staticData.Requests)
 	}
 	foundPriorityWarning := false

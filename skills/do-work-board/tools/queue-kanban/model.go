@@ -115,19 +115,19 @@ type RequestTicket struct {
 
 	CreatedAt   string `json:"createdAt"` // raw frontmatter timestamp text, "" when absent
 	ClaimedAt   string `json:"claimedAt"`
-	CompletedAt string `json:"completedAt"` // raw frontmatter completed_at text, "" when absent
+	CompletedAt string `json:"-"` // raw frontmatter completed_at text, "" when absent
 
 	// Optional observed work-pipeline milestones. Missing or unparseable values
 	// are ignored by the phase-breakdown reader; they never fabricate a phase or
 	// alter the claimed_at -> completed_at calibration span.
-	PlanningAt        string `json:"planningAt,omitempty"`
-	DispatchAt        string `json:"dispatchAt,omitempty"`
-	BuilderHandbackAt string `json:"builderHandbackAt,omitempty"`
-	IntegrationAt     string `json:"integrationAt,omitempty"`
-	ReviewAt          string `json:"reviewAt,omitempty"`
-	RemediationAt     string `json:"remediationAt,omitempty"`
-	ReReviewAt        string `json:"reReviewAt,omitempty"`
-	ReleaseAt         string `json:"releaseAt,omitempty"`
+	PlanningAt        string `json:"-"`
+	DispatchAt        string `json:"-"`
+	BuilderHandbackAt string `json:"-"`
+	IntegrationAt     string `json:"-"`
+	ReviewAt          string `json:"-"`
+	RemediationAt     string `json:"-"`
+	ReReviewAt        string `json:"-"`
+	ReleaseAt         string `json:"-"`
 
 	// status_changed_at — stamped by actions on any status flip that has no
 	// dedicated *_at stamp of its own (answered → pending, unblock → pending,
@@ -169,7 +169,6 @@ type RequestTicket struct {
 	BlockedBy    []string `json:"blockedBy"`              // external-condition text (or legacy ids), kept distinct from DependsOn
 	BlockedAt    string   `json:"blockedAt,omitempty"`    // raw frontmatter timestamp text for the blocked flip, "" when absent
 	BlockedCheck string   `json:"blockedCheck,omitempty"` // optional shell probe command (display only; the pipeline, not the board, runs it), "" when absent
-	Related      []string `json:"related"`                // soft relations (not dependency edges)
 	// write_set names the repo-relative paths/globs the REQ expects to write.
 	// Read verbatim for the display-only overlap annotation below.
 	WriteSet []string `json:"writeSet"`
@@ -212,7 +211,6 @@ type RequestTicket struct {
 	Dependents        []string `json:"dependents"`        // REQ ids whose depends_on names this ticket, in id order — the reverse edge
 
 	Route string `json:"route"`
-	Batch string `json:"batch"`
 
 	// impact — whether anyone would ever notice the work (impact-critical |
 	// impact-user-visible | impact-rule-change | impact-negligible), judged by
@@ -232,8 +230,8 @@ type RequestTicket struct {
 	// priority is the user's authored ordering inside each Pending group (Ready,
 	// Waiting, Earmarked). It never changes dependency readiness or status.
 	Priority             string `json:"priority"`
-	OriginalPriority     string `json:"originalPriority,omitempty"`
-	PriorityUnrecognized bool   `json:"priorityUnrecognized,omitempty"`
+	OriginalPriority     string `json:"-"`
+	PriorityUnrecognized bool   `json:"-"`
 
 	// effort_estimate — the triage bit separating small mechanical fixes from
 	// real work (effort-mechanical | effort-substantive). A judgment about SIZE,
@@ -329,23 +327,6 @@ type UserRequestTicket struct {
 	RequestIds          []string // REQ ids that point here via user_request, in id order
 }
 
-// DependencyEdge is one resolved depends_on relationship: FromRequestId depends
-// on ToRequestId. Resolved reports whether ToRequestId matched a parsed ticket
-// (a dependency may point at an id not present in the current tree).
-type DependencyEdge struct {
-	FromRequestId string
-	ToRequestId   string
-	Resolved      bool
-}
-
-// DependencyGraph holds every depends_on edge plus forward and reverse adjacency
-// lookups keyed by REQ id.
-type DependencyGraph struct {
-	Edges      []DependencyEdge
-	DependsOn  map[string][]string // RequestId → ids it depends on
-	Dependents map[string][]string // RequestId → ids that depend on it
-}
-
 // CalendarEntryKind is why a CalendarEntry sits where it sits: which instant
 // placed it on the timeline. The kind drives the band ordering buildCalendar
 // emits; the chip's colour comes from Status, not from this.
@@ -380,7 +361,7 @@ type CalendarEntry struct {
 // QueueNote is one line of do-work/notes.md — a lightweight, dated next-step
 // hint written by `do-work-toolbox note`. A note is deliberately NOT a REQ: it has no
 // frontmatter, no status, and no id, so it never enters a column, the calendar,
-// or the dependency graph. The board surfaces notes the way `do-work roadmap`
+// or a dependency edge. The board surfaces notes the way `do-work roadmap`
 // does — verbatim, in append order, above the queue.
 type QueueNote struct {
 	NoteDate string // "YYYY-MM-DD" from the standard `- [date] text` prefix, "" when the line carries none
@@ -407,7 +388,7 @@ type BoardColumns struct {
 }
 
 // Board is the complete parsed model of the do-work queue: every ticket, the
-// active board columns, the UR grouping, the dependency graph, and the
+// active board columns, the UR grouping, and the
 // completion calendar. It is the stable contract the generate/serve stages
 // consume.
 type Board struct {
@@ -425,10 +406,9 @@ type Board struct {
 	Retired          retiredRecords
 	RetiredReadError string
 
-	Columns         BoardColumns
-	DependencyGraph DependencyGraph
-	Calendar        []CalendarEntry // terminally resolved REQs sorted most-recent-first (undated entries last)
-	Notes           []QueueNote     // do-work/notes.md lines in append order (nil when the file is absent or empty)
+	Columns  BoardColumns
+	Calendar []CalendarEntry // terminally resolved REQs sorted most-recent-first (undated entries last)
+	Notes    []QueueNote     // do-work/notes.md lines in append order (nil when the file is absent or empty)
 
 	TestingProfiles []string // do-work/testers.md bullet lines in file order (nil when the file is absent or empty)
 
@@ -558,8 +538,6 @@ retryRead:
 	for _, userRequestTicket := range board.UserRequests {
 		sortRequestIdList(userRequestTicket.RequestIds)
 	}
-
-	board.DependencyGraph = buildDependencyGraph(board.AllRequests, board.RequestsById)
 
 	// Dependency state must be annotated BEFORE bucketing: the Pending column is
 	// split into ready vs waiting by each ticket's UnmetDependencies.
@@ -900,7 +878,6 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 		BlockedBy:                  coerceToStringList(fields["blocked_by"]),
 		BlockedAt:                  coerceScalarToString(fields["blocked_at"]),
 		BlockedCheck:               coerceScalarToString(fields["blocked_check"]),
-		Related:                    coerceToStringList(fields["related"]),
 		WriteSet:                   coerceToStringList(fields["write_set"]),
 		AssignedTo:                 coerceScalarToString(fields["assigned_to"]),
 		Route:                      normalizedRoute,
@@ -918,7 +895,6 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 
 		HasEstimateP50ActiveMinutes: hasEstimateP50ActiveMinutes,
 		EstimateP50ActiveMinutes:    estimateP50ActiveMinutes,
-		Batch:                       coerceScalarToString(fields["batch"]),
 		FrontmatterMarkdown:         frontmatterMarkdown,
 		BodyMarkdown:                bodyText,
 		FilePath:                    filePath,
@@ -1795,28 +1771,6 @@ func isWithinRecentWindow(completionTime time.Time, now time.Time, recentWindow 
 		return false
 	}
 	return completionTime.After(now.Add(-recentWindow))
-}
-
-// buildDependencyGraph builds the depends_on edge list and forward/reverse
-// adjacency maps. An edge is Resolved when its target id is a parsed ticket.
-func buildDependencyGraph(tickets []*RequestTicket, requestsById map[string]*RequestTicket) DependencyGraph {
-	graph := DependencyGraph{
-		DependsOn:  map[string][]string{},
-		Dependents: map[string][]string{},
-	}
-	for _, ticket := range tickets {
-		for _, dependencyId := range ticket.DependsOn {
-			_, resolved := requestsById[dependencyId]
-			graph.Edges = append(graph.Edges, DependencyEdge{
-				FromRequestId: ticket.RequestId,
-				ToRequestId:   dependencyId,
-				Resolved:      resolved,
-			})
-			graph.DependsOn[ticket.RequestId] = append(graph.DependsOn[ticket.RequestId], dependencyId)
-			graph.Dependents[dependencyId] = append(graph.Dependents[dependencyId], ticket.RequestId)
-		}
-	}
-	return graph
 }
 
 // annotateDependencyState walks every depends_on edge once and fills in the two

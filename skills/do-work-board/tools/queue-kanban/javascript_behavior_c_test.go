@@ -2194,7 +2194,7 @@ func TestJavaScriptBehaviorTimelineForecastLabelsAFilteredView(t *testing.T) {
 	    "confident": true,
 	    "chainStart": "2026-08-18T12:00:00Z",
 	    "queueEnd": "2026-08-18T14:30:00Z",
-	    "windowSamples": 60, "windowSize": 60, "minimumSamples": 5,
+	    "windowSamples": 60, "minimumSamples": 5,
 	    "normalSamples": 55, "normalMinutes": 40,
 	    "trivialSamples": 5, "trivialMinutes": 10,
 	    "rows": [{"id":"REQ-903","startTime":"2026-08-18T12:00:00Z","endTime":"2026-08-18T12:40:00Z"}],

@@ -135,14 +135,11 @@ type generatedBoardData struct {
 
 // generatedDiskSpace is the repo root's disk reading as the Testing page renders
 // it. Level is computed here so the thresholds keep one home (verify.go): neutral,
-// warning or critical. Directory and SkipReason are path-reduced like findings.
+// warning or critical. SkipReason is path-reduced like findings.
 type generatedDiskSpace struct {
-	FreeBytes  uint64 `json:"freeBytes,omitempty"`
-	TotalBytes uint64 `json:"totalBytes,omitempty"`
 	FreeText   string `json:"freeText,omitempty"`
 	TotalText  string `json:"totalText,omitempty"`
 	Level      string `json:"level"`
-	Directory  string `json:"directory"`
 	SkipReason string `json:"skipReason,omitempty"`
 }
 
@@ -264,11 +261,10 @@ type generatedNote struct {
 // per-entry requestsById lookup; `entryTime` is a completion instant, a claim
 // instant, or empty, per the entry's day bucket (see buildCalendar).
 type generatedCalendarEntry struct {
-	RequestId  string `json:"id"`
-	Status     string `json:"status"`
-	EntryTime  string `json:"entryTime"`
-	DayKey     string `json:"dayKey"`
-	TimeSource string `json:"timeSource"`
+	RequestId string `json:"id"`
+	Status    string `json:"status"`
+	EntryTime string `json:"entryTime"`
+	DayKey    string `json:"dayKey"`
 }
 
 // generatedActivityEntry is one Activity row on the wire — one lifecycle stamp,
@@ -342,7 +338,6 @@ type generatedTimelineProjection struct {
 	Excluded       []generatedTimelineExclusion    `json:"excluded"`
 	QueueEnd       string                          `json:"queueEnd,omitempty"`
 	ChainStart     string                          `json:"chainStart"`
-	WindowSize     int                             `json:"windowSize"`
 	WindowSamples  int                             `json:"windowSamples"`
 	TrivialSamples int                             `json:"trivialSamples"`
 	NormalSamples  int                             `json:"normalSamples"`
@@ -635,11 +630,9 @@ func attachVerifyReport(data *generatedBoardData, board *Board, report VerifyRep
 	if reading := report.RepoRootDiskSpace; reading != nil {
 		diskSpace := generatedDiskSpace{
 			Level:      "neutral",
-			Directory:  reduceAbsolutePaths(reading.directory, board.RepoRoot),
 			SkipReason: reduceAbsolutePaths(reading.skipReason, board.RepoRoot),
 		}
 		if reading.skipReason == "" {
-			diskSpace.FreeBytes, diskSpace.TotalBytes = reading.freeBytes, reading.totalBytes
 			diskSpace.FreeText, diskSpace.TotalText = formatGibibytes(reading.freeBytes), formatGibibytes(reading.totalBytes)
 			diskSpace.Level = diskSpaceLevelFor(reading.freeBytes)
 		}
@@ -779,11 +772,10 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 
 	for _, entry := range board.Calendar {
 		data.Calendar = append(data.Calendar, generatedCalendarEntry{
-			RequestId:  entry.RequestId,
-			Status:     entry.Status,
-			EntryTime:  formatTimestamp(entry.EntryTime),
-			DayKey:     entry.DayKey,
-			TimeSource: string(entry.TimeSource),
+			RequestId: entry.RequestId,
+			Status:    entry.Status,
+			EntryTime: formatTimestamp(entry.EntryTime),
+			DayKey:    entry.DayKey,
 		})
 	}
 
@@ -866,7 +858,6 @@ func buildGeneratedTimeline(tickets []*RequestTicket, durationHistory DurationAg
 	}
 	generated.Projection.QueueEnd = formatTimestamp(timelineProjection.QueueEnd)
 	generated.Projection.ChainStart = formatTimestamp(timelineProjection.ChainStart)
-	generated.Projection.WindowSize = timelineProjection.WindowSize
 	generated.Projection.WindowSamples = timelineProjection.WindowSampleCount
 	generated.Projection.TrivialSamples = timelineProjection.TrivialSampleCount
 	generated.Projection.NormalSamples = timelineProjection.NormalSampleCount
