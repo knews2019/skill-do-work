@@ -1,0 +1,223 @@
+# Changelog Archive — 0.347.0 through 0.366.0 (2026-12-18 – 2026-12-26)
+
+Do-work release notes for this range, verbatim. This file is tracked in git but excluded from the distribution tarball, so a tarball install browses it on [GitHub](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-26-up-to-v0.366.0.md).
+
+- **Older:** [`CHANGELOG-2026-12-18-up-to-v0.346.0.md`](./CHANGELOG-2026-12-18-up-to-v0.346.0.md) — 0.303.7 through 0.346.0
+- **Current:** [`CHANGELOG.md`](../../CHANGELOG.md)
+
+---
+
+## 0.366.0 — Narration Requests Reach the Narration Tool (2026-12-26)
+
+`do-work narrate`, `do-work narrate --list-voices` and `do-work spoken summary` now start the narration tool. Before, `do-work` could store them as a new request. The help list also names `narrate` and `agent-instructions`.
+
+## 0.365.2 — One Answer No Longer Releases a Request With Open Questions (2026-12-26)
+
+A request with several open questions could go back to the queue after the first answer. This happened when an earlier sentence in it mentioned the `## Open Questions` heading. It now waits until every question is answered.
+
+## 0.365.1 — Agents Judge the Request Size Themselves (2026-12-26)
+
+Agents no longer get a hint to ask you how big a request is. They judge the size, or leave the field empty when judging is not possible.
+
+## 0.365.0 — Choose the Colours of the New Board Lenses (2026-12-26)
+
+Triage, Split pane and UR tracks can now have their own look. A Colours list in each of them offers Like the board, Warm paper, Cool light and Dark blue.
+
+- One choice covers all three lenses, and the browser remembers it. Columns and every other view keep their colours.
+- Like the board is the default and follows the light or dark setting of the computer. The other three look the same on every computer.
+- UR tracks no longer says "waits for" on a card that is claimed, finished or cancelled.
+
+## 0.364.0 — UR Tracks Shows How Far Each Request Is (2026-12-26)
+
+A user request with many cards was hard to follow across the columns. The new UR tracks button draws one row for each active user request, with its goal, its progress and how many cards wait on you.
+
+- Cards stand in stages from left to right. Selecting a card marks the cards it depends on and the cards that wait for it.
+- Finished cards are folded behind their count, and one click opens them.
+- Split pane no longer says that a claimed or finished card is blocked.
+
+## 0.363.0 — Split Pane Reads Cards Beside the List (2026-12-26)
+
+Going through many cards meant opening and closing the drawer each time. The new Split pane button keeps the list in place and shows the selected card next to it.
+
+- The arrow keys move through the list. The pane shows the summary, the facts, what blocks the card and the next command to copy.
+- "Full record" opens the drawer in place of the pane. On a narrow window the parts stand one under the other.
+- Status and user request lists at the side show how many cards each click leaves.
+
+## 0.362.0 — Triage Lens Puts What Needs You First (2026-12-26)
+
+The board sorted work by status, so the cards that wait for an answer stood beside everything else. The new Triage button on the Board page sorts the same cards by who has to act.
+
+- What needs you stands on the left, running and queued work in the middle, finished work on the right. A card in progress shows how far it is, and a card that needs you shows its first open question or its reason, with a command to copy.
+- Clear, filters, search, the drawer and links to one card work as in the other lenses. Columns stays the first view, and no existing view was replaced.
+
+## 0.361.0 — One Rules File for Every Agent Tool (2026-12-26)
+
+Projects that keep their rules in `CLAUDE.md` left Codex and other tools with a pointer, or with a second copy that drifted. `do-work-toolbox agent-instructions` now puts all the text in `AGENTS.md` and leaves `CLAUDE.md` as the single line `@AGENTS.md`.
+
+- When both files hold rules, the command merges them, checks that no line was lost, and asks only when two rules contradict each other. It stops when a project setting locks `CLAUDE.md`.
+- Suite updates refresh the do-work section in `AGENTS.md` when `CLAUDE.md` imports it, so an update does not put a second copy back.
+
+## 0.360.2 — Faster Git Transactions and Reliable Heavy-Load Tests (2026-12-25)
+
+Two tests in the maintainer suite no longer fail when other sessions keep the machine busy, and `do-work-cli` spawns about half as many Git processes during guarded lifecycle mutations.
+
+- Batched per-path `git ls-files` and `git status` checks inside `gittransaction`, skipped redundant staged-index and ancestry queries when earlier output already proves the state, and short-circuited Markdown link scans when no external Markdown files are tracked.
+- Reused a shared Git fixture template and in-process command runtime in `lifecycleadvance` tests, cutting `run_scope_capacity_test.go` from about 24 seconds to about 12 seconds while keeping all 27 tests under the 30-second budget.
+- Raised the updater test's fixture web-server startup wait from 2 seconds to 15 seconds with early crash detection and cleanup on timeout.
+
+## 0.360.1 — Keep Concept Context in Standalone Narration (2026-12-25)
+
+Long summaries from `do-work-toolbox narrate` dropped background detail, making unfamiliar ideas hard to follow while listening. Standalone narration now keeps the setup and plain-word explanations needed for the main point to stand on its own.
+
+- Summaries of long raw material keep essential context and explain unfamiliar terms on first use, cutting filler and unrelated history instead.
+- Explanations already written by the user or another action stay intact with their context unless you ask to shorten them.
+
+## 0.360.0 — Replies the Owner Can Follow (2026-12-25)
+
+Agents answered in builder words, ended with a menu, and built things you had only asked them to check. The rules that load in every session now stop this. They were tested on replays of 27 real failures, with Claude Code and Gemini.
+
+- The first sentence is the answer. A report says in everyday words what works, what does not work yet, whether it is committed and live, and what waits for you. It ends with one next step and has no tables.
+- `validate-feedback`, `clarify` and capture never build. A yes covers the step that was offered, not the steps after it.
+- Before a stored question reaches you, the agent checks in the code whether the problem is real, and closes the question with the reason when it is not.
+- Agents search the project before they ask you, fill in every value of a command, and do not suggest a push you did not mention.
+- `do-work status` tells you the state in plain words. The table is still there with `--watch`.
+- Capture keeps your whole message, also the parts that become no request.
+- Every `do-work-cli` command explains its input when a call is refused. Six refusals that sent agents in circles are gone, and a check that ends very fast is no longer reported as broken.
+
+## 0.359.0 — A Long Session Suggests a Fresh One (2026-12-25)
+
+When the history of a session has been shortened three times or more, the agent now tells you the count and that you can say `session-handoff` to continue in a fresh session. It only informs you: the session goes on, and no handoff starts by itself.
+
+- Works in agent tools that call the session-start hook, today Claude Code.
+- Without a reliable count, nothing is printed.
+
+## 0.358.0 — Two Short Words: chk and wrap (2026-12-25)
+
+Two prompts you typed by hand now have one word each. Send the word alone, and it acts on the work of the current thread.
+
+- `chk` asks whether the work is implemented, correct and as simple as it can be, and does a code review.
+- `wrap` asks what to capture or update in the request files and how to handle it best, and does a retrospective.
+
+## 0.357.0 — Agents Ask Only What Only You Can Answer (2026-12-25)
+
+Agents no longer stop for a choice they already recommend and you can undo. They take it, say so in one line with how to undo it, and go on. They still ask before they delete, push, deploy, spend, write to other people or widen the task, and when it is about taste.
+
+- The rule is in the communication rules that load in every session, and open questions now come together at the end.
+- `verify-requests` repairs clear gaps in unclaimed requests by itself and lists each repair with how to undo it.
+- `run-simple-reqs`, `present-work`, `code-review` resumes, repeat `maintainability-audit` runs and `prime create` go on without a confirmation.
+- `trace`, `ui-review`, `slop-check`, `folder-structure` and the lessons handoff print the command or the words for the next step, and they no longer ask for it.
+
+## 0.356.0 — Earlier Reports Stay With Their Updates (2026-12-24)
+
+The gallery puts earlier versions under the latest report and opens matching versions when you search. The catalog lists them together, and each version keeps its own links, design and feedback.
+
+## 0.355.3 — A Designer QA Message That Worked (2026-12-24)
+
+The designer QA guidance now links to the original New Year message and the designer’s reply. You can open the example when useful and choose your own format.
+
+## 0.355.2 — Flexible QA Requests for Designers (2026-12-24)
+
+A quick visual check can be a single question. For more involved reviews, the drafting guidance suggests when a checklist, preview links or setup notes might help.
+
+## 0.355.1 — Reports Double the Tempo After Recording at Normal Speed (2026-12-24)
+
+Reports now use the same 2× narration as standalone recordings. Kokoro speaks at 1× to keep sentence openings clear, then FFmpeg doubles the tempo. This also applies to revisions, gallery candidates and second opinions. Existing recordings stay unchanged.
+
+## 0.355.0 — Standalone Narration Defaults to 2× From Normal Speech (2026-12-24)
+
+`do-work-toolbox narrate` now records at 1× and doubles the tempo with FFmpeg to keep sentence openings clear. The default and `--speed 2` produce the same result.
+
+- Use `--speed 1` for normal speech, including when your favorites contain only Kore, Puck or Sarah.
+- The default needs the shared Kokoro installation and its bundled FFmpeg. Other wrappers deliver 1× and explain why.
+- Intermediate speeds and report narration keep their existing settings.
+
+## 0.354.1 — Standalone Narration Falls Back to 1× With Other Kokoro Wrappers (2026-12-24)
+
+If you ask for faster narration with a separate `kokoro-say` wrapper, you now get a 1× MP3. The result explains why the speed changed, and both filenames show `1x` and the voice ID.
+
+- The fallback uses your normal-speed favorites, including Kore, Puck and Sarah.
+- Reports still skip audio on those wrappers and explain why. The shared Kokoro installation keeps its existing speed settings.
+
+## 0.354.0 — Narrate at Normal Speed, or Choose a Faster One (2026-12-23)
+
+A standalone recording at 2× was hard to follow, and you could not change the speed. `do-work-toolbox narrate` now records at 1×. Add `--speed` and a number from 1 to 2 for a faster recording, for example `narrate --speed 1.5 notes.md`. Any other value is refused before speech is generated.
+
+A recording faster than 1× is spoken at voice speed 1.25 and then sped up to the chosen speed. Reports, revisions, gallery candidates and second opinions stay at 2× and use the same method. A file can be about 3% off the speed in its name.
+
+Kore, Puck and Sarah lose first words at voice speed 1.25, so they narrate 1× recordings only. Faster recordings and reports pick from the other seven voices. Recordings these three already made stay valid. If `DO_WORK_NARRATION_VOICES` names only these three, a faster recording stops and a report is delivered without audio. The message names the voices to add. `narrate --list-voices` shows both rotations, and its JSON output marks each voice with `faster_recordings`.
+
+Faster recordings and report audio now need the shared Kokoro installation under `~/.local/share/kokoro`. Another `kokoro-say` still makes 1× standalone recordings. A report made with it is delivered without audio and shows the reason.
+
+## 0.353.1 — No Keychain Popup From Report Checks (2026-12-22)
+
+On macOS, checking a report with `HOME` set to a folder without a login keychain opened a "Keychain Not Found" dialog and stalled the check for 30 seconds. The headless browser now uses a mock keychain, so the dialog no longer appears and your real keychain is left alone.
+
+## 0.353.0 — Recognize Your Favorite Narrators (2026-12-22)
+
+Each new narration picks one of ten English voices at random. The result names the voice, and both the MP3 and speech file include its ID. Reports also show the voice next to the player. Run `do-work-toolbox narrate --list-voices` to see the choices. Set `DO_WORK_NARRATION_VOICES` to a comma-separated selection of favorites to narrow the rotation.
+
+On the shared Kokoro setup, speech is recorded at normal speed and then sped up to 2×. This keeps sentence openings clearer.
+
+## 0.352.0 — Share Report Audio Without Committing MP3s (2026-12-22)
+
+AI reports keep a descriptive MP3 locally and save the exact spoken script beside it as `.speech.txt`. Git keeps the script and skips the audio. Standalone `narrate` returns both files locally.
+
+To make report audio available from a fresh checkout, review the publishing offer or run `do-work-toolbox ai-report publish-audio <page.html>`. Each deployment needs your approval because it republishes the entire shared Cloudflare Pages site. The player and download switch to the public URL once the hosted MP3 matches your local copy.
+
+## 0.351.2 — One Speed for Every Narration (2026-12-22)
+
+New AI reports, revisions, gallery candidates and second opinions now use the same 2× speech speed as standalone recordings. The speed is built into the MP3, so keep playback at 1×.
+
+## 0.351.1 — Faster Standalone Narration (2026-12-22)
+
+`do-work-toolbox narrate` now records at 2× speed. Leave your player at 1× to hear the faster reading. Automatic AI report narration stays at 1.25×.
+
+## 0.351.0 — Listen Without Creating a Report (2026-12-22)
+
+Run `do-work-toolbox narrate notes.md` to get a link to a standalone MP3. Local Kokoro makes the recording and leaves the source unchanged.
+
+- You can also supply text, a request ID or an existing report.
+- Short text gets a reading. Long documents get a short spoken summary by default, so some details are left out.
+
+## 0.350.1 — Listen to the Current Report (2026-12-22)
+
+A rewritten report could play an older version of the story. The publisher now gives each page one player and a download for its own recording.
+
+- Revisions, gallery candidates and second opinions leave the original recording alone.
+- When a browser is available, the publisher checks that playback advances. If speech generation or playback fails, you get a readable page without listening controls and a reason in the summary.
+
+## 0.350.0 — Retire Deliverables with Their Requests (2026-12-22)
+
+The retirement preview now shows which deliverables would go, how much space they occupy and why others stay. Check the list before approving it, especially for finished video projects.
+
+- Only unchanged, tracked files can go. The whole entry stays if it has an open mention, a local edit, an untracked file or a reference from outside `do-work/`.
+- The action checks your approved list before removal. A single `git revert` restores the requests and their deliverables together.
+
+## 0.349.0 — See Old Deliverables During Cleanup (2026-12-22)
+
+You can now see how much space old reports, logs and other deliverables occupy. Cleanup lists each entry after the run folders and leaves it in place.
+
+- The list covers entries unchanged for 14 days whose requests have stopped. An open mention or checkpoint claim keeps an entry off the list.
+- Even a finished video can appear here. The stale-run sweep leaves deliverables alone.
+
+## 0.348.0 — Listen to AI Reports (2026-12-21)
+
+Open a new report and press Play to hear the takeaway and the evidence behind it. The MP3 travels with the report, so you can listen offline or save a separate copy.
+
+- Report writers use the local Kokoro voice when available. Revisions and verified second opinions get fresh recordings.
+- If speech generation fails or the tool is missing, the writer explains why it skipped audio and delivers the text without broken controls.
+
+## 0.347.1 — Green Repair Gates Check the Cause First (2026-12-21)
+
+A repair for a flaky gate failure no longer closes as fixed just because the gate passed once.
+
+- When a repair's gate is already green before any edit, the run now looks for the cause of the recorded failure first.
+- If the cause is still in the code, the repair builds the fix, with a test that fails every time without it.
+- If a later commit removed the cause, or no cause is found, the repair still closes with no change. Its Testing section names that commit, or says the failure may return.
+
+## 0.347.0 — Catch-Up Checks What Landed Upstream (2026-12-18)
+
+Catch-up can now spot an upstream fix, overlapping work or a changed API before you resume an old plan.
+
+- It checks the Git remote and GitHub independently when available, including a pull request’s base when it differs from the default branch.
+- With limited access, you still get a local briefing that identifies any missing evidence. No login is required.
