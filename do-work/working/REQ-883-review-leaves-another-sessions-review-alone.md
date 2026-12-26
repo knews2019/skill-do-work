@@ -1,7 +1,7 @@
 ---
 id: REQ-883
 title: 'Addendum: a review without a scope leaves another session''s review alone'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:12:41Z
 user_request: UR-253
 addendum_to: REQ-877
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-884, REQ-885]
 batch: fewer-stops-follow-ups
+claimed_at: 2026-12-26T19:01:34Z
 ---
 # Addendum: A Review Without a Scope Leaves Another Session's Review Alone
 ## What
