@@ -100,7 +100,7 @@ One committed `do-work/RESTART-PROMPT.md`, WIP commits holding this session's un
 
 ## Rules
 
-- **Never ask the user anything in the main thread.** Per `actions/work.md` Step 3.5, mark the item `- [~] ... D-NN: chose X. Reasoning. Value. Risk.` and proceed. Per Step 8, queue user-facing questions as a follow-up REQ with `status: pending-answers` (the user answers them with `do-work clarify`); a question carrying an outside `Answerer:` routes to that person's stakeholder REQ instead (`do-work stakeholder-answers` ingests their reply).
+- **Never ask the user anything in the main thread.** Per Open Questions in `actions/work-selection-reference.md`, mark the item `- [~] ... D-NN: chose X. Reasoning. Value. Risk.` and proceed. Under Prepare Finalization in `actions/work-finalization-reference.md`, queue user-facing questions as a follow-up REQ with `status: pending-answers` (the user answers them with `do-work clarify`); a question carrying an outside `Answerer:` routes to that person's stakeholder REQ instead (`do-work stakeholder-answers` ingests their reply).
 - **Do any more work after writing the handoff and you rewrite it before handing over.**
 - **Refresh `do-work/CHECKPOINT.md` only through `advance --checkpoint`.** Its transaction preserves every live foreign or unlabelled In Progress record.
 - Explorers, planners, and reviewers write full output to `do-work/runs/<run>/` and reply with a short summary, so the handoff's context stays clear.

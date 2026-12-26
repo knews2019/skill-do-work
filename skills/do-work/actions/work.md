@@ -186,8 +186,6 @@ When the run finishes or pauses, hand back with the **Decision Brief** (`actions
 
 **This action does NOT:**
 
-- Create new request files (use actions/capture.md)
 - Make architectural decisions beyond what's in the request
-- Run without user present (this is supervised automation)
 - Modify already-completed requests
 - Allow external modification of files in `working/` or `archive/`
