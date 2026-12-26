@@ -3,6 +3,7 @@ package toolboxcommands
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
@@ -40,21 +41,32 @@ func TestRemediationAuditCanonicalTextAndTypedOrder(t *testing.T) {
 	}
 	toolboxTestGit(t, repository, "add", "-A")
 	toolboxTestGit(t, repository, "commit", "-m", "rename")
-	context := commandruntime.ExecutionContext{RepositoryRoot: repository}
+	context := commandruntime.ExecutionContext{RepositoryRoot: repository, Format: resultmodel.FormatText}
 	for _, testCase := range []struct {
-		mode  string
-		flags []string
-	}{{"inventory", []string{"--top-count", "2", "--watch-lines", "1"}}, {"folders", []string{"--top-count", "2", "--watch-files", "1"}}, {"churn", []string{"--since-window", "20 years"}}, {"hotspots", []string{"--since-window", "20 years"}}} {
+		mode    string
+		flags   []string
+		heading string
+	}{
+		{"inventory", []string{"--top-count", "2", "--watch-lines", "1"}, "## Inventory"},
+		{"folders", []string{"--top-count", "2", "--watch-files", "1"}, "## Folders"},
+		{"churn", []string{"--since-window", "20 years"}, "## Churn"},
+		{"hotspots", []string{"--since-window", "20 years"}, "## Hotspots"},
+	} {
 		result := handleAuditMetrics(context, append([]string{testCase.mode, "--repo-root", repository}, testCase.flags...))
-		if result.Outcome != resultmodel.OutcomeSuccess || result.ExactTextOutput == nil || *result.ExactTextOutput == "" {
-			t.Fatalf("%s missing canonical text projection: %+v", testCase.mode, result)
+		if result.Outcome != resultmodel.OutcomeSuccess || result.ExactTextOutput == nil || !strings.Contains(*result.ExactTextOutput, testCase.heading) {
+			t.Fatalf("%s missing canonical table: %+v", testCase.mode, result)
 		}
-		if result.AuditMetrics == nil || result.AuditMetrics.Kind != testCase.mode {
-			t.Fatalf("%s missing typed projection", testCase.mode)
+		if testCase.mode == "churn" {
+			_, afterHeader, found := strings.Cut(*result.ExactTextOutput, "|---|---:|\n")
+			if !found || !strings.HasPrefix(afterHeader, "| src/renamed.go | 2 |\n") {
+				t.Fatalf("rename-normalized churn table did not put src/renamed.go first:\n%s", *result.ExactTextOutput)
+			}
 		}
-		if testCase.mode == "churn" && (len(result.AuditMetrics.Churn) == 0 || result.AuditMetrics.Churn[0].Path != "src/renamed.go") {
-			t.Fatalf("rename-normalized typed order=%+v", result.AuditMetrics.Churn)
-		}
+	}
+
+	jsonResult := handleAuditMetrics(commandruntime.ExecutionContext{RepositoryRoot: repository, Format: resultmodel.FormatJSON}, []string{"inventory", "--repo-root", repository})
+	if jsonResult.Outcome != resultmodel.OutcomeRefused || len(jsonResult.Findings) != 1 || jsonResult.Findings[0].Code != "AUDIT-METRICS-TEXT-ONLY" {
+		t.Fatalf("json format must refuse rather than return empty success: %+v", jsonResult)
 	}
 }
 

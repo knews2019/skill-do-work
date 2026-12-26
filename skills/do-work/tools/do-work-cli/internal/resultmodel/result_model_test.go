@@ -738,8 +738,8 @@ func containsExactLine(rendered, wanted string) bool {
 }
 
 func TestExactTextAndAuditJSONShareOneResult(t *testing.T) {
-	text := "## Inventory\n"
-	result := CommandResult{Outcome: OutcomeSuccess, ExactTextOutput: &text, AuditMetrics: &AuditMetricsResult{Kind: "inventory"}}
+	text := "2026-09-01T00:00:00Z\n"
+	result := CommandResult{Outcome: OutcomeSuccess, ExactTextOutput: &text, UTCInstant: "2026-09-01T00:00:00Z"}
 	renderedText, err := RenderResult(result, FormatText)
 	if err != nil || string(renderedText) != text {
 		t.Fatalf("text=%q err=%v", renderedText, err)
@@ -747,7 +747,7 @@ func TestExactTextAndAuditJSONShareOneResult(t *testing.T) {
 	renderedJSON, err := RenderResult(result, FormatJSON)
 	var decoded CommandResult
 	decodeErr := json.Unmarshal(renderedJSON, &decoded)
-	if err != nil || decodeErr != nil || decoded.AuditMetrics == nil || decoded.AuditMetrics.Kind != "inventory" || strings.Contains(string(renderedJSON), "exact_text") {
+	if err != nil || decodeErr != nil || decoded.UTCInstant != "2026-09-01T00:00:00Z" || strings.Contains(string(renderedJSON), "exact_text") {
 		t.Fatalf("json=%s err=%v", renderedJSON, err)
 	}
 }

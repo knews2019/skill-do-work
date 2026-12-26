@@ -132,72 +132,6 @@ type HeavyVerificationRun struct {
 	Lanes             []HeavyLaneExecution `json:"lanes"`
 }
 
-// AuditMetricsResult is the machine projection of the maintainability-audit
-// measurements. Compatibility Markdown and JSON are rendered from this same
-// ordered data; consumers never need to parse a table back into numbers.
-type AuditMetricsResult struct {
-	Kind             string                   `json:"kind"`
-	SinceWindow      string                   `json:"since_window"`
-	ShallowClone     bool                     `json:"shallow_clone"`
-	CommitCount      int                      `json:"commit_count"`
-	BinaryCount      int                      `json:"binary_count"`
-	UnreadableCount  int                      `json:"unreadable_count"`
-	Aggregates       []AuditAggregate         `json:"aggregates"`
-	Distributions    []AuditDistribution      `json:"distributions"`
-	Files            []AuditFileMeasurement   `json:"files"`
-	Folders          []AuditFolderMeasurement `json:"folders"`
-	Bands            []AuditBand              `json:"bands"`
-	Churn            []AuditChurnMeasurement  `json:"churn"`
-	Hotspots         []AuditHotspot           `json:"hotspots"`
-	UnavailablePaths []string                 `json:"unavailable_paths"`
-}
-
-type AuditAggregate struct {
-	Extension string `json:"extension"`
-	Files     int    `json:"files"`
-	Lines     int    `json:"lines"`
-	Words     int    `json:"words"`
-}
-
-type AuditDistribution struct {
-	Metric string `json:"metric"`
-	Median int    `json:"median"`
-	P90    int    `json:"p90"`
-	P95    int    `json:"p95"`
-	Max    int    `json:"max"`
-}
-
-type AuditFileMeasurement struct {
-	Path   string `json:"path"`
-	Lines  int    `json:"lines"`
-	Words  int    `json:"words"`
-	Binary bool   `json:"binary"`
-}
-
-type AuditFolderMeasurement struct {
-	Folder string `json:"folder"`
-	Files  int    `json:"files"`
-}
-
-type AuditBand struct {
-	Path   string `json:"path"`
-	Metric string `json:"metric"`
-	Value  int    `json:"value"`
-	Band   string `json:"band"`
-}
-
-type AuditChurnMeasurement struct {
-	Path    string `json:"path"`
-	Commits int    `json:"commits"`
-}
-
-type AuditHotspot struct {
-	Path    string `json:"path"`
-	Commits int    `json:"commits"`
-	Lines   int    `json:"lines"`
-	Score   int    `json:"score"`
-}
-
 type SelectionProbeStatus string
 
 const (
@@ -795,7 +729,6 @@ type CommandResult struct {
 	SelectionSummary      SelectionSummary              `json:"selection_summary"`
 	Rollback              RollbackResult                `json:"rollback"`
 	ProtocolOutput        *string                       `json:"protocol_output,omitempty"`
-	AuditMetrics          *AuditMetricsResult           `json:"audit_metrics,omitempty"`
 	GateDeferral          *GateDeferralResult           `json:"gate_deferral,omitempty"`
 	GateEvidence          *GateEvidenceResult           `json:"gate_evidence,omitempty"`
 	FocusedTest           *FocusedTestResult            `json:"focused_test,omitempty"`
