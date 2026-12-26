@@ -14,32 +14,10 @@ import (
 	"golang.org/x/text/language"
 )
 
-// ---- where a ticket id may be annotated -----------------------------------
-//
-// The board's Copy button pastes a REQ/UR file with the first mention of each
-// referenced id carrying that ticket's title. Deciding WHICH mentions may carry
-// one is a Markdown question: an id inside a fenced block, an indented block, a
-// code span or a link reference definition is quoted text and must keep its
-// exact bytes, and an id in prose is a real reference.
-//
-// The browser client cannot answer that question — it has raw bytes and no
-// parser — and the hand-rolled scanner it used to carry disagreed with
-// CommonMark on six separate constructs. Go can answer it exactly, because the
-// parser is already here: render.go builds a goldmark renderer for the drawer's
-// HTML, and this file reuses THAT PARSER on the raw stored body.
-//
-// The same parser, deliberately not the same parse. renderMarkdownBodyToHtml
-// preprocesses its input first (insertQuestionOptionHardBreaks, which rewrites
-// 92 of this repo's 376 request bodies), and every byte it inserts shifts the
-// offsets after it — so sharing one AST would ship positions measured against
-// text the client never receives. See collectDocumentTicketMentions.
-//
-// filementions.go is the same move for the same reason: the client cannot stat
-// the filesystem, so Go ships repoFileMentions.
-//
-// The division that follows from that, and the one to keep: MARKDOWN KNOWLEDGE
-// LIVES IN GO, THE CLIENT SPLICES. Nothing downstream of this file re-derives
-// block structure.
+// Ticket titles are added only to prose mentions, never quoted code or link
+// definitions. Go owns Markdown parsing; the client only splices the text.
+// Parse the raw body separately from renderMarkdownBodyToHtml: preprocessing
+// changes offsets. See collectDocumentTicketMentions and filementions.go.
 
 // bodyTicketMentionPattern finds every mention a body can carry, with the
 // alternation order acting as priority: an absolute URL, then a repo-relative
@@ -91,28 +69,12 @@ var ticketMentionGroupIndex = bodyTicketMentionPattern.SubexpIndex("ticket")
 // buildRequestIdByReqSegment (web/board-core.js).
 var requestIdSegmentPattern = regexp.MustCompile(`(?i)REQ-\d+[a-z]?`)
 
-// mentionSurface classifies the text a mention sits in. The three values drive
-// two INDEPENDENT suppressions, which is why one boolean will not do:
-//
-//	surfaceProse     — a real reference: title expands, a dead id is reported.
-//	surfaceCodeSpan  — a code run must not be contaminated with prose, so no
-//	                   title; an inline `REQ-005` is still a reference, so a
-//	                   dead id is still reported.
-//	surfaceCodeBlock — fenced or indented. REQ bodies print templates and
-//	                   worked examples here, so an id that answers to nothing is
-//	                   an illustration: no title AND no dead-id report.
-//	surfaceLinkLabel — a link's own text or an image's alt text. Nothing at all:
-//	                   no title, no dead-id report, no appendix line.
-//
-// surfaceLinkLabel protects clipboard Markdown link syntax. A title spliced
-// into a SHORTCUT reference use — `[REQ-001]` answered by a `[REQ-001]: …`
-// definition elsewhere — orphans it from its definition. The drawer can
-// decorate authored anchors without changing that source syntax; clipboard
-// labels stay untouched.
-//
-// A mention covered by none of these (a link reference DEFINITION, a raw HTML
-// block, a fence's own backticks) is not annotatable either and is dropped:
-// goldmark keeps no prose text there, so there is nothing to expand.
+// mentionSurface controls two independent suppressions:
+//   - prose: expand titles and report dead IDs;
+//   - code spans: report dead IDs without expanding titles;
+//   - code blocks and link labels: neither expand nor report.
+// Link labels also omit appendix lines to preserve reference-link syntax.
+// Definitions, raw HTML and fence markers are not annotatable and are dropped.
 type mentionSurface int
 
 const (

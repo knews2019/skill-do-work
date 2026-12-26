@@ -1934,39 +1934,11 @@
         "Window-listed REQs grouped by user request, with the No UR recorded group last. Group elapsed and accepted work are clipped to this visible window. Elapsed spans the earliest overlapping recorded member claim through the latest overlapping resolved completion, or a claimed open member's endpoint bounded by this board's frozen now and the window end. It is unavailable when there is no recorded claim, no claimed interval overlaps the window, or a stopped claimed member has no completion endpoint. Accepted work uses only the in-window claim-to-completion overlap of Durations samples whose read-time verdict did not exclude them. REQ rows remain newest first within each group. The first bar segment is waiting and the second is work. Every value is also listed in the grouped table below."
     });
 
-    // MEASURED ONCE PER RENDER. clientWidth forces a synchronous layout, and
-    // xOfEpoch calls this several times per row: one measured render of this
-    // repo's board made 171 of them (Chromium 1194), every frame of a drag. The
-    // memo is dropped by invalidatePlotWidth() at the top of renderAll.
-    //
-    // WHAT RE-RENDERS IS NOT A LIST OF CALLERS. This used to say "the resize
-    // listener IS renderAll, so the two moments the width can change are both
-    // covered", and there were more than two moments. Opening the detail drawer
-    // gives it a 620px grid column of its own, narrowing this host by 630px:
-    // nothing re-measured, every bar kept the x it had been given against the old
-    // 1300px plot, and drawSegment's clamp dropped all fifty of them — clicking a
-    // row, which the hint under the chart explicitly invites, blanked the chart.
-    // So the trigger is now one shared positive condition: the live host width is
-    // non-zero and differs from the width used by the last render. ResizeObserver
-    // delivers that check, and the window resize listener covers a host without
-    // it. Neither path names a layout caller, so no future cause has to be added
-    // to a list.
-    //
-    // A ZERO-SIZE BOX IS NOT A WIDTH. A window resize fired while the view is
-    // hidden measured clientWidth 0, and the floor below turned that into
-    // Math.max(120, -196) = 120 — three months of archive crushed into a 120px
-    // strip with eight rows in it, and nothing re-rendered afterwards to repair it.
-    // renderAll now refuses to render at all against an unmeasurable host, and the
-    // next delivery of the shared positive width-change condition brings it back
-    // when the box exists. That also repairs re-entry without a second gate in
-    // board-controls.js.
-    //
-    // That guard is the ONLY one. plotWidth deliberately keeps its floor and its
-    // memo unconditional: every caller runs inside a render the guard has already
-    // admitted, so a defensive branch here would be unreachable, and a guard no
-    // mutation can break is dead code rather than safety. Should a call ever slip
-    // through, invalidatePlotWidth at the top of the next renderAll drops the memo,
-    // so a bad measurement cannot outlive the render that took it.
+    // Memoize width per render to avoid repeated synchronous layout. Invalidate
+    // it at renderAll; ResizeObserver and window resize use the same nonzero
+    // width-change condition, including changes caused by the detail drawer.
+    // renderAll rejects a zero-size host; the next width change restores the view.
+    // That is the only guard: plotWidth keeps its floor and memo unconditional.
     var measuredPlotWidthPx = null;
     var renderedHostWidthPx = null;
     function liveHostWidth() {
@@ -2612,28 +2584,9 @@
     var rangeEndField = document.getElementById("timeline-range-end");
     var rangeReadoutNode = document.getElementById("timeline-range-readout");
 
-    // Which field, if any, the reader is PART-WAY THROUGH typing into. Set on
-    // `input`, cleared on the `change` that commits it and on blur.
-    //
-    // Skipping every FOCUSED field was the first rule and the wrong one: a reader
-    // who clicks into a field and then zooms the chart leaves it showing a window
-    // the chart is no longer drawn at, and committing it later silently undoes the
-    // zoom. Comparing the field's value against the last value this code wrote was
-    // the second, and it got both halves wrong:
-    //
-    //   after a COMMIT the field still holds the reader's own text, which differs
-    //   from what we last wrote, so the write-back was skipped and a clamped date
-    //   stayed on screen indefinitely — the chart drawn at one window, the field
-    //   naming another;
-    //
-    //   and when the reader CLEARED a field, applyTypedRange removed the attribute
-    //   to turn the guard OFF, which turned it on ("" !== null), leaving the field
-    //   permanently blank in the one branch whose comment says "Restore it
-    //   unconditionally".
-    //
-    // An event is the honest signal, because editing is a thing the reader does
-    // rather than a state of the value. Only one field can be focused, so one
-    // variable answers it.
+    // Track an in-progress edit through input, change and blur. Skipping every
+    // focused field leaves stale dates after zoom; comparing values instead
+    // mishandles committed and cleared fields.
     var rangeFieldBeingEdited = null;
 
     function syncRangeField(field, text) {

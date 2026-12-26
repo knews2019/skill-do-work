@@ -48,18 +48,7 @@
   // gutter and on the title line, where nothing competes for the space.
   var DURATIONS_UR_LANE_TITLE_Y = 352;
   var DURATIONS_UR_LANE_TOP = 358;
-  // Six rows, and the row count was chosen against the DENSE board rather than
-  // this repository's. Unplaced URs by row count, measured on two generated
-  // boards: this repository (65 URs, 87-day axis) 3 rows 14, 4 rows 7, 6 rows 2;
-  // a synthetic board at the stated target of 692 samples over 47 active days
-  // (140 URs, 90-day axis) 3 rows 55, 4 rows 36, 6 rows 12, 8 rows 2. Four rows
-  // is comfortable here and leaves a quarter of the target board's URs in the
-  // remainder, which is the wrong board to be comfortable on.
-  //
-  // Six rows at this pitch costs 67 units of a 697-unit view — a third more lane
-  // for a third of the remainder. Eight would place nearly all of them and take
-  // 87 units, at which point the lane is nearly half the height of the plot it
-  // annotates and stops being a lane.
+  // Six rows balance dense-board coverage against the lane's height.
   var DURATIONS_UR_LANE_ROW_COUNT = 6;
   var DURATIONS_UR_LANE_ROW_PITCH = 10;
   var DURATIONS_UR_BRACKET_HEIGHT = 7;

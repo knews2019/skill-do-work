@@ -7,9 +7,7 @@
 // It reports its outcome in the same resultmodel vocabulary so callers still see one
 // contract.
 //
-// It also keeps every subprocess the shell installer used — cp -Rp, tar, diff, git,
-// just — because those preserve byte, mode and symlink semantics for free. Only the Python
-// and jq branches moved into Go.
+// Subprocesses preserve byte, mode and symlink semantics.
 package suiteinstall
 
 import (
@@ -719,9 +717,7 @@ func (transaction *installTransaction) buildInstructionsCandidate() error {
 	return nil
 }
 
-// buildSettingsCandidate composes the core hooks into the consumer's settings. With Go
-// always able to reconcile, "no JSON tool available" is no longer a reachable state, so the
-// old jq/python3/manual three-way branch and its manual instruction are gone.
+// buildSettingsCandidate composes the core hooks into the consumer's settings.
 func (transaction *installTransaction) buildSettingsCandidate() error {
 	settingsMode := os.FileMode(0o644)
 	settingsData := []byte("{}\n")
@@ -1196,8 +1192,7 @@ func countExactLines(data []byte, marker string) int {
 }
 
 // publishCandidate stages beside the target and renames, so a target is never observed
-// half-written. `cp -p` carries the candidate's mode onto the staged file the way the shell
-// installer did.
+// half-written. `cp -p` carries the candidate's mode onto the staged file.
 func publishCandidate(ctx context.Context, candidatePath, targetPath, temporaryStem string) error {
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0o755); err != nil {
 		return err

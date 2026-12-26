@@ -1,9 +1,8 @@
 // Package settingshooks composes do-work's hook fragment into a consumer's
 // .claude/settings.json without reordering or rewriting anything the consumer owns.
 //
-// It replaces both incumbent reconcilers — a jq program and an embedded Python composer —
-// with one implementation. The whole package exists because Go's encoding/json marshals a
-// map with sorted keys: round-tripping a consumer's settings through map[string]any would
+// Go's encoding/json marshals maps with sorted keys. Round-tripping a consumer's
+// settings through map[string]any would
 // silently reorder unrelated user state on every install. Every value therefore travels as
 // an orderedObject that remembers the key order it was decoded in.
 package settingshooks
@@ -148,9 +147,7 @@ func isRetiredHook(hookEntry any, retiredCommands []string) bool {
 	})
 }
 
-// appendFragmentEvents walks the fragment's events in sorted order, matching the jq program
-// that was the preferred incumbent branch, so the composed output does not depend on how the
-// shipped fragment happens to be written.
+// appendFragmentEvents walks events in sorted order, independent of fragment order.
 func appendFragmentEvents(hooks *orderedObject, fragment any) error {
 	fragmentObject, isObject := fragment.(*orderedObject)
 	if !isObject {
@@ -285,8 +282,7 @@ func (object *orderedObject) delete(key string) {
 }
 
 // utf8ByteOrderMark is U+FEFF encoded as the three bytes EF BB BF. Windows editors and
-// PowerShell redirects write it at the head of a settings.json, and jq — the incumbent
-// reconciler this package replaces, preferred whenever it was installed — accepts and drops it.
+// PowerShell redirects can write it at the head of settings.json; accept and drop it.
 const utf8ByteOrderMark = "\uFEFF"
 
 func decodeOrderedJSON(data []byte) (any, error) {
@@ -432,7 +428,7 @@ func writeIndent(output *bytes.Buffer, indentLevel int) {
 }
 
 // encodeJSONString escapes only what JSON requires. HTML escaping stays off so `<`, `>` and
-// `&` survive, matching the jq branch this replaces.
+// `&` survive.
 func encodeJSONString(output *bytes.Buffer, value string) error {
 	var encoded bytes.Buffer
 	encoder := json.NewEncoder(&encoded)

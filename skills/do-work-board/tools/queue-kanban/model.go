@@ -1103,14 +1103,6 @@ func isNeedsInputOrBlockedStatus(normalizedStatus string) bool {
 	}
 }
 
-// schemaFieldContract is one row of the Schema Read Contract in
-// actions/work-reference.md: the canonical enum, the alias map that feeds it,
-// the documented default when a value survives normalization unrecognized, and
-// whether the canonical form is upper-case (only `route` is).
-//
-// A table rather than one near-identical function per field: the rows are
-// structurally identical (alias map, enum, default), so each copy would be one
-// more place for the contract to drift out of sync with its own home.
 // The two schema vocabularies the board reads for a REQ's worth and its size.
 // Every value is prefixed, so one plain-text search finds every use of a token
 // and never the other axis — actions/work-reference.md's Request File Schema is
@@ -1131,6 +1123,7 @@ const (
 	requestPriorityLater = "later"
 )
 
+// schemaFieldContract describes a field’s enum, aliases, default and casing.
 type schemaFieldContract struct {
 	canonicalValues []string
 	aliases         map[string]string
@@ -1138,18 +1131,9 @@ type schemaFieldContract struct {
 	upperCase       bool
 }
 
-// schemaReadContractFields holds the enum/boolean fields that had no
-// normalizer before REQ-111 (plus later schema additions such as
-// effort_estimate). `status` and `testing_status` are deliberately
-// absent: they already own normalizeStatus / normalizeTestingStatus, and
-// forking their alias maps in here would create the second definition this
-// table exists to prevent. normalizeSchemaField dispatches those two to their
-// existing functions.
-//
-// Only fields the board reads have a row; the core CLI's `frontmatter get` covers
-// the rest. Every row mirrors actions/work-reference.md's Schema Read Contract table,
-// which is the source of truth — when the two disagree, the contract wins and
-// this table is the stale copy. Keep them changing in the same commit.
+// schemaReadContractFields mirrors the fields the board reads in the Schema Read
+// Contract in actions/work-reference.md. Update both together. Status and testing
+// status use their existing normalizers to avoid a second alias definition.
 var schemaReadContractFields = map[string]schemaFieldContract{
 	"domain": {
 		canonicalValues: []string{"frontend", "backend", "ui-design", "general", "security", "testing", "cms"},

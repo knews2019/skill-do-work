@@ -233,29 +233,11 @@ func timelineRange(rows []TimelineRow, now time.Time) (time.Time, time.Time) {
 }
 
 // ---- forward projection -----------------------------------------------------
-//
-// The measured half of this view answers "what happened". This answers "what is
-// left, in what order, and roughly when does it end" — deliberately with the
-// crudest model that can be honest: one REQ at a time, each taking the median of
-// recent work in its own effort bucket. No parallelism knob, no per-REQ estimate
-// field, no cleverness.
-//
-// The crudeness is the point. A forecast is the kind of artifact people
-// screenshot and quote, and this one ignores parallel builders, review loops,
-// blocked-then-unblocked churn, and the fact that the queue grows while it
-// drains. The mitigation is that the view states what it assumed and declines
-// when the history is too thin — not that the number is made cleverer.
-//
-// Two rules this file CONSUMES and does not restate:
-//   - which spans count: DurationSample carries the read-time rule's verdict,
-//     decided once in dayMedianExclusionReason;
-//   - which REQs are ready: RequestTicket.UnmetDependencies, computed against
-//     depends_on by buildBoard.
-//
-// One rule this file OWNS: the order. Dependency-ready REQs are placed in
-// numeric id order. The work loop ranks `priority` first and skips earmarked
-// work, and the forecast does not copy that (owner ruling of 2026-12-07): the
-// queue-empty instant is the same under any order.
+// Forecast one REQ at a time using its effort bucket's recent median. The view
+// states its assumptions and declines when history is too thin. DurationSample
+// supplies eligible spans and RequestTicket.UnmetDependencies supplies readiness.
+// Place dependency-ready REQs in numeric ID order, not work-loop priority order;
+// the queue-empty instant is the same under either order.
 
 const (
 	// The rolling window: the most recent in-rule completions the medians are

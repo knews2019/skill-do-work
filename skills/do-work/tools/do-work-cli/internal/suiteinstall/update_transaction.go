@@ -221,8 +221,7 @@ func existingPhysicalPath(path string) (string, error) {
 	return filepath.Abs(resolved)
 }
 
-// readInstalledVersion requires a plain semantic version, which is the check both the shell
-// updater and the manifest validator applied before trusting a version to compare.
+// readInstalledVersion requires a plain semantic version before comparing it.
 func readInstalledVersion(actionVersionPath string) (string, error) {
 	version, markerCount, err := suitemanifest.ReadActionVersion(actionVersionPath)
 	if err != nil || markerCount == 0 {

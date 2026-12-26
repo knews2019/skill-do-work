@@ -1,10 +1,9 @@
 // Package managedsection replaces do-work's managed marker span inside a consumer-owned
 // text file without disturbing a single byte outside that span.
 //
-// Three rules from the original Python implementation preserve byte-exact edits:
+// Three rules preserve byte-exact edits:
 //
-//   - Lines end on a bare CR as well as on LF and CRLF, because Python's bytes.splitlines
-//     does. A file written with old-Mac terminators has its span located correctly today.
+//   - Lines end on a bare CR as well as on LF and CRLF.
 //   - A marker's comparison body drops every trailing CR and LF byte, so the same constant
 //     matches a marker terminated by LF, CRLF or a bare CR.
 //   - The BOM asymmetry is deliberate (REQ-173): the Just scanner strips a BOM from line
@@ -273,7 +272,7 @@ func findMarkerSpan(data []byte, label string, markers markerPair, requireSectio
 	return &byteSpan{start: offsets[beginIndex], end: offsets[endIndex] + len(lines[endIndex])}, nil
 }
 
-// splitLinesKeepingEnds reproduces Python's bytes.splitlines(keepends=True): a line ends on
+// splitLinesKeepingEnds preserves line endings: a line ends on
 // LF, on CRLF, or on a bare CR, and on nothing else. Vertical tab, form feed and the Unicode
 // line separators are ordinary content bytes here.
 func splitLinesKeepingEnds(data []byte) ([][]byte, []int) {
@@ -305,7 +304,7 @@ func splitLinesKeepingEnds(data []byte) ([][]byte, []int) {
 	return lines, offsets
 }
 
-// lineBody drops a trailing SET of CR and LF bytes, matching Python's rstrip(b"\r\n"). A
+// lineBody drops a trailing set of CR and LF bytes. A
 // TrimSuffix of "\r\n" is a different function and would mis-compare a CR-terminated marker.
 func lineBody(line []byte) []byte {
 	end := len(line)
