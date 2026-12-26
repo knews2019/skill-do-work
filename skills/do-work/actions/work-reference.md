@@ -93,8 +93,6 @@ Obtain the instant from the first of these that applies:
 - **It rewrites values it does recover, with no warning.** A value that opens `[` and closes `]` is re-read as a YAML flow list, so the bracketed impact tag every REQ now carries loses its commas — worked through in `actions/capture-reference.md` → **REQ Title Convention**.
 - **It does not recover block scalars at all**, so the newline form above exists only while the strict parse succeeds.
 
-Pinned by `../../do-work-board/tools/queue-kanban/frontmatter_test.go` → `TestFrontmatterQuotingOfUserText`.
-
 ```yaml
 ---
 # Set by capture action
