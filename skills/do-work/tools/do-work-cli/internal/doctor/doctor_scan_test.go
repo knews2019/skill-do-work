@@ -273,6 +273,7 @@ func TestScanRepositoryReportsAnAbsentOrEmptyStatus(t *testing.T) {
 	repositoryRoot := t.TempDir()
 	writeDoctorFixture(t, repositoryRoot, "do-work/queue/REQ-122-absent.md", "---\nid: REQ-122\ntitle: absent\n---\n\nBody\n")
 	writeDoctorFixture(t, repositoryRoot, "do-work/queue/REQ-123-empty.md", doctorRequest("REQ-123", "", "", "Body"))
+	writeDoctorFixture(t, repositoryRoot, "do-work/queue/REQ-124-blanks.md", doctorRequest("REQ-124", `"   "`, "", "Body"))
 	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
 	if err != nil {
 		t.Fatal(err)
@@ -285,7 +286,7 @@ func TestScanRepositoryReportsAnAbsentOrEmptyStatus(t *testing.T) {
 		}
 	}
 	slices.Sort(reported)
-	if !slices.Equal(reported, []string{"do-work/queue/REQ-122-absent.md", "do-work/queue/REQ-123-empty.md"}) {
+	if !slices.Equal(reported, []string{"do-work/queue/REQ-122-absent.md", "do-work/queue/REQ-123-empty.md", "do-work/queue/REQ-124-blanks.md"}) {
 		t.Fatalf("blank status findings = %q: %#v", reported, result.Findings)
 	}
 }

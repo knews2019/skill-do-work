@@ -185,9 +185,9 @@
         <div class="board-anomalies-cards" id="board-anomalies-cards"></div>
       </section>
 
-      <!-- Verify findings (REQ-285). `queue-kanban verify` finds sixteen categories
-           of queue and process breakage; before this strip the board rendered three,
-           so the rest were invisible to anyone who did not run verify from a shell.
+      <!-- Verify findings (REQ-285). Most `queue-kanban verify` findings have no
+           other place on the board, so without this strip they are invisible to
+           anyone who does not run verify from a shell.
            Modelled on the anomalies strip above and deliberately subordinate to it:
            anomalies are broken bookkeeping, findings are process drift. Almost
            the same placement rules — outside the view panels, exempt from the

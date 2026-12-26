@@ -2,6 +2,7 @@ package lifecycleadvance
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -307,10 +308,10 @@ func irrelevantAdvanceGateInput(advance *resultmodel.AdvanceLifecycleResult, evi
 }
 
 func boundAdvanceFinding(advance *resultmodel.AdvanceLifecycleResult, finding resultmodel.CommandFinding) resultmodel.CommandFinding {
-	if !containsAdvanceString(finding.AffectedIDs, advance.RequestID) {
+	if !slices.Contains(finding.AffectedIDs, advance.RequestID) {
 		finding.AffectedIDs = append([]string{advance.RequestID}, finding.AffectedIDs...)
 	}
-	if !containsAdvanceString(finding.AffectedPaths, advance.RequestPath) {
+	if !slices.Contains(finding.AffectedPaths, advance.RequestPath) {
 		finding.AffectedPaths = append([]string{advance.RequestPath}, finding.AffectedPaths...)
 	}
 	return finding
@@ -418,15 +419,6 @@ func advanceGateVerificationArgv(advance *resultmodel.AdvanceLifecycleResult, in
 func hasAdvanceOption(arguments []string, option string) bool {
 	for _, argument := range arguments {
 		if argument == option || strings.HasPrefix(argument, option+"=") {
-			return true
-		}
-	}
-	return false
-}
-
-func containsAdvanceString(values []string, wanted string) bool {
-	for _, value := range values {
-		if value == wanted {
 			return true
 		}
 	}

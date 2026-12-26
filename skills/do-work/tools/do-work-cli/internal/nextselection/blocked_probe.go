@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -74,17 +73,6 @@ func (interruption BlockedProbeInterruption) Error() string {
 
 func (interruption BlockedProbeInterruption) InterruptionExitStatus() int {
 	return interruption.ExitStatus
-}
-
-// RunBlockedProbe executes one materialized probe while the platform-specific
-// implementation owns its complete descendant tree. Raw legacy status is returned
-// as evidence; public command rendering remains in the standard 0-4 envelope.
-func RunBlockedProbe(probeBytes []byte, timeoutSeconds int) (int, error) {
-	repositoryRoot, err := os.Getwd()
-	if err != nil {
-		return BlockedProbeLaunchStatus, err
-	}
-	return RunBlockedProbeAtRoot(repositoryRoot, probeBytes, timeoutSeconds)
 }
 
 // RunBlockedProbeAtRoot executes one materialized probe relative to the selected repository.

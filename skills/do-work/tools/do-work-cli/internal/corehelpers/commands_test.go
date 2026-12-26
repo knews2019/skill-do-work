@@ -15,7 +15,7 @@ import (
 )
 
 func TestEveryRemainingUtilityHasOneHandler(t *testing.T) {
-	expected := []string{CommandPreflight, CommandQualify, CommandScopeDrift, CommandInventory, CommandAssociate, CommandProtectedInventory, CommandRecordCommit, CommandCaptureScreenshot, CommandAtomicDownload, CommandAddExclude, CommandBlockedCheck, CommandShowCommitDiff, CommandStageDeletion, CommandCleanupReservations, CommandRepairTimestamps, CommandAuditTimestamps, CommandHandoffSurvey, CommandArchiveCollision, CommandEstimateP50, CommandNow, CommandFrontmatter, CommandRequest}
+	expected := []string{CommandPreflight, CommandQualify, CommandScopeDrift, CommandInventory, CommandAssociate, CommandProtectedInventory, CommandRecordCommit, CommandAtomicDownload, CommandAddExclude, CommandBlockedCheck, CommandShowCommitDiff, CommandStageDeletion, CommandCleanupReservations, CommandRepairTimestamps, CommandAuditTimestamps, CommandHandoffSurvey, CommandEstimateP50, CommandNow, CommandFrontmatter, CommandRequest}
 	handlers := Handlers()
 	if len(handlers) != len(expected) {
 		t.Fatalf("handlers=%d want %d", len(handlers), len(expected))
@@ -310,7 +310,6 @@ func TestAllSeventeenPublicCommandsRunInTextAndJSONWithStableStatusAndNoDryRunEf
 		{CommandAssociate, []string{"--paths-file", "paths.txt"}},
 		{CommandProtectedInventory, []string{"start", "--dry-run"}},
 		{CommandRecordCommit, []string{"--request-path", "do-work/archive/REQ-900-owner.md", "--implementation-hash", implementationHash, "--dry-run"}},
-		{CommandCaptureScreenshot, []string{"--staged", "--source", "staging/source.png", "--destination", "assets/result.png", "--dry-run"}},
 		{CommandAtomicDownload, []string{"--source-url", "https://example.invalid/archive", "--target-path", filepath.Join(repository, "download.bin"), "--dry-run"}},
 		{CommandAddExclude, []string{"--probe-path", "private/cache", "--dry-run"}},
 		{CommandBlockedCheck, []string{"--probe-file", filepath.Join(repository, "probe.sh")}},

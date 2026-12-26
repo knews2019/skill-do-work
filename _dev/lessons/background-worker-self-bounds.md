@@ -16,7 +16,6 @@ Searched all tracked-source areas, including every suite's actions, hooks, scrip
 | `_dev/tests/prescribed-shell-cases/run-blocked-check.sh`; Go fixtures in `nextselection/blocked_probe_test.go`, `gittransaction/git_transaction_cancellation_test.go`, `heavyverification/heavy_run_test.go`, `heavyverification/heavy_reuse_regression_test.go`, `toolboxcommands/report_image_process_test.go` | Background payloads already use finite sleeps (10 or 30 seconds). Leaders wait only for those bounded children or exit sooner. |
 | `suiteinstall/suite_commands_test.go` in the same CLI module | The detached reap-marker shell already checks its own 60-second deadline. |
 | `_dev/tests/contracts/core-checks.sh` missing-argument probe | Current launcher replaces itself with the Go argument parser, which rejects the missing value before work or waits. The existing two-second regression timer also ends by itself. Documented at the site. |
-| `_dev/tests/prescribed-shell-cases/capture-screenshot.sh` race probe | Each child performs one finite publication from a small local file and returns. No persistent workload awaits a kill. Documented at the site. |
 | `_dev/tests/prescribed-shell-harness.sh` | Cleanup registry, not a workload. Its registered long-lived fixture payloads are bounded as above. |
 
 ## Scope exclusions

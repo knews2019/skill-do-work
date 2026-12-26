@@ -154,7 +154,7 @@ func queueCollisionPaths(snapshot *repositorymodel.RepositorySnapshot, requestNu
 	queuePaths := map[string]string{}
 	for _, requestFile := range snapshot.RequestFiles {
 		if requestFile.TreeSection == "queue" {
-			queuePaths[requestFile.AbsolutePath] = pathForSelection(requestFile)
+			queuePaths[requestFile.AbsolutePath] = requestFile.RepositoryPath()
 		}
 	}
 	for _, collision := range snapshot.CollisionEntries {

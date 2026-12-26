@@ -712,7 +712,7 @@ func TestDeferGatePersistsCanonicalPairedMergeEvidence(t *testing.T) {
 	}
 	document, _ := requestmodel.ParseDocument(parentBytes)
 	record := document.TypedRecord()
-	if record.DeferredImplementationBaseValue != plan.GateDeferral.DeferredImplementationBase || record.DeferredImplementationMergeValue != plan.GateDeferral.DeferredImplementationMerge {
+	if record.FieldEvidenceByName["deferred_implementation_base"].ScalarValue != plan.GateDeferral.DeferredImplementationBase || record.FieldEvidenceByName["deferred_implementation_merge"].ScalarValue != plan.GateDeferral.DeferredImplementationMerge {
 		t.Fatalf("persisted merge evidence = %#v", record)
 	}
 }

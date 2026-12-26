@@ -56,8 +56,6 @@ func parseStateOptions(transition Transition, arguments []string) (StateOptions,
 			options.CheckpointAbsent = true
 		case "--assume-sole-writer":
 			options.AssumeSoleWriter = true
-		case "--record-commit-hash":
-			options.RecordCommitHashOnly = true
 		case "--unblock-required":
 			options.UnblockRequired = true
 		case "--confirmed":

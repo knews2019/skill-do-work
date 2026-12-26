@@ -15,7 +15,6 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/gittransaction"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 // The scaffold files are embedded in the program. "all:" keeps the files whose
@@ -80,6 +79,11 @@ func initializeKnowledgeBase(executionContext commandruntime.ExecutionContext, o
 	if err != nil {
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{knowledgeFinding(CommandBKBInit, "BKB-INIT-UNSAFE-TARGET", resultmodel.SeverityError, []string{options.target}, err.Error(), resultmodel.FixabilityRefused, "a symlink or unsafe target component prevents confined publication")}}
 	}
+	// Opened before any check, so a folder that turns into a link later cannot move it.
+	anchor, prefix, anchorError := openAnchor(executionContext.RepositoryRoot, targetPath)
+	if anchorError == nil {
+		defer anchor.Close()
+	}
 	if err := validateScaffoldTarget(targetPath); err != nil {
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{knowledgeFinding(CommandBKBInit, "BKB-INIT-UNSAFE-COLLISION", resultmodel.SeverityError, []string{options.target}, err.Error(), resultmodel.FixabilityRefused, "a scaffold path has an unsafe type and cannot be preserved as a file or directory")}}
 	}
@@ -124,14 +128,10 @@ func initializeKnowledgeBase(executionContext commandruntime.ExecutionContext, o
 	kind, written := "planned_create", len(missing)
 	var writeError error
 	if !options.dryRun {
-		// The root is above the target, so a target swapped for a link cannot move it.
-		anchor := existingDirectory(filepath.Dir(targetPath))
-		prefix, err := filepath.Rel(anchor, targetPath)
-		if err != nil {
-			return usageResult(CommandBKBInit, err)
+		kind, written, writeError = "created", 0, anchorError
+		if anchorError == nil {
+			written, writeError = writeScaffold(anchor, prefix, missing, nowUTC().Format("2006-01-02"))
 		}
-		kind = "created"
-		written, writeError = writeScaffold(anchor, prefix, missing, nowUTC().Format("2006-01-02"))
 	}
 	for _, path := range missingPaths[:written] {
 		result.Changes = append(result.Changes, resultmodel.RecordedChange{Path: path, Kind: kind, Detail: "canonical BKB scaffold file"})
@@ -151,31 +151,98 @@ func withFillGapsCommands(finding resultmodel.CommandFinding, target string) res
 	return finding
 }
 
-// writeScaffold creates the scaffold folders and the given files in anchor/prefix.
-// Every step goes through the anchor's os.Root, so a link cannot lead outside it,
-// and O_EXCL never overwrites a file. It returns how many files it wrote, also
-// when it stops early.
-func writeScaffold(anchor, prefix string, files []scaffoldFile, today string) (int, error) {
-	root, err := os.OpenRoot(anchor)
-	if err != nil {
-		return 0, err
-	}
-	defer root.Close()
-	for _, directory := range scaffoldDirectories {
-		if err := rootedfs.MkdirAll(root, filepath.Join(prefix, filepath.FromSlash(directory)), 0o755); err != nil {
-			return 0, err
+// openAnchor opens the folder that scaffold writes start from and returns the
+// way from there to the target. That is the project when the target is inside
+// it, else the nearest existing folder above the target.
+func openAnchor(projectRoot, targetPath string) (*os.Root, string, error) {
+	anchorPath := existingDirectory(filepath.Dir(targetPath))
+	if project, err := ensureSafeTarget(projectRoot, "."); err == nil {
+		if relative, err := filepath.Rel(project, targetPath); err == nil && filepath.IsLocal(relative) {
+			anchorPath = project
 		}
 	}
+	prefix, err := filepath.Rel(anchorPath, targetPath)
+	if err != nil {
+		return nil, "", err
+	}
+	anchor, err := os.OpenRoot(anchorPath)
+	return anchor, prefix, err
+}
+
+// openFolder opens the folder name in parent and creates it when it is missing.
+// It refuses a link, also one that stays inside parent, which os.Root follows.
+func openFolder(parent *os.Root, name string) (*os.Root, error) {
+	if err := parent.Mkdir(name, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+		return nil, err
+	}
+	found, err := parent.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	refusal := fmt.Errorf("scaffold folder %q is a link or not a folder", name)
+	if !found.IsDir() {
+		return nil, refusal
+	}
+	folder, err := parent.OpenRoot(name)
+	if err != nil {
+		return nil, err
+	}
+	if opened, err := folder.Stat("."); err != nil || !os.SameFile(found, opened) {
+		folder.Close()
+		return nil, refusal
+	}
+	return folder, nil
+}
+
+// writeScaffold creates the scaffold folders and the given files in prefix below
+// anchor. All folders are opened, one step at a time, before the first file is
+// written, and O_EXCL never overwrites a file. It returns how many files it
+// wrote, also when it stops early.
+func writeScaffold(anchor *os.Root, prefix string, files []scaffoldFile, today string) (int, error) {
+	opened := []*os.Root{}
+	defer func() {
+		for _, folder := range opened {
+			folder.Close()
+		}
+	}()
+	open := func(parent *os.Root, name string) (*os.Root, error) {
+		folder, err := openFolder(parent, name)
+		if err == nil {
+			opened = append(opened, folder)
+		}
+		return folder, err
+	}
+	target := anchor
+	for _, name := range strings.Split(prefix, string(filepath.Separator)) {
+		if name == "." {
+			continue
+		}
+		folder, err := open(target, name)
+		if err != nil {
+			return 0, err
+		}
+		target = folder
+	}
+	folders := map[string]*os.Root{".": target}
+	for _, directory := range scaffoldDirectories[1:] {
+		path := filepath.FromSlash(directory)
+		folder, err := open(folders[filepath.Dir(path)], filepath.Base(path))
+		if err != nil {
+			return 0, err
+		}
+		folders[path] = folder
+	}
 	for index, file := range files {
-		path := filepath.Join(prefix, filepath.FromSlash(file.path))
-		handle, err := root.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		path := filepath.FromSlash(file.path)
+		folder, name := folders[filepath.Dir(path)], filepath.Base(path)
+		handle, err := folder.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {
 			return index, err
 		}
 		_, writeError := handle.WriteString(renderScaffold(file.content, today))
 		if err := errors.Join(writeError, handle.Close()); err != nil {
 			// --fill-gaps keeps existing files, so a half-written one must not stay.
-			_ = root.Remove(path)
+			_ = folder.Remove(name)
 			return index, err
 		}
 	}

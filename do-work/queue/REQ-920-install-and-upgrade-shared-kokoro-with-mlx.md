@@ -1,0 +1,78 @@
+---
+id: REQ-920
+title: 'Install and upgrade shared Kokoro with Apple MLX and CPU fallback'
+status: pending
+created_at: 2026-12-26T19:45:22Z
+user_request: UR-260
+domain: general
+prime_files: [_dev/primes/prime-shell-commands.md, _dev/primes/prime-releases.md, skills/do-work/tools/prime-do-work-update.md]
+required_lessons: [_dev/primes/lessons-releases.md, skills/do-work/tools/lessons-do-work-update.md]
+tdd: true
+maintenance: false
+impact: impact-user-visible
+effort_estimate: effort-substantive
+related: [REQ-921]
+batch: shared-kokoro-mlx
+---
+# Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
+
+## What
+
+Make the working local Kokoro setup reproducible from `skill-do-work`. Provide a repeatable way to install, upgrade and reinstall the shared `kokoro-say`. Prefer Apple MLX on compatible Apple Silicon systems and keep CPU narration available everywhere it works today.
+
+## Why
+
+The user reported nearly two cores in use for five simultaneous CPU narrations on a busy eight-core machine. MLX reduced both CPU and wall time in their test. The working change lives in the installed copy. Replacing it with the original CPU wrapper would silently lose acceleration.
+
+## Context
+
+The user confirmed that this work belongs in `skill-do-work`. The original CPU scripts came from `knews2019/weekly-signal-diff` commit `4f95a7958` and were copied by hand. That project has no committed shared installer. No candidate in any open UR covers this installation gap. Existing narration work covers callers, voice selection, pacing and speech preparation.
+
+Inspect the user's working files before designing the change. Under `~/.local/share/kokoro/`, read `bin/narrate.mjs`, `bin/mlx.mjs`, `mlx/render.py` and `mlx/requirements.txt`. The existing ONNX q8 CPU path is in `bin/narrator.mjs`. Compare with `mlx/narrate-original.mjs` to see what the local change preserved.
+
+## Detailed Requirements
+
+- Make a clean installation possible without the original checkout, a populated model cache or a copy of the user's home directory. Record the sources and compatible versions of runtime dependencies, tokenizer, models, configuration, voices and FFmpeg. The local Python pins alone omit the model configuration and weights.
+- Keep the CPU path usable without Python or MLX. On supported Apple Silicon, enable the existing MLX path when Metal works, including in a capable macOS VM. Skip unnecessary MLX setup and preprocessing on unsupported systems. A missing optional dependency or failed MLX setup must leave a usable CPU installation.
+- Preserve `KOKORO_BACKEND=auto|mlx|cpu`. Default to `auto`. On an MLX error in auto mode, render the full script once on the existing CPU backend. Discard partial GPU output. Forced `mlx` must expose failure and forced `cpu` must skip MLX. Keep diagnostics on stderr and document how to identify the backend with `KOKORO_DEBUG=1` on `kokoro-say`.
+- Preserve stdin, `--voice`, `--speed` (0.5 to 2), `--format`, `--help`, defaults, voice IDs, pronunciation, trimming, loudness, quality, WAV and MP3 output. On success return one JSON object on stdout with an absolute `outputPath`, the requested `speechSpeed` and positive `durationSeconds`. Verify decoding and keep the existing output naming and location.
+- Preserve the shared layout on a fresh install, an upgrade from CPU-only or locally accelerated Kokoro, and a repeated installation. Keep `~/.local/bin/kokoro-say` resolving to the same file as `~/.local/share/kokoro/bin/narrate.mjs`. Retain the bundled `bin/ffmpeg`, existing session-audio links and users' recordings.
+- Document prerequisites, installation from scratch, updates, reinstalls, platform support, automatic fallback, forcing each backend, and how to diagnose missing MLX, models or FFmpeg. Point users to these steps from the existing narration setup guide.
+
+## Constraints
+
+Keep one shared command for standalone and report narration. Reuse the working implementation and existing speech libraries. Avoid embedding another speech engine in do-work. Keep the shared setup separate from ordinary project-local suite updates. Leave other repositories alone. Keep narration independent of test-runner optimization. Add no persistent service, global queue or extra infrastructure without measurements showing a need.
+
+## Dependencies
+
+No prerequisite request. REQ-921 (verify narration and performance) exercises the installed result.
+
+## Builder Guidance
+
+The installer and integration belong here. Choose the simplest distribution method that works on a clean machine. The local files are reference material. Use an isolated home for destructive test cases. The Go caller in `skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate.go` checks file identity, the WAV filename and its directory. A forwarding script would downgrade standalone output to 1× and skip report audio. See also `skills/do-work-toolbox/docs/ai-report-guide.md` and `docs/product-requirements/suite-update.md`.
+
+**Surface-cost:** Earned for automatic fallback. Missing Metal, a missing Python environment and a failed render are concrete cases. A single fallback in the shared command covers both callers. Keep the existing CPU implementation and test the failure paths below.
+
+## Red-Green Proof
+
+**RED prompt/case:** From an isolated empty home, try to install the shared command using only this repository. Repeat over a CPU-only fixture and a fixture with the local MLX wrapper. Exercise the resulting command with two sentences and a renderer that fails on sentence two.
+
+**Why RED now:** The current guide assumes an externally prepared wrapper. The repository cannot recreate the MLX setup or upgrade it.
+
+**GREEN when:** A repeatable installer test covers fresh install, upgrade and reinstall. It verifies executable identity, bundled encoder, preserved recordings and valid output after each pass. A backend selection test proves that failed or unavailable MLX in auto mode yields one complete CPU result, forced MLX fails visibly, and CPU-only systems do not invoke MLX. Check both formats and parse stdout as one JSON object.
+
+**Validation:** Inferred during capture
+
+## Required Lessons — Dropped for Budget
+
+- `_dev/primes/lessons-shell-commands.md` (10,000 tokens) covers shipped setup commands and realistic installation fixtures. The index has partial family coverage, so no targeted entry is eligible.
+
+## Full Context
+
+See UR-260 (shared Kokoro narration) in `do-work/user-requests/UR-260/input.md` for the user’s words and repository clarification.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+*Source: do-work capture-request: Make the shared Kokoro installation reproducible with Apple MLX acceleration and automatic CPU fallback, preserving the existing local implementation and CLI contract. Add a repeatable installer, upgrade support, documentation and performance verification.*

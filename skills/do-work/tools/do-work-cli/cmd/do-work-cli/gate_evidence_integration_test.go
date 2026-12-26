@@ -47,18 +47,11 @@ func TestGreenGateEvidenceLifecycle(t *testing.T) {
 		t.Fatalf("project-change check = %#v", changed)
 	}
 
-	runGateEvidenceCLI(t, binaryPath, repositoryRoot, "record-green-gate", append([]string{"--gate-exit-status", "0", "--"}, gateCommand...)...)
-	writeGateEvidenceFixture(t, repositoryRoot, "_dev/gate-runs/2026-09-03-full.log", "passed\n")
-	runGateEvidenceGit(t, repositoryRoot, "add", "_dev/gate-runs/2026-09-03-full.log")
-	runGateEvidenceGit(t, repositoryRoot, "commit", "-qm", "gate log")
-	logOnly := runGateEvidenceCLI(t, binaryPath, repositoryRoot, "check-green-gate", append([]string{"--"}, gateCommand...)...)
-	if logOnly.Outcome != "success" || !logOnly.GateEvidence.Matches || logOnly.GateEvidence.MatchBasis != "gate_log_only_descendant" || logOnly.GateEvidence.BaselineRevision != logOnly.GateEvidence.HeadRevision {
-		t.Fatalf("log-only check = %#v", logOnly)
-	}
+	rerecorded := runGateEvidenceCLI(t, binaryPath, repositoryRoot, "record-green-gate", append([]string{"--gate-exit-status", "0", "--"}, gateCommand...)...)
 
 	// The already-green repair no-op lane: an unrelated commit moves HEAD, and the
 	// public CLI must still verify the record at the revision the no-op wrote down.
-	recordedRevision := logOnly.GateEvidence.RecordedRevision
+	recordedRevision := rerecorded.GateEvidence.RecordedRevision
 	writeGateEvidenceFixture(t, repositoryRoot, "project.txt", "peer edit\n")
 	runGateEvidenceGit(t, repositoryRoot, "commit", "-qam", "unrelated peer commit")
 	movedHead := runGateEvidenceCLI(t, binaryPath, repositoryRoot, "check-green-gate", append([]string{"--"}, gateCommand...)...)

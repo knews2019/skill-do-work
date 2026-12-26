@@ -1,6 +1,8 @@
 package knowledgecommands
 
 import (
+	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -102,27 +104,71 @@ func TestBKBInitRefusesNestedScaffoldSymlink(t *testing.T) {
 	}
 }
 
-// Pins the race between validation and write: a target folder swapped for a
-// link must not send scaffold files outside the root they are written through.
-func TestWriteScaffoldRefusesLinkThatLeavesTheRoot(t *testing.T) {
-	root, outside := t.TempDir(), t.TempDir()
-	if err := os.Symlink(outside, filepath.Join(root, "kb")); err != nil {
+// Pins the race between the check and the write: git runs in between, and a
+// folder that turns into a link meanwhile must not receive any file.
+func TestBKBInitRootedPublicationRejectsValidatedParentSwap(t *testing.T) {
+	realGit, err := exec.LookPath("git")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if written, err := writeScaffold(root, "kb", scaffoldFiles, "2026-09-01"); err == nil || written != 0 {
-		t.Fatalf("written=%d err=%v, want a refusal", written, err)
-	}
-	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
-		t.Fatalf("outside target mutated: %v", entries)
+	for _, swap := range []struct{ name, folder, linkTo string }{
+		{"parent becomes a link out of the project", "docs", ""},
+		{"inner folder becomes a link to a sibling", "docs/kb/wiki", "../notes"},
+	} {
+		t.Run(swap.name, func(t *testing.T) {
+			root, outside, tools := t.TempDir(), t.TempDir(), t.TempDir()
+			runGitFixture(t, root, "init")
+			for _, directory := range []string{"docs/kb/raw", "docs/kb/wiki", "docs/notes"} {
+				if err := os.MkdirAll(filepath.Join(root, filepath.FromSlash(directory)), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			folder, linkTo := filepath.Join(root, filepath.FromSlash(swap.folder)), swap.linkTo
+			if linkTo == "" {
+				linkTo = outside
+			}
+			fakeGit := fmt.Sprintf("#!/bin/sh\ncase \"$*\" in *status*) [ -L %[1]q ] || { mv %[1]q %[1]q.original && ln -s %[2]q %[1]q; } ;; esac\nexec %[3]q \"$@\"\n", folder, linkTo, realGit)
+			if err := os.WriteFile(filepath.Join(tools, "git"), []byte(fakeGit), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", tools+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+			result := handleBKBInit(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--kb", "docs/kb", "--fill-gaps"})
+
+			if info, err := os.Lstat(folder); err != nil || info.Mode()&os.ModeSymlink == 0 {
+				t.Fatalf("the swap did not happen: %v", err)
+			}
+			if result.Outcome != resultmodel.OutcomeFailure || !resultHasFindingCode(result, "BKB-INIT-FAILED") || len(result.Changes) != 0 {
+				t.Errorf("outcome=%s changes=%d findings=%+v", result.Outcome, len(result.Changes), result.Findings)
+			}
+			for _, tree := range []string{root, outside} {
+				if err := filepath.WalkDir(tree, func(path string, entry fs.DirEntry, walkError error) error {
+					if walkError == nil && entry.Name() == ".git" {
+						return fs.SkipDir
+					}
+					if walkError == nil && entry.Type().IsRegular() {
+						t.Errorf("file written through the swapped folder: %s", path)
+					}
+					return walkError
+				}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
 	}
 }
 
-// Pins the other side of that race: a file that appears after the inventory is
-// the user's file and is never overwritten.
+// Pins the other race: a file that appears after the inventory is the user's
+// file and is never overwritten.
 func TestWriteScaffoldNeverOverwrites(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, "kb/"+scaffoldFiles[0].path, "mine\n")
-	if written, err := writeScaffold(root, "kb", scaffoldFiles, "2026-09-01"); !os.IsExist(err) || written != 0 {
+	anchor, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer anchor.Close()
+	if written, err := writeScaffold(anchor, "kb", scaffoldFiles, "2026-09-01"); !os.IsExist(err) || written != 0 {
 		t.Fatalf("written=%d err=%v, want file-exists", written, err)
 	}
 	if data, err := os.ReadFile(filepath.Join(root, "kb", filepath.FromSlash(scaffoldFiles[0].path))); err != nil || string(data) != "mine\n" {

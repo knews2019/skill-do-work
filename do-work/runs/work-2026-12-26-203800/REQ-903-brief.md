@@ -26,6 +26,16 @@ Four small repairs from the review of REQ-880 belong to `roadmap.md` and `verify
 Program code prints `roadmap` and `forensics` as the next step, and Go tests read `forensics.md` as text (`internal/doctor/doctor_commands_test.go`). Search the tests for the words you cut (`git grep -n "forensics.md\|roadmap.md\|cleanup.md" -- "*_test.go" _dev/tests`).
 Checks at the end, run them at the same time: `bash _dev/tests/audit-lockins.sh`, `bash _dev/tests/shipped-package-reference-contract.sh`, `bash _dev/tests/prescribed-shell-canonicalization.sh`, `bash _dev/tests/defensive-surface-audit.sh`, `bash _dev/tests/contract-regressions.sh`, and `go test -p 2 ./internal/doctor/` in the CLI module. End every command that runs in the background with `< /dev/null`, or a test that reads the terminal gets paused for ever.
 
+## Take-over: another builder began this and stopped early
+The branch `worktree-agent-REQ-903-shorten-the-core-instructions` exists and holds two commits (`867a1041b`, `209ca0eee`). Do not use `git branch -m`. In your own worktree run `git switch worktree-agent-REQ-903-shorten-the-core-instructions`, then `git merge main`, and go on from there. The report of the first builder is `/Users/t2/2code/skill-do-work2/do-work/runs/work-2026-12-26-203800/REQ-903-handback-partial.md`; its D-02 lists the rules it moved.
+First check its work: compare the closing rows it deleted (`git diff 54723f0e3..209ca0eee`) with the steps. Is each rule that stood only there still in the action? Repair what is lost.
+Then finish the rows. State now:
+- `roadmap.md`, `forensics.md` and guides: partly done. The guides are gone. Look at what the audit note still names.
+- Closing tables: done in capture, forensics, run-simple-reqs, run-with-recovery, session-handoff, stakeholder-answers and verify-requests. The other named actions are open.
+- Open, nothing done: passes of `cleanup.md`, `sample-archived-req.md`, `kb-lessons-handoff.md`, the two command guides, the request field list, crew files that say when they are loaded, `docs/standing-preferences.md`, review percentages, manual steps in the worktree reference, pointers to steps that are gone.
+- Already gone before you: the check for `approach-directives` (REQ-893).
+"Done" means that each of the 13 rows is cut or has a noted reason. Do not end the turn with open rows. Overwrite the old hand-back file with a complete one.
+
 ---
 
 # The request (copy of the working file)

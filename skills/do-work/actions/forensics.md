@@ -6,7 +6,7 @@ A diagnostic tool for when the work pipeline feels broken, stuck, or produces co
 
 ## Core Rules
 
-- **Read-only by default.** The ordinary diagnostic never modifies files, moves REQs, updates frontmatter, or creates commits. Timestamp repair is a separate explicit command mode described below. One narrow diagnostic exception remains: the release/UI invariant phase compiles the shipped board tool, which writes that tool's gitignored binary inside the skill install. Nothing in the project — and nothing in `do-work/` — is touched, and its `verify` subcommand is itself read-only.
+- **Read-only by default.** The ordinary diagnostic never modifies files, moves REQs, updates frontmatter, or creates commits. Timestamp repair is a separate explicit command mode described below. One narrow diagnostic exception remains: the board invariant phase compiles the shipped board tool, which writes that tool's gitignored binary inside the skill install. Nothing in the project — and nothing in `do-work/` — is touched, and its `verify` subcommand is itself read-only.
 - **Safe to run anytime.** No side effects. Can be run mid-session, between sessions, or when troubleshooting.
 - **One deterministic authority.** The Go doctor owns every mechanical check below, including collision, malformed-record, full-history recovery, and timestamp evidence. Do not repeat those scans in prose or interpret command output by rescanning.
 
@@ -28,7 +28,7 @@ When the user explicitly requests the provably safe metadata repair, invoke `doc
 
 Run only **Recurring Corrections (judgment-owned)** below. This phase reads untrusted lesson prose and requires judgment, so it deliberately remains here instead of entering the deterministic command.
 
-### Step 3: Verify release and queue invariants
+### Step 3: Verify queue invariants
 
 Run only **Queue Invariants (board-owned)** below. `queue-kanban verify` remains the separate authority for board invariants; never parse or duplicate it inside doctor.
 
