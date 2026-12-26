@@ -13,6 +13,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const shippedTool = fileURLToPath(new URL('../../skills/do-work-toolbox/tools/kokoro-speech/', import.meta.url));
 const sandbox = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'kokoro-install-')));
+// macOS scans every new program on its first start, so all test homes share one copy.
+const sharedTools = join(sandbox, 'shared-tools');
 const twoSentences = 'The first sentence is here. The second sentence follows.';
 const cpuLevel = 0.5;
 const mlxLevel = 0.25;
@@ -23,13 +25,14 @@ function writeFile(path, content, mode = 0o644) {
 }
 
 // The encoder keeps the raw samples behind a real file signature, so a test can see who spoke.
-const fakeEncoder = `#!/usr/bin/env node
-const { readFileSync, writeFileSync } = require('node:fs');
-const options = process.argv.slice(2);
-if (options.includes('pipe:0')) {
-  const output = options.at(-1);
-  writeFileSync(output, Buffer.concat([Buffer.from(output.endsWith('.wav') ? 'RIFF' : [255, 251, 144, 0]), readFileSync(0)]), { flag: 'wx' });
-} else if (!options.includes('lavfi') && !readFileSync(options[options.indexOf('-i') + 1]).length) process.exit(1);
+const fakeEncoder = `#!/bin/sh
+for option do output=$option; done
+case "$*" in
+  *lavfi*) ;;
+  *pipe:0*.wav) { printf RIFF; cat; } > "$output" ;;
+  *pipe:0*) { printf '\\377\\373\\220\\000'; cat; } > "$output" ;;
+  *) for option do [ "$last" = -i ] && test -s "$option" && exit 0; last=$option; done; exit 1 ;;
+esac
 `;
 
 const fakePython = `#!/usr/bin/env node
@@ -51,13 +54,13 @@ JSON.parse(readFileSync(0, 'utf8')).lines.forEach((ids, index) => {
 `;
 
 const fakeUV = `#!/usr/bin/env node
-const { appendFileSync, mkdirSync, writeFileSync } = require('node:fs');
+const { appendFileSync, mkdirSync, symlinkSync } = require('node:fs');
 const { join } = require('node:path');
 const options = process.argv.slice(2);
 appendFileSync(process.env.CALL_LOG, 'uv ' + options[0] + '\\n');
 if (options[0] === 'venv') {
   mkdirSync(join(options.at(-1), 'bin'), { recursive: true });
-  writeFileSync(join(options.at(-1), 'bin/python'), ${JSON.stringify(fakePython)}, { mode: 0o755 });
+  symlinkSync(${JSON.stringify(join(sharedTools, 'python'))}, join(options.at(-1), 'bin/python'));
 }
 `;
 
@@ -93,6 +96,7 @@ let server;
 let toolCopy;
 
 before(async () => {
+  for (const [name, content] of [['npm', fakeNPM], ['uv', fakeUV], ['python', fakePython]]) writeFile(join(sharedTools, name), content, 0o755);
   server = createServer((request, response) => {
     const [, mode, ...name] = request.url.split('/');
     response.end(mode === 'broken' ? 'wrong bytes' : name.join('/') === 'bin/ffmpeg' ? fakeEncoder : 'content of ' + name.join('/'));
@@ -125,8 +129,8 @@ function makeMachine(name, { platform = 'darwin', arch = 'arm64', uv = true } = 
   const home = join(base, 'home');
   const tools = join(base, 'tools');
   fs.mkdirSync(home, { recursive: true });
-  writeFile(join(tools, 'npm'), fakeNPM, 0o755);
-  if (uv) writeFile(join(tools, 'uv'), fakeUV, 0o755);
+  fs.mkdirSync(tools);
+  for (const tool of uv ? ['npm', 'uv'] : ['npm']) fs.symlinkSync(join(sharedTools, tool), join(tools, tool));
   fs.symlinkSync(process.execPath, join(tools, 'node'));
   const platformModule = join(base, 'platform.mjs');
   writeFile(platformModule, `Object.defineProperty(process, 'platform', { value: '${platform}' });\nObject.defineProperty(process, 'arch', { value: '${arch}' });\n`);
@@ -200,7 +204,7 @@ function readTree(folder) {
 // What a hand-made CPU installation holds: its own encoder, the session-audio folder and recordings.
 function addOldInstallation(machine) {
   writeFile(join(machine.root, 'bin/narrate.mjs'), 'old narrate\n', 0o755);
-  writeFile(join(machine.root, 'bin/ffmpeg'), fakeEncoder + '// the encoder of this user\n', 0o755);
+  writeFile(join(machine.root, 'bin/ffmpeg'), fakeEncoder + '# the encoder of this user\n', 0o755);
   writeFile(join(machine.root, 'session-audio/SKILL.md'), 'my skill\n');
   fs.mkdirSync(join(machine.root, 'session-audio/scripts'));
   fs.symlinkSync('../../bin/narrate.mjs', join(machine.root, 'session-audio/scripts/narrate.mjs'));
@@ -254,10 +258,10 @@ describe('shared Kokoro installer', { concurrency: 4 }, () => {
   test('a failed MLX setup gives a CPU command, but never replaces a working MLX one', async () => {
     const [noUV, noMetal, noWeights] = [makeMachine('no-uv', { uv: false }), makeMachine('no-metal'), makeMachine('no-weights')];
     const brokenWeights = copyTool('tool-no-weights', 'broken', (entry) => entry.path.startsWith('mlx/'));
-    installed(await noUV.install());
-    installed(await noMetal.install({ FAKE_METAL: 'missing' }));
-    installed(await noWeights.install({}, brokenWeights));
-    for (const machine of [noUV, noMetal, noWeights]) await checkInstallation(machine, cpuLevel);
+    await Promise.all([[noUV], [noMetal, { FAKE_METAL: 'missing' }], [noWeights, {}, brokenWeights]].map(async ([machine, ...setup]) => {
+      installed(await machine.install(...setup));
+      await checkInstallation(machine, cpuLevel);
+    }));
 
     installed(await noMetal.install());
     const accelerated = readTree(noMetal.root);
