@@ -54,6 +54,12 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** The record has to distinguish a recoverable interruption from two writers acting on the same work.
 - **Proof:** `TestClaimCommitLandsExactFootprintAndLeavesCleanTree`, `TestRecoverDoesNotCommitAPrivateEditNamedByAnArchivedRequest`, `TestRecoverRefusesStagedFilesBeforeCommitEvenWithoutAJournal`, `TestRecoverFinalizationResumesPreparedJournalThenAllowsRealClaim`, `TestRecoverPublicCommandRunsFinalizationThenRecoversEveryClaim`, `TestRecoverWithoutAuthorityOffersTypedTakeoverAndDoesNotMutateClaim` and `TestRecoverPreservesTheClaimOfARequestFinalizationSetAside`. Resume a fixed-scope handoff after adding unrelated work and verify the continuation retains its original members.
 
+### Leave active background runs with their owners
+
+- **Rule:** Automatic recovery names and skips a run active in another session within the past hour. Resume your own or an abandoned run without asking. Explicitly chosen runs follow the action's continuation rules.
+- **Reason:** Two sessions could repeat the same work or delete each other's findings.
+- **Proof:** `review-leaves-the-other-session-alone` and `tidy-leaves-the-other-session-alone` exercise busy and abandoned runs.
+
 ### Separate missing answers, external blockers and session assignments
 
 - **Rule:** Capture material ambiguities with concrete choices. Builders finish on a defensible default, recording the decision, value and risk for confirmation. With no defensible choice, classify the request as an intent failure. Record a user's actual answer before dispatch. Route user decisions through clarify and named outside stakeholders through stakeholder-answers. Keep the original reply and its disposition. A change to delivered work goes back through the queue. An operator dependency is a blocked condition; an earmark reserves work for another session.

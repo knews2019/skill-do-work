@@ -53,7 +53,9 @@ Map references → design target → present plan → *(user approves)* → `git
 
 ### Step 3: Reference Mapping (before any move)
 
-For EVERY file/folder on the move list, find who references it. Be exhaustive — this is the phase that makes the tidy safe. For a large map, parallelize the search categories only when the environment and user instructions allow it, following `../../do-work/crew-members/background-agents.md`; otherwise run them sequentially.
+For unfinished `do-work/runs/tidy-repo-*` maps, first apply the ownership check in `../../do-work/crew-members/background-agents.md` → **Recovery procedure** step 3. Within the same scope, reuse saved findings for matching moves and finish missing checks without asking. Keep recovery read-only by working in context without claiming, updating or deleting the run. If no run qualifies, map from scratch.
+
+For EVERY file/folder on the move list, find who references it. Be exhaustive — this is the phase that makes the tidy safe. For a large map, parallelize the search categories only when the environment and user instructions allow it. Otherwise run them sequentially. For parallel searches, follow `../../do-work/crew-members/background-agents.md` and include the scope and planned moves in the run manifest.
 
 1. **Invocations & configs**: package.json (`main`, `scripts`), Makefile/justfile, shell scripts, CI configs, Dockerfiles, editor/test configs.
 2. **Code imports**: `import`/`require` of moved files, including tests that import or spawn entry points by relative path.

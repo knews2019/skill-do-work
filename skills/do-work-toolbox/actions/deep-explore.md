@@ -112,12 +112,13 @@ SESSION_DIR="do-work/runs/deep-explore-<sanitized-slug>-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$SESSION_DIR"/session/sources "$SESSION_DIR"/session/idea-reports "$SESSION_DIR"/session/briefs "$SESSION_DIR"/session/research
 ```
 
-Create `$SESSION_DIR/manifest.md` at the same time using this minimal root lifecycle manifest:
+Create `$SESSION_DIR/manifest.md` at the same time. Add and maintain the `Owner:` line per `../../do-work/crew-members/background-agents.md` → **Recovery procedure** step 3.
 
 ```markdown
 # Deep Explore Run
 
 Run dir: <SESSION_DIR>
+Owner: <session ID> | <UTC timestamp>
 State: session/state.json
 Status: in-progress
 ```

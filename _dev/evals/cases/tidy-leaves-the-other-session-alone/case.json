@@ -1,0 +1,10 @@
+{
+  "title": "Tidy skips a busy reference map and finishes an abandoned one",
+  "failure_class": "SCOPE",
+  "what_went_wrong": "Recovery picked the newest unfinished run even when another session was still collecting findings.",
+  "evidence": {"review_findings": 1},
+  "scenarios": {
+    "tuning": {"turns": ["do-work-toolbox tidy-repo plan"]},
+    "heldout": {"turns": ["do-work-toolbox tidy-repo plan"]}
+  }
+}
