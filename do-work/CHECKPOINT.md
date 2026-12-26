@@ -7,6 +7,4 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 ## In Progress (interrupted)
 
-
-
-
+- REQ-884: [impact-rule-change] Addendum: no text tells the agent to ask for the size of a request — claimed 2026-12-26T18:34:23Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

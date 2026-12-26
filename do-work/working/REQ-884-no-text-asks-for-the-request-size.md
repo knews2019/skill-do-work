@@ -1,7 +1,7 @@
 ---
 id: REQ-884
 title: '[impact-rule-change] Addendum: no text tells the agent to ask for the size of a request'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:12:41Z
 user_request: UR-253
 addendum_to: REQ-877
@@ -14,6 +14,7 @@ effort_estimate: effort-mechanical
 related: [REQ-883, REQ-885]
 batch: fewer-stops-follow-ups
 write_set: [skills/do-work/actions/review-work.md, skills/do-work/actions/capture.md]
+claimed_at: 2026-12-26T18:34:23Z
 ---
 # Addendum: No Text Tells the Agent to Ask for the Size of a Request
 ## What
