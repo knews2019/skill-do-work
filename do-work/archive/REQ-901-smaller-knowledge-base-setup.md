@@ -1,7 +1,7 @@
 ---
 id: REQ-901
 title: 'Make the setup of a knowledge base simpler'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -33,6 +33,8 @@ re_review_at: 2026-12-26T19:44:50Z
 commit: d55dd796436530892c0f408d11638830d08da30a
 heavy_verified_at: 2026-12-26T20:14:19Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T20:14:42Z
+release_at: 2026-12-26T20:14:42Z
 ---
 # Make the setup of a knowledge base simpler
 ## What
@@ -230,3 +232,14 @@ Not blocking: the guide says that `defrag` splits a cluster above 40 articles; t
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:22:14Z to 2026-12-26T19:31:07Z: 8m 53s total, 8m 53s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 8m 51s | 1 |
+| handback-merge | 2s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 8m 51s, outcome success.
