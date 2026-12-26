@@ -67,7 +67,7 @@ do-work verify-requests --against <superseded-decision-path|REQ-NNN> [--against 
 
 ### Step 4: Compare the Capture With the Original Input
 
-Check that each requested outcome and constraint reached its destination with its meaning intact. Compare the requested behavior, interaction details, edge cases, and how firmly the user asked for each part. Check that the REQ's sections and any addenda agree, and that shared constraints and sequencing appear in each affected REQ. For `tdd: true` or clearly behavioral requests, check that the REQ preserves any user-supplied check and names a concrete RED case, why it fails today, and the observable GREEN outcome.
+Compare the original input word by word with its REQs and fold destinations, without skimming. Check that each requested outcome and constraint reached its destination with its meaning intact. Compare the requested behavior, interaction details, edge cases, and how firmly the user asked for each part. Check that the REQ's sections and any addenda agree, and that shared constraints and sequencing appear in each affected REQ. For `tdd: true` or clearly behavioral requests, check that the REQ preserves any user-supplied check and names a concrete RED case, why it fails today, and the observable GREEN outcome.
 
 ### Step 5: Identify Gaps
 
@@ -170,15 +170,3 @@ Use the scan as evidence and answer under `crew-members/communication-style.md`.
 - Don't block on verification — it's advisory, not a gate (unless the user wants it as a gate)
 - Don't set `status: pending-answers` on REQs after verify — that status is for follow-ups from the work/review pipeline. Any remaining `- [ ]` items stay on a `pending` REQ and the builder will use best judgment.
 - In decision-revalidation mode, don't make capture-QA Step 7 edits, change any queue status, recalculate any `estimate:` block, or scan claimed/archive content — report candidates and stop.
-
-## Verification Checklist
-
-- [ ] Every captured REQ and fold destination checked against the input it was meant to carry
-- [ ] Original input compared against REQ content word by word (not skimmed)
-- [ ] Each gap classified as Important, Minor, Nit, or Ambiguous
-- [ ] Every applied repair is listed with how to undo it.
-- [ ] Material ambiguities were answered, deferred, or recorded as open.
-- [ ] In decision-revalidation mode, every source resolved an explicit old/new pair before the one shared queue scan.
-- [ ] Every revalidation candidate includes quoted REQ evidence and a concrete old → replacement conflict; historical-only mentions were excluded.
-- [ ] The report describes any claimed work excluded from the scan.
-- [ ] Decision revalidation changed no REQ content, frontmatter, status, or filesystem location.

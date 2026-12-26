@@ -40,7 +40,7 @@ Pass `--skip-impact-negligible` through when the user gave it — that is the on
 
 It prints one typed `selected` row per qualifying REQ with that REQ's p50 estimate, every excluded REQ with a stable code and actionable reason, exact next and verification commands, and a final `run_set: <ids>` line. The same records are available with global `--format json`; that last line is the text contract Step 3 runs, so read it rather than re-deriving ids from the table.
 
-The command owns the predicate and consumes the same typed snapshot and dependency graph as ordinary work selection. Do not restate, re-scan, or re-judge it here. If the canonical command is missing or fails, stop with its actionable output; never fall back to a hand-built selection.
+The selector holds back unmet dependencies and `maintenance: true` work; test-first `tdd: true` alone is not a reason to hold work back. Explicitly naming a REQ at handoff bypasses ordinary dependency gating, so never add one the selector excluded. The command owns the predicate and consumes the same typed snapshot and dependency graph as ordinary work selection. Do not restate, re-scan, or re-judge it here. If the canonical command is missing or fails, stop with its actionable output; never fall back to a hand-built selection.
 
 ### Step 2: Show the list
 
@@ -66,18 +66,3 @@ The selector's report, then either `actions/work.md`'s own per-REQ progress outp
 
 - **Never widen the set by hand.** If a REQ looks like it belongs and the selector disagrees, the fix is that REQ's `effort_estimate` or its markers, not an extra id on the Step 3 command line.
 - **The estimate is informational.** It is the same P50 forecast `actions/estimate-reference.md` defines — never a deadline, and never a reason to stop a REQ that runs long.
-
-## Common Rationalizations
-
-| If you're thinking...                                                              | STOP. Instead...                                                                                 | Because...                                                                                                                                                            |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "I'll add the REQ the selector skipped for `depends_on` — it looks independent"     | Run its dependency first, or leave it for the next pass                                          | Step 3 names REQs explicitly, and an explicitly-named REQ **bypasses `depends_on`** by design, unless a gate deferred it behind a repair (`actions/work-selection-reference.md` → **Input**). The selector's readiness check is the only thing standing between this action and a silent dependency-gate bypass |
-| "This REQ is `maintenance: true` but the diff is one line, so it's mechanical"      | Leave it for a full-strength session                                                             | `crew-members/maintenance.md` work edits the skill's own operating instructions, where nothing tests a rule. Instruction REQs are always small in diff, so effort alone selects the queue's highest-judgment work first |
-| "`tdd: true` means extra ceremony — hold it back too"                               | Select it; test-first work is a **better** fit, not a worse one                                   | A `tdd: true` REQ carries an objective pass/fail gate, often a captured RED case in `## Red-Green Proof` — a stronger check than the qualification-plus-review a non-TDD REQ gets                                    |
-| "The user passed `--skip-impact-negligible`, so I'll forward it to `do-work run`" | Pass it to the Step 1 selector instead                                                           | Step 3 names REQs explicitly, and explicit naming overrides that flag (`actions/work-selection-reference.md` → **Input**). Forwarded, it is inert, and the queue builds the negligible REQs the user asked to skip |
-| "Nothing qualified, so I'll relax the filter and pick the closest few"              | Report the empty set and stop                                                                    | The held-back list already names what to fix; loosening the predicate at read time makes the queue's own `effort_estimate` and marker fields meaningless                                                             |
-
-## Verification Checklist
-
-- [ ] The ids passed to `do-work run` are exactly the selector's `run_set` line — no additions, no removals
-- [ ] The held-back REQs and their reasons were shown to the user, not summarized away
