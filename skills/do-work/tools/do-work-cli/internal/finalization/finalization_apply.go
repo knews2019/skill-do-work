@@ -32,6 +32,12 @@ var afterFinalizationPhase = func(Phase) error { return nil }
 func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal, resumed bool) (result resultmodel.CommandResult) {
 	// A refused replay owns no writes. In particular, do not roll back an
 	// interrupted move over someone else's staged copy of the archive.
+	// A rejected commit rolled back to its preimages. It owns no staging
+	// now and must never prepare a fresh diff from later private edits.
+	if journal.Phase == PhasePrepared && journal.PreparedHead != "" {
+		return finalizationFailure(journal, resumed, "FINALIZATION-PRIMARY-COMMIT",
+			"Review the rejected change, then run recover-finalization --discard-journal "+journal.Manifest.RequestID+" and finalize from a fresh manifest", journal.EffectiveCommitPaths)
+	}
 	var recoveredSHA string
 	if resumed && journal.PrimaryCommit == "" {
 		if journal.Phase == PhaseReleaseApplied && journal.PreparedHead != "" {
@@ -279,8 +285,7 @@ func rollbackBeforePrimary(repositoryRoot string, journal *Journal) ([]string, [
 	// CommitExactPaths owns its staging and rollback. Image paths alone
 	// cannot establish ownership of an index entry.
 	journal.Phase = PhasePrepared
-	journal.PreparedHead = ""
-	journal.PreparedDiffSHA256 = ""
+	// Retain the identity to distinguish a rejected commit from a fresh plan.
 	if err := writeJournal(journal); err != nil {
 		return actions, append(rollbackErrors, "journal rollback: "+err.Error())
 	}

@@ -252,6 +252,16 @@ func killFinalizationInHook(t *testing.T, metadata bool) string {
 	ready := writeAdvanceRequest(t, root, "queue", "REQ-731", "pending", "", "")
 	runAdvanceGit(t, root, "add", "--", ready)
 	runAdvanceGit(t, root, "commit", "-qm", "next ready request")
+	interruptFinalization(t, root, manifest, metadata)
+	staged := string(runAdvanceGit(t, root, "diff", "--cached", "--name-only", "--no-renames"))
+	if !strings.Contains(staged, "do-work/archive/REQ-730-finalize.md") || strings.Contains(staged, "implementation.txt") == metadata {
+		t.Fatalf("wrong interruption point: %q", staged)
+	}
+	return root
+}
+
+func interruptFinalization(t *testing.T, root, manifest string, metadata bool) {
+	t.Helper()
 	hook := filepath.Join(root, ".git", "hooks", "pre-commit")
 	script := "#!/bin/sh\n"
 	if metadata {
@@ -279,9 +289,57 @@ func killFinalizationInHook(t *testing.T, metadata bool) string {
 	if err := os.Remove(hook); err != nil {
 		t.Fatal(err)
 	}
-	staged := string(runAdvanceGit(t, root, "diff", "--cached", "--name-only", "--no-renames"))
-	if !strings.Contains(staged, "do-work/archive/REQ-730-finalize.md") || strings.Contains(staged, "implementation.txt") == metadata {
-		t.Fatalf("wrong interruption point: %q", staged)
+}
+
+func TestRecoverAfterRejectedRetry(t *testing.T) {
+	for _, scenario := range []string{"private edit", "next claim after metadata", "next interrupted close"} {
+		t.Run(scenario, func(t *testing.T) {
+			metadata := scenario == "next claim after metadata"
+			root := killFinalizationInHook(t, metadata)
+			hook := filepath.Join(root, ".git", "hooks", "pre-commit")
+			if err := os.WriteFile(hook, []byte("#!/bin/sh\nexit 1\n"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			rejected := runCheckpointPublicCommand(t, root, "recover")
+			if !carriesSetAsideRecord(rejected.Finalizations, "REQ-730") {
+				t.Fatalf("expected rejection: %+v", rejected.Findings)
+			}
+			if err := os.Remove(hook); err != nil {
+				t.Fatal(err)
+			}
+			if scenario == "private edit" {
+				writeAdvanceFile(t, root, "implementation.txt", "private\n")
+				again := runCheckpointPublicCommand(t, root, "recover")
+				if !carriesSetAsideRecord(again.Finalizations, "REQ-730") || string(runAdvanceGit(t, root, "show", "HEAD:implementation.txt")) != "before\n" || readAdvanceQueueFile(t, root, "implementation.txt") != "private\n" {
+					t.Fatal("replayed rejected work with private contents")
+				}
+				return
+			}
+			next, status := runAdvanceQueueJSON(t, root)
+			if status != 0 || next.QueueAdvance == nil || len(next.QueueAdvance.Claimed) != 1 {
+				t.Fatalf("next claim: %+v", next)
+			}
+			if metadata {
+				again := runCheckpointPublicCommand(t, root, "recover")
+				if len(again.Finalizations) != 1 || again.Finalizations[0].Phase != string(finalization.PhaseCleanupComplete) {
+					t.Fatalf("metadata failed: %+v", again.Findings)
+				}
+				return
+			}
+			request := "do-work/working/REQ-731-fixture.md"
+			checkpoint := "do-work/CHECKPOINT.md"
+			archive := "do-work/archive/REQ-731-fixture.md"
+			manifest := filepath.Join(t.TempDir(), "next.json")
+			writeAdvanceJSON(t, manifest, advanceFinalizationManifest{
+				RequestID: "REQ-731", RequestPath: request, WriterLabel: "host:/repo", Transition: "complete", TerminalStatus: "completed",
+				CompletedAt: time.Now().UTC().Format(time.RFC3339), ExpectedRequestSHA256: advanceFileDigest(t, root, request), ExpectedCheckpointSHA256: advanceFileDigest(t, root, checkpoint),
+				CommitPaths: []string{request, archive, checkpoint, "do-work/calibration-log.tsv"}, CommitMessage: "[REQ-731] close next request", ProvenanceMode: "primary_commit",
+			})
+			interruptFinalization(t, root, manifest, false)
+			again := runCheckpointPublicCommand(t, root, "recover")
+			if !carriesSetAsideRecord(again.Finalizations, "REQ-730") || !strings.Contains(string(runAdvanceGit(t, root, "show", "HEAD:"+archive)), "status: completed") || len(runAdvanceGit(t, root, "diff", "--cached", "--name-only")) != 0 {
+				t.Fatalf("second close did not finish: %+v", again.Findings)
+			}
+		})
 	}
-	return root
 }
