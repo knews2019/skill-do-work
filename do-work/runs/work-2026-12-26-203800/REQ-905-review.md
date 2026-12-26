@@ -5,3 +5,5 @@ BLOCKING, all three checked in the code and accepted by the coordinator:
 - F3 (impact-user-visible) `cleanup_plan.go:384`: in a repository whose own folder is named `do-work`, cleanup reports the root as foreign and does not look further.
 NOT BLOCKING: `worktree-isolation-reference.md:51` still says that Pass 3a would move a builder's queue.
 Everything else met: four notes kept in the repository and out of the archive, no shipped text points to them, the `archive/user-requests` repair is intact. RISK: Medium. ACCEPTANCE: Fail, because of F1 to F3.
+
+Fix check by the same reviewer, effort medium, on `d36ece676..bb73fd75d`: VERDICT: APPROVE. F1, F2 and F3 are fixed; the reviewer repeated all three reproductions. NOT BLOCKING: the warning still prints "stopped: cleanup cannot prove this repair is safe" beside `cleanup: success`, which can confuse a reader.
