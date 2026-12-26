@@ -1,7 +1,7 @@
 ---
 id: REQ-904
 title: '[impact-rule-change] Shorten toolbox instructions that repeat themselves'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -12,6 +12,7 @@ impact: impact-rule-change
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T19:31:45Z
 ---
 # Shorten toolbox instructions that repeat themselves
 ## What
