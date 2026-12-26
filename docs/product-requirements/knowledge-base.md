@@ -1,6 +1,6 @@
-# Knowledge and memory
+# Knowledge
 
-The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compiled wiki, lightweight memory, reusable prompts and product baselines. Its commands work on local files. Automatic transcript capture is opt-in.
+The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compiled wiki, reusable prompts and product baselines. Its commands work on local files.
 
 ## Compiled knowledge
 
@@ -28,37 +28,17 @@ The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compil
 - **Reason:** Resolving a cluster must leave a durable explanation for each claim that changed.
 - **Proof:** `TestBKBStatusAndLintAreReadOnlyAndActionable` and `TestBKBLintReportsMalformedQuotedScalarAndMissingReciprocal`. Resolve a cluster of two contradictions and verify that both have resolution markers.
 
+### Measure whether the wiki is used
+
+- **Rule:** The usage audit is read-only. Weigh retrievals, citations, git history and the wiki's own log. A missing ledger is not evidence of disuse, because a wiki can be older than its ledger. Report active, idle, stale or absent against the documented windows.
+- **Reason:** The owner wants to know whether a wiki earns its keep before deciding anything about it.
+- **Proof:** `TestBKBUsageAuditUsesExactFourteenAndThirtyDayBoundaries` and `TestBKBUsageAuditCoversDiscoveryHistoryInboundLedgerAndReadOnlyParity`.
+
 ### Preview destructive consolidation
 
-- **Rule:** Dream runs manually against an existing memory directory. Hold its lock, scan read-only, show the proposed changes, then accept all, selected clusters, dry run or none. Honor the selection before editing. Repair links when merging, use the newest verified fact, protect source material, log removals, refresh indexes and release the lock.
+- **Rule:** Dream runs manually against an existing wiki or memory directory. Hold its lock, scan read-only, show the proposed changes, then accept all, selected clusters, dry run or none. Honor the selection before editing. Repair links when merging, use the newest verified fact, protect source material, log removals, refresh indexes and release the lock.
 - **Reason:** A scan can find two similar-looking pages which the owner wants to keep distinct.
 - **Proof:** `TestDreamScanProducesExactlySevenDeterministicFindingClasses`. Decline the preview on a disposable wiki with duplicate pages. Both pages must survive and the lock must be released.
-
-## Lightweight memory
-
-### Separate curated and private data
-
-- **Rule:** Setup is explicit and preserves existing memory. Only curated working memory is committable. Raw logs, the local usage ledger and the one-time bootstrap marker stay machine-local. Offer hooks separately, merge only missing entries, preserve unrelated settings, and restore exact prior settings on failure. Bootstrap separately requires consent before reading transcripts and consumes the approved manifest once.
-- **Reason:** Installing the suite or enabling curated memory gives no permission to collect a person's past conversations.
-- **Proof:** `TestMemoryBootstrapConsumesApprovedManifestOnceAndRefusesCommit`. Decline hooks in a scratch project with existing settings and compare the file byte for byte.
-
-### Keep the standing file within 2,500 UTF-8 bytes
-
-- **Rule:** Read the whole working file, merge duplicates, replace superseded facts, or demote material to today's log before an oversized remember write. Count the entire encoded file, including headings and newlines (owner decision, 2026-12-07). Do not store credentials. The injected snapshot refreshes at the next session. Optional stop capture redacts before truncation, deduplicates entries and appends complete records.
-- **Reason:** A predictable byte budget bounds the context injected into every session, including for non-ASCII text.
-- **Proof:** Plan otherwise identical remember operations with whole-file sizes of 2,500 and 2,501 bytes using multibyte text. Only the latter should require consolidation. `TestMemoryStopCaptureSelectsRealTextRedactsAndDeduplicates`.
-
-### Recall with attribution and forget by confirmation
-
-- **Rule:** Use the confined store reader for recall, status and audit. Refuse linked, special, changed, oversized or escaping inputs. Broad recall returns curated material. A search cites the file, date and heading. Optional semantic results may supplement lexical ones. Forget previews content-bound matches, removes only confirmed bullets and redacts confirmed log lines in place while preserving quoting. Git history can retain old committed text.
-- **Reason:** Private data must stay inside the selected store, and a stale match must never authorize removal of somebody else's words.
-- **Proof:** `TestConfiguredMemoryReadersRefuseLinkedObjectsWithoutDisclosingTargetBytes`, `TestMemoryRecallScoringStatusAndBroadRecall` and `TestMemoryForgetRequiresContentBoundConfirmationAndPreservesCaptureQuote`.
-
-### Compare actual use of both engines
-
-- **Rule:** Keep memory and wiki ledgers best-effort. Compare retrievals, citations, ledger age and human activity. Account for pre-ledger wiki history and the local scope of memory counts. Report active, idle, stale or absent against the documented windows. Automatic inject or capture volume alone cannot establish value.
-- **Reason:** A newly cloned project and a genuinely unused store can both have an empty local ledger.
-- **Proof:** `TestMemoryAuditUsesExactFourteenDayBoundary`, `TestMemoryAuditReportsRequiredProbesAndOldCitationDoesNotMakeActive` and `TestBKBAuditEngineCoversDiscoveryHistoryInboundLedgerAndReadOnlyParity`.
 
 ## Prompts and requirements
 

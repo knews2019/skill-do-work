@@ -138,14 +138,7 @@ knowledge_files=(
   skills/do-work-knowledge/actions/bkb.md
   skills/do-work-knowledge/actions/bkb-reference.md
   skills/do-work-knowledge/actions/dream.md
-  skills/do-work-knowledge/actions/memory.md
-  skills/do-work-knowledge/actions/memory-reference.md
-  skills/do-work-knowledge/actions/memory-value.md
   skills/do-work-knowledge/actions/prompts.md
-  skills/do-work-knowledge/actions/setup-memory.md
-  skills/do-work-knowledge/hooks/memory-hooks.json
-  skills/do-work-knowledge/hooks/memory-session-start.sh
-  skills/do-work-knowledge/hooks/memory-stop-capture.sh
   skills/do-work-knowledge/prompts/README.md
 )
 
@@ -224,7 +217,6 @@ fi
 
 for sibling_script_contract in \
   'skills/do-work-board/actions/board.md|<skill-root>/../do-work/scripts/add-local-git-exclude.sh|skills/do-work/scripts/add-local-git-exclude.sh' \
-  'skills/do-work-knowledge/actions/setup-memory.md|<skill-root>/../do-work/scripts/add-local-git-exclude.sh|skills/do-work/scripts/add-local-git-exclude.sh' \
   'skills/do-work-toolbox/actions/install.md|<skill-root>/../do-work/scripts/atomic-download.sh|skills/do-work/scripts/atomic-download.sh' \
   'skills/do-work-toolbox/actions/present-work.md|<core-skill-root>/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/install.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
@@ -384,9 +376,7 @@ sibling_route_contracts=(
   'do-work-knowledge|baseline'
   'do-work-knowledge|bkb'
   'do-work-knowledge|dream'
-  'do-work-knowledge|memory'
   'do-work-knowledge|prompts'
-  'do-work-knowledge|setup-memory'
 )
 for toolbox_action in "${toolbox_actions[@]}"; do
   sibling_route_contracts+=("do-work-toolbox|$toolbox_action")
@@ -467,7 +457,6 @@ if invalid_match_kinds:
 expected_direct_counts = {
     ("do-work-board", "board"): 6,
     ("do-work-knowledge", "bkb"): 4,
-    ("do-work-knowledge", "memory"): 5,
     ("do-work-knowledge", "dream"): 5,
     ("do-work-knowledge", "prompts"): 2,
     ("do-work-toolbox", "validate-feedback"): 8,
@@ -532,14 +521,13 @@ for match_kind, target_map in install_target_maps.items():
         raise SystemExit(
             f"retired install families disagree for {match_kind}: {target_map!r}"
         )
-if len(baseline_install_targets) != 22:
+if len(baseline_install_targets) != 19:
     raise SystemExit(
-        f"retired install inventory must contain 22 targets, found {len(baseline_install_targets)}"
+        f"retired install inventory must contain 19 targets, found {len(baseline_install_targets)}"
     )
 expected_install_ownership = collections.Counter(
     {
         ("do-work-board", "board"): 4,
-        ("do-work-knowledge", "setup-memory"): 3,
         ("do-work-toolbox", "install"): 15,
     }
 )
@@ -690,7 +678,7 @@ negative_controls = (
     "do-work help",
     "do-work install-custom-target's",
     "do-work-board board",
-    "do-work-knowledge memory recall",
+    "do-work-knowledge bkb query",
     "do-work-toolbox code-review",
 )
 for negative_control in negative_controls:
@@ -906,35 +894,8 @@ for toolbox_action in "${toolbox_actions[@]}"; do
 done
 
 if [ -f "$repo_root/skills/do-work-toolbox/actions/install.md" ] \
-  && grep -Eq 'just-kanban|memory-module|do-work-update' "$repo_root/skills/do-work-toolbox/actions/install.md"; then
-  fail 'toolbox installer must not own board recipes, memory setup, or core self-update'
-fi
-
-if [ -f "$repo_root/skills/do-work/hooks/hooks.json" ] \
-  && grep -Fq 'memory-' "$repo_root/skills/do-work/hooks/hooks.json"; then
-  fail 'fresh suite core hooks must not enable memory capture'
-fi
-
-if [ -f "$repo_root/skills/do-work-knowledge/hooks/memory-hooks.json" ]; then
-  if grep -Fq '.claude/skills/do-work/hooks/memory-' "$repo_root/skills/do-work-knowledge/hooks/memory-hooks.json"; then
-    fail 'knowledge hook fragment still targets the legacy core hook directory'
-  fi
-  for knowledge_hook in memory-session-start.sh memory-stop-capture.sh; do
-    if ! grep -Fq ".claude/skills/do-work-knowledge/hooks/$knowledge_hook" "$repo_root/skills/do-work-knowledge/hooks/memory-hooks.json"; then
-      fail "knowledge hook fragment does not target $knowledge_hook in do-work-knowledge"
-    fi
-  done
-fi
-
-if [ -f "$repo_root/skills/do-work-knowledge/actions/setup-memory.md" ]; then
-  if grep -Fq '.claude/skills/do-work/hooks/memory-' "$repo_root/skills/do-work-knowledge/actions/setup-memory.md"; then
-    fail 'memory setup must not retain old core-path hook migration instructions'
-  fi
-  for knowledge_hook in memory-session-start.sh memory-stop-capture.sh; do
-    grep -Fq ".claude/skills/do-work-knowledge/hooks/$knowledge_hook" \
-      "$repo_root/skills/do-work-knowledge/actions/setup-memory.md" \
-      || fail "memory setup must target the current modular hook: $knowledge_hook"
-  done
+  && grep -Eq 'just-kanban|do-work-update' "$repo_root/skills/do-work-toolbox/actions/install.md"; then
+  fail 'toolbox installer must not own board recipes or core self-update'
 fi
 
 if [ -d "$repo_root/skills/do-work-knowledge" ]; then

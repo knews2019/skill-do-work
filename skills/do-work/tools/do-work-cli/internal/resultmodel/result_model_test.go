@@ -615,7 +615,7 @@ func TestProtocolOutputIsExactInTextAndTypedInJSON(t *testing.T) {
 	}
 
 	empty := ""
-	textOutput, err = RenderResult(CommandResult{Command: "memory-stop-capture", Outcome: OutcomeSuccess, ProtocolOutput: &empty}, FormatText)
+	textOutput, err = RenderResult(CommandResult{Command: "session-start", Outcome: OutcomeSuccess, ProtocolOutput: &empty}, FormatText)
 	if err != nil || len(textOutput) != 0 {
 		t.Fatalf("explicit empty protocol output = %q, err=%v", textOutput, err)
 	}

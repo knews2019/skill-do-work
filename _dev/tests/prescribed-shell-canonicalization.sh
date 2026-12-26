@@ -14,8 +14,6 @@ for prescribed_script in \
   skills/do-work/scripts/run-blocked-check.sh \
   skills/do-work/scripts/protected-inventory.sh \
   skills/do-work/scripts/stage-exact-deletion.sh \
-  skills/do-work-knowledge/scripts/lexical-memory-recall.sh \
-  skills/do-work-knowledge/scripts/install-memory-hooks.sh \
   skills/do-work/tools/fetch-upstream-archive.sh
 do
   if [ ! -x "$repo_root/$prescribed_script" ]; then
@@ -101,8 +99,6 @@ done
 
 for sibling_site in \
   skills/do-work-board/actions/board.md \
-  skills/do-work-knowledge/actions/memory-reference.md \
-  skills/do-work-knowledge/actions/setup-memory.md \
   skills/do-work-knowledge/crew-members/background-agents.md \
   skills/do-work-toolbox/actions/ai-report.md \
   skills/do-work-toolbox/actions/inspect.md \

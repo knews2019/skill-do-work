@@ -1,7 +1,7 @@
 ---
 title: "ADR-017: Run a Parallel Memory Engine Experiment With Usage Ledgers"
 type: architecture-decision-record
-status: accepted
+status: declined
 topic_cluster: skill-architecture
 decided: 2026-07-22
 sources:
@@ -17,7 +17,7 @@ related:
   - page: adr-014-considered-declined-autonomous-loop-until-done
     rel: complements
 created: 2026-07-22
-updated: 2026-07-22
+updated: 2026-12-26
 confidence: medium
 ---
 
@@ -25,6 +25,14 @@ confidence: medium
 
 Topic cluster: [[_index_skill-architecture]] ([topic index](../topics/_index_skill-architecture.md))
 See also: [[adr-010-use-typed-relationships-retrieval-memory-and-agent-crew-in-bkb]] (complements)
+
+## Closing Note (2026-12-26): not adopted
+
+The user decided on 2026-12-25 to end the trial and remove the memory engine. The trial never started: no project had a memory store, a ledger or an installed hook, so the 4 weeks of ledger data never began. Gone are the four memory actions, the eight memory commands, the two hooks and their wrapper scripts. Suite version 0.365.0 still has them.
+
+One part stays. The usage audit of the knowledge base, which the user asked for, is now `do-work-cli bkb-usage-audit` (`bkb usage-audit`), with the ledger format in the bkb action.
+
+The text below is the record as decided on 2026-07-22.
 
 ## Context
 

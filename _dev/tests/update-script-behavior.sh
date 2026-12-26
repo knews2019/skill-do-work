@@ -389,12 +389,9 @@ template_recipe_summary="$(just --justfile "$repo_root/skills/do-work-board/just
 if [ "$updated_recipe_summary" != "$template_recipe_summary" ]; then
   record_failure 'suite update: managed recipe surface differs from the board-owned template'
 fi
-assert_file_contains "$suite_project/.claude/settings.json" \
-  '\.claude/skills/do-work-knowledge/hooks/memory-session-start\.sh' \
-  'suite update: preserves the current memory SessionStart path'
-assert_file_contains "$suite_project/.claude/settings.json" \
-  '\.claude/skills/do-work-knowledge/hooks/memory-stop-capture\.sh' \
-  'suite update: preserves the current memory Stop path'
+if grep -q 'do-work-knowledge/hooks/memory-' "$suite_project/.claude/settings.json"; then
+  record_failure 'suite update: retired memory hooks survived the update'
+fi
 assert_file_contains "$suite_project/.claude/settings.json" '"custom"[[:space:]]*:[[:space:]]*"keep"' \
   'suite update: preserves unrelated settings'
 if [ "$(wc -l < "$HTTP_CALL_LOG" | tr -d ' ')" != 1 ]; then

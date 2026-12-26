@@ -13,8 +13,6 @@ This is the canonical shipped rationale and executable-home contract for determi
 | `tools/do-work-cli.sh … run-blocked-check` | Owned probe process-group timeout and kill escalation, first-hand launch and timeout evidence, bounded diagnostic identity, and focused-test baseline comparison |
 | `tools/do-work-cli.sh … protected-inventory` | Run-level secret quarantine around the existing inventory/association checks |
 | `tools/do-work-cli.sh … stage-exact-deletion` | Cached-metadata-only exact deletion staging |
-| `tools/do-work-cli.sh … lexical-memory-recall` | Query sanitization, lexical ranking, and attribution |
-| `tools/do-work-cli.sh … install-memory-hooks` | Per-event hook gating, order-preserving settings merge, pre-mutation backup, and rename publication |
 | `tools/do-work-cli.sh … record-timing-event` | Lifecycle timing: UTC stamping, elapsed derivation or chaining, command redaction, and the append-only per-request stream |
 | `tools/do-work-cli.sh … generate-report-image` | Backend selection, launched-process-tree ownership, verified exact invocation-private publication, and exact opt-in agentic scratch |
 | `tools/do-work-cli.sh … generate-report-image-batch` | Parallel batch launch, retained per-image statuses, launched-process-tree ownership, and verified all-or-nothing directory publication |

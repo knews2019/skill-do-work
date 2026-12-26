@@ -27,10 +27,10 @@ One reviewed archive installs four required sibling skills at one shared version
 
 - `.claude/skills/do-work/` — capture, queue execution, review, and maintenance
 - `.claude/skills/do-work-board/` — Kanban, Testing, summaries, and managed Just recipes
-- `.claude/skills/do-work-knowledge/` — BKB, memory, dreams, prompts, and the product-requirements baseline
+- `.claude/skills/do-work-knowledge/` — BKB, dreams, prompts, and the product-requirements baseline
 - `.claude/skills/do-work-toolbox/` — audits, reports, presentation, and repository utilities
 
-The installer validates all four modules before the first managed write, asks once, verifies every installed byte before reporting success, and restores every changed managed module/configuration path after failure. It creates or refreshes the sentinel-owned Just section, links the always-on communication-style crew member from a managed section in the project's `CLAUDE.md`, or in `AGENTS.md` when `CLAUDE.md` imports it (creating the file when absent, touching nothing outside the markers), enables core hooks, leaves memory capture disabled on fresh installs, and preserves existing optional knowledge hooks. Project `do-work/`, the knowledge base (`docs/kb/`, or a root `kb/` in an older project), application files, and unrelated Just/settings bytes stay outside the managed plan.
+The installer validates all four modules before the first managed write, asks once, verifies every installed byte before reporting success, and restores every changed managed module/configuration path after failure. It creates or refreshes the sentinel-owned Just section, links the always-on communication-style crew member from a managed section in the project's `CLAUDE.md`, or in `AGENTS.md` when `CLAUDE.md` imports it (creating the file when absent, touching nothing outside the markers), and enables core hooks. Project `do-work/`, the knowledge base (`docs/kb/`, or a root `kb/` in an older project), application files, and unrelated Just/settings bytes stay outside the managed plan.
 
 Claude Code can invoke the four skill names directly. In Codex or Gemini, point the agent at the appropriate sibling `SKILL.md` once per session, or add those pointers to the project's agent instructions. Commit all four `.claude/skills/do-work*` directories so each repository carries its suite.
 
@@ -121,7 +121,7 @@ For user journeys, `do-work-toolbox journey-qa <target> [--brief <path>]` reprod
 
 For recurring project checks, `do-work-toolbox periodic-check` runs the project-owned checklist and saves portable history. Use `quick` for its explicit subset, `status` for a read-only history view, and `--capture` for repair requests without executing them. See the [periodic-check guide](skills/do-work-toolbox/docs/periodic-check-guide.md) for the security example, optional `/periodic-check` shortcut, and hosted-agent setup.
 
-Common extension calls also include `do-work-board board`, `do-work-knowledge bkb`, `do-work-knowledge memory`, `do-work-toolbox code-review`, and `do-work-toolbox inspect`.
+Common extension calls also include `do-work-board board`, `do-work-knowledge bkb`, `do-work-knowledge dream`, `do-work-toolbox code-review`, and `do-work-toolbox inspect`.
 
 To check that a report's citations say what it claims, `do-work-toolbox source-audit <report-or-url-list>` returns a claim-to-source table with one judgment per claim and never edits the report.
 
@@ -133,7 +133,7 @@ To give every agent tool the same project rules, `do-work-toolbox agent-instruct
 
 ### Deterministic commands without an agent
 
-Fresh installs expose the deterministic core, knowledge, and toolbox command platform as flat Just recipes. Run `just --list` for the live inventory, then invoke a recipe directly, such as `just do-work-doctor`, `just memory-status`, or `just audit-metrics inventory`. Natural-language actions remain the judgment and consent layer; their mechanical phases call the same canonical CLI and stop with its actionable result when tooling is missing, fails, or returns malformed output. See the [Command-Line Guide](skills/do-work/docs/command-line-guide.md).
+Fresh installs expose the deterministic core, knowledge, and toolbox command platform as flat Just recipes. Run `just --list` for the live inventory, then invoke a recipe directly, such as `just do-work-doctor`, `just bkb-status`, or `just audit-metrics inventory`. Natural-language actions remain the judgment and consent layer; their mechanical phases call the same canonical CLI and stop with its actionable result when tooling is missing, fails, or returns malformed output. See the [Command-Line Guide](skills/do-work/docs/command-line-guide.md).
 
 ### Queue board (`do-work-board board`)
 
@@ -210,8 +210,6 @@ If your agent has limited context, prioritize: **owning sibling SKILL.md → act
 The suite installer enables one core Claude Code hook:
 
 - **`skills/do-work/hooks/session-start.sh`** — thin SessionStart launcher for the registered Go hook. The Go owner injects the installed version and pending REQ count, reaps stale REQ-number reservations, warns about unfinished finalization, mechanically repairs detectably wrong active `*_at` stamps, and names `session-handoff` from the third compaction of a session on. The retained scripts are compatibility launchers for the same registered commands.
-
-Fresh installs do not enable memory capture. To opt in later, run `do-work-knowledge setup-memory`; it composes the knowledge hook fragment without clobbering existing settings.
 
 The sample commands are anchored to `$CLAUDE_PROJECT_DIR/.claude/skills/do-work/hooks/…` — Claude Code runs hooks from your project root, not the skill directory, so a project-relative `hooks/…` path wouldn't resolve. This assumes do-work lives at the canonical `.claude/skills/do-work/`; if you installed it elsewhere, change the path in your `.claude/settings.json` to match.
 

@@ -245,15 +245,15 @@ func TestBKBScanDefaultLocationOrder(t *testing.T) {
 					}
 				}
 			}
-			// memory-audit reads the same default order through locateKnowledgeBase.
-			audit := handleMemoryAudit(context, append([]string{"--engine", "bkb"}, test.arguments...))
+			// bkb-usage-audit reads the same default order through locateKnowledgeBase.
+			audit := handleBKBUsageAudit(context, test.arguments)
 			for _, finding := range audit.Findings {
-				if finding.Code == "MEMORY-AUDIT-BKB" && (finding.Severity != resultmodel.SeverityInfo || len(finding.AffectedPaths) != 1 || finding.AffectedPaths[0] != test.location) {
-					t.Fatalf("memory-audit did not find the knowledge base at %s: %+v", test.location, finding)
+				if finding.Code == "BKB-USAGE-AUDIT" && (finding.Severity != resultmodel.SeverityInfo || len(finding.AffectedPaths) != 1 || finding.AffectedPaths[0] != test.location) {
+					t.Fatalf("bkb-usage-audit did not find the knowledge base at %s: %+v", test.location, finding)
 				}
 			}
-			if !resultHasFindingCode(audit, "MEMORY-AUDIT-BKB") {
-				t.Fatalf("memory-audit reported no bkb finding: %+v", audit.Findings)
+			if !resultHasFindingCode(audit, "BKB-USAGE-AUDIT") {
+				t.Fatalf("bkb-usage-audit reported no bkb finding: %+v", audit.Findings)
 			}
 			if after := treeDigest(t, root); after != before {
 				t.Fatal("default-location scans changed bytes")

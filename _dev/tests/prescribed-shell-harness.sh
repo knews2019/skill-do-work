@@ -44,7 +44,6 @@ fail_case() {
 # shellcheck disable=SC2034
 {
   core_scripts="$repo_root/skills/do-work/scripts"
-  knowledge_scripts="$repo_root/skills/do-work-knowledge/scripts"
   toolbox_scripts="$repo_root/skills/do-work-toolbox/scripts"
 }
 

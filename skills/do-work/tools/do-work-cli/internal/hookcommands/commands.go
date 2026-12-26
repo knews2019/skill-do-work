@@ -7,11 +7,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
-const (
-	CommandSessionStart       = "session-start"
-	CommandMemorySessionStart = "memory-session-start"
-	CommandMemoryStopCapture  = "memory-stop-capture"
-)
+const CommandSessionStart = "session-start"
 
 func Handlers(input io.Reader) map[string]commandruntime.CommandHandler {
 	if input == nil {
@@ -20,10 +16,6 @@ func Handlers(input io.Reader) map[string]commandruntime.CommandHandler {
 	return map[string]commandruntime.CommandHandler{
 		CommandSessionStart: func(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 			return handleSessionStart(executionContext, arguments, input)
-		},
-		CommandMemorySessionStart: handleMemorySessionStart,
-		CommandMemoryStopCapture: func(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-			return handleMemoryStopCapture(executionContext, arguments, input)
 		},
 	}
 }
@@ -40,14 +32,6 @@ func protocolResult(output string, operations ...resultmodel.CommandResult) resu
 		result.SkippedWork = append(result.SkippedWork, operation.SkippedWork...)
 	}
 	return result
-}
-
-func hookFinding(code, path, evidence, stopReason string) resultmodel.CommandFinding {
-	return resultmodel.CommandFinding{
-		Code: code, Severity: resultmodel.SeverityWarning, AffectedPaths: []string{path},
-		Evidence: []string{evidence}, Fixability: resultmodel.FixabilityManual,
-		AutomationStopReason: stopReason,
-	}
 }
 
 func usageResult(commandName, evidence string) resultmodel.CommandResult {

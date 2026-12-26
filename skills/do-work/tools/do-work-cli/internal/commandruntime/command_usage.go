@@ -52,13 +52,10 @@ var CommandUsage = map[string]string{
        worktree status
        worktree merge <REQ-N> [--name <operative_name>]
        worktree cleanup <REQ-N> [--name <operative_name>]`,
-	"doctor":               `usage: doctor [--repair-timestamps [--dry-run | --commit]]`,
-	"blanked-req-scan":     `usage: blanked-req-scan [--repair-timestamps [--dry-run | --commit]]`,
-	"run-status":           `usage: run-status --board-facts <file> [--run <dir>] [--req <REQ-NNN>] [--watch]`,
-	"session-start":        `usage: session-start --skill-root <installed-core-root>`,
-	"memory-session-start": `usage: memory-session-start`,
-	"memory-stop-capture": `usage: memory-stop-capture
-  Reads the hook's JSON on stdin.`,
+	"doctor":           `usage: doctor [--repair-timestamps [--dry-run | --commit]]`,
+	"blanked-req-scan": `usage: blanked-req-scan [--repair-timestamps [--dry-run | --commit]]`,
+	"run-status":       `usage: run-status --board-facts <file> [--run <dir>] [--req <REQ-NNN>] [--watch]`,
+	"session-start":    `usage: session-start --skill-root <installed-core-root>`,
 
 	// Lifecycle timing.
 	"record-timing-event": `usage: record-timing-event --request <REQ-NNN> --category <recovery-selection|planning|exploration-preflight|builder-work|handback-merge|verification-gate|review|remediation|finalization|cleanup> --operation <text> [--run <run-id>] [--started-at <RFC3339>] [--outcome <success|failure|refused|skipped>] [--revision <revision>] [--agent <name>] [--exit-status <N>] [--command <text>]`,
@@ -154,17 +151,8 @@ var CommandUsage = map[string]string{
 	"bkb-init":           `usage: bkb-init [<dir> | --kb <dir> | --path <dir>] [--fill-gaps] [--dry-run | --commit]`,
 	"bkb-status":         `usage: bkb-status [<dir> | --kb <dir> | --path <dir>]`,
 	"bkb-lint-structure": `usage: bkb-lint-structure [<dir> | --kb <dir> | --path <dir>]`,
+	"bkb-usage-audit":    `usage: bkb-usage-audit [<dir> | --kb <dir> | --path <dir>]`,
 	"dream-scan":         `usage: dream-scan [<dir> | --kb <dir> | --path <dir>]`,
-	"memory-remember":    `usage: memory-remember <text> --section <active-threads|notes|pending-decisions> [--replace <id>] [--demote <id>]... [--memory-root <dir>] [--dry-run | --commit]`,
-	"memory-forget": `usage: memory-forget <query> [--confirm --match <id> [--match <id>]...] [--memory-root <dir>] [--dry-run | --commit]
-  Without --confirm it only lists the matches.`,
-	"memory-recall":    `usage: memory-recall [<query>] [--memory-root <dir>]`,
-	"memory-status":    `usage: memory-status [--memory-root <dir>]`,
-	"memory-bootstrap": `usage: memory-bootstrap --manifest <file.json> --confirm [--memory-root <dir>] [--dry-run]`,
-	"memory-audit":     `usage: memory-audit [--engine <bkb|memory|both>] [--memory-root <dir>] [--kb <dir>]`,
-	"install-memory-hooks": `usage: install-memory-hooks <project-root> <memory-hooks-fragment>
-  Writes the hooks into the project settings at once.`,
-	"lexical-memory-recall": `usage: lexical-memory-recall <memory-directory> <query-text>`,
 
 	// Toolbox.
 	"do-work-note": `usage: do-work-note [--dry-run | --commit] <text>`,

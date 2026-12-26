@@ -155,6 +155,7 @@ Any article is reachable in two hops from the master index.
 | `bkb close` | Finalize daily log, refresh overview, suggest commit |
 | `bkb rollup` | Monthly summary |
 | `bkb status` | KB stats and pending items |
+| `bkb usage-audit` | Whether the KB is actually used |
 | `bkb crew` | List all agents (built-in + custom) |
 | `bkb crew create` | Define a new custom agent |
 | `bkb crew edit <name>` | Modify a custom agent |
