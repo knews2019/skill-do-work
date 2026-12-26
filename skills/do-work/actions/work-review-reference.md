@@ -69,4 +69,12 @@ Only add a link when the lesson is relevant to that prime file's scope — don't
 
 **Rule baseline.** Skip this step silently when the project has no `<project-root>/docs/product-requirements/` folder. Otherwise, if this REQ changed a rule in force, edit that rule in its one home there (the area's requirements file, found through `areas.md`; `../../do-work-knowledge/actions/baseline.md` defines the one-home rule and the layout) in the same commit as the change. If the REQ's feature area has no requirements file yet, say so in the hand-back and write none. A rule edit made after the implementation commit goes into finalization with the lesson paths. Lessons files carry debugging and implementation experience only, never a rule in force.
 
-**Knowledge-base handoff.** After the Lessons Learned section is written and prime-file links are in place, follow `actions/kb-lessons-handoff.md`. The handoff does not ask: it records `kb_status: pending` on the REQ and prints one line on how to add the lessons later. It writes to the knowledge base only on the user's explicit instruction, and it never blocks archival.
+#### Knowledge-base handoff
+
+After review and lesson capture, leave `promoted`, `declined` and `skipped` unchanged. With blocking findings, do not promote. For this REQ alone, set `kb_status` and leave `kb_entry` empty unless promoted:
+
+- Use `skipped` silently for empty, placeholder or trivial lessons, or Route A with no exploration, failed approaches or gotchas.
+- Use `declined` for an explicit refusal.
+- Otherwise record `kb_status: pending`. Only when the user explicitly asks to add this REQ's lessons, load `actions/kb-lessons-handoff.md`. Without that instruction, leave the knowledge base untouched and say the lessons remain in the REQ. To add them later, run `do-work review-work REQ-NNN` and say "drop now REQ-NNN".
+
+Never ask about promotion or hold up archival.

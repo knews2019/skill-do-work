@@ -64,7 +64,7 @@ For each REQ in `do-work/archive/`:
 
 - Group by `user_request` (UR-NNN) and by completion week.
 - Note any UR with all REQs completed (candidate for UR archival — surface, don't act).
-- For `kb_status: pending`, suggest `do-work review REQ-NNN` with "drop now REQ-NNN", after `do-work-knowledge bkb init` if needed.
+- For `kb_status: pending`, suggest `do-work review-work REQ-NNN` with "drop now REQ-NNN", after `do-work-knowledge bkb init` if needed.
 - `promoted` records a past inbox drop. Never change it based on current location. If the knowledge base is absent, group those REQs and note the missing root once. Otherwise search recursively under `<kb>/raw/` for the exact `kb_entry` filename or its six-digit `HHMMSS-` collision copy. Report only the winning location, in this order:
   1. `processed/YYYY-MM-DD/` (latest date) is complete.
   2. `capture/<type>/` needs `do-work-knowledge bkb ingest`.

@@ -328,7 +328,7 @@ After presenting the review report, perform a self-validation pass — no human 
 
    Only record lessons relevant to that prime file's scope. In **orchestrated mode**, actions/work.md's Lessons-Capture Phase handles these updates.
 
-5. **Run the knowledge-base handoff (Standalone mode only).** If the REQ now has a non-empty `## Lessons Learned` section, follow `actions/kb-lessons-handoff.md`. It records `kb_status` (and `kb_entry` when the lessons were dropped) on the REQ. It does not ask, writes to the knowledge base only on the user's explicit instruction, and never blocks archival. In **orchestrated mode**, actions/work.md's Lessons-Capture Phase runs the handoff instead.
+5. **Standalone only.** Apply [Knowledge-base handoff](./work-review-reference.md#knowledge-base-handoff) to set the lesson status. Load the promotion instructions only on the user’s explicit request.
 
 Self-validation runs in **both modes**. Lesson capture, prime file updates, and the knowledge-base handoff are **standalone-only** to avoid duplication with actions/work.md.
 
