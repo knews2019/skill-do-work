@@ -1,7 +1,7 @@
 ---
 id: REQ-917
 title: 'Addendum: Narrate verified commits and repository answers'
-status: pending
+status: claimed
 created_at: 2026-12-26T18:24:29Z
 user_request: UR-257
 addendum_to: REQ-874
@@ -15,6 +15,7 @@ effort_estimate: effort-mechanical
 related: [REQ-915, REQ-916]
 batch: standalone-narration-follow-ups
 write_set: [skills/do-work-toolbox/actions/narrate.md]
+claimed_at: 2026-12-26T18:39:12Z
 ---
 # Addendum: Narrate verified commits and repository answers
 ## What
