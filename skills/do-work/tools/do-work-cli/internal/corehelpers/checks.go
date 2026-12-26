@@ -237,18 +237,20 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 		}
 		nonDoWork++
 		_, statError := os.Lstat(absoluteFromRoot(executionContext.RepositoryRoot, path))
+		diffNameStatus := []string{"git", "diff", "--name-status", "--", path}
+		statusShort := []string{"git", "status", "--short", "--", path}
 		if entry.verb == "deleted" {
 			if statError == nil {
-				findings = append(findings, helperFinding("QUALIFY-DELETED-PATH-PRESENT", resultmodel.SeverityError, []string{path}, "listed as deleted but still on disk", resultmodel.FixabilityManual, "the implementation claim is unsupported", nil, nil))
+				findings = append(findings, helperFinding("QUALIFY-DELETED-PATH-PRESENT", resultmodel.SeverityError, []string{path}, "listed as deleted but still on disk", resultmodel.FixabilityManual, "the implementation claim is unsupported", diffNameStatus, statusShort))
 			} else if !changedSet[path] {
-				findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed deletion is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", nil, nil))
+				findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed deletion is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", diffNameStatus, statusShort))
 			}
 			continue
 		}
 		if statError != nil && os.IsNotExist(statError) {
-			findings = append(findings, helperFinding("QUALIFY-CLAIMED-PATH-MISSING", resultmodel.SeverityError, []string{path}, fmt.Sprintf("listed (%s) but not on disk", entry.verb), resultmodel.FixabilityManual, "the implementation claim is unsupported", nil, nil))
+			findings = append(findings, helperFinding("QUALIFY-CLAIMED-PATH-MISSING", resultmodel.SeverityError, []string{path}, fmt.Sprintf("listed (%s) but not on disk", entry.verb), resultmodel.FixabilityManual, "the implementation claim is unsupported", diffNameStatus, statusShort))
 		} else if !changedSet[path] {
-			findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed path is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", nil, nil))
+			findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed path is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", diffNameStatus, statusShort))
 		}
 		if entry.verb == "new" && statError == nil && !qualificationHasStaticReference(executionContext.RepositoryRoot, path, changed) {
 			findings = append(findings, helperFinding("QUALIFY-NEW-FILE-UNWIRED", resultmodel.SeverityWarning, []string{path}, "new file has no static reference outside itself", resultmodel.FixabilityManual, "judge entry-point or dynamic-wiring exceptions", nil, nil))
