@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.365.0 — Choose the Colours of the New Board Lenses (2026-12-26)
+
+Triage, Split pane and UR tracks can now have their own look. A Colours list in each of them offers Like the board, Warm paper, Cool light and Dark blue.
+
+- One choice covers all three lenses, and the browser remembers it. Columns and every other view keep their colours.
+- Like the board is the default and follows the light or dark setting of the computer. The other three look the same on every computer.
+- UR tracks no longer says "waits for" on a card that is claimed, finished or cancelled.
+
 ## 0.364.0 — UR Tracks Shows How Far Each Request Is (2026-12-26)
 
 A user request with many cards was hard to follow across the columns. The new UR tracks button draws one row for each active user request, with its goal, its progress and how many cards wait on you.

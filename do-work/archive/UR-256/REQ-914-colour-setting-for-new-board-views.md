@@ -1,7 +1,7 @@
 ---
 id: REQ-914
 title: 'Board: add a colour setting for the three new views'
-status: claimed
+status: completed
 created_at: 2026-12-26T10:37:22Z
 user_request: UR-256
 domain: frontend
@@ -36,6 +36,10 @@ review_at: 2026-12-26T13:28:05Z
 remediation_at: 2026-12-26T13:29:30Z
 re_review_at: 2026-12-26T13:37:30Z
 commit: ad99dbd290508196e6f4675d843166e1a0928b07
+heavy_verified_at: 2026-12-26T13:40:04Z
+heavy_verified_revision: b6fc1e4cddb17b0b22c7ee5be7b9b5928c932c6c
+completed_at: 2026-12-26T13:40:33Z
+release_at: 2026-12-26T13:40:33Z
 ---
 # Board: add a colour setting for the three new views
 ## What
@@ -295,3 +299,13 @@ The three new lenses have a Colours list with four sets, and the browser remembe
 - `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 13 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
 - `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 13 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 14 changed paths, first: skills/do-work-board/docs/board-guide.md matched subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `ad99dbd290508196e6f4675d843166e1a0928b07`
+- **Execution revision:** `b6fc1e4cddb17b0b22c7ee5be7b9b5928c932c6c`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed` (reason `fingerprint_uncertain`).
+- `queue-kanban-browser` — exit 0, not skipped, 62 s, 48 tests in Chrome, disposition `executed` (reason `fingerprint_uncertain`).
+- `staged-skills` — exit 0, not skipped, 45 s, disposition `executed` (reason `fingerprint_uncertain`).
+
+One run covers REQ-911 to REQ-914, because all four were merged before it.
