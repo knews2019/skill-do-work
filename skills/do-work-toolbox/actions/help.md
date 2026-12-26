@@ -41,7 +41,7 @@ do-work-toolbox — reviews, reports, discovery, and repository utilities
   tidy-repo [path]               Plan and execute safe repository reorganization
   agent-instructions             Keep project rules in AGENTS.md; CLAUDE.md imports it
   tutorial [mode]                Learn the suite through guided recipes
-  install <target>               ui-design | bowser | last30days | ideation-adhd
+  install <target>               ui-design | bowser | last30days
 ```
 
 Queue execution is `do-work`; the board is `do-work-board`; retained knowledge is `do-work-knowledge`.
