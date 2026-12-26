@@ -208,8 +208,9 @@ func timelineRange(rows []TimelineRow, now time.Time) (time.Time, time.Time) {
 // Forecast one REQ at a time using its effort bucket's recent median. The view
 // states its assumptions and declines when history is too thin. DurationSample
 // supplies eligible spans and RequestTicket.UnmetDependencies supplies readiness.
-// Place dependency-ready REQs in numeric ID order, not work-loop priority order;
-// the queue-empty instant is the same under either order.
+// Place dependency-ready REQs in numeric ID order, not work-loop priority order,
+// and include earmarked REQs, which the work loop skips. The queue-empty instant
+// is the same under any order.
 
 const (
 	// The rolling window: the most recent in-rule completions the medians are
