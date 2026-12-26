@@ -21,8 +21,6 @@ See [advance phase table](lessons-do-work-cli.md#advance-phase-table).
 
 - [family: guard-on-one-entry-path] Guarding one public route or its payload leaves other routes unprotected → test the governing condition at every entry into the shared authority.
 
-- [family: shipped-module-test-self-containment] A maintainer-tree test can run in a consumer with a coincidentally named directory → keep those tests export-ignored and verify the installed module independently.
-
 - [family: time-is-not-authorization] An earlier green does not authorize a later lane → recheck tree identity and expiry per decision, fingerprint effective inputs, and revoke success before retrying.
 
 - [family: lifecycle-section-evidence] Quoted or hidden Markdown can look like workflow evidence → classify real visible sections and preserve route exceptions before advancing.
