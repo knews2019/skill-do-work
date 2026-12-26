@@ -1015,6 +1015,13 @@
     return { firstDisplay: firstDisplay, lastDisplay: lastDisplay };
   }
 
+  // Which of the RENDERED rows carries the list's single tabindex="0".
+  //
+  // The rows are virtualized, so the roving row is often not among them — and a render
+  // that then marked nothing tabbable would take the whole list out of the Tab order,
+  // which is worse than the 29 stops it replaced. Clamping into the rendered range keeps
+  // exactly one stop and keeps it reachable, without touching the stored roving index:
+  // that still names the row the reader was on, and scrolling back brings it right back.
   function timelineTabbableRequestIndex(rovingRowIndex, displayItems, firstDisplay, lastDisplay) {
     var renderedRequests = [];
     var rovingDisplayIndex = -1;
@@ -1041,18 +1048,6 @@
       return renderedRequests[renderedRequests.length - 1].rowIndex;
     }
     return renderedRequests[0].rowIndex;
-  }
-
-  // Which of the RENDERED rows carries the list's single tabindex="0".
-  //
-  // The rows are virtualized, so the roving row is often not among them — and a render
-  // that then marked nothing tabbable would take the whole list out of the Tab order,
-  // which is worse than the 29 stops it replaced. Clamping into the rendered range keeps
-  // exactly one stop and keeps it reachable, without touching the stored roving index:
-  // that still names the row the reader was on, and scrolling back brings it right back.
-  function timelineTabbableRowIndex(rovingRowIndex, firstRenderedRow, lastRenderedRow) {
-    var lastSelectable = Math.max(firstRenderedRow, lastRenderedRow - 1);
-    return Math.min(Math.max(rovingRowIndex, firstRenderedRow), lastSelectable);
   }
 
   // Whether a press has become a pan. Latching: once engaged a drag stays
@@ -2067,14 +2062,6 @@
         ((epochMs - timelineViewState.windowStartMs) / windowSpanMs) * plotWidth()
       );
     }
-    function epochOfX(plotX) {
-      var windowSpanMs = timelineViewState.windowEndMs - timelineViewState.windowStartMs || 1;
-      return (
-        timelineViewState.windowStartMs +
-        ((plotX - TIMELINE_LABEL_WIDTH) / plotWidth()) * windowSpanMs
-      );
-    }
-
     function drawSegment(rowGroup, rowTopY, startMs, endMs, segmentClass) {
       var leftX = xOfEpoch(Math.min(startMs, endMs));
       var rightX = xOfEpoch(Math.max(startMs, endMs));

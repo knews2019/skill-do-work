@@ -4135,9 +4135,6 @@ body.is-resizing-detail .detail-resizer::before {
 .ticket-missing {
   font-family: var(--font-mono);
 }
-.detail-meta .meta-chip {
-  font-family: var(--font-mono);
-}
 
 /* "Depends on" in the drawer: each dependency with the status that decides
    whether it is met, so the reason a REQ is waiting is readable in place. */
