@@ -3,7 +3,7 @@
 set -uo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-validator="$repo_root/skills/do-work/tools/validate-suite-manifest.sh"
+validator="$repo_root/skills/do-work/tools/do-work-cli.sh"
 fixture_root="$(mktemp -d)"
 fail_count=0
 
@@ -51,7 +51,7 @@ clone_valid_fixture() {
 
 run_validator() {
   local archive_root="$1"
-  validator_output="$(bash "$validator" --root "$archive_root" 2>&1)"
+  validator_output="$(bash "$validator" validate-manifest --root "$archive_root" 2>&1)"
   validator_status=$?
 }
 
@@ -76,7 +76,7 @@ expect_fail() {
 }
 
 if [ ! -f "$validator" ]; then
-  printf 'FAIL: skills/do-work/tools/validate-suite-manifest.sh is missing.\n' >&2
+  printf 'FAIL: skills/do-work/tools/do-work-cli.sh is missing.\n' >&2
   exit 1
 fi
 

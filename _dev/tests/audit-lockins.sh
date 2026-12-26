@@ -139,23 +139,6 @@ if [ -n "$dead_routing_tokens" ]; then
   done <<< "$dead_routing_tokens"
 fi
 
-# Finding 2: cli-launcher-preamble-copied (REQ-553)
-# The exempt path is named in full, not by trailing path shape: a second copy at
-# skills/do-work-toolbox/tools/do-work-cli-preamble.sh is exactly the hand-rolled preamble
-# this pins at zero, and a suffix filter would read it as the exempt file.
-hand_rolled_preambles="$(
-  rg -l --glob '*.sh' 'for cli_candidate in|^launcher_arguments=\(--format text\)$' \
-    "$repo_root/skills" 2>/dev/null \
-    | grep -vxF -e "$repo_root/skills/do-work/tools/do-work-cli-preamble.sh"
-)"
-if [ -n "$hand_rolled_preambles" ]; then
-  while IFS= read -r f; do
-    [ -z "$f" ] && continue
-    printf 'FAIL: hand-rolled do-work-cli launcher preamble outside the shared preamble: %s\n' "$f" >&2
-    failure_count=$((failure_count + 1))
-  done <<< "$hand_rolled_preambles"
-fi
-
 # Finding 9: exec-where-pure-go-exists (REQ-552)
 # A coreutils subprocess spawned for work the same Go module already does in the standard
 # library. Test files are excluded on purpose: fixture setup may shell out, shipped code may

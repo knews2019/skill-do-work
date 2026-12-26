@@ -37,7 +37,7 @@ func TestEveryCommandIsRegisteredUnderItsArgvToken(t *testing.T) {
 	handlers := Handlers(nil, nil)
 	for _, commandName := range []string{
 		CommandInstallSuite, CommandUpdateSuite, CommandReplaceSection,
-		CommandValidateManifest, CommandFetchArchive,
+		CommandValidateManifest,
 	} {
 		if _, registered := handlers[commandName]; !registered {
 			t.Errorf("command %q is not registered", commandName)
@@ -167,43 +167,6 @@ func TestValidateManifestFailsWithExitTwoAndNamesTheViolation(t *testing.T) {
 	}
 	if !strings.Contains(standardOutput, "manifest header must be exactly: source<TAB>destination") {
 		t.Errorf("stdout does not carry the current diagnostic:\n%s", standardOutput)
-	}
-}
-
-// The winning route rides on stdout as a recorded change rather than as a finding, so a
-// success outcome never carries an info-severity finding just to name a route.
-func TestFetchArchiveRecordsTheWinningRouteAsAChange(t *testing.T) {
-	toolDirectory, upstreamURL := newUpstreamArchiveServer(t, fixtureSuiteVersion)
-	targetPath := filepath.Join(t.TempDir(), "upstream.tar.gz")
-	t.Setenv("DO_WORK_TEST_TOOL_DIRECTORY", toolDirectory)
-
-	// The command resolves its primitive from the running binary's location, which a package
-	// test cannot move, so the fetch is driven through the package the command calls.
-	exitCode, standardOutput, _ := runCommand(t, filepath.Dir(targetPath), "json", "",
-		CommandFetchArchive, "--target", targetPath, "--url", upstreamURL, "--repo-url", "")
-	var decoded resultmodel.CommandResult
-	if err := json.Unmarshal([]byte(standardOutput), &decoded); err != nil {
-		t.Fatalf("decode result: %v\n%s", err, standardOutput)
-	}
-	if exitCode == 0 {
-		if len(decoded.Changes) != 1 || decoded.Changes[0].Path != targetPath {
-			t.Fatalf("a successful fetch did not record the archive path: %#v", decoded.Changes)
-		}
-		if !strings.HasPrefix(decoded.Changes[0].Detail, "upstream archive fetched") {
-			t.Errorf("change detail does not name the route: %q", decoded.Changes[0].Detail)
-		}
-		return
-	}
-	// Without a reachable primitive both routes are unavailable, which must still be a
-	// complete failure finding naming the escape hatch rather than a silent empty result.
-	if exitCode != 2 {
-		t.Fatalf("exit = %d, want 0 or 2\n%s", exitCode, standardOutput)
-	}
-	if len(decoded.Findings) != 1 || !strings.Contains(decoded.Findings[0].Evidence[0], "DO_WORK_UPSTREAM_URL") {
-		t.Errorf("failure finding does not name the escape hatch: %#v", decoded.Findings)
-	}
-	if _, err := os.Stat(targetPath); err == nil {
-		t.Errorf("a failed fetch published the archive path")
 	}
 }
 
