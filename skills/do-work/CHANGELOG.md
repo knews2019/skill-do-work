@@ -11,6 +11,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.385.0 — Set Up the Local Voice With One Command (2026-12-26)
+
+One command installs, updates and repairs `kokoro-say`, the local program that speaks your reports and narrations. Until now you had to prepare it by hand.
+
+- On a Mac with Apple Silicon it uses the graphics chip through Apple MLX, which needs much less processor time. Everywhere else, and when MLX fails, it speaks on the normal processor.
+- Your recordings, your `session-audio` folder and files that you added stay. If an update fails or is killed, the old version keeps working or comes back with the next run.
+- Changes that you made by hand in the installed scripts are replaced.
+- A normal suite update never runs this command. The guide for AI reports shows how to start it.
+- Known problem: the installer deletes a folder of yours beside the installation when its name starts with `kokoro.install-`. Rename such a folder first.
+
 ## 0.384.0 — Ten Launcher Scripts Are Gone (2026-12-26)
 
 Ten small scripts only passed their arguments on to the command-line program. They are gone, and every action calls the program directly. Nothing changes for you unless your own scripts call one of them.

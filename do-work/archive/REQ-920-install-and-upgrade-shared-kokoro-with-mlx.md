@@ -1,7 +1,7 @@
 ---
 id: REQ-920
 title: 'Install and upgrade shared Kokoro with Apple MLX and CPU fallback'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-26T19:45:22Z
 user_request: UR-260
 domain: general
@@ -34,6 +34,8 @@ re_review_at: 2026-12-26T20:17:58Z
 commit: 6cb97aba3880f0058745e7945f1b92534f2d17ba
 heavy_verified_at: 2026-12-26T20:59:08Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:43Z
+release_at: 2026-12-26T20:59:43Z
 ---
 # Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
 
@@ -235,3 +237,14 @@ The coordinator looked at the real installation of the user, read only. None of 
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:46:56Z to 2026-12-26T20:01:29Z: 14m 33s total, 14m 33s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 14m 32s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 14m 32s, outcome success.
