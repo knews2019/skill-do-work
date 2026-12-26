@@ -97,7 +97,7 @@ func deliverableOwnerHolds(snapshot *repositorymodel.RepositorySnapshot) map[str
 	for _, id := range snapshot.Retired.IDKeys() {
 		record, ok := snapshot.Retired.Lookup(id)
 		if ok && strings.HasPrefix(id, "REQ-") {
-			holds[normalizeRequestID(id)] = deliverableStatusHold(record.FinalStatus, true)
+			holds[repositorymodel.RequestIDFromText(id)] = deliverableStatusHold(record.FinalStatus, true)
 		}
 	}
 	for id, files := range pass4RequestClaims(snapshot) {
@@ -107,14 +107,14 @@ func deliverableOwnerHolds(snapshot *repositorymodel.RepositorySnapshot) map[str
 			holds[id] = "has conflicting records"
 		case file.TreeSection != "archive" || strings.HasPrefix(file.RelativePath, "archive/hold/"):
 			holds[id] = "is open or on hold"
-		case file.ParsedDocument == nil || normalizeRequestID(file.TypedRecord.RequestID) != id || normalizeRequestID(file.FilenameID) != id:
+		case file.ParsedDocument == nil || repositorymodel.RequestIDFromText(file.TypedRecord.RequestID) != id || repositorymodel.RequestIDFromText(file.FilenameID) != id:
 			holds[id] = "has an uncertain request identity"
 		default:
 			holds[id] = deliverableStatusHold(file.TypedRecord.RequestStatus, false)
 		}
 	}
 	for id := range snapshot.CheckpointClaimsByID {
-		holds[normalizeRequestID(id)] = "has a checkpoint claim"
+		holds[repositorymodel.RequestIDFromText(id)] = "has a checkpoint claim"
 	}
 	for _, file := range snapshot.RequestFiles {
 		if file.TreeSection != "queue" && file.TreeSection != "working" {

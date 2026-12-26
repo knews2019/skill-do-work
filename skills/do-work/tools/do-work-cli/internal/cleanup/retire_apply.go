@@ -258,7 +258,7 @@ func verifyRetiredList(plan *retirePlan) error {
 		}
 	}
 	for id, wantPath := range wantLookups {
-		kind, number, _ := retireIDNumber(id)
+		kind, number, _ := repositorymodel.ParseRecordID(id)
 		wantKeys = append(wantKeys, kind+"-"+strconv.Itoa(number))
 		lookup, found := records.Lookup(id)
 		if !found || lookup.Path != wantPath || lookup.Commit != plan.batchCommit {

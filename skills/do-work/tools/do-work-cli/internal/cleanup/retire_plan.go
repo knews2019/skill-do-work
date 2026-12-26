@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -301,25 +300,15 @@ func retireRequestID(requestFile *repositorymodel.RequestFile) string {
 	return requestFile.FilenameID
 }
 
-// retireIDNumber reads the number of a REQ-<n> or UR-<n> id; ok is false for anything else.
-func retireIDNumber(id string) (kind string, number int, ok bool) {
-	kind, digits, found := strings.Cut(strings.TrimSpace(id), "-")
-	if !found || (kind != "REQ" && kind != "UR") || digits == "" || strings.Trim(digits, "0123456789") != "" {
-		return "", 0, false
-	}
-	number, err := strconv.Atoi(digits)
-	return kind, number, err == nil
-}
-
 func retireSameID(leftID, rightID string) bool {
-	leftKind, leftNumber, leftOK := retireIDNumber(leftID)
-	rightKind, rightNumber, rightOK := retireIDNumber(rightID)
+	leftKind, leftNumber, leftOK := repositorymodel.ParseRecordID(leftID)
+	rightKind, rightNumber, rightOK := repositorymodel.ParseRecordID(rightID)
 	return leftOK && rightOK && leftKind == rightKind && leftNumber == rightNumber
 }
 
 func retireIDLess(leftID, rightID string) bool {
-	_, leftNumber, leftOK := retireIDNumber(leftID)
-	_, rightNumber, rightOK := retireIDNumber(rightID)
+	_, leftNumber, leftOK := repositorymodel.ParseRecordID(leftID)
+	_, rightNumber, rightOK := repositorymodel.ParseRecordID(rightID)
 	if leftOK && rightOK && leftNumber != rightNumber {
 		return leftNumber < rightNumber
 	}
@@ -401,7 +390,7 @@ func evaluateRetireMembers(snapshot *repositorymodel.RepositorySnapshot, candida
 		if !schemanormalization.IsTerminalResolved(record.RequestStatus) {
 			candidate.hold("RETIRE-HELD-MEMBER-OPEN", []string{memberID}, []string{memberPath}, memberID+" has status "+record.OriginalStatus)
 		}
-		if _, number, ok := retireIDNumber(memberID); ok && collidingIDs[fmt.Sprintf("REQ-%03d", number)] {
+		if _, number, ok := repositorymodel.ParseRecordID(memberID); ok && collidingIDs[fmt.Sprintf("REQ-%03d", number)] {
 			candidate.hold("RETIRE-HELD-ID-COLLISION", []string{memberID}, []string{memberPath}, "more than one file claims "+memberID)
 		}
 		if snapshot.Retired.HasID(memberID) {

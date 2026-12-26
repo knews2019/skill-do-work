@@ -429,7 +429,7 @@ func currentImage(repositoryRoot, path string) (FileImage, error) {
 		return FileImage{Path: path}, nil
 	}
 	if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
-		return FileImage{}, fmt.Errorf("recovery target is not a regular file: %s", path)
+		return FileImage{}, fmt.Errorf("target is not a regular file: %s", path)
 	}
 	contents, err := os.ReadFile(absolutePath)
 	if err != nil {
