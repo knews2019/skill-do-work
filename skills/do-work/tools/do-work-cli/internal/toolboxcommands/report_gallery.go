@@ -216,8 +216,8 @@ func discoverReportGallerySamples(repository *os.Root, shippedFolder string) ([]
 			record := path.Join(folder, name, reportGalleryRecord)
 			sample, err := readReportGallerySample(repository, name, record)
 			if err != nil {
-				findings = append(findings, toolboxFinding(CommandAIReportGallery, "AI-REPORT-GALLERY-SAMPLE-SKIPPED", resultmodel.SeverityWarning,
-					[]string{record}, fmt.Sprintf("skipped sample %s: %v", name, err), resultmodel.FixabilityManual, ""))
+				findings = append(findings, reportGalleryFinding("AI-REPORT-GALLERY-SAMPLE-SKIPPED", resultmodel.SeverityWarning,
+					[]string{record}, fmt.Sprintf("skipped sample %s: %v", name, err), ""))
 				continue
 			}
 			byName[name] = sample
@@ -378,15 +378,21 @@ func writeReportGallery(repositoryRoot string, repository *os.Root, toolboxDocs 
 
 func reportGalleryRefusal(err error) resultmodel.CommandResult {
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{
-		toolboxFinding(CommandAIReportGallery, "AI-REPORT-GALLERY-OUTPUT-REFUSED", resultmodel.SeverityError,
+		reportGalleryFinding("AI-REPORT-GALLERY-OUTPUT-REFUSED", resultmodel.SeverityError,
 			[]string{ReportGalleryPageFile}, fmt.Sprintf("refusing to replace %s: %v", ReportGalleryPageFile, err),
-			resultmodel.FixabilityManual, "the gallery can only replace its own generated page at this path"),
+			"the gallery can only replace its own generated page at this path"),
 	}}
 }
 
 func reportGalleryFailure(relative string, err error) resultmodel.CommandResult {
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{
-		toolboxFinding(CommandAIReportGallery, "AI-REPORT-GALLERY-FAILED", resultmodel.SeverityError, []string{relative},
-			err.Error(), resultmodel.FixabilityManual, "the report gallery could not be read or written"),
+		reportGalleryFinding("AI-REPORT-GALLERY-FAILED", resultmodel.SeverityError, []string{relative},
+			err.Error(), "the report gallery could not be read or written"),
 	}}
+}
+
+func reportGalleryFinding(code string, severity resultmodel.FindingSeverity, paths []string, evidence, stop string) resultmodel.CommandFinding {
+	finding := toolboxFinding(CommandAIReportGallery, code, severity, paths, evidence, resultmodel.FixabilityManual, stop)
+	finding.VerificationArgv = []string{"do-work-cli", "--format", "json", CommandAIReportGallery}
+	return finding
 }

@@ -83,14 +83,11 @@ func usageResult(commandName string, err error) resultmodel.CommandResult {
 }
 
 func knowledgeFinding(commandName, code string, severity resultmodel.FindingSeverity, paths []string, evidence string, fixability resultmodel.FindingFixability, stopReason string) resultmodel.CommandFinding {
-	commandArgv := []string{"do-work-cli", commandName}
 	verification := []string{"do-work-cli", "--format", "json", commandName}
 	if len(paths) > 0 && paths[0] != "." {
-		target := paths[0]
-		commandArgv = append(commandArgv, "--path", target)
-		verification = append(verification, "--path", target)
+		verification = append(verification, "--path", paths[0])
 	}
-	return resultmodel.CommandFinding{Code: code, Severity: severity, AffectedPaths: append([]string(nil), paths...), Evidence: []string{evidence}, Fixability: fixability, AutomationStopReason: stopReason, NextArgv: commandArgv, VerificationArgv: verification}
+	return resultmodel.CommandFinding{Code: code, Severity: severity, AffectedPaths: append([]string(nil), paths...), Evidence: []string{evidence}, Fixability: fixability, AutomationStopReason: stopReason, VerificationArgv: verification}
 }
 
 func ensureSafeTarget(root, relative string) (string, error) {

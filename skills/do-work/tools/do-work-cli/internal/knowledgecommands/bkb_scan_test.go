@@ -29,8 +29,8 @@ func TestBKBStatusAndLintAreReadOnlyAndActionable(t *testing.T) {
 		t.Fatalf("lint = %+v", lint)
 	}
 	for _, finding := range lint.Findings {
-		if len(finding.NextArgv) == 0 || len(finding.VerificationArgv) == 0 {
-			t.Fatalf("finding %s is not actionable", finding.Code)
+		if len(finding.NextArgv) != 0 || len(finding.VerificationArgv) == 0 {
+			t.Fatalf("finding %s must leave next_argv empty and keep verification_argv: %#v", finding.Code, finding)
 		}
 	}
 	foundDangling := false
@@ -79,8 +79,8 @@ func TestBKBStatusMasterIndexCountMatrixIsActionableAndReadOnly(t *testing.T) {
 				}
 			}
 			for _, finding := range result.Findings {
-				if finding.Severity != resultmodel.SeverityInfo && (len(finding.NextArgv) == 0 || len(finding.VerificationArgv) == 0) {
-					t.Fatalf("finding %s is not actionable: %#v", finding.Code, finding)
+				if finding.Severity != resultmodel.SeverityInfo && (len(finding.NextArgv) != 0 || len(finding.VerificationArgv) == 0) {
+					t.Fatalf("finding %s must leave next_argv empty and keep verification_argv: %#v", finding.Code, finding)
 				}
 			}
 			textOutput, textError := resultmodel.RenderResult(result, resultmodel.FormatText)
@@ -127,7 +127,7 @@ func TestBKBLintReportsMalformedQuotedScalarAndMissingReciprocal(t *testing.T) {
 				t.Fatalf("malformed finding is not actionable: %#v", finding)
 			}
 		case "BKB-RELATIONSHIP-RECIPROCITY":
-			if len(finding.AffectedPaths) != 2 || !strings.Contains(strings.Join(finding.AffectedPaths, " "), "alpha.md") || !strings.Contains(strings.Join(finding.AffectedPaths, " "), "beta.md") || len(finding.NextArgv) == 0 || len(finding.VerificationArgv) == 0 {
+			if len(finding.AffectedPaths) != 2 || !strings.Contains(strings.Join(finding.AffectedPaths, " "), "alpha.md") || !strings.Contains(strings.Join(finding.AffectedPaths, " "), "beta.md") || len(finding.NextArgv) != 0 || len(finding.VerificationArgv) == 0 {
 				t.Fatalf("reciprocity finding is not actionable: %#v", finding)
 			}
 		}
@@ -168,8 +168,11 @@ func TestBKBScanPreservesAbsoluteAndParentRelativeTargets(t *testing.T) {
 			t.Fatalf("target %q failed: %+v", target, result.Findings)
 		}
 		for _, finding := range result.Findings {
-			if len(finding.NextArgv) < 4 || finding.NextArgv[len(finding.NextArgv)-1] != filepath.Clean(target) {
-				t.Fatalf("target %q lost in %v", target, finding.NextArgv)
+			if len(finding.NextArgv) != 0 {
+				t.Fatalf("scan finding must not suggest rerunning itself: %v", finding.NextArgv)
+			}
+			if len(finding.VerificationArgv) < 6 || finding.VerificationArgv[len(finding.VerificationArgv)-1] != filepath.Clean(target) {
+				t.Fatalf("target %q lost in %v", target, finding.VerificationArgv)
 			}
 		}
 	}

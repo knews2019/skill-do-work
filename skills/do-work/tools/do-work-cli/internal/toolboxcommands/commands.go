@@ -53,12 +53,10 @@ func usageResult(command, evidence string) resultmodel.CommandResult {
 	}}
 }
 
-func toolboxFinding(command, code string, severity resultmodel.FindingSeverity, paths []string, evidence string, fixability resultmodel.FindingFixability, stop string) resultmodel.CommandFinding {
+func toolboxFinding(_ string, code string, severity resultmodel.FindingSeverity, paths []string, evidence string, fixability resultmodel.FindingFixability, stop string) resultmodel.CommandFinding {
 	return resultmodel.CommandFinding{
 		Code: code, Severity: severity, AffectedPaths: append([]string(nil), paths...),
 		Evidence: []string{evidence}, Fixability: fixability, AutomationStopReason: stop,
-		NextArgv:         []string{"do-work-cli", command},
-		VerificationArgv: []string{"do-work-cli", "--format", "json", command},
 	}
 }
 
