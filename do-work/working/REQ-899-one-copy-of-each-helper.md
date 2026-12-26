@@ -13,6 +13,19 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T20:04:29Z
+route: A
+estimate:
+  p50_active_minutes: 45
+  confidence: medium
+  calculated_at: 2026-12-26T20:04:30Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 7 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T20:04:30Z
+builder_handback_at: 2026-12-26T20:45:35Z
+integration_at: 2026-12-26T20:45:35Z
 ---
 # Keep one copy of each small helper in the CLI
 ## What
@@ -72,8 +85,108 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T5 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/atomicfile/atomic_file.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/atomicfile/atomic_file_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_deliverables.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_identity.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_stale_runs.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/record_id_test.go` (new)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_deliverables.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/retire_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/git_helpers.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/request_writers.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_journal.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_prepare.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_req499_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gateevidence/gate_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gittransaction/git_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/evidence_gates.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/finalization_gate.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/managedsection/managed_section.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/capture_files.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/capture_files_example.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/release.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/repository_model.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/repositorymodel/retired_records.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requestmodel/visible_sections.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/append_section_entry_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_types_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/schemanormalization/schema_normalization_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/sharedprimitives/command_options.go` (new)
+- `skills/do-work/tools/do-work-cli/internal/sharedprimitives/command_options_test.go` (new)
+- `skills/do-work/tools/do-work-cli/internal/sharedprimitives/missing_directories.go` (new)
+- `skills/do-work/tools/do-work-cli/internal/sharedprimitives/outside_text.go` (new)
+- `skills/do-work/tools/do-work-cli/internal/sharedprimitives/shared_primitives.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/sharedprimitives/shared_primitives_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/install_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/mutation.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_audio_publish.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_generate.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_image.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_image_process_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_index.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_second_opinion.go` (modified)
+
+**What was done:** The small helpers that existed several times in the command-line program now exist once: writing a file whole, publishing a report file, reading record numbers, reading command options, quoting outside text, listing missing folders and checking a commit hash. State commands now refuse a do-work subfolder that is a link.
+
+## Decisions
+
+- **D-01** An option given twice is now refused in the core helper commands, `replace-section` and `validate-manifest`. Before, the last value won. `install-suite` and `update-suite` keep the last value.
+  - Value: a mistyped command stops instead of using one of two values.
+  - Risk: a private script that repeats an option now gets a usage error. No recipe, script or guide in this repository does that.
+- **D-02** State commands such as `claim` and `cancel` refuse a linked or non-folder parent with the existing code `TARGET-INSPECTION-FAILED`.
+  - Value: a request can no longer be moved out of the repository through a link.
+  - Risk: a project that links `do-work/archive` elsewhere gets a refusal. Before, the rollback failed there.
+- **D-03** The two functions that add text to a section stay separate, because their blank lines differ and must stay. They share only the search, `requestmodel.FindSection`.
+- **D-04** `ValidateOutsideText` also existed twice, word for word, beside the quoting helper. I merged it in the same row.
+- **D-05** The usage texts are now the same everywhere: `unknown option X`, `X requires a value`, `X may be supplied only once`. No test compared the old texts.
+- **D-06** The error text for a finalization target that is not a file is now `target is not a regular file` in both places.
+- **D-07** A refused plan without a release no longer removes a payload folder that an older crash left behind. That folder is only removed by a plan that makes one.
+- **D-08** No product rule changed: no cut removes something the rules promise.
+
+## Discovered Tasks
+
+- `optionValue` in `toolboxcommands/commands.go` still accepts an empty value in the form `--out ""`, but refuses `--out=`. impact-negligible → report only
+- `doctor`, `cleanup`, `run-status`, `heavyverification` and `publication` still parse their options by hand. impact-negligible → report only
+- The disk of this Mac became full during the run and the Mac restarted at about 22:38. After the restart 34 GB were free. I deleted only my own test files. impact-negligible → report only
+- `lifecycletiming` still has its own loop that `requestmodel.FindSection` could replace. impact-negligible → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. Its warnings about new files are wrong here: Go files of one package need no reference by name.
+
+Each helper that the request names has one definition. Where two copies gave different results, the builder first wrote a test against the old code. Code without tests is 419 lines shorter.
+
+Two behaviours changed on purpose:
+
+- State commands such as `claim` and `cancel` refuse a linked folder inside `do-work` before they write. Before, `cancel` stopped halfway with `GIT-ROLLBACK-INCOMPLETE`. The coordinator compared the old and the new program in a project whose whole `do-work` folder is a link: both refuse it in the same way, so nobody loses a working setup.
+- Most converted commands refuse an option that is given twice. `install-suite` and `update-suite` still take the last value, because the `just` recipe needs that.
+
+The coordinator joined the branch with REQ-897, REQ-909 and REQ-920 in three files and kept the new option `--output-rows` in the shared parser. After the join `go vet` for the whole module and the tests of `corehelpers`, `sharedprimitives` and `resultmodel` passed.
