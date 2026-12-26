@@ -248,6 +248,25 @@ func resumeCommitIndex(root string, journal *Journal) *resultmodel.CommandResult
 	if metadata && !matchesMetadataImage(root, journal, hasStagedTargets) {
 		return refuse("preserve private edits and restore the archived request to its journaled contents before retrying", blocked, staged)
 	}
+	if current := currentHead(root); metadata && current != head {
+		// Another claim can land after a rejected metadata retry. Only the
+		// archive matters, and another interrupted close can own the index.
+		if !hasStagedTargets && len(staged) != 0 {
+			result := finalizationFailure(journal, true, "FINALIZATION-METADATA-COMMIT", "Retry the archive stamp after the staged work is resolved", paths)
+			return &result
+		}
+		if current == "" ||
+			exec.Command("git", "-C", root, "merge-base", "--is-ancestor", head, current).Run() != nil ||
+			exec.Command("git", "-C", root, "--literal-pathspecs", "diff", "--quiet", head, current, "--", journal.ArchivedPath).Run() != nil {
+			reason := "Check the archive against the primary commit before retrying metadata"
+			if hasStagedTargets {
+				return refuse(reason, blocked, nil)
+			}
+			result := finalizationFailure(journal, true, "FINALIZATION-METADATA-COMMIT", reason, paths)
+			return &result
+		}
+		head = current
+	}
 	if !metadata || hasStagedTargets {
 		current, worktreeDigest, err := preparedCommitIdentity(root, paths)
 		if err != nil {
