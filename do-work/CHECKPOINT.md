@@ -34,7 +34,6 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 
 
-- REQ-903: [impact-rule-change] Shorten core instructions that repeat themselves — claimed 2026-12-26T19:31:45Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-904: [impact-rule-change] Shorten toolbox instructions that repeat themselves — claimed 2026-12-26T19:31:45Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 

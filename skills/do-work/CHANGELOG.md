@@ -11,6 +11,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.379.0 — Shorter Instructions for the Core Commands (2026-12-26)
+
+The instructions for the core commands say each rule once, in the step where it matters. What the commands do for you stays the same, and agents read about 1,170 lines less.
+
+- `roadmap` and `forensics` are much shorter. Their separate guide pages are gone.
+- A review no longer gives percentages. It says what was tested, what blocks the work and how risky the change is.
+- The steps for adding lessons to a knowledge base are loaded only when you ask for it.
+- The example of an archived request and the page about standing preferences are gone. Version 0.365.0 still has all of this.
+
 ## 0.378.0 — Commands And Fields Nobody Used Leave The CLI (2026-12-26)
 
 The command line tool loses about 670 lines that nothing called. What you type every day works as before.

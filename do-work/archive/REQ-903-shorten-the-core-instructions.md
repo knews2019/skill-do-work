@@ -1,7 +1,7 @@
 ---
 id: REQ-903
 title: '[impact-rule-change] Shorten core instructions that repeat themselves'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -31,6 +31,8 @@ review_at: 2026-12-26T20:03:55Z
 commit: 3fc92ecefc36dbdb3833fe8648475b8a78d30671
 heavy_verified_at: 2026-12-26T20:59:05Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:31Z
+release_at: 2026-12-26T20:59:31Z
 ---
 # Shorten core instructions that repeat themselves
 ## What
@@ -273,3 +275,14 @@ RISK: Low. ACCEPTANCE: Pass.
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:31:46Z to 2026-12-26T19:59:44Z: 27m 58s total, 27m 58s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 27m 58s | 1 |
+| handback-merge | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 27m 58s, outcome success.
