@@ -165,25 +165,11 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 }
 
 func handleQualify(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	requestPath, diffRange := "", ""
-	for index := 0; index < len(arguments); index++ {
-		switch {
-		case arguments[index] == "--request-path" || strings.HasPrefix(arguments[index], "--request-path="):
-			value, err := optionValue(arguments, &index, "--request-path")
-			if err != nil {
-				return usageResult(CommandQualify, err.Error())
-			}
-			requestPath = value
-		case arguments[index] == "--diff-range" || strings.HasPrefix(arguments[index], "--diff-range="):
-			value, err := optionValue(arguments, &index, "--diff-range")
-			if err != nil {
-				return usageResult(CommandQualify, err.Error())
-			}
-			diffRange = value
-		default:
-			return usageResult(CommandQualify, "unknown option "+arguments[index])
-		}
+	options, optionError := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--request-path", "--diff-range"}})
+	if optionError != nil {
+		return usageResult(CommandQualify, optionError.Error())
 	}
+	requestPath, diffRange := options.Value("--request-path"), options.Value("--diff-range")
 	if requestPath == "" {
 		return usageResult(CommandQualify, "--request-path is required")
 	}

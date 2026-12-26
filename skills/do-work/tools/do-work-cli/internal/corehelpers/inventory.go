@@ -3,6 +3,7 @@ package corehelpers
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -370,23 +371,14 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 		return usageResult(CommandProtectedInventory, "start or associate is required")
 	}
 	mode := arguments[0]
-	quarantineName := "do-work-commit-secret-quarantine"
-	dryRun := false
-	for index := 1; index < len(arguments); index++ {
-		if arguments[index] == "--dry-run" {
-			dryRun = true
-		} else if arguments[index] == "--quarantine-name" || strings.HasPrefix(arguments[index], "--quarantine-name=") {
-			value, err := optionValue(arguments, &index, "--quarantine-name")
-			if err != nil {
-				return usageResult(CommandProtectedInventory, err.Error())
-			}
-			if strings.ContainsAny(value, "/\\\n\r") {
-				return usageResult(CommandProtectedInventory, "invalid quarantine name")
-			}
-			quarantineName = value
-		} else {
-			return usageResult(CommandProtectedInventory, "unknown option "+arguments[index])
-		}
+	options, optionError := sharedprimitives.ParseOptions(arguments[1:], sharedprimitives.OptionNames{Once: []string{"--quarantine-name"}, Flags: []string{"--dry-run"}})
+	if optionError != nil {
+		return usageResult(CommandProtectedInventory, optionError.Error())
+	}
+	dryRun := options.Given("--dry-run")
+	quarantineName := cmp.Or(options.Value("--quarantine-name"), "do-work-commit-secret-quarantine")
+	if strings.ContainsAny(quarantineName, "/\\\n\r") {
+		return usageResult(CommandProtectedInventory, "invalid quarantine name")
 	}
 	if mode != "start" && mode != "associate" {
 		return usageResult(CommandProtectedInventory, "mode must be start or associate")

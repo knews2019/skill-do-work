@@ -341,22 +341,6 @@ func usageResult(commandName, evidence string) resultmodel.CommandResult {
 	}}
 }
 
-func optionValue(arguments []string, index *int, name string) (string, error) {
-	argument := arguments[*index]
-	if strings.HasPrefix(argument, name+"=") {
-		value := strings.TrimPrefix(argument, name+"=")
-		if value == "" {
-			return "", fmt.Errorf("%s requires a value", name)
-		}
-		return value, nil
-	}
-	*index++
-	if *index >= len(arguments) || arguments[*index] == "" {
-		return "", fmt.Errorf("%s requires a value", name)
-	}
-	return arguments[*index], nil
-}
-
 func extractDryRun(arguments []string) ([]string, bool, error) {
 	filtered := make([]string, 0, len(arguments))
 	dryRun := false
