@@ -80,7 +80,7 @@ func TestRemediationF8FindingsCarryExactManifestProtocol(t *testing.T) {
 			t.Fatalf("argv is not exact: %#v", argv)
 		}
 	}
-	if finding.NextJustRecipe == "" {
+	if resultmodel.JustRecipeForArgv(finding.NextArgv) == "" {
 		t.Fatal("publication finding has no actionable recipe equivalent")
 	}
 }
@@ -99,10 +99,21 @@ func TestPublicationRecipePreservesHostileManifestArgvAcrossShellBoundary(t *tes
 	}
 	hostileManifest := "space 'single' \"double\" $HOME $(printf substituted) `printf backtick`\ttab\nnewline"
 	hostileAnswerAt := "2026-08-29T20:28:26Z"
-	nextArgv, _, recipe := publicationProtocol(OperationAnswer, hostileManifest, hostileAnswerAt)
+	nextArgv, _ := publicationProtocol(OperationAnswer, hostileManifest, hostileAnswerAt)
 	wantNext := []string{"do-work-cli", "answer", "--manifest", hostileManifest, "--at", hostileAnswerAt}
 	if !reflect.DeepEqual(nextArgv, wantNext) {
 		t.Fatalf("next argv changed: %#v, want %#v", nextArgv, wantNext)
+	}
+	recipe := resultmodel.JustRecipeForArgv(nextArgv)
+	if recipe == "" {
+		t.Fatalf("no managed recipe derived for %#v", nextArgv)
+	}
+	renderedText, err := resultmodel.RenderResult(resultmodel.CommandResult{
+		Command: "capture-files", Outcome: resultmodel.OutcomeFindings,
+		Findings: []resultmodel.CommandFinding{{Code: "TEST", Severity: resultmodel.SeverityWarning, Fixability: resultmodel.FixabilityManual, NextArgv: nextArgv}},
+	}, resultmodel.FormatText)
+	if err != nil || !strings.Contains(string(renderedText), "  just: just "+recipe+"\n") {
+		t.Fatalf("text renderer omitted derived recipe %q: err=%v\n%s", recipe, err, renderedText)
 	}
 	shippedTemplatePath := filepath.Join("..", "..", "..", "..", "..", "do-work-board", "justfile.template")
 	justfileBytes, err := os.ReadFile(shippedTemplatePath)
@@ -113,7 +124,7 @@ func TestPublicationRecipePreservesHostileManifestArgvAcrossShellBoundary(t *tes
 	if err := os.WriteFile(justfilePath, justfileBytes, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	commandLine := "just --justfile " + quotePublicationRecipeArgument(justfilePath) + " " + recipe
+	commandLine := "just --justfile '" + strings.ReplaceAll(justfilePath, "'", "'\"'\"'") + "' " + recipe
 	command := exec.Command("/bin/sh", "-c", commandLine)
 	command.Env = append(os.Environ(), "RECEIVED_ARGV="+receivedPath)
 	if output, err := command.CombinedOutput(); err != nil {
@@ -131,7 +142,7 @@ func TestPublicationRecipePreservesHostileManifestArgvAcrossShellBoundary(t *tes
 
 func TestRemediationF9TextAndJSONRenderTheSamePublicationFinding(t *testing.T) {
 	result := commandFailure(t.TempDir(), OperationRelease, "RELEASE-TEST", "evidence")
-	if result.Findings[0].NextJustRecipe == "" {
+	if resultmodel.JustRecipeForArgv(result.Findings[0].NextArgv) == "" {
 		t.Fatal("matrix requires an actionable recipe as well as renderer parity")
 	}
 	jsonBytes, err := resultmodel.RenderResult(result, resultmodel.FormatJSON)

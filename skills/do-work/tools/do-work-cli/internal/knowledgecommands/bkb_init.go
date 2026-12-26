@@ -146,7 +146,6 @@ func initializeKnowledgeBase(executionContext commandruntime.ExecutionContext, o
 
 func withFillGapsCommands(finding resultmodel.CommandFinding, target string) resultmodel.CommandFinding {
 	finding.NextArgv = []string{"do-work-cli", CommandBKBInit, "--kb", target, "--fill-gaps"}
-	finding.NextJustRecipe = CommandBKBInit + " " + quoteRecipeArgument(target) + " --fill-gaps"
 	finding.VerificationArgv = []string{"do-work-cli", "--format", "json", CommandBKBInit, "--kb", target, "--fill-gaps", "--dry-run"}
 	return finding
 }

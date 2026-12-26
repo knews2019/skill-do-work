@@ -692,13 +692,13 @@ func TestSelectedWorkActionDoesNotAdvertiseUninstalledJustRecipe(t *testing.T) {
 		t.Fatalf("selection: %+v", result)
 	}
 	selected := result.Selected[0]
-	if selected.NextJustRecipe != "" || strings.Join(selected.NextArgv, " ") != "do-work run REQ-701" {
+	if strings.Join(selected.NextArgv, " ") != "do-work run REQ-701" {
 		t.Errorf("work handoff: %+v", selected)
 	}
-	if got := justRecipeFor([]string{"do-work", "run", "REQ-701"}); got != "" {
+	if got := resultmodel.JustRecipeForArgv(selected.NextArgv); got != "" {
 		t.Errorf("natural-language action mapped to nonexistent recipe: %q", got)
 	}
-	if got := justRecipeFor([]string{"do-work-cli", "next", "REQ-701"}); got != "do-work-next REQ-701" {
+	if got := resultmodel.JustRecipeForArgv([]string{"do-work-cli", "next", "REQ-701"}); got != "do-work-next REQ-701" {
 		t.Errorf("installed next recipe lost: %q", got)
 	}
 }

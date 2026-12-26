@@ -246,7 +246,7 @@ func TestRunStatusJSONRowsUseTheCommandFindingShape(t *testing.T) {
 	if len(decoded.Findings) != 1 || len(decoded.RunStatus.Rows) != 1 {
 		t.Fatalf("want one finding and one row:\n%s", output.String())
 	}
-	for _, key := range []string{"code", "severity", "affected_ids", "affected_paths", "observed_evidence", "fixability", "automation_stop_reason", "next_argv", "next_just_recipe", "verification_argv"} {
+	for _, key := range []string{"code", "severity", "affected_ids", "affected_paths", "observed_evidence", "fixability", "automation_stop_reason", "next_argv", "verification_argv"} {
 		if _, present := decoded.Findings[0][key]; !present {
 			t.Fatalf("finding lacks %q:\n%s", key, output.String())
 		}

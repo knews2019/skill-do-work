@@ -48,7 +48,7 @@ func SelectUnbounded(snapshot *repositorymodel.RepositorySnapshot, graph *depend
 				AffectedIDs: []string{candidate.RequestID}, AffectedPaths: []string{candidate.RequestFile.RepositoryPath()},
 				Evidence:   []string{fmt.Sprintf("blocked_check interrupted with exit %d", interruptionStatus)},
 				Fixability: resultmodel.FixabilityManual, AutomationStopReason: "queue selection was interrupted",
-				NextArgv: []string{"do-work-cli", "next", candidate.RequestID}, NextJustRecipe: "do-work-next " + candidate.RequestID,
+				NextArgv:         []string{"do-work-cli", "next", candidate.RequestID},
 				VerificationArgv: []string{"do-work-cli", "--format", "json", "next", candidate.RequestID},
 			})
 			return result
@@ -411,7 +411,7 @@ func applySelectionEvidenceToExclusion(exclusion *resultmodel.SelectionExclusion
 func exclusionFor(identifier, title, provenance, code, reason string, nextArgv []string) resultmodel.SelectionExclusion {
 	return resultmodel.SelectionExclusion{
 		RequestID: identifier, Title: title, Provenance: provenance, SelectionPriority: PriorityOrdinary, RequestPriority: RequestPriorityNext, Code: code, Reason: reason,
-		NextArgv: nextArgv, NextJustRecipe: justRecipeFor(nextArgv),
+		NextArgv:         nextArgv,
 		VerificationArgv: []string{"do-work-cli", "--format", "json", "next", identifier},
 	}
 }
@@ -436,18 +436,6 @@ func requestPriorityRank(requestPriority string) int {
 	default:
 		return 1
 	}
-}
-
-// Natural-language actions have no executable recipe; map only the installed CLI route.
-func justRecipeFor(nextArgv []string) string {
-	if len(nextArgv) >= 2 && nextArgv[0] == "do-work-cli" && nextArgv[1] == "next" {
-		recipe := "do-work-next"
-		if len(nextArgv) > 2 {
-			recipe += " " + strings.Join(nextArgv[2:], " ")
-		}
-		return recipe
-	}
-	return ""
 }
 
 // FrozenEstimate is the one core parse of a REQ's frozen

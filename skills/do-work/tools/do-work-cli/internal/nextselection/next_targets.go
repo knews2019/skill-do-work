@@ -214,7 +214,7 @@ func targetNotFound(identifier, provenance string) resultmodel.SelectionExclusio
 	return resultmodel.SelectionExclusion{
 		RequestID: identifier, Provenance: provenance, Code: "TARGET-NOT-FOUND",
 		Reason:   fmt.Sprintf("%s did not resolve to a queued request", identifier),
-		NextArgv: nextArgv, NextJustRecipe: justRecipeFor(nextArgv),
+		NextArgv:         nextArgv,
 		VerificationArgv: []string{"do-work-cli", "--format", "json", "next", identifier},
 	}
 }
@@ -224,7 +224,7 @@ func targetAmbiguous(identifier string, collisionPaths []string) resultmodel.Sel
 	return resultmodel.SelectionExclusion{
 		RequestID: identifier, Provenance: ProvenanceExplicit, Code: "DEPENDENCY-AMBIGUOUS",
 		Reason:   "request identity is ambiguous across queue records: " + strings.Join(collisionPaths, ", "),
-		NextArgv: nextArgv, NextJustRecipe: justRecipeFor(nextArgv),
+		NextArgv:         nextArgv,
 		VerificationArgv: []string{"do-work-cli", "--format", "json", "next", identifier},
 	}
 }

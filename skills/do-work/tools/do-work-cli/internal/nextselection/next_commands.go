@@ -96,7 +96,7 @@ func nextFailure(code, evidence string) resultmodel.CommandResult {
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{{
 		Code: code, Severity: resultmodel.SeverityError, Evidence: []string{evidence},
 		Fixability: resultmodel.FixabilityManual, AutomationStopReason: "queue selection could not run",
-		NextArgv: []string{"do-work-cli", "--format", "text", "next"}, NextJustRecipe: "do-work-next",
+		NextArgv:         []string{"do-work-cli", "--format", "text", "next"},
 		VerificationArgv: []string{"do-work-cli", "--format", "json", "next"},
 	}}}
 }

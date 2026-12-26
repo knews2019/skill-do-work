@@ -324,11 +324,11 @@ func removeMovedDirectories(repositoryRoot string, directories map[string]bool) 
 
 func refusalResult(plan PublicationPlan) resultmodel.CommandResult {
 	refusal := plan.Refusal
-	nextArgv, verificationArgv, recipe := publicationProtocol(plan.Operation, plan.ManifestPath, plan.AnswerAt)
+	nextArgv, verificationArgv := publicationProtocol(plan.Operation, plan.ManifestPath, plan.AnswerAt)
 	return resultmodel.CommandResult{Command: string(plan.Operation), Outcome: resultmodel.OutcomeRefused, RepositoryRoot: plan.RepositoryRoot,
 		Findings: []resultmodel.CommandFinding{{Code: refusal.Code, Severity: resultmodel.SeverityWarning, AffectedIDs: refusal.IDs, AffectedPaths: refusal.Paths,
 			Evidence: []string{refusal.Reason}, Fixability: resultmodel.FixabilityRefused, AutomationStopReason: "the publication precondition did not hold",
-			NextArgv: nextArgv, NextJustRecipe: recipe, VerificationArgv: verificationArgv}}}
+			NextArgv: nextArgv, VerificationArgv: verificationArgv}}}
 }
 
 func commandFailure(repositoryRoot string, operation OperationName, code, reason string) resultmodel.CommandResult {
@@ -340,24 +340,24 @@ func commandFailureWithManifest(repositoryRoot string, operation OperationName, 
 	if !answerTime.IsZero() {
 		answerAt = answerTime.Format(time.RFC3339)
 	}
-	nextArgv, verificationArgv, recipe := publicationProtocol(operation, manifestPath, answerAt)
+	nextArgv, verificationArgv := publicationProtocol(operation, manifestPath, answerAt)
 	return resultmodel.CommandResult{Command: string(operation), Outcome: resultmodel.OutcomeFailure, RepositoryRoot: repositoryRoot,
 		Findings: []resultmodel.CommandFinding{{Code: code, Severity: resultmodel.SeverityError, Evidence: []string{reason}, Fixability: resultmodel.FixabilityManual,
-			AutomationStopReason: "the publication command could not start safely", NextArgv: nextArgv, NextJustRecipe: recipe, VerificationArgv: verificationArgv}}}
+			AutomationStopReason: "the publication command could not start safely", NextArgv: nextArgv, VerificationArgv: verificationArgv}}}
 }
 
 func successFinding(plan PublicationPlan, code, evidence string) resultmodel.CommandFinding {
-	nextArgv, verification, recipe := publicationProtocol(plan.Operation, plan.ManifestPath, plan.AnswerAt)
+	nextArgv, verification := publicationProtocol(plan.Operation, plan.ManifestPath, plan.AnswerAt)
 	affectedIDs := []string(nil)
 	if plan.GateDeferral != nil {
 		affectedIDs = []string{plan.GateDeferral.ParentID, plan.GateDeferral.RepairID}
 		evidence = fmt.Sprintf("%s; repair %s; fingerprint %s", evidence, plan.GateDeferral.RepairOutcome, plan.GateDeferral.DiagnosticFingerprint)
 	}
 	return resultmodel.CommandFinding{Code: code, Severity: resultmodel.SeverityInfo, AffectedIDs: affectedIDs, AffectedPaths: plan.TargetPaths, Evidence: []string{evidence},
-		Fixability: resultmodel.FixabilityAutomatic, NextArgv: nextArgv, NextJustRecipe: recipe, VerificationArgv: verification}
+		Fixability: resultmodel.FixabilityAutomatic, NextArgv: nextArgv, VerificationArgv: verification}
 }
 
-func publicationProtocol(operation OperationName, manifestPath, answerAt string) ([]string, []string, string) {
+func publicationProtocol(operation OperationName, manifestPath, answerAt string) ([]string, []string) {
 	if strings.TrimSpace(manifestPath) == "" {
 		manifestPath = "publication-manifest.json"
 	}
@@ -367,15 +367,7 @@ func publicationProtocol(operation OperationName, manifestPath, answerAt string)
 	}
 	verification := append([]string{"do-work-cli", "--format", "json"}, next[1:]...)
 	verification = append(verification, "--dry-run")
-	recipe := "do-work-" + string(operation) + " --manifest " + quotePublicationRecipeArgument(manifestPath)
-	if operation == OperationAnswer && answerAt != "" {
-		recipe += " --at " + quotePublicationRecipeArgument(answerAt)
-	}
-	return next, verification, recipe
-}
-
-func quotePublicationRecipeArgument(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
+	return next, verification
 }
 
 func parseAnswerAt(value string) time.Time {

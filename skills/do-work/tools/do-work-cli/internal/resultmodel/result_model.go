@@ -56,7 +56,6 @@ type CommandFinding struct {
 	Fixability           FindingFixability `json:"fixability"`
 	AutomationStopReason string            `json:"automation_stop_reason"`
 	NextArgv             []string          `json:"next_argv"`
-	NextJustRecipe       string            `json:"next_just_recipe"`
 	VerificationArgv     []string          `json:"verification_argv"`
 }
 
@@ -163,7 +162,6 @@ type SelectionRecord struct {
 	EstimateMinutes   int                  `json:"estimate_minutes"`
 	EstimateKnown     bool                 `json:"estimate_known"`
 	NextArgv          []string             `json:"next_argv"`
-	NextJustRecipe    string               `json:"next_just_recipe"`
 	VerificationArgv  []string             `json:"verification_argv"`
 }
 
@@ -195,7 +193,6 @@ type SelectionExclusion struct {
 	Reason            string                   `json:"reason"`
 	ClaimEvidence     []SelectionClaimEvidence `json:"claim_evidence"`
 	NextArgv          []string                 `json:"next_argv"`
-	NextJustRecipe    string                   `json:"next_just_recipe"`
 	VerificationArgv  []string                 `json:"verification_argv"`
 }
 
@@ -834,7 +831,6 @@ func NormalizeResult(result CommandResult) CommandResult {
 		isRefusalFinding := result.Outcome == OutcomeRefused || finding.Fixability == FixabilityRefused
 		if isRefusalFinding && nextCommandVerb(finding.NextArgv) == result.Command {
 			finding.NextArgv = []string{}
-			finding.NextJustRecipe = ""
 			if finding.AutomationStopReason == "" {
 				finding.AutomationStopReason = "no distinct resolving command is available"
 			}
@@ -1180,8 +1176,8 @@ func renderText(result CommandResult) []byte {
 		}
 		fmt.Fprintln(&output)
 		fmt.Fprintf(&output, "  next: %s\n", joinArgv(selection.NextArgv))
-		if selection.NextJustRecipe != "" {
-			fmt.Fprintf(&output, "  just: just %s\n", selection.NextJustRecipe)
+		if recipe := JustRecipeForArgv(selection.NextArgv); recipe != "" {
+			fmt.Fprintf(&output, "  just: just %s\n", recipe)
 		}
 		fmt.Fprintf(&output, "  verify: %s\n", joinArgv(selection.VerificationArgv))
 		selectedIDs = append(selectedIDs, selection.RequestID)
@@ -1203,8 +1199,8 @@ func renderText(result CommandResult) []byte {
 		if len(exclusion.NextArgv) > 0 {
 			fmt.Fprintf(&output, "  next: %s\n", joinArgv(exclusion.NextArgv))
 		}
-		if exclusion.NextJustRecipe != "" {
-			fmt.Fprintf(&output, "  just: just %s\n", exclusion.NextJustRecipe)
+		if recipe := JustRecipeForArgv(exclusion.NextArgv); recipe != "" {
+			fmt.Fprintf(&output, "  just: just %s\n", recipe)
 		}
 		if len(exclusion.VerificationArgv) > 0 {
 			fmt.Fprintf(&output, "  verify: %s\n", joinArgv(exclusion.VerificationArgv))
@@ -1261,7 +1257,7 @@ func renderFindingGroups(output *strings.Builder, findings []CommandFinding) {
 
 func sameFindingTrailer(left, right CommandFinding) bool {
 	return left.Code == right.Code && left.Severity == right.Severity && left.Fixability == right.Fixability &&
-		left.AutomationStopReason == right.AutomationStopReason && left.NextJustRecipe == right.NextJustRecipe &&
+		left.AutomationStopReason == right.AutomationStopReason &&
 		slices.Equal(left.NextArgv, right.NextArgv) && slices.Equal(left.VerificationArgv, right.VerificationArgv)
 }
 
@@ -1273,21 +1269,99 @@ func renderFindingTrailer(output *strings.Builder, finding CommandFinding) {
 	if len(finding.NextArgv) > 0 {
 		fmt.Fprintf(output, "  next: %s\n", joinArgv(finding.NextArgv))
 	}
-	if finding.NextJustRecipe != "" {
-		fmt.Fprintf(output, "  just: just %s\n", finding.NextJustRecipe)
+	if recipe := JustRecipeForArgv(finding.NextArgv); recipe != "" {
+		fmt.Fprintf(output, "  just: just %s\n", recipe)
 	}
 	if len(finding.VerificationArgv) > 0 {
 		fmt.Fprintf(output, "  verify: %s\n", joinArgv(finding.VerificationArgv))
 	}
 }
 
+// managedJustRecipes maps each CLI command that has a direct `*args` forwarding
+// recipe in justfile.template to its recipe name. Commands without a direct
+// forwarding recipe (natural-language actions, help, recover, update-suite,
+// dream-scan) are omitted so text output never invents an uninstalled recipe.
+var managedJustRecipes = map[string]string{
+	"cleanup":                       "do-work-cleanup",
+	"doctor":                        "do-work-doctor",
+	"next":                          "do-work-next",
+	"claim":                         "do-work-claim",
+	"complete":                      "do-work-complete",
+	"fail":                          "do-work-fail",
+	"cancel":                        "do-work-cancel",
+	"unblock":                       "do-work-unblock",
+	"answer":                        "do-work-answer",
+	"capture-files":                 "do-work-capture-files",
+	"defer-gate":                    "do-work-defer-gate",
+	"release":                       "do-work-release",
+	"bkb-init":                      "bkb-init",
+	"bkb-status":                    "bkb-status",
+	"bkb-lint-structure":            "bkb-lint-structure",
+	"bkb-usage-audit":               "bkb-usage-audit",
+	"do-work-note":                  "do-work-note",
+	"architecture-report-preflight": "architecture-report-preflight",
+	"generate-report-image":         "generate-report-image",
+	"generate-report-image-batch":   "generate-report-image-batch",
+	"install-last30days":            "install-last30days",
+	"audit-metrics":                 "audit-metrics",
+}
+
+// JustRecipeForArgv derives the managed `just` recipe invocation (without the
+// leading `just `) for a CLI next_argv, or returns "" when no managed recipe
+// forwards those arguments directly.
+func JustRecipeForArgv(argv []string) string {
+	if len(argv) < 2 || strings.TrimSuffix(filepath.Base(argv[0]), ".sh") != "do-work-cli" {
+		return ""
+	}
+	index := 1
+	for index < len(argv) {
+		argument := argv[index]
+		if !strings.HasPrefix(argument, "-") {
+			break
+		}
+		if argument == "--format" && index+1 < len(argv) && argv[index+1] == string(FormatText) {
+			index += 2
+			continue
+		}
+		if argument == "--format="+string(FormatText) {
+			index++
+			continue
+		}
+		return ""
+	}
+	if index >= len(argv) {
+		return ""
+	}
+	recipe, ok := managedJustRecipes[argv[index]]
+	if !ok {
+		return ""
+	}
+	parts := make([]string, 0, len(argv)-index)
+	parts = append(parts, recipe)
+	for _, argument := range argv[index+1:] {
+		parts = append(parts, quoteJustRecipeArgument(argument))
+	}
+	return strings.Join(parts, " ")
+}
+
+func isBareArgvToken(value string) bool {
+	return value != "" && strings.IndexFunc(value, func(character rune) bool {
+		return !(character == '-' || character == '_' || character == '/' || character == '.' || character == ':' ||
+			character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z' || character >= '0' && character <= '9')
+	}) == -1
+}
+
+func quoteJustRecipeArgument(value string) string {
+	if isBareArgvToken(value) {
+		return value
+	}
+	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
+}
+
 func joinArgv(argv []string) string {
 	quoted := make([]string, len(argv))
 	for index, argument := range argv {
-		if argument != "" && strings.IndexFunc(argument, func(character rune) bool {
-			return !(character == '-' || character == '_' || character == '/' || character == '.' || character == ':' ||
-				character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z' || character >= '0' && character <= '9')
-		}) == -1 {
+		if isBareArgvToken(argument) {
 			quoted[index] = argument
 		} else {
 			quoted[index] = strconv.Quote(argument)

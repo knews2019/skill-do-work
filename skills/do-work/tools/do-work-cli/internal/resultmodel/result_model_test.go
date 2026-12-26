@@ -21,7 +21,6 @@ func TestRenderersUseOneNormalizedResult(t *testing.T) {
 			Fixability:           FixabilityRefused,
 			AutomationStopReason: "the target is already dirty",
 			NextArgv:             []string{"git", "diff", "--", "tracked.txt"},
-			NextJustRecipe:       "do-work-doctor",
 			VerificationArgv:     []string{"git", "status", "--short", "--", "tracked.txt"},
 		}},
 		Rollback: RollbackResult{
@@ -62,7 +61,7 @@ func TestRenderersUseOneNormalizedResult(t *testing.T) {
 	}
 	for _, required := range []string{
 		"doctor: findings", "DIRTY-TARGET", "tracked.txt has worktree changes",
-		"git diff -- tracked.txt", "just do-work-doctor",
+		"git diff -- tracked.txt",
 		"git status --short -- tracked.txt",
 		"rollback: succeeded", "rollback action: restored tracked.txt from HEAD",
 	} {
@@ -145,7 +144,7 @@ func TestSelectionTextAndJSONCarryTheSameTypedCommands(t *testing.T) {
 			RequestPriority: "now",
 			ProbeStatus:     ProbeSucceeded, ProbeAttempted: true, ProbeExitCode: 0, UnblockRequired: true, DependencyDepth: 0,
 			EstimateMinutes: 10, EstimateKnown: true,
-			NextArgv: []string{"do-work", "run", "REQ-007"}, NextJustRecipe: "do-work-run REQ-007",
+			NextArgv:         []string{"do-work", "run", "REQ-007"},
 			VerificationArgv: []string{"do-work-cli", "--format", "json", "next", "REQ-007"},
 		}},
 		Excluded: []SelectionExclusion{{
@@ -153,8 +152,8 @@ func TestSelectionTextAndJSONCarryTheSameTypedCommands(t *testing.T) {
 			RequestPriority: "later",
 			ProbeStatus:     ProbeNotApplicable, ProbeExitCode: -1,
 			Code: "DEPENDENCIES-UNMET", Reason: "waits on REQ-007",
-			ClaimEvidence: []SelectionClaimEvidence{{Source: "checkpoint", ClaimedAt: "2026-09-01T10:00:00Z", Writer: "host:/repo", Path: "do-work/CHECKPOINT.md", SourceLine: 12, HeaderText: "- REQ-008: Waiting work — claimed 2026-09-01T10:00:00Z — writer: host:/repo"}},
-			NextArgv:      []string{"do-work", "run", "REQ-007"}, NextJustRecipe: "do-work-run REQ-007",
+			ClaimEvidence:    []SelectionClaimEvidence{{Source: "checkpoint", ClaimedAt: "2026-09-01T10:00:00Z", Writer: "host:/repo", Path: "do-work/CHECKPOINT.md", SourceLine: 12, HeaderText: "- REQ-008: Waiting work — claimed 2026-09-01T10:00:00Z — writer: host:/repo"}},
+			NextArgv:         []string{"do-work-cli", "next", "REQ-007"},
 			VerificationArgv: []string{"do-work-cli", "--format", "json", "next", "REQ-008"},
 		}},
 		SelectionSummary: SelectionSummary{Pending: 2, TotalEstimatedMinutes: 10},
@@ -172,7 +171,7 @@ func TestSelectionTextAndJSONCarryTheSameTypedCommands(t *testing.T) {
 		"probe not_applicable (attempted: false, exit: -1)",
 		"claim checkpoint: claimed_at=2026-09-01T10:00:00Z writer=host:/repo path=do-work/CHECKPOINT.md line=12",
 		"header: - REQ-008: Waiting work — claimed 2026-09-01T10:00:00Z — writer: host:/repo",
-		"next: do-work run REQ-007", "just: just do-work-run REQ-007",
+		"next: do-work run REQ-007", "next: do-work-cli next REQ-007", "just: just do-work-next REQ-007",
 		"verify: do-work-cli --format json next REQ-008", "run_set: REQ-007",
 	} {
 		if !strings.Contains(string(textOutput), required) {
@@ -919,5 +918,38 @@ func assertNoNullJSONValues(t *testing.T, value any, path string) {
 		for _, item := range typed {
 			assertNoNullJSONValues(t, item, path+"[]")
 		}
+	}
+}
+
+func TestJustRecipeForArgvAndTextRendering(t *testing.T) {
+	tests := []struct {
+		argv []string
+		want string
+	}{
+		{[]string{"do-work-cli", "next", "REQ-701"}, "do-work-next REQ-701"},
+		{[]string{"do-work-cli", "--format", "text", "next"}, "do-work-next"},
+		{[]string{"do-work-cli", "claim", "REQ-751"}, "do-work-claim REQ-751"},
+		{[]string{"do-work-cli", "bkb-init", "--kb", "knowledge base"}, "bkb-init --kb 'knowledge base'"},
+		{[]string{"do-work-cli", "recover", "REQ-751"}, ""},
+		{[]string{"do-work-cli", "help", "doctor"}, ""},
+		{[]string{"do-work-cli", "--format", "json", "next"}, ""},
+		{[]string{"do-work-cli", "--repo-root", "/tmp/other", "doctor"}, ""},
+		{[]string{"do-work", "run", "REQ-701"}, ""},
+		{[]string{"git", "diff", "--", "tracked.txt"}, ""},
+	}
+	for _, test := range tests {
+		if got := JustRecipeForArgv(test.argv); got != test.want {
+			t.Errorf("JustRecipeForArgv(%q) = %q, want %q", test.argv, got, test.want)
+		}
+	}
+	jsonOutput, err := RenderResult(CommandResult{
+		Command: "doctor", Outcome: OutcomeFindings,
+		Findings: []CommandFinding{{Code: "TEST", Severity: SeverityWarning, Fixability: FixabilityManual, NextArgv: []string{"do-work-cli", "next", "REQ-701"}}},
+	}, FormatJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(jsonOutput), "next_just_recipe") {
+		t.Fatalf("JSON output must not contain next_just_recipe:\n%s", jsonOutput)
 	}
 }

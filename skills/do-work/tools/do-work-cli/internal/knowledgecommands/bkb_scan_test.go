@@ -29,7 +29,7 @@ func TestBKBStatusAndLintAreReadOnlyAndActionable(t *testing.T) {
 		t.Fatalf("lint = %+v", lint)
 	}
 	for _, finding := range lint.Findings {
-		if len(finding.NextArgv) == 0 || len(finding.VerificationArgv) == 0 || finding.NextJustRecipe == "" {
+		if len(finding.NextArgv) == 0 || len(finding.VerificationArgv) == 0 {
 			t.Fatalf("finding %s is not actionable", finding.Code)
 		}
 	}
