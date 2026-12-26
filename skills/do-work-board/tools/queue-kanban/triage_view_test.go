@@ -58,7 +58,7 @@ process.stdout.write(JSON.stringify(results));`)
 	if decodeError := json.Unmarshal(probeOutput, &results); decodeError != nil {
 		t.Fatalf("decode redraw results: %v (output %q)", decodeError, probeOutput)
 	}
-	for _, lensName := range []string{"user-request", "triage"} {
+	for _, lensName := range []string{"user-request", "triage", "split-pane"} {
 		got, present := results[lensName]
 		if !present || !reflect.DeepEqual(got.Hidden, []int{1}) || !reflect.DeepEqual(got.After, []int{2}) {
 			t.Errorf("%s: draws while hidden %v, after return %v; want one, then a second on return", lensName, got.Hidden, got.After)
@@ -266,11 +266,35 @@ func TestBrowserBehaviorTriageViewPutsWaitingWorkFirst(t *testing.T) {
 	// The question text, not the title: the whole card is the target.
 	clickMiddleOf(`[data-triage-list="needs"] .triage-question`)
 	session.waitForPageCondition(t, "the drawer", `!document.querySelector(".detail-drawer").hidden`)
+	const openCards = `Array.from(document.querySelectorAll('.triage-card.is-open [aria-current="true"]')).map(function (node) { return node.dataset.detailId; }).join(",")`
+	if marked := session.evaluateStringInPage(t, openCards); marked != "REQ-801" {
+		t.Errorf("cards marked as open = %q, want REQ-801", marked)
+	}
+	session.evaluateInPage(t, `(document.querySelector('[data-window-hours="48"]').click(), true)`)
+	if marked := session.evaluateStringInPage(t, openCards); marked != "REQ-801" {
+		t.Errorf("after a redraw the cards marked as open = %q, want REQ-801", marked)
+	}
 	docked := measure("drawer open")
 	if docked.DoneRight > docked.BoardRight || docked.DoneRight <= docked.DoneLeft || docked.Overflow > 0 {
 		t.Errorf("the open drawer covers the finished cards: %+v", docked)
 	}
 	session.evaluateInPage(t, `(document.getElementById("detail-close").click(), true)`)
+	if marked := session.evaluateStringInPage(t, openCards); marked != "" {
+		t.Errorf("the closed drawer left %q marked as open", marked)
+	}
+
+	// The top bar has three rows at this width, so a height that guesses the bar
+	// lets the sticky part run past the bottom of the window.
+	session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
+		"width": 1160, "height": 600, "deviceScaleFactor": 1, "mobile": false}, true)
+	var sticky struct{ Limit, Room float64 }
+	session.decodeResult(t, "sticky height", session.evaluateInPage(t, `({
+  limit: parseFloat(getComputedStyle(document.querySelector(".triage-needs")).maxHeight),
+  room: document.getElementById("board-main").clientHeight
+})`), &sticky)
+	if !(sticky.Limit > 0 && sticky.Limit <= sticky.Room) {
+		t.Errorf("Needs you may be %.0fpx high, but the board shows %.0fpx", sticky.Limit, sticky.Room)
+	}
 
 	session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
 		"width": 420, "height": 900, "deviceScaleFactor": 1, "mobile": false}, true)
@@ -287,6 +311,12 @@ func TestBrowserBehaviorTriageTextKeepsReadableContrast(t *testing.T) {
 	session := startTrustedInputBrowserSessionAtFragment(t, "triage contrast", siteDirectory, indexHTML, "#board/triage")
 	defer session.closeBrowserSession()
 	session.waitForPageCondition(t, "the triage cards", `document.querySelectorAll('.triage-card').length === 7`)
+	assertReadableContrast(t, session, "triage-view")
+}
+
+// assertReadableContrast measures every text of one view in light and in dark.
+func assertReadableContrast(t *testing.T, session *trustedInputBrowserSession, viewId string) {
+	t.Helper()
 	for _, scheme := range []string{"light", "dark"} {
 		session.callDevToolsMethod(t, "Emulation.setEmulatedMedia", map[string]any{
 			"features": []map[string]string{{"name": "prefers-color-scheme", "value": scheme}}}, true)
@@ -307,7 +337,7 @@ func TestBrowserBehaviorTriageTextKeepsReadableContrast(t *testing.T) {
     var linear = rgb.map(function (channel) { channel /= 255; return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4); });
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
   }
-  var walker = document.createTreeWalker(document.getElementById("triage-view"), NodeFilter.SHOW_TEXT);
+  var walker = document.createTreeWalker(document.getElementById("`+viewId+`"), NodeFilter.SHOW_TEXT);
   var weak = [], count = 0;
   while (walker.nextNode()) {
     var node = walker.currentNode.parentElement;
