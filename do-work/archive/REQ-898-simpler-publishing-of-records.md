@@ -1,7 +1,7 @@
 ---
 id: REQ-898
 title: '[impact-negligible] Make the code that writes request records smaller'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -33,6 +33,8 @@ re_review_at: 2026-12-26T19:18:57Z
 commit: 18c394b5840e6947623049e3d31a32b3aa64797f
 heavy_verified_at: 2026-12-26T19:52:50Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:52Z
+release_at: 2026-12-26T19:53:52Z
 ---
 # Make the code that writes request records smaller
 ## What
@@ -223,3 +225,14 @@ Not blocking, and older than this change: when a section is missing and the docu
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:39:14Z to 2026-12-26T19:05:24Z: 26m 10s total, 51m 20s attributed across 3 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 51m 13s | 2 |
+| handback-merge | 7s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 26m 03s, outcome success.
