@@ -28,6 +28,7 @@ builder_handback_at: 2026-12-26T19:46:14Z
 integration_at: 2026-12-26T19:46:15Z
 review_at: 2026-12-26T19:52:23Z
 remediation_at: 2026-12-26T19:52:24Z
+re_review_at: 2026-12-26T19:56:12Z
 ---
 # Shorten toolbox instructions that repeat themselves
 ## What
@@ -139,3 +140,15 @@ Passed. The typed check is satisfied. All nine rows of the request are cut, one 
 The builder lists four rules that moved into steps, and one group of design checks that stays in `ui-review.md`, because the core file belonged to REQ-903. The product requirement and the usage text changed together with the code.
 
 The coordinator read the changes in the action texts and joined the branch with `main` in the toolbox router, where REQ-890 had changed the neighbouring line. After the join, `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `defensive-surface-audit.sh`, `prescribed-shell-canonicalization.sh`, `go vet` and the architecture and audit tests passed.
+
+## Remediation
+
+**Fix round 1:** both blocking findings are repaired, and the small text findings too.
+
+- F1: a published architecture report is in the JSON result again as a created file. The test checks the path after a name collision. It failed before the repair.
+- F2: `audit_churn.go` is formatted.
+- Texts: the image command defines its style, the pointers to removed headings are gone, the steps of `ui-review.md` run from 1 to 6, and the findings table has numbers.
+
+**Merge:** `72a98444c..ef62ff341`, branch commit `2c7273ae0`.
+
+**Checks:** builder: `go vet`, the `toolboxcommands` tests, `gofmt`, reference contract, audit lock-ins. The coordinator read the whole diff and had one wrongly changed sentence restored.
