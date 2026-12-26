@@ -1094,16 +1094,16 @@ func TestBrowserBehaviorDurationsDensePanelASpreadStaysBoundedAndInteractive(t *
   var samples = boardData.durations.samples;
   var firstSampleMs = Date.parse(samples[0].completionTime);
   var lastSampleMs = Date.parse(samples[samples.length - 1].completionTime);
-  var timeStart = Math.floor(firstSampleMs / DURATIONS_DAY_MS) * DURATIONS_DAY_MS;
-  var timeEnd = Math.floor(lastSampleMs / DURATIONS_DAY_MS) * DURATIONS_DAY_MS + DURATIONS_DAY_MS;
+  var timeStart = Math.floor(firstSampleMs / DAY_IN_MS) * DAY_IN_MS;
+  var timeEnd = Math.floor(lastSampleMs / DAY_IN_MS) * DAY_IN_MS + DAY_IN_MS;
   var timeSpan = timeEnd - timeStart;
   var xOfEpoch = function (epochMs) {
     return DURATIONS_MARGIN_LEFT + ((epochMs - timeStart) / timeSpan) * DURATIONS_PLOT_WIDTH;
   };
   var everyMarkInOwnDay = secondMarks.every(function (mark, sampleIndex) {
     var sampleMs = Date.parse(samples[sampleIndex].completionTime);
-    var dayStartMs = Math.floor(sampleMs / DURATIONS_DAY_MS) * DURATIONS_DAY_MS;
-    return mark.x >= xOfEpoch(dayStartMs) - 0.05 && mark.x <= xOfEpoch(dayStartMs + DURATIONS_DAY_MS) + 0.05;
+    var dayStartMs = Math.floor(sampleMs / DAY_IN_MS) * DAY_IN_MS;
+    return mark.x >= xOfEpoch(dayStartMs) - 0.05 && mark.x <= xOfEpoch(dayStartMs + DAY_IN_MS) + 0.05;
   });
   var firstDayMarks = secondMarks.slice(0, ` + fmt.Sprintf("%d", samplesPerDay) + `);
   var busyDaySpread = Math.max.apply(null, firstDayMarks.map(function (mark) { return mark.x; })) -
@@ -1183,7 +1183,7 @@ func TestBrowserBehaviorDurationsDensePanelASpreadStaysBoundedAndInteractive(t *
     renderedSampleCount: secondMarks.length,
     payloadSampleCount: samples.length,
     activeDayCount: boardData.durations.days.length,
-    daySlotWidth: DURATIONS_PLOT_WIDTH * DURATIONS_DAY_MS / timeSpan,
+    daySlotWidth: DURATIONS_PLOT_WIDTH * DAY_IN_MS / timeSpan,
     busyDaySpread: busyDaySpread,
     deterministic: deterministic,
     everyMarkInOwnDay: everyMarkInOwnDay,

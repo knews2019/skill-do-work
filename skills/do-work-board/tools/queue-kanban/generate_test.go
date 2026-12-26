@@ -2639,6 +2639,23 @@ func formatOptionalFloat(value *float64) string {
 	return fmt.Sprintf("%v", *value)
 }
 
+// readRendererWithSharedHelpers returns a renderer fragment behind the
+// board-core.js declarations it draws with, read from the shipped file.
+func readRendererWithSharedHelpers(t *testing.T, assetPath string) ([]byte, error) {
+	t.Helper()
+	coreBytes, readError := embeddedWebAssets.ReadFile("web/board-core.js")
+	if readError != nil {
+		return nil, readError
+	}
+	sharedHelpers := rendererDeclarationLine(t, "web/board-core.js", "SVG_NAMESPACE") + "\n" +
+		rendererDeclarationLine(t, "web/board-core.js", "DAY_IN_MS") + "\n" +
+		rendererDeclarationLine(t, "web/board-core.js", "MONTH_SHORT_NAMES") + "\n" +
+		sliceBalancedBlockAfter(t, string(coreBytes), "function makeSvgNode(") + "\n" +
+		sliceBalancedBlockAfter(t, string(coreBytes), "function formatUtcStamp(") + "\n"
+	rendererBytes, readError := embeddedWebAssets.ReadFile(assetPath)
+	return append([]byte(sharedHelpers), rendererBytes...), readError
+}
+
 // timelineProbePreamble declares the renderer's own constants, read from the
 // fragment rather than copied, so a probe cannot pass against numbers the
 // shipped view does not use.
@@ -2646,8 +2663,12 @@ func timelineProbePreamble(t *testing.T, constantNames ...string) string {
 	t.Helper()
 	preamble := ""
 	for _, constantName := range constantNames {
+		assetPath := "web/board-timeline.js"
+		if constantName == "DAY_IN_MS" {
+			assetPath = "web/board-core.js"
+		}
 		preamble += fmt.Sprintf("var %s = %v;\n",
-			constantName, rendererNumericConstant(t, "web/board-timeline.js", constantName))
+			constantName, rendererNumericConstant(t, assetPath, constantName))
 	}
 	return preamble
 }

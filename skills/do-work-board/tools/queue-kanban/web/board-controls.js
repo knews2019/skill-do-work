@@ -75,6 +75,17 @@
       document.getElementById("board-findings-skipped-list").children.length > 0;
     findingsStrip.hidden = viewState.view === "activity" || !findingsStripHasContent;
 
+    renderStaleView();
+    if (viewState.view === "board") {
+      applyLens();
+    } else {
+      updateUserRequestActivityVisibility();
+    }
+  }
+
+  // Draws the current view if it is one that renders on first visit and it has
+  // not been drawn since it last went stale.
+  function renderStaleView() {
     if (viewState.view === "calendar" && !renderedOnce.calendar) {
       renderCalendar();
       renderedOnce.calendar = true;
@@ -94,11 +105,6 @@
     if (viewState.view === "testing" && !renderedOnce.testing) {
       renderTestingView();
       renderedOnce.testing = true;
-    }
-    if (viewState.view === "board") {
-      applyLens();
-    } else {
-      updateUserRequestActivityVisibility();
     }
   }
 

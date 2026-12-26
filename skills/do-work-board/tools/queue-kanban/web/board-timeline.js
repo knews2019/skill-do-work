@@ -24,7 +24,6 @@
   // one now, signed, with the board's own reversed-stamp verdict attached; this
   // file positions them and never re-measures.
 
-  var TIMELINE_SVG_NS = "http://www.w3.org/2000/svg";
   var TIMELINE_ROW_HEIGHT = 18;
   var TIMELINE_GROUP_HEADER_HEIGHT = 34;
   var TIMELINE_BAR_HEIGHT = 10;
@@ -94,7 +93,6 @@
   var TIMELINE_OVERSCAN_ROWS = 4;
   var TIMELINE_UNKNOWN_USER_REQUEST_NAME = "No UR recorded";
   var TIMELINE_MIN_SPAN_MS = 3600000; // one hour in ms — as far in as zoom goes
-  var TIMELINE_DAY_MS = 86400000;
   var TIMELINE_ZOOM_STEP = 1.6;
   var TIMELINE_PAN_FRACTION = 0.15;
   var TIMELINE_NOW_JUMP_MARGIN_FRACTION = 0.1;
@@ -135,7 +133,6 @@
   // 4px: an ordinary hand tremor on a trackpad stays under it, an intended drag
   // clears it in the first frame.
   var TIMELINE_PAN_THRESHOLD_PX = 4;
-  var TIMELINE_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   // The visible time window, held OUTSIDE renderedOnce so switching tabs and
   // coming back preserves the reader's zoom instead of snapping back to fit.
@@ -241,8 +238,8 @@
   // January needs the year on both ends and is nine days long.
   function timelineFormatAxisTick(epochMs, gapMs, windowStartMs, windowEndMs) {
     var instant = new Date(epochMs);
-    var calendarDate = instant.getUTCDate() + " " + TIMELINE_MONTHS[instant.getUTCMonth()];
-    if (gapMs < TIMELINE_DAY_MS) {
+    var calendarDate = instant.getUTCDate() + " " + MONTH_SHORT_NAMES[instant.getUTCMonth()];
+    if (gapMs < DAY_IN_MS) {
       return (
         calendarDate +
         " " +
@@ -255,10 +252,6 @@
       return calendarDate + " " + instant.getUTCFullYear();
     }
     return calendarDate;
-  }
-
-  function timelineFormatStamp(epochMs) {
-    return new Date(epochMs).toISOString().replace("T", " ").slice(0, 16) + " UTC";
   }
 
   // Zoom is a pure transform on the visible window, anchored at a fraction of
@@ -410,7 +403,7 @@
     var candidateEndMs = boundEndMs;
     var askedSpanMs = 0;
     if (isFinite(trailingDayCount) && trailingDayCount > 0) {
-      askedSpanMs = trailingDayCount * TIMELINE_DAY_MS;
+      askedSpanMs = trailingDayCount * DAY_IN_MS;
       candidateStartMs = anchorEndMs - askedSpanMs;
       candidateEndMs = anchorEndMs;
     }
@@ -525,9 +518,9 @@
     // reading 31 July means a window ending at 1 August 00:00 rather than at
     // 23:59:59.999. That is what makes rendering a window into the fields and
     // parsing them back inverses, so editing one field cannot mangle the other.
-    var nextEndMs = isNaN(typedEndDayMs) ? windowEndMs : typedEndDayMs + TIMELINE_DAY_MS;
+    var nextEndMs = isNaN(typedEndDayMs) ? windowEndMs : typedEndDayMs + DAY_IN_MS;
     if (nextEndMs <= nextStartMs) {
-      nextEndMs = nextStartMs + TIMELINE_DAY_MS;
+      nextEndMs = nextStartMs + DAY_IN_MS;
     }
     // CLAMP EACH ENDPOINT before settling, because timelineZoomedWindow preserves
     // the span and slides. That is right for a zoom — the reader asked for a
@@ -1086,7 +1079,7 @@
   // month is not a fixed length, so a month step reports the mean Gregorian month
   // — good enough to CHOOSE with, and never used to position anything.
   function timelineTickStepSpanMs(step) {
-    return step.months ? step.months * 30.436875 * TIMELINE_DAY_MS : step.ms;
+    return step.months ? step.months * 30.436875 * DAY_IN_MS : step.ms;
   }
 
   // Which rung of the ladder this window gets: the one dividing it into closest to
@@ -1144,7 +1137,7 @@
     if (!(windowSpanMs > 0)) {
       // A degenerate window has no interior to space ticks across. One tick at the
       // instant itself is finite and honest; six identical ones were neither.
-      return { instants: [windowStartMs], gapMs: TIMELINE_DAY_MS };
+      return { instants: [windowStartMs], gapMs: DAY_IN_MS };
     }
     var step = timelineAxisTickStep(windowSpanMs);
     var instants = [];
@@ -1209,7 +1202,7 @@
     if (!rowsSvg || typeof rowsSvg.appendChild !== "function" || typeof rowsSvg.removeChild !== "function") {
       return 0;
     }
-    var probeText = document.createElementNS(TIMELINE_SVG_NS, "text");
+    var probeText = document.createElementNS(SVG_NAMESPACE, "text");
     if (!probeText || typeof probeText.getComputedTextLength !== "function") {
       return 0;
     }
@@ -1341,14 +1334,14 @@
   // the dashed outline is already spoken for by an OPEN measured bar. The hatch
   // lines carry a class instead of a literal stroke so both themes style them.
   function appendTimelineHatchPattern(svg) {
-    var defs = document.createElementNS(TIMELINE_SVG_NS, "defs");
-    var pattern = document.createElementNS(TIMELINE_SVG_NS, "pattern");
+    var defs = document.createElementNS(SVG_NAMESPACE, "defs");
+    var pattern = document.createElementNS(SVG_NAMESPACE, "pattern");
     pattern.setAttribute("id", TIMELINE_HATCH_PATTERN_ID);
     pattern.setAttribute("width", "6");
     pattern.setAttribute("height", "6");
     pattern.setAttribute("patternUnits", "userSpaceOnUse");
     pattern.setAttribute("patternTransform", "rotate(45)");
-    var hatchLine = document.createElementNS(TIMELINE_SVG_NS, "line");
+    var hatchLine = document.createElementNS(SVG_NAMESPACE, "line");
     hatchLine.setAttribute("x1", "0");
     hatchLine.setAttribute("y1", "0");
     hatchLine.setAttribute("x2", "0");
@@ -1377,18 +1370,6 @@
       detailKind: trigger.getAttribute("data-detail-kind"),
       detailId: trigger.getAttribute("data-detail-id")
     };
-  }
-
-  function makeTimelineSvgNode(parent, name, attributes, textContent) {
-    var node = document.createElementNS(TIMELINE_SVG_NS, name);
-    Object.keys(attributes).forEach(function (key) {
-      node.setAttribute(key, attributes[key]);
-    });
-    if (textContent !== undefined) {
-      node.appendChild(document.createTextNode(textContent));
-    }
-    parent.appendChild(node);
-    return node;
   }
 
   // The extent of a row set, from everything its rows are DRAWN across. Used only
@@ -1506,13 +1487,13 @@
       } else {
         forecastNode.textContent = wholeQueueNote +
           "Queue empties around " +
-          timelineFormatStamp(Date.parse(projection.queueEnd)) +
+          formatUtcStamp(Date.parse(projection.queueEnd)) +
           " — " +
           chainCount +
           " REQ" +
           (chainCount === 1 ? "" : "s") +
           " run one at a time from " +
-          timelineFormatStamp(Date.parse(projection.chainStart)) +
+          formatUtcStamp(Date.parse(projection.chainStart)) +
           ". Assumes the median of the last " +
           projection.windowSamples +
           " completed REQs (" +
@@ -1828,9 +1809,9 @@
       if (rows.length === 0) {
         summaryNode.textContent =
           "Nothing was drawn between " +
-          timelineFormatStamp(timelineViewState.windowStartMs) +
+          formatUtcStamp(timelineViewState.windowStartMs) +
           " and " +
-          timelineFormatStamp(timelineViewState.windowEndMs) +
+          formatUtcStamp(timelineViewState.windowEndMs) +
           ". Widen the window, step to another period, or press Fit all — " +
           filterMatchedRows.length +
           " REQ" +
@@ -1843,9 +1824,9 @@
         " REQ" +
         (rows.length === 1 ? "" : "s") +
         " in the window " +
-        timelineFormatStamp(timelineViewState.windowStartMs) +
+        formatUtcStamp(timelineViewState.windowStartMs) +
         " → " +
-        timelineFormatStamp(timelineViewState.windowEndMs) +
+        formatUtcStamp(timelineViewState.windowEndMs) +
         ", newest at the top. " +
         openCount +
         // NAMING THE NOW-LINE IS A CLAIM THAT IT IS ON SCREEN. drawNowRule draws
@@ -1856,7 +1837,7 @@
         (nowMs >= timelineViewState.windowStartMs && nowMs <= timelineViewState.windowEndMs
           ? " still open, measured to the now-line at "
           : " still open, measured against ") +
-        timelineFormatStamp(nowMs) +
+        formatUtcStamp(nowMs) +
         (brokenRowCount ? ". " + brokenRowCount + " with broken stamps, drawn as breaks." : ".") +
         (rows.length < filterMatchedRows.length
           ? " " + (filterMatchedRows.length - rows.length) + " outside the window, not listed."
@@ -1956,12 +1937,12 @@
     // them. Undoes a retirement left by a previous no-match render.
     enableTimelineControls();
 
-    var axisSvg = makeTimelineSvgNode(axisHost, "svg", {
+    var axisSvg = makeSvgNode(axisHost, "svg", {
       class: "timeline-axis-svg",
       height: TIMELINE_AXIS_HEIGHT,
       width: "100%"
     });
-    var rowsSvg = makeTimelineSvgNode(scrollHost, "svg", {
+    var rowsSvg = makeSvgNode(scrollHost, "svg", {
       class: "timeline-rows-svg",
       height: timelineDisplay.height,
       width: "100%",
@@ -2114,7 +2095,7 @@
       if (clampedRight < TIMELINE_LABEL_WIDTH || clampedLeft > TIMELINE_LABEL_WIDTH + plotWidth()) {
         return;
       }
-      makeTimelineSvgNode(rowGroup, "rect", {
+      makeSvgNode(rowGroup, "rect", {
         x: clampedLeft.toFixed(1),
         y: (rowTopY + (TIMELINE_ROW_HEIGHT - TIMELINE_BAR_HEIGHT) / 2).toFixed(1),
         width: Math.max(TIMELINE_MIN_SEGMENT_WIDTH, clampedRight - clampedLeft).toFixed(1),
@@ -2219,28 +2200,28 @@
         var displayItem = timelineDisplay.items[displayIndex];
         if (displayItem.kind === "group") {
           var group = displayItem.group;
-          var groupHeader = makeTimelineSvgNode(rowsSvg, "g", {
+          var groupHeader = makeSvgNode(rowsSvg, "g", {
             class: "timeline-group-header",
             "data-timeline-group": group.label,
             "data-group-count": String(group.members.length),
             "aria-hidden": "true"
           });
-          makeTimelineSvgNode(groupHeader, "title", {},
+          makeSvgNode(groupHeader, "title", {},
             group.label + " · " + timelineGroupMetricText(group));
-          makeTimelineSvgNode(groupHeader, "rect", {
+          makeSvgNode(groupHeader, "rect", {
             x: 0,
             y: displayItem.topPx,
             width: "100%",
             height: displayItem.height,
             class: "timeline-group-header-fill"
           });
-          makeTimelineSvgNode(groupHeader, "text", {
+          makeSvgNode(groupHeader, "text", {
             x: 8,
             y: displayItem.topPx + 13,
             class: "timeline-group-label"
           }, group.label + " · " + group.members.length + " listed REQ" +
             (group.members.length === 1 ? "" : "s"));
-          makeTimelineSvgNode(groupHeader, "text", {
+          makeSvgNode(groupHeader, "text", {
             x: 8,
             y: displayItem.topPx + 27,
             class: "timeline-group-metrics"
@@ -2257,7 +2238,7 @@
         // reader here would become a second definition (REQ-219's lesson, in
         // this module's own prime). A typo like "blockd-dependency-cycle" is
         // therefore coloured as unrecognized, never quietly as real blocked work.
-        var rowGroup = makeTimelineSvgNode(rowsSvg, "g", {
+        var rowGroup = makeSvgNode(rowsSvg, "g", {
           class:
             "timeline-row" +
             (row.anomaly ? " is-broken" : "") +
@@ -2280,15 +2261,15 @@
         // has to exist anyway, because it is the pointer tooltip.
         //
         // First child, per SVG's own guidance on <title> placement.
-        makeTimelineSvgNode(rowGroup, "title", {}, timelineRowDescription(row, request));
-        makeTimelineSvgNode(rowGroup, "rect", {
+        makeSvgNode(rowGroup, "title", {}, timelineRowDescription(row, request));
+        makeSvgNode(rowGroup, "rect", {
           x: 0,
           y: rowTopY,
           width: "100%",
           height: TIMELINE_ROW_HEIGHT,
           class: "timeline-row-hit"
         });
-        makeTimelineSvgNode(
+        makeSvgNode(
           rowGroup,
           "text",
           { x: 6, y: rowTopY + TIMELINE_ROW_HEIGHT - 5, class: "timeline-row-label" },
@@ -2336,7 +2317,7 @@
         // because in both cases what the reader needs to know is "the bookkeeping
         // for this row is broken", not which way.
         if (row.waitMinutes < 0 || isNaN(waitEndMs)) {
-          makeTimelineSvgNode(rowGroup, "rect", {
+          makeSvgNode(rowGroup, "rect", {
             x: (xOfEpoch(createdMs) - 3).toFixed(1),
             y: rowTopY + 2,
             width: 6,
@@ -2358,7 +2339,7 @@
           // break marker at the claim instant rather than as a bar running
           // backwards or clamped forwards to nothing.
           if (row.workMinutes < 0 || isNaN(workEndMs)) {
-            makeTimelineSvgNode(rowGroup, "rect", {
+            makeSvgNode(rowGroup, "rect", {
               x: (xOfEpoch(workStartMs) - 3).toFixed(1),
               y: rowTopY + 2,
               width: 6,
@@ -2399,7 +2380,7 @@
       var rulesHeight = timelineDisplay.height;
       for (var tickIndex = 0; tickIndex < tickInstants.length; tickIndex++) {
         var tickX = xOfEpoch(tickInstants[tickIndex]);
-        makeTimelineSvgNode(rowsSvg, "line", {
+        makeSvgNode(rowsSvg, "line", {
           x1: tickX.toFixed(1),
           y1: 0,
           x2: tickX.toFixed(1),
@@ -2431,7 +2412,7 @@
         return;
       }
       var ruleX = xOfEpoch(instantMs);
-      makeTimelineSvgNode(rowsSvg, "line", {
+      makeSvgNode(rowsSvg, "line", {
         x1: ruleX.toFixed(1),
         y1: 0,
         x2: ruleX.toFixed(1),
@@ -2459,7 +2440,7 @@
         return;
       }
       var nowX = xOfEpoch(nowMs);
-      makeTimelineSvgNode(rowsSvg, "line", {
+      makeSvgNode(rowsSvg, "line", {
         x1: nowX.toFixed(1),
         y1: 0,
         x2: nowX.toFixed(1),
@@ -2478,14 +2459,14 @@
       for (var tickIndex = 0; tickIndex < tickInstants.length; tickIndex++) {
         var tickMs = tickInstants[tickIndex];
         var tickX = xOfEpoch(tickMs);
-        makeTimelineSvgNode(axisSvg, "line", {
+        makeSvgNode(axisSvg, "line", {
           x1: tickX.toFixed(1),
           y1: TIMELINE_AXIS_HEIGHT - 6,
           x2: tickX.toFixed(1),
           y2: TIMELINE_AXIS_HEIGHT,
           class: "timeline-axis-tick"
         });
-        makeTimelineSvgNode(
+        makeSvgNode(
           axisSvg,
           "text",
           {
@@ -2519,7 +2500,7 @@
       var queueEndInstantMs = queueEndRuleInstant();
       if (queueEndInstantMs !== null) {
         var queueEndX = xOfEpoch(queueEndInstantMs);
-        makeTimelineSvgNode(axisSvg, "line", {
+        makeSvgNode(axisSvg, "line", {
           x1: queueEndX.toFixed(1),
           y1: 0,
           x2: queueEndX.toFixed(1),
@@ -2530,7 +2511,7 @@
         // the canvas instead of being clipped by it. Wider margins than the tick
         // labels above use, because "queue empty" is eleven characters and a tick
         // label is six.
-        makeTimelineSvgNode(
+        makeSvgNode(
           axisSvg,
           "text",
           {
@@ -2549,7 +2530,7 @@
       }
       if (nowMs >= timelineViewState.windowStartMs && nowMs <= timelineViewState.windowEndMs) {
         var nowX = xOfEpoch(nowMs);
-        makeTimelineSvgNode(axisSvg, "line", {
+        makeSvgNode(axisSvg, "line", {
           x1: nowX.toFixed(1),
           y1: 0,
           x2: nowX.toFixed(1),
@@ -2701,9 +2682,9 @@
     function renderRangeControls() {
       if (rangeReadoutNode) {
         rangeReadoutNode.textContent =
-          timelineFormatStamp(timelineViewState.windowStartMs) +
+          formatUtcStamp(timelineViewState.windowStartMs) +
           " → " +
-          timelineFormatStamp(timelineViewState.windowEndMs);
+          formatUtcStamp(timelineViewState.windowEndMs);
       }
       syncRangeField(rangeStartField, timelineStartEpochToDateField(timelineViewState.windowStartMs));
       syncRangeField(rangeEndField, timelineEndEpochToDateField(timelineViewState.windowEndMs));
