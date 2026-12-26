@@ -13,6 +13,10 @@ Moved to [suite-releases requirements](../../docs/product-requirements/suite-rel
   Value: consumers receive an identifiable, reproducible suite update.
   Risk: stale mirrors misidentify installed content; incorrect ownership can rewrite another package. See `skills/do-work/tools/do-work-cli/internal/publication/release.go` and `skills/do-work/tools/do-work-cli/internal/finalization/finalization_release_guard.go`.
 
+## Changelog cut
+
+Cut the next archive whenever the root `CHANGELOG.md` holds more than 30 release entries: move every entry after the newest 30 into a new `docs/changelog/CHANGELOG-<date>-up-to-v<version>.md`, link it at the top of the archive list, and cut both changelog copies in one commit.
+
 ## Lessons
 
 See [`lessons-releases.md`](lessons-releases.md) — read it before changing release ownership, history links or mirrors.
