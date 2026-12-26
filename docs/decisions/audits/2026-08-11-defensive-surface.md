@@ -108,3 +108,7 @@ This is a historical snapshot, not a living registry. It records the defensive s
 ## Behavior-changing candidates retained
 
 No observable action behavior was deleted. The installer transaction, queue/worktree recovery, memory capture safety, security crew rules, destructive-operation confirmations, and board parser tolerances are all expensive surfaces, but removing any would change outcomes rather than merely remove robustness theater. This audit records them as KEEP; a future request must name the desired behavior change and replay the cited incident before narrowing one.
+
+## Follow-up: toolbox closing tables
+
+The closing tables in prime, validate-feedback, tidy-repo, maintainability-audit and architecture-report repeat their steps and rules. The overwrite, stale-prime spot-check, exclusion, uniform-verdict and separate-input guidance now sits in the relevant steps. The safety and consent boundaries remain in the actions.
