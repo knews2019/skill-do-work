@@ -86,23 +86,21 @@ This action fans its six review dimensions out to sub-agents rather than running
 
 > This action fans its review dimensions out to sub-agents. Read `crew-members/background-agents.md` first — it defines the disk-durable run-directory pattern this action follows so an interrupted, compacted, or corrupted orchestrator session is recoverable.
 
-**Resume check (before choosing a scope):** Check `do-work/runs/code-review-*/` newest first by timestamp. Apply this check before the general recovery procedure, even for an exact scope match.
+**Resume check before scope selection or general recovery.** Use your tool’s stable, non-secret session ID or generate a unique ID and save it in session-private storage if available. After a crash or compaction recover it there or from the tool, never from the run.
 
-Use a stable, non-secret session ID from your tool. If unavailable, generate a unique ID and keep it in session-private storage when possible. After a crash or compaction, recover your ID from the tool or that storage. Never infer it from the run itself.
+Inspect `do-work/runs/code-review-*/` newest first, read-only. For `Status: consumed`, start fresh and leave the directory for cleanup.
 
-1. Read `manifest.md` without changing the run. For `Status: consumed`, start fresh and leave the directory for cleanup.
-2. Check `Owner: <session ID> | <UTC timestamp>`. A match lets you resume immediately. Otherwise compare the current time with the latest activity. Check the owner timestamp, the directory's modification time **and every file's modification time**. Use modification times alone if the owner line is missing.
-3. If another or unknown session was active within **60 minutes**, leave its run untouched. Do not send reviewers there, change files or delete anything. Say once, `Another review is running. I left it alone.` Skip that run and check the next one.
+Check `Owner: <session ID> | <UTC timestamp>` in `manifest.md`. A matching ID allows immediate recovery. Otherwise use the latest modification time across the directory and every file, including the owner timestamp if present. If active within **60 minutes**, skip that run even for matching scopes. Never dispatch there, write or delete anything. Say once, `Another review is running. I left it alone.` Check the next run.
 
-For your own run or one idle past that limit, follow its `Status:`. Start fresh if no eligible run remains or the user requests it.
+**Start fresh** if requested, no run remains, or the call names a scope and the saved `Scope:` differs or is missing. Leave that run untouched. Otherwise follow `Status:`:
 
-- `in-progress` — Resume without asking if the call names no scope or matches the saved `Scope:`. Otherwise start fresh. On resume say `Resuming the unfinished review from <timestamp>. Say "start fresh" for a new one.` Re-spawn only dimensions whose findings files are absent on disk, regardless of row labels, then synthesize from disk.
-- `synthesized` or legacy `complete` — Deliver the saved `report.md` and continue at Step 10 without re-spawning. Reconstruct a missing legacy report from the dimension files before delivery.
-- Missing or unknown status — Rebuild as `synthesized` only if `report.md` exists, otherwise as `in-progress`, then follow that branch.
+- `in-progress` — Resume without asking. Say `Resuming the unfinished review from <timestamp>. Say "start fresh" for a new one.` Re-spawn only dimensions missing files on disk regardless of row labels, then synthesize.
+- `synthesized` or legacy `complete` — Deliver `report.md` without re-spawning, then continue at Step 10. Reconstruct missing legacy reports from findings first.
+- Missing or unknown — Rebuild as `synthesized` if `report.md` exists, otherwise `in-progress`. Follow that branch.
 
-**On creation or resume**, write your `Owner:` line with the current UTC time before dispatch or delivery. Refresh it on manifest updates and before the inactivity limit during long waits. Recheck ownership before writing or deleting a run after a wait. If ownership changed, leave it alone.
+On creation or resume, write `Owner:` with current UTC time before dispatch or delivery. Refresh on manifest updates and before inactivity expires while waiting. After waiting, recheck ownership before writes or deletion. If ownership changed, leave the run alone.
 
-For a fresh review, apply the input rules above and resolve the scope.
+For a fresh review, apply the input rules above.
 
 1. Parse `$ARGUMENTS` into prime file references and directory paths
 2. Resolve prime files: search for matching `prime-*.md` files, read them, extract referenced files and directories
