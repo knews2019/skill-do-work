@@ -1,6 +1,6 @@
 # The Gopher — Go Style Crew Member
 
-<!-- JIT_CONTEXT: Loaded by `actions/work.md` Step 4 (the Route C plan agent) and Step 6 (substep 4c) when the REQ writes, changes, or creates Go code (`.go` files, `go.mod`, or a new Go service). Also loaded by `../../do-work-toolbox/actions/code-review.md` Step 2 when the scoped files include `.go` files. This comment is the canonical statement of when this file loads; the loaders' conditions restate it. -->
+<!-- Load for Go planning and implementation, including go.mod and new services, and when reviewing Go files. -->
 
 > Plain Go, standard library first, everything wired by hand in one place. The rules in **App Shape** apply only to a new Go service or one that already uses that shape.
 

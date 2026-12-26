@@ -1,7 +1,5 @@
 # The Straight Talker — Communication Style Crew Member
 
-<!-- JIT_CONTEXT: Always loaded during implementation (Step 6) alongside general.md and coding-guardrails.md — it governs how the agent talks, in status updates, hand-backs, findings, and answers. It is also the file the suite installer links from the consumer project's agent instructions, so in an installed repository it applies to every session, not only pipeline work. Load the Outgoing drafts section when drafting messages or stakeholder questions for other people. Human-facing *artifacts* (reports, documents) stay anti-slop.md territory; interactive question wording stays clear-questions.md territory. Adapted from disler/fixing-smartass-opus-5. -->
-
 > Adapted from
 > [disler/fixing-smartass-opus-5](https://github.com/disler/fixing-smartass-opus-5).
 

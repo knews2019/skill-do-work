@@ -1,6 +1,6 @@
 # Background Agent Durability
 
-<!-- JIT_CONTEXT: This file is loaded by any action that fans work out to background or parallel sub-agents — that condition is the contract; illustrative callers today include code-review, a detached work builder, deep-explore, and tidy-repo (Step 4 gap pass). It prescribes a disk-durable run-directory pattern so fan-out work survives an interrupted, compacted, or corrupted orchestrator session. Not loaded for single-agent in-context work that returns one result. -->
+<!-- Load for detached, background or parallel agents in any action. -->
 
 > When you fan work out to background or parallel sub-agents, the chat transcript
 > is the worst possible place to keep the results. Make a directory on disk the
@@ -13,13 +13,7 @@
 > reach. It makes them **survivable and recoverable**. Don't write or speak about
 > it as a fix.
 
-## Why This Matters
-
-A fan-out where each sub-agent returns its findings only into the orchestrator's
-chat has no durability: if the session is interrupted, compacted, or hits a provider
-error mid-run, every finding that came back into the conversation is gone, there is
-nothing on disk to recover from, and the whole fan-out must be re-run from scratch.
-Disk-as-source-of-truth fixes that *regardless of why the session died*.
+Save findings on disk so a lost conversation does not erase the run.
 
 ## The Durability Pattern
 
@@ -213,11 +207,4 @@ Status: in-progress   # then `synthesized` after report.md lands; `consumed` onl
 | 6 | Automated Checks | automated-checks.md | pending |
 ```
 
-Per-row status is just `pending` (not yet confirmed on disk) and `done` (findings
-file written and present); the happy path moves rows `pending → done` only. **There
-is no `missing` status to write** — a crashed orchestrator can't be relied on to
-record one. Recovery is derived from the filesystem instead: re-spawn any row whose
-findings file is **absent on disk**, regardless of its label. The run-level
-`Status:` line is the lifecycle signal: `in-progress` while slices may still be
-missing, `synthesized` after the assembled output is saved, and `consumed` only after
-that output is delivered or promoted. Cleanup deletes only `consumed` runs on its own; any other run goes only when the user passes cleanup's `--sweep-stale-runs`.
+Mark a row `pending` until its file exists, then `done`. Never write `missing`. Follow recovery from disk. Cleanup deletes only `consumed` runs on its own. Only the user may request `--sweep-stale-runs`.

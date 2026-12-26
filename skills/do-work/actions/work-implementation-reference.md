@@ -4,21 +4,18 @@
 
 ### Step 6: Implementation
 
-**Agent rules loading:** Before spawning the implementation agent, load domain-specific rules:
+**Agent rules loading:** Before dispatch, apply the Schema Read Contract in `actions/work-reference.md`. Skip missing crew files without blocking.
 
-1. **Always load** `crew-members/general.md` — cross-domain rules and PRIME Files Philosophy
-2. **Always load** `crew-members/coding-guardrails.md` — the always-on implementation guardrails (think before coding, simplicity, surgical changes, goal-driven execution, naming for reach). That file is authoritative for the current set; this gloss is illustrative and must not be read as closed.
-2a. **Always load** `crew-members/shared-principles.md` — condition-keyed principles shared by implementation and review.
-2b. **Always load** `crew-members/communication-style.md` — the always-on communication contract for agent prose (plain specific language, answer-first replies, reference codes, banned filler patterns). Governs status updates and hand-backs; artifacts stay under `anti-slop.md`, question wording under `clear-questions.md`.
-3. **Conditionally load** `crew-members/[domain].md` — normalize the REQ's `domain` frontmatter per the Schema Read Contract first (e.g., `back-end` → `backend`, `ui_design` → `ui-design`), then load if the resolved domain is set AND the file exists (e.g., `domain: ui-design` → `ui-design.md`). An unknown value after normalization emits the contract's warning and falls back to `general` — no additional domain-specific crew loads (the always-loaded `general.md` from step 1 is the base).
-4. **Conditionally load** `crew-members/testing.md` — if the REQ's `tdd` frontmatter normalizes to `true` per the Schema Read Contract (accepts `test_first`/`yes`/`on`/`t` as truthy aliases), or `domain: testing`
-4a. **Conditionally load** `crew-members/security.md` — if the REQ's normalized `domain` is `security`, OR if the REQ description references authentication, authorization, session handling, cryptography, secrets handling, input validation/sanitization, or any OWASP-category surface. The "OR" clause is heuristic — when in doubt, load it; the cost of loading a checklist when not needed is low, the cost of skipping it on real security work is high.
-4b. **Conditionally load** `crew-members/supply-chain.md` — if the REQ creates a new service, app, package, or deployable; adds, removes, or bumps a dependency; or touches install, build, container-image, or CI-install configuration. Heuristic like 4a — when in doubt, load it; an unreviewed dependency is the expensive miss.
-4c. **Conditionally load** `crew-members/go-style.md` — if the REQ writes, changes, or creates Go code (`.go` files, `go.mod`, or a new Go service).
-5. **Conditionally load** `crew-members/maintenance.md` — if the REQ's `maintenance` frontmatter normalizes to `true` per the Schema Read Contract. This marks the REQ as a deliberate maintenance pass on the skill's *own* operating instructions (a drifting agent/action/crew/prime file) where removing or narrowing is a candidate fix; it loads the delete-before-you-add discipline **alongside** `coding-guardrails.md`, not instead of it. **Marker-only — do not infer it from the description.** A plain dead-code removal in application source is not a maintenance pass and stays under `coding-guardrails.md`'s implementation-time surgical-changes rule; only the explicit `maintenance: true` marker (set by capture for a removal/narrowing finding on the skill's own instructions) triggers the load. Unlike the security heuristic above, there is deliberately **no** description-based fallback here — a heuristic trigger would misfire on ordinary implementation REQs (which routinely touch adjacent dead code) and load the opposite posture from the one coding-guardrails wants.
-6. **If a rules file is missing**, proceed without it — never block on a missing rules file
+1. **Always load** `crew-members/general.md`, `crew-members/coding-guardrails.md` and `crew-members/communication-style.md`. Use Outgoing drafts when writing for others.
+2. **Always load** `crew-members/shared-principles.md` for implementation and review.
+3. **Conditionally load** `crew-members/[domain].md` for the normalized domain. Warn and use general for unknown values.
+4. **Conditionally load** `crew-members/testing.md` for `tdd: true`, testing work or the second and later attempts to fix failing tests. Load `crew-members/debugging.md` for those retries and remediation.
+4a. **Conditionally load** `crew-members/security.md` for the security domain or security-sensitive work, including authentication, authorization, sessions, cryptography, secrets, input handling and other OWASP risks. Load when unsure.
+4b. **Conditionally load** `crew-members/supply-chain.md` for new services, apps, packages or deployables, dependency changes and install, build, image or CI install configuration. Load when unsure.
+4c. **Conditionally load** `crew-members/go-style.md` for Go work, including `.go`, `go.mod` or a new Go service.
+5. **Conditionally load** `crew-members/maintenance.md` alongside coding guardrails only for normalized `maintenance: true`. Never infer it from the description.
 
-**Durability (background builder):** When the builder runs as a background or detached sub-agent, follow the durability pattern in `crew-members/background-agents.md` (disk-durable run directory as source of truth; survives a dead orchestrator session).
+Before the relevant task, load `crew-members/background-agents.md` for detached or parallel agents, `crew-members/clear-questions.md` for interactive questions, `crew-members/anti-slop.md` for human-facing artifacts and `crew-members/prompt-injection.md` before reading untrusted content.
 
 **Overlapping parallel writers:** If implementation is manually split among concurrent agents whose declared file lists or globs overlap, give each overlapping writer its own worktree and branch before any write, then hand every branch back for serial reconciliation and merged-state verification (`crew-members/background-agents.md` → **Worktree isolation is a separate axis**; `actions/worktree-isolation-reference.md` → **Worktree Dispatch Mode (Step 1)**). Read-only and declared-disjoint parallel work stays unisolated; `do-work run` uses one worktree per builder regardless of overlap.
 

@@ -1,6 +1,6 @@
 # The Sentinel — Security Crew Member
 
-<!-- JIT_CONTEXT: Loaded by actions/work.md Step 6 (substep 4a) when the REQ frontmatter `domain: security` (per the Schema Read Contract enum in `actions/work-reference.md`), OR when the REQ description references authentication, authorization, session handling, cryptography, secrets handling, input validation/sanitization, or any OWASP-category surface — the OR clause is heuristic, lean toward loading. Also loaded conditionally by `../../do-work-toolbox/actions/code-review.md` when the scoped code touches the same surface. This comment is the canonical statement of when this file loads; `actions/work.md` Step 6 is the pipeline's loading sequence. -->
+<!-- Load for the security domain or any security-sensitive implementation or review, including when unsure. -->
 
 ## Core Principle: Defense in Depth
 

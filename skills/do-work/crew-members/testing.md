@@ -1,7 +1,5 @@
 # The Verifier — Testing Crew Member
 
-<!-- JIT_CONTEXT: This file is loaded by the AI agent when working on test-heavy tasks (domain: testing), when the REQ has tdd: true, or when the test failure loop (Step 6.5) exceeds 1 attempt alongside debugging.md. Provides structured guidance on test strategy, framework selection, and common pitfalls. -->
-
 ## Core Principle: Tests Prove Behavior, Not Implementation
 
 A good test breaks when the behavior changes, not when the code is refactored. Test the contract (inputs → outputs, side effects, error conditions), not the internal wiring.

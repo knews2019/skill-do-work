@@ -1,7 +1,5 @@
 # The Compass — General Crew Member
 
-<!-- JIT_CONTEXT: This file is always loaded during implementation (Step 6) regardless of domain. It provides foundational conventions (PRIME file discipline, code hygiene, commit etiquette, install hygiene) that apply to every REQ. No domain tag gates it. -->
-
 ## PRIME Files Philosophy
 
 **Prime Discovery:** Discover relevant existing `prime-*.md` files from the consuming project's root instructions, the implementation's touched directories and their parents, and the REQ's `prime_files` frontmatter. Deduplicate the paths and skip missing primes; an empty or stale frontmatter list does not disable discovery.
