@@ -16,7 +16,7 @@ batch: kanban-concept-views
 depends_on: [REQ-911]
 claimed_at: 2026-12-26T11:13:15Z
 route: B
-write_set: [docs/product-requirements/kanban-board.md, skills/do-work-board/docs/board-guide.md, skills/do-work-board/tools/queue-kanban/generate.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, skills/do-work-board/tools/queue-kanban/split_pane_view_test.go, skills/do-work-board/tools/queue-kanban/triage_view_test.go, skills/do-work-board/tools/queue-kanban/web/board-controls.js, skills/do-work-board/tools/queue-kanban/web/board-detail.js, skills/do-work-board/tools/queue-kanban/web/board-split-pane.js, skills/do-work-board/tools/queue-kanban/web/board-triage.js, skills/do-work-board/tools/queue-kanban/web/board.css, skills/do-work-board/tools/queue-kanban/web/board.js, skills/do-work-board/tools/queue-kanban/web/template.html]
+write_set: [docs/product-requirements/kanban-board.md, skills/do-work-board/docs/board-guide.md, skills/do-work-board/tools/queue-kanban/generate.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, skills/do-work-board/tools/queue-kanban/split_pane_view_test.go, skills/do-work-board/tools/queue-kanban/triage_view_test.go, skills/do-work-board/tools/queue-kanban/web/board-controls.js, skills/do-work-board/tools/queue-kanban/web/board-detail.js, skills/do-work-board/tools/queue-kanban/web/board-filters.js, skills/do-work-board/tools/queue-kanban/web/board-split-pane.js, skills/do-work-board/tools/queue-kanban/web/board-triage.js, skills/do-work-board/tools/queue-kanban/web/board.css, skills/do-work-board/tools/queue-kanban/web/board.js, skills/do-work-board/tools/queue-kanban/web/template.html]
 estimate:
   p50_active_minutes: 60
   confidence: medium
@@ -31,6 +31,7 @@ estimate:
     - cross-route regression gates
     - full-suite verification
 dispatch_at: 2026-12-26T11:15:26Z
+builder_handback_at: 2026-12-26T11:37:59Z
 ---
 # Board: add a Split pane view with a list and an always-open detail pane
 ## What
@@ -125,6 +126,7 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - `skills/do-work-board/tools/queue-kanban/web/board-split-pane.js` (new): draws the Split pane view
 - `skills/do-work-board/tools/queue-kanban/web/board.js`, `skills/do-work-board/tools/queue-kanban/web/board-controls.js`, `skills/do-work-board/tools/queue-kanban/web/template.html`, `skills/do-work-board/tools/queue-kanban/web/board.css` (modify): the entry, the button, the frame, the styles, the height that follows the real top bar
 - `skills/do-work-board/tools/queue-kanban/web/board-detail.js` (modify): detail rows that the drawer and the pane share, and the mark on the open card
+- `skills/do-work-board/tools/queue-kanban/web/board-filters.js` (modify, added during the build at the builder's request): one rule for the Clear button
 - `skills/do-work-board/tools/queue-kanban/web/board-triage.js` (modify): card parts that both views use
 - `skills/do-work-board/tools/queue-kanban/generate.go` (modify): the script list
 - `skills/do-work-board/tools/queue-kanban/generate_test.go`, `skills/do-work-board/tools/queue-kanban/split_pane_view_test.go`, `skills/do-work-board/tools/queue-kanban/triage_view_test.go`, `skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go` (new and modify): tests for the view, its link, its logic and its layout
