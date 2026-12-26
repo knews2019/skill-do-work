@@ -108,9 +108,9 @@ This area follows a request from the user's words through capture, selection, im
 
 ### Drain heavy verification at queue exhaustion
 
-- **Rule:** Select lanes from the manifest at the implementation range. Keep a reviewed request claimed with its landed commit and plan while other ready work proceeds. At exhaustion revalidate plans, run the union of selected lanes and record each request's own results. Reuse a measured green only with a fresh matching fingerprint. A skipped lane stays held. A signal leaves the lane incomplete and preserves earlier results for the resumed drain. A failed lane returns to remediation. Only verified green lanes clear the hold.
+- **Rule:** Select lanes from the manifest at the implementation range. Keep a reviewed request claimed with its landed commit and plan while other ready work proceeds. At exhaustion revalidate plans, run the union of selected lanes and record each request's own results. Reuse a measured green only with a fresh matching fingerprint. A skipped lane stays held. A signal leaves the lane incomplete and preserves earlier results for the resumed drain. A failed lane returns to remediation. Only verified green lanes clear the hold. The runner returns success and exit 0 only when all selected lanes pass. A failure, skip or interruption returns findings and exit 1 with the results so far. A failure or skip allows later lanes to run.
 - **Reason:** Several requests can share expensive checks without borrowing a result from different inputs or calling a skipped test a pass.
-- **Proof:** `TestPlanUsesManifestBytesFromTargetRevision`, `TestRecoverHoldsAClaimedRequestWithAHeavyVerificationPlanForTheDrain`, `TestRunLanesReusesMatchingEvidenceWhileChangedLanesRerun`, `TestRunLanesStoresNoEvidenceForRedOrSkippedLanes` and `TestRunLanesInterruptKeepsEarlierResultsAndReportsIncomplete`.
+- **Proof:** `TestPlanUsesManifestBytesFromTargetRevision`, `TestRecoverHoldsAClaimedRequestWithAHeavyVerificationPlanForTheDrain`, `TestRunLanesReusesMatchingEvidenceWhileChangedLanesRerun`, `TestRunLanesStoresNoEvidenceForRedOrSkippedLanes`, `TestHeavyRunExitReflectsAllLanesAfterFailure` and `TestRunLanesInterruptKeepsEarlierResultsAndReportsIncomplete`.
 
 ## Review and completion
 

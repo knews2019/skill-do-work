@@ -294,7 +294,7 @@ func TestGateEvidenceTextAndJSONCarryTheSameTypedState(t *testing.T) {
 
 func TestHeavyVerificationRunTextAndJSONCarryTheSameTypedLanes(t *testing.T) {
 	result := CommandResult{
-		Command: "run-heavy-verification", Outcome: OutcomeSuccess, RepositoryRoot: "/tmp/example",
+		Command: "run-heavy-verification", Outcome: OutcomeFindings, RepositoryRoot: "/tmp/example",
 		HeavyVerificationRun: &HeavyVerificationRun{
 			ManifestPath: "_dev/tests/heavy-lanes.json", ExecutionRevision: "4444444",
 			Lanes: []HeavyLaneExecution{

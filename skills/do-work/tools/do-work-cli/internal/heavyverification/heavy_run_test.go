@@ -91,13 +91,36 @@ func runHeavyLanes(t *testing.T, repositoryRoot string, arguments ...string) res
 	)
 }
 
+func TestHeavyRunExitReflectsAllLanesAfterFailure(t *testing.T) {
+	root := newLaneEvidenceRepository(t)
+	runPair := func() resultmodel.CommandResult {
+		return runHeavyLanes(t, root, "--lane", "alpha-lane", "--lane", "beta-lane", "--no-evidence-reuse")
+	}
+
+	green := runPair()
+	if green.Outcome != resultmodel.OutcomeSuccess || resultmodel.ExitCode(green.Outcome) != 0 {
+		t.Fatalf("two green lanes: %#v", green)
+	}
+
+	writeHeavyTestFile(t, root, "lanes/alpha.sh", "exit 3\n")
+	commitHeavyTestChanges(t, root, "fail the first lane")
+	mixed := runPair()
+	if mixed.Outcome != resultmodel.OutcomeFindings || resultmodel.ExitCode(mixed.Outcome) != 1 || mixed.HeavyVerificationRun == nil {
+		t.Fatalf("mixed run: %#v", mixed)
+	}
+	lanes := mixed.HeavyVerificationRun.Lanes
+	if len(lanes) != 2 || lanes[0].ExitStatus != 3 || lanes[1].LaneID != "beta-lane" || lanes[1].ExitStatus != 0 {
+		t.Fatalf("missing results after a failure: %#v", lanes)
+	}
+}
+
 func TestRunLanesRecordsExitStatusAndWallSeconds(t *testing.T) {
 	repositoryRoot := newHeavyRunRepository(t)
 	headRevision := runHeavyTestGit(t, repositoryRoot, "rev-parse", "HEAD")
 
 	result := runHeavyLanes(t, repositoryRoot, "--lane", "red-lane", "--lane", "green-lane")
 
-	if result.Outcome != resultmodel.OutcomeSuccess || result.HeavyVerificationRun == nil {
+	if result.Outcome != resultmodel.OutcomeFindings || result.HeavyVerificationRun == nil {
 		t.Fatalf("run result = %#v", result)
 	}
 	run := *result.HeavyVerificationRun
@@ -134,7 +157,7 @@ func TestRunLanesMarksSkipFromExplicitSkipLine(t *testing.T) {
 
 	result := runHeavyLanes(t, repositoryRoot, "--lane", "skip-lane")
 
-	if result.Outcome != resultmodel.OutcomeSuccess || result.HeavyVerificationRun == nil {
+	if result.Outcome != resultmodel.OutcomeFindings || result.HeavyVerificationRun == nil {
 		t.Fatalf("run result = %#v", result)
 	}
 	lanes := result.HeavyVerificationRun.Lanes
@@ -159,7 +182,7 @@ func TestRunLanesReportsARedLaneThatAlsoPrintedASkipLine(t *testing.T) {
 
 	result := runHeavyLanes(t, repositoryRoot, "--lane", "skip-then-fail-lane")
 
-	if result.Outcome != resultmodel.OutcomeSuccess || result.HeavyVerificationRun == nil {
+	if result.Outcome != resultmodel.OutcomeFindings || result.HeavyVerificationRun == nil {
 		t.Fatalf("run result = %#v", result)
 	}
 	lanes := result.HeavyVerificationRun.Lanes
@@ -214,7 +237,7 @@ func TestNestedLaneOutputNeverReachesThisProcessStderr(t *testing.T) {
 
 	result := runHeavyLanes(t, repositoryRoot, "--lane", "skip-lane")
 
-	if result.Outcome != resultmodel.OutcomeSuccess || result.HeavyVerificationRun == nil {
+	if result.Outcome != resultmodel.OutcomeFindings || result.HeavyVerificationRun == nil {
 		t.Fatalf("run result = %#v", result)
 	}
 	for _, capturedLine := range strings.Split(readCapturedStderr(), "\n") {
@@ -285,7 +308,7 @@ func TestRunLanesRefusesDirtyTrackedTree(t *testing.T) {
 			result := runHeavyLanes(t, repositoryRoot, "--lane", "red-lane")
 
 			if !testCase.wantRefusal {
-				if result.Outcome != resultmodel.OutcomeSuccess || result.HeavyVerificationRun == nil {
+				if result.Outcome != resultmodel.OutcomeFindings || result.HeavyVerificationRun == nil {
 					t.Fatalf("dirt under do-work/ held the run back: %#v", result)
 				}
 				return
@@ -305,7 +328,7 @@ func TestRunLanesTerminatesTimedOutLaneGroup(t *testing.T) {
 
 	result := runHeavyLanes(t, repositoryRoot, "--lane", "slow-lane", "--lane-timeout-seconds", "1")
 
-	if result.Outcome != resultmodel.OutcomeSuccess || result.HeavyVerificationRun == nil {
+	if result.Outcome != resultmodel.OutcomeFindings || result.HeavyVerificationRun == nil {
 		t.Fatalf("timed out run result = %#v", result)
 	}
 	lanes := result.HeavyVerificationRun.Lanes
@@ -368,7 +391,7 @@ func TestRunLanesInterruptKeepsEarlierResultsAndReportsIncomplete(t *testing.T) 
 	writeHeavyTestFile(t, root, "lanes/red.sh", "kill -TERM $PPID\nsleep 10\n")
 	commitHeavyTestChanges(t, root, "signal the heavy runner")
 	result := runHeavyLanes(t, root, "--lane", "green-lane", "--lane", "red-lane", "--lane", "skip-lane")
-	if len(result.Findings) != 1 || result.Findings[0].Code != "HEAVY-RUN-LANE-INTERRUPTED" {
+	if result.Outcome != resultmodel.OutcomeFindings || len(result.Findings) != 1 || result.Findings[0].Code != "HEAVY-RUN-LANE-INTERRUPTED" {
 		t.Fatalf("interruption finding = %#v", result.Findings)
 	}
 	lanes := result.HeavyVerificationRun.Lanes
