@@ -27,6 +27,9 @@ dispatch_at: 2026-12-26T18:43:26Z
 builder_handback_at: 2026-12-26T19:16:04Z
 integration_at: 2026-12-26T19:16:05Z
 review_at: 2026-12-26T19:20:58Z
+commit: ba6adad840bf63efa544732f80bb2bd793fcd4bd
+heavy_verified_at: 2026-12-26T19:52:52Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # Remove the portfolio and video tool
 ## What
@@ -148,3 +151,54 @@ See `do-work/user-requests/UR-255/input.md` for the complete input.
 ## Qualification
 
 Passed. The typed check is satisfied. The search from the request finds nothing in `skills/` any more. Own check: the names are left only in old decision records, old notes and old release notes. The two helper functions moved first, in their own commit. The shipped recipes are now 36, and the test that counts them says 36, which also repairs the count that REQ-891 left behind.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go test -p 2` for `toolboxcommands`, `suiteinstall` and `cmd/do-work-cli`, `shipped-package-reference-contract.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git grep -l -e present-work -e present-video -e publish-portfolio-summary -- skills | grep -v -e CHANGELOG -e testdata`: ✗ 22 files → ✓ none. A scratch project updated from 0.365.0 lost the five old files and kept its own summaries and videos.
+
+**New tests added:** none. The tests of the removed command are gone.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: approve, no blocking finding.
+
+The reviewer installed 0.365.0 and updated it to the merged version. The five old files disappeared, and existing portfolio summaries, snapshots and video projects stayed as they were. The removed command and recipe were rejected with a clear message. No other behaviour lost its tests.
+
+Not blocking:
+- `completed-work-presentation-reference.md:3` says that `stakeholder-report` uses the same archive evidence as `ai-report`. It only inherits two sections: Safety Load Order and Collision-Safe Publication. The sentence goes into the brief of REQ-904, which rewrites this file.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `4ac6705a8fa3ba4a015c76e88a9d62d9555a006c`
+- Target revision: `ba6adad840bf63efa544732f80bb2bd793fcd4bd`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/status-in-plain-words/check.py, justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/status-in-plain-words/check.py, justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/status-in-plain-words/check.py, justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/status-in-plain-words/check.py, justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/status-in-plain-words/check.py, justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/status-in-plain-words/check.py, justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `ba6adad840bf63efa544732f80bb2bd793fcd4bd`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

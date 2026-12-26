@@ -27,6 +27,9 @@ integration_at: 2026-12-26T18:38:48Z
 review_at: 2026-12-26T18:44:50Z
 remediation_at: 2026-12-26T18:44:50Z
 re_review_at: 2026-12-26T18:45:21Z
+commit: 4163dfc8b1139e3d9f908e081f0c389f7da08bf7
+heavy_verified_at: 2026-12-26T19:52:48Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # The installed changelog keeps only the newest 30 entries
 ## What
@@ -119,3 +122,53 @@ Round 1, one blocking finding, repaired.
 ## Qualification
 
 Passed after one repair, see `## Remediation`. The typed check is satisfied on `248570f4c..98b82c2dd`. Own byte check: the 348 old entries are the 30 kept plus the 318 archived ones, in the same order and with the same text. Both changelog copies are identical.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `shipped-package-reference-contract.sh`, `audit-lockins.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `grep -c "^## 0\." skills/do-work/CHANGELOG.md`: ✗ 348 → ✓ 30. The archive holds the other 318 entries byte for byte.
+
+**New tests added:** none, only old text moved.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: `git diff --check` reports a blank line at the end of the archive. Keeping it preserves the original bytes.
+All requirements met. A byte comparison found all 348 old entries in order: 30 live and 318 archived. RISK: Low. ACCEPTANCE: Pass.
+
+Coordinator, after the review, one blocking finding:
+- F1 `_dev/primes/prime-releases.md` (new section "Changelog cut") names `docs/changelog/CHANGELOG-<date>-up-to-v<version>.md` in backticks. `bash _dev/tests/audit-lockins.sh` reads that as a path, finds no such file and exits 1, so the full gate is red. The reviewer did not run this check. impact-critical for the release, one fix round.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `248570f4cc21ac4a445b0668747747437679d342`
+- Target revision: `4163dfc8b1139e3d9f908e081f0c389f7da08bf7`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `4163dfc8b1139e3d9f908e081f0c389f7da08bf7`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

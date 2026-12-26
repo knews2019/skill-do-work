@@ -13,6 +13,21 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T19:31:45Z
+route: A
+estimate:
+  p50_active_minutes: 40
+  confidence: medium
+  calculated_at: 2026-12-26T19:31:46Z
+  basis:
+    - Route A
+    - 20-file write set
+    - 9 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:31:46Z
+builder_handback_at: 2026-12-26T19:46:14Z
+integration_at: 2026-12-26T19:46:15Z
+review_at: 2026-12-26T19:52:23Z
+remediation_at: 2026-12-26T19:52:24Z
 ---
 # Shorten toolbox instructions that repeat themselves
 ## What
@@ -76,8 +91,51 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T10 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `docs/decisions/audits/2026-08-11-defensive-surface.md` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `skills/do-work-toolbox/SKILL.md` (modified)
+- `skills/do-work-toolbox/actions/ai-report-reference.md` (modified)
+- `skills/do-work-toolbox/actions/ai-report.md` (modified)
+- `skills/do-work-toolbox/actions/architecture-report.md` (modified)
+- `skills/do-work-toolbox/actions/completed-work-presentation-reference.md` (modified)
+- `skills/do-work-toolbox/actions/help.md` (modified)
+- `skills/do-work-toolbox/actions/inspect.md` (modified)
+- `skills/do-work-toolbox/actions/install.md` (modified)
+- `skills/do-work-toolbox/actions/maintainability-audit.md` (modified)
+- `skills/do-work-toolbox/actions/prime.md` (modified)
+- `skills/do-work-toolbox/actions/tidy-repo.md` (modified)
+- `skills/do-work-toolbox/actions/ui-review.md` (modified)
+- `skills/do-work-toolbox/actions/validate-feedback.md` (modified)
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modified)
+- `skills/do-work-toolbox/docs/inspect-guide.md` (modified)
+- `skills/do-work-toolbox/docs/narration-voices.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/architecture.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/architecture_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/audit_churn.go` (modified)
+
+**What was done:** All nine cuts are done, about 740 lines are gone. The report template and the closing lists of inspect, the design rules copied into ui-review, the closing tables of six actions, the install target for the ideation skill, and the notes about old voice tests. Rules that stood only in a closing table moved into the step they protect. publish-architecture-report has no dry run and no own commit any more. The coordinator joined the branch with main in the toolbox router.
+
+## Decisions
+
+- D-01: Keep the unique AI-look, redundant ARIA and CSS criteria in `ui-review.md`; the brief reserves core crew files for another builder. Value: preserves checks. Risk: a few extra lines remain until a coordinated move.
+- D-02: Keep the compatibility-shim staging path and its existing shell fixture. It was not part of this request's dry-run and commit cut.
+- D-03: Keep copy-aware churn, as the audit establishes that deleting it would undercount the suite's history.
+- D-04: The maintainer gate and scratch upgrade remain unverified here; coordinator owns merged-tree validation. No release files were changed.
+
+## Qualification
+
+Passed. The typed check is satisfied. All nine rows of the request are cut, one commit each. `inspect` is still read-only: the rules for secret files (X is never read, XD only as a deletion) stay in the steps and in Rules. `ui-review` loads the core design rules and keeps Step 2 item 4. The exclusive claim of the report folder and its race test stay in `architecture.go`.
+
+The builder lists four rules that moved into steps, and one group of design checks that stays in `ui-review.md`, because the core file belonged to REQ-903. The product requirement and the usage text changed together with the code.
+
+The coordinator read the changes in the action texts and joined the branch with `main` in the toolbox router, where REQ-890 had changed the neighbouring line. After the join, `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `defensive-surface-audit.sh`, `prescribed-shell-canonicalization.sh`, `go vet` and the architecture and audit tests passed.

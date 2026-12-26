@@ -14,6 +14,17 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-893]
 claimed_at: 2026-12-26T19:31:45Z
+route: A
+estimate:
+  p50_active_minutes: 55
+  confidence: medium
+  calculated_at: 2026-12-26T19:31:46Z
+  basis:
+    - Route A
+    - 35-file write set
+    - 13 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:31:46Z
 ---
 # Shorten core instructions that repeat themselves
 ## What

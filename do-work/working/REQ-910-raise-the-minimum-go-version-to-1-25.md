@@ -14,6 +14,17 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [_dev/primes/lessons-releases.md]
 claimed_at: 2026-12-26T19:51:18Z
+route: A
+estimate:
+  p50_active_minutes: 45
+  confidence: medium
+  calculated_at: 2026-12-26T19:51:19Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 6 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:51:19Z
 ---
 # Raise the minimum Go version of the CLI from 1.24 to 1.25
 ## What

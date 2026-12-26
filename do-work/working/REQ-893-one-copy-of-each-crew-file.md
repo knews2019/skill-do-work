@@ -24,6 +24,11 @@ estimate:
     - 6 acceptance criteria
     - cross-route regression gates
 dispatch_at: 2026-12-26T19:22:14Z
+builder_handback_at: 2026-12-26T19:30:24Z
+integration_at: 2026-12-26T19:30:24Z
+review_at: 2026-12-26T19:36:10Z
+remediation_at: 2026-12-26T19:36:10Z
+re_review_at: 2026-12-26T19:39:14Z
 ---
 # Keep one copy of each crew rule file
 ## What
@@ -82,8 +87,102 @@ Firm. File and line numbers come from v0.355.3 unless the text says otherwise, s
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding C5 in `2026-12-25_do-work-upstream-suggestion-remove-unused-features.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/primes/lessons-action-files.md` (modified)
+- `_dev/tests/prescribed-shell-canonicalization.sh` (modified)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `docs/decisions/_master_index.md` (modified)
+- `docs/decisions/log.md` (modified)
+- `docs/decisions/records/adr-024-keep-one-copy-of-each-crew-rule-file.md` (new)
+- `docs/decisions/topics/_index_skill-architecture.md` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `skills/do-work-knowledge/actions/baseline.md` (modified)
+- `skills/do-work-knowledge/actions/bkb.md` (modified)
+- `skills/do-work-knowledge/actions/dream.md` (modified)
+- `skills/do-work-knowledge/crew-members/anti-slop.md` (deleted)
+- `skills/do-work-knowledge/crew-members/background-agents.md` (deleted)
+- `skills/do-work-knowledge/crew-members/clear-questions.md` (deleted)
+- `skills/do-work-knowledge/crew-members/maintenance.md` (deleted)
+- `skills/do-work-knowledge/crew-members/prompt-injection.md` (deleted)
+- `skills/do-work-toolbox/actions/code-review.md` (modified)
+- `skills/do-work-toolbox/actions/deep-explore.md` (modified)
+- `skills/do-work-toolbox/actions/folder-structure.md` (modified)
+- `skills/do-work-toolbox/actions/journey-qa.md` (modified)
+- `skills/do-work-toolbox/actions/maintainability-audit.md` (modified)
+- `skills/do-work-toolbox/actions/note.md` (modified)
+- `skills/do-work-toolbox/actions/prime.md` (modified)
+- `skills/do-work-toolbox/actions/quick-wins.md` (modified)
+- `skills/do-work-toolbox/actions/release-check.md` (modified)
+- `skills/do-work-toolbox/actions/slop-check.md` (modified)
+- `skills/do-work-toolbox/actions/source-audit.md` (modified)
+- `skills/do-work-toolbox/actions/tidy-repo.md` (modified)
+- `skills/do-work-toolbox/actions/ui-review.md` (modified)
+- `skills/do-work-toolbox/actions/validate-feedback.md` (modified)
+- `skills/do-work-toolbox/crew-members/anti-slop.md` (deleted)
+- `skills/do-work-toolbox/crew-members/approach-directives.md` (deleted)
+- `skills/do-work-toolbox/crew-members/backend.md` (deleted)
+- `skills/do-work-toolbox/crew-members/background-agents.md` (deleted)
+- `skills/do-work-toolbox/crew-members/caveman.md` (deleted)
+- `skills/do-work-toolbox/crew-members/clear-questions.md` (deleted)
+- `skills/do-work-toolbox/crew-members/cms.md` (deleted)
+- `skills/do-work-toolbox/crew-members/coding-guardrails.md` (deleted)
+- `skills/do-work-toolbox/crew-members/debugging.md` (deleted)
+- `skills/do-work-toolbox/crew-members/frontend.md` (deleted)
+- `skills/do-work-toolbox/crew-members/general.md` (deleted)
+- `skills/do-work-toolbox/crew-members/maintenance.md` (deleted)
+- `skills/do-work-toolbox/crew-members/prompt-injection.md` (deleted)
+- `skills/do-work-toolbox/crew-members/security.md` (deleted)
+- `skills/do-work-toolbox/crew-members/supply-chain.md` (deleted)
+- `skills/do-work-toolbox/crew-members/testing.md` (deleted)
+- `skills/do-work-toolbox/crew-members/ui-design.md` (deleted)
+- `skills/do-work-toolbox/docs/prime-guide.md` (modified)
+- `skills/do-work-toolbox/docs/slop-check-guide.md` (modified)
+- `skills/do-work/actions/review-work.md` (modified)
+- `skills/do-work/actions/roadmap.md` (modified)
+- `skills/do-work/actions/work-implementation-reference.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/crew-members/anti-slop.md` (modified)
+- `skills/do-work/crew-members/approach-directives.md` (deleted)
+- `skills/do-work/crew-members/caveman.md` (deleted)
+- `skills/do-work/crew-members/security.md` (modified)
+- `skills/do-work/crew-members/supply-chain.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requestmodel/request_model.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requestmodel/request_model_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/schemanormalization/schema_normalization.go` (modified)
+
+**What was done:** Each crew rule file exists once, in the core package. The toolbox and knowledge packages read it from there. Code review names the rule files it loads instead of a wildcard that would match nothing now. The rule files approach-directives and caveman are gone, and so is the caveman field. An old request that still carries the field stays readable. ADR-024 records that this replaces decision D-14 of REQ-724. The coordinator joined the branch with main, where REQ-890 had changed two of the deleted copies. The core file carries that change.
+
+## Decisions
+
+- **D-01:** `prompts.md` stays untouched, as the brief says, so this branch depends on REQ-890. Value: no merge conflict with the deletion. Risk: a broken guard if this branch ships alone. Undo: repoint three lines.
+- **D-02:** `code-review.md` loads the domain files only when the scoped files fit. Value: a review reads less text that does not apply. Risk: a reviewer may skip a domain file that the wildcard loaded before. I left out `debugging`, `maintenance`, `clear-questions`, `approach-directives` and `caveman`: they do not hold review standards. `background-agents` has its own load line in the action.
+- **D-03:** the text that said `caveman.md` governs agent status updates now names `communication-style.md`, which does.
+- **D-04:** in `work-implementation-reference.md` the maintenance load moved from step 5a to 5, because old step 5 was the `caveman` load. Nothing refers to 5a.
+- **D-05:** the record is ADR-024, the next free number here. Renumber it if another branch took it.
+- **D-06:** older decision records and audits that name deleted files stay as history. One lesson bullet got a short "until REQ-893" note.
+
+## Discovered Tasks
+
+- `docs/decisions/topics/_index_skill-architecture.md` does not list ADR-019 (four-skill suite), which belongs to that cluster. impact-negligible → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. Both folders with copies are gone, and every citation resolves, now also without the exception for `prompts.md`, because REQ-890 deleted that file first. A search finds no citation without the path to the core package. The copies held no rule that the core file misses. Code review names its rule files.
+
+## Remediation
+
+**Fix round 1:** F1 of the review is repaired. The last bare mention of a crew file, in `quick-wins.md`, has the path to the core package.
+
+**Merge:** `cdd352c62..a57fc4611`, branch commit `22fe5f9c4`.
+
+**Checks:** a search for every crew file name in the three sibling packages finds no other mention without the path (two hits are test data and an example output name). `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed.
+
+**Repair and check:** done by the coordinator, because it is one path in one line.

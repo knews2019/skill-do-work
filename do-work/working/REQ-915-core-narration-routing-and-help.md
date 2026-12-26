@@ -27,6 +27,9 @@ dispatch_at: 2026-12-26T18:36:58Z
 builder_handback_at: 2026-12-26T18:39:49Z
 integration_at: 2026-12-26T18:39:50Z
 review_at: 2026-12-26T18:40:51Z
+commit: ba7e682b27fd1610d3ce5a43f09d64afe1031e66
+heavy_verified_at: 2026-12-26T19:52:54Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # Addendum: Route narration through core and list both missing toolbox commands
 ## What
@@ -83,3 +86,40 @@ No queued candidate in any UR shares this root cause.
 ## Qualification
 
 Passed. The typed check is satisfied on `c40c41451..ba7e682b2`. Two text files changed, both named by the request: one new row in the core command table above the capture row, and two names in the help list.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+
+
+**Result:** ✓ All passing
+
+**Red-green validation:** the row for `narrate` in the router stands before the catch-all: ✗ no such row → ✓ `narrate`, `narrate --list-voices` and `spoken summary` reach the narration tool, and the help names it. This is a check of the instructions, not a recorded voice.
+
+**New tests added:** none, the change is text.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: no automated test pins the new core routing row, which is acceptable for one line in a table.
+All requirements met. A script applied the routing table to `narrate`, `narrate notes.md`, `narrate --list-voices`, `narrate --speed 1.5 notes.md` and `spoken summary notes.md`: all reach the toolbox action, none reaches capture. Voice listing rendered nothing. The staged-skills lane was not run by the reviewer; the coordinator's heavy run confirms it. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `c40c4145145aa1eb2a7825f6a71240eefb4b1824`
+- Target revision: `ba7e682b27fd1610d3ce5a43f09d64afe1031e66`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 2 changed paths, first: skills/do-work/SKILL.md matched subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `ba7e682b27fd1610d3ce5a43f09d64afe1031e66`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

@@ -29,6 +29,9 @@ integration_at: 2026-12-26T18:42:53Z
 review_at: 2026-12-26T18:48:05Z
 remediation_at: 2026-12-26T18:48:05Z
 re_review_at: 2026-12-26T18:51:36Z
+commit: 26c7514e8b6b7285a130836151eae69056e2f1f2
+heavy_verified_at: 2026-12-26T19:52:50Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # Remove the board copies of four CLI commands
 ## What
@@ -148,3 +151,52 @@ Round 1, one blocking finding, repaired.
 - The builder broke the behaviour in a private copy, and each test failed there.
 - Also removed: an old lesson that told the core to pass `--version-file` to the deleted board command.
 - Merged as `26c7514e8`. The coordinator read the change against the finding and ran both tests on `main`. No second reviewer, because only tests were added.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go test ./...` in the board module, `internal/publication` and `internal/finalization` in the CLI (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `queue-kanban next-req --help`, `next-version`, `now` and `frontmatter`: ✗ each answered → ✓ each ends with 2 and the list of the commands that are left. The two moved release tests fail when the file is written in place or the check for links is switched off.
+
+**New tests added:** `TestReleaseReplacesVersionFileWhole` and `TestReleaseRefusesSymlinkedVersionFile`, which keep what the deleted board tests proved.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+BLOCKING:
+- F1 (impact-rule-change) `queue-kanban/atomic_write_test.go:52,78`: the proofs that a version file is swapped in whole and that a linked file is refused stayed with the board writer. The command that stays, `do-work-cli release`, has no such test. The request says to move these proofs to the direct command. Coordinator: checked and accepted. `release_test.go` stops at the plan, and no test in the package covers a linked target of a replace.
+NOT BLOCKING: `lessons-do-kanban.md:64` still tells the core to pass `--version-file` to the removed board command.
+Everything else met: the four commands answer "unknown subcommand" with exit 2, both modules build, the board package and `internal/publication` pass, and the installed-project archive test passes. RISK: Medium. ACCEPTANCE: Fail, because of F1.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `f49b5ba72cdb5da201e6a3347a14eba9276526e4`
+- Target revision: `26c7514e8b6b7285a130836151eae69056e2f1f2`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+
+## Heavy Verification Result
+
+- **Target revision:** `26c7514e8b6b7285a130836151eae69056e2f1f2`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

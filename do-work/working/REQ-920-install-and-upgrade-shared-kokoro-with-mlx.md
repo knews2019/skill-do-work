@@ -14,6 +14,18 @@ effort_estimate: effort-substantive
 related: [REQ-921]
 batch: shared-kokoro-mlx
 claimed_at: 2026-12-26T19:46:20Z
+route: A
+estimate:
+  p50_active_minutes: 50
+  confidence: medium
+  calculated_at: 2026-12-26T19:46:56Z
+  basis:
+    - Route A
+    - 12-file write set
+    - 9 new files
+    - 9 acceptance criteria
+    - persistence changes
+dispatch_at: 2026-12-26T19:46:56Z
 ---
 # Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
 

@@ -13,6 +13,17 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T19:40:12Z
+route: A
+estimate:
+  p50_active_minutes: 45
+  confidence: medium
+  calculated_at: 2026-12-26T19:40:32Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 7 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:40:32Z
 ---
 # Fill empty result fields and next-command hints in one place
 ## What

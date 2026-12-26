@@ -28,6 +28,9 @@ dispatch_at: 2026-12-26T18:36:58Z
 builder_handback_at: 2026-12-26T18:50:47Z
 integration_at: 2026-12-26T18:50:48Z
 review_at: 2026-12-26T19:01:17Z
+commit: ff8c98fb2e05d3cdd4e71058e79ef0f4779f5221
+heavy_verified_at: 2026-12-26T19:52:46Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # `recover` stops committing edits that it only guesses about
 ## What
@@ -155,3 +158,50 @@ Risk: Strict journal decoding rejects unfinished journals created by the old gue
 ## Qualification
 
 Passed. The typed check is satisfied on `45641a2f3..ff8c98fb2`. One lesson file conflicted with REQ-888. The merge keeps both edits: the reworded lesson and the deleted one. The guessing code, its two options and the tests that covered only the guess are gone. Replay of a journal, the check of staged files and claim recovery stay.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go test -p 2 ./internal/lifecycleadvance/ ./internal/finalization/ ./internal/doctor/` (builder and reviewer, exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `TestRecoverDoesNotCommitAPrivateEditNamedByAnArchivedRequest`: ✗ "recover committed unrelated work" → ✓ after. With a fresh build, `recover`, `recover --assume-sole-authority` and `recover-finalization` left the user's edit alone. A `finalize` that was killed while its journal existed was completed by `recover`.
+
+**New tests added:** `TestRecoverDoesNotCommitAPrivateEditNamedByAnArchivedRequest` in `recovery_commands_test.go`.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: `sharedFinalizationPath` (`finalization_discovery.go:66`) has no caller any more, but the request asked to keep it; some names and one comment (`corehelpers/inventory_test.go:44`) still say "discovery"; for an archived request without a hash and without a journal, `advance` prints `recover-finalization` as the next command, which changes nothing there; `doctor` now reports every old committed record without a `commit:` key as an error, and a committed blank `commit:` silences it; already there before: a `finalize` killed inside the pre-commit hook leaves its own files staged, and `recover` then refuses with an empty list of paths.
+All requirements met. The old build put the private line into two commits, the new build commits nothing. A real `finalize`, killed at two points, was completed exactly once by the next `recover`. No kept behaviour lost its only test. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `45641a2f3fd332a312bca7dca0b84e04790545c4`
+- Target revision: `ff8c98fb2e05d3cdd4e71058e79ef0f4779f5221`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: _dev/tests/session-start-hook-behavior.sh matched subtree _dev/tests
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: _dev/tests/session-start-hook-behavior.sh matched subtree _dev/tests
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 30 changed paths, first: _dev/tests/session-start-hook-behavior.sh matched subtree _dev/tests
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 35 changed paths, first: _dev/tests/session-start-hook-behavior.sh matched subtree _dev/tests
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 30 changed paths, first: _dev/tests/session-start-hook-behavior.sh matched subtree _dev/tests
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 30 changed paths, first: _dev/tests/session-start-hook-behavior.sh matched subtree _dev/tests
+
+## Heavy Verification Result
+
+- **Target revision:** `ff8c98fb2e05d3cdd4e71058e79ef0f4779f5221`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

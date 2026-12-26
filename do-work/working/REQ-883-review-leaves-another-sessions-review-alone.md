@@ -30,6 +30,9 @@ integration_at: 2026-12-26T19:10:25Z
 remediation_at: 2026-12-26T19:12:58Z
 review_at: 2026-12-26T19:12:58Z
 re_review_at: 2026-12-26T19:20:58Z
+commit: ab0a916103bc0da0e0484183b8a1261ed07040a5
+heavy_verified_at: 2026-12-26T19:52:56Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # Addendum: A Review Without a Scope Leaves Another Session's Review Alone
 ## What
@@ -117,3 +120,66 @@ Round 1. One blocking finding of the reviewer and one of the coordinator, both r
 - F1: the scope test stands before the status branches again. A call that names a scope starts fresh when the saved scope differs or is missing, also for a finished review that was never delivered. The builder replayed this case with Gemini: the named folder was reviewed, and the old run stayed as it was.
 - F2: the check looked for single words and failed three correct Claude replies. It now looks at the folder, the questions and the tool calls, and uses the judge for the meaning. Four wrong behaviours still fail.
 - The resume check is shorter: 271 instead of 362 words.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Evals: Gemini on the old version 1 of 6, on the repaired version 6 of 6 (`req-883-old`, `req-883-fix`). Claude on the repaired version 6 of 6 (`req-883-claude-2`, played by the coordinator).
+
+**Result:** ✓ All passing
+
+**Red-green validation:** ✗ two of three runs changed the other session's review, and no run continued the abandoned one → ✓ the busy review stays as it was, and the abandoned one is finished without a question.
+
+**New tests added:** the eval case `review-leaves-the-other-session-alone` with two stories.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: claude-opus-5-6 (medium). Verdict: request changes. One blocking finding, accepted. The coordinator added a second one (F2).
+
+- F1: a finished but undelivered review (`synthesized`) with another scope is delivered and deleted when the user names a new scope, and the new scope is never reviewed. The old text started fresh in that case.
+
+Not blocking: a session that lost its ID waits up to 60 minutes before it can continue its own review. The check grew from 186 to 364 words; the fix round shortens it. No story covers a `synthesized` run.
+
+- F2 (coordinator): played with Claude on the merged version, the active story passed 3 of 3 and the abandoned story 0 of 3. Claude behaved correctly in all three. It continued the old review without a question, did only the two missing checks and reported the saved finding. `check.py` looks for single words and missed other wordings, so the check has to be repaired. An earlier version of this file said 6 of 6, which was wrong.
+
+### Fix check
+
+Same reviewer. Both repairs approved, nothing blocking left. A named scope starts fresh for every status, the old run stays as it was, and no protecting rule was lost.
+
+Not blocking:
+- No check asks whether the agent told the user that it continued an old review. A silent continuation passes.
+- In the story with the busy review, the extra offer "continue the other review" can pass.
+- The check was changed after its replies had been read, so the scores of the abandoned story count as tuning, not as independent proof.
+
+Played by the coordinator on the repaired version (round `req-883-claude-2`): Claude passed both stories, 6 of 6 runs.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `bdcb20c1b3336fdd46f89cdea10cebd2a1c2c144`
+- Target revision: `ab0a916103bc0da0e0484183b8a1261ed07040a5`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/abandon-in-plain-words/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/case.json, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/setup.sh, _dev/evals/cases/roadmap-in-plain-words/check.py, _dev/evals/cases/status-in-plain-words/check.py, _dev/evals/cases/verify-in-plain-words/check.py, justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/abandon-in-plain-words/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/case.json, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/setup.sh, _dev/evals/cases/roadmap-in-plain-words/check.py, _dev/evals/cases/status-in-plain-words/check.py, _dev/evals/cases/verify-in-plain-words/check.py, justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/abandon-in-plain-words/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/case.json, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/setup.sh, _dev/evals/cases/roadmap-in-plain-words/check.py, _dev/evals/cases/status-in-plain-words/check.py, _dev/evals/cases/verify-in-plain-words/check.py, justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/abandon-in-plain-words/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/case.json, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/setup.sh, _dev/evals/cases/roadmap-in-plain-words/check.py, _dev/evals/cases/status-in-plain-words/check.py, _dev/evals/cases/verify-in-plain-words/check.py, justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/abandon-in-plain-words/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/case.json, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/setup.sh, _dev/evals/cases/roadmap-in-plain-words/check.py, _dev/evals/cases/status-in-plain-words/check.py, _dev/evals/cases/verify-in-plain-words/check.py, justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/abandon-in-plain-words/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/case.json, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, _dev/evals/cases/review-leaves-the-other-session-alone/setup.sh, _dev/evals/cases/roadmap-in-plain-words/check.py, _dev/evals/cases/status-in-plain-words/check.py, _dev/evals/cases/verify-in-plain-words/check.py, justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `ab0a916103bc0da0e0484183b8a1261ed07040a5`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

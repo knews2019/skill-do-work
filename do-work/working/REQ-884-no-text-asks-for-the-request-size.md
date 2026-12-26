@@ -26,6 +26,9 @@ dispatch_at: 2026-12-26T18:36:58Z
 builder_handback_at: 2026-12-26T18:37:28Z
 integration_at: 2026-12-26T18:37:49Z
 review_at: 2026-12-26T18:40:02Z
+commit: e1701021613f2286ccd9d0a92cd3ced5283b84be
+heavy_verified_at: 2026-12-26T19:52:41Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # Addendum: No Text Tells the Agent to Ask for the Size of a Request
 ## What
@@ -73,3 +76,41 @@ D-01: Say judging was not possible when the field is omitted. This preserves the
 ## Qualification
 
 Passed. The typed check is satisfied on `d039019f3..e17010216`. Two lines changed, both named by the request. The `effort_estimate` field and the check "never a copied default" are still there, and the line about `impact:` is unchanged.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `grep -n 'judging nor asking' skills/do-work/actions/review-work.md` and `grep -n 'effort_estimate.*put to the user' skills/do-work/actions/capture.md`: ✗ one line each → ✓ no output.
+
+**New tests added:** none, the change is text.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: `capture.md:273` still says the same about `impact:`, which the request says to leave and mention. The new lines say "judging was not possible", the rule text says "size is genuinely unclear" and "evidence is insufficient": the same instruction in other words.
+All requirements met. RED at `d039019f3` printed lines 371 and 274, GREEN at `e17010216` prints nothing. RISK: Low. ACCEPTANCE: Pass.
+The reviewer opened the hand-back by accident before it read that it should not, so this review was not fully blind.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `d039019f3c2de5b2b790097dc56c4fda7e34d466`
+- Target revision: `e1701021613f2286ccd9d0a92cd3ced5283b84be`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 2 changed paths, first: skills/do-work/actions/capture.md matched subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `e1701021613f2286ccd9d0a92cd3ced5283b84be`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

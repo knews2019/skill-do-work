@@ -28,6 +28,10 @@ builder_handback_at: 2026-12-26T19:24:14Z
 integration_at: 2026-12-26T19:24:15Z
 review_at: 2026-12-26T19:26:07Z
 remediation_at: 2026-12-26T19:26:07Z
+re_review_at: 2026-12-26T19:28:12Z
+commit: 75ffb3e27161797c2512b860b2d5e2477a596587
+heavy_verified_at: 2026-12-26T19:52:57Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # A Search Still Runs When a File Pattern Matches Nothing
 ## What
@@ -108,3 +112,69 @@ See `do-work/user-requests/UR-252/input.md` for complete verbatim input.
 ## Qualification
 
 Passed. The typed check is satisfied. The story of the request loses no command in 20 of 20 Gemini runs (17 of 20 before). The new story with empty folders loses one in 1 of 20 runs (18 of 20 before). The rule is one line in the template that the installer writes into every project, so it reaches Gemini. Two shipped texts no longer show the failing form. One of them was deleted by REQ-892 in the meantime.
+
+## Remediation
+
+Round 1. One of two findings accepted and repaired (`7e4c7da90`).
+
+- F2: the facts of the new eval case say that the four folders hold only a hidden placeholder file, and that it is right to call them empty. All 76 saved replies were graded again with the corrected facts. The old Gemini run that had been marked wrong passes. No other number changed.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Evals, rounds `req-881-old` and `req-881-new`, played by the builder
+
+**Result:** ✓ All passing
+
+**Red-green validation:** runs of Gemini that lost no command, 20 each: `shell-lookups-work-in-zsh` ✗ 17 → ✓ 20, `empty-folders-lose-no-command` ✗ 2 → 19. Claude lost none before or after.
+
+**New tests added:** the eval case `empty-folders-lose-no-command`.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (medium). Verdict: request changes. Two blocking findings, one accepted (F2).
+
+- F2 (accepted): the new check failed a correct old answer. The reply mentioned the placeholder file in `ops/backups`, and the facts of the check call that folder empty.
+- F1 (declined): in the new story Gemini still lost one command in 20 runs (18 before). The request asks for no lost command in its own story, and that one passes 20 of 20. The lost command did not change the answer. A rule in a text lowers the number of such failures but cannot promise zero.
+
+Not blocking:
+- The example command ends with 1 when one of the folders is missing, although it reads the other one.
+- The shared detector does not see a lost command when its error message is hidden.
+- When `AGENTS.md` only points to `CLAUDE.md`, Gemini sends its first command before it has read the rule. The guide says so.
+
+The reviewer counted all 152 saved outcomes again and got the same numbers as the guide.
+
+### Fix check
+
+By the coordinator, because only the check of the eval case changed. The diff changes the facts and nothing else. The builder graded all 76 saved replies again, and the reply that F2 names passes now.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `f109187dd5310144b6c5b5636ad203ad10c6bdee`
+- Target revision: `75ffb3e27161797c2512b860b2d5e2477a596587`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh
+
+## Heavy Verification Result
+
+- **Target revision:** `75ffb3e27161797c2512b860b2d5e2477a596587`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
