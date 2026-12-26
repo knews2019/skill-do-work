@@ -1,7 +1,7 @@
 ---
 id: REQ-888
 title: 'The suite stops installing its own test files into every project'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [_dev/primes/lessons-releases.md, skills/do-work/tools/lessons-do-work-update.md]
+claimed_at: 2026-12-26T18:38:16Z
 ---
 # The suite stops installing its own test files into every project
 ## What
