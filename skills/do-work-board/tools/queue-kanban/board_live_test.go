@@ -51,14 +51,12 @@ func liveBoardAt(t *testing.T, repoRoot string) *Board {
 // The _test.go files ship — only `/do-work` is export-ignored — so a consumer
 // running the vendored tool's tests resolves their queue, not ours. A figure
 // calibrated against this archive is then asserted against a corpus it never
-// saw. REQ-282 already settled this shape for the release probes; this reuses
-// its detector rather than defining "suite checkout" a second time.
+// saw.
 //
-// The reason names the condition and no path, for the same reason
-// release_test.go pins that: a path reads as "look here and fix it", and a
-// consumer has nothing to fix.
+// The reason names the condition and no path: a path reads as "look here and fix
+// it", and a consumer has nothing to fix.
 func suiteCheckoutSkipReason(repoRoot string) string {
-	if _, isSuiteCheckout := resolveReleaseProbeVersionFilePath(repoRoot); isSuiteCheckout {
+	if _, statError := os.Stat(filepath.Join(repoRoot, "skills/do-work/actions/version.md")); statError == nil {
 		return ""
 	}
 	return "not a do-work suite checkout — these figures are calibrated against the suite's own archive"

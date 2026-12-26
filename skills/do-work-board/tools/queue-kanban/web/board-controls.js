@@ -75,6 +75,17 @@
       document.getElementById("board-findings-skipped-list").children.length > 0;
     findingsStrip.hidden = viewState.view === "activity" || !findingsStripHasContent;
 
+    renderStaleView();
+    if (viewState.view === "board") {
+      applyLens();
+    } else {
+      updateUserRequestActivityVisibility();
+    }
+  }
+
+  // Draws the current view if it is one that renders on first visit and it has
+  // not been drawn since it last went stale.
+  function renderStaleView() {
     if (viewState.view === "calendar" && !renderedOnce.calendar) {
       renderCalendar();
       renderedOnce.calendar = true;
@@ -94,11 +105,6 @@
     if (viewState.view === "testing" && !renderedOnce.testing) {
       renderTestingView();
       renderedOnce.testing = true;
-    }
-    if (viewState.view === "board") {
-      applyLens();
-    } else {
-      updateUserRequestActivityVisibility();
     }
   }
 
@@ -196,11 +202,7 @@
     return userRequestCardsFolded ? "board/urs-only" : boardReadingFragment(viewState.lens);
   }
 
-  // Guarded so the Node behaviour probes, which have no window, still run.
   function currentAddressHash() {
-    if (typeof window === "undefined" || !window.location) {
-      return "";
-    }
     return window.location.hash || "";
   }
 
@@ -221,9 +223,6 @@
   // Back still leaves the board instead of stepping through its pages. Some
   // file:// pages refuse replaceState; location.replace is the fallback.
   function writeBoardFragment() {
-    if (typeof window === "undefined" || !window.location) {
-      return;
-    }
     var fragmentHash = "#" + boardFragmentFromState();
     if (window.location.hash === fragmentHash) {
       return;
@@ -306,15 +305,13 @@
       applyBoardStateSelection(linkedBoardState);
     }
     // A hand-edited address bar. Names that are not pages are ignored.
-    if (typeof window !== "undefined" && window.addEventListener) {
-      window.addEventListener("hashchange", function () {
-        var editedBoardState = boardStateFromFragment(currentAddressHash());
-        if (editedBoardState) {
-          applyBoardStateSelection(editedBoardState);
-          applyView();
-        }
-      });
-    }
+    window.addEventListener("hashchange", function () {
+      var editedBoardState = boardStateFromFragment(currentAddressHash());
+      if (editedBoardState) {
+        applyBoardStateSelection(editedBoardState);
+        applyView();
+      }
+    });
 
     document.querySelectorAll("[data-durations-colour]").forEach(function (button) {
       button.addEventListener("click", function () {

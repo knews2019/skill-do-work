@@ -459,12 +459,7 @@
     if (countNode) {
       countNode.textContent = formatFilteredCount(requestIds.length, totalCount != null ? totalCount : requestIds.length);
     }
-    // Some focused behavior probes execute fillColumn in isolation. The real
-    // assembled client always carries the helper; the guard keeps that older
-    // function-level seam focused on its empty-copy decision.
-    if (typeof updateColumnCopyButton === "function") {
-      updateColumnCopyButton(columnKey, requestIds.length);
-    }
+    updateColumnCopyButton(columnKey, requestIds.length);
     if (requestIds.length === 0) {
       container.appendChild(createElement("p", "column-empty", columnEmptyText()));
       return;
@@ -676,9 +671,6 @@
     var findings = boardData.verifyFindings || [];
     var skipped = boardData.verifySkipped || [];
     var strip = document.getElementById("board-findings");
-    if (!strip) {
-      return; // an older template; the payload is still valid without this strip
-    }
     // Two hosts, one list: they are `display: contents`, so every row below is
     // laid out by the list element that wraps them. The split is per payload
     // array, and applyView reads these two ids to decide whether the strip has
@@ -894,9 +886,6 @@
   // for a click, for a keypress, and for anything else that opens a <details>.
   (function restoreVerifyFindingsOpenState() {
     var stripDisclosure = document.getElementById("board-findings-strip");
-    if (!stripDisclosure) {
-      return; // an older template; the rest of the strip still renders
-    }
     stripDisclosure.open = readStoredVerifyFindingsOpenState();
     stripDisclosure.addEventListener("toggle", function () {
       persistVerifyFindingsOpenState(stripDisclosure.open);

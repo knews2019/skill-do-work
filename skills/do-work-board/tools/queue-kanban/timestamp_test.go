@@ -60,8 +60,6 @@ func futureClaimVerifyFinding(t *testing.T) VerifyFinding {
 	t.Helper()
 	fixedNow := time.Date(2026, 8, 3, 12, 0, 0, 0, time.UTC)
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/working/REQ-9341-future-claim.md",
 			"---\nid: REQ-9341\nstatus: claimed\ntitle: future\nclaimed_at: " +
 				fixedNow.Add(3*time.Hour).Format(time.RFC3339) + "\n---\n"},

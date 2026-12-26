@@ -285,7 +285,7 @@ process.stdout.write(JSON.stringify({
 }
 
 func TestJavaScriptBehaviorDurationsWindowsProjectOneSharedRealTimeDomain(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-durations.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-durations.js")
 	if readError != nil {
 		t.Fatalf("read web/board-durations.js: %v", readError)
 	}
@@ -430,7 +430,7 @@ process.stdout.write(JSON.stringify({
 }
 
 func TestJavaScriptBehaviorDurationsUserRequestLaneNamesEveryUserRequest(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-durations.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-durations.js")
 	if readError != nil {
 		t.Fatalf("read web/board-durations.js: %v", readError)
 	}
@@ -636,7 +636,7 @@ process.stdout.write(JSON.stringify({
 
 func TestJavaScriptBehaviorTimelineTypedDatesMoveTheWindow(t *testing.T) {
 	indexHtml := generateLiveSite(t)
-	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "TIMELINE_DAY_MS") +
+	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "DAY_IN_MS") +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineZoomedWindow(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineDateFieldToEpoch(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineStartEpochToDateField(") + "\n" +
@@ -979,7 +979,7 @@ process.stdout.write(JSON.stringify({
 
 func TestJavaScriptBehaviorTimelineTrailingWindowsEndAtNow(t *testing.T) {
 	indexHtml := generateLiveSite(t)
-	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "TIMELINE_DAY_MS") +
+	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "DAY_IN_MS") +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineZoomedWindow(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelinePannedWindow(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineTrailingWindow(") + `
@@ -1011,7 +1011,7 @@ var steppedBack = timelinePannedWindow(
 
 process.stdout.write(JSON.stringify({
   nowMs: nowMs,
-  dayMs: TIMELINE_DAY_MS,
+  dayMs: DAY_IN_MS,
   minSpanMs: TIMELINE_MIN_SPAN_MS,
   boundStartMs: boundStart,
   boundEndMs: boundEnd,
@@ -1153,13 +1153,13 @@ func TestJavaScriptBehaviorTimelineWindowStepArrowsAreInversesAtTheBounds(t *tes
 			sliceBalancedBlockAfter(t, indexHtml, "function "+arrowStepFunctionName+"(")
 	}
 
-	javascriptProbe := timelineProbePreamble(t, "TIMELINE_DAY_MS") + shippedFunctions + "\n" +
+	javascriptProbe := timelineProbePreamble(t, "DAY_IN_MS") + shippedFunctions + "\n" +
 		"var arrowStep = " + arrowStepFunctionName + ";" + `
 // A 90-day board and the reader on a 7-day window: wide enough that a screenful
 // is nowhere near the whole range, narrow enough that thirteen of them fit.
 var boundStartMs = Date.UTC(2026, 3, 7);
-var boundEndMs = boundStartMs + 90 * TIMELINE_DAY_MS;
-var windowSpanMs = 7 * TIMELINE_DAY_MS;
+var boundEndMs = boundStartMs + 90 * DAY_IN_MS;
+var windowSpanMs = 7 * DAY_IN_MS;
 
 function hoursOf(spanMs) { return (spanMs / 3600000).toFixed(2) + "h"; }
 function noteAtMost(list, entry) { if (list.length < 8) { list.push(entry); } }
@@ -1227,12 +1227,12 @@ function checkOnePress(label, windowStartMs, stepCount) {
 // The five positions the review measured, kept by name so a failure says which
 // one, plus their mirrors at the left bound.
 var namedPositions = [
-  { label: "mid-range", windowStartMs: boundStartMs + 40 * TIMELINE_DAY_MS },
+  { label: "mid-range", windowStartMs: boundStartMs + 40 * DAY_IN_MS },
   { label: "one span from the right bound", windowStartMs: boundEndMs - 2 * windowSpanMs },
-  { label: "a partial screenful from the right bound", windowStartMs: boundEndMs - windowSpanMs - 2 * TIMELINE_DAY_MS },
+  { label: "a partial screenful from the right bound", windowStartMs: boundEndMs - windowSpanMs - 2 * DAY_IN_MS },
   { label: "flush against the right bound", windowStartMs: boundEndMs - windowSpanMs },
   { label: "one span from the left bound", windowStartMs: boundStartMs + windowSpanMs },
-  { label: "a partial screenful from the left bound", windowStartMs: boundStartMs + 2 * TIMELINE_DAY_MS },
+  { label: "a partial screenful from the left bound", windowStartMs: boundStartMs + 2 * DAY_IN_MS },
   { label: "flush against the left bound", windowStartMs: boundStartMs }
 ];
 var namedTable = [];
@@ -1247,7 +1247,7 @@ namedPositions.forEach(function (position) {
 // And every window position on the board, half a day apart, in both directions.
 var sweptPositionCount = 0;
 for (var offsetDays = 0; offsetDays <= 2 * (90 - 7); offsetDays++) {
-  var sweptStartMs = boundStartMs + offsetDays * TIMELINE_DAY_MS / 2;
+  var sweptStartMs = boundStartMs + offsetDays * DAY_IN_MS / 2;
   sweptPositionCount++;
   checkOnePress("window opening at day " + (offsetDays / 2), sweptStartMs, 1);
   checkOnePress("window opening at day " + (offsetDays / 2), sweptStartMs, -1);
@@ -1386,7 +1386,7 @@ process.stdout.write(JSON.stringify(` + string(probeValues) + `.map(function (ro
 }
 
 func TestJavaScriptBehaviorReversedWaitDrawsAsABreak(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-timeline.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-timeline.js")
 	if readError != nil {
 		t.Fatalf("read web/board-timeline.js: %v", readError)
 	}
@@ -1490,7 +1490,7 @@ func TestJavaScriptBehaviorReversedWaitDrawsAsABreak(t *testing.T) {
 }
 
 func TestJavaScriptBehaviorTimelineSummaryCountsRowsDrawnAsBreaks(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-timeline.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-timeline.js")
 	if readError != nil {
 		t.Fatalf("read web/board-timeline.js: %v", readError)
 	}

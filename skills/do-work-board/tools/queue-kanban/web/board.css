@@ -1096,8 +1096,8 @@ body.is-resizing-detail {
    -------------------------------------------------------------------------- */
 
 .req-card {
-  --card-accent: var(--column-accent, var(--ink-faint));
-  --card-tint: var(--surface-3);
+  --card-accent: var(--status-accent, var(--column-accent, var(--ink-faint)));
+  --card-tint: var(--status-tint, var(--surface-3));
   position: relative;
   text-align: left;
   width: 100%;
@@ -1127,36 +1127,42 @@ body.is-resizing-detail {
   outline-offset: 2px;
 }
 
-/* Status identity belongs to the card, not its current column or lens. The
-   body stays neutral while the rail, dot, and pill share these semantic tokens. */
-.req-card[data-status="pending"] {
-  --card-accent: var(--accent-pending);
-  --card-tint: var(--tint-pending);
+/* The one table that gives a status its colour. Cards, calendar chips, Timeline
+   rows and legend swatches read these two properties, each with its own
+   fallback, so the views never disagree about what a colour means. Statuses are
+   enumerated, not prefix-matched (see calendarCountGroups in board-calendar.js),
+   so a typo takes the unrecognized colour. `abandoned`, `canceled`, `wont-do`
+   and `wontfix` all arrive here as `cancelled`: normalizeStatus collapses them
+   before the board ever sees them. */
+[data-status="pending"] {
+  --status-accent: var(--accent-pending);
+  --status-tint: var(--tint-pending);
 }
-.req-card[data-status="claimed"] {
-  --card-accent: var(--accent-claimed);
-  --card-tint: var(--tint-claimed);
+[data-status="claimed"] {
+  --status-accent: var(--accent-claimed);
+  --status-tint: var(--tint-claimed);
 }
-.req-card[data-status="pending-answers"],
-.req-card[data-status="blocked"],
-.req-card[data-status="blocked-archive-collision"],
-.req-card[data-status="blocked-dependency-cycle"],
-.req-card[data-status="failed"] {
-  --card-accent: var(--accent-blocked);
-  --card-tint: var(--tint-blocked);
+[data-status="pending-answers"],
+[data-status="blocked"],
+[data-status="blocked-archive-collision"],
+[data-status="blocked-dependency-cycle"],
+[data-status="failed"] {
+  --status-accent: var(--accent-blocked);
+  --status-tint: var(--tint-blocked);
 }
-.req-card[data-status="completed"],
-.req-card[data-status="completed-with-issues"] {
-  --card-accent: var(--accent-done);
-  --card-tint: var(--tint-done);
+[data-status="completed"],
+[data-status="completed-with-issues"] {
+  --status-accent: var(--accent-done);
+  --status-tint: var(--tint-done);
 }
-.req-card[data-status="cancelled"] {
-  --card-accent: var(--ink-faint);
-  --card-tint: var(--surface-3);
+[data-status="cancelled"] {
+  --status-accent: var(--ink-faint);
+  --status-tint: var(--surface-3);
 }
-.req-card.is-status-unrecognized {
-  --card-accent: var(--accent-blocked);
-  --card-tint: var(--tint-blocked);
+/* Last: it has the same specificity as the rules above and must win. */
+.is-status-unrecognized {
+  --status-accent: var(--accent-blocked);
+  --status-tint: var(--tint-blocked);
 }
 
 .req-card-top {
@@ -3837,7 +3843,8 @@ body.is-resizing-detail {
      entry whose status did not reach the client; routing the body colour through
      a variable (rather than setting background-color per status) keeps the
      :hover rule below winning for every status. */
-  --chip-accent: var(--ink-soft);
+  /* Muted ink is for an entry whose status did not survive the trip. */
+  --chip-accent: var(--status-accent, var(--ink-soft));
   --chip-surface: var(--surface-2);
   appearance: none;
   font: inherit;
@@ -3874,34 +3881,6 @@ body.is-resizing-detail {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Chip status identity, mirroring .req-card[data-status] above so the two views
-   never disagree about what a colour means. Statuses are enumerated, not
-   prefix-matched (see calendarCountGroups in board-calendar.js). `abandoned`,
-   `canceled`, `wont-do` and `wontfix` all arrive here as `cancelled` —
-   normalizeStatus collapses them before the board ever sees them. The fallback
-   is muted ink, for an entry whose status did not survive the trip. */
-.calendar-chip[data-status="completed"],
-.calendar-chip[data-status="completed-with-issues"] {
-  --chip-accent: var(--accent-done);
-}
-.calendar-chip[data-status="claimed"] {
-  --chip-accent: var(--accent-claimed);
-}
-.calendar-chip[data-status="pending"] {
-  --chip-accent: var(--accent-pending);
-}
-.calendar-chip[data-status="pending-answers"],
-.calendar-chip[data-status="blocked"],
-.calendar-chip[data-status="blocked-archive-collision"],
-.calendar-chip[data-status="blocked-dependency-cycle"],
-.calendar-chip[data-status="failed"],
-.calendar-chip.is-status-unrecognized {
-  --chip-accent: var(--accent-blocked);
-}
-.calendar-chip[data-status="cancelled"] {
-  --chip-accent: var(--ink-faint);
 }
 
 /* Claimed work is the only OPEN thing sitting on a dated day, so it carries a
@@ -4154,9 +4133,6 @@ body.is-resizing-detail .detail-resizer::before {
   color: var(--accent-blocked);
 }
 .ticket-missing {
-  font-family: var(--font-mono);
-}
-.detail-meta .meta-chip {
   font-family: var(--font-mono);
 }
 
@@ -5110,28 +5086,8 @@ body.is-resizing-detail .detail-resizer::before {
    The fallback is muted ink rather than nothing: an unmapped or renamed status
    made the swatch fully transparent, so a key entry disappeared silently. */
 .timeline-swatch[data-status] {
-  --timeline-status-accent: var(--ink-soft);
+  --timeline-status-accent: var(--status-accent, var(--ink-soft));
   background: var(--timeline-status-accent);
-}
-
-.timeline-swatch[data-status="pending"] {
-  --timeline-status-accent: var(--accent-pending);
-}
-
-.timeline-swatch[data-status="claimed"] {
-  --timeline-status-accent: var(--accent-claimed);
-}
-
-.timeline-swatch[data-status="completed"] {
-  --timeline-status-accent: var(--accent-done);
-}
-
-.timeline-swatch[data-status="blocked"] {
-  --timeline-status-accent: var(--accent-blocked);
-}
-
-.timeline-swatch[data-status="cancelled"] {
-  --timeline-status-accent: var(--ink-faint);
 }
 
 /* The phase half shows the lightness difference rather than any one status's
@@ -5399,43 +5355,14 @@ body.is-resizing-detail .detail-resizer::before {
    hue. That is what let status onto a chart whose two hues were already spent
    on the phase distinction.
 
-   The accents are read through one custom property per row, so the mapping below
+   The accents come from the one status table in the Cards section, so that table
    is the only place a status meets a colour. Deliberately NOT a second set of
    pale tokens: eight more variables for the same five statuses is exactly the
    drift this indirection exists to prevent. */
 .timeline-row {
   /* Muted ink, matching the calendar's own fallback. The claimed blue was the
      first choice and it makes a status-less row read as claimed work. */
-  --timeline-status-accent: var(--ink-soft);
-}
-
-/* Every status spelled out, matching board-calendar.js's reasoning: an exact
-   match means a typo falls through to the unrecognized rule instead of being
-   coloured as real blocked work. Mirrors the .calendar-chip block above. */
-.timeline-row[data-status="completed"],
-.timeline-row[data-status="completed-with-issues"] {
-  --timeline-status-accent: var(--accent-done);
-}
-
-.timeline-row[data-status="claimed"] {
-  --timeline-status-accent: var(--accent-claimed);
-}
-
-.timeline-row[data-status="pending"] {
-  --timeline-status-accent: var(--accent-pending);
-}
-
-.timeline-row[data-status="pending-answers"],
-.timeline-row[data-status="blocked"],
-.timeline-row[data-status="blocked-archive-collision"],
-.timeline-row[data-status="blocked-dependency-cycle"],
-.timeline-row[data-status="failed"],
-.timeline-row.is-status-unrecognized {
-  --timeline-status-accent: var(--accent-blocked);
-}
-
-.timeline-row[data-status="cancelled"] {
-  --timeline-status-accent: var(--ink-faint);
+  --timeline-status-accent: var(--status-accent, var(--ink-soft));
 }
 
 /* TWO channels for the phase, not one, and the light palette is why.

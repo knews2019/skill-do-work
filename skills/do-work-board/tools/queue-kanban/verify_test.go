@@ -51,28 +51,8 @@ func findingsMentioning(report VerifyReport, category string) []VerifyFinding {
 	return matched
 }
 
-// A healthy repo's version file AGREES with the newest changelog entry — the
-// steady state after a release lands. See verify.go's release probes on why
-// "strictly greater" is a mid-release condition, not a checkable invariant.
-const cleanVersionFile = "# Version Action\n\n**Current version**: 0.163.3\n"
-
-const cleanChangelog = `# Changelog
-
----
-
-## 0.163.3 — Board Copy Includes the REQ Id (2026-08-02)
-
-Lead.
-
-## 0.163.2 — Audit Sweep (2026-08-01)
-
-Lead.
-`
-
 func TestVerifyPassesOnACleanTree(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		// A clean REQ carries its user_request upward pointer. Both clean-base
 		// fixtures omitted it until the structural probe landed, which made
 		// "clean" mean something no captured REQ actually looks like.
@@ -95,10 +75,10 @@ func TestVerifyPassesOnACleanTree(t *testing.T) {
 // Overlap remains a board hint; it must neither fail verify nor hide real defects.
 func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 	for _, testCase := range []struct {
-		name              string
-		leftWriteSet      string
-		rightWriteSet     string
-		unrecognizedState bool
+		name            string
+		leftWriteSet    string
+		rightWriteSet   string
+		unrelatedDefect bool
 	}{
 		{"literal overlap", "web/board.js", "web/board.js", false},
 		{"glob and literal overlap", "web/*.js", "web/board.js", false},
@@ -106,16 +86,14 @@ func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixtureFiles := []verifyFixtureFile{
-				{"actions/version.md", cleanVersionFile},
-				{"CHANGELOG.md", cleanChangelog},
 				{"do-work/queue/REQ-901-first.md", "---\nid: REQ-901\ntitle: First\nstatus: pending\nuser_request: UR-901\ndepends_on: []\nwrite_set: [" + testCase.leftWriteSet + "]\n---\n\nKeep this body exactly.\n"},
 				{"do-work/queue/REQ-902-second.md", "---\nid: REQ-902\ntitle: Second\nstatus: pending\nuser_request: UR-901\ndepends_on: []\nwrite_set: [" + testCase.rightWriteSet + "]\n---\n\nKeep this body too.\n"},
 				{"unrelated.txt", "Not queue state.\n"},
 			}
-			if testCase.unrecognizedState {
+			if testCase.unrelatedDefect {
 				fixtureFiles = append(fixtureFiles, verifyFixtureFile{
-					"do-work/queue/REQ-903-invalid.md",
-					"---\nid: REQ-903\ntitle: Invalid status\nstatus: pendng\nuser_request: UR-901\n---\n",
+					"do-work/queue/REQ-903-unlinked.md",
+					"---\nid: REQ-903\ntitle: No user request\nstatus: pending\n---\n",
 				})
 			}
 			repoRoot := writeVerifyFixture(t, fixtureFiles)
@@ -123,9 +101,9 @@ func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 			if verifyError != nil {
 				t.Fatalf("runVerifyProbes: %v", verifyError)
 			}
-			if testCase.unrecognizedState {
-				if len(report.Findings) != 1 || report.Findings[0].Category != verifyCategoryUnrecognizedRequestStatus || report.ExitCode() != 1 {
-					t.Errorf("overlap must leave the unrelated status finding intact, exit=%d:\n%s", report.ExitCode(), renderVerifyReport(report))
+			if testCase.unrelatedDefect {
+				if len(report.Findings) != 1 || report.Findings[0].Category != verifyCategoryStructurallyDamagedRequest || report.ExitCode() != 1 {
+					t.Errorf("overlap must leave the unrelated finding intact, exit=%d:\n%s", report.ExitCode(), renderVerifyReport(report))
 				}
 			} else if len(report.Findings) != 0 || report.ExitCode() != 0 {
 				t.Errorf("declared overlap must not fail a healthy queue, exit=%d:\n%s", report.ExitCode(), renderVerifyReport(report))
@@ -143,141 +121,6 @@ func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 	}
 }
 
-// The version file and the newest changelog entry must agree. A mismatch is the
-// finding, and each direction has its own cause. The mid-release form of the rule is
-// "strictly greater than the entry that already exists", which becomes equality the
-// moment the entry is written.
-func TestVerifyFlagsVersionAheadOfNewestChangelogEntry(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", "**Current version**: 0.164.0\n"}, // bumped, entry not written yet
-		{"CHANGELOG.md", cleanChangelog},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	versionFindings := findingsMentioning(report, verifyCategoryVersionChangelogMismatch)
-	if len(versionFindings) != 1 {
-		t.Fatalf("got %d version-mismatch findings, want 1:\n%s", len(versionFindings), renderVerifyReport(report))
-	}
-	if !strings.Contains(versionFindings[0].Detail, "0.164.0") || !strings.Contains(versionFindings[0].Detail, "0.163.3") {
-		t.Errorf("finding must name both versions, got: %s", versionFindings[0].Detail)
-	}
-	if !strings.Contains(versionFindings[0].Detail, "ahead") {
-		t.Errorf("finding must name the direction so the cause is legible, got: %s", versionFindings[0].Detail)
-	}
-	if versionFindings[0].Fixable {
-		t.Error("a version mismatch is a human decision — it must not be advertised as cleanup-fixable")
-	}
-	if report.ExitCode() == 0 {
-		t.Error("verify must exit non-zero when it has findings")
-	}
-}
-
-func TestVerifyFlagsVersionBehindNewestChangelogEntry(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", "**Current version**: 0.163.2\n"}, // entry written, version file never bumped
-		{"CHANGELOG.md", cleanChangelog},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	versionFindings := findingsMentioning(report, verifyCategoryVersionChangelogMismatch)
-	if len(versionFindings) != 1 {
-		t.Fatalf("got %d version-mismatch findings, want 1:\n%s", len(versionFindings), renderVerifyReport(report))
-	}
-	if !strings.Contains(versionFindings[0].Detail, "behind") {
-		t.Errorf("finding must name the direction so the cause is legible, got: %s", versionFindings[0].Detail)
-	}
-}
-
-// The "strictly greater" ordering that survives into the committed state is
-// within the changelog itself — this is the duplicate-version-number failure that
-// has already happened in this repo more than once.
-func TestVerifyFlagsDuplicateChangelogVersion(t *testing.T) {
-	duplicateVersionChangelog := `# Changelog
-
-## 0.163.3 — A Newer Thing (2026-08-02)
-
-Lead.
-
-## 0.163.3 — The Same Number Reused (2026-08-01)
-
-Lead.
-`
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", "**Current version**: 0.163.3\n"},
-		{"CHANGELOG.md", duplicateVersionChangelog},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	orderingFindings := findingsMentioning(report, verifyCategoryChangelogVersionNotAhead)
-	if len(orderingFindings) != 1 {
-		t.Fatalf("got %d changelog-ordering findings, want 1:\n%s", len(orderingFindings), renderVerifyReport(report))
-	}
-	if !strings.Contains(orderingFindings[0].Detail, "0.163.3") {
-		t.Errorf("finding must name the duplicated version, got: %s", orderingFindings[0].Detail)
-	}
-}
-
-// The newest changelog entry's title must not already be in use — the second of the
-// two release invariants the commit ritual verifies by eye.
-func TestVerifyFlagsReusedChangelogTitle(t *testing.T) {
-	reusedTitleChangelog := `# Changelog
-
-## 0.163.3 — Audit Sweep (2026-08-02)
-
-Lead.
-
-## 0.120.0 — Audit Sweep (2026-07-01)
-
-The earlier entry that already used this title.
-`
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", "**Current version**: 0.163.3\n"},
-		{"CHANGELOG.md", reusedTitleChangelog},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	titleFindings := findingsMentioning(report, verifyCategoryReusedChangelogTitle)
-	if len(titleFindings) != 1 {
-		t.Fatalf("got %d reused-title findings, want 1:\n%s", len(titleFindings), renderVerifyReport(report))
-	}
-	if !strings.Contains(titleFindings[0].Detail, "0.120.0") {
-		t.Errorf("finding must name the earlier entry that already used the title, got: %s", titleFindings[0].Detail)
-	}
-}
-
-func TestVerifyFlagsDuplicateRequestIds(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
-		{"do-work/queue/REQ-071-first-slug.md", "---\nid: REQ-071\nstatus: pending\ntitle: first\n---\n"},
-		{"do-work/queue/REQ-071-second-slug.md", "---\nid: REQ-071\nstatus: pending\ntitle: second\n---\n"},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	duplicateFindings := findingsMentioning(report, verifyCategoryDuplicateRequestId)
-	if len(duplicateFindings) == 0 {
-		t.Fatalf("two REQ-071 files under different slugs produced no duplicate finding:\n%s", renderVerifyReport(report))
-	}
-	if !strings.Contains(duplicateFindings[0].Detail, "REQ-071") {
-		t.Errorf("finding must name the duplicated id, got: %s", duplicateFindings[0].Detail)
-	}
-}
-
 func TestVerifyFlagsCheckpointNamingAMissingRequest(t *testing.T) {
 	checkpointBody := `---
 session_ended: 2026-08-03T09:00:00Z
@@ -290,8 +133,6 @@ last_completed: REQ-070
 - REQ-999: a REQ that does not exist anywhere — stopped at implementing
 `
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/CHECKPOINT.md", checkpointBody},
 		{"do-work/archive/REQ-070-real.md", "---\nid: REQ-070\nstatus: completed\ntitle: real\ncompleted_at: 2026-08-02T10:00:00Z\ncommit: abc1234\n---\n"},
 	})
@@ -322,8 +163,6 @@ func TestVerifyFlagsStaleAndMalformedClaims(t *testing.T) {
 	futureStamp := fixedNow.Add(3 * time.Hour).Format(time.RFC3339)
 
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/working/REQ-101-stale-claim.md", "---\nid: REQ-101\nstatus: claimed\ntitle: stale\nclaimed_at: " + staleStamp + "\n---\n"},
 		{"do-work/working/REQ-102-fresh-claim.md", "---\nid: REQ-102\nstatus: claimed\ntitle: fresh\nclaimed_at: " + freshStamp + "\n---\n"},
 		{"do-work/working/REQ-103-future-claim.md", "---\nid: REQ-103\nstatus: claimed\ntitle: future\nclaimed_at: " + futureStamp + "\n---\n"},
@@ -377,10 +216,7 @@ func finishGapResolvedFixture(requestNumber int, status string, resolvedAt time.
 
 func runFinishGapFixture(t *testing.T, now time.Time, queueFiles ...verifyFixtureFile) VerifyReport {
 	t.Helper()
-	repoRoot := writeVerifyFixture(t, append([]verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
-	}, queueFiles...))
+	repoRoot := writeVerifyFixture(t, append([]verifyFixtureFile{}, queueFiles...))
 	report, verifyError := runVerifyProbes(repoRoot, now)
 	if verifyError != nil {
 		t.Fatalf("runVerifyProbes: %v", verifyError)
@@ -492,8 +328,6 @@ func TestVerifyFinishGapIgnoresAFutureDatedCompletion(t *testing.T) {
 
 func TestVerifyFlagsStrandedFinishedRequests(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-060-finished-but-queued.md", "---\nid: REQ-060\nstatus: completed\ntitle: stranded\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"},
 	})
 
@@ -510,83 +344,6 @@ func TestVerifyFlagsStrandedFinishedRequests(t *testing.T) {
 	}
 }
 
-func TestVerifyFlagsStrayRequestFiles(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
-		{"do-work/user-requests/UR-095/input.md", "---\nid: UR-095\ntitle: open UR with misplaced REQs\nrequests: []\n---\n"},
-		{"do-work/user-requests/UR-095/REQ-090-pending-stray.md",
-			"---\nid: REQ-090\nstatus: pending\ntitle: pending stray\nuser_request: UR-095\n---\n"},
-		{"do-work/user-requests/UR-095/REQ-091-completed-stray.md",
-			"---\nid: REQ-091\nstatus: completed\ntitle: completed stray\nuser_request: UR-095\ncompleted_at: 2026-08-01T10:00:00Z\n---\n"},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	strayFindings := findingsMentioning(report, "stray-req-file")
-	if len(strayFindings) != 2 {
-		t.Fatalf("got %d stray-REQ findings, want 2 (pending and completed):\n%s",
-			len(strayFindings), renderVerifyReport(report))
-	}
-	for _, expectedPath := range []string{
-		"do-work/user-requests/UR-095/REQ-090-pending-stray.md",
-		"do-work/user-requests/UR-095/REQ-091-completed-stray.md",
-	} {
-		matchingCount := 0
-		for _, finding := range strayFindings {
-			// The path is the finding's Subject, which is what the board groups on
-			// and prints as the row heading (REQ-588).
-			if finding.Subject == expectedPath {
-				matchingCount++
-			}
-			if finding.Fixable {
-				t.Errorf("stray relocation is a human decision and must not be cleanup-fixable: %+v", finding)
-			}
-		}
-		if matchingCount != 1 {
-			t.Errorf("path %s appeared in %d stray findings, want exactly 1", expectedPath, matchingCount)
-		}
-	}
-	if strandedFindings := findingsMentioning(report, verifyCategoryStrandedFinishedRequest); len(strandedFindings) != 0 {
-		t.Fatalf("a completed stray must remain outside normal request probes, got %d stranded findings:\n%s",
-			len(strandedFindings), renderVerifyReport(report))
-	}
-}
-
-func TestAppendStrayRequestFileFindingsUsesStructuredEvidence(t *testing.T) {
-	structuredPath := "user-requests/UR-096/REQ-095-structured-only.md"
-	board := &Board{
-		RepoRoot: filepath.Join(t.TempDir(), "missing-repo"),
-		StrayRequestFiles: []strayRequestFile{
-			{RelativePath: structuredPath},
-		},
-		Warnings: nil,
-	}
-	var report VerifyReport
-	if _, statError := os.Stat(board.RepoRoot); !os.IsNotExist(statError) {
-		t.Fatalf("fixture repo root must remain absent so a filesystem re-walk has no evidence; stat error = %v", statError)
-	}
-
-	appendStrayRequestFileFindings(&report, board)
-
-	if len(report.Findings) != 1 {
-		t.Fatalf("got %d findings from structured stray evidence, want exactly 1: %+v",
-			len(report.Findings), report.Findings)
-	}
-	finding := report.Findings[0]
-	if finding.Category != verifyCategoryStrayRequestFile {
-		t.Errorf("category = %q, want %q", finding.Category, verifyCategoryStrayRequestFile)
-	}
-	if finding.Subject != "do-work/"+structuredPath {
-		t.Errorf("subject %q does not name structured path %q", finding.Subject, structuredPath)
-	}
-	if finding.Fixable {
-		t.Errorf("structured stray finding must remain non-fixable: %+v", finding)
-	}
-}
-
 // A terminally-resolved member stranded in queue/ under an ARCHIVED UR used to
 // trip both probes, and the archived-UR remedy then told the user to run or
 // abandon a REQ that was already resolved. The stranded-finished probe owns that
@@ -598,8 +355,6 @@ func TestAppendStrayRequestFileFindingsUsesStructuredEvidence(t *testing.T) {
 // is TestVerifyFlagsArchivedUserRequestWithALiveMember, below.
 func TestVerifyStrandedFinishedMemberOfAnArchivedUserRequestFiresOnlyTheStrandedProbe(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/UR-094/input.md", "---\nid: UR-094\ntitle: archived with stranded members\nrequests: [REQ-086, REQ-088]\n---\n"},
 		{"do-work/queue/REQ-086-finished-but-queued.md",
 			"---\nid: REQ-086\nstatus: completed\ntitle: stranded completed member\nuser_request: UR-094\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"},
@@ -626,8 +381,6 @@ func TestVerifyStrandedFinishedMemberOfAnArchivedUserRequestFiresOnlyTheStranded
 // resolve and points at it. It must not claim a human-decision finding is fixable.
 func TestVerifyReportRoutesFixableFindingsToCleanup(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", "**Current version**: 0.164.0\n"}, // mismatch — not fixable
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-060-finished-but-queued.md", "---\nid: REQ-060\nstatus: completed\ntitle: stranded\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"}, // fixable
 	})
 
@@ -645,11 +398,9 @@ func TestVerifyReportRoutesFixableFindingsToCleanup(t *testing.T) {
 }
 
 // Requirement 4 / the Constraints: verify is read-only. Nothing it touches may
-// change on disk — least of all CHANGELOG.md.
+// change on disk.
 func TestVerifyWritesNothing(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", "**Current version**: 0.164.0\n"},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-060-finished-but-queued.md", "---\nid: REQ-060\nstatus: completed\ntitle: stranded\ncompleted_at: 2026-08-01T10:00:00Z\n---\n"},
 	})
 
@@ -708,8 +459,8 @@ func runGitInFixture(t *testing.T, workingDirectory string, arguments ...string)
 	return string(output)
 }
 
-// newWorktreeFixtureRepo seeds a real single-commit git repo whose release files
-// are already clean, so the only findings a worktree test sees are the ones it
+// newWorktreeFixtureRepo seeds a real single-commit git repo with a clean queue,
+// so the only findings a worktree test sees are the ones it
 // planted. Skips when git is unavailable, matching how the probe itself degrades.
 func newWorktreeFixtureRepo(t *testing.T) string {
 	t.Helper()
@@ -717,8 +468,6 @@ func newWorktreeFixtureRepo(t *testing.T) string {
 		t.Skip("git is not on PATH — the worktree probes skip for the same reason")
 	}
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		// A clean REQ carries its user_request upward pointer. Both clean-base
 		// fixtures omitted it until the structural probe landed, which made
 		// "clean" mean something no captured REQ actually looks like.
@@ -1292,7 +1041,7 @@ func TestVerifyDoesNotAdvertiseAMergedWorktreeOfARequestTheBoardNeverSawAsFixabl
 		},
 		{
 			// The board already warns about this shape on its own
-			// (stray-req-file): a REQ parked outside queue/working/archive never
+			// (a stray file): a REQ parked outside queue/working/archive never
 			// reaches the request index, so its `status: claimed` is unreadable
 			// here no matter what it says.
 			name: "the REQ file is parked outside the scanned sections",
@@ -1482,45 +1231,6 @@ func TestVerifyIgnoresAStaleQueueSnapshotAndTheHandBackFile(t *testing.T) {
 	}
 }
 
-// A repo whose changelog does not follow the house entry key must not produce
-// bogus release findings — the Changelog Entry Procedure's precedence rule says
-// match the existing format, so these two probes skip with a note instead.
-func TestVerifySkipsReleaseProbesOnAForeignChangelogFormat(t *testing.T) {
-	keepAChangelogBody := `# Changelog
-
-## [Unreleased]
-### Added
-- Something.
-`
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", keepAChangelogBody},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	if len(findingsMentioning(report, verifyCategoryVersionChangelogMismatch)) != 0 {
-		t.Error("a foreign changelog format must not yield a version-ordering finding")
-	}
-	if len(findingsMentioning(report, verifyCategoryReusedChangelogTitle)) != 0 {
-		t.Error("a foreign changelog format must not yield a reused-title finding")
-	}
-	// The skip must be reported and must name the changelog — silence would read
-	// as "checked and clean," and a generic skip line would not tell the user
-	// which invariant went unverified.
-	skippedChangelogProbe := false
-	for _, skippedProbe := range report.SkippedProbes {
-		if strings.Contains(skippedProbe, "CHANGELOG.md") {
-			skippedChangelogProbe = true
-		}
-	}
-	if !skippedChangelogProbe {
-		t.Errorf("the changelog-format skip must be reported by name, got: %v", report.SkippedProbes)
-	}
-}
-
 // TestParsePorcelainStatusPathsKeepsSpacesAndRenames pins the porcelain-v1
 // parsing contract: the path is everything after the fixed 3-byte prefix, so a
 // path containing spaces survives whole (the last-whitespace-field parse used
@@ -1572,8 +1282,6 @@ func TestCheckpointMentionedRequestIdsSkipsGlobPatterns(t *testing.T) {
 // every other checkout: it says "skip me", about a REQ already being built here.
 func TestVerifyFlagsAssignedRequestClaimedHere(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/working/REQ-070-claimed-but-assigned.md",
 			"---\nid: REQ-070\nstatus: claimed\ntitle: claimed but still earmarked\nassigned_to: \"cloud-alpha\"\nclaimed_at: " +
 				time.Now().UTC().Format(time.RFC3339) + "\n---\n"},
@@ -1597,8 +1305,6 @@ func TestVerifyFlagsAssignedRequestClaimedHere(t *testing.T) {
 
 func TestVerifyIgnoresAnAssignedRequestStillInTheQueue(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		// Earmarked and NOT claimed here: this is the field working exactly as designed.
 		{"do-work/queue/REQ-071-earmarked.md",
 			"---\nid: REQ-071\nstatus: pending\ntitle: earmarked and left alone\nassigned_to: \"cloud-alpha\"\n---\n"},
@@ -1625,8 +1331,6 @@ func TestVerifyIgnoresAnAssignedRequestStillInTheQueue(t *testing.T) {
 // TestVerifyFlagsAssignedRequestClaimedHere, above.
 func TestVerifyStrandedFinishedAssignedRequestFiresOnlyTheStrandedProbe(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/working/REQ-072-finished-but-earmarked.md",
 			"---\nid: REQ-072\nstatus: completed\ntitle: stranded completed claim\nassigned_to: \"cloud-alpha\"\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"},
 		{"do-work/working/REQ-073-cancelled-but-earmarked.md",
@@ -1650,8 +1354,6 @@ func TestVerifyStrandedFinishedAssignedRequestFiresOnlyTheStrandedProbe(t *testi
 
 func TestVerifyAllowsReviewGeneratedMemberUnderClosedUserRequest(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/UR-095/input.md", "---\nid: UR-095\ntitle: closed UR with review follow-ups\nrequests: [REQ-090]\n---\n"},
 		{"do-work/queue/REQ-090-review-generated.md",
 			"---\nid: REQ-090\nstatus: pending\ntitle: legitimate queued review follow-up\nuser_request: UR-095\nreview_generated: true\n---\n"},
@@ -1710,8 +1412,6 @@ func TestVerifyAllowsReviewGeneratedMemberUnderClosedUserRequest(t *testing.T) {
 // the input.md that explains it.
 func TestVerifyFlagsArchivedUserRequestWithALiveMember(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/UR-090/input.md", "---\nid: UR-090\ntitle: archived too early\nrequests: [REQ-080]\n---\n"},
 		{"do-work/archive/UR-090/REQ-079-done.md",
 			"---\nid: REQ-079\nstatus: completed\ntitle: done\nuser_request: UR-090\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"},
@@ -1745,8 +1445,6 @@ func TestVerifyFlagsArchivedUserRequestWithALiveMember(t *testing.T) {
 
 func TestVerifyIgnoresAnArchivedUserRequestWhoseMembersAreAllResolved(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/UR-091/input.md", "---\nid: UR-091\ntitle: properly closed\nrequests: [REQ-081]\n---\n"},
 		{"do-work/archive/UR-091/REQ-081-done.md",
 			"---\nid: REQ-081\nstatus: completed\ntitle: done\nuser_request: UR-091\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"},
@@ -1768,8 +1466,6 @@ func TestVerifyIgnoresAnArchivedUserRequestWhoseMembersAreAllResolved(t *testing
 // the live member entirely, so a probe reading the array sees a closed UR.
 func TestVerifyLiveMemberProbeScansUserRequestFrontmatterNotTheUrArray(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/UR-092/input.md", "---\nid: UR-092\ntitle: array disagrees with the tree\nrequests: [REQ-082]\n---\n"},
 		{"do-work/archive/UR-092/REQ-082-done.md",
 			"---\nid: REQ-082\nstatus: completed\ntitle: done\nuser_request: UR-092\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"},
@@ -1801,8 +1497,6 @@ func TestVerifyLiveMemberProbeScansUserRequestFrontmatterNotTheUrArray(t *testin
 // of them could catch it. Found by review on PR #128.
 func TestVerifyFlagsArchivedUserRequestLiveMemberUnderARelativeRepoRoot(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/UR-093/input.md", "---\nid: UR-093\ntitle: archived early\nrequests: [REQ-084]\n---\n"},
 		{"do-work/archive/UR-093/REQ-084-done.md",
 			"---\nid: REQ-084\nstatus: completed\ntitle: done\nuser_request: UR-093\ncompleted_at: 2026-08-01T10:00:00Z\ncommit: abc1234\n---\n"},
@@ -1939,8 +1633,6 @@ func TestHashOnlyAnomalySkippedWhenGitUnavailable(t *testing.T) {
 // unless it happened to invert the one pair model.go already compared.
 func TestVerifyFlagsCreatedAfterClaimed(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-800-ordering-wedge.md",
 			"---\nid: REQ-800\ntitle: fixture\nstatus: completed\n" +
 				"created_at: 2026-08-19T12:00:00Z\nclaimed_at: 2026-08-18T09:00:00Z\n" +
@@ -1982,8 +1674,6 @@ func TestVerifyFlagsCreatedAfterClaimed(t *testing.T) {
 // them would show the reader half the repair.
 func TestVerifyReportsEachViolatedTimestampPairSeparately(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-801-both-pairs.md",
 			"---\nid: REQ-801\ntitle: fixture\nstatus: completed\n" +
 				"created_at: 2026-08-19T12:00:00Z\nclaimed_at: 2026-08-18T09:00:00Z\n" +
@@ -2005,8 +1695,6 @@ func TestVerifyReportsEachViolatedTimestampPairSeparately(t *testing.T) {
 // must say so rather than sending the reader to the archive-only tool.
 func TestVerifyRoutesQueueOrderingRemedyToTheSessionStartRepairer(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-802-queue-ordering.md",
 			"---\nid: REQ-802\ntitle: fixture\nstatus: pending\n" +
 				"created_at: 2026-08-19T12:00:00Z\nclaimed_at: 2026-08-18T09:00:00Z\n---\n"},
@@ -2034,8 +1722,6 @@ func TestVerifyRoutesQueueOrderingRemedyToTheSessionStartRepairer(t *testing.T) 
 // Without this the probe would fire on a large share of a real queue.
 func TestVerifyAcceptsEqualAbsentAndUnparseableTimestamps(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-803-equal.md",
 			"---\nid: REQ-803\ntitle: fixture\nstatus: completed\n" +
 				"created_at: 2026-08-19T12:00:00Z\nclaimed_at: 2026-08-19T12:00:00Z\n" +
@@ -2064,8 +1750,6 @@ func TestVerifyAcceptsEqualAbsentAndUnparseableTimestamps(t *testing.T) {
 // the two inner pairs already report.
 func TestVerifyFlagsCreatedAfterCompletedWhenClaimedIsAbsent(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-806-outer-pair.md",
 			"---\nid: REQ-806\ntitle: fixture\nstatus: completed\n" +
 				"created_at: 2026-08-19T12:00:00Z\ncompleted_at: 2026-08-18T09:00:00Z\n---\n"},
@@ -2089,8 +1773,6 @@ func TestVerifyFlagsCreatedAfterCompletedWhenClaimedIsAbsent(t *testing.T) {
 // two inner pairs, never a third for the outer one.
 func TestVerifyDoesNotDoubleReportTheOuterPair(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-807-fully-reversed.md",
 			"---\nid: REQ-807\ntitle: fixture\nstatus: completed\n" +
 				"created_at: 2026-08-19T12:00:00Z\nclaimed_at: 2026-08-18T09:00:00Z\n" +
@@ -2114,8 +1796,6 @@ func TestVerifyDoesNotDoubleReportTheOuterPair(t *testing.T) {
 // The second row pins the tolerance: it agrees within a minute and must stay silent.
 func TestVerifyFlagsCalibrationRowDisagreeingWithFrontmatter(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-233-logged-wrong.md",
 			"---\nid: REQ-233\ntitle: fixture\nstatus: completed\n" +
 				"claimed_at: 2026-08-18T11:00:00Z\ncompleted_at: 2026-08-18T11:10:30Z\n---\n"},
@@ -2162,8 +1842,6 @@ func TestVerifyFlagsCalibrationRowDisagreeingWithFrontmatter(t *testing.T) {
 // print a number next to a value that was never computed.
 func TestVerifyReportsUnreconcilableCalibrationRowsSeparately(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-236-no-stamps.md",
 			"---\nid: REQ-236\ntitle: fixture\nstatus: completed\n---\n"},
 		{"do-work/calibration-log.tsv",
@@ -2192,10 +1870,7 @@ func TestVerifyReportsUnreconcilableCalibrationRowsSeparately(t *testing.T) {
 // but it is also not a verified invariant, so it must be reported as a skipped probe
 // rather than passing silently.
 func TestVerifySkipsCalibrationProbeWhenTheLogIsAbsent(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
-	})
+	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{})
 
 	report, verifyError := runVerifyProbes(repoRoot, time.Now())
 	if verifyError != nil {
@@ -2223,8 +1898,6 @@ func TestVerifySkipsCalibrationProbeWhenTheLogIsAbsent(t *testing.T) {
 func TestCollectVerifyFindingsSeesAClaimGoStaleWithoutAnyFileChanging(t *testing.T) {
 	claimedAt := time.Date(2026, 8, 19, 9, 0, 0, 0, time.UTC)
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/working/REQ-810-in-flight.md",
 			"---\nid: REQ-810\ntitle: fixture\nstatus: claimed\n" +
 				"claimed_at: 2026-08-19T09:00:00Z\n---\n"},
@@ -2254,8 +1927,6 @@ func TestCollectVerifyFindingsSeesAClaimGoStaleWithoutAnyFileChanging(t *testing
 // depends on this staying true.
 func TestRunVerifyProbesStillReportsWhatCollectDoes(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/REQ-811-reversed.md",
 			"---\nid: REQ-811\ntitle: fixture\nstatus: completed\n" +
 				"created_at: 2026-08-19T12:00:00Z\nclaimed_at: 2026-08-18T09:00:00Z\n" +
@@ -2297,8 +1968,6 @@ func TestRunVerifyProbesStillReportsWhatCollectDoes(t *testing.T) {
 func structuralDamageFixture(t *testing.T) string {
 	t.Helper()
 	return writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		// Opening fence broken: `--` instead of `---`, so nothing below it is read.
 		{"do-work/queue/REQ-901-broken-opening-fence.md",
 			"--\nid: REQ-901\ntitle: \"Broken opening fence\"\nstatus: pending\nuser_request: UR-900\n---\n\n# Broken\n"},
@@ -2330,7 +1999,7 @@ func structuralDamageFixture(t *testing.T) string {
 //
 // A subject-bearing finding names the id in Subject and no longer repeats it in
 // the detail (REQ-588); the detail is still searched for the probes that set no
-// subject, such as the duplicate-id warning forwarded from the parser.
+// subject.
 func findingsNaming(report VerifyReport, requestId string) []VerifyFinding {
 	var matched []VerifyFinding
 	for _, finding := range report.Findings {
@@ -2361,8 +2030,6 @@ func TestVerifyFlagsEachStructuralDamageShape(t *testing.T) {
 		remedyFragment string
 	}{
 		{"REQ-901", verifyCategoryStructurallyDamagedRequest, "no leading frontmatter fence", "opening `---`"},
-		{"REQ-902", verifyCategoryUnrecognizedRequestStatus, "empty or absent status:", "Schema Read Contract"},
-		{"REQ-903", verifyCategoryUnrecognizedRequestStatus, `unrecognized status: value "pnding"`, "Schema Read Contract"},
 		{"REQ-904", verifyCategoryStructurallyDamagedRequest, "caution: its id was recovered from the filename", "id: REQ-904"},
 		{"REQ-905", verifyCategoryStructurallyDamagedRequest, "carries no user_request:", "user_request: UR-NNN"},
 	} {
@@ -2439,8 +2106,6 @@ func TestVerifyStaysSilentOnLegitimateAbsenceOfUserRequest(t *testing.T) {
 
 func TestVerifyStaysSilentOnEveryDocumentedUserRequestlessSchema(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-908-source-code-review.md",
 			"---\nid: REQ-908\ntitle: \"Code review\"\nstatus: pending\nsource: code-review\n---\n"},
 		{"do-work/queue/REQ-909-scoped-generated-review.md",
@@ -2465,8 +2130,6 @@ func TestVerifyStaysSilentOnEveryDocumentedUserRequestlessSchema(t *testing.T) {
 // restore the user_request finding; an ordinary legacy-path file has no exemption.
 func TestVerifyUserRequestExemptionsRequireTheirSchemaDiscriminator(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		// Same file as the exempt stakeholder REQ, minus the stakeholder: marker.
 		{"do-work/queue/REQ-907-stakeholder-questions-priya.md",
 			"---\nid: REQ-907\ntitle: \"Stakeholder questions: Priya (design)\"\nstatus: blocked\n" +
@@ -2510,8 +2173,6 @@ func TestVerifyUserRequestExemptionsRequireTheirSchemaDiscriminator(t *testing.T
 // tell the operator which delimiter is actually missing.
 func TestVerifyDistinguishesMissingClosingFrontmatterFence(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-908-missing-closing-fence.md",
 			"\ufeff---\r\nid: REQ-908\r\nstatus: pending\r\nuser_request: UR-900\r\n# still parsed as body\r\n"},
 	})
@@ -2537,8 +2198,6 @@ func TestVerifyDistinguishesMissingClosingFrontmatterFence(t *testing.T) {
 // first line. Keep verifier wording aligned with that parser boundary.
 func TestVerifyDoesNotTreatABareEOFDelimiterAsAnOpeningFence(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-909-bare-delimiter.md", "---"},
 	})
 
@@ -2574,13 +2233,11 @@ func TestStructuralDamageStillParsesAndStillReachesTheBoard(t *testing.T) {
 	}
 }
 
-// Both probes must forward the board's structured evidence rather than re-walking
-// the tree or matching warning prose — the rule appendCompletionAnomalyFindings
-// states for itself, pinned the way the stray-file probe pins it: an in-memory
-// board whose repo root does not exist on disk, so a filesystem re-walk would have
-// nothing to find, and an empty Warnings slice, so prose matching would have
-// nothing to match.
-func TestStructuralProbesUseStructuredEvidenceNotWarningProse(t *testing.T) {
+// The structural probe must read the board's structured evidence rather than
+// re-walking the tree or matching warning prose: an in-memory board whose repo
+// root does not exist on disk, so a re-walk would have nothing to find, and an
+// empty Warnings slice, so prose matching would have nothing to match.
+func TestStructuralProbeUsesStructuredEvidenceNotWarningProse(t *testing.T) {
 	absentRepoRoot := filepath.Join(t.TempDir(), "missing-repo")
 	if _, statError := os.Stat(absentRepoRoot); !os.IsNotExist(statError) {
 		t.Fatalf("fixture repo root must remain absent so a re-walk has no evidence; stat error = %v", statError)
@@ -2591,46 +2248,26 @@ func TestStructuralProbesUseStructuredEvidenceNotWarningProse(t *testing.T) {
 		FilePath:            filepath.Join(absentRepoRoot, "do-work", "queue", "REQ-911-fenceless.md"),
 		TreeSection:         "queue",
 	}
-	typoStatusTicket := &RequestTicket{
-		RequestId:           "REQ-912",
-		FrontmatterMarkdown: "---\nid: REQ-912\nstatus: pnding\nuser_request: UR-900\n---\n",
-		OriginalStatus:      "pnding",
-		Status:              "pnding",
-		StatusUnrecognized:  true,
-		UserRequestId:       "UR-900",
-		FilePath:            filepath.Join(absentRepoRoot, "do-work", "queue", "REQ-912-typo.md"),
-		TreeSection:         "queue",
-	}
 	board := &Board{
 		RepoRoot:    absentRepoRoot,
-		AllRequests: []*RequestTicket{fencelessTicket, typoStatusTicket},
+		AllRequests: []*RequestTicket{fencelessTicket},
 		Warnings:    nil,
 	}
 
 	var report VerifyReport
 	appendStructuralDamageFindings(&report, board)
-	appendUnrecognizedStatusFindings(&report, board)
 
 	if len(findingsNaming(report, "REQ-911")) != 1 {
 		t.Errorf("the fenceless ticket produced %d findings from structured evidence alone, want 1: %+v",
 			len(findingsNaming(report, "REQ-911")), report.Findings)
-	}
-	statusFindings := findingsNaming(report, "REQ-912")
-	if len(statusFindings) != 1 {
-		t.Fatalf("the unrecognized-status ticket produced %d findings from structured evidence alone, want 1: %+v",
-			len(statusFindings), report.Findings)
-	}
-	if statusFindings[0].Category != verifyCategoryUnrecognizedRequestStatus {
-		t.Errorf("category = %q, want %q", statusFindings[0].Category, verifyCategoryUnrecognizedRequestStatus)
 	}
 }
 
 // REQ-579: the board groups finding rows by the thing the finding is about, and
 // that grouping key comes from the producer — never from parsing the detail
 // sentence, which is prose and changes freely. Two probes are pinned here
-// because they are the two the strip's grouping is worth anything for: several
-// worktree findings can name one builder worktree, and several release findings
-// can name one CHANGELOG.md. The payload leg is asserted through the real JSON
+// because the strip's grouping earns most here: several worktree findings can name
+// one builder worktree. The payload leg is asserted through the real JSON
 // encoder, because a missing struct tag is invisible to a Go-side field read.
 func TestVerifyNamesTheSubjectEachFindingIsAbout(t *testing.T) {
 	repoRoot := newWorktreeFixtureRepo(t)
@@ -2688,27 +2325,6 @@ func TestVerifyNamesTheSubjectEachFindingIsAbout(t *testing.T) {
 	}
 }
 
-// The release probes all describe one file, so they share one subject and the
-// strip prints that heading once instead of three times.
-func TestVerifyNamesTheChangelogAsTheReleaseFindingSubject(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", "# Version Action\n\n**Current version**: 0.163.9\n"},
-		{"CHANGELOG.md", cleanChangelog},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	mismatchFindings := findingsMentioning(report, verifyCategoryVersionChangelogMismatch)
-	if len(mismatchFindings) != 1 {
-		t.Fatalf("got %d version-vs-changelog findings, want 1:\n%s", len(mismatchFindings), renderVerifyReport(report))
-	}
-	if mismatchFindings[0].Subject != "CHANGELOG.md" {
-		t.Errorf("release finding subject = %q, want %q", mismatchFindings[0].Subject, "CHANGELOG.md")
-	}
-}
-
 // REQ-588: the board prints the subject as a heading above the rows that share
 // it, so a detail that opens with the same name reads as "REQ-581 REQ-581 has
 // terminal status …". The producer stops repeating it, and the terminal report
@@ -2719,11 +2335,6 @@ func TestVerifyNamesTheChangelogAsTheReleaseFindingSubject(t *testing.T) {
 // findings would satisfy the prefix rule by having nothing to check.
 func TestVerifyFindingDetailsDoNotRepeatTheirSubject(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		// Release probes: version ahead of the newest changelog entry.
-		{"actions/version.md", "# Version Action\n\n**Current version**: 0.163.9\n"},
-		{"CHANGELOG.md", cleanChangelog},
-		// A REQ file outside queue/, working/ and archive/.
-		{"do-work/REQ-910-stray.md", "---\nid: REQ-910\ntitle: Stray\nstatus: pending\nuser_request: UR-900\n---\n"},
 		// Structural damage: no id, and no user_request pointer.
 		{"do-work/queue/REQ-911-no-id.md", "---\ntitle: No id\nstatus: pending\nuser_request: UR-900\n---\n"},
 		{"do-work/queue/REQ-912-no-user-request.md", "---\nid: REQ-912\ntitle: Unlinked\nstatus: pending\n---\n"},
@@ -2756,10 +2367,7 @@ func TestVerifyFindingDetailsDoNotRepeatTheirSubject(t *testing.T) {
 		seenCategories[finding.Category] = true
 	}
 	for _, wantCategory := range []string{
-		verifyCategoryVersionChangelogMismatch,
-		verifyCategoryStrayRequestFile,
 		verifyCategoryStructurallyDamagedRequest,
-		verifyCategoryUnrecognizedRequestStatus,
 		verifyCategoryStrandedFinishedRequest,
 		verifyCategoryAssignedElsewhereClaimedHere,
 		verifyCategoryClaimNeedsAttention,
@@ -2792,7 +2400,7 @@ func TestVerifyFindingDetailsDoNotRepeatTheirSubject(t *testing.T) {
 	// The terminal report has no heading above the line, so it prints the subject
 	// itself. Without this the ids the details gave up would be lost there.
 	renderedReport := renderVerifyReport(report)
-	for _, subjectTheReportMustName := range []string{"REQ-914", "REQ-915", "CHANGELOG.md"} {
+	for _, subjectTheReportMustName := range []string{"REQ-914", "REQ-915"} {
 		if !strings.Contains(renderedReport, subjectTheReportMustName) {
 			t.Errorf("the terminal report never names %s:\n%s", subjectTheReportMustName, renderedReport)
 		}
@@ -2887,8 +2495,6 @@ func TestVerifyCapsThePathListForCommittedQueueState(t *testing.T) {
 // same cap without building a two-hundred-file board.
 func TestVerifyCapsTheMemberListForAnArchivedUserRequest(t *testing.T) {
 	fixtureFiles := []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/UR-096/input.md",
 			"---\nid: UR-096\ntitle: closed UR with many live members\nrequests: [REQ-201, REQ-202, REQ-203, REQ-204, REQ-205, REQ-206, REQ-207, REQ-208]\n---\n"},
 	}

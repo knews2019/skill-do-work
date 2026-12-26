@@ -189,17 +189,5 @@
     renderedOnce.timeline = false;
     renderedOnce.activity = false;
     renderedOnce.testing = false;
-    if (viewState.view === "calendar") {
-      renderCalendar();
-      renderedOnce.calendar = true;
-    } else if (viewState.view === "timeline") {
-      renderTimelineView();
-      renderedOnce.timeline = true;
-    } else if (viewState.view === "activity") {
-      renderActivity();
-      renderedOnce.activity = true;
-    } else if (viewState.view === "testing") {
-      renderTestingView();
-      renderedOnce.testing = true;
-    }
+    renderStaleView();
   }

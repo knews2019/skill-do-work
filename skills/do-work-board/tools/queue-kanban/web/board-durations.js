@@ -15,12 +15,10 @@
   // that rule — the payload arrives with `excludedReason` already set and the
   // rule's wording in `exclusionRule`, so this file never re-derives either.
 
-  var DURATIONS_SVG_NS = "http://www.w3.org/2000/svg";
   var DURATIONS_VIEW_WIDTH = 1200;
   var DURATIONS_MARGIN_LEFT = 54;
   var DURATIONS_MARGIN_RIGHT = 18;
   var DURATIONS_PLOT_WIDTH = DURATIONS_VIEW_WIDTH - DURATIONS_MARGIN_LEFT - DURATIONS_MARGIN_RIGHT;
-  var DURATIONS_DAY_MS = 86400000;
 
   // Panel A — the overflow lane above a scale break exists so long spans cannot
   // squash the ordinary samples. Every mark stays in the lane; the complete
@@ -122,8 +120,6 @@
   var DURATIONS_COUNT_BOTTOM = 665;
   var DURATIONS_AXIS_LABEL_Y = 683;
   var DURATIONS_VIEW_HEIGHT = 697;
-
-  var DURATIONS_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   function durationRouteFill(route) {
     if (route === "A" || route === "B" || route === "C") {
@@ -453,11 +449,7 @@
 
   function formatDurationDayLabel(epochMs) {
     var instant = new Date(epochMs);
-    return instant.getUTCDate() + " " + DURATIONS_MONTHS[instant.getUTCMonth()];
-  }
-
-  function formatDurationStamp(epochMs) {
-    return new Date(epochMs).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+    return instant.getUTCDate() + " " + MONTH_SHORT_NAMES[instant.getUTCMonth()];
   }
 
   // R-7 / linear interpolation: position (n-1)*p in the sorted samples and
@@ -541,7 +533,7 @@
   // its placement was wrong from the day the view shipped and invisible here
   // purely because the slowest day fell clear of the title's text.
   function drawDurationsSlowestDayAnnotation(svg, slowestDay, dayCentreX) {
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       {
@@ -552,18 +544,6 @@
       },
       slowestDay.medianMinutes.toFixed(0) + " min"
     );
-  }
-
-  function makeDurationsSvgNode(svg, name, attributes, textContent) {
-    var node = document.createElementNS(DURATIONS_SVG_NS, name);
-    Object.keys(attributes).forEach(function (key) {
-      node.setAttribute(key, attributes[key]);
-    });
-    if (textContent !== undefined) {
-      node.appendChild(document.createTextNode(textContent));
-    }
-    svg.appendChild(node);
-    return node;
   }
 
   function renderDurationsView() {
@@ -609,10 +589,10 @@
     });
     var firstCompletionMs = Math.min.apply(null, allSampleTimes);
     var lastCompletionMs = Math.max.apply(null, allSampleTimes);
-    var timeEnd = Math.floor(lastCompletionMs / DURATIONS_DAY_MS) * DURATIONS_DAY_MS + DURATIONS_DAY_MS;
+    var timeEnd = Math.floor(lastCompletionMs / DAY_IN_MS) * DAY_IN_MS + DAY_IN_MS;
     var timeStart = durationsWindow === "all"
-      ? Math.floor(firstCompletionMs / DURATIONS_DAY_MS) * DURATIONS_DAY_MS
-      : timeEnd - Number(durationsWindow) * DURATIONS_DAY_MS;
+      ? Math.floor(firstCompletionMs / DAY_IN_MS) * DAY_IN_MS
+      : timeEnd - Number(durationsWindow) * DAY_IN_MS;
     var timeSpan = timeEnd - timeStart;
     var samples = allSamples.filter(function (sample) {
       var completionMs = Date.parse(sample.completionTime);
@@ -633,7 +613,7 @@
     var sortedRawMinutes = samples.map(function (sample) {
       return sample.wallMinutes;
     }).sort(function (first, second) { return first - second; });
-    var axisDayCount = timeSpan / DURATIONS_DAY_MS;
+    var axisDayCount = timeSpan / DAY_IN_MS;
     if (medianStatNode) {
       medianStatNode.textContent = formatDurationMinutes(durationQuantile(sortedRawMinutes, 0.5));
     }
@@ -673,7 +653,7 @@
       exclusionRule +
       ", or a negative span from a broken stamp); panel A still plots them.";
 
-    var svg = document.createElementNS(DURATIONS_SVG_NS, "svg");
+    var svg = document.createElementNS(SVG_NAMESPACE, "svg");
     svg.setAttribute("viewBox", "0 0 " + DURATIONS_VIEW_WIDTH + " " + DURATIONS_VIEW_HEIGHT);
     svg.setAttribute("class", "durations-svg");
     svg.setAttribute("role", "img");
@@ -712,7 +692,7 @@
     // it. A bucket drawn AT its midnight would straddle the previous day, and
     // the first day's would straddle the axis.
     function durationsDayCentreX(dayEpochMs) {
-      return xOfEpoch(dayEpochMs + DURATIONS_DAY_MS / 2);
+      return xOfEpoch(dayEpochMs + DAY_IN_MS / 2);
     }
     // A day-centred bar fits its own slot while barWidth <= dayWidth - 2; past
     // ~280 active days the 4-unit minimum width exceeds the slot, so the
@@ -734,7 +714,7 @@
       var markXs = [];
       samples.forEach(function (sample, sampleIndex) {
         var completionMs = Date.parse(sample.completionTime);
-        var dayStartMs = Math.floor(completionMs / DURATIONS_DAY_MS) * DURATIONS_DAY_MS;
+        var dayStartMs = Math.floor(completionMs / DAY_IN_MS) * DAY_IN_MS;
         var dayKey = String(dayStartMs);
         if (!samplesByDay[dayKey]) {
           samplesByDay[dayKey] = [];
@@ -752,7 +732,7 @@
           return first.sampleIndex - second.sampleIndex;
         });
         var dayLeft = xOfEpoch(rankedSamples[0].dayStartMs);
-        var dayRight = xOfEpoch(rankedSamples[0].dayStartMs + DURATIONS_DAY_MS);
+        var dayRight = xOfEpoch(rankedSamples[0].dayStartMs + DAY_IN_MS);
         var dayWidth = dayRight - dayLeft;
         var inset = Math.min(1, dayWidth / 4);
         rankedSamples.forEach(function (rankedSample, rankIndex) {
@@ -777,7 +757,7 @@
           return;
         }
         var completionMs = Date.parse(sample.completionTime);
-        var dayStartMs = Math.floor(completionMs / DURATIONS_DAY_MS) * DURATIONS_DAY_MS;
+        var dayStartMs = Math.floor(completionMs / DAY_IN_MS) * DAY_IN_MS;
         var dayKey = String(dayStartMs);
         if (!minutesByDay[dayKey]) {
           minutesByDay[dayKey] = [];
@@ -802,14 +782,14 @@
       );
     }
     function gridRow(y, isBaseline, label) {
-      makeDurationsSvgNode(svg, "line", {
+      makeSvgNode(svg, "line", {
         x1: DURATIONS_MARGIN_LEFT,
         y1: y,
         x2: DURATIONS_VIEW_WIDTH - DURATIONS_MARGIN_RIGHT,
         y2: y,
         class: isBaseline ? "durations-axis-line" : "durations-grid-line"
       });
-      makeDurationsSvgNode(
+      makeSvgNode(
         svg,
         "text",
         {
@@ -823,13 +803,13 @@
     }
 
     // ---- panel A: one mark per REQ ----
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       { x: DURATIONS_MARGIN_LEFT, y: 12, class: "durations-axis-title" },
       "A · Duration per REQ · minutes"
     );
-    makeDurationsSvgNode(svg, "rect", {
+    makeSvgNode(svg, "rect", {
       x: DURATIONS_MARGIN_LEFT,
       y: DURATIONS_LANE_TOP,
       width: DURATIONS_PLOT_WIDTH,
@@ -837,7 +817,7 @@
       class: "durations-overflow-lane",
       rx: 2
     });
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       {
@@ -848,7 +828,7 @@
       },
       "60+"
     );
-    makeDurationsSvgNode(svg, "line", {
+    makeSvgNode(svg, "line", {
       x1: DURATIONS_MARGIN_LEFT,
       y1: DURATIONS_BREAK_Y,
       x2: DURATIONS_VIEW_WIDTH - DURATIONS_MARGIN_RIGHT,
@@ -873,13 +853,13 @@
       var medianPoints = dailyQuantiles.map(function (day) {
         return durationsDayCentreX(day.dayStartMs).toFixed(1) + " " + yOfMinutes(day.median).toFixed(1);
       });
-      makeDurationsSvgNode(svg, "path", {
+      makeSvgNode(svg, "path", {
         d: "M " + upperRibbonPoints.join(" L ") + " L " + lowerRibbonPoints.join(" L ") + " Z",
         fill: "var(--ink-faint)",
         opacity: 0.18,
         class: "durations-quantile-ribbon"
       });
-      makeDurationsSvgNode(svg, "path", {
+      makeSvgNode(svg, "path", {
         d: "M " + medianPoints.join(" L "),
         fill: "none",
         stroke: "var(--ink-soft)",
@@ -915,7 +895,7 @@
       markAttributes["data-duration-mark-index"] = String(sampleIndex);
       markAttributes["data-detail-kind"] = "req";
       markAttributes["data-detail-id"] = sample.id;
-      var markNode = makeDurationsSvgNode(svg, "circle", markAttributes);
+      var markNode = makeSvgNode(svg, "circle", markAttributes);
       var indexedMark = {
         x: markX,
         y: markY,
@@ -977,14 +957,14 @@
       return jitteredMarkXById[sample.id];
     });
     var packedUserRequestLane = packDurationsUserRequestLane(userRequestLane.brackets);
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       { x: DURATIONS_MARGIN_LEFT, y: DURATIONS_UR_LANE_TITLE_Y, class: "durations-axis-title" },
       "URs · one bracket per user request, spanning its samples above"
     );
     if (packedUserRequestLane.hiddenCount > 0) {
-      makeDurationsSvgNode(
+      makeSvgNode(
         svg,
         "text",
         {
@@ -997,7 +977,7 @@
       );
     }
     function drawDurationsUserRequestBracket(bracket, rowTop, bracketClass) {
-      return makeDurationsSvgNode(svg, "rect", {
+      return makeSvgNode(svg, "rect", {
         x: bracket.left.toFixed(1),
         y: rowTop,
         width: (bracket.right - bracket.left).toFixed(1),
@@ -1018,7 +998,7 @@
       laneHoverIndex.push({ bracket: placement.bracket, rowTop: rowTop });
     });
     if (packedUserRequestLane.placements.length > 0) {
-      makeDurationsSvgNode(
+      makeSvgNode(
         svg,
         "text",
         {
@@ -1037,7 +1017,7 @@
         "durations-ur-bracket durations-ur-bracket-unknown"
       );
       laneHoverIndex.push({ bracket: userRequestLane.unknownBracket, rowTop: DURATIONS_UR_UNKNOWN_ROW_TOP });
-      makeDurationsSvgNode(
+      makeSvgNode(
         svg,
         "text",
         {
@@ -1051,7 +1031,7 @@
     }
 
     // ---- panel B: median minutes per active day ----
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       { x: DURATIONS_MARGIN_LEFT, y: DURATIONS_MEDIAN_TITLE_Y, class: "durations-axis-title" },
@@ -1065,7 +1045,7 @@
       );
     });
 
-    var dayWidth = (DURATIONS_PLOT_WIDTH * DURATIONS_DAY_MS) / timeSpan;
+    var dayWidth = (DURATIONS_PLOT_WIDTH * DAY_IN_MS) / timeSpan;
     var barWidth = Math.max(4, Math.min(24, dayWidth - 2));
     var slowestDay = null;
     var medianDays = days.filter(function (day) { return day.hasMedian; });
@@ -1073,7 +1053,7 @@
       var dayEpochMs = Date.parse(day.dayTime);
       var barLeftX = durationsBarLeftX(durationsDayCentreX(dayEpochMs), barWidth);
       var barTop = yOfDayMedian(day.medianMinutes);
-      makeDurationsSvgNode(svg, "rect", {
+      makeSvgNode(svg, "rect", {
         x: barLeftX.toFixed(1),
         y: barTop.toFixed(1),
         width: barWidth.toFixed(1),
@@ -1082,7 +1062,7 @@
         class: "durations-bar"
       });
       if (day.medianMinutes > DURATIONS_MEDIAN_CEILING) {
-        makeDurationsSvgNode(svg, "rect", {
+        makeSvgNode(svg, "rect", {
           x: barLeftX.toFixed(1),
           y: (DURATIONS_MEDIAN_TOP - DURATIONS_MEDIAN_OVER_CEILING_GAP).toFixed(1),
           width: barWidth.toFixed(1),
@@ -1110,7 +1090,7 @@
       });
     }
     if (rollingMedianPoints.length > 1) {
-      makeDurationsSvgNode(svg, "path", {
+      makeSvgNode(svg, "path", {
         d: "M " + rollingMedianPoints.map(function (point) {
           return point.x.toFixed(1) + " " + point.y.toFixed(1);
         }).join(" L "),
@@ -1118,7 +1098,7 @@
       });
     }
     rollingMedianPoints.forEach(function (point) {
-      makeDurationsSvgNode(svg, "circle", {
+      makeSvgNode(svg, "circle", {
         cx: point.x.toFixed(1),
         cy: point.y.toFixed(1),
         r: 4,
@@ -1130,7 +1110,7 @@
     }
 
     // ---- panel C: REQs completed per day ----
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       { x: DURATIONS_MARGIN_LEFT, y: DURATIONS_COUNT_TITLE_Y, class: "durations-axis-title" },
@@ -1141,14 +1121,14 @@
     }, 1);
     var countMidpoint = peakCount / 2;
     var countMidpointY = (DURATIONS_COUNT_TOP + DURATIONS_COUNT_BOTTOM) / 2;
-    makeDurationsSvgNode(svg, "line", {
+    makeSvgNode(svg, "line", {
       x1: DURATIONS_MARGIN_LEFT,
       y1: DURATIONS_COUNT_BOTTOM,
       x2: DURATIONS_VIEW_WIDTH - DURATIONS_MARGIN_RIGHT,
       y2: DURATIONS_COUNT_BOTTOM,
       class: "durations-axis-line"
     });
-    makeDurationsSvgNode(svg, "line", {
+    makeSvgNode(svg, "line", {
       x1: DURATIONS_MARGIN_LEFT,
       y1: countMidpointY,
       x2: DURATIONS_VIEW_WIDTH - DURATIONS_MARGIN_RIGHT,
@@ -1156,7 +1136,7 @@
       class: "durations-grid-line",
       "data-durations-count-grid": "midpoint"
     });
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       {
@@ -1168,7 +1148,7 @@
       },
       String(peakCount)
     );
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       {
@@ -1180,7 +1160,7 @@
       },
       peakCount % 2 === 0 ? String(countMidpoint) : countMidpoint.toFixed(1)
     );
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       {
@@ -1195,7 +1175,7 @@
     days.forEach(function (day) {
       var dayEpochMs = Date.parse(day.dayTime);
       var columnHeight = (day.completedCount / peakCount) * (DURATIONS_COUNT_BOTTOM - DURATIONS_COUNT_TOP);
-      makeDurationsSvgNode(svg, "rect", {
+      makeSvgNode(svg, "rect", {
         x: durationsBarLeftX(durationsDayCentreX(dayEpochMs), barWidth).toFixed(1),
         y: (DURATIONS_COUNT_BOTTOM - columnHeight).toFixed(1),
         width: barWidth.toFixed(1),
@@ -1208,13 +1188,13 @@
     // ---- shared calendar axis ----
     // Month ticks, with any tick that would collide with the first or last
     // label dropped rather than overprinted.
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       { x: DURATIONS_MARGIN_LEFT, y: DURATIONS_AXIS_LABEL_Y, class: "durations-tick" },
       windowStartLabel
     );
-    makeDurationsSvgNode(
+    makeSvgNode(
       svg,
       "text",
       {
@@ -1230,14 +1210,14 @@
     while (monthCursor < timeEnd) {
       var monthX = xOfEpoch(monthCursor);
       if (monthX - DURATIONS_MARGIN_LEFT > 42 && DURATIONS_VIEW_WIDTH - DURATIONS_MARGIN_RIGHT - monthX > 42) {
-        makeDurationsSvgNode(svg, "line", {
+        makeSvgNode(svg, "line", {
           x1: monthX.toFixed(1),
           y1: DURATIONS_MAIN_TOP,
           x2: monthX.toFixed(1),
           y2: DURATIONS_COUNT_BOTTOM,
           class: "durations-month-line"
         });
-        makeDurationsSvgNode(
+        makeSvgNode(
           svg,
           "text",
           { x: monthX.toFixed(1), y: DURATIONS_AXIS_LABEL_Y, class: "durations-tick", "text-anchor": "middle" },
@@ -1251,7 +1231,7 @@
     // ---- hover readout ----
     // A nearest-mark layer over the whole plot, because 8px dots are not a
     // usable hit target and the reader is pointing at a region, not a pixel.
-    var hoverSurface = makeDurationsSvgNode(svg, "rect", {
+    var hoverSurface = makeSvgNode(svg, "rect", {
       x: DURATIONS_MARGIN_LEFT,
       y: 0,
       width: DURATIONS_PLOT_WIDTH,
@@ -1282,7 +1262,7 @@
         " · " +
         formatDurationMinutes(sample.wallMinutes) +
         " · " +
-        formatDurationStamp(mark.epochMs) +
+        formatUtcStamp(mark.epochMs) +
         note
       );
     }
@@ -1433,7 +1413,7 @@
           sample.id,
           durationUserRequestName(durationSampleUserRequestId(sample)),
           sample.route || "—",
-          formatDurationStamp(Date.parse(sample.completionTime)),
+          formatUtcStamp(Date.parse(sample.completionTime)),
           formatDurationMinutes(sample.wallMinutes),
           sample.excludedReason === "idle-gap"
             ? "excluded from day median — " + exclusionRule

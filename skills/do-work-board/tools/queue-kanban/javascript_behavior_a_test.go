@@ -433,6 +433,7 @@ func TestJavaScriptBehaviorTestingDoneWindowIsViewSpecific(t *testing.T) {
 var filterState = { searchText: "", domain: "", status: "", doneWindow: "168" };
 var viewState = { view: "board" };
 var nodesBySelector = {};
+function updateColumnCopyButton() {}
 function makeNode() {
   return {
     childNodes: [],
@@ -478,7 +479,7 @@ process.stdout.write(JSON.stringify([boardCopy, hiddenBoardCopy, testingCopy]));
 }
 
 func TestJavaScriptBehaviorDurationsHeadlineRollingMedianAndCadenceTicks(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-durations.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-durations.js")
 	if readError != nil {
 		t.Fatalf("read web/board-durations.js: %v", readError)
 	}
@@ -688,7 +689,7 @@ process.stdout.write(JSON.stringify({
 }
 
 func TestJavaScriptBehaviorDurationsPanelASpreadAndDailyDistribution(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-durations.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-durations.js")
 	if readError != nil {
 		t.Fatalf("read web/board-durations.js: %v", readError)
 	}
@@ -1302,14 +1303,14 @@ func TestJavaScriptBehaviorTimelineForecastStatesItsAssumptions(t *testing.T) {
 	indexHtml := generateLiveSite(t)
 	javascriptProbe := timelineForecastDomStub +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineFormatSpanMinutes(") + "\n" +
-		sliceBalancedBlockAfter(t, indexHtml, "function timelineFormatStamp(") + "\n" +
+		sliceBalancedBlockAfter(t, indexHtml, "function formatUtcStamp(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function clearTimelineForecast(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function renderTimelineForecast(") + `
 var confidentProjection = {
   confident: true,
   chainStart: "2026-06-20T12:00:00Z",
   queueEnd: "2026-06-20T14:30:00Z",
-  windowSamples: 60, windowSize: 60, minimumSamples: 5,
+  windowSamples: 60, minimumSamples: 5,
   normalSamples: 55, normalMinutes: 40,
   trivialSamples: 5, trivialMinutes: 10,
   rows: [{ id: "REQ-401" }, { id: "REQ-402" }],
@@ -1696,12 +1697,12 @@ func TestJavaScriptBehaviorTimelineTrailingWindowAnchorsBeforeDisplayPadding(t *
 	boundsSource := indexHTML[boundsStart : boundsStart+boundsEndOffset]
 	applySource := sliceBalancedBlockAfter(t, indexHTML, "function applyTrailingWindow(")
 
-	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "TIMELINE_DAY_MS") +
+	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "DAY_IN_MS") +
 		sliceBalancedBlockAfter(t, indexHTML, "function timelineZoomedWindow(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHTML, "function timelineTrailingWindow(") + `
 var recordedStartMs = Date.UTC(2026, 0, 1);
-var meaningfulEndMs = recordedStartMs + 95 * TIMELINE_DAY_MS;
-var nowMs = meaningfulEndMs + 10 * TIMELINE_DAY_MS;
+var meaningfulEndMs = recordedStartMs + 95 * DAY_IN_MS;
+var nowMs = meaningfulEndMs + 10 * DAY_IN_MS;
 var timeline = {
   rangeStart: new Date(recordedStartMs).toISOString(),
   rangeEnd: new Date(meaningfulEndMs).toISOString()
@@ -1719,7 +1720,7 @@ process.stdout.write(JSON.stringify({
   displayEndMs: boundEndMs,
   windowStartMs: timelineViewState.windowStartMs,
   windowEndMs: timelineViewState.windowEndMs,
-  dayMs: TIMELINE_DAY_MS
+  dayMs: DAY_IN_MS
 }));
 }());`
 
@@ -1749,10 +1750,10 @@ process.stdout.write(JSON.stringify({
 
 func TestJavaScriptBehaviorTimelineAxisLabelsNameTheirOwnInstant(t *testing.T) {
 	indexHtml := generateLiveSite(t)
-	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "TIMELINE_DAY_MS",
+	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "DAY_IN_MS",
 		"TIMELINE_AXIS_TICK_COUNT", "TIMELINE_AXIS_TICK_LIMIT") +
 		rendererDeclarationLine(t, "web/board-timeline.js", "TIMELINE_WEEK_ALIGNMENT_MS") + "\n" +
-		rendererDeclarationLine(t, "web/board-timeline.js", "TIMELINE_MONTHS") + "\n" +
+		rendererDeclarationLine(t, "web/board-core.js", "MONTH_SHORT_NAMES") + "\n" +
 		rendererBracketDeclaration(t, "web/board-timeline.js", "TIMELINE_AXIS_TICK_STEPS") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineTickStepSpanMs(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineAxisTickStep(") + "\n" +
@@ -1782,7 +1783,7 @@ function axisTicks(name, startMs, endMs) {
     // Both constants are read off the renderer rather than restated here, so
     // moving Monday moves this with it or fails here (REQ-322).
     everyTickOnAWeekBoundary: chosen.instants.every(function (tickMs) {
-      return (tickMs - TIMELINE_WEEK_ALIGNMENT_MS) % (7 * TIMELINE_DAY_MS) === 0;
+      return (tickMs - TIMELINE_WEEK_ALIGNMENT_MS) % (7 * DAY_IN_MS) === 0;
     }),
     tickWeekdays: chosen.instants.map(function (tickMs) { return new Date(tickMs).getUTCDay(); })
   };
@@ -1799,7 +1800,7 @@ process.stdout.write(JSON.stringify({
     axisTicks("Day", Date.UTC(2026, 7, 18), Date.UTC(2026, 7, 19)),
     // A free zoom between the period levels: not a whole number of anything.
     axisTicks("free zoom, four days", Date.UTC(2026, 7, 15), Date.UTC(2026, 7, 19)),
-    axisTicks("Week", mondayMs, mondayMs + 7 * TIMELINE_DAY_MS),
+    axisTicks("Week", mondayMs, mondayMs + 7 * DAY_IN_MS),
     axisTicks("Month", Date.UTC(2026, 7, 1), Date.UTC(2026, 8, 1)),
     axisTicks("Fit all", Date.UTC(2026, 3, 7), Date.UTC(2026, 7, 18)),
     // Three months, which is what Fit all measures on this repo's own board. It
@@ -1957,7 +1958,7 @@ process.stdout.write(JSON.stringify({
 }
 
 func TestJavaScriptBehaviorTimelineRefusesToRenderAgainstAnUnmeasurableHost(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-timeline.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-timeline.js")
 	if readError != nil {
 		t.Fatalf("read web/board-timeline.js: %v", readError)
 	}
@@ -2122,7 +2123,7 @@ process.stdout.write(JSON.stringify({
 }
 
 func TestJavaScriptBehaviorTimelineNoMatchStateRetiresTheToolbar(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-timeline.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-timeline.js")
 	if readError != nil {
 		t.Fatalf("read web/board-timeline.js: %v", readError)
 	}

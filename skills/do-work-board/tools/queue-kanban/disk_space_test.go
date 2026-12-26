@@ -139,10 +139,7 @@ func TestDiskSpaceProbeUnsupportedPlatformIsSkippedNotClean(t *testing.T) {
 // Pins the probe being unwired: the REQ's red case runs the real verify entry
 // point over a clean fixture with the package measurer faked low.
 func TestDiskSpaceProbeReachesTheVerifyReport(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
-	})
+	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{})
 	previousMeasurer := diskSpaceMeasurer
 	t.Cleanup(func() { diskSpaceMeasurer = previousMeasurer })
 

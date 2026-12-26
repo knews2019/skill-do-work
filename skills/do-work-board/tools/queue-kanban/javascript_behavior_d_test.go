@@ -1705,14 +1705,14 @@ func TestJavaScriptBehaviorTestingDiskSpaceLineReadsEveryCase(t *testing.T) {
 	indexHtml := generateLiveSite(t)
 	javascriptProbe := sliceBalancedBlockAfter(t, indexHtml, "function diskSpaceLineFor(") + `
 function reading(freeText, level) {
-  return { freeBytes: 1, totalBytes: 2, freeText: freeText, totalText: "500.0 GiB", level: level, directory: "." };
+  return { freeText: freeText, totalText: "500.0 GiB", level: level };
 }
 var results = {
   healthyLive: diskSpaceLineFor(reading("50.0 GiB", "neutral"), true),
   healthyStatic: diskSpaceLineFor(reading("50.0 GiB", "neutral"), false),
   warningLive: diskSpaceLineFor(reading("9.0 GiB", "warning"), true),
   criticalLive: diskSpaceLineFor(reading("2.0 GiB", "critical"), true),
-  skippedStatic: diskSpaceLineFor({ level: "neutral", directory: ".", skipReason: "not measured on plan9" }, false),
+  skippedStatic: diskSpaceLineFor({ level: "neutral", skipReason: "not measured on plan9" }, false),
   absentLive: diskSpaceLineFor(undefined, true)
 };
 process.stdout.write(JSON.stringify(results));`
