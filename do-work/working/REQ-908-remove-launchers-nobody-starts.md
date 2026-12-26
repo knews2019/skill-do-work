@@ -1,7 +1,7 @@
 ---
 id: REQ-908
 title: 'Remove the shell launchers that nobody starts and the `fetch-archive` command'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [skills/do-work/tools/lessons-do-work-update.md]
+claimed_at: 2026-12-26T18:51:38Z
 ---
 # Remove the shell launchers that nobody starts and the `fetch-archive` command
 ## What
