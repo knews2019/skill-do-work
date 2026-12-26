@@ -18,7 +18,7 @@ func handleAddExclude(executionContext commandruntime.ExecutionContext, argument
 	if dryRunError != nil {
 		return usageResult(CommandAddExclude, dryRunError.Error())
 	}
-	options, optionError := sharedprimitives.ParseOptions(filtered, sharedprimitives.OptionNames{Once: []string{"--probe-path", "--pattern"}})
+	options, optionError := sharedprimitives.ParseOptions(filtered, sharedprimitives.OptionNames{Repeatable: []string{"--probe-path", "--pattern"}})
 	if optionError != nil {
 		return usageResult(CommandAddExclude, optionError.Error())
 	}

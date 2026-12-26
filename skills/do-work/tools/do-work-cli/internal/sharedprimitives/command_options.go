@@ -10,8 +10,8 @@ import (
 // positional argument that is left over.
 type OptionNames struct {
 	Once       []string // takes a value and may be given once
-	Repeatable []string // takes a value and may be given any number of times
-	Flags      []string // takes no value and may be given once
+	Repeatable []string // takes a value and may be given again; Value returns the last one
+	Flags      []string // takes no value and may be given again
 	Trailing   bool     // "--" ends the options and hands over the rest
 }
 
@@ -51,11 +51,11 @@ func ParseOptions(arguments []string, names OptionNames) (ParsedOptions, error) 
 		}
 		name, value, hasInlineValue := strings.Cut(argument, "=")
 		isFlag := !hasInlineValue && slices.Contains(names.Flags, name)
-		isRepeatable := slices.Contains(names.Repeatable, name)
-		if !isFlag && !isRepeatable && !slices.Contains(names.Once, name) {
+		isOnce := slices.Contains(names.Once, name)
+		if !isFlag && !isOnce && !slices.Contains(names.Repeatable, name) {
 			return parsed, fmt.Errorf("unknown option %s", argument)
 		}
-		if !isRepeatable && parsed.Given(name) {
+		if isOnce && parsed.Given(name) {
 			return parsed, fmt.Errorf("%s may be supplied only once", name)
 		}
 		if !isFlag {

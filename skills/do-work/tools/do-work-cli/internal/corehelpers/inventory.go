@@ -3,7 +3,6 @@ package corehelpers
 import (
 	"bufio"
 	"bytes"
-	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -371,14 +370,17 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 		return usageResult(CommandProtectedInventory, "start or associate is required")
 	}
 	mode := arguments[0]
-	options, optionError := sharedprimitives.ParseOptions(arguments[1:], sharedprimitives.OptionNames{Once: []string{"--quarantine-name"}, Flags: []string{"--dry-run", "--output-rows"}})
+	options, optionError := sharedprimitives.ParseOptions(arguments[1:], sharedprimitives.OptionNames{Repeatable: []string{"--quarantine-name"}, Flags: []string{"--dry-run", "--output-rows"}})
 	if optionError != nil {
 		return usageResult(CommandProtectedInventory, optionError.Error())
 	}
 	dryRun, outputRows := options.Given("--dry-run"), options.Given("--output-rows")
-	quarantineName := cmp.Or(options.Value("--quarantine-name"), "do-work-commit-secret-quarantine")
-	if strings.ContainsAny(quarantineName, "/\\\n\r") {
-		return usageResult(CommandProtectedInventory, "invalid quarantine name")
+	quarantineName := "do-work-commit-secret-quarantine"
+	for _, value := range options.Values("--quarantine-name") {
+		if strings.ContainsAny(value, "/\\\n\r") {
+			return usageResult(CommandProtectedInventory, "invalid quarantine name")
+		}
+		quarantineName = value
 	}
 	if mode != "start" && mode != "associate" {
 		return usageResult(CommandProtectedInventory, "mode must be start or associate")

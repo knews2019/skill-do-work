@@ -359,7 +359,7 @@ func extractDryRun(arguments []string) ([]string, bool, error) {
 
 func handleRecordCommit(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
-		Once: []string{"--request-path", "--implementation-hash"}, Flags: []string{"--verify", "--dry-run"},
+		Repeatable: []string{"--request-path", "--implementation-hash"}, Flags: []string{"--verify", "--dry-run"},
 	})
 	if err != nil {
 		return usageResult(CommandRecordCommit, err.Error())
@@ -373,15 +373,15 @@ func handleRecordCommit(executionContext commandruntime.ExecutionContext, argume
 
 func handleBlockedCheck(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
-		Once: []string{"--probe-file", "--timeout-seconds", "--baseline-json", "--baseline-failures"},
+		Repeatable: []string{"--probe-file", "--timeout-seconds", "--baseline-json", "--baseline-failures"},
 	})
 	if err != nil {
 		return usageResult(CommandBlockedCheck, err.Error())
 	}
 	probeFile, baselineJSONPath, baselineFailuresPath := options.Value("--probe-file"), options.Value("--baseline-json"), options.Value("--baseline-failures")
 	timeoutSeconds := 30
-	if options.Given("--timeout-seconds") {
-		timeoutSeconds, err = strconv.Atoi(options.Value("--timeout-seconds"))
+	for _, value := range options.Values("--timeout-seconds") {
+		timeoutSeconds, err = strconv.Atoi(value)
 		if err != nil || timeoutSeconds <= 0 {
 			return usageResult(CommandBlockedCheck, "--timeout-seconds requires a positive integer")
 		}
@@ -692,7 +692,7 @@ func handleAtomicDownload(_ commandruntime.ExecutionContext, arguments []string)
 	if dryRunError != nil {
 		return usageResult(CommandAtomicDownload, dryRunError.Error())
 	}
-	options, optionError := sharedprimitives.ParseOptions(filtered, sharedprimitives.OptionNames{Once: []string{"--source-url", "--target-path"}})
+	options, optionError := sharedprimitives.ParseOptions(filtered, sharedprimitives.OptionNames{Repeatable: []string{"--source-url", "--target-path"}})
 	if optionError != nil {
 		return usageResult(CommandAtomicDownload, optionError.Error())
 	}

@@ -21,10 +21,19 @@ func ValidateOutsideText(value string) error {
 // text, and with that decides about line ends and a last empty line. The result has no final
 // line end.
 func QuoteOutsideLines(lines []string, lineEnding string) string {
-	fence, text := "```", strings.Join(lines, "\n")
-	for strings.Contains(text, fence) {
-		fence += "`"
+	longestRun := 0
+	for _, line := range lines {
+		currentRun := 0
+		for _, character := range []byte(line) {
+			if character != '`' {
+				currentRun = 0
+				continue
+			}
+			currentRun++
+			longestRun = max(longestRun, currentRun)
+		}
 	}
+	fence := strings.Repeat("`", max(3, longestRun+1))
 	var quoted strings.Builder
 	quoted.WriteString("> " + fence + lineEnding)
 	for _, line := range lines {
