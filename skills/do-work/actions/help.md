@@ -41,7 +41,7 @@ do-work — core request and queue orchestration
 Extensions installed beside core — run <package> help for usage on any of these:
 
   do-work-board      board [serve|static|summary|cli|verify]
-  do-work-knowledge  bkb · dream · prompts · baseline
+  do-work-knowledge  bkb · dream · adr · baseline
   do-work-toolbox    validate-feedback · code-review · maintainability-audit
                      architecture-report · ui-review · ai-report · slop-check
                      source-audit · journey-qa · release-check · periodic-check

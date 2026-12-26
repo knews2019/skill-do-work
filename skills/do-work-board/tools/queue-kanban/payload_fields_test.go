@@ -129,6 +129,8 @@ func TestBoardPayloadsCarryNoPathOfThisMachine(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
 		{RelativePath: "do-work/user-requests/UR-001/input.md", Content: "---\nid: UR-001\ntitle: ask\n---\n\n# Ask\n"},
 		{RelativePath: "do-work/queue/REQ-001-first.md", Content: "---\nid: REQ-001\ntitle: first\nstatus: pending\nuser_request: UR-001\n---\n\n## What\n\nSomething.\n"},
+		// A second file with the same id makes a board warning that names both files.
+		{RelativePath: "do-work/queue/REQ-001-second.md", Content: "---\nid: REQ-001\ntitle: second\nstatus: pending\nuser_request: UR-001\n---\n\n## What\n\nAgain.\n"},
 	})
 	board, loadError := buildBoard(repoRoot, time.Now(), defaultRecentWindow, lookupGitCommitDate)
 	if loadError != nil {
@@ -137,6 +139,9 @@ func TestBoardPayloadsCarryNoPathOfThisMachine(t *testing.T) {
 	boardData, buildError := buildGeneratedBoardData(board)
 	if buildError != nil {
 		t.Fatalf("buildGeneratedBoardData: %v", buildError)
+	}
+	if !strings.Contains(strings.Join(boardData.Warnings, "\n"), "duplicate REQ id") {
+		t.Fatalf("the fixture made no duplicate-id warning: %q", boardData.Warnings)
 	}
 	boardDataJs, encodeError := encodeBoardDataForJsAssignment(boardData)
 	if encodeError != nil {

@@ -197,7 +197,7 @@ func TestNextCommandTreatsEmptyInlineDependencyListAsReady(t *testing.T) {
 }
 
 func TestNextCommandUsesInProcessBlockedProbeAuthority(t *testing.T) {
-	status, err := RunBlockedProbe([]byte("exit 19"), 2)
+	status, err := RunBlockedProbeAtRoot(".", []byte("exit 19"), 2)
 	if err != nil || status != 19 {
 		t.Fatalf("raw status=%d err=%v", status, err)
 	}

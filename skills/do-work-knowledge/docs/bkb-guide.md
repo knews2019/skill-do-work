@@ -210,7 +210,7 @@ Weekly structural maintenance. Unlike lint (which finds problems), defrag *impro
 
 Audits the wiki's metadata layer — the "connective tissue":
 
-- Topic cluster balance (flags under-3 and over-50 clusters)
+- Topic cluster balance (reports how the articles spread across the clusters; `defrag` splits a cluster above 40 articles)
 - Relationship type distribution (flags overuse of `complements`, underuse of `evidence-for`/`contradicts`)
 - Orphaned topic indexes with no articles pointing to them
 - Reciprocity check — finds one-way links and auto-adds missing back-links

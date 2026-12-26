@@ -3,6 +3,7 @@ package nextselection
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -44,7 +45,7 @@ func SelectUnbounded(snapshot *repositorymodel.RepositorySnapshot, graph *depend
 			result.ExitCodeOverride = interruptionStatus
 			result.Findings = append(result.Findings, resultmodel.CommandFinding{
 				Code: "BLOCKED-PROBE-INTERRUPTED", Severity: resultmodel.SeverityError,
-				AffectedIDs: []string{candidate.RequestID}, AffectedPaths: []string{pathForSelection(candidate.RequestFile)},
+				AffectedIDs: []string{candidate.RequestID}, AffectedPaths: []string{candidate.RequestFile.RepositoryPath()},
 				Evidence:   []string{fmt.Sprintf("blocked_check interrupted with exit %d", interruptionStatus)},
 				Fixability: resultmodel.FixabilityManual, AutomationStopReason: "queue selection was interrupted",
 				NextArgv: []string{"do-work-cli", "next", candidate.RequestID}, NextJustRecipe: "do-work-next " + candidate.RequestID,
@@ -163,7 +164,7 @@ func evaluateCandidate(snapshot *repositorymodel.RepositorySnapshot, candidate s
 	record := requestFile.TypedRecord
 	identifier := candidate.RequestID
 	evidence := selectionEvidence{
-		RequestPath: pathForSelection(requestFile), OriginalStatus: record.RequestStatus,
+		RequestPath: requestFile.RepositoryPath(), OriginalStatus: record.RequestStatus,
 		ProbeStatus: resultmodel.ProbeNotApplicable, ProbeExitCode: -1,
 	}
 	newExclusion := func(code, reason string, nextArgv []string) resultmodel.SelectionExclusion {
@@ -327,7 +328,7 @@ func selectionClaimEvidence(requestFile *repositorymodel.RequestFile, identifier
 	if requestFile.TypedRecord.RequestStatus == "claimed" && strings.TrimSpace(requestFile.TypedRecord.ClaimedAt) != "" {
 		evidence = append(evidence, resultmodel.SelectionClaimEvidence{
 			Source: "request-frontmatter", ClaimedAt: claimedAtField.RawValue,
-			Path: pathForSelection(requestFile), SourceLine: claimedAtField.LineNumber,
+			Path: requestFile.RepositoryPath(), SourceLine: claimedAtField.LineNumber,
 		})
 	}
 	for _, checkpointClaim := range checkpointClaims {
@@ -396,13 +397,6 @@ type selectionEvidence struct {
 	ProbeAttempted  bool
 	ProbeExitCode   int
 	UnblockRequired bool
-}
-
-func pathForSelection(requestFile *repositorymodel.RequestFile) string {
-	if requestFile == nil || requestFile.RelativePath == "" {
-		return ""
-	}
-	return filepath.ToSlash(filepath.Join("do-work", filepath.FromSlash(requestFile.RelativePath)))
 }
 
 func applySelectionEvidenceToExclusion(exclusion *resultmodel.SelectionExclusion, evidence selectionEvidence) {
@@ -503,7 +497,7 @@ func queueDependencyDepth(graph *dependencygraph.DependencyGraph, identifier str
 	for _, dependencyID := range node.DependencyIDs {
 		dependency := graph.NodesByID[dependencyID]
 		depth := 0
-		if !requestIDInList(node.UnmetDependencies, dependencyID) {
+		if !slices.Contains(node.UnmetDependencies, dependencyID) {
 			depth = -1
 		} else if dependency != nil && dependency.RequestStatus == "pending" {
 			depth = queueDependencyDepth(graph, dependencyID, memo, visiting)
@@ -515,13 +509,4 @@ func queueDependencyDepth(graph *dependencygraph.DependencyGraph, identifier str
 	delete(visiting, identifier)
 	memo[identifier] = maximum + 1
 	return maximum + 1
-}
-
-func requestIDInList(requestIDs []string, targetID string) bool {
-	for _, requestID := range requestIDs {
-		if requestID == targetID {
-			return true
-		}
-	}
-	return false
 }

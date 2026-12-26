@@ -27,12 +27,12 @@ You are maintaining an Architecture Decision Record (ADR) log at `<project-root>
 2. **`implementation-history.md`** — scan every UR/REQ entry that the archive does not hold.
 3. **`lessons-learned/`** — supplementary context, rationale, and nuance.
 4. **Current code** — verify each candidate decision is still visibly in force.
-5. **`CHANGELOG.md`** — fallback spine if neither the archive nor `implementation-history.md` exists. When using the fallback, derive synthetic REQ/UR keys from the version string (`changelog:X.Y.Z`) and record them in the `sources:` field.
+5. **`CHANGELOG.md`** — fallback spine if neither the archive nor `implementation-history.md` holds request records. When using the fallback, derive synthetic REQ/UR keys from the version string (`changelog:X.Y.Z`) and record them in the `sources:` field.
 
 ### Phase 0 — Pre-flight
 
 1. **Parse flags first.** Read `--from`, `--batch-size`, `--dry-run`, `--no-push` before anything else. `--dry-run` changes what the rest of Phase 0 enforces.
-2. Confirm at least one source exists: `do-work/archive/`, `implementation-history.md` or `CHANGELOG.md`. If neither, **stop** — nothing to mine. (This check applies even in `--dry-run`; a plan with no source is not a plan.)
+2. Confirm at least one source exists: request records in `do-work/archive/` or `implementation-history.md`, or a `CHANGELOG.md`. A folder or file that holds no request records does not count as the first two. If there is no source, **stop** — nothing to mine. (This check applies even in `--dry-run`; a plan with no source is not a plan.)
 3. **If `--dry-run`**: skip the remaining pre-flight checks. Note any dirty-tree / branch observations in the plan output for the user's awareness, but do **not** block. Dry-run is strictly read-only — no writes, commits, or pushes — so dirty trees and main-branch state can't cause harm.
 4. Run `git status --porcelain`. Dirty working tree → **stop** and tell the user to stash or commit first. Do not mix unrelated changes into ADR batches.
 5. Run `git rev-parse --abbrev-ref HEAD`. If the branch is `main` or `master`:

@@ -136,9 +136,6 @@ func ApplyPlan(ctx context.Context, plan StatePlan) resultmodel.CommandResult {
 		result.Findings[findingIndex].AffectedIDs = []string{plan.Target.TypedRecord.RequestID}
 		result.Findings[findingIndex].NextJustRecipe = stateJustRecipe(plan.Transition, plan.Target.TypedRecord.RequestID)
 	}
-	if transactionResult.Failure == nil && plan.Options.Commit && plan.Transition == TransitionComplete && plan.Options.ImplementationHash == "" {
-		return applyCommitMetadata(ctx, plan, transactionResult, result)
-	}
 	return result
 }
 
@@ -607,12 +604,6 @@ func lifecycleRequestBytes(plan StatePlan) ([]byte, error) {
 		}
 		return appendSectionEntry(document.DocumentBytes(), "Blocked", fmt.Sprintf("- [%s] blocked on %q — cleared by %s", timestamp[:10], condition, source)), nil
 	case TransitionComplete:
-		if plan.Options.RecordCommitHashOnly {
-			if err := document.SetScalar("commit", plan.Options.ImplementationHash); err != nil {
-				return nil, err
-			}
-			return document.DocumentBytes(), nil
-		}
 		status := plan.Options.TerminalStatus
 		if status == "" {
 			status = "completed"
@@ -741,13 +732,6 @@ func verifyAppliedState(plan StatePlan) error {
 		}
 	}
 	status := document.TypedRecord().RequestStatus
-	if plan.Options.RecordCommitHashOnly {
-		commitEvidence, found := document.FieldValue("commit")
-		if !found || commitEvidence.ScalarValue != plan.Options.ImplementationHash {
-			return fmt.Errorf("post-transaction commit hash does not match %s", plan.Options.ImplementationHash)
-		}
-		return nil
-	}
 	wantStatus := map[Transition]string{TransitionClaim: "claimed", TransitionRecover: recoveredStatus(plan), TransitionUnblock: "pending", TransitionComplete: plan.Options.TerminalStatus, TransitionFail: "failed", TransitionCancel: "cancelled", TransitionHoldArchiveCollision: "blocked-archive-collision", TransitionHoldDependencyCycle: "blocked-dependency-cycle"}[plan.Transition]
 	if wantStatus == "" && plan.Transition == TransitionComplete {
 		wantStatus = "completed"
@@ -767,65 +751,6 @@ func recoveredStatus(plan StatePlan) string {
 		return "pending-answers"
 	}
 	return "pending"
-}
-
-func applyCommitMetadata(ctx context.Context, plan StatePlan, lifecycle gittransaction.TransactionResult, result resultmodel.CommandResult) resultmodel.CommandResult {
-	metadataPath := plan.DestinationPath
-	metadataPreimage, metadataReadError := os.ReadFile(filepath.Join(plan.RepositoryRoot, filepath.FromSlash(metadataPath)))
-	if metadataReadError != nil {
-		result.Outcome = resultmodel.OutcomeRisk
-		result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "LIFECYCLE-COMMIT-METADATA-RISK", Severity: resultmodel.SeverityError,
-			AffectedIDs: []string{plan.Target.TypedRecord.RequestID}, AffectedPaths: []string{metadataPath}, Evidence: []string{metadataReadError.Error()}, Fixability: resultmodel.FixabilityManual,
-			AutomationStopReason: "the lifecycle commit exists but its provenance metadata could not start", NextArgv: []string{"git", "revert", lifecycle.CommitSHA}, VerificationArgv: []string{"git", "show", "--stat", lifecycle.CommitSHA}})
-		return result
-	}
-	metadata := gittransaction.ExecuteTransaction(ctx, gittransaction.TransactionOptions{
-		RepositoryRoot: plan.RepositoryRoot, TargetPaths: []string{metadataPath}, Commit: true,
-		CommitMessage: fmt.Sprintf("[%s] record commit hash %s", plan.Target.TypedRecord.RequestID, lifecycle.CommitSHA),
-		PostCommitVerify: func(context.Context, string) error {
-			verificationPlan := plan
-			verificationPlan.ExpectedTargetBytes = metadataPreimage
-			verificationPlan.Options.RecordCommitHashOnly = true
-			verificationPlan.Options.ImplementationHash = lifecycle.CommitSHA
-			verificationPlan.DestinationPath = metadataPath
-			return verifyAppliedState(verificationPlan)
-		},
-	}, func(recorder *gittransaction.MutationRecorder) error {
-		absolutePath := filepath.Join(plan.RepositoryRoot, filepath.FromSlash(metadataPath))
-		contents, readError := os.ReadFile(absolutePath)
-		if readError != nil {
-			return readError
-		}
-		document, parseError := requestmodel.ParseDocument(contents)
-		if parseError != nil {
-			return parseError
-		}
-		if setError := document.SetScalar("commit", lifecycle.CommitSHA); setError != nil {
-			return setError
-		}
-		if replaceError := atomicfile.ReplaceExisting(absolutePath, document.DocumentBytes()); replaceError != nil {
-			return replaceError
-		}
-		return recorder.RecordTouched(metadataPath)
-	})
-	if metadata.Failure == nil {
-		for findingIndex := range result.Findings {
-			result.Findings[findingIndex].Evidence = append(result.Findings[findingIndex].Evidence,
-				"lifecycle commit "+lifecycle.CommitSHA, "metadata commit "+metadata.CommitSHA)
-		}
-		return result
-	}
-	result.Outcome = resultmodel.OutcomeRisk
-	result.Rollback = metadata.Rollback
-	revertArgv := []string{"git", "revert"}
-	if metadata.CommitSHA != "" {
-		revertArgv = append(revertArgv, metadata.CommitSHA)
-	}
-	revertArgv = append(revertArgv, lifecycle.CommitSHA)
-	result.Findings = append(result.Findings, resultmodel.CommandFinding{Code: "LIFECYCLE-COMMIT-METADATA-RISK", Severity: resultmodel.SeverityError,
-		AffectedIDs: []string{plan.Target.TypedRecord.RequestID}, AffectedPaths: []string{metadataPath}, Evidence: []string{metadata.Failure.Reason}, Fixability: resultmodel.FixabilityManual,
-		AutomationStopReason: "the lifecycle commit exists but its provenance metadata did not complete", NextArgv: revertArgv, VerificationArgv: []string{"git", "show", "--stat", lifecycle.CommitSHA}})
-	return result
 }
 
 func refusalResult(plan StatePlan) resultmodel.CommandResult {

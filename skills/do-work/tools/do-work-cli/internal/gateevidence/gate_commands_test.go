@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,7 +28,7 @@ func TestRecordGreenGateRefusesNonzeroWithoutSelfReferentialRecovery(t *testing.
 		t.Fatalf("result = %#v", result)
 	}
 	finding := result.Findings[0]
-	if !equalArgv(finding.NextArgv, gateCommand) || len(finding.NextArgv) == 0 || finding.NextArgv[0] == CommandRecordGreenGate {
+	if !slices.Equal(finding.NextArgv, gateCommand) || len(finding.NextArgv) == 0 || finding.NextArgv[0] == CommandRecordGreenGate {
 		t.Fatalf("self-referential or inexact next argv: %#v", finding)
 	}
 	if len(finding.VerificationArgv) < 4 || finding.VerificationArgv[3] != CommandCheckGreenGate {
@@ -100,7 +101,7 @@ func TestGateEvidenceCommandsKeepTextAndJSONInParity(t *testing.T) {
 
 func TestGateEvidenceArgumentParsersPreserveExactArgv(t *testing.T) {
 	targetRevision, check, err := parseCheckArguments([]string{"--", "sh", "-c", "printf '%s' one"})
-	if err != nil || targetRevision != "" || !equalArgv(check, []string{"sh", "-c", "printf '%s' one"}) {
+	if err != nil || targetRevision != "" || !slices.Equal(check, []string{"sh", "-c", "printf '%s' one"}) {
 		t.Fatalf("check=%#v target=%q err=%v", check, targetRevision, err)
 	}
 	for _, arguments := range [][]string{
@@ -108,12 +109,12 @@ func TestGateEvidenceArgumentParsersPreserveExactArgv(t *testing.T) {
 		{"--at-revision=abc123", "--", "bash", "verify.sh"},
 	} {
 		spec, argv, parseError := parseCheckArguments(arguments)
-		if parseError != nil || spec != "abc123" || !equalArgv(argv, []string{"bash", "verify.sh"}) {
+		if parseError != nil || spec != "abc123" || !slices.Equal(argv, []string{"bash", "verify.sh"}) {
 			t.Errorf("check %#v -> spec=%q argv=%#v err=%v", arguments, spec, argv, parseError)
 		}
 	}
 	status, record, err := parseRecordArguments([]string{"--gate-exit-status=0", "--", "sh", "-c", "printf '%s' one"})
-	if err != nil || status != 0 || !equalArgv(record, check) {
+	if err != nil || status != 0 || !slices.Equal(record, check) {
 		t.Fatalf("status=%d record=%#v err=%v", status, record, err)
 	}
 	for _, arguments := range [][]string{

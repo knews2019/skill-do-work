@@ -26,7 +26,6 @@ type UpdateOptions struct {
 	ProjectRoot        string
 	InstalledSkillRoot string
 	UpstreamURL        string
-	ToolDirectory      string
 	Narration          io.Writer
 	ConfirmationInput  io.Reader
 }
@@ -116,7 +115,6 @@ func RunUpdate(ctx context.Context, options UpdateOptions) UpdateResult {
 	installResult := RunInstall(ctx, InstallOptions{
 		ProjectRoot:         projectRoot,
 		ExtractedSourceRoot: freshUpstream,
-		ToolDirectory:       options.ToolDirectory,
 		Narration:           options.Narration,
 		ConfirmationInput:   options.ConfirmationInput,
 	})

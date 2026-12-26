@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -30,14 +29,6 @@ func TestGreenGateEvidenceIdentityAndHistory(t *testing.T) {
 	exact, err := CheckGreenGate(repositoryRoot, gateCommand)
 	if err != nil || !exact.Matches || exact.MatchBasis != "exact_revision" || exact.BaselineRevision != exact.HeadRevision {
 		t.Fatalf("exact = %#v, err=%v", exact, err)
-	}
-
-	writeGateEvidenceTestFile(t, repositoryRoot, "_dev/gate-runs/one.log", "pass\n")
-	runGateEvidenceTestGit(t, repositoryRoot, "add", "_dev/gate-runs/one.log")
-	runGateEvidenceTestGit(t, repositoryRoot, "commit", "-qm", "gate log")
-	logOnly, err := CheckGreenGate(repositoryRoot, gateCommand)
-	if err != nil || !logOnly.Matches || logOnly.State != resultmodel.GateEvidenceLogDescendantMatch || logOnly.BaselineRevision != logOnly.HeadRevision {
-		t.Fatalf("log only = %#v, err=%v", logOnly, err)
 	}
 
 	writeGateEvidenceTestFile(t, repositoryRoot, "project.txt", "project change\n")
@@ -74,7 +65,7 @@ func TestGreenGateEvidenceStaysVerifiableAtRecordedRevisionAfterUnrelatedHeadMov
 		t.Fatalf("ordinary HEAD-bound check must stop matching: %#v, err=%v", headBound, err)
 	}
 
-	atRecorded, err := checkGreenGateAtRevision(repositoryRoot, gateCommand, recordedRevision)
+	atRecorded, err := CheckGreenGateAtRevision(repositoryRoot, gateCommand, recordedRevision)
 	if err != nil || !atRecorded.Matches || atRecorded.State != resultmodel.GateEvidenceExactRevisionMatch {
 		t.Fatalf("recorded-revision check = %#v, err=%v", atRecorded, err)
 	}
@@ -85,42 +76,19 @@ func TestGreenGateEvidenceStaysVerifiableAtRecordedRevisionAfterUnrelatedHeadMov
 		t.Fatalf("fixture did not move HEAD: %#v", atRecorded)
 	}
 
-	atMovedHead, err := checkGreenGateAtRevision(repositoryRoot, gateCommand, atRecorded.HeadRevision)
+	atMovedHead, err := CheckGreenGateAtRevision(repositoryRoot, gateCommand, atRecorded.HeadRevision)
 	if err != nil || atMovedHead.Matches || atMovedHead.State != resultmodel.GateEvidenceInvalidated {
 		t.Fatalf("an explicit target still honors the project-change rule: %#v, err=%v", atMovedHead, err)
 	}
 
-	differentArgv, err := checkGreenGateAtRevision(repositoryRoot, []string{"bash", "other.sh"}, recordedRevision)
+	differentArgv, err := CheckGreenGateAtRevision(repositoryRoot, []string{"bash", "other.sh"}, recordedRevision)
 	if err != nil || differentArgv.Matches || differentArgv.State != resultmodel.GateEvidenceMissing {
 		t.Fatalf("different argv at the recorded revision = %#v, err=%v", differentArgv, err)
 	}
 
-	unresolvable, err := checkGreenGateAtRevision(repositoryRoot, gateCommand, "no-such-revision")
+	unresolvable, err := CheckGreenGateAtRevision(repositoryRoot, gateCommand, "no-such-revision")
 	if err == nil || unresolvable.Matches || unresolvable.State != resultmodel.GateEvidenceInvalidRecord {
 		t.Fatalf("an unresolvable target is unverifiable, not a miss: %#v, err=%v", unresolvable, err)
-	}
-}
-
-// A gate-run log commit on top of the record must not invalidate an explicit target
-// either — the same tolerance the HEAD-bound lane already grants.
-func TestGreenGateEvidenceTargetToleratesGateLogCommits(t *testing.T) {
-	repositoryRoot := newGateEvidenceRepository(t)
-	gateCommand := []string{"bash", "verify.sh"}
-	if _, err := RecordGreenGate(repositoryRoot, gateCommand); err != nil {
-		t.Fatal(err)
-	}
-	writeGateEvidenceTestFile(t, repositoryRoot, "_dev/gate-runs/one.log", "pass\n")
-	runGateEvidenceTestGit(t, repositoryRoot, "add", "_dev/gate-runs/one.log")
-	runGateEvidenceTestGit(t, repositoryRoot, "commit", "-qm", "gate log")
-	logRevision := strings.TrimSpace(runGateEvidenceTestGit(t, repositoryRoot, "rev-parse", "HEAD"))
-
-	writeGateEvidenceTestFile(t, repositoryRoot, "peer.txt", "unrelated\n")
-	runGateEvidenceTestGit(t, repositoryRoot, "add", "peer.txt")
-	runGateEvidenceTestGit(t, repositoryRoot, "commit", "-qm", "unrelated peer commit")
-
-	atLog, err := checkGreenGateAtRevision(repositoryRoot, gateCommand, logRevision)
-	if err != nil || !atLog.Matches || atLog.State != resultmodel.GateEvidenceLogDescendantMatch || atLog.BaselineRevision != logRevision {
-		t.Fatalf("gate-log descendant target = %#v, err=%v", atLog, err)
 	}
 }
 

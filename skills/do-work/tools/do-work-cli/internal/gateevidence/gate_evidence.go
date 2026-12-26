@@ -1,7 +1,6 @@
 package gateevidence
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
@@ -21,7 +21,6 @@ const (
 	gateEvidenceDirectoryName = "do-work-green-gates"
 	reportedGateProvenance    = "reported_direct_zero_exit"
 	persistedGateProvenance   = "persisted_green_run"
-	gateLogPathPrefix         = "_dev/gate-runs/"
 )
 
 type storedGateEvidence struct {
@@ -138,7 +137,7 @@ func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceCon
 		result.State = resultmodel.GateEvidenceDifferentRepository
 		return result, nil
 	}
-	if record.GateCommandSHA256 != context.gateCommandSHA256 || !equalArgv(record.GateCommand, gateCommand) {
+	if record.GateCommandSHA256 != context.gateCommandSHA256 || !slices.Equal(record.GateCommand, gateCommand) {
 		result.State = resultmodel.GateEvidenceDifferentArgv
 		return result, nil
 	}
@@ -187,26 +186,8 @@ func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceCon
 		result.BaselineRevision = record.RecordedRevision
 		return result, nil
 	}
-	logOnly, err := interveningCommitsAreGateLogs(repositoryRoot, record.RecordedRevision, targetRevision)
-	if err != nil {
-		result.State = resultmodel.GateEvidenceInvalidRecord
-		return result, err
-	}
-	if !logOnly {
-		result.State = resultmodel.GateEvidenceInvalidated
-		return result, nil
-	}
-	result.State = resultmodel.GateEvidenceLogDescendantMatch
-	result.Matches = true
-	result.MatchBasis = "gate_log_only_descendant"
-	result.BaselineRevision = targetRevision
+	result.State = resultmodel.GateEvidenceInvalidated
 	return result, nil
-}
-
-// checkGreenGateAtRevision preserves the package-private test seam while the
-// exported function is shared with repair validation.
-func checkGreenGateAtRevision(repositoryRoot string, gateCommand []string, targetRevisionSpec string) (resultmodel.GateEvidenceResult, error) {
-	return CheckGreenGateAtRevision(repositoryRoot, gateCommand, targetRevisionSpec)
 }
 
 func GateCommandSHA256(gateCommand []string) string {
@@ -285,7 +266,7 @@ func publishEvidenceRecord(recordPath string, expected storedGateEvidence, conte
 		if current.SchemaVersion != gateEvidenceSchemaVersion || current.RecordProvenance != reportedGateProvenance || current.GateExitStatus != 0 || current.RecordedRevision == "" {
 			return fmt.Errorf("existing green-gate evidence has an unsupported or incomplete record schema")
 		}
-		if current.RepositoryIdentity != expected.RepositoryIdentity || current.GateCommandSHA256 != expected.GateCommandSHA256 || !equalArgv(current.GateCommand, expected.GateCommand) {
+		if current.RepositoryIdentity != expected.RepositoryIdentity || current.GateCommandSHA256 != expected.GateCommandSHA256 || !slices.Equal(current.GateCommand, expected.GateCommand) {
 			return fmt.Errorf("existing green-gate evidence does not match this repository and argv")
 		}
 		return atomicfile.ReplaceExisting(recordPath, contents)
@@ -397,25 +378,6 @@ func commitIsAncestor(repositoryRoot, ancestor, descendant string) (bool, error)
 	}
 }
 
-func interveningCommitsAreGateLogs(repositoryRoot, recordedRevision, headRevision string) (bool, error) {
-	output, err := runGitOutput(repositoryRoot, "rev-list", "--reverse", recordedRevision+".."+headRevision)
-	if err != nil {
-		return false, fmt.Errorf("enumerate revisions after green gate: %w", err)
-	}
-	for _, commit := range strings.Fields(string(output)) {
-		paths, err := runGitOutput(repositoryRoot, "diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "-z", commit)
-		if err != nil {
-			return false, fmt.Errorf("inspect revision %s after green gate: %w", commit, err)
-		}
-		for _, pathBytes := range bytes.Split(paths, []byte{0}) {
-			if len(pathBytes) > 0 && !strings.HasPrefix(string(pathBytes), gateLogPathPrefix) {
-				return false, nil
-			}
-		}
-	}
-	return true, nil
-}
-
 func runGitOutput(repositoryRoot string, arguments ...string) ([]byte, error) {
 	output, status, err := runGitStatus(repositoryRoot, arguments...)
 	if err != nil {
@@ -437,16 +399,4 @@ func runGitStatus(repositoryRoot string, arguments ...string) ([]byte, int, erro
 		return output, exitError.ExitCode(), nil
 	}
 	return output, -1, fmt.Errorf("launch git %s: %w", strings.Join(arguments, " "), err)
-}
-
-func equalArgv(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
 }

@@ -77,7 +77,7 @@ func handleRecover(executionContext commandruntime.ExecutionContext, arguments [
 	}
 	for _, request := range working {
 		requestID := request.TypedRecord.RequestID
-		requestPath := advanceRequestPath(request)
+		requestPath := request.RepositoryPath()
 		evidence := recoveryCheckpointEvidence(snapshot.CheckpointClaimsByID[requestID])
 		claimResult := resultmodel.RecoveryClaimResult{RequestID: requestID, RequestPath: requestPath, CheckpointEvidence: evidence}
 		if setAsideRequests[requestID] {
