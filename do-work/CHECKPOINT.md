@@ -7,3 +7,4 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 ## In Progress (interrupted)
 
+- REQ-911: Board: add a Triage view that puts what waits on the user first — claimed 2026-12-26T10:39:39Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

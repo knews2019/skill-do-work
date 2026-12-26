@@ -1,7 +1,7 @@
 ---
 id: REQ-911
 title: 'Board: add a Triage view that puts what waits on the user first'
-status: pending
+status: claimed
 created_at: 2026-12-26T10:37:22Z
 user_request: UR-256
 domain: frontend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: ui-component
 related: [REQ-912, REQ-913, REQ-914]
 batch: kanban-concept-views
+claimed_at: 2026-12-26T10:39:39Z
 ---
 # Board: add a Triage view that puts what waits on the user first
 ## What
