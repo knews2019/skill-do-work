@@ -224,7 +224,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` and `TestBrowserBehaviorTriageTextKeepsReadableContrast` (triage_view_test.go).
 
 ### A waiting card says what it waits for
-- **Rule:** A `pending-answers` card shows its first open question, the recommended answer, how many questions are open, and `do-work clarify` with a Copy button. The board never writes an answer. Any other card in Needs you shows what blocks it or why it failed, and says so when the record gives no reason. A question is an unticked checkbox under `## Open Questions`. A checkbox inside a code fence is not a question. The card summary is the first paragraph under `## What`, as plain text cut at a word end. A part the record lacks is left out.
+- **Rule:** A `pending-answers` card shows its first open question, the recommended answer, how many questions are open, and `do-work clarify` with a Copy button. The board never writes an answer. Any other card in Needs you shows what blocks it or why it failed, and says so when the record gives no reason. A queued card shows one line for each reason that holds it: what blocks it, which requests it waits for, and for whom it is kept. A question is an unticked checkbox under `## Open Questions`. A checkbox inside a code fence is not a question. The card summary is the first paragraph under `## What`, as plain text cut at a word end. A part the record lacks is left out.
 - **Reason:** The reader can decide from the card, without opening the drawer. An invented or half-read value would send the reader the wrong way.
 - **Proof:** `TestRequestBriefSummaryIsTheFirstWhatParagraphAsPlainText`, `TestRequestBriefQuestionIsTheFirstOpenOne` and `TestRequestBriefLeavesMissingPartsOut` (request_brief_test.go), `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go).
 
@@ -252,16 +252,16 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ### One card is always selected
 - **Rule:** While the list has a line, one card is selected. A redraw, a filter or a change of the window keeps it for as long as it is visible. When it is hidden, the first visible card is selected. The list is one Tab stop: Up and Down move the selection, Home and End go to the first and last card, and Enter opens the full record. A redraw keeps the focus and the scroll place of the list.
-- **Reason:** The live board redraws by itself, and that must not move a reader who is working through the list.
+- **Reason:** A filter, a change of the time window and a saved testing record all draw the list again. That must not move a reader who is working through it.
 - **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
 
 ### The drawer takes the place of the pane
-- **Rule:** A click on a line fills the pane and does not open the drawer. Full record, or a link inside the pane, opens the drawer, and the pane is hidden while the drawer is open. Another selected line then changes the drawer and leaves the focus in the list. Closing the drawer brings the pane back with the selected card. The status, UR, route, domain, dependencies, times and declared files in the pane come from the code that builds the drawer's rows.
-- **Reason:** The same card never stands on the page twice, and the two places never say different things.
-- **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
+- **Rule:** A click on a line fills the pane and does not open the drawer. Full record, or a link inside the pane, opens the drawer, and the pane is hidden while the drawer is open. Another selected line then changes the drawer and leaves the focus in the list. When the drawer shows a REQ that has a line, that line is the selected one, also when the record was opened in another lens, on another page or from a link. The selected line and lines around it stay in view beside the drawer. Where the drawer leaves 640px or less for the board, the counts and the two filter lists are hidden, and a line above the list says which status and UR it is narrowed to. Closing the drawer brings the pane back with the selected card. The status, UR, route, domain, dependencies, times and declared files in the pane come from the code that builds the drawer's rows.
+- **Reason:** The same card never stands on the page twice, and the two places never say different things. The drawer takes 620px, so on a laptop the list needs all the room that is left.
+- **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` and `TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer` (split_pane_view_test.go).
 
 ### The pane shows only what the record has
-- **Rule:** The pane shows the id, status, title, UR, summary, a command, the facts, the checklist and the declared files. A part without data is left out. A card that waits shows its question or reason, as in Triage. The checklist holds the checkboxes of the record with their ticks as recorded, and how many are ticked. It leaves out Open Questions and the P-A-U section. The board cannot tick a box.
+- **Rule:** The pane shows the id, status, title, UR, summary, a command, the facts, the checklist and the declared files. A part without data is left out. A card that waits shows its question or each recorded reason, as in Triage. The checklist holds the checkboxes of the record with their ticks as recorded, and how many are ticked. It leaves out Open Questions and the P-A-U section. The board cannot tick a box.
 - **Reason:** An empty part looks like lost data. The P-A-U boxes are the builder's own notes, not progress on the request.
 - **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
 

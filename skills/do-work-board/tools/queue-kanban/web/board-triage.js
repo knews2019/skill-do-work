@@ -260,10 +260,15 @@
     );
   }
 
+  // One line for each reason in the record, because each of them must be solved.
   function appendTriageHoldReason(card, request) {
+    if (request.status === "blocked" && request.blockedBy && request.blockedBy.length > 0) {
+      card.appendChild(makeTriageHoldLine(request));
+    }
     if (request.unmetDependencies && request.unmetDependencies.length > 0) {
       card.appendChild(makeTriageLabelledText("triage-hold", "Waits for", request.unmetDependencies.join(", ")));
-    } else if (request.assignedTo) {
+    }
+    if (request.assignedTo) {
       card.appendChild(makeTriageLabelledText("triage-hold", "Kept for", request.assignedTo));
     }
   }

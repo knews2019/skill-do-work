@@ -46,7 +46,7 @@ The line on top counts the four groups. Beside it, **All routes / A / B / C** fi
 
 The details also show the command that fits the card, with a **Copy** button: `do-work clarify` when it waits for you, `do-work catch-up REQ-NNN` while it is built, `do-work run REQ-NNN` when it can start. A card that waits for another request says so and has no command. The checklist only shows ticks. You cannot tick a box on the board.
 
-Click a line, or move with the arrow keys, **Home** and **End**. **Enter** or **Full record** opens the whole record. It takes the place of the details until you close it, and it follows the list when you select another card. On a narrow screen the three parts stand one under the other.
+Click a line, or move with the arrow keys, **Home** and **End**. **Enter** or **Full record** opens the whole record. It takes the place of the details until you close it. The list and the record always show the same card. On a smaller window the counts and the two lists on the left make room while the record is open, and a line above the list says what it is narrowed to. On a narrow screen the three parts stand one under the other.
 
 ### The By UR and URs only lenses
 

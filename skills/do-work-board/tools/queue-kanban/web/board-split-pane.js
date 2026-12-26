@@ -8,6 +8,8 @@
   // the place of the pane, so one card never stands in both.
 
   var splitPaneSelectedId = "";
+  // The card that was selected before the filters left no line at all.
+  var splitPaneHiddenId = "";
   var splitPaneDrawnId = "";
   var splitPaneQueueGroupById = {};
   var splitPaneWithoutUserRequest = "none";
@@ -63,16 +65,24 @@
     fillSplitPaneUserRequests(groups);
     fillSplitPaneList(groups, visibleIds.length);
 
-    var hiddenSelectedId = visibleIds.indexOf(splitPaneSelectedId) === -1 ? splitPaneSelectedId : "";
-    if (hiddenSelectedId || !splitPaneSelectedId) {
-      splitPaneSelectedId = visibleIds[0] || "";
+    // The record in the drawer is the selected line whenever it has a line.
+    if (currentDetailKind === "req" && visibleIds.indexOf(currentDetailId) !== -1) {
+      var isOtherLine = currentDetailId !== splitPaneSelectedId;
+      splitPaneList.scrollTop = listScrollTop;
+      splitPaneHiddenId = "";
+      showSplitPaneSelection(currentDetailId);
+      if (isOtherLine) {
+        revealSplitPaneSelection();
+      }
+      return;
     }
-    markSplitPaneSelection();
-    splitPaneList.scrollTop = hiddenSelectedId ? 0 : listScrollTop;
-    fillSplitPaneDetail();
+    var hiddenId = visibleIds.indexOf(splitPaneSelectedId) === -1 ? splitPaneSelectedId || splitPaneHiddenId : "";
+    splitPaneList.scrollTop = hiddenId ? 0 : listScrollTop;
+    showSplitPaneSelection(hiddenId || !splitPaneSelectedId ? visibleIds[0] || "" : splitPaneSelectedId);
+    splitPaneHiddenId = splitPaneSelectedId ? "" : hiddenId;
     // The drawer stands in for the pane, so it follows the list here too. It
     // stays as it is when no card is left to show, or when it shows another record.
-    if (hiddenSelectedId && splitPaneSelectedId && currentDetailKind === "req" && currentDetailId === hiddenSelectedId) {
+    if (hiddenId && splitPaneSelectedId && currentDetailKind === "req" && currentDetailId === hiddenId) {
       openRequestDetail(splitPaneSelectedId, true);
     }
   }
@@ -159,6 +169,14 @@
     var totalCount = groups.reduce(function (total, group) { return total + group.requestIds.length; }, 0);
     document.getElementById("split-list-summary").textContent =
       formatFilteredCount(visibleCount, totalCount) + (totalCount === 1 ? " request" : " requests");
+    // Shown by CSS where the lists on the left have no room.
+    var narrowedTo = groups
+      .filter(function (group) { return group.groupName === filterState.splitStatus; })
+      .map(function (group) { return group.headingText; });
+    if (filterState.splitUserRequest !== "") {
+      narrowedTo.push(filterState.splitUserRequest === splitPaneWithoutUserRequest ? "No UR" : filterState.splitUserRequest);
+    }
+    document.getElementById("split-list-narrowing").textContent = narrowedTo.length > 0 ? "Only " + narrowedTo.join(", ") : "";
     splitPaneList.textContent = "";
     groups.forEach(function (group) {
       if (group.shownIds.length === 0) {
@@ -248,18 +266,14 @@
     var cell = createElement("span", "split-line-time");
     var timeNode = makeTriageTimeNode(request, groupName === "done");
     if (timeNode) {
-      // The verb ("claimed", "queued", "done") is for the tooltip and a screen
-      // reader. The group heading says it to the eye.
+      // The verb ("claimed", "queued", "done") is for a screen reader. The group
+      // heading says it to the eye.
       timeNode.firstChild.replaceWith(createElement("span", "split-for-reader", timeNode.firstChild.textContent));
-      timeNode.title = timeNode.textContent;
       cell.appendChild(timeNode);
     }
     if (groupName === "building" && request.hasEstimateP50ActiveMinutes) {
       cell.appendChild(createElement("span", "split-line-estimate", " / " + timelineFormatSpanMinutes(request.estimateP50ActiveMinutes)));
       cell.title = "Time since the claim / estimated work";
-      if (timeNode) {
-        timeNode.removeAttribute("title");
-      }
     }
     return cell;
   }
@@ -275,11 +289,32 @@
     }
   }
 
-  // The reader chose a line, with the mouse or the keyboard.
-  function selectSplitPaneRequest(requestId) {
+  function showSplitPaneSelection(requestId) {
     splitPaneSelectedId = requestId;
     markSplitPaneSelection();
     fillSplitPaneDetail();
+  }
+
+  // For a change that is not a step in the list, such as the drawer that opens. A
+  // line at the edge comes to the middle, so the lines around it show too.
+  function revealSplitPaneSelection() {
+    var line = document.getElementById("split-line-" + splitPaneSelectedId);
+    if (!line) {
+      return;
+    }
+    line.scrollIntoView({ block: "nearest" });
+    var lineBox = line.getBoundingClientRect();
+    var listBox = splitPaneList.getBoundingClientRect();
+    var headingHeight = line.parentNode.firstChild.offsetHeight;
+    if (lineBox.top - lineBox.height < listBox.top + headingHeight || lineBox.bottom + lineBox.height > listBox.bottom) {
+      // Not scrollIntoView with "center": that moves the whole page as well.
+      splitPaneList.scrollTop += (lineBox.top + lineBox.bottom - listBox.top - listBox.bottom) / 2;
+    }
+  }
+
+  // The reader chose a line, with the mouse or the keyboard.
+  function selectSplitPaneRequest(requestId) {
+    showSplitPaneSelection(requestId);
     document.getElementById("split-line-" + requestId).scrollIntoView({ block: "nearest" });
     if (currentDetailId !== "") {
       openRequestDetail(requestId, true);
@@ -431,11 +466,11 @@
       checklistItems.forEach(function (item) {
         var itemNode = createElement("li", item.isDone ? "split-check is-done" : "split-check");
         itemNode.title = item.text;
-        itemNode.appendChild(createElement("span", "split-for-reader", item.isDone ? "done: " : "open: "));
+        itemNode.appendChild(createElement("span", "split-for-reader", item.isDone ? "ticked: " : "not ticked: "));
         itemNode.appendChild(createElement("span", "split-check-text", item.text));
         checklist.appendChild(itemNode);
       });
-      appendSplitPanePart(body, "split-part-checks", "Checklist", doneCount + " of " + checklistItems.length + " done").appendChild(checklist);
+      appendSplitPanePart(body, "split-part-checks", "Checklist", doneCount + " of " + checklistItems.length + " ticked").appendChild(checklist);
     }
 
     var filesNode = createElement("div", "split-files");
@@ -449,12 +484,32 @@
     var isDrawerOpen = currentDetailId !== "";
     splitPaneDetail.hidden = isDrawerOpen;
     splitPaneView.classList.toggle("is-drawer-open", isDrawerOpen);
-    // The link that opened the drawer can be gone, because the pane shows another
-    // card now. The list is then the place to go on from.
-    if (!isDrawerOpen && !splitPaneView.hidden && lastFocusedElement && !lastFocusedElement.isConnected) {
-      splitPaneList.focus();
+    if (splitPaneView.getClientRects().length === 0) {
+      // Not on screen: the next draw selects the line of the open record.
+      drawnReadings["split-pane"] = false;
+      return;
+    }
+    if (!isDrawerOpen) {
+      revealSplitPaneSelection();
+      // The link that opened the drawer can be gone, because the pane shows
+      // another card now. The list is then the place to go on from.
+      if (lastFocusedElement && !lastFocusedElement.isConnected) {
+        splitPaneList.focus();
+      }
+    } else if (currentDetailKind === "req" && currentDetailId !== splitPaneSelectedId &&
+      document.getElementById("split-line-" + currentDetailId)) {
+      showSplitPaneSelection(currentDetailId);
+      revealSplitPaneSelection();
     }
   }
+
+  // The drawer changes the size of the list when it opens and while its edge is
+  // dragged. The selected line stays in view then.
+  new ResizeObserver(function () {
+    if (currentDetailId !== "") {
+      revealSplitPaneSelection();
+    }
+  }).observe(splitPaneList);
 
   // ---- mouse and keyboard ----
 

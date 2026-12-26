@@ -303,8 +303,9 @@ func TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer(t *testing.T) {
 	type placeReading struct {
 		Selected, DrawerId, Narrowing     string
 		SelectedInView, NavShown          bool
-		LinesInView                       int
+		LinesInView, LinesBelow           int
 		ListWidth, ListOverflow, Overflow float64
+		TopBarTop                         float64
 	}
 	measure := func(label string) placeReading {
 		t.Helper()
@@ -326,9 +327,11 @@ func TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer(t *testing.T) {
     drawerId: document.querySelector(".detail-drawer").hidden ? "" : document.getElementById("detail-id").textContent,
     narrowing: narrowing && narrowing.getClientRects().length ? narrowing.textContent : "",
     navShown: document.getElementById("split-nav").getClientRects().length > 0,
+    linesBelow: selected ? Array.from(list.querySelectorAll('[role="option"]')).filter(function (line) { return isInView(line) && line.getBoundingClientRect().top > selected.getBoundingClientRect().top; }).length : 0,
     linesInView: Array.from(list.querySelectorAll('[role="option"]')).filter(isInView).length,
+    topBarTop: document.querySelector(".board-topbar").getBoundingClientRect().top,
     listWidth: listBox.width, listOverflow: list.scrollWidth - list.clientWidth,
-    overflow: document.getElementById("board-main").scrollWidth - document.getElementById("board-main").clientWidth
+    overflow: document.getElementById("split-pane-view").scrollWidth - document.getElementById("split-pane-view").clientWidth
   };
 })()`), &reading)
 		return reading
@@ -345,12 +348,14 @@ func TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer(t *testing.T) {
 	for _, width := range []int{1024, 1100, 1280, 1366} {
 		session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
 			"width": width, "height": 800, "deviceScaleFactor": 1, "mobile": false}, true)
-		run(`document.querySelector('[data-split-request="REQ-820"]').click(); document.getElementById("split-full-record").click()`)
+		// From the top of the list, so the line stands at the lower edge when the
+		// drawer opens and the lines get higher.
+		run(`document.getElementById("split-list").scrollTop = 0; document.querySelector('[data-split-request="REQ-820"]').click(); document.getElementById("split-full-record").click()`)
 		for _, drawerWidth := range []string{"620px", "2000px"} {
 			run(`document.documentElement.style.setProperty("--detail-panel-width", "` + drawerWidth + `")`)
 			beside := measure("beside the drawer")
-			if beside.Selected != "REQ-820" || beside.DrawerId != "REQ-820" || !beside.SelectedInView || beside.LinesInView < 4 || beside.ListOverflow > 0 || beside.Overflow > 0 {
-				t.Errorf("%dpx window, drawer %s: the list must show the selected line and lines around it: %+v", width, drawerWidth, beside)
+			if beside.Selected != "REQ-820" || beside.DrawerId != "REQ-820" || !beside.SelectedInView || beside.LinesInView < 4 || beside.LinesBelow < 1 || beside.ListOverflow > 0 || beside.Overflow > 0 || beside.TopBarTop != 0 {
+				t.Errorf("%dpx window, drawer %s: the list must show the selected line and lines around it, and the top bar must stay: %+v", width, drawerWidth, beside)
 			}
 		}
 		run(`document.documentElement.style.removeProperty("--detail-panel-width"); document.getElementById("detail-close").click()`)

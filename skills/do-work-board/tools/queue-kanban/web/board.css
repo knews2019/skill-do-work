@@ -2373,6 +2373,9 @@ body.is-resizing-detail {
   white-space: nowrap;
   color: var(--view-ink-body);
 }
+.split-list-narrowing {
+  display: none;
+}
 .split-list-hint kbd {
   padding: 0 5px;
   border: 1px solid var(--view-line-firm);
@@ -2566,7 +2569,7 @@ body.is-resizing-detail {
 }
 
 /* Too narrow for one row of cells: the title gets a row of its own. */
-@container split-middle (max-width: 560px) {
+@container split-middle (max-width: 600px) {
   .split-list-hint {
     display: none;
   }
@@ -2578,6 +2581,18 @@ body.is-resizing-detail {
     grid-row: 2;
     grid-column: 1 / -1;
     padding-left: 15px;
+  }
+}
+/* The least room a wide drawer leaves. The route stands in the drawer. */
+@container split-middle (max-width: 330px) {
+  .split-line {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .split-line-route {
+    display: none;
+  }
+  .split-line-estimate {
+    display: block;
   }
 }
 
@@ -2791,24 +2806,22 @@ body.is-resizing-detail {
 /* A phone: one part under the other, and the board scrolls. The list keeps a
    scroll of its own, so the details stay close to it. */
 @container board-main (max-width: 640px) {
-  .board-main > #view-board.is-active:has(> #split-pane-view:not([hidden])) {
+  .board-main > #view-board.is-active:has(> #split-pane-view:not([hidden], .is-drawer-open)) {
     flex: none;
     height: auto;
   }
-  .split-view.split-view {
+  .split-view:not(.is-drawer-open) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     overflow: visible;
   }
-  .split-nav.split-nav {
-    border-right: 0;
-    border-bottom: 1px solid var(--view-line-firm);
+  .split-view:not(.is-drawer-open) .split-nav {
     border-radius: 14px 14px 0 0;
   }
-  .split-view .split-nav-part.split-nav-part {
+  .split-view:not(.is-drawer-open) .split-nav-part {
     display: block;
   }
-  .split-list {
+  .split-view:not(.is-drawer-open) .split-list {
     flex: none;
     max-height: 60cqh;
   }
@@ -2816,6 +2829,26 @@ body.is-resizing-detail {
     border-top: 1px solid var(--view-line-firm);
     border-left: 0;
     border-radius: 0 0 14px 14px;
+  }
+
+  /* Narrow because the drawer is open: the list gets all the room, and its bar
+     says what the lists on the left are set to. */
+  .split-view.is-drawer-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split-view.is-drawer-open .split-nav {
+    display: none;
+  }
+  .split-view.is-drawer-open .split-list-bar {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .split-view.is-drawer-open .split-list-narrowing:not(:empty) {
+    display: block;
+    flex: 1 0 100%;
+    order: 1;
+    font-weight: 600;
+    color: var(--view-ink);
   }
 }
 
