@@ -166,7 +166,7 @@ func RunUpdate(ctx context.Context, options UpdateOptions) UpdateResult {
 // shared install can never be clobbered from a consumer project.
 func resolveUpdateRoots(options UpdateOptions) (projectRoot string, skillRoot string, err error) {
 	if options.ProjectRoot == "" {
-		return "", "", fmt.Errorf("usage: do-work-update.sh --project-root <project-root>")
+		return "", "", fmt.Errorf("do-work-cli --repo-root <project-root> update-suite requires a project root")
 	}
 	info, statErr := os.Stat(options.ProjectRoot)
 	if statErr != nil || !info.IsDir() {
