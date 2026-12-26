@@ -11,6 +11,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.381.0 — Finished Texts Are Read in Full (2026-12-26)
+
+When you ask for audio of a finished explanation, `do-work-toolbox narrate` now reads all of it, with its examples and reasons. "Read your last answer aloud" works the same way.
+
+- Long raw material still becomes a short summary. The summary keeps dates and exceptions, also when they stand in the last line.
+- When a fact is missing that could change your decision, the summary says so. In a full reading nothing is added; the reply names the gap.
+- Say "short version" or "read all of it" when you want the other form.
+- The voices, the speed and the speech program are unchanged.
+
 ## 0.380.0 — Shorter Toolbox Instructions (2026-12-26)
 
 The instructions of the toolbox say each rule once. What the actions do for you stays the same.

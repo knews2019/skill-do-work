@@ -1,7 +1,7 @@
 ---
 id: REQ-919
 title: 'Addendum: Preserve finished explanations and flag gaps in spoken summaries'
-status: claimed
+status: completed
 created_at: 2026-12-26T19:33:44Z
 user_request: UR-259
 addendum_to: REQ-874
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T19:46:24Z
 commit: 4aa2d679f7d5922b7fffc6fef06380789a0b5cff
 heavy_verified_at: 2026-12-26T20:59:07Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:34Z
+release_at: 2026-12-26T20:59:34Z
 ---
 # Addendum: Preserve Finished Explanations and Flag Gaps in Spoken Summaries
 
@@ -163,3 +165,14 @@ Not blocking: the guide uses a finished HTML report as its example and does not 
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:40:32Z to 2026-12-26T19:43:01Z: 2m 29s total, 2m 29s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 2m 28s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 2m 28s, outcome success.
