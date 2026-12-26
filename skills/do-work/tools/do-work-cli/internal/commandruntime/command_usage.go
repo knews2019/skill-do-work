@@ -28,7 +28,6 @@ var CommandUsage = map[string]string{
        unblock <REQ-NNN> --source user-via-clarify --confirmed [--request-path <path>] [--at <RFC3339>] [--dry-run | --commit]
   Without --dry-run or --commit it changes the files and does not commit.`,
 	"complete": `usage: complete <REQ-NNN> [--terminal-status <completed|completed-with-issues>] [--implementation-hash <7-40 lowercase hex>] [--request-path <path>] [--at <RFC3339>] [--dry-run | --commit]
-       complete <REQ-NNN> --record-commit-hash --implementation-hash <7-40 lowercase hex> [--dry-run | --commit]
   Without --dry-run or --commit it changes the files and does not commit.`,
 	"fail": `usage: fail <REQ-NNN> --error <text> --error-type <intent|spec|code|environment> [--request-path <path>] [--at <RFC3339>] [--dry-run | --commit]
   Without --dry-run or --commit it changes the files and does not commit.`,

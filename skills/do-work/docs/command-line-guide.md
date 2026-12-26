@@ -27,6 +27,13 @@ The managed section currently publishes these command families:
 - Toolbox: `do-work-note`, `architecture-report-preflight`, `generate-report-image`, `generate-report-image-batch`, `install-last30days`, and `audit-metrics`. The `ai-report-*` toolbox CLI verbs have no recipe; actions call them through `do-work-cli.sh`.
 - Board and compatibility: `run-kanban`, `run-kanban-cli`, `kanban-static`, `kanban-summary`, and the update compatibility alias `run-do-work-update`.
 
+`do-work-complete` writes a commit hash into the request only when you pass `--implementation-hash <hash>`. To add the hash later, run `record-commit-hash` on the archived file, then commit that file:
+
+```bash
+.claude/skills/do-work/tools/do-work-cli.sh --repo-root "$(git rev-parse --show-toplevel)" \
+  record-commit-hash --request-path do-work/archive/REQ-042-example.md --implementation-hash <implementation-hash>
+```
+
 This grouped overview is orientation, not a second parser contract. `just --list` is the live inventory installed from the managed template.
 
 ## Call the CLI directly

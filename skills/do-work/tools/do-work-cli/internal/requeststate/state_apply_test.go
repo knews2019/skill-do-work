@@ -556,27 +556,6 @@ func TestLifecycleStalePreimageRollsBackAndDirtyTargetRefuses(t *testing.T) {
 	})
 }
 
-func TestSerialCompleteCreatesLifecycleAndMetadataCommits(t *testing.T) {
-	root := newStateRepository(t)
-	configureStateGit(t, root)
-	writeStateRequest(t, root, "do-work/working/REQ-313.md", "REQ-313", "claimed", "claimed_at: 2026-08-31T20:00:00Z\n")
-	result := handleStateCommand(commandruntime.ExecutionContext{RepositoryRoot: root}, TransitionComplete,
-		[]string{"REQ-313", "--request-path", "do-work/working/REQ-313.md", "--terminal-status", "completed", "--commit", "--writer", "host:/repo", "--at", "2026-08-31T21:00:00Z"})
-	assertStateSuccess(t, result)
-	logLines := strings.Split(strings.TrimSpace(runStateGit(t, root, "log", "--format=%s")), "\n")
-	if len(logLines) != 2 || !strings.Contains(logLines[0], "record commit hash") || !strings.Contains(logLines[1], "complete request lifecycle") {
-		t.Fatalf("serial history = %q", logLines)
-	}
-	lifecycleHash := strings.TrimSpace(runStateGit(t, root, "rev-parse", "HEAD^"))
-	contents := readStateFile(t, root, "do-work/archive/REQ-313.md")
-	if !strings.Contains(contents, "commit: "+lifecycleHash) {
-		t.Fatalf("archived REQ does not record lifecycle hash %s:\n%s", lifecycleHash, contents)
-	}
-	if status := runStateGit(t, root, "status", "--porcelain"); status != "" {
-		t.Fatalf("serial completion left a dirty tree: %q", status)
-	}
-}
-
 func TestRecordCommitProvenanceChangesOnlyTopLevelScalar(t *testing.T) {
 	root := newStateRepository(t)
 	configureStateGit(t, root)
