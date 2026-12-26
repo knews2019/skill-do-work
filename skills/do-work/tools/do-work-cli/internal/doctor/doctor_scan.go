@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -561,24 +562,12 @@ func implementationPaths(body string) []string {
 
 func doctorFinding(code string, severity resultmodel.FindingSeverity, ids, paths []string, evidence string,
 	fixability resultmodel.FindingFixability, stopReason string, nextArgv, verifyArgv []string) resultmodel.CommandFinding {
-	if fixability == resultmodel.FixabilityManual && len(paths) > 0 && sameArgv(nextArgv, doctorArgv()) {
+	if fixability == resultmodel.FixabilityManual && len(paths) > 0 && slices.Equal(nextArgv, doctorArgv()) {
 		nextArgv = append([]string{"git", "log", "--full-history", "--"}, paths...)
 	}
 	return resultmodel.CommandFinding{Code: code, Severity: severity, AffectedIDs: ids, AffectedPaths: paths,
 		Evidence: []string{evidence}, Fixability: fixability, AutomationStopReason: stopReason,
 		NextArgv: nextArgv, VerificationArgv: verifyArgv}
-}
-
-func sameArgv(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
 }
 
 func doctorArgv() []string     { return []string{"do-work-cli", "doctor"} }

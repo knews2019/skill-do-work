@@ -71,7 +71,7 @@ func handleQueueAdvance(executionContextRoot string, arguments []string) resultm
 	openPaths := map[string]string{}
 	for _, requestID := range options.members {
 		if record := openQueueRecord(snapshot, requestID); record != nil {
-			openPaths[requestID] = queueRequestPath(record)
+			openPaths[requestID] = record.RepositoryPath()
 		}
 	}
 	queueResult := &resultmodel.QueueAdvanceResult{
@@ -628,15 +628,11 @@ func queueRequestForID(snapshot *repositorymodel.RepositorySnapshot, requestID s
 	return nil
 }
 
-func queueRequestPath(requestFile *repositorymodel.RequestFile) string {
-	return filepath.ToSlash(filepath.Join("do-work", filepath.FromSlash(requestFile.RelativePath)))
-}
-
 func archiveCollisionPaths(snapshot *repositorymodel.RepositorySnapshot, requestID string) []string {
 	paths := []string{}
 	for _, requestFile := range snapshot.RequestsByID[requestID] {
 		if requestFile.TreeSection == "archive" {
-			paths = append(paths, queueRequestPath(requestFile))
+			paths = append(paths, requestFile.RepositoryPath())
 		}
 	}
 	sort.Strings(paths)

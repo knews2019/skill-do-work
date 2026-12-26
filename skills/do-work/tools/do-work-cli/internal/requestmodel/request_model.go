@@ -32,61 +32,39 @@ type FieldEvidence struct {
 
 // RequestRecord is the typed REQ/UR evidence consumed by repository snapshots.
 type RequestRecord struct {
-	RequestID                           string
-	RequestTitle                        string
-	RequestStatus                       string
-	OriginalStatus                      string
-	StatusEvidence                      schemanormalization.FieldResult
-	UserRequestID                       string
-	DependsOn                           []string
-	DependencySource                    string
-	AddendumTo                          string
-	AddendumSource                      string
-	RelatedIDs                          []string
-	RelatedSource                       string
-	BatchName                           string
-	BatchSource                         string
-	SuggestedSpec                       string
-	SuggestedSpecSource                 string
-	WritePaths                          []string
-	AssignedTo                          string
-	CreatedAt                           string
-	ClaimedAt                           string
-	CompletedAt                         string
-	ImplementationCommit                string
-	HeavyVerifiedAt                     string
-	HeavyVerifiedRevision               string
-	DomainValue                         string
-	DomainEvidence                      schemanormalization.FieldResult
-	RouteValue                          string
-	RouteEvidence                       schemanormalization.FieldResult
-	ImpactValue                         string
-	ImpactEvidence                      schemanormalization.FieldResult
-	RequestPriorityValue                string
-	RequestPriorityEvidence             schemanormalization.FieldResult
-	EffortEstimateValue                 string
-	EffortEstimateEvidence              schemanormalization.FieldResult
-	MaintenanceValue                    string
-	MaintenanceEvidence                 schemanormalization.FieldResult
-	TDDValue                            string
-	TDDEvidence                         schemanormalization.FieldResult
-	ErrorTypeValue                      string
-	ErrorTypeEvidence                   schemanormalization.FieldResult
-	KBStatusValue                       string
-	KBStatusEvidence                    schemanormalization.FieldResult
-	TestingStatusValue                  string
-	TestingStatusEvidence               schemanormalization.FieldResult
-	BuilderDecidedValue                 string
-	BuilderDecidedEvidence              schemanormalization.FieldResult
-	GateDeferredValue                   string
-	GateDeferredEvidence                schemanormalization.FieldResult
-	RepositoryGateRepairValue           string
-	RepositoryGateRepairEvidence        schemanormalization.FieldResult
-	DeferredImplementationBaseValue     string
-	DeferredImplementationBaseEvidence  schemanormalization.FieldResult
-	DeferredImplementationMergeValue    string
-	DeferredImplementationMergeEvidence schemanormalization.FieldResult
-	FieldEvidenceByName                 map[string]FieldEvidence
+	RequestID                 string
+	RequestTitle              string
+	RequestStatus             string
+	OriginalStatus            string
+	StatusEvidence            schemanormalization.FieldResult
+	UserRequestID             string
+	DependsOn                 []string
+	AddendumTo                string
+	RelatedIDs                []string
+	WritePaths                []string
+	AssignedTo                string
+	CreatedAt                 string
+	ClaimedAt                 string
+	CompletedAt               string
+	ImplementationCommit      string
+	DomainValue               string
+	DomainEvidence            schemanormalization.FieldResult
+	RouteValue                string
+	RouteEvidence             schemanormalization.FieldResult
+	ImpactValue               string
+	ImpactEvidence            schemanormalization.FieldResult
+	RequestPriorityValue      string
+	RequestPriorityEvidence   schemanormalization.FieldResult
+	EffortEstimateValue       string
+	EffortEstimateEvidence    schemanormalization.FieldResult
+	MaintenanceValue          string
+	MaintenanceEvidence       schemanormalization.FieldResult
+	ErrorTypeValue            string
+	ErrorTypeEvidence         schemanormalization.FieldResult
+	BuilderDecidedValue       string
+	GateDeferredValue         string
+	RepositoryGateRepairValue string
+	FieldEvidenceByName       map[string]FieldEvidence
 }
 
 // DependenciesBinding reports whether selection or claim must enforce dependencies.
@@ -279,20 +257,13 @@ func (document *RequestDocument) TypedRecord() RequestRecord {
 	requestPriorityEvidence := schemanormalization.NormalizeField("priority", document.scalarValue("priority"))
 	effortEstimateEvidence := schemanormalization.NormalizeField("effort_estimate", document.scalarValue("effort_estimate"))
 	maintenanceEvidence := schemanormalization.NormalizeField("maintenance", document.scalarValue("maintenance"))
-	tddEvidence := schemanormalization.NormalizeField("tdd", document.scalarValue("tdd"))
 	errorTypeEvidence := schemanormalization.NormalizeField("error_type", document.scalarValue("error_type"))
-	kbStatusEvidence := schemanormalization.NormalizeField("kb_status", document.scalarValue("kb_status"))
-	testingStatusEvidence := schemanormalization.NormalizeField("testing_status", document.scalarValue("testing_status"))
 	builderDecidedEvidence := schemanormalization.NormalizeField("builder_decided", document.scalarValue("builder_decided"))
 	gateDeferredEvidence := schemanormalization.NormalizeField("gate_deferred", document.scalarValue("gate_deferred"))
 	repositoryGateRepairEvidence := schemanormalization.NormalizeField("repository_gate_repair", document.scalarValue("repository_gate_repair"))
-	deferredImplementationBaseEvidence := schemanormalization.NormalizeField("deferred_implementation_base", document.scalarValue("deferred_implementation_base"))
-	deferredImplementationMergeEvidence := schemanormalization.NormalizeField("deferred_implementation_merge", document.scalarValue("deferred_implementation_merge"))
-	dependencyValues, dependencySource := document.preferredList("depends_on")
-	addendumValues, addendumSource := document.preferredList("addendum_to")
-	relatedValues, relatedSource := document.preferredList("related")
-	batchValue, batchSource := document.preferredScalar("batch")
-	suggestedSpecValue, suggestedSpecSource := document.preferredScalar("suggested_spec")
+	dependencyValues := document.preferredList("depends_on")
+	addendumValues := document.preferredList("addendum_to")
+	relatedValues := document.preferredList("related")
 	addendumValue := ""
 	if len(addendumValues) > 0 {
 		addendumValue = addendumValues[0]
@@ -307,32 +278,24 @@ func (document *RequestDocument) TypedRecord() RequestRecord {
 		RequestID: document.scalarValue("id"), RequestTitle: document.scalarValue("title"),
 		RequestStatus: statusEvidence.ResolvedValue, OriginalStatus: status, StatusEvidence: statusEvidence,
 		UserRequestID: document.scalarValue("user_request"),
-		DependsOn:     dependencyValues, DependencySource: dependencySource,
-		AddendumTo: addendumValue, AddendumSource: addendumSource,
-		RelatedIDs: relatedValues, RelatedSource: relatedSource,
-		BatchName: batchValue, BatchSource: batchSource,
-		SuggestedSpec: suggestedSpecValue, SuggestedSpecSource: suggestedSpecSource,
-		WritePaths: document.listValue("write_set"),
-		AssignedTo: strings.TrimSpace(document.scalarValue("assigned_to")),
-		CreatedAt:  document.scalarValue("created_at"), ClaimedAt: document.scalarValue("claimed_at"),
+		DependsOn:     dependencyValues,
+		AddendumTo:    addendumValue,
+		RelatedIDs:    relatedValues,
+		WritePaths:    document.listValue("write_set"),
+		AssignedTo:    strings.TrimSpace(document.scalarValue("assigned_to")),
+		CreatedAt:     document.scalarValue("created_at"), ClaimedAt: document.scalarValue("claimed_at"),
 		CompletedAt: document.scalarValue("completed_at"), ImplementationCommit: strings.TrimSpace(document.scalarValue("commit")),
-		HeavyVerifiedAt: document.scalarValue("heavy_verified_at"), HeavyVerifiedRevision: strings.TrimSpace(document.scalarValue("heavy_verified_revision")),
 		DomainValue: domainEvidence.ResolvedValue, DomainEvidence: domainEvidence,
 		RouteValue: routeEvidence.ResolvedValue, RouteEvidence: routeEvidence,
 		ImpactValue: impactEvidence.ResolvedValue, ImpactEvidence: impactEvidence,
 		RequestPriorityValue: requestPriorityEvidence.ResolvedValue, RequestPriorityEvidence: requestPriorityEvidence,
 		EffortEstimateValue: effortEstimateEvidence.ResolvedValue, EffortEstimateEvidence: effortEstimateEvidence,
 		MaintenanceValue: maintenanceEvidence.ResolvedValue, MaintenanceEvidence: maintenanceEvidence,
-		TDDValue: tddEvidence.ResolvedValue, TDDEvidence: tddEvidence,
 		ErrorTypeValue: errorTypeEvidence.ResolvedValue, ErrorTypeEvidence: errorTypeEvidence,
-		KBStatusValue: kbStatusEvidence.ResolvedValue, KBStatusEvidence: kbStatusEvidence,
-		TestingStatusValue: testingStatusEvidence.ResolvedValue, TestingStatusEvidence: testingStatusEvidence,
-		BuilderDecidedValue: builderDecidedEvidence.ResolvedValue, BuilderDecidedEvidence: builderDecidedEvidence,
-		GateDeferredValue: gateDeferredEvidence.ResolvedValue, GateDeferredEvidence: gateDeferredEvidence,
-		RepositoryGateRepairValue: repositoryGateRepairEvidence.ResolvedValue, RepositoryGateRepairEvidence: repositoryGateRepairEvidence,
-		DeferredImplementationBaseValue: deferredImplementationBaseEvidence.ResolvedValue, DeferredImplementationBaseEvidence: deferredImplementationBaseEvidence,
-		DeferredImplementationMergeValue: deferredImplementationMergeEvidence.ResolvedValue, DeferredImplementationMergeEvidence: deferredImplementationMergeEvidence,
-		FieldEvidenceByName: fieldEvidenceByName,
+		BuilderDecidedValue:       builderDecidedEvidence.ResolvedValue,
+		GateDeferredValue:         gateDeferredEvidence.ResolvedValue,
+		RepositoryGateRepairValue: repositoryGateRepairEvidence.ResolvedValue,
+		FieldEvidenceByName:       fieldEvidenceByName,
 	}
 }
 
@@ -640,28 +603,16 @@ func (document *RequestDocument) listValue(fieldName string) []string {
 	return []string{field.ScalarValue}
 }
 
-func (document *RequestDocument) preferredList(canonicalKey string) ([]string, string) {
+func (document *RequestDocument) preferredList(canonicalKey string) []string {
 	if _, found := document.fieldSpans[canonicalKey]; found {
-		return document.listValue(canonicalKey), canonicalKey
+		return document.listValue(canonicalKey)
 	}
 	for _, aliasKey := range schemanormalization.SchemaFieldAliases(canonicalKey) {
 		if _, found := document.fieldSpans[aliasKey]; found {
-			return document.listValue(aliasKey), aliasKey
+			return document.listValue(aliasKey)
 		}
 	}
-	return nil, ""
-}
-
-func (document *RequestDocument) preferredScalar(canonicalKey string) (string, string) {
-	if _, found := document.fieldSpans[canonicalKey]; found {
-		return document.scalarValue(canonicalKey), canonicalKey
-	}
-	for _, aliasKey := range schemanormalization.SchemaFieldAliases(canonicalKey) {
-		if _, found := document.fieldSpans[aliasKey]; found {
-			return document.scalarValue(aliasKey), aliasKey
-		}
-	}
-	return "", ""
+	return nil
 }
 
 func encodeScalar(fieldValue string, lineEnding string) string {

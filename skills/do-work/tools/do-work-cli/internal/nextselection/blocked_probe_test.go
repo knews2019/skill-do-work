@@ -16,7 +16,7 @@ import (
 )
 
 func TestBlockedProbePreservesRawStatus(t *testing.T) {
-	status, err := RunBlockedProbe([]byte("exit 37"), 2)
+	status, err := RunBlockedProbeAtRoot(".", []byte("exit 37"), 2)
 	if err != nil || status != 37 {
 		t.Fatalf("status=%d err=%v", status, err)
 	}
@@ -60,7 +60,7 @@ func TestBlockedProbeTimeoutKillsDescendantGroup(t *testing.T) {
 	directory := t.TempDir()
 	pidPath := filepath.Join(directory, "child.pid")
 	probe := fmt.Sprintf("(trap '' TERM; %s) & echo $! > %q; sleep %d", leakedDescendantBody, pidPath, probeLeaderHoldSeconds)
-	status, err := RunBlockedProbe([]byte(probe), 1)
+	status, err := RunBlockedProbeAtRoot(".", []byte(probe), 1)
 	if err != nil || status != BlockedProbeTimeoutStatus {
 		t.Fatalf("status=%d err=%v", status, err)
 	}
@@ -71,7 +71,7 @@ func TestBlockedProbeCleansBackgroundDescendantAfterLeaderExits(t *testing.T) {
 	directory := t.TempDir()
 	pidPath := filepath.Join(directory, "child.pid")
 	probe := fmt.Sprintf("(%s) & echo $! > %q; exit 0", leakedDescendantBody, pidPath)
-	status, err := RunBlockedProbe([]byte(probe), 2)
+	status, err := RunBlockedProbeAtRoot(".", []byte(probe), 2)
 	if err != nil || status != 0 {
 		t.Fatalf("status=%d err=%v", status, err)
 	}

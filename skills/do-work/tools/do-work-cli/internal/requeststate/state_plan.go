@@ -51,10 +51,6 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygr
 	}
 
 	plan.DestinationPath = plan.SourcePath
-	if options.RecordCommitHashOnly {
-		planTargets(&plan)
-		return plan
-	}
 	switch options.Transition {
 	case TransitionClaim:
 		plan.DestinationPath = filepath.ToSlash(filepath.Join("do-work", "working", filepath.Base(target.RelativePath)))
@@ -184,12 +180,6 @@ func validateTransition(target *repositorymodel.RequestFile, graph *dependencygr
 			return refuse("UNBLOCK-EVIDENCE", "unblock source must be successful-probe or user-via-clarify", sourcePath)
 		}
 	case TransitionComplete:
-		if options.RecordCommitHashOnly {
-			if target.TreeSection != "archive" || !schemanormalization.IsTerminalSuccess(status) || !validCommitHash(options.ImplementationHash) {
-				return refuse("COMMIT-HASH-PRECONDITION", "commit-hash recording requires an archived terminal-success REQ and an exact implementation hash", sourcePath)
-			}
-			return nil
-		}
 		if target.TreeSection != "working" || (status != "claimed" && status != "completed-with-issues") {
 			return refuse("COMPLETE-STATUS", "complete requires a claimed working REQ", sourcePath)
 		}

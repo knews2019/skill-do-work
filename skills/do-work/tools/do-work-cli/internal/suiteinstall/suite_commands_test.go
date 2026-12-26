@@ -253,7 +253,7 @@ func TestInstallAndUpdateRecommendOrganizeWhenReportsAreLoose(t *testing.T) {
 		t.Errorf("the recommendation leaked onto install stdout:\n%s", standardOutput)
 	}
 
-	_, upstreamURL := newUpstreamArchiveServer(t, "0.300.0")
+	upstreamURL := newUpstreamArchiveServer(t, "0.300.0")
 	exitCode, standardOutput, narration = runCommand(t, projectRoot, "json", "y\n", CommandUpdateSuite,
 		"--skill-root", filepath.Join(projectRoot, ".claude", "skills", "do-work"), "--upstream-url", upstreamURL)
 	if exitCode != 0 || !strings.Contains(narration, "Updated to v0.300.0") {
@@ -290,7 +290,7 @@ func TestReportGalleryRebuildsFromTheWrittenSuite(t *testing.T) {
 	}
 
 	const newVersion = "0.300.0"
-	_, upstreamURL := newUpstreamArchiveServer(t, newVersion)
+	upstreamURL := newUpstreamArchiveServer(t, newVersion)
 	updateArgs := []string{CommandUpdateSuite, "--upstream-url", upstreamURL}
 	exitCode, _, narration = runCommand(t, projectRoot, "json", "n\n", updateArgs...)
 	if exitCode != 0 || !strings.Contains(narration, "Update cancelled") {
@@ -352,7 +352,7 @@ func TestVersionChangingUpdateRendersInstalledGalleryLayout(t *testing.T) {
 	}
 
 	const nextVersion = "0.300.0"
-	_, upstreamURL := newUpstreamArchiveServer(t, nextVersion)
+	upstreamURL := newUpstreamArchiveServer(t, nextVersion)
 	update := exec.Command("bash", launcher, "--repo-root", projectRoot, CommandUpdateSuite, "--upstream-url", upstreamURL)
 	update.Stdin = strings.NewReader("y\n")
 	output, err := update.CombinedOutput()
@@ -381,7 +381,7 @@ func TestReportGalleryWriteProblemsWarnOnceWithoutRecoveringTheSuite(t *testing.
 
 			sourceRoot := newSuiteSourceTree(t, fixtureSuiteVersion)
 			const newVersion = "0.300.0"
-			_, upstreamURL := newUpstreamArchiveServer(t, newVersion)
+			upstreamURL := newUpstreamArchiveServer(t, newVersion)
 			for _, phase := range []struct {
 				version string
 				args    []string
@@ -432,7 +432,7 @@ func TestBuiltInstallAndUpdateExit130WhenSignalsInterruptBlockedConfirmation(t *
 					arguments = append(arguments, "--archive", buildArchiveFromSourceTree(t, sourceRoot))
 				} else {
 					skillRoot := installSuiteForUpdate(t, projectRoot, "0.100.0")
-					_, upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
+					upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
 					installedVersionPath = filepath.Join(skillRoot, "VERSION")
 					arguments = append(arguments, "--skill-root", skillRoot, "--upstream-url", upstreamURL)
 				}

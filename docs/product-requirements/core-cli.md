@@ -241,9 +241,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Field names and values
 
 ### Old field names are read, and the current name wins
-- **Rule:** Five fields have old names that are still read: `depends_on` (old `dependencies`), `addendum_to` (old `amends`, `parent`, `amendment_to`), `batch` (old `batch_name`), `related` (old `related_reqs`) and `suggested_spec` (old `spec_hint`, `suggested-spec`). When the current name is present, it wins, even when its value is empty. Otherwise the first old name present in that order is used, and the reader records which name it used.
+- **Rule:** Five fields have old names that are still read: `depends_on` (old `dependencies`), `addendum_to` (old `amends`, `parent`, `amendment_to`), `batch` (old `batch_name`), `related` (old `related_reqs`) and `suggested_spec` (old `spec_hint`, `suggested-spec`). When the current name is present, it wins, even when its value is empty. Otherwise the first old name present in that order is used. The program reads `depends_on`, `addendum_to` and `related` this way. The actions read `batch` and `suggested_spec` from the request file under the same rule.
 - **Reason:** Old REQs stay valid without a rewrite, and a REQ that carries both names has one clear answer.
-- **Proof:** `requestmodel` `TestTypedRecordProjectsAliasBackedCaptureFieldsWithCanonicalPrecedence` and `TestTypedRecordSelectsEachReadAliasAndEmptyCanonicalKey`, `schemanormalization` `TestSchemaAliasesAreCentralizedAndDefensivelyCopied` and `TestPreferredFieldGivesCanonicalKeyPrecedence`. Writers never store an old name: see [set writes one scalar and prints it](#set-writes-one-scalar-and-prints-it).
+- **Proof:** `requestmodel` `TestTypedRecordProjectsAliasBackedCaptureFieldsWithCanonicalPrecedence` and `TestTypedRecordSelectsEachReadAliasAndEmptyCanonicalKey`, and `schemanormalization` `TestSchemaAliasesAreCentralizedAndDefensivelyCopied`. Writers never store an old name: see [set writes one scalar and prints it](#set-writes-one-scalar-and-prints-it).
 
 ### The Schema Read Contract lists the allowed values
 - **Rule:** These fields have a fixed set of values. Read aliases are in brackets. The default is used for an empty or missing value.
@@ -662,11 +662,6 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Rule:** The reaper only deletes marker files in the worktree. It never stages or commits, so `recover` treats a deleted marker as tidying and starts normally. A missing marker folder succeeds with no changes. `--dry-run` reports each marker as "would remove" and deletes nothing. A failed removal is a warning, not a stop. The SessionStart hook prints one line with the count and asks the user to commit the deletions.
 - **Reason:** Session start must never block on marker housekeeping.
 - **Proof:** `corehelpers` `TestReservationCleanupDryRunPreservesEligibleMarker`; `lifecycleadvance` `TestRecoverLeavesDeletedReservationAndRunNotesForCommit`; shell cases `cleanup-req-reservations missing-directory case`, `cleanup-req-reservations in-flight-marker case` and `cleanup-req-reservations symlinked-directory case`.
-
-### archive-collision lists archived copies of one REQ id
-- **Rule:** `archive-collision REQ-NNN` lists every Markdown file under `do-work/archive/`, at any depth, named exactly `REQ-NNN.md` or `REQ-NNN-…md` with the spelling given. It prints the paths sorted, one per line, and ends with findings (exit 1) when it found any. It prints nothing and succeeds when there is no match or no archive. It skips `assets/` folders and does not follow folder symlinks. An archive that exists but cannot be read, or is not a folder, is a failure. An argument that is not `REQ-` plus digits is a usage failure.
-- **Reason:** A queue REQ whose id is already archived must be held, not run a second time.
-- **Proof:** `corehelpers` `TestArchiveCollisionFindsNestedRequestsWithoutFollowingDirectoryLinks`, `TestArchiveCollisionDistinguishesMissingArchiveFromUnreadableArchive` and `TestArchiveCollisionSkipsAssetsFolders`.
 
 ## Exact-path Git helpers
 

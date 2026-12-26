@@ -4,6 +4,7 @@ package dependencygraph
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -231,7 +232,7 @@ func detectCycles(graph *DependencyGraph) {
 				break
 			}
 		}
-		selfCycle := len(component) == 1 && containsID(graph.NodesByID[component[0]].DependencyIDs, component[0])
+		selfCycle := len(component) == 1 && slices.Contains(graph.NodesByID[component[0]].DependencyIDs, component[0])
 		if len(component) <= 1 && !selfCycle {
 			return
 		}
@@ -307,13 +308,4 @@ func sortRequestIDs(requestIDs []string) {
 	sort.Slice(requestIDs, func(leftIndex, rightIndex int) bool {
 		return repositorymodel.RequestIDLess(requestIDs[leftIndex], requestIDs[rightIndex])
 	})
-}
-
-func containsID(requestIDs []string, targetID string) bool {
-	for _, requestID := range requestIDs {
-		if requestID == targetID {
-			return true
-		}
-	}
-	return false
 }
