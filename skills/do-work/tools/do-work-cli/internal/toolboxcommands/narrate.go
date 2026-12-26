@@ -216,8 +216,12 @@ func (renderer narrationRenderer) recordSpeech(ctx context.Context, speech []byt
 	}
 	started := time.Now().Truncate(time.Second)
 	var metadata narrationMetadata
-	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, renderer.executable, "--voice", voice, "--speed", formatNarrationSpeed(pace.voice), "--format", format)
+	var diagnostics narrationDiagnostics
+	run := runOwnedProcessIO(ctx, "", bytes.NewReader(speech), &metadata, &diagnostics, renderer.executable, "--voice", voice, "--speed", formatNarrationSpeed(pace.voice), "--format", format)
 	if run.Err != nil {
+		if cause := diagnostics.safeCause(); !run.Interrupted && cause != "" {
+			return recording, fmt.Errorf("kokoro-say failed using %s: %s", voice, cause)
+		}
 		return recording, fmt.Errorf("kokoro-say failed or was interrupted using %s", voice)
 	}
 	if json.Unmarshal(metadata, &recording) != nil || recording.SpeechSpeed != pace.voice || recording.DurationSeconds <= 0 ||
@@ -272,7 +276,7 @@ func (r *narrationRecording) raiseTempo(ctx context.Context, encoder string, pac
 		}
 	}()
 	var encoded bytes.Buffer
-	run := runOwnedProcessIO(ctx, "", wav, &encoded, encoder, "-v", "error", "-xerror", "-i", "pipe:0", "-af", "atempo="+strconv.FormatFloat(pace.tempo, 'f', 4, 64), "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1")
+	run := runOwnedProcessIO(ctx, "", wav, &encoded, nil, encoder, "-v", "error", "-xerror", "-i", "pipe:0", "-af", "atempo="+strconv.FormatFloat(pace.tempo, 'f', 4, 64), "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1")
 	if run.Err != nil || encoded.Len() > 128<<20 || !hasMP3Frame(encoded.Bytes()) {
 		return fmt.Errorf("could not encode the narration at %sx", formatNarrationSpeed(pace.output))
 	}
@@ -320,6 +324,45 @@ func (r narrationRecording) saveStandalone(started time.Time, fallback bool, voi
 		_ = os.Remove(r.OutputPath)
 	}
 	return target, nil
+}
+
+// Drain stderr even when a library prints its entire source before the cause.
+type narrationDiagnostics []byte
+
+func (tail *narrationDiagnostics) Write(data []byte) (int, error) {
+	const limit = 512
+	n := len(data)
+	data = data[max(0, n-limit):]
+	keep := min(len(*tail), limit-len(data))
+	copy(*tail, (*tail)[len(*tail)-keep:])
+	*tail = append((*tail)[:keep], data...)
+	return n, nil
+}
+
+var narrationSentenceError = regexp.MustCompile(`^(Split sentence [1-9][0-9]{0,6} into shorter sentences\.|No speech in sentence [1-9][0-9]{0,6})$`)
+
+// Any executable on PATH can echo stdin or credentials. Only pass known public
+// messages through, never a free-form suffix or the preceding debug output.
+func (tail narrationDiagnostics) safeCause() string {
+	line := strings.TrimSpace(string(tail))
+	line = line[strings.LastIndexByte(line, '\n')+1:]
+	line = strings.TrimPrefix(line, "Error: ")
+	switch line {
+	case "Voice not found", "Voice not found.", "Invalid voice", "Unexpected Kokoro sample rate.",
+		"Could not read the spoken script.", "The spoken script is empty.", "Choose auto, mlx or cpu.",
+		"Could not load the Kokoro speech library.", "Could not load the Kokoro voice model.",
+		"Kokoro could not generate speech.", "Could not create the recording folder.",
+		"FFmpeg could not encode the recording.", "FFmpeg could not verify the recording.",
+		"MLX is not installed. Run the Kokoro installer again or use KOKORO_BACKEND=auto.",
+		"MLX failed. Metal is unavailable", "MLX failed. Invalid phoneme count",
+		"MLX failed. Invalid MLX audio", "MLX failed. Invalid voice",
+		"MLX failed. Check the MLX model and Python environment.":
+		return line
+	}
+	if narrationSentenceError.MatchString(line) {
+		return line
+	}
+	return ""
 }
 
 type narrationMetadata []byte

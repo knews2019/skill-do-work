@@ -2,10 +2,10 @@
 // Installs, updates or reinstalls the shared kokoro-say command. Run it again at any time.
 // Everything is built and tried in a new folder. The old installation stays in use until then.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import { cpus, homedir, release } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
@@ -78,12 +78,26 @@ function claimWorkspace() {
   const parent = dirname(root);
   fs.mkdirSync(parent, { recursive: true });
   workspace = fs.mkdtempSync(`${root}.install-${process.pid}-`);
-  const others = fs.readdirSync(parent).filter((name) => name.startsWith('kokoro.install-') && name !== basename(workspace));
+  fs.mkdirSync(workspaceMarker(workspace));
+  const others = fs.readdirSync(parent).filter((name) => name !== basename(workspace) &&
+    isWorkspace(join(parent, name)));
   for (const name of others) {
     const processId = name.split('-')[1];
     if (isInstaller(processId)) throw Error(`Another installation is running (process ${processId}). Wait until it ends and try again.`);
   }
   for (const name of others) cleanWorkspace(join(parent, name));
+}
+
+// A backup can copy the name and contents, but has a different directory inode.
+function workspaceMarker(folder) {
+  const info = fs.lstatSync(folder, { bigint: true, throwIfNoEntry: false });
+  if (info?.isDirectory()) return join(folder, '.kokoro-installer-' + info.ino);
+}
+
+function isWorkspace(folder) {
+  if (!/^kokoro\.install-[1-9]\d*-[a-zA-Z0-9]{6}$/.test(basename(folder))) return false;
+  const marker = workspaceMarker(folder);
+  return marker && fs.lstatSync(marker, { throwIfNoEntry: false })?.isDirectory();
 }
 
 function isInstaller(processId) {
@@ -96,6 +110,7 @@ function isInstaller(processId) {
 
 // Ends the work of an installer that finished, failed or was killed at any point.
 function cleanWorkspace(folder) {
+  if (!isWorkspace(folder)) return;
   const previous = join(folder, 'previous');
   if (pathExists(previous)) {
     if (!pathExists(root)) {
@@ -129,13 +144,22 @@ function leadsToScript() {
 
 // The old command stays until the new link takes its place in one step.
 function linkCommand() {
+  refuseForeignCommand();
   const isLink = fs.lstatSync(command, { throwIfNoEntry: false })?.isSymbolicLink();
-  if (isLink && leadsToScript() && !fs.lstatSync(root).isSymbolicLink()) return;
-  const newLink = join(dirname(command), '.kokoro-say.new');
+  if (isLink && leadsToScript()) {
+    // A second link under node_modules can disappear when the new tree takes its place.
+    const target = fs.readlinkSync(command);
+    if (target === narrateScript || target === relative(dirname(command), narrateScript)) return;
+  }
+  const newLink = join(dirname(command), '.kokoro-say.' + randomUUID());
   fs.mkdirSync(dirname(command), { recursive: true });
-  fs.rmSync(newLink, { force: true });
   fs.symlinkSync(narrateScript, newLink);
-  fs.renameSync(newLink, command);
+  try {
+    fs.renameSync(newLink, command);
+  } catch (error) {
+    fs.unlinkSync(newLink);
+    throw error;
+  }
 }
 
 function runTool(tool, options, folder) {
@@ -191,7 +215,8 @@ function trySpeaking(installation, backend, format) {
   const home = join(workspace, 'home');
   fs.mkdirSync(home, { recursive: true });
   const env = { ...process.env, HOME: home, KOKORO_BACKEND: backend, KOKORO_DEBUG: '1' };
-  delete env.FFMPEG;
+  // Test the staged encoder in isolation, but probe the old installation as the user runs it.
+  if (installation !== root) delete env.FFMPEG;
   const { status, stdout, stderr } = spawnSync(process.execPath, [join(installation, 'bin/narrate.mjs'), '--format', format], {
     input: 'The speech setup works.', encoding: 'utf8', env,
   });
