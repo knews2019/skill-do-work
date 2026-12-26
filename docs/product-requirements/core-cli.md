@@ -450,7 +450,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `archivefetch` `TestDownloadAtomicRefusesTargetCreatedDuringTransfer`.
 
 ### Recursive removal stays in the folder it listed
-- **Rule:** Recursive removal removes symlinks and never follows them. It checks that the folder it opened is the folder it inspected, lists the children through that open folder, and removes them through it. A folder swapped for a symlink after the listing cannot send the removal into another folder.
+- **Rule:** Recursive removal removes symlinks and never follows them. It opens each folder without following links, lists the children through that open folder, and removes them through it. A folder swapped for a symlink after the listing cannot send the removal into another folder.
 - **Reason:** Repository containment alone still allows deleting unrelated files inside the repository.
 - **Proof:** `toolboxcommands` `TestSecondOpinionBundleRemovalLeavesLinkedSiblingIntact` checks the checkout. Go’s [recursive removal](https://github.com/golang/go/blob/go1.25.0/src/os/removeall_at.go#L84-L110) uses the same open folder to list and remove children.
 
