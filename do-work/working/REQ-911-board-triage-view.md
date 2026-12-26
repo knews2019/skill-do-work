@@ -30,6 +30,7 @@ estimate:
     - cross-route regression gates
     - full-suite verification
 dispatch_at: 2026-12-26T10:41:51Z
+builder_handback_at: 2026-12-26T11:03:05Z
 ---
 # Board: add a Triage view that puts what waits on the user first
 ## What
