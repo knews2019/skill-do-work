@@ -53,6 +53,7 @@ Write one shared style brief for every image, matching the report theme: flat li
 The agentic backend is disabled unless `DO_WORK_AI_REPORT_ALLOW_AGENTIC_BACKEND=1` is explicitly set. This grants full-host capability, including access to the repository, credentials, network and external services. Its locked temporary working directory is not containment; never pass raw ingested text.
 
 ```bash
+STYLE='Flat line art, neutral background, violet accent, rounded nodes and labeled arrows.'
 <skill-root>/../do-work/tools/do-work-cli.sh --repo-root <project-root> --format json generate-report-image-batch "ai-reports/<report-slug>" "$STYLE" "01-architecture.png:<sanitized prompt>" "02-dataflow.png:<sanitized prompt>"
 ```
 
@@ -142,7 +143,7 @@ Applies only when `ai-report.md` runs with `--kind proposal` or `--kind root-cau
 
 **Bundle path and head.** `<report-slug>` is `yyyy-mm-dd_hhmm_<kind>-<topic>`. For an id target, `<topic>` is the id plus a short kebab summary (`proposal-REQ-NNN-retry-policy`); for a free topic it is a short kebab form of the topic text (`proposal-backup-options`). The `<head>` of `index.html` carries `<meta name="ai-report-kind" content="<kind>">`. Collision-Safe Publication applies unchanged.
 
-**Mockups.** Every mockup, in either kind, carries the exact text "MOCKUP — proposal" inside the image and in its caption. Mockups are synthetic: mockup files live in `generated/` under **Rules for generated images** above and the generated-image disclosure rule in **Report Design Rules**, never in `screenshots/`. A hand-authored SVG or HTML mockup writes the label as text inside the mockup; a generated raster mockup gets it in the prompt and as a badge inside the image frame.
+**Mockups.** Every mockup, in either kind, carries the exact text "MOCKUP — proposal" inside the image and in its caption. Mockups are synthetic: mockup files live in `generated/` as described in **Image Generation Backend** above and the generated-image disclosure rule in **Report Design Rules**, never in `screenshots/`. A hand-authored SVG or HTML mockup writes the label as text inside the mockup; a generated raster mockup gets it in the prompt and as a badge inside the image frame.
 
 **Capture lines.** One per option (per change for `root-cause`), printed as text in the form `do-work capture-request: <task>` so the reader can act on the choice. The action never runs them.
 
