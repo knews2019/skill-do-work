@@ -758,8 +758,8 @@ func TestProtectedInventoryCompatibilityShimPreservesErrors(t *testing.T) {
 		if finding.Severity != resultmodel.SeverityWarning || len(finding.AffectedPaths) != 1 || finding.AffectedPaths[0] != "do-work/working/REQ-999.md" || len(finding.Evidence) != 1 || finding.Evidence[0] == "" {
 			t.Fatalf("finding must be a warning naming the REQ file with the parser message: %#v", finding)
 		}
-		if len(finding.NextArgv) == 0 || len(finding.VerificationArgv) == 0 {
-			t.Fatalf("warning finding must carry exact next and verification argv: %#v", finding)
+		if len(finding.NextArgv) != 0 || len(finding.VerificationArgv) != 0 {
+			t.Fatalf("unparsed-summary warning must not invent shell commands: %#v", finding)
 		}
 	})
 
