@@ -18,12 +18,6 @@ const (
 	CommandBKBStatus           = "bkb-status"
 	CommandBKBLintStructure    = "bkb-lint-structure"
 	CommandDreamScan           = "dream-scan"
-	CommandInterviewList       = "interview-list"
-	CommandInterviewStatus     = "interview-status"
-	CommandInterviewExport     = "interview-export"
-	CommandInterviewIngest     = "interview-ingest"
-	CommandInterviewReset      = "interview-reset"
-	CommandInterviewVersions   = "interview-versions"
 	CommandMemoryRemember      = "memory-remember"
 	CommandMemoryForget        = "memory-forget"
 	CommandMemoryRecall        = "memory-recall"
@@ -50,12 +44,6 @@ func Handlers() map[string]commandruntime.CommandHandler {
 		CommandBKBStatus:           handleBKBStatus,
 		CommandBKBLintStructure:    handleBKBLint,
 		CommandDreamScan:           handleDreamScan,
-		CommandInterviewList:       handleInterviewList,
-		CommandInterviewStatus:     handleInterviewStatus,
-		CommandInterviewExport:     handleInterviewExport,
-		CommandInterviewIngest:     handleInterviewIngest,
-		CommandInterviewReset:      handleInterviewReset,
-		CommandInterviewVersions:   handleInterviewVersions,
 		CommandMemoryRemember:      handleMemoryRemember,
 		CommandMemoryForget:        handleMemoryForget,
 		CommandMemoryRecall:        handleMemoryRecall,
