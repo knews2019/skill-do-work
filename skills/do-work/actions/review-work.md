@@ -146,16 +146,6 @@ Risk Assessment above covers the *code* consumers of a changed interface. This i
 
 Origin: the REQ-035–040 batch reviewed at 86–98%, yet every top defect a later independent pass found was this one class — a token changed in its canonical home with a restatement elsewhere left on the old semantics, and no review step forcing the sweep.
 
-**Directive Alignment Check (if an approach directive was assigned)**
-
-If the REQ's Implementation Summary notes an assigned approach directive (e.g., "Directive: Simplicity-First"):
-
-1. **Was the directive applied?** Check whether the implementation reflects the assigned lens. A Simplicity-First directive should produce minimal, readable code. A Correctness-First directive should show thorough edge case handling.
-2. **Did the lens create blind spots?** Each lens has natural trade-offs. Simplicity-First may skip important error handling. Performance-First may sacrifice readability. Note any blind spots that need follow-up.
-3. **Report in findings:** If the directive was effectively applied, note it as a positive finding. If the directive was ignored or created significant blind spots, flag it as a Minor finding.
-
-The directive check is informational — it does not affect the overall score. Its purpose is to track whether approach diversity produces better outcomes over time.
-
 **Coding-Guardrails Principle Check (informational)**
 
 Read `crew-members/coding-guardrails.md` and spot-check the diff against its current principles. Most issues are already caught by Scope Discipline, Code Quality, and Test Adequacy. Note anything those dimensions missed as a **Minor** finding; this check is informational, and the same issue must not be penalized twice across dimensions.

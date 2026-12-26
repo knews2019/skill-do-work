@@ -49,7 +49,7 @@ Generate a prime file for the utility at `<path>` — a routing index that helps
 - The AI has `Read`, `Grep`, `Glob`. Don't reproduce what tool calls discover.
 - Only include what the AI CANNOT efficiently find: routing, traps, exclusions.
 - NO: line numbers, code descriptions, DOM anchors, request flow diagrams, URL params, environment tables, external service catalogs. The AI will discover these via tool calls.
-- Follow the **PRIME Files Philosophy** from `crew-members/general.md`: low noise, high value, pointers not copies, no volatile metrics.
+- Follow the **PRIME Files Philosophy** from `../../do-work/crew-members/general.md`: low noise, high value, pointers not copies, no volatile metrics.
 - When the area has a requirements file under `<project-root>/docs/product-requirements/` (written by `../../do-work-knowledge/actions/baseline.md`), the prime links to it and restates no rule. Product rules live there; the prime says where the code is.
 - Save to `{utility}/prime-{short-name}.md`
 
@@ -79,7 +79,7 @@ A trap is a **repo-specific fact where the obvious reading of the code is wrong*
 
 The burden of finding traps is on **you**, not the user. Traps you surfaced in the Step 1 scan that pass the litmus test go into the draft directly — do not ask the user to generate traps from memory or approve yours item-by-item (users discover traps by getting burned, not on demand; an empty prompt pressures them to invent filler like "the server shouldn't crash"). Phrase each trap as *what you'd naturally do → what silently goes wrong* — that shape is what makes a trap legible to the user.
 
-Load `crew-members/clear-questions.md`, then ask the one question of this workflow through your environment's ask-user prompt/tool: `Is there a hidden trap only you would know, such as a production-only quirk or a past incident the files do not reveal?`
+Load `../../do-work/crew-members/clear-questions.md`, then ask the one question of this workflow through your environment's ask-user prompt/tool: `Is there a hidden trap only you would know, such as a production-only quirk or a past incident the files do not reveal?`
 - `Nothing to add` — finish without another trap; this is a common, healthy answer
 - `Add a hidden trap` — collect its description in the prompt's text field or one short follow-up detail prompt; when the environment provides `Other`, use that path to collect it directly
 
@@ -261,7 +261,7 @@ Don't read every line of source code — just verify the pointers are valid.
 
 ### Step 6.5: Refresh Stakes — audit WRITES here (don't skip or downgrade to a flag)
 
-Spelunk and **write** `## Stakes` so the user can make high-impact decisions confidently. This is half of why audit exists — the producer absorbs the cost of clarity so the reader doesn't (`crew-members/anti-slop.md` § 1). **Actually edit the file**; do not merely report that Stakes is missing or stale.
+Spelunk and **write** `## Stakes` so the user can make high-impact decisions confidently. This is half of why audit exists — the producer absorbs the cost of clarity so the reader doesn't (`../../do-work/crew-members/anti-slop.md` § 1). **Actually edit the file**; do not merely report that Stakes is missing or stale.
 
 Scope the write to the primes that need it (don't re-spelunk a prime whose Stakes already matches the code):
 - **Add when missing.** If a prime documents a load-bearing utility but has no `## Stakes`, spelunk its load-bearing elements and **add** the section — `Req:` (what it must do / why it exists), `Value:` (what it enables), `Risk:` (what breaks if changed wrong; reversibility).
@@ -378,4 +378,4 @@ Be concise. Only flag actual issues. "Everything looks fine" for a prime is not 
 - [ ] `audit` output names each issue by file path and type (stale ref / broken link / missing prime).
 - [ ] `audit` recomputed lesson index paths, estimates, family sets, coverage, and twice-seen Trap promotion; each finding uses its named `LESSONS-*` type.
 - [ ] "Everything looks fine" primes are omitted from the audit report (only issues are listed).
-- [ ] Generated primes follow the PRIME Files Philosophy from `crew-members/general.md`.
+- [ ] Generated primes follow the PRIME Files Philosophy from `../../do-work/crew-members/general.md`.

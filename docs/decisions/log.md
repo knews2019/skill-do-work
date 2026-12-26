@@ -132,3 +132,7 @@ Append-only timeline. Historical entries use the original decision dates from `C
 ## [2026-12-26] Parallel memory engine not adopted
 
 - Closed [[adr-017-run-a-parallel-memory-engine-experiment-with-usage-ledgers]] as declined. The trial never started, so there was no usage data to judge. The memory engine and its hooks are removed; the knowledge-base usage audit stays as `bkb-usage-audit`.
+
+## [2026-12-26] One copy of each crew rule file
+
+- Accepted [[adr-024-keep-one-copy-of-each-crew-rule-file]]: the copies in the toolbox and knowledge packages are gone, and their actions cite the core file. This replaces decision D-14 of REQ-724, which kept a copy in each package. `approach-directives.md`, `caveman.md` and `interviewer.md` are removed because no run loaded them.
