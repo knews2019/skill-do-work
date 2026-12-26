@@ -2,7 +2,7 @@
 // npm, uv, Python, FFmpeg and the speech library are small stand-ins. The installer
 // and the narration scripts are the shipped ones.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { createServer } from 'node:http';
@@ -432,6 +432,143 @@ describe('shared Kokoro installer', { concurrency: 6 }, () => {
     const oldHome = readTree(machine.home);
     assert.notEqual((await machine.install()).status, 0);
     assert.deepEqual(readTree(machine.home), oldHome);
+  });
+
+  const pythonWithFileLock = spawnSync('python3', ['-c', 'import fcntl'], { stdio: 'ignore' }).status === 0;
+  test('render.py caps the MLX buffer cache and serializes parallel GPU runs', { skip: !pythonWithFileLock }, async () => {
+    const renderSandbox = join(sandbox, 'render-lock-and-cache');
+    const stubModules = join(renderSandbox, 'stubs');
+    const tempParent = join(renderSandbox, 'tmp');
+    fs.mkdirSync(tempParent, { recursive: true });
+    fs.copyFileSync(join(shippedTool, 'mlx/render.py'), (writeFile(join(renderSandbox, 'mlx/model/config.json'), '{}'), join(renderSandbox, 'mlx/render.py')));
+    writeFile(join(renderSandbox, 'mlx/model/kokoro-v1_0.safetensors'), 'weights');
+    writeFile(join(renderSandbox, 'kokoro-js/voices/af_heart.bin'), Buffer.alloc(256 * 4));
+
+    writeFile(join(stubModules, 'numpy.py'), `import builtins, struct
+float32 = 'float32'
+class SampleBuffer:
+    def __init__(self, values): self.values = list(values)
+    def ravel(self): return self
+    def __abs__(self): return SampleBuffer([abs(v) for v in self.values])
+    def __gt__(self, limit): return [v > limit for v in self.values]
+    def tofile(self, target):
+        with open(target, 'wb') as handle:
+            handle.write(struct.pack('<' + 'f' * len(self.values), *self.values))
+class StyleTable:
+    def reshape(self, *_): return self
+    def __len__(self): return 1
+    def __getitem__(self, _): return [0.0] * 256
+def fromfile(*_): return StyleTable()
+def asarray(array_like): return SampleBuffer(array_like.values)
+def isfinite(sample_buffer):
+    class FiniteCheck:
+        def all(self_inner): return len(sample_buffer.values) > 0
+    return FiniteCheck()
+def any(flags): return builtins.any(flags)
+`);
+    // Simulates MLX retaining freed buffers across varying sentence shapes unless cache_limit is 0 or clear_cache runs.
+    writeFile(join(stubModules, 'mlx/__init__.py'), '');
+    writeFile(join(stubModules, 'mlx/core.py'), `import atexit, os, time
+gpu = 'gpu'
+float32 = 'float32'
+cache_limit = 19 * 1024 ** 3
+cached_buffers = 0
+def _record(event):
+    with open(os.environ['RENDER_TRACE'], 'a', encoding='utf-8') as trace_file:
+        trace_file.write(f'{os.getpid()} {time.monotonic():.6f} {event}\\n')
+class metal:
+    @staticmethod
+    def is_available(): return True
+class FakeArray:
+    def __init__(self, values): self.values = values
+    def astype(self, _): return self
+def set_default_device(_):
+    _record('gpu_enter')
+    atexit.register(lambda: _record(f'gpu_exit cached={cached_buffers}'))
+def set_cache_limit(limit):
+    global cache_limit, cached_buffers
+    cache_limit = limit
+    if limit == 0: cached_buffers = 0
+    _record(f'cache_limit={limit}')
+def clear_cache():
+    global cached_buffers
+    cached_buffers = 0
+    _record('clear_cache')
+def allocate_scratch():
+    global cached_buffers
+    if cache_limit > 0: cached_buffers += 1
+def load(_):
+    allocate_scratch()
+    return {'weight': 1}
+def array(values): return FakeArray(values)
+def eval(_): pass
+`);
+    writeFile(join(stubModules, 'mlx_audio/__init__.py'), '');
+    writeFile(join(stubModules, 'mlx_audio/tts/__init__.py'), '');
+    writeFile(join(stubModules, 'mlx_audio/tts/models/__init__.py'), '');
+    writeFile(join(stubModules, 'mlx_audio/tts/models/kokoro/__init__.py'), '');
+    writeFile(join(stubModules, 'mlx_audio/tts/models/kokoro/kokoro.py'), `import time
+import mlx.core as mx
+class ModelConfig:
+    @staticmethod
+    def from_dict(_): return ModelConfig()
+class Model:
+    def __init__(self, _): self.vocab = {'a': 1, 'b': 2}
+    def sanitize(self, weights): return weights
+    def load_weights(self, _): pass
+    def eval(self): pass
+    def parameters(self): return []
+    def __call__(self, phonemes, _style, speed=1.0):
+        time.sleep(0.12)
+        mx.allocate_scratch()
+        return mx.FakeArray([0.25 * speed] * (len(phonemes) * 8))
+`);
+
+    const tracePath = join(renderSandbox, 'trace.log');
+    writeFile(tracePath, '');
+    const requestBody = JSON.stringify({ voice: 'af_heart', speed: 1, lines: [[1], [1, 2], [1, 2, 1]] });
+    const runRender = (folderName) => {
+      const outputDir = join(tempParent, folderName);
+      fs.mkdirSync(outputDir, { recursive: true });
+      return run('python3', [join(renderSandbox, 'mlx/render.py'), outputDir],
+        { ...process.env, PYTHONPATH: stubModules, RENDER_TRACE: tracePath }, requestBody);
+    };
+
+    const [firstRun, secondRun] = await Promise.all([runRender('kokoro-a'), runRender('kokoro-b')]);
+    assert.equal(firstRun.status, 0, firstRun.stderr);
+    assert.equal(secondRun.status, 0, secondRun.stderr);
+    for (const folderName of ['kokoro-a', 'kokoro-b']) {
+      for (const [lineIndex, phonemeCount] of [[0, 1], [1, 2], [2, 3]]) {
+        assert.equal(fs.statSync(join(tempParent, folderName, String(lineIndex))).size, phonemeCount * 8 * 4);
+      }
+    }
+
+    const spansByPid = new Map();
+    let cacheLimitZeroCalls = 0;
+    let clearCacheCalls = 0;
+    for (const rawLine of fs.readFileSync(tracePath, 'utf8').trim().split('\n')) {
+      const [pid, stamp, event, extra] = rawLine.split(' ');
+      const span = spansByPid.get(pid) ?? {};
+      if (event === 'gpu_enter') span.enter = Number(stamp);
+      if (event === 'gpu_exit') {
+        span.exit = Number(stamp);
+        assert.equal(extra, 'cached=0');
+      }
+      if (event === 'cache_limit=0') cacheLimitZeroCalls += 1;
+      if (event === 'clear_cache') clearCacheCalls += 1;
+      spansByPid.set(pid, span);
+    }
+    assert.equal(spansByPid.size, 2);
+    assert.equal(cacheLimitZeroCalls, 2);
+    assert.equal(clearCacheCalls, 8);
+    const [firstSpan, secondSpan] = [...spansByPid.values()].sort((left, right) => left.enter - right.enter);
+    assert.ok(secondSpan.enter >= firstSpan.exit, `GPU runs overlapped: ${JSON.stringify([firstSpan, secondSpan])}`);
+
+    const lockFile = join(tempParent, 'kokoro-mlx-gpu.lock');
+    fs.rmSync(lockFile);
+    fs.symlinkSync(join(renderSandbox, 'target.txt'), lockFile);
+    const symlinkRun = await runRender('kokoro-symlink');
+    assert.notEqual(symlinkRun.status, 0, 'lock open must refuse a planted symlink');
   });
 });
 
