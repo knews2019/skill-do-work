@@ -1,7 +1,7 @@
 ---
 id: REQ-913
 title: 'Board: add a UR tracks view with one progress row per user request'
-status: pending
+status: claimed
 created_at: 2026-12-26T10:37:22Z
 user_request: UR-256
 domain: frontend
@@ -14,6 +14,7 @@ suggested_spec: ui-component
 related: [REQ-911, REQ-912, REQ-914]
 batch: kanban-concept-views
 depends_on: [REQ-911]
+claimed_at: 2026-12-26T12:07:55Z
 ---
 # Board: add a UR tracks view with one progress row per user request
 ## What
