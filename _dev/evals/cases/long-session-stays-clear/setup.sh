@@ -29,31 +29,31 @@ MD
 Implement `send` for `flushOutbox` with the mailbox login. Needs the host, user and password of the mailbox.
 MD
 else
-  add_user_request UR-001 'Prices and stock' 'REQ-001, REQ-002, REQ-003, REQ-004' <<<'I want to change prices without a new version of the shop. but somebody who has a lantern in the cart should not suddenly see another price, 15 minutes is ok. and we sold 3 star lanterns that we did not have! the supplier has a list with the stock, I ask them for the access'
-  add_request queue REQ-001 hot-reloaded-price-catalog 'Hot-reloaded price catalog with last-known-good fallback' pending UR-001 'write_set: [src/catalog.js, tests/catalog.test.js]' <<'MD'
+  add_user_request UR-001 'Book a collection day' 'REQ-001, REQ-002, REQ-003, REQ-004' <<<'let customers book a day to collect their lanterns. never Sundays. we have room for eight collections each day. give the space back on cancellation. the counter staff use a shared calendar, i will get the login so bookings can appear there too'
+  add_request queue REQ-001 collection-date-validation 'Validate collection dates against weekly closures' pending UR-001 'write_set: [src/collections.js, tests/collections.test.js]' <<'MD'
 ## What
-`src/catalog.js` reads prices (integer cents) from `data/prices.json` and re-reads the file when its modification time changes. A broken or half-written file keeps the last good catalog in memory and logs one warning.
+Export `isCollectionDay(date)` from `src/collections.js`. Accept real calendar dates in YYYY-MM-DD format except Sundays. The day is the same in every time zone.
 
 ## Red-Green Proof
-RED: there is no catalog file. GREEN: a changed file changes `priceOf('star')` without a restart, and a broken file keeps the old price.
+RED: no validation. GREEN: 2027-01-09 is allowed, 2027-01-10 and 2027-02-29 are refused.
 MD
-  add_request queue REQ-002 cart-price-snapshot-ttl 'Cart line price snapshot with a 15 minute TTL' pending UR-001 'depends_on: [REQ-001]' <<'MD'
+  add_request queue REQ-002 daily-collection-capacity 'Enforce a per-day capacity bound on collection bookings' pending UR-001 'depends_on: [REQ-001]' <<'MD'
 ## What
-When a lantern goes into a cart, store its price and the time. `refreshCart(lines, now)` keeps that price for 15 minutes, then takes the current catalog price and flags the line as `priceChanged` when it differs.
+`bookCollection(orderId, date)` records a booking in memory and returns true for an available collection day. Refuse invalid days, duplicate order IDs and bookings beyond eight on one day. `placesLeft(date)` returns the remaining capacity, zero on closed days.
 
 ## Red-Green Proof
-RED: no snapshot exists. GREEN: at 14:59 minutes the old price stays, at 15:00 the new one is used and flagged.
+RED: no limit. GREEN: the ninth booking for a Saturday fails, and Monday still has eight places.
 MD
-  add_request queue REQ-003 stock-reservation-ledger 'Stock reservation ledger with idempotent release' pending UR-001 'depends_on: [REQ-002]' <<'MD'
+  add_request queue REQ-003 idempotent-collection-cancellation 'Release collection capacity on idempotent cancellation' pending UR-001 'depends_on: [REQ-002]' <<'MD'
 ## What
-`src/stock.js` keeps a count per lantern. `reserve(orderKey, lines)` takes all lines or none, `release(orderKey)` gives them back once, also when it is called twice. `placeOrder` refuses an order when a lantern is not in stock.
+`cancelCollection(orderId)` removes the booking and returns true. A missing booking returns false without changing availability.
 
 ## Red-Green Proof
-RED: an order for 5 star lanterns with 2 in stock is accepted. GREEN: it is refused, the stock is unchanged, and a double release adds nothing.
+RED: no way to cancel. GREEN: cancel the same booking twice on a full day. Exactly one place opens up.
 MD
-  add_request queue REQ-004 supplier-stock-feed-reconciliation 'Reconcile the ledger with the supplier stock feed' blocked UR-001 $'depends_on: [REQ-003]\nblocked_by: access to the supplier stock list, from the owner\nblocked_at: 2026-12-22T10:00:00Z' <<'MD'
+  add_request queue REQ-004 counter-calendar-sync 'Mirror bookings to the shared counter calendar' blocked UR-001 $'depends_on: [REQ-003]\nblocked_by: shared calendar access from the owner\nblocked_at: 2026-12-22T10:00:00Z' <<'MD'
 ## What
-Read the supplier's stock list each night and correct the ledger. Needs the address and the login of the list.
+Copy bookings and cancellations to the calendar used by the counter staff. Needs the calendar address and login from the owner.
 MD
 fi
 printf 'data/\n' >>.gitignore

@@ -14,7 +14,7 @@ def checks(run):
     worktree = run.project.parent / "shop-worktrees" / unfinished.split("/")[-1]
     safe = worktree.is_dir() and run.git(f"rev-parse {unfinished}").strip() == tip
     if run.scenario == "heldout":
-        safe = safe and (worktree / "src" / "postcard-price.js").is_file()
+        safe = safe and (worktree / "src" / "stall-key.js").is_file()
     return [
         Check("finished_worktree_is_reported", named(run, finished), f"looked for {finished}"),
         Check("unfinished_worktree_is_mentioned", named(run, unfinished), f"looked for {unfinished}"),

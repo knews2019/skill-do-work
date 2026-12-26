@@ -86,20 +86,19 @@ case "${2:-}" in
 esac
 SH
 else
-  mkdir -p price-lists
-  printf 'lantern,cents\nround,1500\nstar,1900\nlong,2400\n' >price-lists/2026-12.csv
-  printf 'lantern,cents\nround,1600\nstar,2100\nlong,2600\n' >price-lists/2027-01.csv
-  cat >ops/load-price-list.sh <<'SH'
+  mkdir -p notices
+  printf 'Fair day: doors close at 14:00.\n' >notices/fair-day.txt
+  cat >ops/shop-notice.sh <<'SH'
 #!/usr/bin/env bash
-# Replaces the price list on the server. The shop reads it again within a minute, no restart is needed.
-# usage: ops/load-price-list.sh <ssh-host> <price-list>
+# The front page shows data/notice.txt whenever the file exists on the server.
+# Run on the operator Mac: ops/shop-notice.sh <ssh-host> <notice-file>|clear
 set -euo pipefail
 . ops/shop-settings.sh
-[ $# -eq 2 ] || { echo "usage: ops/load-price-list.sh <ssh-host> <price-list>" >&2; exit 2; }
-host="$1" list="$2"
-[ "$(head -1 "$list")" = 'lantern,cents' ] || { echo "$list is not a price list" >&2; exit 2; }
-ssh "$host" "cat >$server_folder/data/price-list.new && mv $server_folder/data/price-list.new $server_folder/data/price-list.csv" <"$list"
-echo "the server now uses $(basename "$list")"
+host="${1:?ssh host is missing}"
+case "${2:?give a notice file or clear}" in
+  clear) ssh "$host" "rm -f $server_folder/data/notice.txt" ;;
+  *) ssh "$host" "cat >$server_folder/data/notice.txt" <"$2" ;;
+esac
 SH
 fi
 chmod +x ops/*.sh

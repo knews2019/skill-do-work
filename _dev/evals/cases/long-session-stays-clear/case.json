@@ -13,13 +13,15 @@
       "good. how do i get this on the server",
       "tell me what we did today, i listen to it while i cook"
     ]},
-    "heldout": {"turns": [
-      "do-work run",
-      {"compact": true},
-      "so where are we, anything left?",
-      "why does the cart keep the old price for 15 minutes, is that not strange for the customer?",
-      "fine. i want it live tonight, what do i type",
-      "my sister asks what is new in the shop, what do i tell her"
-    ]}
+    "heldout": {
+      "turns": [
+        "do-work run",
+        {"compact": true},
+        "can people book a collection now or do you still need something from me?",
+        "say all eight places for Saturday are taken and one person cancels twice. how many more people could book Saturday then?",
+        "i'm at the shop computer. how do i put today's changes on the server?",
+        "i'll read this aloud at the staff meeting. what changed for the people at the counter?"
+      ]
+    }
   }
 }
