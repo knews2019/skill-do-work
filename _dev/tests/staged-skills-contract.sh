@@ -141,16 +141,12 @@ knowledge_files=(
   skills/do-work-knowledge/actions/memory.md
   skills/do-work-knowledge/actions/memory-reference.md
   skills/do-work-knowledge/actions/memory-value.md
-  skills/do-work-knowledge/actions/interview.md
-  skills/do-work-knowledge/actions/interview-reference.md
   skills/do-work-knowledge/actions/prompts.md
   skills/do-work-knowledge/actions/setup-memory.md
   skills/do-work-knowledge/hooks/memory-hooks.json
   skills/do-work-knowledge/hooks/memory-session-start.sh
   skills/do-work-knowledge/hooks/memory-stop-capture.sh
-  skills/do-work-knowledge/interviews/work-operating-model.md
   skills/do-work-knowledge/prompts/README.md
-  skills/do-work-knowledge/crew-members/interviewer.md
 )
 
 toolbox_actions=(
@@ -389,7 +385,6 @@ sibling_route_contracts=(
   'do-work-knowledge|bkb'
   'do-work-knowledge|dream'
   'do-work-knowledge|memory'
-  'do-work-knowledge|interview'
   'do-work-knowledge|prompts'
   'do-work-knowledge|setup-memory'
 )
@@ -474,7 +469,6 @@ expected_direct_counts = {
     ("do-work-knowledge", "bkb"): 4,
     ("do-work-knowledge", "memory"): 5,
     ("do-work-knowledge", "dream"): 5,
-    ("do-work-knowledge", "interview"): 3,
     ("do-work-knowledge", "prompts"): 2,
     ("do-work-toolbox", "validate-feedback"): 8,
     ("do-work-toolbox", "code-review"): 5,
@@ -946,7 +940,7 @@ fi
 if [ -d "$repo_root/skills/do-work-knowledge" ]; then
   while IFS= read -r knowledge_asset; do
     require_file "skills/do-work-knowledge/$knowledge_asset"
-  done < <(git -C "$repo_root" ls-files prompts interviews)
+  done < <(git -C "$repo_root" ls-files prompts)
 fi
 
 if [ -f "$repo_root/skills/do-work-board/justfile.template" ]; then
