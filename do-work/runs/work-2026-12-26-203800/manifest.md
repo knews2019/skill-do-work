@@ -43,7 +43,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-895 | A | gpt-6.1-terra (medium), then claude-opus-5-6 (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | building |
 | REQ-903 | A | gpt-6.1-terra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | building |
 | REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | building |
-| REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | merged 83c6d83a3..3cce7244b, review running |
+| REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | merged 83c6d83a3..3cce7244b, review found 1 blocking, fix round 1 running |
 | REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | building |
 
 ## Log
