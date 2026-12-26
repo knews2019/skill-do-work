@@ -22,15 +22,15 @@ Two strips sit above the columns and stay visible in every view:
 - **Notes** — your `do-work-toolbox note` lines, verbatim and collapsible. Hidden when there are none.
 - **Completion anomalies** — finished REQs whose completion bookkeeping is broken: an unresolvable completion instant, or an impossible one (`completed_at` earlier than `claimed_at`). Bookkeeping to fix, not recent work, so the strip ignores the filters and the window.
 
-The toolbar carries a text filter (partial id or title, or a whole resolved cited ticket id; citation-only matches show a “cites” badge), domain and status selects, a **Recently done** window (24h / 48h / 7d), a **Lens** toggle (flat **Columns**, grouped **By UR**, **URs only**, **Triage** and **Split pane**), and the page switcher, which covers all six pages: **Board**, **Activity**, **Calendar**, **Timeline**, **Durations** and **Testing**. In the By UR lens, **Active** shows URs with open work or a REQ inside the selected Recently done window; **All** also browses older resolved URs. Calendar carries every REQ, colour-keyed by status: work that has not started sits in a band at the top, claimed REQs sit on the day they were claimed, and completed, cancelled, and failed REQs sit on the day they resolved. Each day label counts what happened on it, and the summary line above doubles as the colour key.
+The toolbar carries a text filter (partial id or title, or a whole resolved cited ticket id; citation-only matches show a “cites” badge), domain and status selects, a **Recently done** window (24h / 48h / 7d), a **Lens** toggle (flat **Columns**, grouped **By UR**, **URs only**, **Triage**, **Split pane** and **UR tracks**), and the page switcher, which covers all six pages: **Board**, **Activity**, **Calendar**, **Timeline**, **Durations** and **Testing**. In the By UR lens, **Active** shows URs with open work or a REQ inside the selected Recently done window; **All** also browses older resolved URs. Calendar carries every REQ, colour-keyed by status: work that has not started sits in a band at the top, claimed REQs sit on the day they were claimed, and completed, cancelled, and failed REQs sit on the day they resolved. Each day label counts what happened on it, and the summary line above doubles as the colour key.
 
-Each page and each Board lens has its own link: `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#board/split-pane`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Add one to the board's address to open that page directly. Clicking a page or lens updates the address bar without adding Back steps, so Back still leaves the board. Filters are not part of the link. Links also work on a static snapshot opened from disk.
+Each page and each Board lens has its own link: `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#board/split-pane`, `#board/ur-tracks`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Add one to the board's address to open that page directly. Clicking a page or lens updates the address bar without adding Back steps, so Back still leaves the board. Filters are not part of the link. Links also work on a static snapshot opened from disk.
 
 ### The Triage lens
 
 **Triage** sorts the same cards by who has to act:
 
-- **Needs you** (left) holds the cards of Needs input · Blocked. A card that waits for an answer shows its first open question, the recommended answer, and the command `do-work clarify` with a **Copy** button. Run that command in your agent to answer. The board itself never writes an answer. A blocked or failed card shows the reason instead.
+- **Needs you** (left) holds the cards of Needs input · Blocked. A card that waits for an answer shows its first open question, the recommended answer, and the command `do-work clarify` with a **Copy** button. Run that command in your agent to answer. The board itself never writes an answer. A blocked or failed card shows what blocks it or why it failed. When the record gives more than one reason, the card shows each of them.
 - **Active & up next** (middle) shows **Building now** first, then **Queued next** with its *Ready*, *Waiting* and *Earmarked* groups. A claimed card shows four steps, Prepare, Build, Merge and Review, and how long the current one has run. The steps come from the times the work loop recorded. A step that passed without a recorded time says so to a screen reader and has no check mark.
 - **Done in the last 24 hours** (right) follows the Recently done window, and so does its name.
 
@@ -46,7 +46,20 @@ The line on top counts the four groups. Beside it, **All routes / A / B / C** fi
 
 The details also show the command that fits the card, with a **Copy** button: `do-work clarify` when it waits for you, `do-work catch-up REQ-NNN` while it is built, `do-work run REQ-NNN` when it can start. A card that waits for another request says so and has no command. The checklist only shows ticks. You cannot tick a box on the board.
 
-Click a line, or move with the arrow keys, **Home** and **End**. **Enter** or **Full record** opens the whole record. It takes the place of the details until you close it. The list and the record always show the same card. On a smaller window the counts and the two lists on the left make room while the record is open, and a line above the list says what it is narrowed to. On a narrow screen the three parts stand one under the other.
+Click a line, or move with the arrow keys, **Home** and **End**. **Enter** or **Full record** opens the whole record. It takes the place of the details until you close it. When the record is a card with a line in the list, that line is selected. A record without a line, such as a user request, leaves the list as it is. On a smaller window the counts and the two lists on the left make room while the record is open, and a line above the list says what it is narrowed to. On a narrow screen the three parts stand one under the other.
+
+### The UR tracks lens
+
+**UR tracks** shows where each active user request stands. Each one has a track:
+
+- **The header** shows the id, the title, the goal in one line, how many cards wait on you, and how many are done. Click it to fold the track. **Details** opens the user request beside the board.
+- **Four stages** hold the cards: Queued, Building, Needs attention and Done. A stage without cards shows a dash. The finished cards are folded behind their count. Click the count to open them.
+
+Click a card to open a line with its details. **Full record** in that line opens the whole record beside the board. Click the card again, or **Close detail**, to close the line.
+
+The selected card also shows its links. A card it depends on is marked `needed by REQ-NNN`, and a card that depends on it is marked `needs REQ-NNN`, also in another track. **Highlight dependencies** makes all other cards paler. On each card, `waits for` names what is not ready yet and `depends on` names what is ready.
+
+**With blockers only** hides the user requests that have nothing in Needs attention. **Clear** brings them back. The filters change which cards you see. They never change the progress in the header. A card without a user request has no track, and a note under the tracks counts such cards.
 
 ### The By UR and URs only lenses
 

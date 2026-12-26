@@ -332,6 +332,7 @@
   function syncBoardReadingsToDrawer() {
     syncTriageCardsToDrawer();
     syncSplitPaneToDrawer();
+    syncTracksToDrawer();
   }
 
   // targetList is the drawer's own list unless the caller names another one.

@@ -160,8 +160,8 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Lenses
 
 ### Readings of the board
-- **Rule:** The Lens control offers Columns, By UR, URs only, Triage and Split pane. Columns is the four-column board and opens first. By UR groups every REQ under its user request, with each group's cards open. URs only is the same grouping with every group folded. Triage sorts the same cards by who has to act. Split pane shows them as a dense list with the details of one card beside it. A change of a filter, the window or a testing record draws the open reading again, and the others when the reader opens them. The Lens and Recently done controls show only on the Board page.
-- **Reason:** Columns answers "what state is the work in", By UR answers "how is each request going", URs only lets the reader scan many requests at once, Triage answers "what waits on me", and Split pane lets the reader go through many cards without opening and closing a drawer.
+- **Rule:** The Lens control offers Columns, By UR, URs only, Triage, Split pane and UR tracks. Columns is the four-column board and opens first. By UR groups every REQ under its user request, with each group's cards open. URs only is the same grouping with every group folded. Triage sorts the same cards by who has to act. Split pane shows them as a dense list with the details of one card beside it. UR tracks shows one track for each active UR with its cards in four stages. A change of a filter, the window or a testing record draws the open reading again, and the others when the reader opens them. The Lens and Recently done controls show only on the Board page.
+- **Reason:** Columns answers "what state is the work in", By UR answers "how is each request going", URs only lets the reader scan many requests at once, Triage answers "what waits on me", Split pane lets the reader go through many cards without opening and closing a drawer, and UR tracks answers "where does each request stand, and which card waits for which".
 - **Proof:** `TestGenerateOffersEveryBoardReading` (generate_test.go), `TestJavaScriptBehaviorSharedRedrawReachesEveryBoardReading` (triage_view_test.go), `TestJavaScriptBehaviorUserRequestsOnlyLensFoldsCardsUntilARowIsOpened` (javascript_behavior_a_test.go).
 
 ### UR groups come from each REQ's `user_request`
@@ -224,8 +224,8 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` and `TestBrowserBehaviorTriageTextKeepsReadableContrast` (triage_view_test.go).
 
 ### A waiting card says what it waits for
-- **Rule:** A `pending-answers` card shows its first open question, the recommended answer, how many questions are open, and `do-work clarify` with a Copy button. The board never writes an answer. Any other card in Needs you shows what blocks it or why it failed, and says so when the record gives no reason. A queued card shows one line for each reason that holds it: what blocks it, which requests it waits for, and for whom it is kept. A question is an unticked checkbox under `## Open Questions`. A checkbox inside a code fence is not a question. The card summary is the first paragraph under `## What`, as plain text cut at a word end. A part the record lacks is left out.
-- **Reason:** The reader can decide from the card, without opening the drawer. An invented or half-read value would send the reader the wrong way.
+- **Rule:** A `pending-answers` card shows its first open question, the recommended answer, how many questions are open, and `do-work clarify` with a Copy button. The board never writes an answer. Any other card in Needs you shows what blocks it or why it failed, and says so when the record gives no reason at all. In Needs you and in the queue alike, a card shows one line for each reason the record gives: what blocks it or why it failed, which requests it waits for, and for whom it is kept. The question stands first on a `pending-answers` card. Split pane and UR tracks show the same lines. A question is an unticked checkbox under `## Open Questions`. A checkbox inside a code fence is not a question. The card summary is the first paragraph under `## What`, as plain text cut at a word end. A part the record lacks is left out.
+- **Reason:** The reader can decide from the card, without opening the drawer. A card with two reasons stays where it is until both are solved, so one reason alone would mislead. An invented or half-read value would send the reader the wrong way.
 - **Proof:** `TestRequestBriefSummaryIsTheFirstWhatParagraphAsPlainText`, `TestRequestBriefQuestionIsTheFirstOpenOne` and `TestRequestBriefLeavesMissingPartsOut` (request_brief_test.go), `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go).
 
 ### A claimed card shows the step the work is in
@@ -251,17 +251,17 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` and `TestBrowserBehaviorSplitPaneTextKeepsReadableContrast` (split_pane_view_test.go).
 
 ### One card is always selected
-- **Rule:** While the list has a line, one card is selected. A redraw, a filter or a change of the window keeps it for as long as it is visible. When it is hidden, the first visible card is selected. The list is one Tab stop: Up and Down move the selection, Home and End go to the first and last card, and Enter opens the full record. A redraw keeps the focus and the scroll place of the list.
+- **Rule:** While the list has a line, one card is selected. A redraw, a filter or a change of the window keeps it for as long as it is visible. When it is hidden, the first visible card is selected. After a redraw the selected line is in view again, unless the reader had scrolled away from it with no record open. The list is one Tab stop: Up and Down move the selection, Home and End go to the first and last card, and Enter opens the full record. A redraw keeps the focus and the scroll place of the list.
 - **Reason:** A filter, a change of the time window and a saved testing record all draw the list again. That must not move a reader who is working through it.
 - **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
 
 ### The drawer takes the place of the pane
-- **Rule:** A click on a line fills the pane and does not open the drawer. Full record, or a link inside the pane, opens the drawer, and the pane is hidden while the drawer is open. Another selected line then changes the drawer and leaves the focus in the list. When the drawer shows a REQ that has a line, that line is the selected one, also when the record was opened in another lens, on another page or from a link. The selected line and lines around it stay in view beside the drawer. Where the drawer leaves 640px or less for the board, the counts and the two filter lists are hidden, and a line above the list says which status and UR it is narrowed to. Closing the drawer brings the pane back with the selected card. The status, UR, route, domain, dependencies, times and declared files in the pane come from the code that builds the drawer's rows.
+- **Rule:** A click on a line fills the pane and does not open the drawer. Full record, or a link inside the pane, opens the drawer, and the pane is hidden while the drawer is open. Another selected line then changes the drawer and leaves the focus in the list. When the drawer shows a REQ that has a line, that line is the selected one, also when the record was opened in another lens, on another page or from a link. The selected line and lines around it stay in view beside the drawer, after a redraw, and after the record was changed or closed on another page. Where the drawer leaves 640px or less for the board, the counts and the two filter lists are hidden, and a line above the list says which status and UR it is narrowed to. Closing the drawer brings the pane back with the selected card. The status, UR, route, domain, dependencies, times and declared files in the pane come from the code that builds the drawer's rows.
 - **Reason:** The same card never stands on the page twice, and the two places never say different things. The drawer takes 620px, so on a laptop the list needs all the room that is left.
 - **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` and `TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer` (split_pane_view_test.go).
 
 ### The pane shows only what the record has
-- **Rule:** The pane shows the id, status, title, UR, summary, a command, the facts, the checklist and the declared files. A part without data is left out. A card that waits shows its question or each recorded reason, as in Triage. The checklist holds the checkboxes of the record with their ticks as recorded, and how many are ticked. It leaves out Open Questions and the P-A-U section. The board cannot tick a box.
+- **Rule:** The pane shows the id, status, title, UR, summary, a command, the facts, the checklist and the declared files. A part without data is left out. A card that waits shows its question and each recorded reason, with the same lines as in Triage. The checklist holds the checkboxes of the record with their ticks as recorded, and how many are ticked. It leaves out Open Questions and the P-A-U section. The board cannot tick a box.
 - **Reason:** An empty part looks like lost data. The P-A-U boxes are the builder's own notes, not progress on the request.
 - **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
 
@@ -275,10 +275,37 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** The queue can have hundreds of URs, and only the ones with work now help the reader.
 - **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
 
+## The UR tracks reading
+
+### UR tracks shows one track for each active UR
+- **Rule:** A UR has a track when it has a REQ that is not resolved, or a REQ that resolved inside the Recently done window. This is the Active scope of By UR. The header shows the id, the title, one line with the goal, how many cards wait on the user, a bar, and `done / total`. The goal is the first paragraph under `## Summary` of the UR's `input.md`, as plain text, and it is left out when the record has none. The figures are the Successful count and the total of By UR, a cancelled card is named beside them, and no filter changes them. A click on the header folds the track, and Details opens the UR in the drawer. A note counts the open cards that belong to no UR, because they have no track.
+- **Reason:** The reader sees where a whole request stands and which part of it is stuck. Two readings of one board must never disagree about progress.
+- **Proof:** `TestUserRequestGoalIsTheFirstSummaryParagraph` (request_brief_test.go), `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks` and `TestJavaScriptBehaviorTrackWordsNameTheLinkAndTheCancelledCards` (ur_tracks_view_test.go).
+
+### A track has four stages
+- **Rule:** The stages are Queued, Building, Needs attention and Done. The first three hold the cards of Pending, Claimed and Needs input · Blocked, as the four columns do. Done holds every resolved card of the UR, not only the recent ones. A stage without a card shows a quiet dash. A stage stands at the same place in all tracks, and one with many cards puts them beside each other. The finished cards are folded behind their count and open in a row of their own under the stages. When a filter leaves only finished cards, they are open. On a narrow board the stages stand one under the other.
+- **Reason:** A request can have twenty cards and more, and the finished ones must not push the open ones out of view.
+- **Proof:** `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks` and `TestBrowserBehaviorUserRequestTracksKeepReadableContrast` (ur_tracks_view_test.go).
+
+### A track card names its links
+- **Rule:** A card shows its id, route, title, a status the stage does not say, and each recorded reason that holds it. `waits for` names the dependencies that are not met, and `depends on` names the ones that are. A dependency in another UR is named with that UR, also when its card is not on the page. Selecting a card marks the cards it depends on with `needed by REQ-NNN` and the cards that depend on it with `needs REQ-NNN`, in every track. A finished card with such a link shows while the others stay folded. Highlight dependencies makes all other cards paler, and asks for a card when none is selected.
+- **Reason:** The links show what is worth finishing first. A colour alone does not say in which direction a link goes.
+- **Proof:** `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks` and `TestJavaScriptBehaviorTrackWordsNameTheLinkAndTheCancelledCards` (ur_tracks_view_test.go).
+
+### A track card opens a detail line first
+- **Rule:** A click on a card opens a detail line in its track, with the summary, the question or the reasons, the steps, the command and the links in both directions. It stays at the lower edge of the board while its track is on screen. Full record opens the drawer. A second click on the card, or Close detail, closes the line. One card is selected at a time. The card stays in view when the drawer opens or closes and after a redraw. A filter that hides the card hides the line, and both come back together.
+- **Reason:** Most questions are answered without leaving the track, and the reader never loses the place.
+- **Proof:** `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks` (ur_tracks_view_test.go).
+
+### With blockers only belongs to UR tracks
+- **Rule:** With blockers only shows the URs that have a card in Needs attention. It works together with the shared filters, changes no other reading, and Clear resets it.
+- **Reason:** It answers "which request is stuck" in one click.
+- **Proof:** `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks` (ur_tracks_view_test.go).
+
 ## Page and lens links
 
 ### Each page and lens has a link
-- **Rule:** The links are `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#board/split-pane`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Opening the board with one of them shows that page. A click on a page or lens writes its fragment without adding a Back step. When the browser refuses that on a `file://` page, the board falls back to replacing the location. Editing the fragment by hand switches the page. An unknown fragment, such as `#board-main` or a heading id, is ignored. This works on a static snapshot too.
+- **Rule:** The links are `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#board/split-pane`, `#board/ur-tracks`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Opening the board with one of them shows that page. A click on a page or lens writes its fragment without adding a Back step. When the browser refuses that on a `file://` page, the board falls back to replacing the location. Editing the fragment by hand switches the page. An unknown fragment, such as `#board-main` or a heading id, is ignored. This works on a static snapshot too.
 - **Reason:** The reader can share or bookmark the exact page, and Back still leaves the board.
 - **Proof:** `TestJavaScriptBehaviorBoardFragmentOpensItsPageAtBoot`, `TestJavaScriptBehaviorUnknownBoardFragmentKeepsTheBoard`, `TestJavaScriptBehaviorBoardClickWritesItsFragment` and `TestJavaScriptBehaviorBoardHashChangeSwitchesKnownPagesOnly` (javascript_behavior_d_test.go), `TestBrowserBehaviorPageFragmentOpensAndFollowsThePage` (page_fragment_browser_probe_test.go).
 

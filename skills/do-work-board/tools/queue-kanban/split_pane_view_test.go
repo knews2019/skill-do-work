@@ -124,6 +124,8 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 	}
 	clickOn := func(selector string) {
 		t.Helper()
+		// A change of the board's size moves the list one frame later.
+		session.evaluateInPage(t, `new Promise(function (settled) { requestAnimationFrame(function () { requestAnimationFrame(function () { settled(true); }); }); })`)
 		var target struct{ X, Y float64 }
 		session.decodeResult(t, "click target "+selector, session.evaluateInPage(t, `(function () {
   var node = document.querySelector('`+selector+`');
@@ -257,7 +259,7 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 	}
 
 	// Another lens button must not give the top bar a fourth row.
-	for _, width := range []int{1160, 1280} {
+	for _, width := range []int{1040, 1160, 1280} {
 		session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
 			"width": width, "height": 700, "deviceScaleFactor": 1, "mobile": false}, true)
 		var rowCount int

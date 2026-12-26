@@ -180,6 +180,8 @@ func TestBrowserBehaviorUserRequestTracksShowStagesAndLinks(t *testing.T) {
 	}
 	clickOn := func(selector string) {
 		t.Helper()
+		// A change of the board's size moves the list one frame later.
+		session.evaluateInPage(t, `new Promise(function (settled) { requestAnimationFrame(function () { requestAnimationFrame(function () { settled(true); }); }); })`)
 		var target struct{ X, Y float64 }
 		session.decodeResult(t, "click target "+selector, session.evaluateInPage(t, `(function () {
   var node = document.querySelector('`+selector+`');

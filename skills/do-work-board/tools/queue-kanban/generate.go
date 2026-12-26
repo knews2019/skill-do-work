@@ -48,6 +48,7 @@ var boardJavaScriptFragmentPaths = [...]string{
 	"web/board-cards.js",
 	"web/board-triage.js",
 	"web/board-split-pane.js",
+	"web/board-ur-tracks.js",
 	"web/board-calendar.js",
 	"web/board-durations.js",
 	"web/board-timeline.js",
@@ -314,6 +315,7 @@ type generatedPhaseBreakdownEntry struct {
 type generatedUserRequest struct {
 	UserRequestId    string   `json:"id"`
 	Title            string   `json:"title"`
+	GoalText         string   `json:"goalText,omitempty"` // first paragraph of ## Summary (request_brief.go)
 	InputFilePresent bool     `json:"inputFilePresent"`
 	RequestIds       []string `json:"requestIds"`
 	BodyHtml         string   `json:"bodyHtml"`
@@ -802,7 +804,7 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 	}
 
 	for _, ticket := range board.AllRequests {
-		bodyHtml, brief, renderError := renderRequestBodyWithBrief(ticket.BodyMarkdown)
+		bodyHtml, brief, renderError := renderBodyWithBrief(ticket.BodyMarkdown, requestSummarySection)
 		if renderError != nil {
 			return generatedBoardData{}, fmt.Errorf("queue-kanban: rendering %s body: %w", ticket.RequestId, renderError)
 		}
@@ -911,7 +913,7 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 	}
 
 	for _, userRequest := range board.UserRequests {
-		bodyHtml, renderError := renderMarkdownBodyToHtml(userRequest.BodyMarkdown)
+		bodyHtml, brief, renderError := renderBodyWithBrief(userRequest.BodyMarkdown, userRequestSummarySection)
 		if renderError != nil {
 			return generatedBoardData{}, fmt.Errorf("queue-kanban: rendering %s body: %w", userRequest.UserRequestId, renderError)
 		}
@@ -919,6 +921,7 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 		data.UserRequests[userRequest.UserRequestId] = generatedUserRequest{
 			UserRequestId:    userRequest.UserRequestId,
 			Title:            userRequest.Title,
+			GoalText:         brief.SummaryText,
 			InputFilePresent: userRequest.InputFilePresent,
 			RequestIds:       userRequest.RequestIds,
 			BodyHtml:         bodyHtml,

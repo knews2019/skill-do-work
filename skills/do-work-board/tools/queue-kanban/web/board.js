@@ -47,6 +47,7 @@
     route: "", // Triage only: "" | "A" | "B" | "C"
     splitStatus: "", // Split pane only: "" | "needs" | "building" | "queued" | "done"
     splitUserRequest: "", // Split pane only: "" | a UR id | "none"
+    trackScope: "", // UR tracks only: "" | "blockers"
     userRequestActivity: "active" // "active" | "all"
   };
 
@@ -59,7 +60,8 @@
     "flat": { linkName: "", hostId: "kanban-columns", drawReading: null },
     "user-request": { linkName: "by-ur", hostId: "user-request-lens", drawReading: renderUserRequestLens },
     "triage": { linkName: "triage", hostId: "triage-view", drawReading: renderTriageView },
-    "split-pane": { linkName: "split-pane", hostId: "split-pane-view", drawReading: renderSplitPaneView }
+    "split-pane": { linkName: "split-pane", hostId: "split-pane-view", drawReading: renderSplitPaneView },
+    "ur-tracks": { linkName: "ur-tracks", hostId: "ur-tracks-view", drawReading: renderUserRequestTracks }
   };
   // Which readings show the current data and filters. After a change to either,
   // redrawActiveReading (board-controls.js) empties it.

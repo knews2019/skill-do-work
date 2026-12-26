@@ -140,6 +140,9 @@
           <button type="button" class="control-button" data-lens-target="split-pane" aria-pressed="false">
             Split&nbsp;pane
           </button>
+          <button type="button" class="control-button" data-lens-target="ur-tracks" aria-pressed="false">
+            UR&nbsp;tracks
+          </button>
         </div>
 
         <div class="control-group" role="group" aria-label="Recently-done window" id="recent-window-group">
@@ -410,6 +413,33 @@
             </div>
             <div class="split-detail-body" id="split-detail-body"></div>
           </section>
+        </div>
+
+        <!-- UR tracks: one row for each user request, with its cards in four
+             stages. board-ur-tracks.js fills the counts and the tracks. -->
+        <div class="tracks-view reading-palette" id="ur-tracks-view" hidden>
+          <div class="triage-summary tracks-summary">
+            <p class="triage-metric"><strong id="ur-tracks-count">0</strong> active user requests</p>
+            <p class="triage-metric triage-metric-needs"><strong id="ur-tracks-waiting">0</strong> waiting on you</p>
+            <div class="tracks-controls">
+              <p class="tracks-hint" id="ur-tracks-hint" hidden>Choose a card to see its links.</p>
+              <div class="triage-routes" role="group" aria-label="User requests to show" id="ur-tracks-scope-group">
+                <button type="button" class="triage-route-button is-active" data-track-scope="" aria-pressed="true">All active URs</button>
+                <button type="button" class="triage-route-button" data-track-scope="blockers" aria-pressed="false">With blockers only</button>
+              </div>
+              <button type="button" class="split-button" id="ur-tracks-highlight" aria-pressed="false">Highlight dependencies</button>
+            </div>
+          </div>
+          <!-- Each stage has its own heading in every track, for a screen reader and
+               for a narrow board. This line is for the eye only. -->
+          <div class="track-legend" id="ur-tracks-legend" aria-hidden="true">
+            <span data-track-group="queued">Queued</span>
+            <span data-track-group="building">Building</span>
+            <span data-track-group="needs">Needs attention</span>
+            <span data-track-group="done">Done</span>
+          </div>
+          <div class="tracks-list" id="ur-tracks-list"></div>
+          <p class="tracks-note" id="ur-tracks-note" hidden></p>
         </div>
       </section>
 
