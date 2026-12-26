@@ -1,7 +1,7 @@
 ---
 id: REQ-905
 title: '`cleanup` reports a foreign `do-work` folder instead of moving it'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [skills/do-work/tools/lessons-do-work-update.md, _dev/primes/lessons-releases.md]
+claimed_at: 2026-12-26T18:46:33Z
 ---
 # `cleanup` reports a foreign `do-work` folder instead of moving it
 ## What
