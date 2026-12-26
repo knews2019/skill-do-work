@@ -22,9 +22,9 @@ Two strips sit above the columns and stay visible in every view:
 - **Notes** — your `do-work-toolbox note` lines, verbatim and collapsible. Hidden when there are none.
 - **Completion anomalies** — finished REQs whose completion bookkeeping is broken: an unresolvable completion instant, or an impossible one (`completed_at` earlier than `claimed_at`). Bookkeeping to fix, not recent work, so the strip ignores the filters and the window.
 
-The toolbar carries a text filter (partial id or title, or a whole resolved cited ticket id; citation-only matches show a “cites” badge), domain and status selects, a **Recently done** window (24h / 48h / 7d), a **Lens** toggle (four readings: flat **Columns**, grouped **By UR**, **URs only**, and **Triage**), and the page switcher, which covers all six pages: **Board**, **Activity**, **Calendar**, **Timeline**, **Durations** and **Testing**. In the By UR lens, **Active** shows URs with open work or a REQ inside the selected Recently done window; **All** also browses older resolved URs. Calendar carries every REQ, colour-keyed by status: work that has not started sits in a band at the top, claimed REQs sit on the day they were claimed, and completed, cancelled, and failed REQs sit on the day they resolved. Each day label counts what happened on it, and the summary line above doubles as the colour key.
+The toolbar carries a text filter (partial id or title, or a whole resolved cited ticket id; citation-only matches show a “cites” badge), domain and status selects, a **Recently done** window (24h / 48h / 7d), a **Lens** toggle (flat **Columns**, grouped **By UR**, **URs only**, **Triage** and **Split pane**), and the page switcher, which covers all six pages: **Board**, **Activity**, **Calendar**, **Timeline**, **Durations** and **Testing**. In the By UR lens, **Active** shows URs with open work or a REQ inside the selected Recently done window; **All** also browses older resolved URs. Calendar carries every REQ, colour-keyed by status: work that has not started sits in a band at the top, claimed REQs sit on the day they were claimed, and completed, cancelled, and failed REQs sit on the day they resolved. Each day label counts what happened on it, and the summary line above doubles as the colour key.
 
-Each page and each Board lens has its own link: `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Add one to the board's address to open that page directly. Clicking a page or lens updates the address bar without adding Back steps, so Back still leaves the board. Filters are not part of the link. Links also work on a static snapshot opened from disk.
+Each page and each Board lens has its own link: `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#board/split-pane`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Add one to the board's address to open that page directly. Clicking a page or lens updates the address bar without adding Back steps, so Back still leaves the board. Filters are not part of the link. Links also work on a static snapshot opened from disk.
 
 ### The Triage lens
 
@@ -34,7 +34,19 @@ Each page and each Board lens has its own link: `#board`, `#board/by-ur`, `#boar
 - **Active & up next** (middle) shows **Building now** first, then **Queued next** with its *Ready*, *Waiting* and *Earmarked* groups. A claimed card shows four steps, Prepare, Build, Merge and Review, and how long the current one has run. The steps come from the times the work loop recorded. A step that passed without a recorded time says so to a screen reader and has no check mark.
 - **Done in the last 24 hours** (right) follows the Recently done window, and so does its name.
 
-The line on top counts the four groups. Beside it, **All routes / A / B / C** filters this lens by route. Queued cards usually have no route yet, because the route is chosen when the work starts, so a note counts them while a route is chosen. When a filter hides cards, a count reads `shown / total`. Click a card to open its details beside the list.
+The line on top counts the four groups. Beside it, **All routes / A / B / C** filters this lens by route. Queued cards usually have no route yet, because the route is chosen when the work starts, so a note counts them while a route is chosen. When a filter hides cards, a count reads `shown / total`. Click a card to open its details beside the list. The open card has a ring.
+
+### The Split pane lens
+
+**Split pane** is for going through many cards quickly. The list and the details of one card stand side by side:
+
+- **Left:** four counts, then a list of statuses and a list of URs. Click one to narrow the list in the middle. The number beside an entry is how many lines you get. **All items** brings everything back, and so does **Clear**.
+- **Middle:** one line for each card, in the groups Needs input / Blocked, Building now, Queued next and Done. The bars show the route: one for A, two for B, three for C. A claimed card with an estimate shows `time so far / estimate`. **Compact rows** makes the lines lower.
+- **Right:** the details of the selected card, with its facts, checklist and declared files. A part the record does not have is left out.
+
+The details also show the command that fits the card, with a **Copy** button: `do-work clarify` when it waits for you, `do-work catch-up REQ-NNN` while it is built, `do-work run REQ-NNN` when it can start. A card that waits for another request says so and has no command. The checklist only shows ticks. You cannot tick a box on the board.
+
+Click a line, or move with the arrow keys, **Home** and **End**. **Enter** or **Full record** opens the whole record. It takes the place of the details until you close it, and it follows the list when you select another card. On a narrow screen the three parts stand one under the other.
 
 ### The By UR and URs only lenses
 

@@ -129,6 +129,7 @@
     titleButton.dataset.detailKind = "req";
     titleButton.dataset.detailId = requestId;
     titleButton.setAttribute("aria-label", requestId + ": " + (request.title || "untitled"));
+    markTriageCard(card, titleButton);
     card.appendChild(titleButton);
 
     if (request.summaryText && !isDone) {
@@ -149,6 +150,24 @@
     }
     card.appendChild(foot);
     return card;
+  }
+
+  // The card whose record stands in the drawer now.
+  function markTriageCard(card, titleButton) {
+    var isOpen = currentDetailKind === "req" && titleButton.dataset.detailId === currentDetailId;
+    card.classList.toggle("is-open", isOpen);
+    if (isOpen) {
+      titleButton.setAttribute("aria-current", "true");
+    } else {
+      titleButton.removeAttribute("aria-current");
+    }
+  }
+
+  // Called by board-detail.js each time the drawer opens, changes or closes.
+  function syncTriageCardsToDrawer() {
+    document.querySelectorAll(".triage-card").forEach(function (card) {
+      markTriageCard(card, card.querySelector(".triage-title"));
+    });
   }
 
   function makeTriageValue(className, valueText, isUnrecognized) {
@@ -182,6 +201,14 @@
   }
 
   function appendTriageWaitReason(card, request) {
+    var box = makeWaitReasonBox(request);
+    if (request.status === "pending-answers") {
+      box.appendChild(makeCommandRow("To answer:", "do-work clarify"));
+    }
+    card.appendChild(box);
+  }
+
+  function makeWaitReasonBox(request) {
     var box = createElement("div", "triage-wait");
     var openQuestion = request.openQuestion;
     if (request.status !== "pending-answers") {
@@ -197,22 +224,18 @@
         box.appendChild(makeTriageLabelledText("triage-recommended", "Recommended:", openQuestion.recommendedAnswer));
       }
     }
-    if (request.status === "pending-answers") {
-      box.appendChild(makeAnswerCommandRow());
-    }
-    card.appendChild(box);
+    return box;
   }
 
-  // The board writes no answer. It hands over the command that asks for it.
-  function makeAnswerCommandRow() {
-    var answerCommand = "do-work clarify";
+  // The board writes nothing itself. It hands over the command that does it.
+  function makeCommandRow(leadText, commandText) {
     var row = createElement("div", "triage-command");
-    row.appendChild(createElement("span", "triage-command-label", "To answer:"));
-    row.appendChild(createElement("code", null, answerCommand));
+    row.appendChild(createElement("span", "triage-command-label", leadText));
+    row.appendChild(createElement("code", null, commandText));
     var copyButton = createElement("button", "triage-copy", "Copy");
     copyButton.type = "button";
-    copyButton.dataset.copyCommand = answerCommand;
-    copyButton.setAttribute("aria-label", "Copy the command " + answerCommand);
+    copyButton.dataset.copyCommand = commandText;
+    copyButton.setAttribute("aria-label", "Copy the command " + commandText);
     row.appendChild(copyButton);
     return row;
   }

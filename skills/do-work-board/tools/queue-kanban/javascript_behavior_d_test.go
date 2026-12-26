@@ -1468,7 +1468,8 @@ function openTab(startingHash, replaceStateThrows) {
     makeControlNode({ "data-lens-target": "flat", "aria-pressed": "true" }),
     makeControlNode({ "data-lens-target": "user-request", "aria-pressed": "false" }),
     makeControlNode({ "data-lens-target": "user-request", "data-ur-cards": "folded", "aria-pressed": "false" }),
-    makeControlNode({ "data-lens-target": "triage", "aria-pressed": "false" })
+    makeControlNode({ "data-lens-target": "triage", "aria-pressed": "false" }),
+    makeControlNode({ "data-lens-target": "split-pane", "aria-pressed": "false" })
   ];
   var fakeWindow = {
     addressWrites: [],
@@ -1559,19 +1560,20 @@ process.stdout.write(JSON.stringify(results));`
 // both button groups the template hard-codes, and write nothing on load.
 func TestJavaScriptBehaviorBoardFragmentOpensItsPageAtBoot(t *testing.T) {
 	snapshots := runBoardFragmentProbe(t, "board fragment read at boot", `
-["#board", "#board/by-ur", "#board/urs-only", "#board/triage", "#activity", "#calendar", "#timeline", "#durations", "#testing"].forEach(function (startingHash) {
+["#board", "#board/by-ur", "#board/urs-only", "#board/triage", "#board/split-pane", "#activity", "#calendar", "#timeline", "#durations", "#testing"].forEach(function (startingHash) {
   results[startingHash] = tabSnapshot(openTab(startingHash, false));
 });`)
 	expectations := map[string]boardFragmentTabSnapshot{
-		"#board":          {View: "board", Lens: "flat", PressedView: "board", PressedLens: "flat"},
-		"#board/by-ur":    {View: "board", Lens: "user-request", PressedView: "board", PressedLens: "user-request"},
-		"#board/urs-only": {View: "board", Lens: "user-request", Folded: true, PressedView: "board", PressedLens: "user-request+folded"},
-		"#board/triage":   {View: "board", Lens: "triage", PressedView: "board", PressedLens: "triage"},
-		"#activity":       {View: "activity", Lens: "flat", PressedView: "activity", PressedLens: "flat"},
-		"#calendar":       {View: "calendar", Lens: "flat", PressedView: "calendar", PressedLens: "flat"},
-		"#timeline":       {View: "timeline", Lens: "flat", PressedView: "timeline", PressedLens: "flat"},
-		"#durations":      {View: "durations", Lens: "flat", PressedView: "durations", PressedLens: "flat"},
-		"#testing":        {View: "testing", Lens: "flat", PressedView: "testing", PressedLens: "flat"},
+		"#board":            {View: "board", Lens: "flat", PressedView: "board", PressedLens: "flat"},
+		"#board/by-ur":      {View: "board", Lens: "user-request", PressedView: "board", PressedLens: "user-request"},
+		"#board/urs-only":   {View: "board", Lens: "user-request", Folded: true, PressedView: "board", PressedLens: "user-request+folded"},
+		"#board/triage":     {View: "board", Lens: "triage", PressedView: "board", PressedLens: "triage"},
+		"#board/split-pane": {View: "board", Lens: "split-pane", PressedView: "board", PressedLens: "split-pane"},
+		"#activity":         {View: "activity", Lens: "flat", PressedView: "activity", PressedLens: "flat"},
+		"#calendar":         {View: "calendar", Lens: "flat", PressedView: "calendar", PressedLens: "flat"},
+		"#timeline":         {View: "timeline", Lens: "flat", PressedView: "timeline", PressedLens: "flat"},
+		"#durations":        {View: "durations", Lens: "flat", PressedView: "durations", PressedLens: "flat"},
+		"#testing":          {View: "testing", Lens: "flat", PressedView: "testing", PressedLens: "flat"},
 	}
 	for startingHash, want := range expectations {
 		got := snapshots[startingHash]
@@ -1630,6 +1632,8 @@ results.activityAfterLens = tabSnapshot(clickTab);
 var triageTab = openTab("#board/urs-only", false);
 lensButtons[3].click();
 results.triageClick = tabSnapshot(triageTab);
+lensButtons[4].click();
+results.splitPaneClick = tabSnapshot(triageTab);
 var refusingTab = openTab("", true);
 viewButtons[2].click();
 results.refusedReplaceState = tabSnapshot(refusingTab);`)
@@ -1640,6 +1644,7 @@ results.refusedReplaceState = tabSnapshot(refusingTab);`)
 		"byUserRequestClick":  {"history.replaceState #timeline", "history.replaceState #board", "history.replaceState #board/urs-only", "history.replaceState #board/by-ur"},
 		"activityAfterLens":   {"history.replaceState #timeline", "history.replaceState #board", "history.replaceState #board/urs-only", "history.replaceState #board/by-ur", "history.replaceState #activity"},
 		"triageClick":         {"history.replaceState #board/triage"},
+		"splitPaneClick":      {"history.replaceState #board/triage", "history.replaceState #board/split-pane"},
 		"refusedReplaceState": {"location.replace #calendar"},
 	}
 	for scenarioName, want := range wantWrites {

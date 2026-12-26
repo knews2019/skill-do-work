@@ -431,6 +431,22 @@ body.is-resizing-detail {
   outline-offset: 2px;
 }
 
+/* The Lens group grows with each reading. Tighter buttons keep it on one row with
+   the time window up to the width where both fit as they are, so the bar does not
+   get another row. On a phone the group itself wraps. */
+#lens-group {
+  flex-wrap: wrap;
+  border-radius: 18px;
+}
+@media (max-width: 1319px) {
+  :is(#lens-group, #recent-window-group) .control-button {
+    padding-inline: 8px;
+  }
+  #lens-group .control-label {
+    display: none;
+  }
+}
+
 /* Shared filter bar — search box + domain/status selects, styled like the
    surrounding pill groups. */
 .control-group-filters {
@@ -495,8 +511,10 @@ body.is-resizing-detail {
   outline: none;
   /* The board is a size container so the kanban columns can respond to the
      width the detail panel leaves them, not to the viewport — see the
-     @container rules in the responsive section. */
-  container-type: inline-size;
+     @container rules in the responsive section. Its height counts too: 100cqh
+     is the room between the board's own paddings, however many rows the top
+     bar has. */
+  container: board-main / size;
 }
 
 /* Data warnings banner (duplicate REQ ids, unrecognized statuses) — rendered
@@ -1690,7 +1708,7 @@ body.is-resizing-detail {
   align-items: start;
   color: var(--view-ink-body);
 }
-:where(.triage-view) :is(p, h2, h3, h4) {
+:where(.reading-palette) :is(p, h2, h3, h4) {
   margin: 0;
 }
 
@@ -1763,7 +1781,7 @@ body.is-resizing-detail {
   grid-area: needs;
   position: sticky;
   top: 0;
-  max-height: calc(100vh - 170px);
+  max-height: calc(100cqh + 50px); /* 50px of the board's bottom padding */
   overflow-y: auto;
   scrollbar-width: thin;
   padding: 16px;
@@ -1902,6 +1920,11 @@ body.is-resizing-detail {
 .triage-done .triage-card[data-status="cancelled"] {
   --card-accent: var(--view-ink-quiet);
   --card-tint: var(--view-surface-quiet);
+}
+/* The card whose record stands in the drawer: a ring, and aria-current. */
+.triage-card.is-open {
+  outline: 2px solid var(--card-accent);
+  outline-offset: 2px;
 }
 .triage-card:hover {
   border-color: var(--view-line-firm);
@@ -2120,11 +2143,11 @@ body.is-resizing-detail {
   font-size: 11.5px;
   color: var(--view-ink-quiet);
 }
-.triage-view :is(.relative-time, .elapsed-duration) {
+.reading-palette :is(.relative-time, .elapsed-duration) {
   color: inherit;
   opacity: 1;
 }
-.triage-view :is(.relative-time, .elapsed-duration)::before {
+:is(.triage-view, .split-list) :is(.relative-time, .elapsed-duration)::before {
   content: none;
 }
 
@@ -2166,6 +2189,633 @@ body.is-resizing-detail {
   }
   .triage-routes {
     margin-left: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Split pane reading
+   -------------------------------------------------------------------------- */
+
+/* The view takes the room that the strips above it leave, and each of its parts
+   scrolls by itself. Below the minimum height the board scrolls as well. */
+.board-main:has(> #view-board.is-active > #split-pane-view:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+.board-main:has(> #view-board.is-active > #split-pane-view:not([hidden])) > * {
+  flex: none;
+}
+.board-main > #view-board.is-active:has(> #split-pane-view:not([hidden])) {
+  display: flex;
+  flex: 1 0 min(460px, 100cqh);
+  height: 0;
+}
+
+.split-view {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) minmax(330px, 28%);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 14px;
+  background-color: var(--view-surface);
+  color: var(--view-ink-body);
+}
+.split-view.is-drawer-open {
+  grid-template-columns: 200px minmax(0, 1fr);
+}
+
+[data-split-group] {
+  --group-accent: var(--view-pending);
+  --group-tint: var(--view-pending-tint);
+}
+[data-split-group="needs"] {
+  --group-accent: var(--view-needs);
+  --group-tint: var(--view-needs-tint);
+}
+[data-split-group="building"] {
+  --group-accent: var(--view-claimed);
+  --group-tint: var(--view-claimed-tint);
+}
+[data-split-group="done"] {
+  --group-accent: var(--view-done);
+  --group-tint: var(--view-done-tint);
+}
+
+/* ---- left ---- */
+.split-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 14px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-right: 1px solid var(--view-line-firm);
+  background-color: var(--view-rail);
+}
+.split-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.split-tile {
+  padding: 8px 10px 7px;
+  border: 1px solid var(--view-line);
+  border-top: 3px solid var(--group-accent);
+  border-radius: 8px;
+  background-color: var(--view-surface);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--view-ink-quiet);
+}
+.split-tile strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--view-ink);
+}
+.split-nav-heading {
+  padding: 0 8px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--view-ink-quiet);
+}
+.split-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.split-nav-button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--view-ink-body);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.split-nav-button[data-split-group]::before,
+.split-line-id::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--group-accent);
+}
+.split-nav-button:hover {
+  background-color: var(--view-surface-quiet);
+}
+.split-nav-button.is-active {
+  background-color: var(--view-surface);
+  box-shadow: inset 0 0 0 1px var(--view-line-firm);
+  color: var(--view-ink);
+  font-weight: 650;
+}
+.split-nav-id {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.split-nav-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--view-ink-quiet);
+}
+.split-nav-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--view-ink-quiet);
+}
+
+/* ---- middle ---- */
+.split-middle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container: split-middle / inline-size;
+}
+.split-list-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px 8px 18px;
+  border-bottom: 1px solid var(--view-line);
+  font-size: 12.5px;
+  color: var(--view-ink-quiet);
+}
+.split-list-summary {
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--view-ink-body);
+}
+.split-list-hint kbd {
+  padding: 0 5px;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.split-button {
+  appearance: none;
+  margin-left: auto;
+  padding: 4px 11px;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 7px;
+  background-color: var(--view-surface);
+  color: var(--view-ink-body);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.split-button:hover {
+  color: var(--view-ink);
+  background-color: var(--view-surface-quiet);
+}
+.split-button[aria-pressed="true"] {
+  border-color: var(--view-claimed);
+  background-color: var(--view-claimed-tint);
+  color: var(--view-ink);
+}
+:is(.split-nav-button, .split-button):focus-visible {
+  outline: 2px solid var(--view-focus);
+  outline-offset: 1px;
+}
+
+.split-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 12px;
+  /* The focus ring. A sticky heading would cover an outline, never a border. */
+  border: 2px solid transparent;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.split-list:focus-visible {
+  outline: none;
+  border-color: var(--view-focus);
+}
+.split-group-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  padding: 11px 10px 5px;
+  border-bottom: 1px solid var(--view-line-firm);
+  background-color: var(--view-surface);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--view-ink-quiet);
+}
+.split-group-count {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+}
+.split-line {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 62px 42px 108px;
+  align-items: center;
+  gap: 0 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  scroll-margin: 40px 0 8px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.split-view.is-compact .split-line {
+  padding-block: 3px;
+  font-size: 13px;
+}
+.split-line:hover {
+  background-color: var(--view-surface-quiet);
+}
+.split-line[aria-selected="true"] {
+  background-color: var(--group-tint);
+  box-shadow: inset 0 0 0 1px var(--group-accent);
+}
+.split-line[data-status="cancelled"],
+.split-detail[data-status="cancelled"] {
+  --group-accent: var(--view-ink-quiet);
+  --group-tint: var(--view-surface-quiet);
+}
+.split-line-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--view-ink);
+}
+.split-line-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.split-line-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--view-ink);
+}
+[data-split-group="done"] .split-line-title-text {
+  font-weight: 400;
+  color: var(--view-ink-body);
+}
+.split-line[data-status="cancelled"] .split-line-title-text {
+  text-decoration: line-through;
+}
+.split-line-tag {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 5px;
+  background-color: var(--group-tint);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--view-ink-body);
+}
+.split-line-ur {
+  justify-self: start;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+.split-line-ur.has-value {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background-color: var(--view-ur-tint);
+}
+.split-line-route {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.split-route-letter {
+  margin-right: 3px;
+}
+.split-route-bar {
+  width: 4px;
+  height: 11px;
+  border-radius: 1.5px;
+  background-color: var(--view-line-firm);
+}
+.split-route-bar.is-filled {
+  background-color: var(--view-claimed);
+}
+.split-line-time {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--view-ink-quiet);
+}
+[data-split-group="building"] .split-line-time .elapsed-duration {
+  font-weight: 700;
+  color: var(--view-ink);
+}
+.split-empty {
+  padding: 22px 10px;
+  font-size: 13.5px;
+  color: var(--view-ink-quiet);
+}
+.split-for-reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Too narrow for one row of cells: the title gets a row of its own. */
+@container split-middle (max-width: 560px) {
+  .split-list-hint {
+    display: none;
+  }
+  .split-line {
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+  .split-line-title {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-left: 15px;
+  }
+}
+
+/* ---- right ---- */
+.split-detail {
+  min-width: 0;
+  min-height: 0;
+  padding: 0 18px 22px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-left: 1px solid var(--view-line-firm);
+  background-color: var(--view-surface-quiet);
+}
+.split-detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0 -18px;
+  padding: 8px 12px 8px 18px;
+  background-color: var(--view-surface-quiet);
+}
+.split-detail-id {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--view-ink);
+}
+.split-detail-status {
+  padding: 1px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--group-tint);
+  box-shadow: inset 0 0 0 1px var(--group-accent);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--view-ink);
+}
+.split-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+  overflow-wrap: anywhere;
+}
+.split-detail-title {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--view-ink);
+}
+.split-detail-ur {
+  margin-top: -5px;
+  font-size: 12.5px;
+}
+/* The drawer's pale ink is too weak on this ground. */
+.split-detail :is(.ticket-link-title.is-fallback, .detail-dep-status, .detail-dep.is-met .detail-dep-id) {
+  color: var(--view-ink-quiet);
+}
+.split-detail-summary {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.split-detail :is(.triage-wait, .triage-hold) {
+  margin: 0;
+  font-size: 13px;
+}
+.split-detail .triage-command {
+  padding: 9px 9px 9px 12px;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 9px;
+  background-color: var(--view-surface);
+}
+.split-detail .triage-command-label {
+  flex: 1 0 100%;
+  color: var(--view-ink-quiet);
+}
+.split-detail .triage-command code {
+  font-size: 13px;
+  color: var(--view-ink);
+}
+.split-part {
+  padding: 11px 13px 12px;
+  border: 1px solid var(--view-line);
+  border-radius: 10px;
+  background-color: var(--view-surface);
+}
+.split-part-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--view-ink-quiet);
+}
+.split-part-count {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.split-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 16px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.split-facts dt {
+  color: var(--view-ink-quiet);
+}
+.split-facts dd {
+  margin: 0;
+  color: var(--view-ink-body);
+}
+.split-facts .detail-dep-status {
+  white-space: nowrap;
+}
+.split-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.split-check {
+  display: flex;
+  gap: 9px;
+}
+.split-check::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1.5px solid var(--view-ink-quiet);
+  border-radius: 4px;
+}
+.split-check.is-done::before {
+  content: "✓";
+  border-color: var(--view-done);
+  background-color: var(--view-done);
+  color: var(--view-surface);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 11px;
+  text-align: center;
+}
+.split-check-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.split-files {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.split-files .detail-file {
+  display: block;
+}
+.split-files .detail-file + .detail-file-comma + .detail-file {
+  margin-top: 5px;
+}
+.split-files .detail-file-comma {
+  display: none;
+}
+
+/* A smaller board: the left part becomes a band on top. With the drawer open
+   there is no pane, so the left part keeps its place. */
+@container board-main (max-width: 1000px) {
+  .split-view:not(.is-drawer-open) {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 42%);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .split-view:not(.is-drawer-open) .split-nav {
+    grid-column: 1 / -1;
+    gap: 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--view-line-firm);
+  }
+  .split-view:not(.is-drawer-open) .split-tiles {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .split-view:not(.is-drawer-open) .split-nav-part {
+    display: flex;
+    align-items: baseline;
+  }
+  .split-view:not(.is-drawer-open) .split-nav-heading {
+    flex: 0 0 132px;
+  }
+  .split-view:not(.is-drawer-open) .split-nav-list {
+    flex-flow: row wrap;
+  }
+  .split-view:not(.is-drawer-open) .split-nav-button {
+    width: auto;
+  }
+  .split-view:not(.is-drawer-open) .split-nav-title {
+    display: none;
+  }
+}
+
+/* A phone: one part under the other, and the board scrolls. The list keeps a
+   scroll of its own, so the details stay close to it. */
+@container board-main (max-width: 640px) {
+  .board-main > #view-board.is-active:has(> #split-pane-view:not([hidden])) {
+    flex: none;
+    height: auto;
+  }
+  .split-view.split-view {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    overflow: visible;
+  }
+  .split-nav.split-nav {
+    border-right: 0;
+    border-bottom: 1px solid var(--view-line-firm);
+    border-radius: 14px 14px 0 0;
+  }
+  .split-view .split-nav-part.split-nav-part {
+    display: block;
+  }
+  .split-list {
+    flex: none;
+    max-height: 60cqh;
+  }
+  .split-detail {
+    border-top: 1px solid var(--view-line-firm);
+    border-left: 0;
+    border-radius: 0 0 14px 14px;
   }
 }
 

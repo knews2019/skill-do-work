@@ -51,6 +51,7 @@ func TestEmbeddedAuthoredJavaScriptInventory(t *testing.T) {
 		"web/board-detail.js",
 		"web/board-durations.js",
 		"web/board-filters.js",
+		"web/board-split-pane.js",
 		"web/board-testing.js",
 		"web/board-timeline.js",
 		"web/board-triage.js",
@@ -69,6 +70,7 @@ func TestBoardJavaScriptAssemblyStructure(t *testing.T) {
 		"web/board-filters.js",
 		"web/board-cards.js",
 		"web/board-triage.js",
+		"web/board-split-pane.js",
 		"web/board-calendar.js",
 		"web/board-durations.js",
 		"web/board-timeline.js",
@@ -1334,7 +1336,7 @@ func TestBuildGeneratedBoardDataCarriesFailureDetails(t *testing.T) {
 func TestFailureDetailsRenderInTheDrawer(t *testing.T) {
 	indexHtml := generateLiveSite(t)
 	for _, requiredToken := range []string{
-		`appendMetaRow("Error", request.error)`,
+		`appendMetaRow("Error", request.error, targetList)`,
 		"request.originalErrorType || request.errorType",
 		"request.errorTypeUnrecognized",
 		"schemaFieldDetailValue(request.originalErrorType, request.errorType",
@@ -2779,7 +2781,7 @@ func TestTimelinePanelStatesItsKeyboardInteraction(t *testing.T) {
 	}
 }
 
-// The Lens group must offer all three readings. URs only selects the by-UR lens
+// The Lens group must offer every reading. URs only selects the by-UR lens
 // and adds the fold, so it carries the same data-lens-target as By UR plus the
 // fold attribute — that is what keeps every other "is the UR lens on screen"
 // test (filters, testing transitions, the recently-done chip) correct for it.
@@ -2791,6 +2793,7 @@ func TestGenerateOffersEveryBoardReading(t *testing.T) {
 		`data-ur-cards="folded"`,
 		"URs&nbsp;only",
 		`data-lens-target="triage"`,
+		`data-lens-target="split-pane"`,
 		`applyLensSelection(button.getAttribute("data-lens-target"), button.getAttribute("data-ur-cards"))`,
 	} {
 		if !strings.Contains(indexHtml, requiredToken) {

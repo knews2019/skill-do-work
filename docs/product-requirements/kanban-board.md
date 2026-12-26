@@ -159,9 +159,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ## Lenses
 
-### Four readings of the board
-- **Rule:** The Lens control offers Columns, By UR, URs only and Triage. Columns is the four-column board and opens first. By UR groups every REQ under its user request, with each group's cards open. URs only is the same grouping with every group folded. Triage sorts the same cards by who has to act. A change of a filter, the window or a testing record draws the open reading again, and the others when the reader opens them. The Lens and Recently done controls show only on the Board page.
-- **Reason:** Columns answers "what state is the work in", By UR answers "how is each request going", URs only lets the reader scan many requests at once, and Triage answers "what waits on me".
+### Readings of the board
+- **Rule:** The Lens control offers Columns, By UR, URs only, Triage and Split pane. Columns is the four-column board and opens first. By UR groups every REQ under its user request, with each group's cards open. URs only is the same grouping with every group folded. Triage sorts the same cards by who has to act. Split pane shows them as a dense list with the details of one card beside it. A change of a filter, the window or a testing record draws the open reading again, and the others when the reader opens them. The Lens and Recently done controls show only on the Board page.
+- **Reason:** Columns answers "what state is the work in", By UR answers "how is each request going", URs only lets the reader scan many requests at once, Triage answers "what waits on me", and Split pane lets the reader go through many cards without opening and closing a drawer.
 - **Proof:** `TestGenerateOffersEveryBoardReading` (generate_test.go), `TestJavaScriptBehaviorSharedRedrawReachesEveryBoardReading` (triage_view_test.go), `TestJavaScriptBehaviorUserRequestsOnlyLensFoldsCardsUntilARowIsOpened` (javascript_behavior_a_test.go).
 
 ### UR groups come from each REQ's `user_request`
@@ -238,10 +238,47 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** A route is chosen when the work starts, so most queued cards have none. Without the note, an empty queue under a route filter looks like an error.
 - **Proof:** `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go).
 
+### Triage marks the card that is open in the drawer
+- **Rule:** While the drawer shows a REQ, its Triage card has a ring and is marked as the current one for a screen reader. Another record in the drawer moves the mark, and closing the drawer removes it. Columns, By UR and URs only have no such mark.
+- **Reason:** The drawer stands beside the cards, so the reader needs to see which card it belongs to.
+- **Proof:** `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go).
+
+## The Split pane reading
+
+### Split pane shows a list and one card's details side by side
+- **Rule:** Split pane has three parts: counts and two filter lists on the left, the list in the middle, the details on the right. The list has four groups: Needs input / Blocked, Building now, Queued next and Done in the chosen window. They come from the same data as the four columns. A line shows the id, title, UR, route as one to three bars, and time. A claimed card with an estimate shows the time as elapsed / estimate. A small tag names what the group does not say, such as `failed`, `waiting` or `earmarked`. Compact rows makes the lines lower. Each part scrolls by itself. On a narrow screen the parts stand one under the other, and nothing scrolls sideways.
+- **Reason:** The reader can go through many cards quickly. Two readings of one board must never disagree about a card.
+- **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` and `TestBrowserBehaviorSplitPaneTextKeepsReadableContrast` (split_pane_view_test.go).
+
+### One card is always selected
+- **Rule:** While the list has a line, one card is selected. A redraw, a filter or a change of the window keeps it for as long as it is visible. When it is hidden, the first visible card is selected. The list is one Tab stop: Up and Down move the selection, Home and End go to the first and last card, and Enter opens the full record. A redraw keeps the focus and the scroll place of the list.
+- **Reason:** The live board redraws by itself, and that must not move a reader who is working through the list.
+- **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
+
+### The drawer takes the place of the pane
+- **Rule:** A click on a line fills the pane and does not open the drawer. Full record, or a link inside the pane, opens the drawer, and the pane is hidden while the drawer is open. Another selected line then changes the drawer and leaves the focus in the list. Closing the drawer brings the pane back with the selected card. The status, UR, route, domain, dependencies, times and declared files in the pane come from the code that builds the drawer's rows.
+- **Reason:** The same card never stands on the page twice, and the two places never say different things.
+- **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
+
+### The pane shows only what the record has
+- **Rule:** The pane shows the id, status, title, UR, summary, a command, the facts, the checklist and the declared files. A part without data is left out. A card that waits shows its question or reason, as in Triage. The checklist holds the checkboxes of the record with their ticks as recorded, and how many are ticked. It leaves out Open Questions and the P-A-U section. The board cannot tick a box.
+- **Reason:** An empty part looks like lost data. The P-A-U boxes are the builder's own notes, not progress on the request.
+- **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
+
+### The command fits the state of the card
+- **Rule:** The pane offers one command with a Copy button: `do-work clarify` for `pending-answers`, and for `blocked` without a recorded check; `do-work catch-up REQ-NNN` for `claimed`; `do-work run REQ-NNN` for a Ready card, and for an Earmarked card with the words "To take it over here". A Waiting card says what it waits for and offers no command. A blocked card with a recorded check, a failed card and a finished card offer none.
+- **Reason:** `do-work run` with a REQ id does not wait for dependencies, so offering it on a Waiting card would start the work too early. A command that does not fit costs the reader a wrong run.
+- **Proof:** `TestJavaScriptBehaviorSplitPaneCommandFitsTheCard` (split_pane_view_test.go).
+
+### The status and UR lists narrow Split pane only
+- **Rule:** A click on a status or a UR narrows the list, and both work together with the shared filters. The number beside an entry is the number of lines a click on it gives. The four tiles count the whole reading and read `shown / total` when a shared filter hides cards. Only URs with a card in one of the four groups are listed. All items brings everything back, Clear resets both lists too, and no other reading changes.
+- **Reason:** The queue can have hundreds of URs, and only the ones with work now help the reader.
+- **Proof:** `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether` (split_pane_view_test.go).
+
 ## Page and lens links
 
 ### Each page and lens has a link
-- **Rule:** The links are `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Opening the board with one of them shows that page. A click on a page or lens writes its fragment without adding a Back step. When the browser refuses that on a `file://` page, the board falls back to replacing the location. Editing the fragment by hand switches the page. An unknown fragment, such as `#board-main` or a heading id, is ignored. This works on a static snapshot too.
+- **Rule:** The links are `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#board/split-pane`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Opening the board with one of them shows that page. A click on a page or lens writes its fragment without adding a Back step. When the browser refuses that on a `file://` page, the board falls back to replacing the location. Editing the fragment by hand switches the page. An unknown fragment, such as `#board-main` or a heading id, is ignored. This works on a static snapshot too.
 - **Reason:** The reader can share or bookmark the exact page, and Back still leaves the board.
 - **Proof:** `TestJavaScriptBehaviorBoardFragmentOpensItsPageAtBoot`, `TestJavaScriptBehaviorUnknownBoardFragmentKeepsTheBoard`, `TestJavaScriptBehaviorBoardClickWritesItsFragment` and `TestJavaScriptBehaviorBoardHashChangeSwitchesKnownPagesOnly` (javascript_behavior_d_test.go), `TestBrowserBehaviorPageFragmentOpensAndFollowsThePage` (page_fragment_browser_probe_test.go).
 

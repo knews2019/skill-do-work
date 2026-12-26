@@ -137,6 +137,9 @@
           <button type="button" class="control-button" data-lens-target="triage" aria-pressed="false">
             Triage
           </button>
+          <button type="button" class="control-button" data-lens-target="split-pane" aria-pressed="false">
+            Split&nbsp;pane
+          </button>
         </div>
 
         <div class="control-group" role="group" aria-label="Recently-done window" id="recent-window-group">
@@ -358,6 +361,53 @@
               <span class="triage-count" data-triage-count="done">0</span>
             </header>
             <div data-triage-list="done"></div>
+          </section>
+        </div>
+
+        <!-- Split pane: a dense list with the details of one card always beside
+             it. board-split-pane.js fills the counts, the lists and the pane. -->
+        <div class="split-view reading-palette" id="split-pane-view" hidden>
+          <div class="split-nav" id="split-nav">
+            <div class="split-tiles">
+              <p class="split-tile" data-split-group="needs"><strong data-split-tile="needs">0</strong> Blocked</p>
+              <p class="split-tile" data-split-group="building"><strong data-split-tile="building">0</strong> Building</p>
+              <p class="split-tile" data-split-group="queued"><strong data-split-tile="queued">0</strong> Queued</p>
+              <p class="split-tile" data-split-group="done"><strong data-split-tile="done">0</strong> Done <span data-split-window>24h</span></p>
+            </div>
+            <div class="split-nav-part">
+              <h2 class="split-nav-heading" id="split-status-heading">Status</h2>
+              <div class="split-nav-list" role="group" aria-labelledby="split-status-heading" id="split-status-group">
+                <button type="button" class="split-nav-button is-active" data-split-status="" aria-pressed="true"><span class="split-nav-name">All items</span> <span class="split-nav-count">0</span></button>
+                <button type="button" class="split-nav-button" data-split-status="needs" data-split-group="needs" aria-pressed="false"><span class="split-nav-name">Needs input / Blocked</span> <span class="split-nav-count">0</span></button>
+                <button type="button" class="split-nav-button" data-split-status="building" data-split-group="building" aria-pressed="false"><span class="split-nav-name">Building now</span> <span class="split-nav-count">0</span></button>
+                <button type="button" class="split-nav-button" data-split-status="queued" data-split-group="queued" aria-pressed="false"><span class="split-nav-name">Queued next</span> <span class="split-nav-count">0</span></button>
+                <button type="button" class="split-nav-button" data-split-status="done" data-split-group="done" aria-pressed="false"><span class="split-nav-name">Done</span> <span class="split-nav-count">0</span></button>
+              </div>
+            </div>
+            <div class="split-nav-part">
+              <h2 class="split-nav-heading" id="split-user-request-heading">User requests</h2>
+              <div class="split-nav-list" role="group" aria-labelledby="split-user-request-heading" id="split-user-request-group"></div>
+            </div>
+          </div>
+
+          <section class="split-middle" aria-label="Requests">
+            <div class="split-list-bar">
+              <p class="split-list-summary" id="split-list-summary"></p>
+              <p class="split-list-hint" id="split-list-hint"><kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>Enter</kbd> opens the full record</p>
+              <button type="button" class="split-button" id="split-compact" aria-pressed="false">Compact rows</button>
+            </div>
+            <!-- The one tab stop of the list. The selected line is its active
+                 descendant, so the focus never sits on a line that a redraw removes. -->
+            <div class="split-list" id="split-list" role="listbox" tabindex="0" aria-label="Requests" aria-describedby="split-list-hint"></div>
+          </section>
+
+          <section class="split-detail" id="split-detail" aria-label="Details of the selected request">
+            <div class="split-detail-head">
+              <span class="split-detail-id" id="split-detail-id"></span>
+              <span class="split-detail-status" id="split-detail-status" hidden></span>
+              <button type="button" class="split-button" id="split-full-record" data-detail-kind="req" data-detail-id="" hidden>Full record</button>
+            </div>
+            <div class="split-detail-body" id="split-detail-body"></div>
           </section>
         </div>
       </section>

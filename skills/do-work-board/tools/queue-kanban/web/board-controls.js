@@ -102,7 +102,7 @@
     }
   }
 
-  // Two of the three lens buttons select the same lens, so the active one is
+  // Two of the lens buttons select the same lens, so the active one is
   // keyed on the lens plus the fold rather than on data-lens-target alone.
   // A button without data-ur-cards means the always-open reading.
   function setActiveLensButton() {
@@ -380,6 +380,8 @@
       statusSelect.value = "";
       doneWindowSelect.value = "";
       filterState.route = "";
+      filterState.splitStatus = "";
+      filterState.splitUserRequest = "";
       setActiveButton("#triage-route-group", "data-route-filter", "");
       onFiltersChanged();
     });
