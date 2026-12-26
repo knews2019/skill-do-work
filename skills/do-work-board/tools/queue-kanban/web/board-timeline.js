@@ -1,58 +1,37 @@
   // ---- timeline -----------------------------------------------------------
   //
   // A Gantt of the queue: one row per REQ the visible time window covers, one
-  // bar, two segments. The
-  // first spans created_at→claimed_at (waiting), the second
-  // claimed_at→completed_at (working). A REQ still running draws an open
-  // segment to the now-line; a REQ nobody has claimed yet draws an open wait and
-  // no work segment at all.
+  // bar, two segments: created_at→claimed_at (waiting) and
+  // claimed_at→completed_at (working). A REQ still running draws an open segment to
+  // the now-line; an unclaimed REQ draws an open wait and no work segment.
   //
-  // Two deliberate departures from the other chart views:
+  // Two rules differ from the other chart views:
   //
-  // 1. NO viewBox. Durations draws into a fixed user-unit space and converts
-  //    pointer coordinates by DURATIONS_VIEW_WIDTH / bounds.width — an
-  //    assumption a zoom invalidates the moment it exists. This view draws in
-  //    CSS pixels, so a pointer's x IS a plot x at every zoom level and there is
-  //    no conversion to keep correct.
+  // 1. NO viewBox. This view draws in CSS pixels, so a pointer's x IS a plot x at
+  //    every zoom level. The fixed user units Durations uses break under a zoom.
   //
-  // 2. Rows are virtualized. The reporting board carries 560 archived REQs and
-  //    the queue only grows; at a readable row height that is thousands of
-  //    pixels of extent. Only the rows inside the scrolled window get SVG nodes,
-  //    so node count is bounded by the viewport rather than by the archive.
+  // 2. Rows are virtualized. Only the rows inside the scrolled window get SVG
+  //    nodes, so node count is bounded by the viewport, not by the archive.
   //
-  // The payload decides the numbers. Both spans arrive already measured against
-  // one now, signed, with the board's own reversed-stamp verdict attached; this
-  // file positions them and never re-measures.
+  // Both spans arrive already measured, signed, with the board's reversed-stamp
+  // verdict attached. This file positions them and never re-measures.
 
   var TIMELINE_ROW_HEIGHT = 18;
   var TIMELINE_GROUP_HEADER_HEIGHT = 34;
   var TIMELINE_BAR_HEIGHT = 10;
   var TIMELINE_AXIS_HEIGHT = 26;
-  // The TARGET number of gaps between axis ticks, not an exact count.
-  //
-  // It used to be exact: the axis divided the window into this many equal parts.
-  // That put ticks at arbitrary instants on any window that is not a multiple of
-  // six of something — 28 hours apart across a week, 5.17 days across a month —
-  // and the label formatter then printed a bare DATE for each one, claiming
-  // midnights the ticks did not sit at and skipping a calendar day outright.
-  //
-  // Ticks now sit on calendar boundaries and this picks which boundary: the entry
-  // of TIMELINE_AXIS_TICK_STEPS whose gap divides the window into closest to this
-  // many parts. The real count therefore varies — 4 for a month of Mondays, 8 for
-  // a week of midnights — and that is the point.
+  // The TARGET number of gaps between axis ticks, not an exact count. Ticks sit on
+  // calendar boundaries, and this picks the entry of TIMELINE_AXIS_TICK_STEPS whose
+  // gap divides the window into closest to this many parts. Dividing the window
+  // into equal parts instead puts a bare date label on a tick that is not at
+  // midnight.
   var TIMELINE_AXIS_TICK_COUNT = 6;
 
   // The gaps an axis is allowed to put between ticks, shortest first, each with
   // the boundary it aligns to. Sub-day and whole-day gaps divide a UTC day, so
   // they align to midnight for free; week gaps align to Monday through
-  // TIMELINE_WEEK_ALIGNMENT_MS below; month gaps align to the 1st.
-  //
-  // The ladder is CLOSED and does not go stale, because it enumerates a
-  // mathematical range rather than a set of cases: it spans from the view's zoom
-  // floor (one hour) to any archive age, and the selection rule is "closest to
-  // TIMELINE_AXIS_TICK_COUNT gaps". A longer archive picks a longer rung; it never
-  // needs a new one.
-  // The epoch's first Monday, so a week-long gap lands on Mondays.
+  // TIMELINE_WEEK_ALIGNMENT_MS, the epoch's first Monday; month gaps align to the
+  // 1st. A longer archive picks a longer rung and never needs a new one.
   var TIMELINE_WEEK_ALIGNMENT_MS = Date.UTC(1970, 0, 5);
   var TIMELINE_AXIS_TICK_STEPS = [
     { ms: 5 * 60000 },
@@ -96,15 +75,9 @@
   var TIMELINE_ZOOM_STEP = 1.6;
   var TIMELINE_PAN_FRACTION = 0.15;
   var TIMELINE_NOW_JUMP_MARGIN_FRACTION = 0.1;
-  // The narrowest window the Now button may land on.
-  //
-  // The margin used to floor on TIMELINE_MIN_SPAN_MS / 2, which put Now on a
-  // one-hour window whenever the now-line and the forecast's queue-empty instant
-  // were close together — the ordinary case on a queue that is nearly drained, and
-  // on this repo's board the state Now landed in every time. One hour IS the zoom
-  // floor, so the obvious next move was dead: the + button, ctrl+wheel and the +
-  // key were all silent no-ops. Half a day gives the now-line a day's work either
-  // side of it to be read against, and leaves zoom somewhere to go.
+  // The narrowest window the Now button may land on. Without this floor, a
+  // now-line close to the forecast's queue-empty instant puts Now on the one-hour
+  // zoom floor, where every zoom-in control does nothing.
   var TIMELINE_NOW_JUMP_MINIMUM_SPAN_MS = 43200000; // twelve hours in ms
   var TIMELINE_HATCH_PATTERN_ID = "timeline-projected-hatch";
   // The narrowest a drawn segment may be. 1.5px was technically present and
@@ -117,21 +90,13 @@
   // claiming a split the pixels cannot carry.
   var TIMELINE_MIN_SPLIT_WIDTH = 7;
   // How far a pointer must travel before a press becomes a pan. Under it the
-  // press is a click and the drawer opens on release.
+  // press is a click and the drawer opens on release. The threshold gates the
+  // RENDER, not only the shift: re-rendering on the first pointermove destroys the
+  // [data-detail-kind] node the click needs. Pointer capture waits for the engage
+  // for the same reason (see capturePanPointer below).
   //
-  // The first pointermove used to engage the pan and RE-RENDER, and the click the
-  // engine then synthesized had no surviving [data-detail-kind] ancestor to find.
-  // The window did not have to move for that — at Fit all it clamps to the window
-  // it started in and the click was lost anyway — so the threshold gates the
-  // render, not the shift.
-  //
-  // That is ONE of two ways the chart has eaten a click. The other was pointer
-  // capture taken on pointerdown, which retargets the synthesized click whether or
-  // not anything re-renders; the threshold cannot protect against it, which is why
-  // the capture now waits for the engage too (see capturePanPointer below).
-  //
-  // 4px: an ordinary hand tremor on a trackpad stays under it, an intended drag
-  // clears it in the first frame.
+  // 4px: a hand tremor on a trackpad stays under it, an intended drag clears it in
+  // the first frame.
   var TIMELINE_PAN_THRESHOLD_PX = 4;
 
   // The visible time window, held OUTSIDE renderedOnce so switching tabs and
@@ -180,14 +145,11 @@
   }
 
   // At most one whole-view render per frame during a drag: a trackpad delivers
-  // pointermoves faster than the compositor draws, and the intermediate windows
-  // cannot all be shown.
+  // pointermoves faster than the compositor draws.
   //
-  // A frame scheduled by the PREVIOUS render holds that render's closure, so a
-  // filter change that re-enters this module would let it re-render the old rows
-  // one frame later. Same hazard as the table frame above, cancelled at the same
-  // point — which is why the handle lives out here rather than inside the render,
-  // where the listeners that schedule it do.
+  // The handle lives out here so the next render can cancel a frame the PREVIOUS
+  // one scheduled. That frame holds the old closure and would draw the old rows
+  // after a filter change. The table frame above has the same hazard.
   var timelineFrameRender = null;
 
   function releaseTimelineFrameRender() {
@@ -214,28 +176,16 @@
     return sign + Math.floor(wholeHours / 24) + "d " + (wholeHours % 24) + "h";
   }
 
-  // Every part of a tick's label comes from the tick's own instant. The minute
-  // used to be the literal ":00", which made every tick inside one hour read the
-  // same — seven ticks, two labels, on the window the Now button lands in.
+  // Every part of a tick's label comes from the tick's own instant. WHICH parts
+  // appear depends on the GAP the axis chose, so the label always carries whatever
+  // separates one tick from the next. The gap is passed in from the step that
+  // positioned the ticks; deriving it here would be a second opinion.
   //
-  // WHICH parts appear is keyed to the GAP the axis actually chose, so the label
-  // always carries whatever separates one tick from the next.
+  // A DATE-ONLY LABEL IS A CLAIM OF MIDNIGHT, so it is only right with
+  // calendar-aligned ticks.
   //
-  // The gap used to be derived here as spanMs / TIMELINE_AXIS_TICK_COUNT, back
-  // when the axis divided the window into that many equal parts. It no longer
-  // does — the ticks sit on calendar boundaries — and a derived gap would be a
-  // second, disagreeing opinion about the spacing. So the gap is passed in, from
-  // the same step that positioned the ticks.
-  //
-  // A DATE-ONLY LABEL IS A CLAIM OF MIDNIGHT, and that is why this pairs with
-  // calendar-aligned ticks rather than merely reading nicer. Six equal parts
-  // across a week put ticks 28 hours apart and this branch printed a bare date
-  // for every one of them: the week of 6 July read "6, 7, 8, 9, 10, 11, 13 Jul"
-  // — 12 July missing, and the tick labelled "9 Jul" sitting at 9 Jul 12:00.
-  //
-  // The year is keyed on whether the window SPANS more than one calendar year,
-  // not on whether it is longer than 365 days. A window from December into
-  // January needs the year on both ends and is nine days long.
+  // The year appears when the window SPANS more than one calendar year, not when
+  // it is longer than 365 days: nine days from December into January need it.
   function timelineFormatAxisTick(epochMs, gapMs, windowStartMs, windowEndMs) {
     var instant = new Date(epochMs);
     var calendarDate = instant.getUTCDate() + " " + MONTH_SHORT_NAMES[instant.getUTCMonth()];
@@ -295,21 +245,14 @@
   // that cannot be taken in full is not taken at all.
   //
   // timelinePannedWindow clamps at the bounds, which is right for a continuous
-  // pan and wrong for a step: with less than a screenful of room ahead, › moved a
-  // PARTIAL screenful while the ‹ that followed moved a full one, so the pair
-  // stopped being the reader's undo. Measured with a 7-day window on a 90-day
-  // range: 120 hours of drift a partial screenful from the right bound, a whole
-  // screenful flush against it, none mid-range. Refusing the partial step is what
-  // makes the two inverses, and renderControlAvailability already greys an arrow
-  // whose step would not move the window, so the refusal is visible before it is
-  // pressed rather than a dead button.
+  // pan and wrong for a step: a partial › followed by a full ‹ would not return to
+  // where the reader was. renderControlAvailability greys an arrow whose step would
+  // not move the window.
   //
-  // Mirroring the clamp instead — a back step that moves only as far as the
-  // forward one did — cannot be written here: every window within a screenful of
-  // the bound steps to the SAME bound-flush window, so no pure function of that
-  // window knows which one to return to. The last partial screenful of range
-  // stays reachable by the drag, by the keyboard's fractional pan, and by Fit
-  // all, All days and the date fields.
+  // Shortening the back step to match cannot work: every window within a screenful
+  // of the bound steps to the SAME bound-flush window, so it does not know which one
+  // to return to. The last partial screenful stays reachable by drag, by the
+  // keyboard's fractional pan, and by Fit all, All days and the date fields.
   function timelineSteppedScreenfulWindow(windowStartMs, windowEndMs, stepCount, boundStartMs, boundEndMs) {
     var stepped = timelinePannedWindow(windowStartMs, windowEndMs, stepCount, boundStartMs, boundEndMs);
     var wholeScreenfulStartMs = windowStartMs + (windowEndMs - windowStartMs) * stepCount;
@@ -361,37 +304,24 @@
   }
 
   // One trailing window, ending at the most recent meaningful instant and reaching
-  // back the span the chip names. The display bounds may extend past that instant
-  // for cosmetic breathing room; finite chips must not treat that empty padding as
-  // recorded time. "all" — and anything else that is not a positive number of days
-  // — still means the whole display range, which is the window the view opens on.
+  // back the span the chip names. "all", and anything else that is not a positive
+  // number of days, means the whole display range. The display bounds can extend
+  // past the meaningful end for breathing room; finite chips must not treat that
+  // padding as recorded time.
   //
-  // THAT INSTANT IS NOW ONLY WHILE NOW IS INSIDE THE MEANINGFUL RANGE, which is
-  // why the span hangs off an anchor rather than off nowMs directly. timelineRange (timeline.go)
-  // stretches the payload's range end to now only while some row still has an open
-  // wait or an open work segment; drain the queue and the range ends at the last
-  // completion instant with now days or months past it. Anchored on now there, a
-  // chip's whole span sits beyond the range end, clamps to zero width and settles
-  // onto the one-hour zoom floor — ten days idle put Last day and Last 7 days on
-  // the SAME dead window, so pressing one lit the other, and a hundred days did it
-  // to four of the five. Anchored on now CLAMPED TO THE MEANINGFUL END, each chip reads
-  // as the last N days OF THE RECORDED RANGE: distinct per chip, non-degenerate,
-  // and the only reading with any data in it.
+  // THE ANCHOR IS NOW, CLAMPED TO THE MEANINGFUL END. On a drained queue
+  // timelineRange (timeline.go) ends at the last completion, possibly months before
+  // now. Anchored on now there, several chips would collapse onto the same empty
+  // one-hour window. Clamped, each chip means the last N days OF THE RECORDED RANGE.
   //
   // The clipped verdict ships WITH the window because it is the same arithmetic:
-  // the toolbar's "part of last 90 days" readout reads this flag rather than
-  // recomputing the clamp, so it cannot become a second opinion about it.
+  // the toolbar's "part of last 90 days" readout reads this flag.
   //
-  // CLAMP EACH ENDPOINT BEFORE SETTLING, because a trailing window is a POSITION
-  // and timelineZoomedWindow preserves a WIDTH. Handed an out-of-range candidate
-  // it pins the offending edge and drags the other one along to keep the span: on
-  // a three-day archive, Last 90 days would pin the start to the range start and
-  // then push the END ninety days forward, past the forecast and off the anchor —
-  // so the one thing every chip on this toolbar promises would be false on exactly
-  // the boards most likely to press it. Clamped first, an over-long window is CUT
-  // SHORT at the range start and still ends at the anchor; the state readout then
-  // says "part of" rather than claiming a span the board does not have. This is
-  // the same distinction timelineTypedWindow documents at its own clamp.
+  // CLAMP EACH ENDPOINT BEFORE SETTLING. A trailing window is a POSITION and
+  // timelineZoomedWindow preserves a WIDTH: given an over-long window it would pin
+  // the start and push the END past the anchor. Clamped first, the window is CUT
+  // SHORT at the range start and still ends at the anchor. timelineTypedWindow does
+  // the same.
   function timelineTrailingWindow(trailingWindowValue, nowMs, boundStartMs, boundEndMs, meaningfulEndMs) {
     var trailingDayCount = Number(trailingWindowValue);
     if (!isFinite(meaningfulEndMs)) {
@@ -419,12 +349,10 @@
 
   // ---- typed dates ----------------------------------------------------------
   //
-  // The FOURTH way to move the window, after the pointer, the keyboard and the
-  // period controls, and it obeys the same rule they do: build a candidate and
-  // hand it to timelineZoomedWindow to settle. Factor 1 at anchor 0 means "keep
-  // this window, apply the model's floor, ceiling and edge clamp", so a typed
-  // date cannot acquire a floor or a clamp of its own — the trap the period
-  // controls were written to avoid and this inherits for free.
+  // Typed dates obey the rule the pointer, the keyboard and the period controls
+  // do: build a candidate and hand it to timelineZoomedWindow to settle. Factor 1 at
+  // anchor 0 means "keep this window, apply the model's floor, ceiling and edge
+  // clamp", so a typed date gets no floor or clamp of its own.
   //
   // Whole UTC days, because the control is a date picker: a start means that
   // day's midnight and an end means the last instant of that day, so typing the
@@ -462,16 +390,13 @@
     return new Date(epochMs).toISOString().slice(0, 10);
   }
 
-  // A window END, as its date field shows it — and the exact inverse of the
-  // parse above, which is the whole reason it is a separate function.
+  // A window END, as its date field shows it: the exact inverse of the parse
+  // above.
   //
-  // The field names the last day the reader wants INCLUDED, while the window's
-  // end instant is EXCLUSIVE: a July window ends at 1 August 00:00 and the field
-  // must read 31 July. Rendering the end instant's own date instead put every
-  // whole-day window a day out — set a window, nudge only the start field, and
-  // the end silently moved from 1 August to 2 August, pulling in a REQ the reader
-  // never touched. Stepping back 1 ms lands inside the last included day whatever
-  // the window's shape.
+  // The field names the last day INCLUDED, while the window's end instant is
+  // EXCLUSIVE: a July window ends at 1 August 00:00 and the field must read 31 July.
+  // Stepping back 1 ms lands inside the last included day. Without it, each edit of
+  // the start field would move the end one day out.
   function timelineEndEpochToDateField(epochMs) {
     if (isNaN(epochMs)) {
       return "";
@@ -481,13 +406,11 @@
 
   // One or both fields typed, resolved against the window already on screen so a
   // reader can set one end and leave the other alone. Returns null when neither
-  // field parses — nothing to apply, and the caller leaves the window untouched
-  // rather than jumping somewhere arbitrary.
+  // field parses, and the caller leaves the window untouched.
   //
-  // A reversed pair is CLAMPED, not rejected: an end before a start is a partly
-  // typed range as often as a mistake, and swapping silently would move the
-  // window somewhere the reader did not ask for. The end is pushed to the start's
-  // day instead, and the readout then says what the window actually became.
+  // A reversed pair is CLAMPED, not rejected or swapped: an end before a start is
+  // often a partly typed range. The end is pushed to the start's day, and the
+  // readout says what the window became.
   function timelineTypedWindow(startText, endText, windowStartMs, windowEndMs, boundStartMs, boundEndMs) {
     var typedStartMs = timelineDateFieldToEpoch(startText);
     var typedEndDayMs = timelineDateFieldToEpoch(endText);
@@ -495,16 +418,9 @@
       return null;
     }
     // A DATE OUTSIDE THE RANGE BECOMES THE NEAREST DAY THE BOARD HAS, clamped
-    // here at DAY granularity before any of the arithmetic below runs.
-    //
-    // Clamping only at the endpoint stage was not enough. Typing 2026-09-30 into
-    // From, on a board whose range ends 2026-08-25 04:23, put the typed start on
-    // boundEndMs; the end field was untouched so it stayed on boundEndMs too; the
-    // reversed-pair guard pushed the end a day out, the endpoint clamp pulled it
-    // straight back, and the settle then raised the zero span to the zoom floor
-    // and slid it — an empty one-hour window tucked behind the right edge, with
-    // the field still showing the rejected date. A date past the end means "the
-    // end", and the last day the board has is what that is.
+    // here at DAY granularity before any of the arithmetic below runs. The
+    // endpoint clamp alone is not enough: a From date past the range end would
+    // leave a zero span, which settles to an empty one-hour window at the edge.
     var firstDayMs = timelineUtcDayStart(boundStartMs);
     var lastDayMs = timelineUtcDayStart(boundEndMs - 1);
     if (!isNaN(typedStartMs)) {
@@ -523,14 +439,9 @@
       nextEndMs = nextStartMs + DAY_IN_MS;
     }
     // CLAMP EACH ENDPOINT before settling, because timelineZoomedWindow preserves
-    // the span and slides. That is right for a zoom — the reader asked for a
-    // width, not a position — and wrong for a typed date, which is a position.
-    // Handing it an out-of-range pair made it pin the end to the bound and drag
-    // the START back to keep the width: typing 1 July while the end field still
-    // read the board's last day moved the start to 30 June, and the field then
-    // redrew itself with a date nobody typed. Clamping first means the pair
-    // handed over is already inside the range, so the settle below applies the
-    // shared floor and edge rules and changes nothing else.
+    // the span and slides. A typed date is a position, not a width: given an
+    // out-of-range pair, the settle would drag the START back to a date nobody
+    // typed. Clamped first, it only applies the shared floor and edge rules.
     nextStartMs = Math.min(Math.max(nextStartMs, boundStartMs), boundEndMs);
     nextEndMs = Math.max(Math.min(nextEndMs, boundEndMs), boundStartMs);
     return timelineZoomedWindow(nextStartMs, nextEndMs, 1, 0, boundStartMs, boundEndMs);
@@ -550,18 +461,14 @@
     return -1;
   }
 
-  // Jumping to now is still two movements — recentre the time window, then say
-  // where the ROW list goes — but only the first is decided here.
+  // Jumping to now is two movements: recentre the time window, then say where the
+  // ROW list goes. Only the first is decided here. The window carries the now-line
+  // and the forecast's queue-empty instant together, because "what is left" is the
+  // span between them.
   //
-  // The window carries the now-line and the forecast's queue-empty instant
-  // together, because "what is left" is the span between them. The row-list
-  // movement USED to be decided here too, from the row set the caller was
-  // holding. Window-scoped rows (REQ-319) made that the wrong set: the jump
-  // changes the window, the window changes which rows exist, and a scrollTop
-  // computed before the change indexes into a list that is about to be replaced.
-  // So the caller now applies this window, refreshes its rows, and only then
-  // asks timelineFirstOpenRowIndex where to scroll — three steps in the one
-  // order that can be right.
+  // The caller applies this window, refreshes its rows, and only then asks
+  // timelineFirstOpenRowIndex where to scroll. Keep that order: the window decides
+  // which rows exist, so a scrollTop computed earlier indexes into the old list.
   function timelineNowJump(nowMs, queueEndMs, boundStartMs, boundEndMs) {
     var earliestMs = isNaN(queueEndMs) ? nowMs : Math.min(nowMs, queueEndMs);
     var latestMs = isNaN(queueEndMs) ? nowMs : Math.max(nowMs, queueEndMs);
@@ -585,25 +492,18 @@
   // ---- window-scoped rows ---------------------------------------------------
   //
   // A row belongs on screen when the bar it would draw overlaps the visible time
-  // window. Before REQ-319 every row was listed at every zoom level and the ones
-  // outside the window simply drew nothing — on a 309-REQ board zoomed to one
-  // day that is 305 labels above empty space and four bars somewhere inside them.
-  //
-  // Overlap, not containment: a REQ captured last month and still running today
-  // is part of what was happening this week, and hiding it would answer a
-  // different question than the reader asked.
+  // window. Overlap, not containment: a REQ captured last month and still running
+  // today is part of what was happening this week.
 
   // ---- where a row's two spans end -----------------------------------------
   //
-  // ONE ANSWER, read by the segment model and by the renderer, because they have
-  // twice drifted into disagreeing about which rows are drawable and the summary
-  // then described a chart nobody was looking at. NaN means "there is no honest
-  // end", and every reader turns that into the break marker rather than a bar.
+  // ONE ANSWER, read by the segment model and by the renderer, so they cannot
+  // disagree about which rows are drawable. NaN means "there is no honest end", and
+  // every reader turns that into the break marker rather than a bar.
   //
-  // A span runs to the now-line ONLY when the payload says it is open, and the
-  // payload says that only for a REQ that has not stopped (timeline.go). Falling
-  // back to now whenever a stamp was missing is what drew 25 finished REQs as
-  // work in flight, one of them 24.8 days long.
+  // A span runs to the now-line ONLY when the payload says it is open (timeline.go).
+  // Never fall back to now for a missing stamp: that draws finished REQs as work in
+  // flight.
 
   // Where the wait ends: at the claim, at the now-line while the REQ is still
   // waiting, at the instant it stopped when it stopped without ever being
@@ -642,23 +542,14 @@
       (row.workMinutes < 0 || isNaN(timelineWorkEndMs(row, nowMs, completedMs)));
   }
 
-  // The SEGMENTS a row draws, as [startMs, endMs] pairs — not one hull over them.
+  // The SEGMENTS a row draws, as [startMs, endMs] pairs, not one hull over them.
+  // A pending REQ draws two DISJOINT marks, an open wait and a later forecast bar. A
+  // window between the two overlaps their hull but shows no mark, so the row would
+  // be listed with nothing on it.
   //
-  // The hull was the first shape of this and it was wrong for exactly one row
-  // type. A pending REQ draws two DISJOINT marks: an open wait ending at the
-  // now-line, and a forecast bar starting after whatever is in flight finishes.
-  // A window between the two overlaps their hull and contains no mark at all, so
-  // the row was listed with nothing on it — the very thing window-scoping exists
-  // to stop. Testing the segments separately is what makes the REQ's GREEN true:
-  // every listed row has something drawn on it.
-  //
-  // Every segment is where the renderer DRAWS something, at the size it draws it.
-  // A forward span is its own min/max interval. A reversed one — claimed_at
-  // before created_at — is a POINT, because a break marker is all the renderer
-  // puts on screen for it; taking the min/max there would claim a bar across an
-  // interval nothing is drawn across, and the row would be listed in windows
-  // showing none of it. The point sits exactly where the marker does, so a broken
-  // row stays findable in the window it actually appears in.
+  // Every segment is where the renderer DRAWS something, at the size it draws it. A
+  // forward span is its min/max interval. A reversed one (claimed_at before
+  // created_at) is a POINT, exactly where the break marker sits.
   function timelineRowSegments(row, nowMs, projectedRow) {
     var segments = [];
     function addSegment(fromMs, toMs) {
@@ -674,14 +565,10 @@
     // The wait, drawn created → claimed, or created → now while nobody has
     // claimed it.
     //
-    // A REVERSED wait is not drawn as a bar at all: renderVisibleRows puts a 6px
-    // break marker at the CREATED instant and nothing between. Modelling it as
-    // the min/max interval is the forecast-gap defect in another costume — a
-    // window inside the interval overlaps a hull containing no mark. Keyed on
-    // row.waitMinutes, the same field the renderer branches on, so the two cannot
-    // drift into disagreeing about which rows are reversed.
-    // A wait with no honest end is the same shape as a reversed one: a point at
-    // the created instant, where the renderer puts the break marker.
+    // A REVERSED wait, or one with no honest end, is a point at the created
+    // instant, where renderVisibleRows puts the 6px break marker. Keyed on
+    // row.waitMinutes, the same field the renderer branches on, so the two agree
+    // about which rows are reversed.
     var waitEndMs = timelineWaitEndMs(row, nowMs, claimedMs, completedMs);
     if (row.waitMinutes < 0 || isNaN(waitEndMs)) {
       addSegment(createdMs, createdMs);
@@ -715,10 +602,8 @@
 
   // Whether a row is too narrow to draw a wait/work split, and if so the extent
   // the single marker covers. Pure so a probe can drive it: the render passes
-  // the plot width it already measured rather than this reaching for the DOM.
+  // the plot width it already measured.
   //
-  // At Fit all over three months a completed REQ was two adjacent slivers of
-  // different hues occupying the same pixel — a split the pixels cannot carry.
   // Below TIMELINE_MIN_SPLIT_WIDTH there is no room for two floored segments and
   // a boundary between them, so the row draws one marker for the whole span.
   function timelineCollapsedRowMark(segments, windowStartMs, windowEndMs, plotWidthPx) {
@@ -1063,12 +948,8 @@
 
   // ---- axis ticks -----------------------------------------------------------
   //
-  // Ticks sit on CALENDAR boundaries, chosen from TIMELINE_AXIS_TICK_STEPS. The
-  // axis used to divide the window into TIMELINE_AXIS_TICK_COUNT equal parts,
-  // which is honest only when the window happens to be a multiple of six of
-  // something — and the label formatter printed a bare date for any gap of a day
-  // or more, so on a week (28-hour gaps) and on a month (5.17-day gaps) the axis
-  // named midnights it was not drawn at and skipped a calendar day outright.
+  // Ticks sit on CALENDAR boundaries, chosen from TIMELINE_AXIS_TICK_STEPS, so a
+  // bare date label is always drawn at its midnight.
 
   // How long one step is, as a span, so the ladder can be searched by span. A
   // month is not a fixed length, so a month step reports the mean Gregorian month
@@ -1119,14 +1000,10 @@
     return epochMs + step.ms;
   }
 
-  // The instants the axis puts a tick at, and the gap it chose between them.
-  // Extracted so the GRIDLINES can be drawn from the same list rather than
-  // recomputing it: two loops with the same arithmetic is one edit away from an
-  // axis whose labels sit beside lines that mean something slightly different.
-  //
-  // Returns the gap alongside the instants because the LABEL FORMAT depends on it,
-  // and deriving it a second time from the instants is how the two came to
-  // disagree in the first place.
+  // The instants the axis puts a tick at, and the gap it chose between them. The
+  // GRIDLINES are drawn from this same list, so they cannot drift from the labels.
+  // The gap is returned because the LABEL FORMAT depends on it; do not derive it a
+  // second time from the instants.
   function timelineAxisTicks(windowStartMs, windowEndMs) {
     var windowSpanMs = windowEndMs - windowStartMs;
     if (!(windowSpanMs > 0)) {
@@ -1168,19 +1045,11 @@
 
   // ---- row labels -----------------------------------------------------------
   //
-  // The label column used to hold the id and nothing else, so three hundred rows
-  // told the reader nothing about what any of them were. Fitting a title into it
-  // needs a truncation boundary, and this module has been burned twice by where
-  // that number came from: REQ-292 shipped a width model that returned the same
-  // value for every face, so its slots never moved and a wider face drew past
-  // them, and REQ-241/REQ-242 measured one 12px face at 12.0372 and 11.2300 on
-  // two Chromium builds.
-  //
-  // So the boundary is MEASURED from the rendered face, and measured ONCE per
-  // render rather than per row: the label is a monospace face, so a single
-  // advance answers every row. That is a real property of the shipped CSS
-  // (.timeline-row-label uses --font-mono) and not an assumption this code is
-  // entitled to — timelineMeasureLabelAdvance verifies it and says so.
+  // Fitting a title into the label column needs a truncation boundary. It is
+  // MEASURED from the rendered face, because glyph widths differ between browser
+  // builds, and measured ONCE per render rather than per row: the label is a
+  // monospace face (.timeline-row-label uses --font-mono), so a single advance
+  // answers every row. timelineMeasureLabelAdvance verifies that.
 
   // The per-character advance of the label face, measured against the live DOM.
   // Returns 0 when the face is NOT monospace, which is the honest answer rather
@@ -1224,22 +1093,14 @@
     return Math.max(0, Math.floor(availableWidth / advancePerCharacter));
   }
 
-  // How many monospace CELLS a string occupies, and the reason this is not just
-  // .length.
+  // How many monospace CELLS a string occupies. Not .length: a monospace face draws
+  // CJK and emoji wider than one Latin cell, and counting them as one lets a title
+  // overrun the column into the plot. Non-ASCII counts as two cells, which
+  // over-estimates slightly and so cuts early. Approximate on purpose: the
+  // alternative measures every row's string every frame.
   //
-  // The measured advance describes the face's Latin cell. A monospace face does
-  // not draw every script in one cell: on the shipped 10px face an ASCII glyph
-  // is 6.02px, but 中 is 10px and 🙂 is 12.48px. Counting those as one cell each
-  // let a CJK title overrun the column by 36px and draw into the plot. So
-  // non-ASCII counts as two cells — the East Asian Width convention every
-  // monospace terminal uses — which OVER-estimates slightly and therefore cuts
-  // early rather than overflowing. Approximate on purpose: the alternative is
-  // measuring every row's composed string every frame, which is the cost this
-  // whole approach exists to avoid.
-  //
-  // Iterating code points rather than UTF-16 units also fixes the other half:
-  // .slice() on a unit boundary can cut an astral character in two and leave a
-  // lone surrogate, which renders as a fallback box.
+  // Iterate code points, not UTF-16 units: .slice() on a unit boundary can cut an
+  // astral character in two and leave a lone surrogate.
   function timelineLabelCellCount(text) {
     var cells = 0;
     for (var index = 0; index < text.length; index++) {
@@ -1274,17 +1135,13 @@
   }
 
   // "REQ-042  Some title" cut to the budget, with an ellipsis when it was cut.
-  // The id is never truncated: it is the row's identity and a half-drawn id is
-  // worse than no title at all, so a budget too small for id-plus-title returns
-  // the id alone.
+  // The id is never truncated: a budget too small for id-plus-title returns the id
+  // alone.
   //
-  // The title is measured in CELLS, not characters, and a leading
-  // "[impact-token] " classification tag is dropped: the tag exists so a human
-  // searching the board's title box finds the REQ (actions/capture-reference.md
-  // → REQ Title Convention), and in a nineteen-cell column it is the entire
-  // budget — the sixteen newest REQs here all read "[impact-user-visib…" and
-  // named nothing. The full title, tag included, stays in the tooltip and the
-  // table.
+  // The title is measured in CELLS, not characters, and a leading "[impact-token] "
+  // tag is dropped, because it would fill this narrow column (the tag is for
+  // searching: actions/capture-reference.md → REQ Title Convention). The full
+  // title, tag included, stays in the tooltip and the table.
   function timelineRowLabelText(requestId, title, characterBudget) {
     if (characterBudget <= 0 || !title) {
       return requestId;
@@ -1356,19 +1213,15 @@
   }
 
   // The extent of a row set, from everything its rows are DRAWN across. Used only
-  // by the bounds FALLBACK below, so it costs the common path nothing.
+  // by the bounds FALLBACK below, when the projection is declined or absent.
   //
-  // The now-line is part of that extent for an OPEN row, and leaving it out was a
-  // real gap: timelineRowSegments draws an open span to nowMs, so an extent built
-  // from stored stamps alone stopped at the row's last recorded instant. Since these
-  // bounds are what every control clamps against, the live part of the bar then sat
-  // outside every window the reader could reach — Fit all included. (Found by Codex
-  // on the pull request. It only bites when the projection is declined or absent,
-  // because a confident projection's queue-end already pushes the bound past now.)
+  // The now-line is part of that extent for an OPEN row, because
+  // timelineRowSegments draws an open span to nowMs. Every control clamps against
+  // these bounds, so without it the live part of the bar is out of reach, even for
+  // Fit all.
   //
-  // Returns null when not one row carries a parseable instant, because the honest
-  // answer there is "there is nothing to place on a timeline" rather than a
-  // fabricated window.
+  // Returns null when not one row carries a parseable instant: there is nothing to
+  // place, and a window must not be made up.
   function timelineRowSetExtent(rows, nowMs) {
     var earliestMs = Infinity;
     var latestMs = -Infinity;
@@ -1388,9 +1241,8 @@
       });
       // An open span is drawn FROM one of the instants above TO the now-line, so
       // the now-line only extends an extent the row is already in. A row with no
-      // readable instant of its own has no segment for it to extend, and counting
-      // the now-line there would turn "there is nothing to place on a timeline"
-      // into a fabricated hour around the present.
+      // readable instant has no segment, and counting the now-line there would make
+      // up an hour around the present.
       //
       // Both ends, because timelineRowSegments sorts its own endpoints: a
       // future-dated created_at makes the now-line the EARLIER of the two.
@@ -1425,20 +1277,14 @@
     return { forecastNode: forecastNode, excludedNode: excludedNode };
   }
 
-  // showingSubset, not the row list: the rows are a subset and the projection
-  // never is, so what this function needs is the one bit the caller can answer
-  // and it cannot. It took the filtered rows and ignored them, which is how the
-  // view came to say "3 REQs" above a forecast scheduling all 25.
+  // showingSubset, not the row list: the rows can be a subset and the projection
+  // never is, so this needs only the one bit the caller can answer.
   //
-  // The note NAMES NO CAUSE. It used to open "Filters are on", which was true
-  // while a filter chip was the only thing that could shrink the row set. Since
-  // REQ-319 the visible time window shrinks it too — usually far harder — and
-  // both can be on at once, so a sentence naming one of them is wrong about the
-  // other and picking between them at render time buys nothing the reader needs.
-  // What they need is that the figures below describe more than what is drawn.
+  // The note NAMES NO CAUSE. A filter chip and the visible time window can both
+  // shrink the row set at once, so a sentence naming one is wrong about the other.
+  // It says only that the figures below describe more than what is drawn.
   //
-  // The note leads the paragraph rather than trailing it, because this sentence
-  // is the one people screenshot and quote, and it has to read correctly alone.
+  // The note leads the paragraph, because people quote that sentence alone.
   function renderTimelineForecast(projection, showingSubset) {
     var forecastNodes = clearTimelineForecast();
     var forecastNode = forecastNodes.forecastNode;
@@ -1533,14 +1379,11 @@
   // Every control this view wires up, so a render that leaves without re-wiring
   // them can take them all out of service together.
   //
-  // The condition is the rule: a control this view owns is either wired to the
-  // CURRENT render or visibly disabled — never silently wired to the LAST one.
-  // The toolbar is bound with `button.onclick =`, which is outside the listener
-  // teardown registry, so the no-match early return used to leave every handler
-  // alive holding the previous render's rows, its detached rows SVG and its
-  // renderAll. One press of Fit all in that state refilled the summary, the
-  // forecast and the details table with the REQs the filter had excluded, over a
-  // chart that stayed empty.
+  // The rule: a control this view owns is either wired to the CURRENT render or
+  // visibly disabled, never silently wired to the LAST one. The toolbar is bound
+  // with `button.onclick =`, outside the listener teardown registry, so after a
+  // no-match early return a live handler would refill the summary, forecast and
+  // table with the REQs the filter excluded.
   function timelineOwnedControls() {
     return [].slice.call(
       document.querySelectorAll(
@@ -1573,14 +1416,12 @@
     var scrollHost = document.getElementById("timeline-scroll");
     var readoutNode = document.getElementById("timeline-readout");
     var tableBody = document.getElementById("timeline-table-body");
-    // Since REQ-587 the two roles scrollHost used to play are split. It is still
-    // the DOM host — the rows SVG lives in it and the wheel, pan, focus, hover
-    // and keyboard listeners are all still bound to it — but it no longer
-    // scrolls, so the SCROLL POSITION every virtualization decision reads comes
-    // from the board instead. Looked up by id, never by ".board-main": the Node
-    // behavior lane's stub DOM returns null from querySelector unconditionally,
-    // so a class lookup would send every one of those probes through the guard
-    // below and turn them into assertions about nothing.
+    // scrollHost is the DOM host: the rows SVG lives in it and the wheel, pan,
+    // focus, hover and keyboard listeners are bound to it. It does not scroll. The
+    // SCROLL POSITION every virtualization decision reads comes from the board.
+    // Looked up by id, never by ".board-main": the Node behavior lane's stub DOM
+    // returns null from querySelector, so those probes would all stop at the guard
+    // below and test nothing.
     var boardScrollHost = document.getElementById("board-main");
     if (!summaryNode || !axisHost || !scrollHost || !boardScrollHost || !tableBody) {
       return;
@@ -1591,17 +1432,15 @@
     releaseTimelineFrameRender();
 
     var timeline = boardData.timeline || {};
-    // Filters apply here, unlike Durations. A Gantt filtered to one domain is a
-    // straightforward question to ask of a queue; a durations distribution
-    // filtered to one domain is a different statistic wearing the same axes.
+    // Filters apply here, unlike Durations: a durations distribution filtered to
+    // one domain would be a different statistic on the same axes.
     //
-    // TWO row sets, and the difference is the whole of REQ-319. filterMatchedRows
-    // is what the shared filter chips leave, fixed for this render. `rows` is
-    // what the visible time window leaves of THAT, and it is re-derived by
-    // refreshWindowRows on every window move. Everything that describes what is
-    // on screen — the count, the scroll extent, the table, the readout's row
-    // index — reads `rows`; everything that describes the population reads
-    // filterMatchedRows or the payload.
+    // TWO row sets. filterMatchedRows is what the shared filter chips leave, fixed
+    // for this render. `rows` is what the visible time window leaves of THAT,
+    // re-derived by refreshWindowRows on every window move. Everything that
+    // describes what is on screen (the count, the scroll extent, the table, the
+    // readout's row index) reads `rows`; everything that describes the population
+    // reads filterMatchedRows or the payload.
     var filterMatchedRows = (timeline.rows || []).filter(function (row) {
       return requestMatchesFilters(row.id);
     });
@@ -1754,17 +1593,11 @@
       for (var displayIndex = 0; displayIndex < timelineDisplay.items.length; displayIndex++) {
         var displayItem = timelineDisplay.items[displayIndex];
         if (displayItem.kind === "request" && displayItem.row.id === anchor.id) {
-          // GROW THE EXTENT FIRST. scrollTop is clamped to the scrollable height
-          // at the instant it is assigned, and on a widening move the rows SVG
-          // is still the narrow window's height here — renderVisibleRows only
-          // resizes it afterwards. Writing the anchor first therefore clamped it
-          // to the OLD maximum and dropped the reader at the bottom of the
-          // window they were leaving: from a month window at scrollTop 400 the
-          // Fit-all button landed on 465, the old extent's maximum, when the
-          // anchor needed 4900. Since REQ-587 the clamp being beaten is the
-          // BOARD's, which is the stronger version of the same rule: the board's
-          // scroll height depends on the rows SVG too, so the ordering still has
-          // to grow the extent before the write.
+          // GROW THE EXTENT FIRST. scrollTop is clamped to the scrollable height at
+          // the instant it is assigned, and the board's scroll height depends on the
+          // rows SVG, which on a widening move still has the narrow window's height
+          // here. Writing the anchor first would drop the reader at the bottom of the
+          // window they were leaving.
           rowsSvg.setAttribute("height", timelineDisplay.height);
           boardScrollHost.scrollTop = rowsOffsetPx() + displayItem.topPx + anchor.offsetPx;
           return;
@@ -1847,10 +1680,9 @@
     // Every value the chart shows is reachable without a pointer, and it lists
     // the same window the chart draws.
     //
-    // Built on demand rather than once per render: it is one <tr> per row with
-    // no virtualization, and renderAll now runs on every window move — once per
-    // frame during a drag. A closed disclosure is the common case and now costs
-    // nothing at all; an open one is rebuilt at most once per frame.
+    // Built on demand: it is one <tr> per row with no virtualization, and renderAll
+    // runs once per frame during a drag. A closed disclosure costs nothing; an open
+    // one is rebuilt at most once per frame.
     var tableDisclosure = document.querySelector("#view-timeline .timeline-table");
 
     function renderTimelineTable() {
@@ -1934,39 +1766,11 @@
         "Window-listed REQs grouped by user request, with the No UR recorded group last. Group elapsed and accepted work are clipped to this visible window. Elapsed spans the earliest overlapping recorded member claim through the latest overlapping resolved completion, or a claimed open member's endpoint bounded by this board's frozen now and the window end. It is unavailable when there is no recorded claim, no claimed interval overlaps the window, or a stopped claimed member has no completion endpoint. Accepted work uses only the in-window claim-to-completion overlap of Durations samples whose read-time verdict did not exclude them. REQ rows remain newest first within each group. The first bar segment is waiting and the second is work. Every value is also listed in the grouped table below."
     });
 
-    // MEASURED ONCE PER RENDER. clientWidth forces a synchronous layout, and
-    // xOfEpoch calls this several times per row: one measured render of this
-    // repo's board made 171 of them (Chromium 1194), every frame of a drag. The
-    // memo is dropped by invalidatePlotWidth() at the top of renderAll.
-    //
-    // WHAT RE-RENDERS IS NOT A LIST OF CALLERS. This used to say "the resize
-    // listener IS renderAll, so the two moments the width can change are both
-    // covered", and there were more than two moments. Opening the detail drawer
-    // gives it a 620px grid column of its own, narrowing this host by 630px:
-    // nothing re-measured, every bar kept the x it had been given against the old
-    // 1300px plot, and drawSegment's clamp dropped all fifty of them — clicking a
-    // row, which the hint under the chart explicitly invites, blanked the chart.
-    // So the trigger is now one shared positive condition: the live host width is
-    // non-zero and differs from the width used by the last render. ResizeObserver
-    // delivers that check, and the window resize listener covers a host without
-    // it. Neither path names a layout caller, so no future cause has to be added
-    // to a list.
-    //
-    // A ZERO-SIZE BOX IS NOT A WIDTH. A window resize fired while the view is
-    // hidden measured clientWidth 0, and the floor below turned that into
-    // Math.max(120, -196) = 120 — three months of archive crushed into a 120px
-    // strip with eight rows in it, and nothing re-rendered afterwards to repair it.
-    // renderAll now refuses to render at all against an unmeasurable host, and the
-    // next delivery of the shared positive width-change condition brings it back
-    // when the box exists. That also repairs re-entry without a second gate in
-    // board-controls.js.
-    //
-    // That guard is the ONLY one. plotWidth deliberately keeps its floor and its
-    // memo unconditional: every caller runs inside a render the guard has already
-    // admitted, so a defensive branch here would be unreachable, and a guard no
-    // mutation can break is dead code rather than safety. Should a call ever slip
-    // through, invalidatePlotWidth at the top of the next renderAll drops the memo,
-    // so a bad measurement cannot outlive the render that took it.
+    // Memoize width per render to avoid repeated synchronous layout. Invalidate
+    // it at renderAll; ResizeObserver and window resize use the same nonzero
+    // width-change condition, including changes caused by the detail drawer.
+    // renderAll rejects a zero-size host; the next width change restores the view.
+    // That is the only guard: plotWidth keeps its floor and memo unconditional.
     var measuredPlotWidthPx = null;
     var renderedHostWidthPx = null;
     function liveHostWidth() {
@@ -2017,21 +1821,15 @@
       measuredStickyAxisHeightPx = null;
     }
 
-    // The board's scroll position expressed in ROWS coordinates — the number every
-    // virtualization site below used to read straight off the inner box. Reading
-    // boardScrollHost.scrollTop instead would be wrong by the height of everything
-    // above the chart — measured at 914px on this repository's own board with a
-    // findings strip on screen, which is fifty rows.
+    // The board's scroll position expressed in ROWS coordinates. Reading
+    // boardScrollHost.scrollTop directly would be wrong by the height of everything
+    // above the chart.
     //
-    // DELIBERATELY NOT CLAMPED AT ZERO, though it looks like it wants to be. When
-    // the reader is above the chart — which is where the board opens, since the
-    // heading, the toolbar and any strip come first — the honest answer is
+    // NOT CLAMPED AT ZERO. When the reader is above the chart the answer is
     // negative, and the anchor path round-trips it: topVisibleRowAnchor records
-    // (position − row top) and refreshWindowRows adds it back, so a clamp makes
-    // the write disagree with the read by exactly the offset it swallowed. It did:
-    // clamping scrolled the board down to put the chart's first row against the
-    // top bar every time a window chip was pressed. The one caller that does want
-    // a floor applies it at its own call site and says why.
+    // (position − row top) and refreshWindowRows adds it back. A clamp makes the
+    // write disagree with the read, and the board jumps down to the chart on every
+    // window chip. The one caller that wants a floor applies it itself.
     function rowsScrollTop() {
       return boardScrollHost.scrollTop - rowsOffsetPx();
     }
@@ -2079,14 +1877,10 @@
       });
     }
 
-    // Measured once per RENDER and not once per row — which is the cost that
-    // mattered, since a render draws ~35 rows. It is not once per session:
-    // renderVisibleRows is the scroll listener and runs inside renderAll, which
-    // the pan handler calls, so this measures on each frame of a drag. Measured
-    // cost on Chromium 1194: 0.036–0.046ms alone, about 0.13ms of a 0.61ms
-    // 35-row render. It forces one synchronous layout per frame and leaves room
-    // for roughly 27 renders inside a 16.7ms frame, so it stays here rather than
-    // being hoisted — one place that measures beats two that can disagree.
+    // Measured once per RENDER, not once per row. renderVisibleRows is also the
+    // scroll listener and runs inside renderAll, so this forces one synchronous
+    // layout on each frame of a drag. That fits easily in a frame, so it stays
+    // here: one place that measures beats two that can disagree.
     var labelAdvance = 0;
     var labelCharacterBudget = 0;
 
@@ -2103,17 +1897,12 @@
       var visibleRowsScrollTop = rowsScrollTop();
       // WHICH ROW HELD FOCUS, captured before the rebuild destroys it.
       //
-      // A scroll event is ASYNCHRONOUS. refreshWindowRows writes the board's
-      // scrollTop to keep the reader's place, and the scroll listener is this
-      // function — so the keydown handler's own focus restore ran, and THEN this
-      // rebuild wiped the node it had just focused, and focus fell to <body>. One
-      // arrow press panned the window and every arrow press after it was dead,
-      // because the keydown listener is on the scroll host and <body> is not
-      // inside it.
-      //
-      // Restoring here covers every path that rebuilds rows — the keyboard, a scroll,
-      // a drag frame, a filter change — rather than only the one the keyboard takes,
-      // which is why the keydown handler no longer does it itself.
+      // A scroll event is ASYNCHRONOUS: refreshWindowRows writes the board's
+      // scrollTop, and this function then runs again as the scroll listener, after
+      // the keydown handler has finished. A focus restore there would be wiped, focus
+      // would fall to <body>, and the arrow keys would stop working. Restoring here
+      // covers every path that rebuilds rows: the keyboard, a scroll, a drag frame, a
+      // filter change.
       var focusedRowIdBeforeRebuild = null;
       if (document.activeElement && rowsSvg.contains(document.activeElement)) {
         var focusedRowBeforeRebuild = document.activeElement.closest("[data-detail-id]");
@@ -2138,20 +1927,15 @@
       // drawSegment still calls plotWidth() itself; hoisting THAT is REQ-324's
       // job, and doing half of it here would leave two sources for one number.
       var plotWidthPx = plotWidth();
-      // The viewport stays the board's full client height with no subtraction for
-      // the sticky axis: not subtracting it renders a SUPERSET of what is visible,
-      // at most one extra row of nodes hidden behind the strip. Converting the
-      // POSITION is not optional in the same way — without rowsScrollTop the range
-      // walks off the bottom and the top rows go blank. One number has to be
-      // right; the other only has to be generous.
+      // The viewport is the board's full client height. Not subtracting the sticky
+      // axis renders at most one extra row hidden behind the strip. The POSITION must
+      // be converted with rowsScrollTop, or the range walks off the bottom and the
+      // top rows go blank.
       //
-      // Floored at zero HERE and not in rowsScrollTop, which has to stay signed so
-      // the anchor's read and write round-trip. The board opens above the chart,
-      // where the true position is negative and nothing is visible at all; the
-      // floor draws the first screenful anyway, which is both a superset (a
-      // negative position can only widen the range upward) and what this view did
-      // before the board became its scroll surface, so the chart is already
-      // populated when it scrolls into view instead of one scroll event later.
+      // Floored at zero HERE and not in rowsScrollTop, which has to stay signed (see
+      // there). The board opens above the chart, where the position is negative; the
+      // floor draws the first screenful anyway, so the chart is already populated
+      // when it scrolls into view.
       var visible = timelineVisibleDisplayRange(
         timelineDisplay.items, Math.max(0, visibleRowsScrollTop), boardScrollHost.clientHeight
       );
@@ -2257,13 +2041,10 @@
         var waitEndMs = timelineWaitEndMs(row, nowMs, claimedMs, completedMs);
         var projectedRow = projectedById[row.id];
         // A row whose whole span is narrower than a readable two-segment bar
-        // draws ONE marker. Two kinds of row are excluded, for one reason: the
-        // collapse withdraws the wait/work split, and these carry a SECOND
-        // distinction it would withdraw with it. Broken stamps, because the break
-        // markers are the point of drawing the row at all. A forecast, because
-        // measured-versus-projected is the distinction a reader trusts hardest,
-        // and one solid marker over an open wait plus a hatched projection claims
-        // work that has not happened.
+        // draws ONE marker. Two kinds of row are excluded, because one marker would
+        // hide a SECOND distinction: broken stamps, whose break markers are the
+        // point of drawing the row, and a forecast, where one solid marker over an
+        // open wait plus a hatched projection claims work that has not happened.
         var rowHasBrokenStamps = timelineRowDrawsABreak(row, nowMs);
         var collapsedMark = rowHasBrokenStamps || projectedRow
           ? null
@@ -2505,28 +2286,20 @@
     }
 
     // Which chip is lit, and what the state span beside it says. Called from
-    // renderAll, so every path that moves the window — chips, arrows, keys, wheel,
-    // drag, typed dates — refreshes it and none of them can leave a stale claim on
-    // screen.
+    // renderAll, so every path that moves the window refreshes it.
     //
     // BOTH OUTPUTS ARE DERIVED BY RE-ASKING EACH BUTTON IN THE DOM what window it
-    // would produce, using the same function the click uses. The control set is
-    // then declared once, in template.html, and "press a chip and that chip lights"
-    // is true by construction rather than by a second list in here agreeing with
-    // the first one (REQ-235: derive state instead of storing it).
+    // would produce, with the same function the click uses. The control set is
+    // declared once, in template.html, and "press a chip and that chip lights" is
+    // true by construction.
     //
-    // The state text carries the one thing the lit chip cannot say. On a board
-    // younger than the span asked for — every board in its first three months —
-    // Last 90 days gives whatever there is, and lighting the chip unqualified
-    // would claim ninety days the board does not have. "part of" is the window's
-    // OWN verdict, read off isClippedByBounds rather than recomputed here: the
-    // clamp that cuts a chip short is the same clamp that decides whether it was
-    // cut, and asking twice is how the two answers start to disagree.
+    // "part of" is for a board younger than the span asked for: lighting Last 90
+    // days unqualified would claim days the board does not have. It is the window's
+    // OWN verdict, isClippedByBounds, never recomputed here.
     //
     // An UNCLIPPED match wins over a clipped one when several chips land on the
-    // same window, which is the ordinary case on a young board: All days and Last
-    // 90 days are the same three days there, and "all days" is the honest name for
-    // them.
+    // same window: on a young board All days and Last 90 days are the same days, and
+    // "all days" is the honest name for them.
     function renderTrailingWindowControls() {
       var firstMatchingChip = null;
       var firstUnclippedChip = null;
@@ -2563,14 +2336,12 @@
       }
     }
 
-    // A control that cannot move the window SAYS SO. Silence is what made the Now
-    // landing state read as a broken board: pressing +, ctrl-scrolling and holding
-    // the + key all did nothing at all, with no disabled state and no message.
+    // A control that cannot move the window SAYS SO, or a press that does nothing
+    // reads as a broken board.
     //
     // Every verdict here is derived by asking the shared model what the press would
-    // produce and comparing it with the window already on screen — never by
-    // restating the model's floor, ceiling or clamp, which is how a second opinion
-    // about them would start.
+    // produce and comparing it with the window on screen, never by restating the
+    // model's floor, ceiling or clamp.
     function renderControlAvailability() {
       function setAvailability(buttonId, wouldMove) {
         var button = document.getElementById(buttonId);
@@ -2600,40 +2371,18 @@
       });
     }
 
-    // The window in text and in the two fields. Called from renderAll, so the
-    // pointer, the keyboard, the period chips, Now and Fit all all refresh it and
-    // none of them can leave a stale window on screen.
+    // The window in text and in the two fields. Called from renderAll, so every
+    // path that moves the window refreshes it.
     //
-    // The readout carries MINUTES while the fields carry days, and that gap is
-    // the point rather than an inconsistency: zoom reaches an hour, the fields
-    // cannot express that, and a reader who has zoomed past a day needs to see
-    // the window they are actually looking at rather than the nearest date pair.
+    // The readout carries MINUTES while the fields carry days, on purpose: zoom
+    // reaches an hour and the fields cannot express that.
     var rangeStartField = document.getElementById("timeline-range-start");
     var rangeEndField = document.getElementById("timeline-range-end");
     var rangeReadoutNode = document.getElementById("timeline-range-readout");
 
-    // Which field, if any, the reader is PART-WAY THROUGH typing into. Set on
-    // `input`, cleared on the `change` that commits it and on blur.
-    //
-    // Skipping every FOCUSED field was the first rule and the wrong one: a reader
-    // who clicks into a field and then zooms the chart leaves it showing a window
-    // the chart is no longer drawn at, and committing it later silently undoes the
-    // zoom. Comparing the field's value against the last value this code wrote was
-    // the second, and it got both halves wrong:
-    //
-    //   after a COMMIT the field still holds the reader's own text, which differs
-    //   from what we last wrote, so the write-back was skipped and a clamped date
-    //   stayed on screen indefinitely — the chart drawn at one window, the field
-    //   naming another;
-    //
-    //   and when the reader CLEARED a field, applyTypedRange removed the attribute
-    //   to turn the guard OFF, which turned it on ("" !== null), leaving the field
-    //   permanently blank in the one branch whose comment says "Restore it
-    //   unconditionally".
-    //
-    // An event is the honest signal, because editing is a thing the reader does
-    // rather than a state of the value. Only one field can be focused, so one
-    // variable answers it.
+    // Track an in-progress edit through input, change and blur. Skipping every
+    // focused field leaves stale dates after zoom; comparing values instead
+    // mishandles committed and cleared fields.
     var rangeFieldBeingEdited = null;
 
     function syncRangeField(field, text) {
@@ -2744,9 +2493,8 @@
     // hidden, a container's padding changes. The observer below calls this one
     // positive live-width-change condition instead of enumerating the causes.
     //
-    // Guarded because the floor this project designs for includes hosts with no
-    // ResizeObserver: the window resize listener below still covers the ordinary
-    // case there, which is exactly what it covered before.
+    // Guarded for hosts with no ResizeObserver: the window resize listener below
+    // still covers the ordinary case there.
     function renderIfPlotWidthChanged() {
       var hostWidth = liveHostWidth();
       if (hostWidth > 0 && hostWidth !== renderedHostWidthPx) {
@@ -2796,17 +2544,15 @@
     }
 
     // ---- interaction ----
-    // The ONE listener that had to follow the scroll position onto the board:
-    // #timeline-scroll no longer scrolls, so it no longer emits scroll, and left
-    // there the virtualized range would freeze at whatever the last render
-    // computed — the reader scrolls, the first screenful stays drawn where it was
-    // and everything below it is blank SVG. Everything else this view binds stays
-    // on the chart, deliberately: the wheel handler's zoom anchor is a per-chart x
-    // origin the axis and the plot must share, a ctrl/meta-wheel listener on the
-    // board would preventDefault over every other view, and capturing pointers on
-    // the board would retarget synthesized clicks everywhere (REQ-336/337).
-    // renderTimelineView releases its listeners before re-registering them and
-    // #board-main outlives every render, so binding here leaks nothing.
+    // The scroll listener is on the BOARD, because #timeline-scroll does not
+    // scroll and emits no scroll event; bound there, the virtualized range would
+    // freeze and everything below the first screenful would be blank.
+    //
+    // Everything else stays on the chart: the wheel zoom anchor is a per-chart x
+    // origin, a ctrl/meta-wheel listener on the board would preventDefault over
+    // every other view, and capturing pointers on the board would retarget
+    // synthesized clicks everywhere. renderTimelineView releases its listeners
+    // before re-registering them, so binding to #board-main leaks nothing.
     addTimelineListener(boardScrollHost, "scroll", renderVisibleRows);
     // Native details toggles do not bubble. Capture also covers nested finding
     // disclosures and repaints when their height changes without any scrolling.
@@ -2990,16 +2736,13 @@
     });
     addTimelineListener(scrollHost, "mouseleave", clearHoverReadout);
 
-    // Zoom is modifier-gated so a plain wheel keeps scrolling the rows, which is
-    // the motion a 560-row list needs most.
+    // Zoom is modifier-gated so a plain wheel keeps scrolling the rows.
     //
-    // Bound to the AXIS as well as the plot. The hint says holding Ctrl and
-    // scrolling zooms the time axis, and over the axis strip itself it did nothing —
-    // the one place a reader aiming at "the time axis" is most likely to point. The
-    // anchor is measured against the SCROLL HOST either way, because both draw
-    // against plotWidth() on that host and the two are horizontally aligned; taking
-    // the rect from whichever element the wheel landed on would silently introduce a
-    // second x scale.
+    // Bound to the AXIS as well as the plot, because the hint says Ctrl and
+    // scrolling zooms the time axis and readers point at the axis strip. The anchor
+    // is measured against the SCROLL HOST either way: both draw against
+    // plotWidth() on that host, and the rect of the element under the wheel would
+    // introduce a second x scale.
     function handleTimelineWheel(wheelEvent) {
       if (!wheelEvent.ctrlKey && !wheelEvent.metaKey) {
         return;
@@ -3059,20 +2802,15 @@
       };
     });
 
-    // CAPTURE THE POINTER once the pan ENGAGES, so the release is guaranteed to arrive
-    // here — and not before, because capture also retargets the synthesized click.
+    // CAPTURE THE POINTER once the pan ENGAGES, and not before. Capture routes an
+    // outside-host pointerup back to this host, so teardown does not depend on
+    // pointerleave. The lostpointercapture handler also ends the pan if the engine
+    // revokes capture.
     //
-    // Capture routes an outside-host pointerup back to this host, so teardown
-    // does not depend on pointerleave being delivered at the boundary. The
-    // lostpointercapture handler also ends the pan if the engine revokes capture.
-    //
-    // Capturing on pointerdown instead cost every mouse click in the chart: capture
-    // retargets subsequent pointer events AND the synthesized click to the capturing
-    // element, so the delegated handler in board-controls.js found no
-    // [data-detail-kind] ancestor and the detail drawer never opened for any press,
-    // drag or not. Taking capture at the engage instead makes "a drag is not a click"
-    // a property of the capture rather than an accident, and leaves a press that never
-    // engages an ordinary, untouched click.
+    // Capturing on pointerdown breaks every mouse click in the chart: capture also
+    // retargets the synthesized click to this host, so the delegated handler in
+    // board-controls.js finds no [data-detail-kind] ancestor and the drawer never
+    // opens.
     function capturePanPointer() {
       if (typeof scrollHost.setPointerCapture !== "function" || panState.pointerId === undefined) {
         return;
@@ -3243,19 +2981,14 @@
       timelineViewState.windowStartMs = trailingWindow.windowStartMs;
       timelineViewState.windowEndMs = trailingWindow.windowEndMs;
     }
-    // Whether a step would land entirely PAST everything drawn — off the end of the
-    // data in one direction or the other.
+    // Whether a step would land entirely PAST everything drawn, off the end of the
+    // data in one direction or the other. The bounds are padded so a bar at the
+    // range edge is not flush against the frame, and without this test a press of ›
+    // could land on that empty padding.
     //
-    // What this exists for is the cosmetic bound padding: that stretch is there so a
-    // bar at the range edge is not flush against the frame, and on a three-month
-    // board it is nearly two days wide, so one press of › from a window sitting at
-    // the right of the data landed on an empty chart with the arrow left alive.
-    //
-    // It deliberately does NOT refuse a step into a GAP between drawn things. This
-    // repo's own queue has a seventeen-day hole in June; stepping through it is the
-    // reader exploring, and the empty-window message already tells them what they
-    // are looking at. Only a step off the END of everything is refused, which is why
-    // the test is against the extent rather than against occupancy.
+    // It does NOT refuse a step into a GAP between drawn things: that is the reader
+    // exploring, and the empty-window message explains it. So the test is against
+    // the extent, not against occupancy.
     function stepLandsOffTheData(steppedWindow) {
       if (!drawnExtent) {
         return false;

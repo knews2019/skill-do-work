@@ -1,17 +1,11 @@
   // ---- activity -----------------------------------------------------------
   // "What changed on the queue in the last N hours, and why." One row per
-  // lifecycle STAMP, not per REQ: a REQ captured, claimed, dispatched, merged
-  // and completed inside the window carries five rows, interleaved with every
-  // other REQ by time, newest first. Status does not filter it — a held,
-  // blocked, claimed, completed, cancelled or failed REQ inside the window all
-  // belong here, which is the whole point: every other time surface on this
-  // board is status-shaped, so three REQs claimed, built, merged and held in
-  // one afternoon showed up on none of them and the question needed `git log`.
+  // lifecycle STAMP, not per REQ, newest first, so one REQ can own several rows.
+  // Status does not filter it.
   //
-  // The rows arrive already ordered and already phrased. Go decided which
-  // stamps exist and what each records (activity.go); this file windows them
-  // and draws them, and must not re-derive either — a second definition of
-  // "what this stamp means" is the thing the payload shape exists to prevent.
+  // The rows arrive already ordered and phrased. Go decided which stamps exist and
+  // what each records (activity.go); this file windows and draws them, and must not
+  // re-derive either.
 
   function activityRowsWithin(windowHours) {
     // Anchored to the wall clock at render time rather than to generatedAt, for
@@ -134,20 +128,15 @@
   }
 
   // ---- row selection ------------------------------------------------------
-  // A REQ owns several rows here, so the reader wants to see the whole sequence
-  // of states it went through, not the one row under the pointer. Selection is
-  // therefore a SET of rows, and the open detail drawer is its only state: a
+  // A REQ owns several rows here, so selection is a SET of rows: the whole sequence
+  // of states the REQ went through. The open detail drawer is its only state. A
   // re-render restores the highlight by reading the drawer back, and closing the
-  // drawer clears it through the same read. A second copy of "which REQ is
-  // selected" would be one more thing that can disagree with the drawer.
+  // drawer clears it through the same read.
   //
-  // The read happens where the drawer's own state changes — board-detail.js's
-  // setDetailTarget calls syncActivitySelectionToDrawer — so there is no moment
-  // where the table and the drawer name different requests. Watching for clicks
-  // here instead would put this fragment ahead of the delegation that opens the
-  // drawer (generate.go's execution-order manifest), and every open reached
-  // from inside the drawer itself — a dependency ticket link, the user-request
-  // button — would highlight the request the reader just navigated away from.
+  // board-detail.js's setDetailTarget calls syncActivitySelectionToDrawer where the
+  // drawer's state changes. Do not watch for clicks here instead: this fragment runs
+  // before the one that opens the drawer, so an open from inside the drawer would
+  // highlight the request the reader just left.
 
   function selectedActivityRequestId() {
     // The kind matters: a UR drawer whose id happened to look like a REQ id

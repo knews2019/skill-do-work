@@ -7,24 +7,19 @@ import (
 )
 
 // splitFrontmatter separates a leading "---\n … \n---" YAML block from the
-// Markdown body of a REQ/UR file. It returns the YAML text (the lines between
-// the fences, without the fence lines, CRLF-normalized for the YAML parser),
-// the body text (everything after the closing fence, kept VERBATIM — CRLF
-// endings included — for later Markdown rendering and byte-exact Copy), the
-// byte offset in fileContent where that body starts, and whether a frontmatter
-// block was present at all. When hasFrontmatter is true,
-// fileContent[:bodyStartOffset] + bodyText == fileContent, so callers slice
-// the original fence bytes from the reported offset — inferring the fence by
-// length subtraction is wrong on CRLF files, where a normalized body is
-// shorter than the raw one and the subtraction steals body bytes into the
-// fence.
+// Markdown body of a REQ/UR file. It returns the YAML text (between the fences,
+// CRLF-normalized for the parser), the body text (kept VERBATIM, CRLF included,
+// for byte-exact Copy), the byte offset where that body starts, and whether a
+// frontmatter block was present.
 //
-// Files with no leading frontmatter return ("", originalContent, 0, false) so
-// the caller can skip gracefully. Parsing is purely mechanical (prefix/line
-// scans, no regexp): the opening fence must be the very first line "---" (a
-// leading UTF-8 BOM is tolerated and stays in the fence prefix), the closing
-// fence is the next line that is exactly "---", and both tolerate a trailing
-// carriage return.
+// When hasFrontmatter is true, fileContent[:bodyStartOffset] + bodyText ==
+// fileContent. Slice the fence from that offset: subtracting lengths is wrong on
+// CRLF files.
+//
+// Files with no leading frontmatter return ("", originalContent, 0, false). The
+// opening fence must be the very first line "---" (a leading UTF-8 BOM is
+// tolerated and stays in the fence prefix), the closing fence is the next line
+// that is exactly "---", and both tolerate a trailing carriage return.
 func splitFrontmatter(fileContent string) (yamlText string, bodyText string, bodyStartOffset int, hasFrontmatter bool) {
 	scanOffset := 0
 	if strings.HasPrefix(fileContent, "\ufeff") {
@@ -67,18 +62,14 @@ func splitFrontmatter(fileContent string) (yamlText string, bodyText string, bod
 	}
 }
 
-// parseFrontmatterFields unmarshals a YAML frontmatter block into a permissive
-// map. A map (rather than a rigid struct) is used deliberately: REQ frontmatter
-// in the wild mixes scalar, list, and occasionally numeric values for the same
-// logical field, and a map lets the field coercion helpers (coerceScalarToString
-// / coerceToStringList) accept whatever shape a given file happens to use without
-// failing the whole parse on a type mismatch.
+// parseFrontmatterFields unmarshals a YAML frontmatter block into a map rather
+// than a struct: REQ files mix scalar, list and numeric values for the same field,
+// and the coercion helpers (coerceScalarToString / coerceToStringList) accept each
+// shape where a struct would fail the whole parse.
 //
-// One real file in the tree repeats a top-level key (two completed_at lines),
-// which yaml.v3 rejects as a duplicate-key error. On any unmarshal error the
-// function retries once against a de-duplicated copy that keeps the LAST value of
-// each repeated top-level key, so a single malformed file is recovered rather
-// than dropped.
+// yaml.v3 rejects a repeated top-level key. On any unmarshal error the function
+// retries once against a copy that keeps the LAST value of each repeated key, so a
+// malformed file is recovered rather than dropped.
 func parseFrontmatterFields(yamlText string) (map[string]any, error) {
 	fields := map[string]any{}
 	if strings.TrimSpace(yamlText) == "" {
@@ -95,21 +86,16 @@ func parseFrontmatterFields(yamlText string) (map[string]any, error) {
 		return retryFields, nil
 	}
 
-	// Last resort: a handful of real files carry a malformed title line (a bare
-	// colon, e.g. "title: Review fix: resolve …", or a quoted prefix followed by
-	// more text, e.g. `title: "Clean up broken" button — …`). Strict YAML rejects
-	// the whole block, which would silently drop the REQ's status, UR pointer, and
-	// dependencies. A line-based extraction recovers the remaining top-level fields
-	// so one bad line doesn't lose the record. unmarshalError is intentionally not
-	// returned: the caller has no better move than the salvaged fields, and losing
-	// the whole record is worse.
+	// Last resort: a malformed title line (a bare colon, e.g. "title: Review fix:
+	// resolve …", or text after a closing quote) makes strict YAML reject the whole
+	// block. A line-based extraction recovers the other top-level fields, so one bad
+	// line does not lose the record. unmarshalError is intentionally not returned:
+	// the caller has no better move than the salvaged fields.
 	//
-	// This is a SALVAGE PATH, not a contract a writer may aim at. Its contract is
-	// narrower than the strict parser's in ways that are silent: it is flat and
-	// top-level only, so a nested map (estimate:) or a block scalar beside the bad
-	// line is dropped; and a value that opens "[" and closes "]" is re-read as a
-	// flow list, eating its commas. Writers of REQ frontmatter keep out of here by
-	// quoting user text per the Frontmatter Quoting contract
+	// This is a SALVAGE PATH, not a contract a writer may aim at. It is flat and
+	// top-level only, so it silently drops a nested map (estimate:) or a block
+	// scalar, and it re-reads a value in "[…]" as a list, eating its commas. Writers
+	// quote user text per the Frontmatter Quoting contract
 	// (../../../do-work/actions/work-reference.md → Request File Schema).
 	_ = unmarshalError
 	return lenientFrontmatterFields(yamlText), nil
@@ -117,13 +103,10 @@ func parseFrontmatterFields(yamlText string) (map[string]any, error) {
 
 // lenientFrontmatterFields recovers top-level scalar, flow-list, and block-list
 // fields from a frontmatter block that strict YAML could not parse. It splits
-// each unindented "key: value" line on its FIRST colon (so a colon inside the
-// value survives in the value), unquotes a fully-quoted scalar, and expands a
-// "[a, b]" flow list. A bare "key:" line followed by "- item" lines is
-// recovered as a block list — without that, one malformed sibling line (a bad
-// title) would silently drop a block-style depends_on and the board would lose
-// dependency edges. Nested maps and block scalars are still not recovered —
-// only the flat top-level fields the board model reads.
+// each unindented "key: value" line on its FIRST colon, unquotes a fully-quoted
+// scalar, and expands a "[a, b]" flow list. A bare "key:" line followed by
+// "- item" lines is recovered as a block list, or a bad title would silently drop
+// a block-style depends_on. Nested maps and block scalars are not recovered.
 func lenientFrontmatterFields(yamlText string) map[string]any {
 	fields := map[string]any{}
 	frontmatterLines := strings.Split(yamlText, "\n")
@@ -201,14 +184,10 @@ func unquoteScalar(value string) string {
 }
 
 // dropDuplicateTopLevelKeys returns a copy of the YAML frontmatter with earlier
-// occurrences of any repeated top-level key removed — together with their
-// indented continuation lines — keeping the last value of each. Dropping only
-// the "key:" line while leaving its block content (e.g. the "  - item" lines of
-// a repeated depends_on list) would fold those orphaned lines into the previous
-// field's value as a multiline scalar, silently corrupting it. Everything
-// between a dropped key line and the next top-level key belongs to the dropped
-// key, so it is dropped too. This is a narrow recovery for duplicate-key files,
-// not a general YAML rewriter.
+// occurrences of any repeated top-level key removed, keeping the last value.
+// Everything between a dropped key line and the next top-level key goes with it:
+// orphaned continuation lines (the "  - item" lines of a repeated depends_on)
+// would fold into the previous field's value and corrupt it.
 func dropDuplicateTopLevelKeys(yamlText string) string {
 	lines := strings.Split(yamlText, "\n")
 

@@ -23,7 +23,7 @@ var requiredManifestRows = map[string]ModuleMapping{
 var semanticVersionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 
 // currentVersionPattern matches the one line in actions/version.md that names the version.
-// The whole remainder of the line is the version, matching the shell validator; the updater's
+// The whole remainder of the line is the version; the updater's
 // looser leading-digits parse is deliberately not reused here.
 var currentVersionPattern = regexp.MustCompile(`^\*\*Current version\*\*:[ \t]*(.*)$`)
 
@@ -39,8 +39,8 @@ type ValidationResult struct {
 	Modules      []ModuleMapping
 }
 
-// SummaryLine reproduces the shell validator's success line verbatim, because the updater
-// and the behavioural suites both read it.
+// SummaryLine returns the validator's success line. Keep its wording: the updater and the
+// behavioural suites both read it.
 func (result ValidationResult) SummaryLine() string {
 	return fmt.Sprintf("suite manifest valid: v%s (%d modules)", result.SuiteVersion, len(result.Modules))
 }
@@ -196,9 +196,8 @@ func ReadActionVersion(path string) (string, int, error) {
 	return version, markerCount, nil
 }
 
-// splitOnNewlinesOnly splits at LF and keeps any CR as content, matching how the shell
-// validator's `IFS= read -r` loop saw a CRLF-terminated manifest row. A bufio.Scanner would
-// strip the CR and silently accept a manifest the shell rejects.
+// splitOnNewlinesOnly splits at LF and keeps any CR as content. A bufio.Scanner
+// would strip the CR and silently accept a CRLF-terminated manifest row.
 func splitOnNewlinesOnly(data []byte) []string {
 	if len(data) == 0 {
 		return nil

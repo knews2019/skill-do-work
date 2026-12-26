@@ -105,26 +105,20 @@
 
   // Turns one text run into a fragment with its linkable mentions wrapped.
   // Returns null when nothing linked, so callers can leave the DOM untouched.
-  // File paths are only trusted inside code spans — REQ bodies conventionally
-  // backtick real paths, and prose fractions like "TLS1.2/1.3" would otherwise
-  // produce dead links.
+  // File paths are only trusted inside code spans: prose fractions like
+  // "TLS1.2/1.3" would otherwise produce dead links.
   //
-  // mentionRenderState is one body's worth of memory, threaded in because this
-  // function only ever sees a single text node: expandedTicketKeys is why only
-  // the FIRST prose mention of an id carries its title, and glossaryEntries is
-  // the reference list the drawer appends underneath the body. A backticked
-  // mention earns its glossary line without spending the expansion — the
-  // glossary is precisely where a reader looks up an id that could not expand.
+  // mentionRenderState is one body's worth of memory, because this function sees a
+  // single text node. expandedTicketKeys gives only the FIRST prose mention of an id
+  // its title. glossaryEntries is the reference list the drawer appends underneath
+  // the body; a backticked mention earns its line there without spending the
+  // expansion.
   //
-  // Two code facts, not one, because the two suppressions they drive differ.
-  // insideCodeSpan covers any code context and suppresses the TITLE: a code run
-  // must not be contaminated with prose. insideFencedBlock is narrower and
-  // suppresses the BROKEN-REFERENCE FLAG, because a fenced block is where REQ
-  // bodies print templates and worked examples — `id: REQ-021` in a template is
-  // an illustration, not a reference, and flagging it asserts something false
-  // about a document that never pointed anywhere. An inline `REQ-005` in prose
-  // IS a reference and still flags. Collapsing these into one boolean is what
-  // made D-06 undecidable.
+  // Two code facts, not one, because they drive different suppressions.
+  // insideCodeSpan covers any code context and suppresses the TITLE. insideFencedBlock
+  // is narrower and suppresses the BROKEN-REFERENCE FLAG: `id: REQ-021` in a printed
+  // template is an illustration, while an inline `REQ-005` in prose IS a reference and
+  // still flags.
   function buildLinkifiedFragment(sourceText, insideCodeSpan, insideFencedBlock, mentionRenderState, insideAuthoredAnchor) {
     var fragment = document.createDocumentFragment();
     var linkedAnything = false;
@@ -218,9 +212,8 @@
   // navigate the board away), then wraps every linkable mention in text nodes.
   //
   // Returns the glossary entries the body earned, in first-mention order, for
-  // renderDetailGlossary. This function owns the per-body memory because it is
-  // the only place that sees the whole body; it deliberately does not touch the
-  // glossary DOM, which keeps it callable against a body root alone.
+  // renderDetailGlossary. It does not touch the glossary DOM, which keeps it
+  // callable against a body root alone.
   function linkifyDetailBody(bodyRootElement, recordTitle) {
     var firstBodyElement = bodyRootElement.firstElementChild;
     if (
@@ -453,16 +446,12 @@
     return list;
   }
 
-  // Stacked REQ id list for a meta row — one id per line, each known id a
+  // Stacked REQ id list for a meta row: one id per line, each known id a
   // title-bearing drawer link. Ids not on the board (free-text blocked_by
   // entries) stay text.
   //
-  // Stacked rather than a comma run because titles made the run unreadable: the
-  // UR drawer's "REQ ids" row is one of this function's callers, and UR-031's
-  // 27 grouped REQs measured 156px as bare ids and 995px once each carried a
-  // title, pushing that UR's body 839px below the fold. One id per line is the
-  // shape makeDependencyDetailList already uses for "Depends on", and it reuses
-  // that row's flex-column styles rather than inventing a third layout.
+  // Stacked rather than a comma run, because titles make a long run unreadable. It
+  // reuses the flex-column styles of makeDependencyDetailList ("Depends on").
   function makeTicketLinkList(ticketIds) {
     var listContainer = createElement("div", "detail-dep-list");
     ticketIds.forEach(function (ticketId) {

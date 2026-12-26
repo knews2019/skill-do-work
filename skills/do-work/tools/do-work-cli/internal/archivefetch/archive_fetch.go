@@ -2,12 +2,11 @@
 // publishes it only whole.
 //
 // Route 1 is the anonymous tarball over HTTP. Route 2 is a shallow clone repacked with
-// `git archive`. Both routes prepare and validate a private adjacent candidate before one
-// shared publication step.
+// `git archive`; the git transport sits behind a different rate limiter, so it works when a
+// sustained 429 defeats retry. Both routes prepare and validate a private adjacent candidate
+// before one shared publication step.
 //
-// The git transport sits behind a different rate limiter than codeload, which is what makes
-// route 2 load-bearing rather than decorative: a sustained 429 defeats retry alone.
-// `git archive` — never a worktree copy — is mandatory, because only it honours
+// `git archive`, never a worktree copy, is mandatory, because only it honours
 // `export-ignore`; cp -R, rsync, and tarring a clone all ship the maintainer-only tree into
 // consumer installs, and nothing downstream catches that.
 package archivefetch

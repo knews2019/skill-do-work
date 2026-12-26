@@ -37,32 +37,23 @@
   }
 
   // Wall time from the EARLIEST recorded lifecycle stamp to completion, stated
-  // on the done line beside the completion instant it already carries. The
-  // origin is not necessarily claimed_at: a claim stamp rewritten after the work
-  // happened would otherwise erase every phase that ran before it. This is the
-  // calibration interval, not an assertion about active implementation time; the
-  // detail drawer's observed phase breakdown shows where the recorded wall span
-  // went, and the timeline's work bar is a DIFFERENT reading — it still splits
-  // at claimed_at, because that bar is a statement about the claim itself.
+  // on the done line. The origin is not necessarily claimed_at, so this can differ
+  // from the timeline's work bar, which splits at claimed_at.
   //
   // Both the number and its verdict arrive decided from Go (durations.go's
-  // measureImplementationSpan). Only the "reversed" verdict changes the card: a
-  // long span is stated as its wall time, and whether it held an idle stretch is
-  // the drawer's "Largest gap between events" row, read from evidence rather
-  // than guessed from the span's length (REQ-632).
+  // measureImplementationSpan). Only the "reversed" verdict changes the card. An
+  // idle stretch is the drawer's "Largest gap between events" row, never guessed
+  // here from the span's length.
   //
-  // The node is a PLAIN span.elapsed-duration: it reuses the state timer's
-  // vocabulary and styling so the card's two time lines read alike, but it
-  // carries no data-instant-ms / data-tickFormat, which is what the 1s ticker
-  // (board-core.js's refreshRelativeTimeNodes) selects on. A finished span must
-  // not be rewritten every second, so makeElapsedDurationNode is deliberately not
-  // used here.
+  // The node is a PLAIN span.elapsed-duration: it carries no data-instant-ms /
+  // data-tickFormat, which the 1s ticker (board-core.js's refreshRelativeTimeNodes)
+  // selects on, because a finished span must not be rewritten every second. So
+  // makeElapsedDurationNode is not used here.
   //
-  // The verdict is branched on BEFORE the formatter runs. formatElapsedDuration
-  // returns the clock-skew marker for a reversed pair, and that branch must stay
-  // unreachable here: a reversed span prints the inline flag INSTEAD of a
-  // magnitude, because a negative duration cannot be true and the card's
-  // `anomaly` badge already carries the full diagnosis and the fix.
+  // Branch on the verdict BEFORE the formatter runs. A reversed span prints the
+  // inline flag INSTEAD of a magnitude, because a negative duration cannot be true;
+  // formatElapsedDuration would return the clock-skew marker. The card's `anomaly`
+  // badge carries the diagnosis and the fix.
   function makeImplementationSpanNode(request) {
     if (!request.hasImplementationSpan) {
       return null;
@@ -217,15 +208,12 @@
       badges.appendChild(overlapBadge);
     }
     if (request.assignedTo) {
-      // The advisory cooperative claim marker: this REQ is earmarked for another
-      // session. The value is never normalized — session names have no canonical
-      // vocabulary, so nothing folds case, maps aliases, or rewrites it. Only the
-      // badge's visible text is truncated for layout; the title tooltip below and
-      // the drawer row carry the full value. Beyond the badge, the board uses it
-      // only to place a pending card under Pending → Earmarked (model.go
-      // bucketColumns); it never orders, blocks, or hides a card on it. The one
-      // reader that acts on it is the work pipeline's default scan, which skips
-      // and reports an assigned REQ and is overridden by explicitly targeting it.
+      // The advisory claim marker: this REQ is earmarked for another session. The
+      // value is never normalized, because session names have no vocabulary. Only the
+      // badge's visible text is truncated; the tooltip below and the drawer row carry
+      // the full value. The board uses it only to place a pending card under
+      // Pending → Earmarked (model.go bucketColumns); it never orders, blocks, or
+      // hides a card on it.
       var assignedBadge = makeBadge(
         "badge-assigned",
         "assigned",
@@ -242,16 +230,12 @@
     }
     if (request.effortEstimate === "effort-mechanical" || request.effortEstimateUnrecognized) {
       // The size triage bit: this REQ is a small mechanical fix, not real work.
-      // Only `effort-mechanical` chips — `effort-substantive` is the default and
-      // would chip every card into noise. Display only: the board never buckets,
-      // orders, or schedules on it; it exists so the user can tell at a glance
-      // which queued follow-ups are cheap to approve or batch.
+      // Only `effort-mechanical` chips; `effort-substantive` is the default and would
+      // chip every card. Display only: the board never buckets, orders, or schedules
+      // on it.
       //
-      // An UNRECOGNIZED value also chips, even though it resolves to
-      // `effort-substantive`: the resolved value alone would render nothing, so
-      // the card would be the one place a typo'd effort_estimate left no
-      // footprint — the same never-silently-drop leg domain and route carry on
-      // their badges.
+      // An UNRECOGNIZED value also chips, or a typo'd effort_estimate would resolve to
+      // the default and leave no trace on the card. Domain and route do the same.
       var effortEstimateBadge = makeBadge(
         "badge-effort-estimate",
         null,
@@ -275,15 +259,12 @@
       (request.impact && request.impact !== "impact-user-visible") ||
       request.impactUnrecognized
     ) {
-      // Whether anyone would ever notice the work — the axis effort_estimate was
-      // never able to answer. Every value chips except `impact-user-visible`,
-      // which is the contract default and would chip every card into noise.
-      // Display only: the board never buckets, orders, or schedules on it.
+      // Whether anyone would ever notice the work. Every value chips except
+      // `impact-user-visible`, the default, which would chip every card. Display only:
+      // the board never buckets, orders, or schedules on it.
       //
-      // An UNRECOGNIZED value also chips, for the same never-silently-drop
-      // reason the effort chip above carries: it resolves to the default, which
-      // renders nothing, so without this leg a typo'd impact would leave no
-      // footprint on the card.
+      // An UNRECOGNIZED value also chips, or a typo'd impact would resolve to the
+      // default and leave no trace on the card.
       var impactBadge = makeBadge("badge-impact", null, request.impact || "impact-user-visible");
       if (request.impactUnrecognized) {
         impactBadge.appendChild(createElement("span", "status-invalid-flag", "invalid"));
@@ -604,14 +585,11 @@
 
   // ---- completion anomalies strip -----------------------------------------
   // Terminal REQs whose completion bookkeeping is broken (columns
-  // .completionAnomalies, flagged by detectCompletionAnomaly in model.go).
-  // Some classes carry no honest completion instant; a reversed span carries
-  // one that cannot be real. Either way they are listed here as data bugs to
-  // fix — this strip is never aged out by the 24h/48h/7d window and stays
-  // visible from every view (a ticket with a resolvable in-window instant may
-  // additionally appear under Recently done).
-  // Deliberately exempt from the shared filters: an anomaly must not be
-  // hideable by a filter combination.
+  // .completionAnomalies, flagged by detectCompletionAnomaly in model.go), listed
+  // as data bugs to fix. The strip is never aged out by the 24h/48h/7d window and
+  // stays visible from every view; a ticket with a resolvable in-window instant may
+  // also appear under Recently done. It is exempt from the shared filters: a filter
+  // combination must not hide an anomaly.
 
   function renderAnomaliesStrip() {
     var anomalyIds = (boardData.columns || {}).completionAnomalies || [];
@@ -635,35 +613,24 @@
     });
   }
 
-  // ---- verify findings strip (REQ-285) -----------------------------------
-  // Most `queue-kanban verify` findings have no other place on the board, so
-  // without this strip they reach nobody who does not run verify from a shell.
-  // This strip renders whatever the Go producer put in
-  // boardData.verifyFindings — blindly, on purpose: the suppression of the
-  // categories the board already shows another way happened in Go (REQ-284), and
-  // a second copy of that judgment here is how the two would drift apart.
+  // ---- verify findings strip ---------------------------------------------
+  // Renders whatever the Go producer put in boardData.verifyFindings, blindly: Go
+  // already left out the categories the board shows another way, and a second copy
+  // of that judgment here would drift.
   //
-  // Nearly the same exemptions as the anomalies strip above, for the same
-  // reason: it lives outside the view panels, ignores the recently-done window,
-  // and ignores the shared filters, because a finding must not be hideable by a
-  // filter combination. The one exception is the Activity view, which hides the
-  // strip from applyView (board-controls.js, REQ-578) — this renderer decides
-  // emptiness and nothing else. Every string is set with textContent — a detail
-  // or remedy is producer text that can carry any punctuation and must never
-  // become markup.
+  // Like the anomalies strip above, it lives outside the view panels and ignores
+  // the recently-done window and the shared filters. The one exception is the
+  // Activity view, which hides the strip from applyView (board-controls.js); this
+  // renderer decides emptiness and nothing else. Every string is set with
+  // textContent, because producer text must never become markup.
   //
-  // One row per finding, each behind its own click (REQ-589): a finding and a
-  // probe that could not run are the same kind of thing to the reader, so they
-  // share one row shape in one list, and the remedy — read only after deciding to
-  // act — lives inside the row's own disclosure. Weight comes from the producer
-  // alone: `fixable` (a command resolves it) and "this probe never ran" are the
-  // only two things that colour a dot. No severity, colour scale or re-ordering
-  // is invented here.
+  // One row per finding, each behind its own click. A finding and a probe that could
+  // not run share one row shape in one list, and the remedy lives inside the row's
+  // own disclosure. Only `fixable` and "this probe never ran" colour a dot. Invent no
+  // severity, colour scale or re-ordering here.
   //
-  // The shell is static in web/template.html — the band, the outer disclosure,
-  // the label, the counts, the Show/Hide labels and the two hosts. This renderer
-  // fills the closed line's subject list and the rows and decides nothing else,
-  // which is what keeps the strip's shape readable in one file.
+  // The shell is static in web/template.html. This renderer fills only the closed
+  // line's subject list and the rows.
 
   var verifyFindingsOpenStorageKey = "queueKanbanVerifyFindingsOpen";
 
@@ -672,14 +639,11 @@
     var skipped = boardData.verifySkipped || [];
     var strip = document.getElementById("board-findings");
     // Two hosts, one list: they are `display: contents`, so every row below is
-    // laid out by the list element that wraps them. The split is per payload
-    // array, and applyView reads these two ids to decide whether the strip has
-    // anything to say (board-controls.js, REQ-578).
+    // laid out by the list element that wraps them. The split is per payload array.
     //
-    // All three are cleared BEFORE the empty check, so a re-render with nothing
-    // to report leaves nothing behind. Hiding the strip is not enough on its own:
-    // applyView asks the two row hosts whether there is content, so stale rows
-    // under a hidden strip would put it back on screen at the next view switch.
+    // All three are cleared BEFORE the empty check. applyView (board-controls.js)
+    // asks the two row hosts whether there is content, so stale rows under a hidden
+    // strip would put it back on screen at the next view switch.
     var findingsHost = document.getElementById("board-findings-cards");
     var skippedHost = document.getElementById("board-findings-skipped-list");
     var subjectsHost = document.getElementById("board-findings-subjects");
@@ -980,14 +944,11 @@
         return cardsNode;
       }
 
-      // One shape of head for both readings. The head is the fold control, so
-      // it cannot also be the drawer trigger — one element must not mean two
-      // things. The drawer lives on its own button beside it inside
-      // .ur-group-row (both are real buttons, both keyboard-operable), and the
-      // fold state is announced on the element that owns it. The reading decides
-      // where the fold starts, and — because the two readings answer different
-      // questions — whether this group carries the progress strip and what its
-      // count chip says.
+      // The head is the fold control, so it cannot also be the drawer trigger. The
+      // drawer has its own button beside it inside .ur-group-row (both are real
+      // buttons, both keyboard-operable), and the fold state is announced on the
+      // element that owns it. The reading decides where the fold starts, whether this
+      // group carries the progress strip, and what its count chip says.
       var head = createElement("button", "ur-group-head");
       head.type = "button";
       head.setAttribute("aria-expanded", userRequestCardsFolded ? "false" : "true");

@@ -14,52 +14,20 @@ import (
 	"golang.org/x/text/language"
 )
 
-// ---- where a ticket id may be annotated -----------------------------------
-//
-// The board's Copy button pastes a REQ/UR file with the first mention of each
-// referenced id carrying that ticket's title. Deciding WHICH mentions may carry
-// one is a Markdown question: an id inside a fenced block, an indented block, a
-// code span or a link reference definition is quoted text and must keep its
-// exact bytes, and an id in prose is a real reference.
-//
-// The browser client cannot answer that question — it has raw bytes and no
-// parser — and the hand-rolled scanner it used to carry disagreed with
-// CommonMark on six separate constructs. Go can answer it exactly, because the
-// parser is already here: render.go builds a goldmark renderer for the drawer's
-// HTML, and this file reuses THAT PARSER on the raw stored body.
-//
-// The same parser, deliberately not the same parse. renderMarkdownBodyToHtml
-// preprocesses its input first (insertQuestionOptionHardBreaks, which rewrites
-// 92 of this repo's 376 request bodies), and every byte it inserts shifts the
-// offsets after it — so sharing one AST would ship positions measured against
-// text the client never receives. See collectDocumentTicketMentions.
-//
-// filementions.go is the same move for the same reason: the client cannot stat
-// the filesystem, so Go ships repoFileMentions.
-//
-// The division that follows from that, and the one to keep: MARKDOWN KNOWLEDGE
-// LIVES IN GO, THE CLIENT SPLICES. Nothing downstream of this file re-derives
-// block structure.
+// Ticket titles are added only to prose mentions, never quoted code or link
+// definitions. Go owns Markdown parsing; the client only splices the text.
+// Parse the raw body separately from renderMarkdownBodyToHtml: preprocessing
+// changes offsets. See collectDocumentTicketMentions and filementions.go.
 
-// bodyTicketMentionPattern finds every mention a body can carry, with the
-// alternation order acting as priority: an absolute URL, then a repo-relative
-// file path, then a REQ/UR id (compound form first, so "UR-002-REQ-031" is one
-// mention rather than two). The first two alternatives exist only to CLAIM
-// those runs: an id inside a URL or inside a path names neither, and expanding
-// one would rewrite a link or a path into something that no longer resolves.
+// bodyTicketMentionPattern finds every mention a body can carry. Alternation
+// order is priority: an absolute URL, a repo-relative file path, then a REQ/UR id
+// (compound form first, so "UR-002-REQ-031" is one mention). The first two exist
+// only to CLAIM those runs: expanding an id inside a URL or path would break it.
 //
-// The file-path alternative is COMPOSED from repoFileMentionPattern rather than
-// restated. Two Go regexps that must describe the same syntax are two things to
-// keep in step, and that obligation has failed twice in this file's history —
-// so there is one definition of a repo-relative path in Go, and the only reason
-// this one is wrapped is the capture group the alternation needs.
-//
-// What is left to keep in step is the WIRE: bodyMentionPattern in
-// web/board-detail.js scans the drawer's rendered text with the same three
-// alternatives in the same order, and a browser cannot import a Go variable.
-// TestJavaScriptBehaviorTicketMentionPatternAndResolverAgreeWithGo drives both
-// over one shared corpus in both directions, so a drift fails rather than
-// silently changing what a paste says.
+// The file-path alternative is composed from repoFileMentionPattern, so Go has
+// one definition of a repo-relative path. bodyMentionPattern in
+// web/board-detail.js must keep the same three alternatives in the same order;
+// TestJavaScriptBehaviorTicketMentionPatternAndResolverAgreeWithGo pins the pair.
 var bodyTicketMentionPattern = regexp.MustCompile(
 	`(https?://[^\s<>"')\]]+)` +
 		`|(` + repoFileMentionPattern.String() + `)` +
@@ -91,28 +59,13 @@ var ticketMentionGroupIndex = bodyTicketMentionPattern.SubexpIndex("ticket")
 // buildRequestIdByReqSegment (web/board-core.js).
 var requestIdSegmentPattern = regexp.MustCompile(`(?i)REQ-\d+[a-z]?`)
 
-// mentionSurface classifies the text a mention sits in. The three values drive
-// two INDEPENDENT suppressions, which is why one boolean will not do:
+// mentionSurface controls two independent suppressions:
+//   - prose: expand titles and report dead IDs;
+//   - code spans: report dead IDs without expanding titles;
+//   - code blocks and link labels: neither expand nor report.
 //
-//	surfaceProse     — a real reference: title expands, a dead id is reported.
-//	surfaceCodeSpan  — a code run must not be contaminated with prose, so no
-//	                   title; an inline `REQ-005` is still a reference, so a
-//	                   dead id is still reported.
-//	surfaceCodeBlock — fenced or indented. REQ bodies print templates and
-//	                   worked examples here, so an id that answers to nothing is
-//	                   an illustration: no title AND no dead-id report.
-//	surfaceLinkLabel — a link's own text or an image's alt text. Nothing at all:
-//	                   no title, no dead-id report, no appendix line.
-//
-// surfaceLinkLabel protects clipboard Markdown link syntax. A title spliced
-// into a SHORTCUT reference use — `[REQ-001]` answered by a `[REQ-001]: …`
-// definition elsewhere — orphans it from its definition. The drawer can
-// decorate authored anchors without changing that source syntax; clipboard
-// labels stay untouched.
-//
-// A mention covered by none of these (a link reference DEFINITION, a raw HTML
-// block, a fence's own backticks) is not annotatable either and is dropped:
-// goldmark keeps no prose text there, so there is nothing to expand.
+// Link labels also omit appendix lines to preserve reference-link syntax.
+// Definitions, raw HTML and fence markers are not annotatable and are dropped.
 type mentionSurface int
 
 const (
@@ -133,21 +86,14 @@ type surfaceRange struct {
 // collectMentionSurfaces walks a parsed body once and returns every byte range
 // whose surface is known, sorted by start offset.
 //
-// Two node families, two extraction paths, because goldmark models them
-// differently — and the difference is not cosmetic: Lines() PANICS on an inline
-// node (goldmark/ast/inline.go:38), so a CodeSpan's extent has to come from its
-// child *ast.Text segments instead.
+//   - Block nodes carry line segments: a fenced or indented code block's lines are
+//     the quoted text. A fence's Info segment is not rendered text, so it must not
+//     add clipboard references absent from the drawer.
+//   - Inline *ast.Text nodes are the prose, wherever they sit. Lines() PANICS on an
+//     inline node, so a CodeSpan's extent comes from its child *ast.Text segments.
 //
-//   - Block nodes carry line segments. A fenced or indented code block's lines
-//     are the quoted text. Fence metadata is not rendered text, so its Info
-//     segment must not add clipboard references absent from the drawer.
-//   - Inline *ast.Text nodes are every byte goldmark keeps as prose, wherever it
-//     sits — a paragraph, a heading, a table cell, a list item, inside emphasis
-//     or a link. A Text node under a CodeSpan is the code-span surface.
-//
-// Container nesting needs no handling at all: by the time the AST exists, the
-// parser has already resolved blockquote and list prefixes, so a fence inside a
-// blockquote is simply a fence.
+// Container nesting needs no handling: the parser has already resolved blockquote
+// and list prefixes.
 func collectMentionSurfaces(bodySource []byte, bodyRoot ast.Node, recordTitle string, bodyContext parser.Context) []surfaceRange {
 	var surfaces []surfaceRange
 	restatingHeading := openingRestatingHeading(bodySource, bodyRoot, recordTitle, bodyContext)
@@ -315,13 +261,9 @@ func surfaceAt(surfaces []surfaceRange, start int, stop int) (mentionSurface, bo
 // ---- resolving a mention to a board record --------------------------------
 
 // ticketMentionResolver answers "which board record does this written id name?"
-// Ported from board-core.js (buildRequestIdByReqSegment / resolveTicketMention /
-// isAmbiguousTicketMention) rather than shared, because the drawer resolves the
-// same mentions in the browser against the same board.
-//
-// The two copies are pinned, not merged:
-// TestJavaScriptBehaviorTicketMentionPatternAndResolverAgreeWithGo drives both
-// over one shared corpus, so whichever side drifts alone fails.
+// web/board-core.js holds the same resolver (buildRequestIdByReqSegment,
+// resolveTicketMention, isAmbiguousTicketMention) for the drawer;
+// TestJavaScriptBehaviorTicketMentionPatternAndResolverAgreeWithGo pins the pair.
 type ticketMentionResolver struct {
 	requestIds     map[string]bool
 	userRequestIds map[string]bool
@@ -398,21 +340,16 @@ func upperAsciiId(ticketId string) string {
 
 // generatedTicketMention is one REQ/UR id written in a ticket body, located in
 // the CLIPBOARD DOCUMENT (frontmatter fence + body) the same build ships, and
-// already resolved. The client splices at Offset+Length and needs no pattern,
-// no resolver and no block reasoning of its own.
+// already resolved, so the client only splices at Offset+Length.
 //
 // Offset and Length are UTF-16 CODE UNITS, not bytes: the client indexes a
-// JavaScript string, and the two measurements diverge at the first byte that is
-// not ASCII — after which a byte offset lands mid-word. An em dash costs three
-// bytes and one unit; an emoji costs four bytes and two. Nearly every body here
-// carries one (372 of this board's 376 requests hold an em dash), and the four
-// that do not are exactly the ones where a byte offset would have looked right.
+// JavaScript string, and a byte offset lands mid-word after the first non-ASCII
+// character.
 //
-// Kind is "req", "ur", or empty for a mention no board record answers to — the
-// dead reference a paste's reader learns about from the appendix, since plain
-// text has no red. Id is the resolved board id, or the written text when Kind
-// is empty. Expand marks the one occurrence per id that may carry a title: the
-// first in prose. It is never set on a quoted mention or a dead one.
+// Kind is "req", "ur", or empty for a dead reference, which the paste reports in
+// its appendix. Id is the resolved board id, or the written text when Kind is
+// empty. Expand marks the one occurrence per id that may carry a title: the first
+// in prose. It is never set on a quoted mention or a dead one.
 type generatedTicketMention struct {
 	Offset int    `json:"offset"`
 	Length int    `json:"length"`
@@ -430,19 +367,14 @@ type documentTicketAnalysis struct {
 }
 
 // collectDocumentTicketMentions locates every annotatable ticket mention in one
-// clipboard document — the WHOLE document the client holds, fence and all, so
-// the offsets it returns index the exact string the client will splice into.
+// clipboard document. It takes the WHOLE document, fence and all, so the offsets
+// index the exact string the client splices into.
 //
-// The fence itself is never annotated: it carries depends_on, related and
-// user_request, and annotating any of them would stop the paste parsing as
-// YAML. splitFrontmatter draws that line, and it is the same function the file
-// was parsed with, so the fence a paste round-trips through and the fence
-// skipped here cannot come apart.
+// The fence is never annotated: a title inside it would stop the paste parsing as
+// YAML. splitFrontmatter draws that line, as it did when the file was parsed.
 //
-// The body is parsed as it is STORED. renderMarkdownBodyToHtml preprocesses its
-// input first (insertQuestionOptionHardBreaks appends hard breaks), which shifts
-// every offset after the first break it adds — so the two must not share a
-// parse, and this one takes the raw text.
+// The body is parsed as it is STORED. It must not share a parse with
+// renderMarkdownBodyToHtml, which inserts hard breaks that shift every offset.
 func collectDocumentTicketMentions(documentText string, resolver *ticketMentionResolver) []generatedTicketMention {
 	return analyzeDocumentTicketMentions(documentText, "", resolver).Mentions
 }

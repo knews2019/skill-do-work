@@ -1,15 +1,12 @@
   // ---- calendar -----------------------------------------------------------
 
   // calendarDayBreakdown counts a list of calendar entries into ordered,
-  // non-zero status groups — what a day label and the subhead actually display,
-  // and what board.css colours. Pure and self-contained on purpose: the count
-  // line is this view's main at-a-glance signal, and a pure function is what a
-  // Node behavior probe can execute directly.
+  // non-zero status groups, which a day label and the subhead display and board.css
+  // colours. Pure, so a Node behavior probe can execute it directly.
   //
-  // Every status is spelled out rather than prefix-matched, for the same reason
-  // model.go's isCompletedStatus is an exact match: a typo like
-  // "blockd-dependency-cycle" must fall through to the unrecognized group
-  // instead of being quietly counted as real blocked work.
+  // Every status is spelled out rather than prefix-matched, as in model.go's
+  // isCompletedStatus: a typo like "blockd-dependency-cycle" must fall through to
+  // the unrecognized group instead of being counted as blocked work.
   function calendarDayBreakdown(entries) {
     var calendarCountGroups = [
       { group: "done", label: "done", statuses: ["completed"] },

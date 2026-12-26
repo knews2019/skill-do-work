@@ -31,15 +31,10 @@
       viewPanels[viewName].hidden = !isActiveView;
     });
 
-    // The board is the Timeline's scroll surface since REQ-587, and .board-main's
-    // scroll position is shared by every view with nothing resetting it between
-    // them. That never mattered while the Timeline's chart was capped at 58vh —
-    // the page was short, so arriving from a Kanban board scrolled 800px down
-    // clamped back to near the top. Now the chart is the tall thing on the page,
-    // nothing clamps, and the same arrival would drop the reader 800px into the
-    // middle of it with correct rows and no reason on screen for where they are.
-    // Resetting is what keeps arrival looking the way it does today. It runs
-    // before the first render below, so the first anchor read sees 0.
+    // The board is the Timeline's scroll surface, and .board-main's scroll position
+    // is shared by every view. Without this reset, arriving from a board scrolled
+    // down would drop the reader into the middle of the chart. It runs before the
+    // first render below, so the first anchor read sees 0.
     if (viewState.view === "timeline") {
       var boardMain = document.getElementById("board-main");
       boardMain.scrollTop = 0;

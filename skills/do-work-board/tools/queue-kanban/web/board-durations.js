@@ -5,15 +5,13 @@
   // where are the outliers", B answers "is it getting slower", C answers "how
   // often does this run at all".
   //
-  // The x-axis is LINEAR REAL TIME, not one column per active day. The idle
-  // gaps are the cadence finding; compressing them would destroy the answer to
-  // "how often are these executed".
+  // The x-axis is LINEAR REAL TIME, not one column per active day: compressing the
+  // idle gaps would destroy the answer to "how often".
   //
-  // Panel B applies the calibration's read-time rule (a largest idle gap between
-  // lifecycle stamps over the ceiling is "idle-gap", a negative span is a broken
-  // stamp) while panel A still plots both, raw and labelled. The Go side owns
-  // that rule — the payload arrives with `excludedReason` already set and the
-  // rule's wording in `exclusionRule`, so this file never re-derives either.
+  // Panel B applies the calibration's read-time rule while panel A plots every
+  // sample, raw and labelled. The Go side owns that rule: the payload arrives with
+  // `excludedReason` set and the wording in `exclusionRule`, so this file never
+  // re-derives either.
 
   var DURATIONS_VIEW_WIDTH = 1200;
   var DURATIONS_MARGIN_LEFT = 54;
@@ -38,28 +36,15 @@
   // row is a neighbour some other text has to clear, and a test cannot read a
   // literal buried in an attribute.
   var DURATIONS_TICK_BASELINE_DROP = 4;
-  // The UR grouping lane (REQ-346) — one bracket per user request, spanning its
-  // samples' completion times, under panel A and on panel A's axis.
+  // The UR grouping lane: one bracket per user request, spanning its samples'
+  // completion times, under panel A and on panel A's axis.
   //
-  // It carries NO text inside the lane. The overflow lane's own history is why:
-  // variable-width text at this density is the thing that stopped paying for
-  // itself, and a bracket here is narrower than one there. Identity is
-  // positional plus the hover; the only words in this block sit in the y-axis
-  // gutter and on the title line, where nothing competes for the space.
+  // It carries NO text inside the lane, because variable-width text does not fit at
+  // this density. Identity is positional plus the hover; the only words sit in the
+  // y-axis gutter and on the title line.
   var DURATIONS_UR_LANE_TITLE_Y = 352;
   var DURATIONS_UR_LANE_TOP = 358;
-  // Six rows, and the row count was chosen against the DENSE board rather than
-  // this repository's. Unplaced URs by row count, measured on two generated
-  // boards: this repository (65 URs, 87-day axis) 3 rows 14, 4 rows 7, 6 rows 2;
-  // a synthetic board at the stated target of 692 samples over 47 active days
-  // (140 URs, 90-day axis) 3 rows 55, 4 rows 36, 6 rows 12, 8 rows 2. Four rows
-  // is comfortable here and leaves a quarter of the target board's URs in the
-  // remainder, which is the wrong board to be comfortable on.
-  //
-  // Six rows at this pitch costs 67 units of a 697-unit view — a third more lane
-  // for a third of the remainder. Eight would place nearly all of them and take
-  // 87 units, at which point the lane is nearly half the height of the plot it
-  // annotates and stops being a lane.
+  // Six rows balance dense-board coverage against the lane's height.
   var DURATIONS_UR_LANE_ROW_COUNT = 6;
   var DURATIONS_UR_LANE_ROW_PITCH = 10;
   var DURATIONS_UR_BRACKET_HEIGHT = 7;
@@ -86,33 +71,19 @@
   var DURATIONS_MEDIAN_OVER_CEILING_GAP = 6;
   var DURATIONS_MEDIAN_OVER_CEILING_HEIGHT = 3;
   // The slowest day's annotation goes BELOW the panel's baseline, centred under
-  // its bar. Above the bar is not available: the tallest bar's top is
-  // DURATIONS_MEDIAN_TOP and the strip over it belongs to this panel's title,
-  // which the annotation used to print straight through whenever the slowest day
-  // fell under the title's text (REQ-242 — it read "209 miB · Median minutes…"
-  // on a fixture whose leftmost day was slowest). Inside the plot is not
-  // available either: at a dense day count the bars are 4 units wide and a label
-  // there would overprint its neighbours.
+  // its bar. Above the bar it would print through this panel's title, and inside the
+  // plot it would overprint the neighbouring bars.
   //
-  // That leaves the strip under the baseline, and it has three occupants of its
-  // own. Two are cleared: the "0" tick, whose baseline is
-  // DURATIONS_MEDIAN_BOTTOM + DURATIONS_TICK_BASELINE_DROP, and panel C's
-  // title. This number centres the annotation's text box between them, so the
-  // clearance is the same at every x and every bar height — which is the whole
-  // point.
+  // The strip under the baseline has three occupants. Two are cleared: the "0" tick,
+  // whose baseline is DURATIONS_MEDIAN_BOTTOM + DURATIONS_TICK_BASELINE_DROP, and
+  // panel C's title. This number centres the text box between them, so the clearance
+  // is the same at every x and every bar height.
   //
-  // The third is the month rule, and it is an ACCEPTED crossing rather than a
-  // cleared one: .durations-month-line spans DURATIONS_MAIN_TOP to
-  // DURATIONS_COUNT_BOTTOM, so no baseline in this strip can avoid it, and on a
-  // fixture whose slowest day falls on a month boundary it passes between the
-  // "9" and the " min". A one-unit soft rule through a label is the same
-  // crossing panel A's reversed-band labels already take, so it is accepted —
-  // and the test asserts it STAYS one unit and soft, because that is the only
-  // reason it is acceptable.
+  // The third, the month rule, is an ACCEPTED crossing: .durations-month-line spans
+  // DURATIONS_MAIN_TOP to DURATIONS_COUNT_BOTTOM, so no baseline here can avoid it.
+  // It is acceptable only while it stays one unit wide and soft.
   //
-  // All four facts are asserted, because the original defect was invisible here
-  // for no better reason than where this repository's slowest day happens to
-  // fall.
+  // Tests assert all of these, because which day is slowest depends on the data.
   var DURATIONS_MEDIAN_ANNOTATION_BASELINE_Y = 560;
   // Panel C — REQs completed per day.
   var DURATIONS_COUNT_TITLE_Y = 577;
@@ -190,19 +161,14 @@
     return (request && request.domain) || "";
   }
 
-  // ---- the REQ-to-UR join (REQ-346) ---------------------------------------
+  // ---- the REQ-to-UR join ------------------------------------------------
   // The join is CLIENT-SIDE and stays that way. `boardData.requests[id]` already
-  // carries `userRequestId` for every parsed ticket, including the archived ones
-  // panel A plots, so putting a second copy in the durations payload would make
-  // one fact have two definitions that can disagree — the thing REQ-219 settled
-  // in the other direction only because the rule's VERDICT had no other home.
-  // This one does. The lookup is a plain map hit per sample, run once per render.
+  // carries `userRequestId` for every parsed ticket, archived ones included, so a
+  // copy in the durations payload would be a second definition that can disagree.
   //
-  // A sample whose REQ carries no `user_request` is a real state, not a gap to
-  // paper over: REQ-001 through REQ-011 and REQ-060 pre-date the UR system and
-  // buildDurationAggregate measures every one of them. They are NAMED on all
-  // three surfaces with this one string, never left blank and never given some
-  // arbitrary default UR.
+  // A sample whose REQ carries no `user_request` is a real state: some REQs pre-date
+  // the UR system. They are NAMED on all three surfaces with this one string, never
+  // left blank and never given a default UR.
   var DURATIONS_UNKNOWN_USER_REQUEST_NAME = "no UR recorded";
 
   function durationSampleUserRequestId(sample) {
@@ -292,15 +258,11 @@
   }
 
   // ---- UR lane packing -----------------------------------------------------
-  // Left-edge order, first free row, counted remainder. The order is the whole
-  // of the packing quality: greedy by left edge is the interval-graph colouring
-  // walk, and it beat both alternatives tried on this repository's data at every
-  // row count (65 URs, 4 rows: 7 unplaced by left edge, 9 by widest-first, 9 by
-  // most-samples-first). Ties break on the UR id so a board with two URs
-  // starting in the same minute still packs the same way twice.
+  // Left-edge order, first free row, counted remainder. Left-edge order leaves fewer
+  // brackets unplaced than widest-first or most-samples-first. Ties break on the UR
+  // id, so a board with two URs starting in the same minute packs the same way twice.
   //
-  // A bracket that finds no row is COUNTED, never dropped in silence — the same
-  // rule the overflow lane's labels follow, for the same reason: the rows a
+  // A bracket that finds no row is COUNTED, never dropped in silence: the rows a
   // reader can see must not be mistaken for all of them.
   function packDurationsUserRequestLane(brackets) {
     var ordered = brackets.slice().sort(function (first, second) {
@@ -433,10 +395,8 @@
   // rather than as a subtraction. Long spans switch to hours so the overflow
   // labels stay short.
   //
-  // Rounding happens BEFORE the split into units and before the branch, so the
-  // remainder can never carry: rounding 119.5 min per-unit gave "1h 60m", and
-  // rounding 59.96 min inside the sub-hour branch gave "60.0 min". Both are the
-  // same bug — a value displayed at one precision but split at another.
+  // Round BEFORE the split into units and before the branch, so the remainder can
+  // never carry: rounding per unit gives "1h 60m" and "60.0 min".
   function formatDurationMinutes(minutes) {
     var sign = minutes < 0 ? "−" : "";
     var displayedMinutes = Math.round(Math.abs(minutes) * 10) / 10;

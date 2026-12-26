@@ -10,24 +10,22 @@ import (
 	"unicode/utf8"
 )
 
-// Testing track — who tested a finished REQ, and where it stands.
+// Testing track: who tested a finished REQ, and where it stands.
 //
-// The queue's Markdown files ARE the database: the board's testing view writes
-// a small set of placeholder frontmatter fields into the REQ file itself
-// (mirrored in actions/work-reference.md's Request File Schema), and tester
-// profiles live in do-work/testers.md as plain bullet lines. There is
-// deliberately no file locking against other programs (one server serializes
-// its own writes through testingWriteMutex) — every write lands in the working
-// tree where git provides the history, review, and rollback story.
+// The queue's Markdown files ARE the database: the board's testing view writes a
+// few frontmatter fields into the REQ file itself (mirrored in
+// actions/work-reference.md's Request File Schema), and tester profiles live in
+// do-work/testers.md as plain bullet lines. There is no file locking against other
+// programs; one server serializes its own writes through testingWriteMutex, and
+// git provides history and rollback.
 //
 //	testing_status: in-testing | tested | returned   # absent → not tested yet
 //	tested_by: "Alice"                               # tester profile (raw user text, always quoted)
 //	testing_updated_at: 2026-07-17T10:00:00Z         # stamped by the server on every transition
 //	testing_feedback: "…"                            # present only while status is returned
 //
-// The testing track is orthogonal to the work pipeline's `status` field: the
-// board never touches `status`, and the work pipeline never touches the
-// testing placeholders.
+// The board never touches the work pipeline's `status` field, and the work
+// pipeline never touches these fields.
 
 // Canonical testing_status vocabulary. An absent field means "not tested yet";
 // there is no explicit "untested" value on disk.
@@ -277,13 +275,11 @@ type frontmatterFieldUpdate struct {
 }
 
 // upsertFrontmatterFields rewrites exactly the named top-level frontmatter
-// fields of a REQ file in place, preserving every other line verbatim — the
-// file is the database, so the edit must be surgical. An existing key's line is
-// replaced where it sits (its indented/list continuation lines, if any, are
-// dropped with it — the new value is always a one-line scalar); a missing key
-// is inserted just above the closing fence; RemoveField deletes the key and its
-// continuation lines. A file without a well-formed frontmatter block is an
-// error, never a guessed edit.
+// fields of a REQ file in place, preserving every other line verbatim. An existing
+// key's line is replaced where it sits, and its continuation lines go with it (the
+// new value is always a one-line scalar); a missing key is inserted just above the
+// closing fence; RemoveField deletes the key and its continuation lines. A file
+// without a well-formed frontmatter block is an error, never a guessed edit.
 func upsertFrontmatterFields(filePath string, fieldUpdates []frontmatterFieldUpdate) error {
 	// Serialize with every other testing write — two concurrent upserts on the
 	// same REQ would race their read-modify-write cycles and one edit would
@@ -328,12 +324,9 @@ func upsertFrontmatterFields(filePath string, fieldUpdates []frontmatterFieldUpd
 // frontmatter lines (indexes 1..closingFenceIndex-1) and returns the updated
 // line slice plus the (possibly shifted) closing-fence index.
 //
-// EVERY occurrence of the key is consumed, not just the first: real REQ files
-// carry duplicate top-level keys, and the YAML reader's duplicate-key recovery
-// (parseFrontmatterFields) keeps the LAST value — so an edit that touched only
-// the first occurrence would look successful yet read back as the untouched
-// last value. The replacement value lands once, at the first occurrence's
-// position; the duplicates are dropped with their continuation lines.
+// EVERY occurrence of the key is consumed: parseFrontmatterFields keeps the LAST
+// value of a duplicate key, so editing only the first would read back unchanged.
+// The new value lands at the first occurrence's position.
 func applyFrontmatterFieldUpdate(fileLines []string, closingFenceIndex int, fieldUpdate frontmatterFieldUpdate) ([]string, int) {
 	type frontmatterLineSpan struct{ startIndex, endIndex int } // [start, end)
 	var occurrenceSpans []frontmatterLineSpan

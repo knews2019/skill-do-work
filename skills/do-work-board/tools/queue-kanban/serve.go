@@ -80,8 +80,7 @@ func newLiveBoardServer(repoRoot string, recentWindow time.Duration) *liveBoardS
 //	POST /api/testing/profile → add a tester profile to do-work/testers.md
 //	POST /api/testing/status  → write one REQ's testing placeholders (testing_api.go)
 //
-// Every other path returns 404. Security headers are set on all responses,
-// mirroring the goserver pattern (REQ-782).
+// Every other path returns 404. Security headers are set on all responses.
 func (liveServer *liveBoardServer) ServeHTTP(responseWriter http.ResponseWriter, httpRequest *http.Request) {
 	setKanbanSecurityHeaders(responseWriter.Header())
 
@@ -160,17 +159,14 @@ func (liveServer *liveBoardServer) serveLiveBoardDataJs(responseWriter http.Resp
 	liveBoardData.LiveTestingApi = true
 	liveBoardData.LiveFileApi = true
 
-	// Findings and request activity are computed fresh on EVERY request, deliberately outside
-	// refreshBoardData's mtime cache and with no cache of their own. Two of the
-	// probe inputs are not files at all — wall-clock claim age, and `git worktree
-	// list` — so an mtime-keyed cache cannot see them change. A claim crossing the
-	// staleness threshold while no file changes is exactly the case the board was
-	// blind to, and caching these would restore it. Measured at ~40ms for the whole
-	// probe set on a 280-ticket tree, on a page that only reloads manually.
-	// Activity has the same shape: a commit lands without any do-work file's
-	// mtime moving. Both read one `now`, so the response states one instant. The
-	// activity goes into its own top-level map on the copy; the cached Requests
-	// map is shared with the cache and is never written here.
+	// Findings and request activity are computed fresh on EVERY request, outside
+	// refreshBoardData's mtime cache and with no cache of their own. Their inputs
+	// change while no do-work file does: claim age against the wall clock, `git
+	// worktree list`, and new commits. Do not cache them.
+	//
+	// Both read one `now`, so the response states one instant. The activity goes
+	// into its own top-level map on the copy; the cached Requests map is shared
+	// with the cache and is never written here.
 	if currentBoard := liveServer.currentBoard(); currentBoard != nil {
 		responseInstant := liveServer.currentTime()
 		attachVerifyFindingsAndRequestActivity(&liveBoardData, currentBoard, responseInstant, liveServer.liveGitRunner)
@@ -222,14 +218,13 @@ func (liveServer *liveBoardServer) serveLiveBoardMarkdownJs(responseWriter http.
 const repoFileViewMaxBytes = 2 << 20
 
 // serveRepoFileView serves one repo file read-only so file-path mentions in
-// REQ/UR bodies can be real links. Guards, in order: loopback
-// callers only (a LAN-exposed board must not turn into a whole-repo file
-// reader — the exposure warning promises REQ bodies, nothing more), then repo
-// containment via resolveRepoFilePath, then a regular-file check. HTML files
-// redirect to an ephemeral origin rooted at their containing folder, so their
-// authored assets and scripts work without executing on the board origin.
-// Byte-detected PNGs render inline; every other file remains text/plain (with
-// the global nosniff header), so SVG and misleading extensions stay inert.
+// REQ/UR bodies can be real links. Guards, in order: loopback callers only (a
+// LAN-exposed board must not become a whole-repo file reader), repo containment
+// via resolveRepoFilePath, then a regular-file check. HTML files redirect to an
+// ephemeral origin rooted at their containing folder, so their scripts work
+// without executing on the board origin. Byte-detected PNGs render inline; every
+// other file stays text/plain with nosniff, so SVG and misleading extensions stay
+// inert.
 func (liveServer *liveBoardServer) serveRepoFileView(responseWriter http.ResponseWriter, httpRequest *http.Request) {
 	if httpRequest.Method != http.MethodGet && httpRequest.Method != http.MethodHead {
 		http.Error(responseWriter, "Method not allowed", http.StatusMethodNotAllowed)
@@ -453,14 +448,10 @@ func refreshFutureTimestampFlags(boardData *generatedBoardData, cachedBoard *Boa
 }
 
 // buildTreeMtimeFingerprint stats every file discovered by enumerateDoWorkTree
-// — REQ files (including strays), UR input.md files, notes.md, and testers.md —
-// and returns a map of absPath → mtime. Files that cannot be stat'd are omitted
-// (consistent with the best-effort walk contract in walk.go). notes.md must be
-// fingerprinted like any other input: it feeds the rendered board, so appending
-// a note has to invalidate the cache or the live server would keep serving the
-// old strip. Stray REQ files must be fingerprinted for the same reason: they
-// feed the misplaced-file warning, and a file the board already can't show must
-// not also fail to trigger the warning meant to reveal it.
+// and returns a map of absPath → mtime. Files that cannot be stat'd are omitted,
+// like the best-effort walk in walk.go. Every file that feeds the page belongs
+// here, or the live server keeps serving the old board after an edit: notes.md
+// feeds the notes strip, and stray REQ files feed the misplaced-file warning.
 func buildTreeMtimeFingerprint(discovered discoveredTreeFiles) map[string]time.Time {
 	fingerprint := make(map[string]time.Time, len(discovered.RequestFiles)+len(discovered.StrayRequestFiles)+len(discovered.UserRequestFiles)+1)
 	for _, ref := range discovered.RequestFiles {
@@ -550,14 +541,11 @@ func resolveServeListenAddress(portFlagValue string) string {
 }
 
 // describeListenExposure classifies listenAddress for the startup banner. It
-// returns the address to print in the board URL plus, when the bind is
-// reachable beyond loopback, a warning line. The board data carries every
-// rendered REQ/UR body, so *every* non-loopback bind must warn — not just the
-// host-less ":port" spelling: the wildcard hosts ("0.0.0.0", "[::]") bind all
-// interfaces exactly like ":port" does, and an explicit LAN IP or machine
-// hostname is likewise network-reachable. Loopback binds (127.0.0.1 and
-// friends, ::1, "localhost") stay silent. An address SplitHostPort cannot
-// parse gets no warning — net.Listen rejects it before anything is announced.
+// returns the address to print in the board URL plus, when the bind is reachable
+// beyond loopback, a warning line. The board data carries every REQ/UR body, so
+// *every* non-loopback bind must warn: ":port", the wildcard hosts ("0.0.0.0",
+// "[::]"), a LAN IP and a machine hostname. Loopback binds stay silent. An address
+// SplitHostPort cannot parse gets no warning, because net.Listen rejects it.
 func describeListenExposure(listenAddress string) (displayAddress string, exposureWarning string) {
 	allInterfacesWarning := fmt.Sprintf(
 		"queue-kanban: warning: %s binds ALL interfaces — the board (including REQ bodies) is readable from the local network; testing writes stay loopback-only",
@@ -805,14 +793,11 @@ func (authorityHandler *liveBoardAuthorityHandler) acceptsRequestHost(httpReques
 }
 
 // bindServeListenerAndAnnounce binds listenAddress via TCP and, ONLY on a
-// successful bind, prints the startup banner (and the non-loopback exposure warning,
-// when applicable) and — if openAfterBind is true — invokes browserOpener
-// with the printed board URL. This ordering is deliberate: binding before
-// announcing is the fix for the false-positive "live board at …" line a port
-// collision used to print (immediately followed by a fatal bind error) —
-// nothing is announced and no browser opens for a server that never came up.
-// browserOpener is injected so tests can assert it fires (or doesn't) without
-// launching a real browser.
+// successful bind, prints the startup banner (and the exposure warning when it
+// applies) and, if openAfterBind is true, invokes browserOpener with the printed
+// board URL. Announcing before binding would print a "live board at …" line for a
+// server that a port collision stops. browserOpener is injected so tests launch no
+// real browser.
 func bindServeListenerAndAnnounce(listenAddress string, repoRoot string, openAfterBind bool, browserOpener func(string)) (net.Listener, error) {
 	listener, listenErr := net.Listen("tcp", listenAddress)
 	if listenErr != nil {

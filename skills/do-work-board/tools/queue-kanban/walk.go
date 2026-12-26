@@ -101,15 +101,14 @@ func resolveRepoRootOrDefault(repoRootOverride string) (string, error) {
 }
 
 // enumerateDoWorkTree walks repoRoot/do-work and collects every REQ-*.md file
-// (from queue/, working/, and the entire archive/** subtree — handling both the
-// flat archive/UR-NNN/ shape and the banded archive/UR-NNN-MMM/ shape with its
-// nested UR-NNN/ subfolders) plus every UR input.md (from user-requests/** and
-// archive/**) and the top-level notes.md written by `do-work-toolbox note`.
+// (from queue/, working/, and the entire archive/** subtree, in both the flat
+// archive/UR-NNN/ and the banded archive/UR-NNN-MMM/UR-NNN/ shape) plus every UR
+// input.md (from user-requests/** and archive/**) and the top-level notes.md
+// written by `do-work-toolbox note`.
 //
-// The do-work/deliverables/ and do-work/runs/ subtrees are skipped entirely, as
-// is any assets/ folder (at any depth). The kb/wiki/sources/ mirror lives OUTSIDE
-// do-work and so is never reached — walking only under do-work is what keeps the
-// REQ count from roughly doubling.
+// do-work/deliverables/, do-work/runs/ and any assets/ folder are skipped
+// (isSkippedSection). Walking only under do-work also keeps the
+// kb/wiki/sources/ mirror from doubling the REQ count.
 func enumerateDoWorkTree(repoRoot string) (discoveredTreeFiles, error) {
 	var discovered discoveredTreeFiles
 
@@ -178,16 +177,11 @@ func enumerateDoWorkTree(repoRoot string) (discoveredTreeFiles, error) {
 	return discovered, walkError
 }
 
-// isSkippedSection reports whether a directory should be pruned from the walk.
-// The deliverables (reports, not REQs) and runs (run logs) sections are excluded
-// per the data model; any `assets/` folder (at any depth — UR-NNN/assets/,
-// archive/UR-NNN/assets/) is excluded because it holds screenshots and
-// deliverable copies, never queue REQs; and any hidden directory (a leading dot,
-// e.g. .git) is skipped defensively.
-//
-// The assets/ prune fixes a duplicate-id warning: a deliverable copy named
-// REQ-NNN-*.md under assets/ has no frontmatter, so its id falls back to the
-// filename and collides with the real REQ-NNN ticket (see model.go's dedup).
+// isSkippedSection reports whether a directory should be pruned from the walk:
+// deliverables (reports), runs (run logs), any hidden directory, and any
+// `assets/` folder at any depth. An assets/ copy named REQ-NNN-*.md has no
+// frontmatter, so its id would fall back to the filename and collide with the
+// real REQ-NNN ticket.
 func isSkippedSection(topSection string, directoryName string) bool {
 	if topSection == "deliverables" || topSection == "runs" {
 		return true

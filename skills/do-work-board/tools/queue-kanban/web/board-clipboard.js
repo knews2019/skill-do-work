@@ -71,30 +71,23 @@
     return { text: rawMarkdown, ticketMentions: ticketMentionsForDetail(markdownData, detailKind, detailId) };
   }
 
-  // Two Copy shapes, one per path, and the difference is deliberate:
+  // Two Copy shapes, one per path:
   //
   //   primary  — board-markdown.js is available, so the payload is the ticket FILE
   //              (frontmatter fence + body). id and title ride in the fence, so
-  //              no heading is synthesized and no H1 is de-duplicated.
+  //              no heading is added.
   //   fallback — board-markdown.js is stale or missing, so all that exists is the
-  //              drawer's rendered text. That has no frontmatter, so it gets the
-  //              identifying heading below; pasted elsewhere it would otherwise be
-  //              anonymous prose. A fence is NEVER fabricated here from display
-  //              state — a reassembled fence that looks verbatim is worse than a
-  //              heading, because it pastes as a file whose values were guessed.
+  //              drawer's rendered text, which gets the identifying heading below. A
+  //              fence is NEVER fabricated here from display state: it would paste
+  //              as a file whose values were guessed.
   //
-  // ONLY the raw shape passes through annotateClipboardPayload, which is where this
-  // file's old "copied VERBATIM" rule now lives in a narrower form: the Go
-  // payload is verbatim, the clipboard payload is those bytes plus marked
-  // annotations, and the frontmatter fence is never touched. The round trip the
-  // word "verbatim" was protecting — a paste that saves straight back as a valid
-  // REQ or UR file — rests on the fence rule alone.
+  // ONLY the raw shape passes through annotateClipboardPayload. The clipboard gets
+  // the file's bytes plus marked annotations, and the frontmatter fence is never
+  // touched, so a paste still saves back as a valid REQ or UR file.
   //
-  // copyHeadingForDetail and copyTextWithHeading therefore belong to the fallback
-  // path only, and that path is deliberately NOT annotated. Its input is
-  // drawerBody.innerText, which the drawer has already expanded — annotating it
-  // again produced "REQ-1679 (Short one) Short one", duplicating every title.
-  // The titles are already there, so the fallback needs nothing added.
+  // copyHeadingForDetail and copyTextWithHeading belong to the fallback path only,
+  // which is NOT annotated: drawerBody.innerText already carries the titles, and
+  // annotating it again would print each one twice.
   function copyHeadingForDetail(detailKind, detailId) {
     var record = detailKind === "ur" ? userRequestsById[detailId] : requestsById[detailId];
     var recordTitle = record && record.title ? String(record.title).trim() : "";
@@ -133,25 +126,17 @@
   }
 
   // ---- ticket annotation for the clipboard payload -------------------------
-  // The ticket TEXT in the Go payload stays byte-exact: buildGeneratedBoardMarkdownData
-  // ships each document's original bytes and this file never edits them, only
-  // splices into a copy. It does ask that same payload for one more thing —
-  // ticketMentionsForDetail reads the offset index shipped beside the text (D3
-  // put the two in one struct so they cannot arrive from different builds).
+  // The ticket TEXT in the Go payload stays byte-exact
+  // (buildGeneratedBoardMarkdownData); this file splices only into a copy.
+  // ticketMentionsForDetail reads the offset index shipped beside the text.
   //
-  // What the CLIPBOARD carries is those bytes plus two marked additions — the
-  // first mention of a REQ/UR id in a BODY gains the ticket's title, and one
-  // appendix at the very end names every ticket the payload referenced. The
-  // frontmatter fence is never touched, so a paste still saves back as a file
-  // whose depends_on, related and user_request parse. That invariant is what
-  // this whole section exists to hold; everything below is in service of it.
+  // The CLIPBOARD carries those bytes plus two marked additions: the first mention
+  // of a REQ/UR id in a BODY gains the ticket's title, and one appendix at the very
+  // end names every ticket the payload referenced. The frontmatter fence is never
+  // touched, so a pasted file's depends_on, related and user_request still parse.
   //
-  // WHICH mentions may be annotated is a Markdown question, and this file does
-  // not answer it. citations.go walks each body's goldmark AST at build time and
-  // ships the positions — see its header for the division. What is left here is
-  // splicing and the appendix, both of which need the board's titles rather than
-  // its Markdown. The scanner this file used to carry disagreed with CommonMark
-  // on six constructs; there is nothing left here that can.
+  // WHICH mentions may be annotated is a Markdown question that citations.go answers
+  // at build time by shipping positions. Never scan Markdown here.
 
   var referencedTicketsGlossaryHeading = "## Referenced requests (added by the board — not part of the file)";
 
@@ -165,13 +150,11 @@
 
   // One document in; the same document with its BODY annotated out, plus the
   // tickets it referenced in first-mention order. First-mention memory is per
-  // document because a payload is a concatenation of whole files, and each file
-  // pastes and reads on its own — which is why the Go side computes `expand`
-  // per document too.
+  // document, as in Go's `expand`: a payload is a concatenation of whole files, and
+  // each file reads on its own.
   //
-  // Splicing runs BACKWARDS. Each inserted title lengthens the text, so every
-  // offset after the insertion point would shift; taking them in descending
-  // order means each remaining offset still measures the same character.
+  // Splicing runs BACKWARDS. Each inserted title lengthens the text, so in
+  // descending order each remaining offset still measures the same character.
   function annotateTicketMentions(documentText, ticketMentions) {
     var annotationState = { referencedTicketIds: {}, referencedTickets: [] };
     var titleInsertions = [];
@@ -182,14 +165,12 @@
       if (!ticketMention.expand) {
         return;
       }
-      // An empty title means the RESOLVER knew this record and this page does
-      // not. That is reachable in serve mode and only there: /board-markdown.js
-      // re-walks the tree on the Copy click, while board-data.js — where the
-      // titles live — is whatever the page loaded with. A REQ created since
-      // then resolves against the fresh tree and has no title in the stale
-      // snapshot, and splicing the empty string wrote a bare " ()" into the
-      // paste. Leave the mention as the author wrote it; the appendix says what
+      // An empty title means the RESOLVER knew this record and this page does not.
+      // Serve mode can do that: /board-markdown.js re-walks the tree on the Copy
+      // click, while the titles are from the page load. Leave the mention as the
+      // author wrote it, or a bare " ()" lands in the paste; the appendix says what
       // happened.
+      //
       // A cut code delimiter must not consume later author code. Escape all
       // ASCII punctuation after removing backticks: their former contents must
       // stay literal, and a pipe (even after a backslash) must not split a cell.

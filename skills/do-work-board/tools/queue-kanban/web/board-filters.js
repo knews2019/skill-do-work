@@ -90,16 +90,13 @@
     return true;
   }
 
-  // The by-UR lens's Active scope. "Active" is deliberately wider than "holds a
-  // non-terminal REQ": on a fully-shipped queue every REQ is terminal, so the
-  // narrow rule was unsatisfiable and the lens went blank while the Columns lens
-  // showed those same REQs under RECENTLY DONE. A UR therefore also counts as
-  // active when one of its REQs completed inside the current window.
+  // The by-UR lens's Active scope. "Active" is wider than "holds a non-terminal
+  // REQ": a UR also counts when one of its REQs completed inside the current window.
+  // Otherwise the lens goes blank on a fully-shipped queue while the Columns lens
+  // shows those same REQs under RECENTLY DONE.
   //
-  // recentlyDoneIdSet is passed in rather than derived here: the caller builds it
-  // once per render from the shared recentlyDoneIds(), which both keeps this off
-  // the calendar-rescan path and guarantees the two lenses can never disagree
-  // about what "recent" means.
+  // recentlyDoneIdSet is passed in: the caller builds it once per render from the
+  // shared recentlyDoneIds(), so the two lenses cannot disagree about "recent".
   function userRequestHasOpenOrRecentWork(userRequest, recentlyDoneIdSet) {
     return (userRequest.requestIds || []).some(function (requestId) {
       if (recentlyDoneIdSet[requestId]) {

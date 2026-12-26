@@ -12,14 +12,9 @@ import (
 // Per-request activity evidence: when was a REQ last worked on, and what was
 // the longest stretch nobody touched it?
 //
-// The answer is the union of two observed streams — the REQ's own lifecycle
-// stamps (lifecycleTimestampFields) and the git commits correlated to it — so a
-// claimed card shows a growing "last activity" number when work stalls, and a
-// done REQ's drawer states its "Largest gap between events" instead of the board
-// guessing a pause from the span alone. The read is cheap (one windowed `git
-// log` plus the owned worktree-agent branch tips from worktreeAgentGitState) and
-// is run per response, never inside serve's mtime cache: commits land without
-// any do-work file changing mtime, which is the REQ-284 shape.
+// The answer joins the REQ's own lifecycle stamps (lifecycleTimestampFields) with
+// the git commits correlated to it. It is read per response, never inside serve's
+// mtime cache: commits land without any do-work file changing mtime.
 
 // gitCommandRunner runs one read-only git command against repoRoot and returns
 // its stdout. Injectable so tests feed canned output and never spawn git.
@@ -108,11 +103,8 @@ func parseCorrelationLog(logOutput []byte) []*correlatedCommit {
 // touched REQ path or a [REQ-NNN] subject token, nothing else. A builder commit
 // that carries neither is seen only while its branch is live, through the owned
 // tip that collectRequestActivity adds; once merged, the hand-back merge's own
-// prefix is the evidence. The second-parent range expansion that used to credit
-// un-prefixed builder commits through their merge is gone on purpose: it
-// existed for a case the per-REQ branch contract has forbidden since 0.305.88
-// (../../../do-work/actions/worktree-isolation-reference.md, Naming), and it already shipped one defect
-// (REQ-646).
+// prefix is the evidence. Do not expand a merge's second-parent range to find
+// more: it credits commits the REQ's work does not own.
 func correlateCommitsToRequests(logOutput []byte) map[string][]time.Time {
 	instantsById := map[string][]time.Time{}
 	for _, commit := range parseCorrelationLog(logOutput) {

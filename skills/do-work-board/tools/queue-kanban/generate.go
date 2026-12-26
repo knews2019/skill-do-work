@@ -176,17 +176,13 @@ type generatedRequest struct {
 	FileModifiedAt string `json:"fileModifiedAt,omitempty"`
 	CompletionTime string `json:"completionTime"`
 
-	// The implementation span the Recently-Done card states: completed_at minus
-	// the EARLIEST origin-eligible lifecycle stamp the REQ carries, in minutes,
-	// with the read-time rule's verdict already applied Go-side (durations.go's
-	// measureImplementationSpan, which owns both the origin rule and the list of
-	// stamps that cannot open a span). Present only for a REQ that reached
-	// terminal SUCCESS and carries a parseable completion stamp plus at least one
-	// parseable origin, so `hasImplementationSpan` false is a real "unmeasured"
-	// rather than a span of zero. `implementationSpanReason` is "idle-gap" or
-	// "reversed", empty when the span reads plainly. The card acts only on
-	// "reversed"; "idle-gap" feeds Panel B's exclusion. The client never receives a
-	// numeric ceiling it could use as a second rule.
+	// The implementation span the Recently-Done card states, in minutes, with the
+	// read-time rule already applied by measureImplementationSpan (durations.go).
+	// Present only for a terminal-SUCCESS REQ with a parseable completion stamp and
+	// origin, so `hasImplementationSpan` false means "unmeasured", not zero.
+	// `implementationSpanReason` is "idle-gap", "reversed" or empty. The card acts
+	// only on "reversed"; "idle-gap" feeds Panel B's exclusion. The client never
+	// receives a numeric ceiling it could use as a second rule.
 	HasImplementationSpan bool `json:"hasImplementationSpan,omitempty"`
 	// Deliberately NOT omitempty: a genuine zero-minute span is possible (identical
 	// stamps, or date-only stamps on both fields, which parseTimestamp accepts), and
@@ -366,13 +362,11 @@ type generatedTimelineExclusion struct {
 }
 
 // generatedTimelineRow carries timing only. Title, route, status and domain stay
-// in `requests` where every other view already reads them — a second copy here
-// would be a second thing to keep in step, and the client holds both.
+// in `requests`, where the client already reads them.
 //
 // `waitMinutes` and `workMinutes` are SIGNED: a negative span is the board's
-// reversed-stamp anomaly, reported through `anomaly`/`anomalyReason` copied from
-// the ticket, and clamping it here would erase the very thing the reader needs
-// to see.
+// reversed-stamp anomaly, explained by `anomaly`/`anomalyReason`. Clamping it
+// here would hide it.
 type generatedTimelineRow struct {
 	RequestId     string  `json:"id"`
 	CreatedTime   string  `json:"createdTime"`
@@ -566,13 +560,11 @@ func restoreStaticSiteTargets(publishedTargets []string, backups []staticSiteBac
 }
 
 // generatedVerifyFinding is one verify finding as the page consumes it. `fixable`
-// keeps verify's exact meaning — `do-work cleanup` can mechanically resolve it —
-// because an inflated count sends the reader to a command that will not help.
+// keeps verify's exact meaning: `do-work cleanup` can mechanically resolve it.
 //
-// `subject` is the producer's grouping key — the worktree, REQ or file the
+// `subject` is the producer's grouping key: the worktree, REQ or file the
 // finding is about. The page groups rows on an exact match of this string and
-// never derives one from the detail sentence, so two probes only share a heading
-// when the producer says they describe the same thing.
+// never derives one from the detail sentence.
 type generatedVerifyFinding struct {
 	Category string `json:"category"`
 	Detail   string `json:"detail"`
@@ -636,15 +628,11 @@ func attachVerifyReport(data *generatedBoardData, board *Board, report VerifyRep
 }
 
 // reduceAbsolutePaths strips this machine's filesystem layout out of text bound for
-// the page. A static snapshot is shareable, and a path that means something here
-// means something else — or nothing — on the machine that opens it. The worktree
-// probe is the one that makes this necessary: its detail carries `git worktree list
-// --porcelain` output, which is absolute at the source.
+// the page, because a static snapshot is shareable. The worktree probe needs it:
+// its detail carries `git worktree list --porcelain` output, which is absolute.
 //
 // The repo root becomes a repo-relative path; any other absolute path is replaced
-// wholesale, because a path outside the repo says even more about this machine than
-// one inside it. The CLI report keeps its absolute paths — they are useful next to a
-// shell on the machine that produced them.
+// wholesale. The CLI report keeps its absolute paths, which are useful there.
 func reduceAbsolutePaths(text string, repoRoot string) string {
 	if text == "" {
 		return text
@@ -659,17 +647,13 @@ func reduceAbsolutePaths(text string, repoRoot string) string {
 }
 
 // Any surviving absolute path: a POSIX root-anchored run, or a Windows drive letter
-// followed by EITHER slash. Git on Windows emits both — `C:\Users\...` from some
-// commands and `C:/Users/...` from others (rev-parse --show-toplevel among them) — and
-// a drive pattern that accepts only the backslash form lets the forward-slash one
-// through untouched: `C:` is not a boundary character, so the POSIX branch cannot
-// match the `/` after it either, and the whole path ships inside a static board.
+// followed by EITHER slash. Git on Windows emits both, and a pattern that accepts
+// only the backslash would ship `C:/Users/...` inside a static board, because the
+// POSIX branch cannot match a `/` after `C:`.
 //
-// The leading group is load-bearing. RE2 has no lookbehind, so the boundary is
-// captured and put back rather than asserted — without it the pattern matches the
-// `/` INSIDE an already-relative path and turns `do-work/calibration-log.tsv` into
-// `do-work<path outside this repository>`, mangling exactly the relative paths the
-// repo-root reduction just produced.
+// Keep the leading group. RE2 has no lookbehind, so the boundary is captured and
+// put back; without it the pattern matches the `/` INSIDE an already-relative path
+// and mangles `do-work/calibration-log.tsv`.
 var remainingAbsolutePath = regexp.MustCompile(`(\A|[\s"'(\[])((?:[A-Za-z]:[\\/]|/)[^\s"'` + "`" + `]*)`)
 
 // buildGeneratedBoardData projects the parsed Board into the JSON data island,
@@ -868,15 +852,13 @@ func buildGeneratedTimeline(tickets []*RequestTicket, durationHistory DurationAg
 	return generated
 }
 
-// buildGeneratedBoardMarkdownData projects each ticket's FILE TEXT — the original
-// frontmatter fence followed by the body — into a compact id-keyed payload. It is
-// the whole file, not just the body, so a Copy from the drawer round-trips: the
-// paste can be saved straight back as a valid REQ or UR file.
+// buildGeneratedBoardMarkdownData projects each ticket's whole FILE TEXT (original
+// frontmatter fence plus body) into a compact id-keyed payload, so a Copy from the
+// drawer can be saved straight back as a valid REQ or UR file.
 //
-// It is separated from buildGeneratedBoardData so the initial page does not
-// download source text that is only needed after a Copy click. It also carries
-// the ticket-mention index for those same documents — see the struct — because
-// the Copy button is the only consumer of either.
+// It is separate from buildGeneratedBoardData so the initial page does not
+// download text that only a Copy click needs. The ticket-mention index for the
+// same documents ships here too, for the same reason.
 func buildGeneratedBoardMarkdownData(board *Board) generatedBoardMarkdownData {
 	return analyzeBoardTicketMentions(board).MarkdownData
 }
