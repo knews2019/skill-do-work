@@ -1,0 +1,26 @@
+# Work run work-2026-12-26-203800
+
+Status: working
+Scope: `do-work run` (the whole queue). The coordinator is the user's Claude Code session in T3 Code (claude-opus-5-6). Builders, reviewers and helpers are T3 delegates. At most 9 builders at once. Requests are claimed in groups that do not share files.
+Stop rules from the user: one fix round per request, stop when nothing can move or after 20 minutes without movement, no push.
+Model rules from the user: build = Astra, Opus, Sonnet, Neon in turn; writing = Terra; mechanical = Haiku or Luna; review = Astra, or Opus when Astra, Terra or Luna built it. Not Sol. Report: `do-work/model-report.md`.
+Gate: `bash _dev/tests/maintainer-verify.sh`, run by the coordinator, one at a time.
+
+Continuation (group 1): `do-work-cli --format json advance REQ-884 REQ-886 REQ-887 REQ-889 REQ-891 REQ-894 REQ-915 REQ-916 --run-member REQ-884 --run-member REQ-886 --run-member REQ-887 --run-member REQ-889 --run-member REQ-891 --run-member REQ-894 --run-member REQ-915 --run-member REQ-916`
+
+Trees: T3 makes each builder's worktree, and the builder renames its branch to the operative name. The hand-back of REQ-NNN is `REQ-NNN-handback.md` in this folder.
+
+## Members
+
+| REQ | Route | Builder (effort) | Operative name | Dispatch | Status |
+|---|---|---|---|---|---|
+| REQ-884 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-884-no-text-asks-for-the-request-size | | |
+| REQ-886 | A | gpt-6.3-astra (high) | worktree-agent-REQ-886-recover-commits-only-journaled-finalizations | | |
+| REQ-887 | A | gemini-4-neon (medium) | worktree-agent-REQ-887-answer-reads-open-questions-by-section | | |
+| REQ-889 | A | claude-haiku-5-5 (medium) | worktree-agent-REQ-889-move-old-changelog-entries-to-the-archive | | |
+| REQ-891 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-891-remove-the-interview-tool | | |
+| REQ-894 | A | claude-opus-5-6 (high) | worktree-agent-REQ-894-remove-board-copies-of-cli-commands | | |
+| REQ-915 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-915-core-narration-routing-and-help | | |
+| REQ-916 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-916-narration-playback-reminder | | |
+
+## Log
