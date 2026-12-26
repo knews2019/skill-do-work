@@ -1,7 +1,7 @@
 ---
 id: REQ-921
 title: 'Verify standalone and report narration and measure MLX savings'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-26T19:45:22Z
 user_request: UR-260
 domain: testing
@@ -33,6 +33,7 @@ re_review_at: 2026-12-26T21:01:28Z
 commit: 053a509a1a8fa875eecafffb96422e2be41e6b16
 heavy_verified_at: 2026-12-26T21:10:04Z
 heavy_verified_revision: 4407d15a0b1986cc833a97aa9e6241fda915de80
+completed_at: 2026-12-26T21:10:15Z
 ---
 # Verify Standalone and Report Narration and Measure MLX Savings
 
@@ -198,3 +199,14 @@ Nobody has listened to the recordings. The report says so. Only the user can do 
 - `installer` — exit 0, not skipped, 55 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T20:01:50Z to 2026-12-26T20:48:09Z: 46m 19s total, 46m 19s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 46m 18s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 46m 18s, outcome success.
