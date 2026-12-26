@@ -8,6 +8,7 @@ import (
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 const captureExampleREQTemplate = `---
@@ -49,7 +50,7 @@ func handleCaptureFilesExample(executionContext commandruntime.ExecutionContext,
 		if readError != nil {
 			return refusalResult(refusedPlan(PublicationPlan{Operation: OperationCaptureFiles, RepositoryRoot: executionContext.RepositoryRoot}, "CAPTURE-RAW-INPUT-INVALID", readError.Error(), nil, rawInputPath))
 		}
-		if controlError := validateOutsideBytes(rawBytes); controlError != nil {
+		if controlError := sharedprimitives.ValidateOutsideText(string(rawBytes)); controlError != nil {
 			return refusalResult(refusedPlan(PublicationPlan{Operation: OperationCaptureFiles, RepositoryRoot: executionContext.RepositoryRoot}, "CAPTURE-RAW-INPUT-UNSAFE", controlError.Error(), nil, rawInputPath))
 		}
 		verbatimBlock = string(containedOutsideBytes(rawBytes, "\n"))

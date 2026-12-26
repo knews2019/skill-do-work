@@ -11,6 +11,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/managedsection"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/suitemanifest"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/toolboxcommands"
 )
@@ -47,55 +48,17 @@ func Handlers(narration io.Writer, confirmationInput io.Reader) map[string]comma
 	}
 }
 
-// optionValues holds long-form flags and their values.
-type optionValues struct {
-	values map[string]string
-	flags  map[string]bool
-}
-
-func parseCommandOptions(arguments []string, valueOptions, booleanOptions []string) (optionValues, error) {
-	parsed := optionValues{values: map[string]string{}, flags: map[string]bool{}}
-	valueSet := map[string]struct{}{}
-	for _, option := range valueOptions {
-		valueSet[option] = struct{}{}
-	}
-	booleanSet := map[string]struct{}{}
-	for _, option := range booleanOptions {
-		booleanSet[option] = struct{}{}
-	}
-	for index := 0; index < len(arguments); index++ {
-		argument := arguments[index]
-		name, inlineValue, hasInlineValue := strings.Cut(argument, "=")
-		if _, isValueOption := valueSet[name]; isValueOption {
-			if hasInlineValue {
-				parsed.values[name] = inlineValue
-				continue
-			}
-			index++
-			if index >= len(arguments) {
-				return parsed, fmt.Errorf("%s requires a value", name)
-			}
-			parsed.values[name] = arguments[index]
-			continue
-		}
-		if _, isBooleanOption := booleanSet[argument]; isBooleanOption {
-			parsed.flags[argument] = true
-			continue
-		}
-		return parsed, fmt.Errorf("option %q is not available", argument)
-	}
-	return parsed, nil
-}
-
 func handleInstallSuite(context commandruntime.ExecutionContext, arguments []string, narration io.Writer, confirmationInput io.Reader) resultmodel.CommandResult {
-	parsed, err := parseCommandOptions(arguments, []string{"--archive", "--upstream-url"}, nil)
+	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
+		Repeatable: []string{"--archive", "--upstream-url"}, // the last value wins
+	})
 	if err != nil {
 		return usageResult(CommandInstallSuite, context.RepositoryRoot, err.Error())
 	}
 	result := RunInstall(commandContext(), InstallOptions{
 		ProjectRoot:         context.RepositoryRoot,
-		SuppliedArchivePath: parsed.values["--archive"],
-		UpstreamURL:         parsed.values["--upstream-url"],
+		SuppliedArchivePath: parsed.Value("--archive"),
+		UpstreamURL:         parsed.Value("--upstream-url"),
 		Narration:           narration,
 		ConfirmationInput:   confirmationInput,
 	})
@@ -155,18 +118,21 @@ func automationStopReasonFor(outcome resultmodel.CommandOutcome) string {
 }
 
 func handleUpdateSuite(context commandruntime.ExecutionContext, arguments []string, narration io.Writer, confirmationInput io.Reader) resultmodel.CommandResult {
-	parsed, err := parseCommandOptions(arguments, []string{"--skill-root", "--upstream-url"}, nil)
+	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
+		// The justfile recipe puts --skill-root in front of the user's arguments, so the last value wins.
+		Repeatable: []string{"--skill-root", "--upstream-url"},
+	})
 	if err != nil {
 		return usageResult(CommandUpdateSuite, context.RepositoryRoot, err.Error())
 	}
-	skillRoot := parsed.values["--skill-root"]
+	skillRoot := parsed.Value("--skill-root")
 	if skillRoot == "" {
 		skillRoot = filepath.Join(context.RepositoryRoot, ".claude", "skills", "do-work")
 	}
 	result := RunUpdate(commandContext(), UpdateOptions{
 		ProjectRoot:        context.RepositoryRoot,
 		InstalledSkillRoot: skillRoot,
-		UpstreamURL:        parsed.values["--upstream-url"],
+		UpstreamURL:        parsed.Value("--upstream-url"),
 		Narration:          narration,
 		ConfirmationInput:  confirmationInput,
 	})
@@ -236,19 +202,20 @@ func refreshInstalledReportGallery(repositoryRoot string, narration io.Writer, v
 // handleReplaceSection is repository-independent: it operates on the files it is given, so
 // the global --repo-root only labels the result.
 func handleReplaceSection(context commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	parsed, err := parseCommandOptions(arguments,
-		[]string{"--target", "--section-file", "--template-file", "--begin-marker", "--end-marker"},
-		[]string{"--reject-recipe-collisions"})
+	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
+		Once:  []string{"--target", "--section-file", "--template-file", "--begin-marker", "--end-marker"},
+		Flags: []string{"--reject-recipe-collisions"},
+	})
 	if err != nil {
 		return usageResult(CommandReplaceSection, context.RepositoryRoot, err.Error())
 	}
 	outcome, replaceErr := managedsection.ReplaceSection(managedsection.ReplaceRequest{
-		TargetPath:             parsed.values["--target"],
-		SectionFilePath:        parsed.values["--section-file"],
-		TemplateFilePath:       parsed.values["--template-file"],
-		RejectRecipeCollisions: parsed.flags["--reject-recipe-collisions"],
-		BeginMarker:            parsed.values["--begin-marker"],
-		EndMarker:              parsed.values["--end-marker"],
+		TargetPath:             parsed.Value("--target"),
+		SectionFilePath:        parsed.Value("--section-file"),
+		TemplateFilePath:       parsed.Value("--template-file"),
+		RejectRecipeCollisions: parsed.Given("--reject-recipe-collisions"),
+		BeginMarker:            parsed.Value("--begin-marker"),
+		EndMarker:              parsed.Value("--end-marker"),
 	})
 	if replaceErr != nil {
 		failure, isSectionFailure := replaceErr.(*managedsection.SectionFailure)
@@ -272,14 +239,14 @@ func handleReplaceSection(context commandruntime.ExecutionContext, arguments []s
 			Findings: []resultmodel.CommandFinding{{
 				Code:                 code,
 				Severity:             resultmodel.SeverityError,
-				AffectedPaths:        []string{parsed.values["--target"]},
+				AffectedPaths:        []string{parsed.Value("--target")},
 				Evidence:             []string{replaceErr.Error()},
 				Fixability:           fixability,
 				AutomationStopReason: stopReason,
 				NextArgv: []string{"do-work-cli", "--format", "text", CommandReplaceSection,
-					"--target", parsed.values["--target"], "--section-file", parsed.values["--section-file"]},
+					"--target", parsed.Value("--target"), "--section-file", parsed.Value("--section-file")},
 				VerificationArgv: []string{"do-work-cli", "--format", "json", CommandReplaceSection,
-					"--target", parsed.values["--target"], "--section-file", parsed.values["--section-file"]},
+					"--target", parsed.Value("--target"), "--section-file", parsed.Value("--section-file")},
 			}},
 		}
 	}
@@ -291,20 +258,20 @@ func handleReplaceSection(context commandruntime.ExecutionContext, arguments []s
 	}
 	if outcome.Changed {
 		result.Changes = []resultmodel.RecordedChange{{
-			Path:   parsed.values["--target"],
+			Path:   parsed.Value("--target"),
 			Kind:   outcome.Kind,
-			Detail: "managed section written from " + parsed.values["--section-file"],
+			Detail: "managed section written from " + parsed.Value("--section-file"),
 		}}
 	}
 	return result
 }
 
 func handleValidateManifest(context commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	parsed, err := parseCommandOptions(arguments, []string{"--root"}, nil)
+	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--root"}})
 	if err != nil {
 		return usageResult(CommandValidateManifest, context.RepositoryRoot, err.Error())
 	}
-	archiveRoot := parsed.values["--root"]
+	archiveRoot := parsed.Value("--root")
 	if archiveRoot == "" {
 		return usageResult(CommandValidateManifest, context.RepositoryRoot,
 			"--root is required")

@@ -137,9 +137,6 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 	if err != nil {
 		return nil, false, nil, err
 	}
-	if dryRun {
-		payloadDirectory = "" // the cleanup calls below must never reach the Git-private directory
-	}
 	manifestDigest := digestBytes(manifestBytes)
 	if _, err := os.Lstat(journalPath); err == nil {
 		journal, readError := readJournal(repositoryRoot, journalPath)
@@ -212,29 +209,32 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 
 	var releaseManifest *publication.Manifest
 	var releasePreimages, releasePostimages []FileImage
+	journalWritten := false
 	if manifest.ReleaseManifestPath != "" {
 		if dryRun {
 			payloadDirectory, err = os.MkdirTemp("", "do-work-finalization-dry-*")
 			if err != nil {
 				return nil, false, nil, err
 			}
-			defer os.RemoveAll(payloadDirectory)
 		} else if err := os.MkdirAll(payloadDirectory, 0o700); err != nil {
 			return nil, false, nil, err
 		}
+		// Not earlier: an unfinished journal, returned above, still needs its payload folder.
+		defer func() {
+			if !journalWritten {
+				_ = os.RemoveAll(payloadDirectory)
+			}
+		}()
 		preparedRelease, prepareError := adoptReleaseManifest(repositoryRoot, manifest.ReleaseManifestPath, payloadDirectory)
 		if prepareError != nil {
-			_ = os.RemoveAll(payloadDirectory)
 			return nil, false, nil, prepareError
 		}
 		releaseManifest = &preparedRelease
 		if err := releaseShippedChangeError(repositoryRoot, manifest); err != nil {
-			_ = os.RemoveAll(payloadDirectory)
 			return nil, false, nil, err
 		}
 		releasePlan := publication.BuildReleasePlan(repositoryRoot, preparedRelease)
 		if !releasePlan.Runnable() {
-			_ = os.RemoveAll(payloadDirectory)
 			if releasePlan.Refusal != nil {
 				return nil, false, nil, fmt.Errorf("release plan refused: %s: %s", releasePlan.Refusal.Code, releasePlan.Refusal.Reason)
 			}
@@ -242,13 +242,11 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 		}
 		releasePreimages, err = snapshotImages(repositoryRoot, releasePlan.TargetPaths)
 		if err != nil {
-			_ = os.RemoveAll(payloadDirectory)
 			return nil, false, nil, err
 		}
 		releasePostimages = publicationPostimages(releasePlan, releasePreimages)
 		archiveBefore, archiveAfter, stampError := releaseStampImages(statePlan.DestinationPath, journalLifecyclePostimages, manifest.ReleaseAt)
 		if stampError != nil {
-			_ = os.RemoveAll(payloadDirectory)
 			return nil, false, nil, stampError
 		}
 		releasePreimages = append(releasePreimages, archiveBefore)
@@ -263,11 +261,9 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 	}
 	missing, missingError := missingCommitPaths(requiredCommitPaths, effectiveCommitPaths)
 	if missingError != nil {
-		_ = os.RemoveAll(payloadDirectory)
 		return nil, false, nil, missingError
 	}
 	if len(missing) > 0 {
-		_ = os.RemoveAll(payloadDirectory)
 		return nil, false, requiredCommitPaths, fmt.Errorf("commit_paths omits planned lifecycle or release targets: %s", strings.Join(missing, ", "))
 	}
 	if dryRun {
@@ -287,9 +283,9 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 		journal.PayloadDirectory = payloadDirectory
 	}
 	if err := writeJournal(journal); err != nil {
-		_ = os.RemoveAll(payloadDirectory)
 		return nil, false, nil, err
 	}
+	journalWritten = true
 	return journal, false, requiredCommitPaths, nil
 }
 
@@ -333,20 +329,11 @@ func snapshotImages(repositoryRoot string, paths []string) ([]FileImage, error) 
 	}
 	images := make([]FileImage, 0, len(normalized))
 	for _, path := range normalized {
-		absolutePath := filepath.Join(repositoryRoot, filepath.FromSlash(path))
-		info, err := os.Lstat(absolutePath)
-		if os.IsNotExist(err) {
-			images = append(images, FileImage{Path: path})
-			continue
-		}
-		if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
-			return nil, fmt.Errorf("target preimage is not a regular file: %s", path)
-		}
-		contents, err := os.ReadFile(absolutePath)
+		image, err := currentImage(repositoryRoot, path)
 		if err != nil {
 			return nil, err
 		}
-		images = append(images, FileImage{Path: path, Exists: true, Bytes: contents, Mode: uint32(info.Mode())})
+		images = append(images, image)
 	}
 	return images, nil
 }

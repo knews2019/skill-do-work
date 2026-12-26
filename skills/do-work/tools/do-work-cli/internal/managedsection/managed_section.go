@@ -18,6 +18,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 )
 
 // The default pair owns the managed Just recipe section. BeginMarker/EndMarker retarget the
@@ -337,7 +339,7 @@ func permissionsOf(path, label string) (os.FileMode, error) {
 	if err != nil {
 		return 0, invalidInput("cannot stat %s %s: %v", label, path, err)
 	}
-	return info.Mode().Perm() | (info.Mode() & (os.ModeSetuid | os.ModeSetgid | os.ModeSticky)), nil
+	return atomicfile.CompleteFileMode(info.Mode()), nil
 }
 
 func isSymlink(path string) bool {
@@ -345,44 +347,13 @@ func isSymlink(path string) bool {
 	return err == nil && info.Mode()&os.ModeSymlink != 0
 }
 
-// atomicReplace stages the new bytes in the TARGET's own directory so the rename cannot
-// cross a filesystem boundary, then renames over the target. The directory fsync afterwards
-// is best effort: the visible target has already changed, so a filesystem that cannot fsync
-// a directory must not turn a completed replacement into a reported failure.
 func atomicReplace(path string, content []byte, mode os.FileMode) error {
 	parentDirectory := filepath.Dir(mustAbsolute(path))
 	if info, err := os.Stat(parentDirectory); err != nil || !info.IsDir() {
 		return invalidInput("target parent directory does not exist: %s", parentDirectory)
 	}
-	temporaryFile, err := os.CreateTemp(parentDirectory, "."+filepath.Base(path)+".*.tmp")
-	if err != nil {
+	if err := atomicfile.ReplaceOrCreate(path, content, mode); err != nil {
 		return invalidInput("atomic replacement failed for %s: %v", path, err)
-	}
-	temporaryPath := temporaryFile.Name()
-	writeErr := func() error {
-		if _, err := temporaryFile.Write(content); err != nil {
-			return err
-		}
-		if err := temporaryFile.Sync(); err != nil {
-			return err
-		}
-		return temporaryFile.Chmod(mode)
-	}()
-	closeErr := temporaryFile.Close()
-	if writeErr == nil {
-		writeErr = closeErr
-	}
-	if writeErr != nil {
-		_ = os.Remove(temporaryPath)
-		return invalidInput("atomic replacement failed for %s: %v", path, writeErr)
-	}
-	if err := os.Rename(temporaryPath, path); err != nil {
-		_ = os.Remove(temporaryPath)
-		return invalidInput("atomic replacement failed for %s: %v", path, err)
-	}
-	if directory, err := os.Open(parentDirectory); err == nil {
-		_ = directory.Sync()
-		_ = directory.Close()
 	}
 	return nil
 }

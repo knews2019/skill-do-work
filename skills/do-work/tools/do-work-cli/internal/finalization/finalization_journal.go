@@ -13,6 +13,9 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func decodeManifest(repositoryRoot, manifestPath string) (Manifest, []byte, error) {
@@ -99,7 +102,7 @@ func validateProvenance(repositoryRoot string, manifest Manifest) error {
 			return fmt.Errorf("primary_commit provenance forbids earlier_merge_hashes")
 		}
 	case ProvenanceSuppliedCommit:
-		if !regexp.MustCompile(`^[0-9a-f]{7,40}$`).MatchString(manifest.ImplementationHash) {
+		if !sharedprimitives.IsCommitHash(manifest.ImplementationHash) {
 			return fmt.Errorf("supplied_commit provenance requires a 7-40 lowercase hex implementation_hash")
 		}
 		if err := validateSuppliedCommit(repositoryRoot, manifest.ImplementationHash); err != nil {
@@ -140,37 +143,7 @@ func writeJournal(journal *Journal) error {
 		return err
 	}
 	contents = append(contents, '\n')
-	parent := filepath.Dir(journal.JournalPath)
-	temporary, err := os.CreateTemp(parent, ".finalization-*.tmp")
-	if err != nil {
-		return err
-	}
-	temporaryPath := temporary.Name()
-	defer os.Remove(temporaryPath)
-	if err := temporary.Chmod(0o600); err != nil {
-		temporary.Close()
-		return err
-	}
-	if _, err := temporary.Write(contents); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err := temporary.Sync(); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err := temporary.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(temporaryPath, journal.JournalPath); err != nil {
-		return err
-	}
-	directory, err := os.Open(parent)
-	if err == nil {
-		_ = directory.Sync()
-		_ = directory.Close()
-	}
-	return nil
+	return atomicfile.ReplaceOrCreate(journal.JournalPath, contents, 0o600)
 }
 
 func readJournal(repositoryRoot, path string) (*Journal, error) {
@@ -316,7 +289,7 @@ func validateEarlierMergeHashes(repositoryRoot, implementationHash string, earli
 	}
 	listed := map[string]bool{}
 	for _, hash := range earlierMergeHashes {
-		if !regexp.MustCompile(`^[0-9a-f]{7,40}$`).MatchString(hash) {
+		if !sharedprimitives.IsCommitHash(hash) {
 			return fmt.Errorf("earlier_merge_hashes entry %q is not a 7-40 lowercase hex commit hash", hash)
 		}
 		resolved, err := exec.Command("git", "-C", repositoryRoot, "rev-parse", "--verify", "--quiet", hash+"^{commit}").Output()

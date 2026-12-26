@@ -30,7 +30,6 @@ import (
 const staleRunIdleDuration = 14 * 24 * time.Hour
 
 var manifestRequestIDPattern = regexp.MustCompile(`\bREQ-([0-9]+)\b`)
-var requestIDNumberPattern = regexp.MustCompile(`(?i)^REQ-0*([0-9]+)`)
 
 // staleRunEntry is one lstat'ed path of a run tree, kept so the final check
 // can prove the tree it deletes is the tree it planned.
@@ -178,7 +177,7 @@ func pass4RequestClaims(snapshot *repositorymodel.RepositorySnapshot) map[string
 	for _, requestFile := range snapshot.RequestFiles {
 		identities := map[string]bool{}
 		for _, idText := range []string{requestFile.FilenameID, requestFile.TypedRecord.RequestID} {
-			if requestID := normalizeRequestID(idText); requestID != "" {
+			if requestID := repositorymodel.RequestIDFromText(idText); requestID != "" {
 				identities[requestID] = true
 			}
 		}
@@ -217,7 +216,7 @@ func staleRunHoldReason(snapshot *repositorymodel.RepositorySnapshot, runName st
 
 	collidingIDs := map[string]bool{}
 	for _, collision := range snapshot.CollisionEntries {
-		collidingIDs[normalizeRequestID(collision.RequestID)] = true
+		collidingIDs[repositorymodel.RequestIDFromText(collision.RequestID)] = true
 	}
 	requestsByID := pass4RequestClaims(snapshot)
 	for _, requestFile := range snapshot.RequestFiles {
@@ -317,7 +316,7 @@ func classifyStaleRunFiles(ctx context.Context, repositoryRoot, runDirectory str
 func manifestRequestIDs(contents []byte) []string {
 	seen := map[string]bool{}
 	for _, match := range manifestRequestIDPattern.FindAllString(string(contents), -1) {
-		seen[normalizeRequestID(match)] = true
+		seen[repositorymodel.RequestIDFromText(match)] = true
 	}
 	ids := make([]string, 0, len(seen))
 	for requestID := range seen {
@@ -325,18 +324,6 @@ func manifestRequestIDs(contents []byte) []string {
 	}
 	sort.Slice(ids, func(left, right int) bool { return repositorymodel.RequestIDLess(ids[left], ids[right]) })
 	return ids
-}
-
-func normalizeRequestID(text string) string {
-	match := requestIDNumberPattern.FindStringSubmatch(text)
-	if match == nil {
-		return ""
-	}
-	number, err := strconv.Atoi(match[1])
-	if err != nil {
-		return ""
-	}
-	return fmt.Sprintf("REQ-%03d", number)
 }
 
 // containsWholeName reports an occurrence of name not glued to another name

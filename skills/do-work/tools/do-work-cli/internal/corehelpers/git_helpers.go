@@ -10,6 +10,7 @@ import (
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func handleAddExclude(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
@@ -17,26 +18,11 @@ func handleAddExclude(executionContext commandruntime.ExecutionContext, argument
 	if dryRunError != nil {
 		return usageResult(CommandAddExclude, dryRunError.Error())
 	}
-	arguments = filtered
-	probePath, pattern := "", ""
-	for index := 0; index < len(arguments); index++ {
-		switch {
-		case arguments[index] == "--probe-path" || strings.HasPrefix(arguments[index], "--probe-path="):
-			value, err := optionValue(arguments, &index, "--probe-path")
-			if err != nil {
-				return usageResult(CommandAddExclude, err.Error())
-			}
-			probePath = value
-		case arguments[index] == "--pattern" || strings.HasPrefix(arguments[index], "--pattern="):
-			value, err := optionValue(arguments, &index, "--pattern")
-			if err != nil {
-				return usageResult(CommandAddExclude, err.Error())
-			}
-			pattern = value
-		default:
-			return usageResult(CommandAddExclude, "unknown option "+arguments[index])
-		}
+	options, optionError := sharedprimitives.ParseOptions(filtered, sharedprimitives.OptionNames{Once: []string{"--probe-path", "--pattern"}})
+	if optionError != nil {
+		return usageResult(CommandAddExclude, optionError.Error())
 	}
+	probePath, pattern := options.Value("--probe-path"), options.Value("--pattern")
 	if probePath == "" {
 		return usageResult(CommandAddExclude, "--probe-path is required")
 	}

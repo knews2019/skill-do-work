@@ -24,7 +24,7 @@ type RetiredRecords struct {
 type RetiredLookup struct{ ID, Path, Commit, FinalStatus string }
 
 var retiredRecordPattern = regexp.MustCompile(`^- (REQ|UR)-([0-9]+)(?:[ \t]|$)`)
-var retiredIDPattern = regexp.MustCompile(`^(REQ|UR)-([0-9]+)$`)
+var recordIDPattern = regexp.MustCompile(`^(REQ|UR)-([0-9]+)$`)
 var retiredCommitPattern = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
 
 // retiredFieldSeparator separates the fields of a record line; writers keep it out of titles.
@@ -97,6 +97,17 @@ func ParseRetiredRecords(text string) RetiredRecords {
 	return records
 }
 
+// ParseRecordID reads a whole REQ-<n> or UR-<n> id and ignores space around it. Lower case, a
+// suffix or a number too large for an int gives ok false.
+func ParseRecordID(id string) (kind string, number int, ok bool) {
+	match := recordIDPattern.FindStringSubmatch(strings.TrimSpace(id))
+	if match == nil {
+		return "", 0, false
+	}
+	number, err := strconv.Atoi(match[2])
+	return match[1], number, err == nil
+}
+
 func retiredLookupKey(kind string, number int) string {
 	return kind + "-" + strconv.Itoa(number)
 }
@@ -104,15 +115,11 @@ func retiredLookupKey(kind string, number int) string {
 // Lookup returns the path and batch commit of a retired id, by HasID's whole-token rule.
 // A line written by hand may have neither; such an id is retired but not showable.
 func (records RetiredRecords) Lookup(id string) (RetiredLookup, bool) {
-	match := retiredIDPattern.FindStringSubmatch(strings.TrimSpace(id))
-	if match == nil {
+	kind, number, ok := ParseRecordID(id)
+	if !ok {
 		return RetiredLookup{}, false
 	}
-	number, err := strconv.Atoi(match[2])
-	if err != nil {
-		return RetiredLookup{}, false
-	}
-	lookup, found := records.lookups[retiredLookupKey(match[1], number)]
+	lookup, found := records.lookups[retiredLookupKey(kind, number)]
 	return lookup, found
 }
 
@@ -186,15 +193,11 @@ func (records RetiredRecords) HasUserRequest(number int) bool {
 
 // HasID reports whether the whole REQ or UR id names a retired record.
 func (records RetiredRecords) HasID(id string) bool {
-	match := retiredIDPattern.FindStringSubmatch(strings.TrimSpace(id))
-	if match == nil {
+	kind, number, ok := ParseRecordID(id)
+	if !ok {
 		return false
 	}
-	number, err := strconv.Atoi(match[2])
-	if err != nil {
-		return false
-	}
-	if match[1] == "REQ" {
+	if kind == "REQ" {
 		return records.HasRequest(number)
 	}
 	return records.HasUserRequest(number)

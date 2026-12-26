@@ -40,29 +40,11 @@ func ReplaceExisting(filePath string, fileContents []byte) error {
 		return digestError
 	}
 
-	parentDirectory := filepath.Dir(filePath)
-	temporaryFile, createError := os.CreateTemp(parentDirectory, "."+filepath.Base(filePath)+".tmp-*")
-	if createError != nil {
-		return fmt.Errorf("creating temporary file beside %s: %w", filePath, createError)
+	temporaryPath, stageError := stageBeside(filePath, fileContents, originalInfo.Mode())
+	if stageError != nil {
+		return stageError
 	}
-	temporaryPath := temporaryFile.Name()
 	defer os.Remove(temporaryPath)
-
-	if _, writeError := temporaryFile.Write(fileContents); writeError != nil {
-		temporaryFile.Close()
-		return fmt.Errorf("writing temporary file for %s: %w", filePath, writeError)
-	}
-	if chmodError := temporaryFile.Chmod(completeFileMode(originalInfo.Mode())); chmodError != nil {
-		temporaryFile.Close()
-		return fmt.Errorf("preserving permissions for %s: %w", filePath, chmodError)
-	}
-	if syncError := temporaryFile.Sync(); syncError != nil {
-		temporaryFile.Close()
-		return fmt.Errorf("syncing temporary file for %s: %w", filePath, syncError)
-	}
-	if closeError := temporaryFile.Close(); closeError != nil {
-		return fmt.Errorf("closing temporary file for %s: %w", filePath, closeError)
-	}
 
 	beforeAtomicReplace(filePath)
 	currentInfo, currentStatError := os.Lstat(filePath)
@@ -85,6 +67,61 @@ func ReplaceExisting(filePath string, fileContents []byte) error {
 	return nil
 }
 
+// ReplaceOrCreate publishes the complete file with the given mode, whether or not
+// filePath exists, and replaces whatever is there without a check. The folder sync
+// afterwards is best effort, because the new file is already visible by then.
+func ReplaceOrCreate(filePath string, fileContents []byte, fileMode fs.FileMode) error {
+	temporaryPath, stageError := stageBeside(filePath, fileContents, fileMode)
+	if stageError != nil {
+		return stageError
+	}
+	defer os.Remove(temporaryPath)
+
+	// ReplaceFileW, the Windows primitive, refuses a target that does not exist.
+	publishFile := replaceAtomicFile
+	if _, statError := os.Lstat(filePath); errors.Is(statError, fs.ErrNotExist) {
+		publishFile = os.Rename
+	}
+	if publishError := publishFile(temporaryPath, filePath); publishError != nil {
+		return fmt.Errorf("replacing %s: %w", filePath, publishError)
+	}
+	if directory, openError := os.Open(filepath.Dir(filePath)); openError == nil {
+		_ = directory.Sync()
+		_ = directory.Close()
+	}
+	return nil
+}
+
+// stageBeside writes and syncs a hidden temporary file in the folder of filePath, so the
+// later rename stays on one filesystem. It removes the file itself when it fails.
+func stageBeside(filePath string, fileContents []byte, fileMode fs.FileMode) (temporaryPath string, err error) {
+	temporaryFile, createError := os.CreateTemp(filepath.Dir(filePath), "."+filepath.Base(filePath)+".tmp-*")
+	if createError != nil {
+		return "", fmt.Errorf("creating temporary file beside %s: %w", filePath, createError)
+	}
+	defer func() {
+		if err != nil {
+			_ = os.Remove(temporaryFile.Name())
+		}
+	}()
+	if _, writeError := temporaryFile.Write(fileContents); writeError != nil {
+		temporaryFile.Close()
+		return "", fmt.Errorf("writing temporary file for %s: %w", filePath, writeError)
+	}
+	if chmodError := temporaryFile.Chmod(CompleteFileMode(fileMode)); chmodError != nil {
+		temporaryFile.Close()
+		return "", fmt.Errorf("setting permissions for %s: %w", filePath, chmodError)
+	}
+	if syncError := temporaryFile.Sync(); syncError != nil {
+		temporaryFile.Close()
+		return "", fmt.Errorf("syncing temporary file for %s: %w", filePath, syncError)
+	}
+	if closeError := temporaryFile.Close(); closeError != nil {
+		return "", fmt.Errorf("closing temporary file for %s: %w", filePath, closeError)
+	}
+	return temporaryFile.Name(), nil
+}
+
 // CreateExclusive creates a new regular file and fails when the path exists.
 func CreateExclusive(filePath string, fileContents []byte, fileMode fs.FileMode) error {
 	parentDirectory := filepath.Dir(filePath)
@@ -103,7 +140,7 @@ func CreateExclusiveAt(directoryRoot *os.Root, fileName string, fileContents []b
 	if directoryRoot == nil {
 		return nil, fmt.Errorf("rooted directory is required")
 	}
-	publicationMode := completeFileMode(fileMode)
+	publicationMode := CompleteFileMode(fileMode)
 	// OpenFile accepts creation permissions only. Apply the complete mode after
 	// writing so the content change cannot clear setuid or setgid.
 	createdFile, createError := directoryRoot.OpenFile(fileName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, publicationMode.Perm())
@@ -140,7 +177,8 @@ func CreateExclusiveAt(directoryRoot *os.Root, fileName string, fileContents []b
 	return createdInfo, nil
 }
 
-func completeFileMode(fileMode fs.FileMode) fs.FileMode {
+// CompleteFileMode keeps the permission bits plus setuid, setgid and sticky, and drops the type bits.
+func CompleteFileMode(fileMode fs.FileMode) fs.FileMode {
 	return fileMode.Perm() | (fileMode & (os.ModeSetuid | os.ModeSetgid | os.ModeSticky))
 }
 

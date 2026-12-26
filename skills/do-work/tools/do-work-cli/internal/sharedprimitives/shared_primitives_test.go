@@ -101,3 +101,16 @@ func TestParseSemanticVersionAcceptsBareThreePartVersionsOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestCommitHashValidation(t *testing.T) {
+	for _, value := range []string{"1234567", "abcdef0123456789", "0123456789012345678901234567890123456789"} {
+		if !IsCommitHash(value) {
+			t.Errorf("valid hash rejected: %q", value)
+		}
+	}
+	for _, value := range []string{"123456", "ABCDEF0", "not-a-hash", "01234567890123456789012345678901234567890"} {
+		if IsCommitHash(value) {
+			t.Errorf("invalid hash accepted: %q", value)
+		}
+	}
+}

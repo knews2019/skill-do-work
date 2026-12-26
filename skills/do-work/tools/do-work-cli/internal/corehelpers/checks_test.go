@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -379,6 +380,17 @@ func TestPreflightKeepsRedBaselineWhenTheSingleRetryAlsoFails(t *testing.T) {
 		t.Fatalf("failures file must hold the rerun's output, got %q", failureBytes)
 	}
 	assertBaselineRetry(t, result, 3)
+}
+
+// The merge guide passes the range of a finished merge. When that variable is empty, qualify
+// must stop and not judge the working tree instead.
+func TestQualifyRefusesAnEmptyDiffRange(t *testing.T) {
+	for _, arguments := range [][]string{{"--diff-range="}, {"--diff-range", ""}} {
+		result := handleQualify(testContext(t.TempDir()), append([]string{"--request-path", "do-work/working/REQ-1.md"}, arguments...))
+		if result.Outcome != resultmodel.OutcomeFailure || len(result.Findings) != 1 || result.Findings[0].Code != "HELPER-USAGE" || !slices.Equal(result.Findings[0].Evidence, []string{"--diff-range requires a value"}) {
+			t.Errorf("qualify %q = %#v", arguments, result)
+		}
+	}
 }
 
 func TestQualifyPathMismatchFindingsCarryGitInspectionHints(t *testing.T) {

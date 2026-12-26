@@ -308,3 +308,37 @@ func seedPlannedReleaseFinalization(t *testing.T) (string, string) {
 	}
 	return repositoryRoot, manifestPath
 }
+
+// A crash can leave an unfinished journal. A later, refused prepare must not delete the
+// payload files that this journal still names. A plan refused before its journal exists
+// must leave no payload folder.
+func TestRefusedPrepareRemovesOnlyItsOwnPayloadFolder(t *testing.T) {
+	repositoryRoot, manifestPath := seedPlannedReleaseFinalization(t)
+	manifest, manifestBytes, err := decodeManifest(repositoryRoot, manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, payloadDirectory, err := journalLocations(repositoryRoot, manifest.RequestID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	incomplete := manifest
+	incomplete.CommitPaths = manifest.CommitPaths[:len(manifest.CommitPaths)-1]
+	if _, _, _, err := prepareManifestJournal(repositoryRoot, incomplete, manifestBytes, false); err == nil {
+		t.Fatal("a manifest without the changelog path was accepted")
+	}
+	if _, err := os.Lstat(payloadDirectory); !os.IsNotExist(err) {
+		t.Fatalf("payload folder after a refused plan: %v, want none", err)
+	}
+
+	if _, _, _, err := prepareManifestJournal(repositoryRoot, manifest, manifestBytes, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := prepareManifestJournal(repositoryRoot, manifest, []byte("other manifest"), false); err == nil {
+		t.Fatal("a different manifest was accepted over an unfinished journal")
+	}
+	entries, err := os.ReadDir(payloadDirectory)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("payload folder of the unfinished journal = %v, %v; want its files", entries, err)
+	}
+}

@@ -395,11 +395,7 @@ func secondOpinionBundle(repository, selection string) (string, error) {
 	}
 	bundle := judgeAbsolutePath(repository, selection)
 	relative, err := filepath.Rel(repository, bundle)
-	parent := filepath.Dir(relative)
-	// A month folder is a container, never a bundle, even when it holds an index.html.
-	flatBundle := parent == reportsFolder && !reportMonthFolder(filepath.Base(relative))
-	inMonthFolder := filepath.Dir(parent) == reportsFolder && reportMonthFolder(filepath.Base(parent))
-	if err != nil || !(flatBundle || inMonthFolder) || strings.HasPrefix(filepath.Base(relative), ".") {
+	if err != nil || !reportBundleFolder(filepath.ToSlash(relative)) {
 		return "", errors.New("bundle must be a physical report bundle directly under ai-reports or under a month folder")
 	}
 	if err := validateNoLinkedAncestors(repository, filepath.ToSlash(relative)+"/index.html", false); err != nil {
@@ -1462,14 +1458,20 @@ var secondOpinionRawHTML = regexp.MustCompile(`(?is)<script\b[^>]*>.*?</script\s
 var secondOpinionHiddenHTML = regexp.MustCompile(`(?is)<!--.*?-->|` + secondOpinionRawHTML.String())
 var secondOpinionBodyTag = regexp.MustCompile(`(?is)<body\b(?:[^'"<>]|"[^"]*"|'[^']*')*>`)
 
-func secondOpinionVisibleHTML(data []byte) []byte {
-	visible := append([]byte(nil), data...)
-	for _, span := range secondOpinionHiddenHTML.FindAllIndex(data, -1) {
+// blankMatchedSpans returns a copy of data with a space for every byte that pattern matches. A caller that
+// looks for marker comments must pass secondOpinionRawHTML, because secondOpinionHiddenHTML blanks comments too.
+func blankMatchedSpans(data []byte, pattern *regexp.Regexp) []byte {
+	blanked := bytes.Clone(data)
+	for _, span := range pattern.FindAllIndex(data, -1) {
 		for i := span[0]; i < span[1]; i++ {
-			visible[i] = ' '
+			blanked[i] = ' '
 		}
 	}
-	return visible
+	return blanked
+}
+
+func secondOpinionVisibleHTML(data []byte) []byte {
+	return blankMatchedSpans(data, secondOpinionHiddenHTML)
 }
 func secondOpinionBacklink(page []byte) error {
 	visible := secondOpinionVisibleHTML(page)
@@ -1528,13 +1530,7 @@ func secondOpinionBanner(original []byte, pageName string) ([]byte, bool, error)
 	}
 	marker := "<!-- second-opinion-banner:" + pageName + " -->"
 	// Only a real HTML comment following the body counts, never a JS string.
-	rawText := secondOpinionRawHTML
-	commentSurface := append([]byte(nil), original...)
-	for _, span := range rawText.FindAllIndex(original, -1) {
-		for i := span[0]; i < span[1]; i++ {
-			commentSurface[i] = ' '
-		}
-	}
+	commentSurface := blankMatchedSpans(original, secondOpinionRawHTML)
 	comments := regexp.MustCompile(`(?s)<!--.*?-->`).FindAllIndex(commentSurface, -1)
 	for _, span := range comments {
 		if span[0] >= body[1] && string(commentSurface[span[0]:span[1]]) == marker {
@@ -1553,12 +1549,7 @@ func secondOpinionBanner(original []byte, pageName string) ([]byte, bool, error)
 func secondOpinionStripBlocks(page []byte, startMarker, endMarker string) []byte {
 	comment := regexp.MustCompile(`(?s)<!--.*?-->`)
 	for {
-		commentSurface := append([]byte(nil), page...)
-		for _, span := range secondOpinionRawHTML.FindAllIndex(page, -1) {
-			for i := span[0]; i < span[1]; i++ {
-				commentSurface[i] = ' '
-			}
-		}
+		commentSurface := blankMatchedSpans(page, secondOpinionRawHTML)
 		start, end := -1, -1
 		for _, span := range comment.FindAllIndex(commentSurface, -1) {
 			text := string(commentSurface[span[0]:span[1]])

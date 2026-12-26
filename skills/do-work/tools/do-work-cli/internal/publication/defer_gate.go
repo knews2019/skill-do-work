@@ -16,6 +16,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 // retiredRecordsPath is the repository-relative retired-id list that REQ ids
@@ -224,7 +225,7 @@ func BuildDeferGatePlan(repositoryRoot string, manifest Manifest) PublicationPla
 	}
 	plan.ExistingDirtyTargetPaths = dirtyInputs
 	plan.ExistingUntrackedTargetPaths = appendUniqueSorted(plan.ExistingUntrackedTargetPaths, untrackedInputs...)
-	directories, topologyError := planCreatedDirectories(repositoryRoot, plan.TargetPaths)
+	directories, topologyError := sharedprimitives.MissingParentDirectories(repositoryRoot, plan.TargetPaths)
 	if topologyError != nil {
 		return refusedPlan(plan, "DEFER-GATE-TOPOLOGY-UNSAFE", topologyError.Error(), []string{gate.ParentID, gate.RepairID}, "do-work")
 	}

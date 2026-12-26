@@ -63,6 +63,18 @@ func reportMonthFolder(name string) bool {
 	return reportMonthPattern.MatchString(name)
 }
 
+// reportBundleFolder reports whether a slash path from the project root names the place of a report
+// bundle: directly under ai-reports/ or under a month folder. A month folder is a container, never a
+// bundle, and a name with a leading dot is a staging folder. The path is not cleaned first.
+func reportBundleFolder(relative string) bool {
+	parts := strings.Split(relative, "/")
+	name := parts[len(parts)-1]
+	if parts[0] != reportsFolder || strings.HasPrefix(name, ".") {
+		return false
+	}
+	return len(parts) == 2 && !reportMonthFolder(name) || len(parts) == 3 && reportMonthFolder(parts[1])
+}
+
 type reportCatalog struct {
 	Generator string         `json:"generator"`
 	Bundles   []reportBundle `json:"bundles"`

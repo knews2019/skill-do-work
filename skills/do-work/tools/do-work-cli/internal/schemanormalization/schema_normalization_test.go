@@ -174,3 +174,14 @@ func TestDependencySourceReadyAcceptsClaimedWithCommitOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestTerminalSuccessAliases(t *testing.T) {
+	for _, status := range []string{"completed", "completed-with-issues", "complete", "done", "finished", "closed", " DONE "} {
+		if !IsTerminalSuccess(status) {
+			t.Errorf("status %q was not terminal success", status)
+		}
+	}
+	if IsTerminalSuccess("cancelled") {
+		t.Fatal("cancelled request was treated as successful ownership evidence")
+	}
+}

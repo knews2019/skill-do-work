@@ -95,7 +95,7 @@ func handleReportImage(executionContext commandruntime.ExecutionContext, argumen
 				Changes: []resultmodel.RecordedChange{{Path: relative, Kind: kind, Detail: "published a status-backed nonempty report image"}}}
 		}
 	} else {
-		result = runTransactionContextWithExisting(invocationContext, CommandReportImage, executionContext.RepositoryRoot, []string{relative}, existingUntracked, nil, dryRun, commit, "[do-work] Generate report image", func(recorder *gittransaction.MutationRecorder) error {
+		result = runTransactionContext(invocationContext, CommandReportImage, executionContext.RepositoryRoot, []string{relative}, existingUntracked, nil, dryRun, commit, "[do-work] Generate report image", func(recorder *gittransaction.MutationRecorder) error {
 			if publishErr := generateAndPublish(); publishErr != nil {
 				return publishErr
 			}
@@ -160,7 +160,7 @@ func handleReportImageBatch(executionContext commandruntime.ExecutionContext, ar
 	defer stopSignals()
 	succeeded := 0
 	failedNames := []string{}
-	result := runTransactionContext(invocationContext, CommandReportImageBatch, executionContext.RepositoryRoot, targets, []string{generatedRel}, dryRun, commit, "[do-work] Generate report image batch", func(recorder *gittransaction.MutationRecorder) error {
+	result := runTransactionContext(invocationContext, CommandReportImageBatch, executionContext.RepositoryRoot, targets, nil, []string{generatedRel}, dryRun, commit, "[do-work] Generate report image batch", func(recorder *gittransaction.MutationRecorder) error {
 		stage, createErr := os.MkdirTemp("", "do-work-generated-staging.*")
 		if createErr != nil {
 			return createErr

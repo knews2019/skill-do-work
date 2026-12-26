@@ -14,6 +14,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 var openQuestionPattern = regexp.MustCompile(`(?m)^- \[ \] `)
@@ -50,20 +51,10 @@ func summaryRequiresContainment(summary string) bool {
 	if firstByte == ' ' || firstByte == '\t' {
 		return true
 	}
-	if isMarkdownBlockPunctuation(firstByte) {
+	if requestmodel.IsMarkdownBlockPunctuation(firstByte) {
 		return true
 	}
 	return orderedListMarkerPattern.MatchString(summary)
-}
-
-// isMarkdownBlockPunctuation reports membership in CommonMark's full ASCII
-// punctuation set. The caller combines it with whitespace and digit-led list
-// marker checks.
-func isMarkdownBlockPunctuation(value byte) bool {
-	return value >= '!' && value <= '/' ||
-		value >= ':' && value <= '@' ||
-		value >= '[' && value <= '`' ||
-		value >= '{' && value <= '~'
 }
 
 func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.Time) PublicationPlan {
@@ -134,7 +125,7 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		if strings.TrimSpace(question.Summary) == "" || strings.ContainsAny(question.Summary, "\r\n") {
 			return refusedPlan(plan, "ANSWER-SUMMARY-INVALID", "each answer requires one non-empty summary line", []string{record.RequestID}, requestPath)
 		}
-		if controlError := validateOutsideBytes([]byte(question.Summary)); controlError != nil {
+		if controlError := sharedprimitives.ValidateOutsideText(question.Summary); controlError != nil {
 			return refusedPlan(plan, "ANSWER-TEXT-UNSAFE", controlError.Error(), []string{record.RequestID}, requestPath)
 		}
 		if label := answeredSummaryDispositionLabel(question); label != "" {
@@ -146,7 +137,7 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 			if rawError != nil {
 				return refusedPlan(plan, "ANSWER-RAW-PAYLOAD-INVALID", rawError.Error(), []string{record.RequestID}, question.RawAnswer.SourcePath)
 			}
-			if controlError := validateOutsideBytes(rawBytes); controlError != nil {
+			if controlError := sharedprimitives.ValidateOutsideText(string(rawBytes)); controlError != nil {
 				return refusedPlan(plan, "ANSWER-TEXT-UNSAFE", controlError.Error(), []string{record.RequestID}, question.RawAnswer.SourcePath)
 			}
 			rawAnswerBytes = rawBytes
@@ -248,7 +239,7 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		if strings.ContainsAny(historyNote, "\r\n") {
 			return refusedPlan(plan, "ANSWER-STAKEHOLDER-NOTE-INVALID", "stakeholder_note must be one line", []string{record.RequestID}, requestPath)
 		}
-		if controlError := validateOutsideBytes([]byte(historyNote)); controlError != nil {
+		if controlError := sharedprimitives.ValidateOutsideText(historyNote); controlError != nil {
 			return refusedPlan(plan, "ANSWER-TEXT-UNSAFE", controlError.Error(), []string{record.RequestID}, requestPath)
 		}
 		if historyNote != "" {
@@ -370,7 +361,7 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 	if plan.Refusal != nil {
 		return plan
 	}
-	directories, topologyError := planCreatedDirectories(repositoryRoot, plan.TargetPaths)
+	directories, topologyError := sharedprimitives.MissingParentDirectories(repositoryRoot, plan.TargetPaths)
 	if topologyError != nil {
 		return refusedPlan(plan, "ANSWER-TOPOLOGY-UNSAFE", topologyError.Error(), []string{record.RequestID})
 	}
@@ -481,10 +472,8 @@ func allResolvedQuestionsMatch(body []byte, labelPrefix string) bool {
 }
 
 func questionSectionBytes(body []byte) []byte {
-	for _, section := range requestmodel.VisibleSections(body) {
-		if section.Name == "Open Questions" && section.HeadingIndent == 0 {
-			return body[section.Start:section.End]
-		}
+	if section, found := requestmodel.FindSection(body, "Open Questions"); found {
+		return body[section.Start:section.End]
 	}
 	return body
 }
@@ -495,15 +484,12 @@ func appendToSection(document *requestmodel.RequestDocument, sectionName, lines,
 	body := document.BodyBytes()
 	sectionEnd := len(body)
 	insertion := lineEnding + "## " + sectionName + lineEnding + lineEnding + lines
-	for _, section := range requestmodel.VisibleSections(body) {
-		if section.Name == sectionName && section.HeadingIndent == 0 {
-			sectionEnd = section.End
-			if sectionEnd < len(body) {
-				sectionEnd = len(bytes.TrimSuffix(body[:sectionEnd], []byte(lineEnding)))
-			}
-			insertion = lines
-			break
+	if section, found := requestmodel.FindSection(body, sectionName); found {
+		sectionEnd = section.End
+		if sectionEnd < len(body) {
+			sectionEnd = len(bytes.TrimSuffix(body[:sectionEnd], []byte(lineEnding)))
 		}
+		insertion = lines
 	}
 	if sectionEnd > 0 && body[sectionEnd-1] != '\n' {
 		insertion = lineEnding + insertion

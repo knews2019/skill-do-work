@@ -3,6 +3,7 @@ package corehelpers
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,9 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
@@ -319,7 +322,7 @@ func AssociateProjectPaths(repositoryRoot string, candidates []string) (map[stri
 			}
 			record := document.TypedRecord()
 			status := record.RequestStatus
-			if !walkedRoot.active && !terminalSuccessStatus(status) {
+			if !walkedRoot.active && !schemanormalization.IsTerminalSuccess(status) {
 				return nil
 			}
 			paths, found, parseErr := allBacktickedPaths(repositoryRoot, string(contents), "Implementation Summary")
@@ -363,40 +366,19 @@ func AssociateProjectPaths(repositoryRoot string, candidates []string) (map[stri
 	return output, unparsedSummaries, nil
 }
 
-func terminalSuccessStatus(status string) bool {
-	switch strings.ToLower(strings.TrimSpace(status)) {
-	case "completed", "completed-with-issues", "complete", "done", "finished", "closed":
-		return true
-	default:
-		return false
-	}
-}
-
 func handleProtectedInventory(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	if len(arguments) == 0 {
 		return usageResult(CommandProtectedInventory, "start or associate is required")
 	}
 	mode := arguments[0]
-	outputRows := false
-	quarantineName := "do-work-commit-secret-quarantine"
-	dryRun := false
-	for index := 1; index < len(arguments); index++ {
-		if arguments[index] == "--dry-run" {
-			dryRun = true
-		} else if arguments[index] == "--output-rows" {
-			outputRows = true
-		} else if arguments[index] == "--quarantine-name" || strings.HasPrefix(arguments[index], "--quarantine-name=") {
-			value, err := optionValue(arguments, &index, "--quarantine-name")
-			if err != nil {
-				return usageResult(CommandProtectedInventory, err.Error())
-			}
-			if strings.ContainsAny(value, "/\\\n\r") {
-				return usageResult(CommandProtectedInventory, "invalid quarantine name")
-			}
-			quarantineName = value
-		} else {
-			return usageResult(CommandProtectedInventory, "unknown option "+arguments[index])
-		}
+	options, optionError := sharedprimitives.ParseOptions(arguments[1:], sharedprimitives.OptionNames{Once: []string{"--quarantine-name"}, Flags: []string{"--dry-run", "--output-rows"}})
+	if optionError != nil {
+		return usageResult(CommandProtectedInventory, optionError.Error())
+	}
+	dryRun, outputRows := options.Given("--dry-run"), options.Given("--output-rows")
+	quarantineName := cmp.Or(options.Value("--quarantine-name"), "do-work-commit-secret-quarantine")
+	if strings.ContainsAny(quarantineName, "/\\\n\r") {
+		return usageResult(CommandProtectedInventory, "invalid quarantine name")
 	}
 	if mode != "start" && mode != "associate" {
 		return usageResult(CommandProtectedInventory, "mode must be start or associate")
@@ -436,7 +418,7 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 	}
 	if mode == "start" {
 		if !dryRun {
-			if err := writePrivateAtomic(quarantinePath, newlineList(protected), 0o600); err != nil {
+			if err := atomicfile.ReplaceOrCreate(quarantinePath, newlineList(protected), 0o600); err != nil {
 				return usageResult(CommandProtectedInventory, err.Error())
 			}
 		}
@@ -465,7 +447,7 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 	}
 	union := sharedprimitives.UniqueSortedStrings(append(nonblankLines(existing), protected...))
 	if !dryRun {
-		if err := writePrivateAtomic(quarantinePath, newlineList(union), 0o600); err != nil {
+		if err := atomicfile.ReplaceOrCreate(quarantinePath, newlineList(union), 0o600); err != nil {
 			return usageResult(CommandProtectedInventory, err.Error())
 		}
 	}

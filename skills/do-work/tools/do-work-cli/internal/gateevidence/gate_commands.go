@@ -3,10 +3,10 @@ package gateevidence
 import (
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 const (
@@ -71,80 +71,29 @@ func handleRecordGreenGate(executionContext commandruntime.ExecutionContext, arg
 // parseCheckArguments accepts an optional --at-revision before the mandatory `--`
 // separator. The returned specification is empty when the caller wants HEAD.
 func parseCheckArguments(arguments []string) (string, []string, error) {
-	targetRevisionSpec := ""
-	revisionSeen := false
-	separatorIndex := -1
-	for index := 0; index < len(arguments); index++ {
-		argument := arguments[index]
-		if argument == "--" {
-			separatorIndex = index
-			break
-		}
-		var value string
-		switch {
-		case argument == "--at-revision":
-			index++
-			if index >= len(arguments) {
-				return "", nil, fmt.Errorf("--at-revision requires a revision")
-			}
-			value = arguments[index]
-		case strings.HasPrefix(argument, "--at-revision="):
-			value = strings.TrimPrefix(argument, "--at-revision=")
-		default:
-			return "", nil, fmt.Errorf("unknown check-green-gate option %q", argument)
-		}
-		if revisionSeen {
-			return "", nil, fmt.Errorf("--at-revision may be supplied only once")
-		}
-		if strings.TrimSpace(value) == "" {
-			return "", nil, fmt.Errorf("--at-revision requires a revision")
-		}
-		targetRevisionSpec = value
-		revisionSeen = true
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--at-revision"}, Trailing: true})
+	if err != nil {
+		return "", nil, err
 	}
-	if separatorIndex < 0 || separatorIndex == len(arguments)-1 {
+	if len(options.Trailing) == 0 {
 		return "", nil, fmt.Errorf("the gate argv after -- is required")
 	}
-	return targetRevisionSpec, append([]string(nil), arguments[separatorIndex+1:]...), nil
+	return options.Value("--at-revision"), options.Trailing, nil
 }
 
 func parseRecordArguments(arguments []string) (int, []string, error) {
-	gateExitStatus := 0
-	statusSeen := false
-	separatorIndex := -1
-	for index := 0; index < len(arguments); index++ {
-		argument := arguments[index]
-		if argument == "--" {
-			separatorIndex = index
-			break
-		}
-		var value string
-		switch {
-		case argument == "--gate-exit-status":
-			index++
-			if index >= len(arguments) {
-				return 0, nil, fmt.Errorf("--gate-exit-status requires an integer")
-			}
-			value = arguments[index]
-		case strings.HasPrefix(argument, "--gate-exit-status="):
-			value = strings.TrimPrefix(argument, "--gate-exit-status=")
-		default:
-			return 0, nil, fmt.Errorf("unknown record-green-gate option %q", argument)
-		}
-		if statusSeen {
-			return 0, nil, fmt.Errorf("--gate-exit-status may be supplied only once")
-		}
-		parsed, err := strconv.Atoi(value)
-		if err != nil {
-			return 0, nil, fmt.Errorf("--gate-exit-status requires an integer")
-		}
-		gateExitStatus = parsed
-		statusSeen = true
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--gate-exit-status"}, Trailing: true})
+	if err != nil {
+		return 0, nil, err
 	}
-	if !statusSeen || separatorIndex < 0 || separatorIndex == len(arguments)-1 {
+	if !options.Given("--gate-exit-status") || len(options.Trailing) == 0 {
 		return 0, nil, fmt.Errorf("--gate-exit-status and the gate argv after -- are required")
 	}
-	return gateExitStatus, append([]string(nil), arguments[separatorIndex+1:]...), nil
+	gateExitStatus, err := strconv.Atoi(options.Value("--gate-exit-status"))
+	if err != nil {
+		return 0, nil, fmt.Errorf("--gate-exit-status requires an integer")
+	}
+	return gateExitStatus, options.Trailing, nil
 }
 
 func gateEvidenceFailure(commandName string, evidence resultmodel.GateEvidenceResult, code string, err error) resultmodel.CommandResult {

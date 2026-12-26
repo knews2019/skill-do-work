@@ -11,6 +11,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/gateevidence"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 type advanceGateInputs struct {
@@ -119,71 +120,27 @@ func executeAdvanceEvidenceGates(executionContext commandruntime.ExecutionContex
 }
 
 func parseAdvanceGateInputs(arguments []string) (advanceGateInputs, error) {
-	inputs := advanceGateInputs{}
-	for index := 0; index < len(arguments); index++ {
-		argument := arguments[index]
-		if argument == "--" {
-			inputs.separatorSeen = true
-			inputs.phaseArgv = append([]string(nil), arguments[index+1:]...)
-			return inputs, nil
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
+		Once:       []string{"--request-path", "--diff-range", "--implementation-hash", "--gate-exit-status"},
+		Repeatable: []string{"--gate-arg"},
+		Trailing:   true,
+	})
+	if err != nil {
+		return advanceGateInputs{}, err
+	}
+	inputs := advanceGateInputs{
+		requestPath: options.Value("--request-path"), diffRange: options.Value("--diff-range"),
+		implementationHash: options.Value("--implementation-hash"), gateArgv: options.Values("--gate-arg"),
+		phaseArgv: options.Trailing, separatorSeen: options.TrailingSeen,
+	}
+	if options.Given("--gate-exit-status") {
+		gateExitStatus, err := strconv.Atoi(options.Value("--gate-exit-status"))
+		if err != nil {
+			return inputs, fmt.Errorf("--gate-exit-status requires an integer")
 		}
-		var value string
-		var valueError error
-		switch {
-		case argument == "--request-path" || strings.HasPrefix(argument, "--request-path="):
-			value, valueError = advanceOptionValue(arguments, &index, "--request-path")
-			if inputs.requestPath != "" {
-				return inputs, fmt.Errorf("--request-path may be supplied only once")
-			}
-			inputs.requestPath = value
-		case argument == "--diff-range" || strings.HasPrefix(argument, "--diff-range="):
-			value, valueError = advanceOptionValue(arguments, &index, "--diff-range")
-			if inputs.diffRange != "" {
-				return inputs, fmt.Errorf("--diff-range may be supplied only once")
-			}
-			inputs.diffRange = value
-		case argument == "--implementation-hash" || strings.HasPrefix(argument, "--implementation-hash="):
-			value, valueError = advanceOptionValue(arguments, &index, "--implementation-hash")
-			if inputs.implementationHash != "" {
-				return inputs, fmt.Errorf("--implementation-hash may be supplied only once")
-			}
-			inputs.implementationHash = value
-		case argument == "--gate-arg" || strings.HasPrefix(argument, "--gate-arg="):
-			value, valueError = advanceOptionValue(arguments, &index, "--gate-arg")
-			inputs.gateArgv = append(inputs.gateArgv, value)
-		case argument == "--gate-exit-status" || strings.HasPrefix(argument, "--gate-exit-status="):
-			value, valueError = advanceOptionValue(arguments, &index, "--gate-exit-status")
-			if inputs.gateExitStatus != nil {
-				return inputs, fmt.Errorf("--gate-exit-status may be supplied only once")
-			}
-			parsed, parseError := strconv.Atoi(value)
-			if parseError != nil {
-				return inputs, fmt.Errorf("--gate-exit-status requires an integer")
-			}
-			inputs.gateExitStatus = &parsed
-		default:
-			return inputs, fmt.Errorf("unknown advance gate option %q", argument)
-		}
-		if valueError != nil {
-			return inputs, valueError
-		}
-		if strings.TrimSpace(value) == "" {
-			return inputs, fmt.Errorf("%s requires a nonblank value", strings.SplitN(argument, "=", 2)[0])
-		}
+		inputs.gateExitStatus = &gateExitStatus
 	}
 	return inputs, nil
-}
-
-func advanceOptionValue(arguments []string, index *int, name string) (string, error) {
-	argument := arguments[*index]
-	if strings.HasPrefix(argument, name+"=") {
-		return strings.TrimPrefix(argument, name+"="), nil
-	}
-	*index = *index + 1
-	if *index >= len(arguments) {
-		return "", fmt.Errorf("%s requires a value", name)
-	}
-	return arguments[*index], nil
 }
 
 func composeCoreGate(executionContext commandruntime.ExecutionContext, advance *resultmodel.AdvanceLifecycleResult, gateID string, arguments []string, provenance resultmodel.AdvanceGateProvenance, inputs advanceGateInputs) resultmodel.AdvanceGateRecord {

@@ -282,7 +282,7 @@ func DiscoverRepository(repositoryRoot string) (*RepositorySnapshot, error) {
 			if claimID == "" {
 				continue
 			}
-			if normalizedID := requestIDFromText(claimID); normalizedID != "" {
+			if normalizedID := RequestIDFromText(strings.TrimSpace(claimID)); normalizedID != "" {
 				claimID = normalizedID
 			}
 			if claimedPathsByID[claimID] == nil {
@@ -352,7 +352,7 @@ func projectCheckpointClaims(snapshot *RepositorySnapshot, relativePath string, 
 		if claimMatch == nil {
 			continue
 		}
-		requestID := requestIDFromText(claimMatch[1])
+		requestID := RequestIDFromText(claimMatch[1])
 		if requestID == "" {
 			continue
 		}
@@ -394,7 +394,7 @@ func CheckpointClaimBounds(lines []string) (int, int, bool) {
 func loadRequestFile(snapshot *RepositorySnapshot, discoveryRoot *os.Root, absolutePath string, relativePath string, section string) *RequestFile {
 	requestFile := &RequestFile{
 		AbsolutePath: absolutePath, RelativePath: relativePath, TreeSection: section,
-		FilenameID: requestIDFromText(filepath.Base(absolutePath)),
+		FilenameID: RequestIDFromText(strings.TrimSpace(filepath.Base(absolutePath))),
 	}
 	fileBytes, fileInfo, readError := readContainedRegularFile(discoveryRoot, relativePath, absolutePath)
 	if readError != nil {
@@ -493,7 +493,7 @@ func readContainedRegularFile(discoveryRoot *os.Root, relativePath string, absol
 }
 
 func requestNumberFromText(requestText string) (int, bool) {
-	match := requestNumberPattern.FindStringSubmatch(strings.TrimSpace(requestText))
+	match := requestNumberPattern.FindStringSubmatch(requestText)
 	if match == nil {
 		return 0, false
 	}
@@ -501,7 +501,10 @@ func requestNumberFromText(requestText string) (int, bool) {
 	return requestNumber, parseError == nil
 }
 
-func requestIDFromText(requestText string) string {
+// RequestIDFromText reads the REQ id that text starts with, in any letter case and with any
+// suffix, such as "req-12-slug.md", and returns it as REQ-012. It returns "" when there is none.
+// ParseRecordID is the strict counterpart.
+func RequestIDFromText(requestText string) string {
 	requestNumber, parsed := requestNumberFromText(requestText)
 	if !parsed {
 		return ""
@@ -518,8 +521,8 @@ func formatRequestID(requestNumber int) string {
 // permissive parser that assigns request identity elsewhere in this package, so
 // ordering and naming cannot disagree about which request an id names.
 func RequestIDLess(leftID string, rightID string) bool {
-	leftNumber, leftParsed := requestNumberFromText(leftID)
-	rightNumber, rightParsed := requestNumberFromText(rightID)
+	leftNumber, leftParsed := requestNumberFromText(strings.TrimSpace(leftID))
+	rightNumber, rightParsed := requestNumberFromText(strings.TrimSpace(rightID))
 	if leftParsed && rightParsed && leftNumber != rightNumber {
 		return leftNumber < rightNumber
 	}

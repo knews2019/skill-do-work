@@ -21,6 +21,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 const (
@@ -340,22 +341,6 @@ func usageResult(commandName, evidence string) resultmodel.CommandResult {
 	}}
 }
 
-func optionValue(arguments []string, index *int, name string) (string, error) {
-	argument := arguments[*index]
-	if strings.HasPrefix(argument, name+"=") {
-		value := strings.TrimPrefix(argument, name+"=")
-		if value == "" {
-			return "", fmt.Errorf("%s requires a value", name)
-		}
-		return value, nil
-	}
-	*index++
-	if *index >= len(arguments) || arguments[*index] == "" {
-		return "", fmt.Errorf("%s requires a value", name)
-	}
-	return arguments[*index], nil
-}
-
 func extractDryRun(arguments []string) ([]string, bool, error) {
 	filtered := make([]string, 0, len(arguments))
 	dryRun := false
@@ -373,71 +358,32 @@ func extractDryRun(arguments []string) ([]string, bool, error) {
 }
 
 func handleRecordCommit(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	requestPath, implementationHash := "", ""
-	verifyOnly, dryRun := false, false
-	for index := 0; index < len(arguments); index++ {
-		switch {
-		case arguments[index] == "--verify":
-			verifyOnly = true
-		case arguments[index] == "--dry-run":
-			dryRun = true
-		case arguments[index] == "--request-path" || strings.HasPrefix(arguments[index], "--request-path="):
-			value, err := optionValue(arguments, &index, "--request-path")
-			if err != nil {
-				return usageResult(CommandRecordCommit, err.Error())
-			}
-			requestPath = value
-		case arguments[index] == "--implementation-hash" || strings.HasPrefix(arguments[index], "--implementation-hash="):
-			value, err := optionValue(arguments, &index, "--implementation-hash")
-			if err != nil {
-				return usageResult(CommandRecordCommit, err.Error())
-			}
-			implementationHash = value
-		default:
-			return usageResult(CommandRecordCommit, "unknown option "+arguments[index])
-		}
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
+		Once: []string{"--request-path", "--implementation-hash"}, Flags: []string{"--verify", "--dry-run"},
+	})
+	if err != nil {
+		return usageResult(CommandRecordCommit, err.Error())
 	}
+	verifyOnly, dryRun := options.Given("--verify"), options.Given("--dry-run")
 	if verifyOnly && dryRun {
 		return usageResult(CommandRecordCommit, "--verify and --dry-run cannot be combined")
 	}
-	return requeststate.RecordCommitProvenance(context.Background(), executionContext.RepositoryRoot, requestPath, implementationHash, verifyOnly, dryRun)
+	return requeststate.RecordCommitProvenance(context.Background(), executionContext.RepositoryRoot, options.Value("--request-path"), options.Value("--implementation-hash"), verifyOnly, dryRun)
 }
 
 func handleBlockedCheck(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	probeFile, baselineJSONPath, baselineFailuresPath := "", "", ""
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
+		Once: []string{"--probe-file", "--timeout-seconds", "--baseline-json", "--baseline-failures"},
+	})
+	if err != nil {
+		return usageResult(CommandBlockedCheck, err.Error())
+	}
+	probeFile, baselineJSONPath, baselineFailuresPath := options.Value("--probe-file"), options.Value("--baseline-json"), options.Value("--baseline-failures")
 	timeoutSeconds := 30
-	for index := 0; index < len(arguments); index++ {
-		switch {
-		case arguments[index] == "--probe-file" || strings.HasPrefix(arguments[index], "--probe-file="):
-			value, err := optionValue(arguments, &index, "--probe-file")
-			if err != nil {
-				return usageResult(CommandBlockedCheck, err.Error())
-			}
-			probeFile = value
-		case arguments[index] == "--timeout-seconds" || strings.HasPrefix(arguments[index], "--timeout-seconds="):
-			value, err := optionValue(arguments, &index, "--timeout-seconds")
-			if err != nil {
-				return usageResult(CommandBlockedCheck, err.Error())
-			}
-			parsed, err := strconv.Atoi(value)
-			if err != nil || parsed <= 0 {
-				return usageResult(CommandBlockedCheck, "--timeout-seconds requires a positive integer")
-			}
-			timeoutSeconds = parsed
-		case arguments[index] == "--baseline-json" || strings.HasPrefix(arguments[index], "--baseline-json="):
-			value, err := optionValue(arguments, &index, "--baseline-json")
-			if err != nil {
-				return usageResult(CommandBlockedCheck, err.Error())
-			}
-			baselineJSONPath = value
-		case arguments[index] == "--baseline-failures" || strings.HasPrefix(arguments[index], "--baseline-failures="):
-			value, err := optionValue(arguments, &index, "--baseline-failures")
-			if err != nil {
-				return usageResult(CommandBlockedCheck, err.Error())
-			}
-			baselineFailuresPath = value
-		default:
-			return usageResult(CommandBlockedCheck, "unknown option "+arguments[index])
+	if options.Given("--timeout-seconds") {
+		timeoutSeconds, err = strconv.Atoi(options.Value("--timeout-seconds"))
+		if err != nil || timeoutSeconds <= 0 {
+			return usageResult(CommandBlockedCheck, "--timeout-seconds requires a positive integer")
 		}
 	}
 	if probeFile == "" {
@@ -746,26 +692,11 @@ func handleAtomicDownload(_ commandruntime.ExecutionContext, arguments []string)
 	if dryRunError != nil {
 		return usageResult(CommandAtomicDownload, dryRunError.Error())
 	}
-	arguments = filtered
-	sourceURL, targetPath := "", ""
-	for index := 0; index < len(arguments); index++ {
-		switch {
-		case arguments[index] == "--source-url" || strings.HasPrefix(arguments[index], "--source-url="):
-			value, err := optionValue(arguments, &index, "--source-url")
-			if err != nil {
-				return usageResult(CommandAtomicDownload, err.Error())
-			}
-			sourceURL = value
-		case arguments[index] == "--target-path" || strings.HasPrefix(arguments[index], "--target-path="):
-			value, err := optionValue(arguments, &index, "--target-path")
-			if err != nil {
-				return usageResult(CommandAtomicDownload, err.Error())
-			}
-			targetPath = value
-		default:
-			return usageResult(CommandAtomicDownload, "unknown option "+arguments[index])
-		}
+	options, optionError := sharedprimitives.ParseOptions(filtered, sharedprimitives.OptionNames{Once: []string{"--source-url", "--target-path"}})
+	if optionError != nil {
+		return usageResult(CommandAtomicDownload, optionError.Error())
 	}
+	sourceURL, targetPath := options.Value("--source-url"), options.Value("--target-path")
 	if sourceURL == "" || targetPath == "" {
 		return usageResult(CommandAtomicDownload, "--source-url and --target-path are required")
 	}

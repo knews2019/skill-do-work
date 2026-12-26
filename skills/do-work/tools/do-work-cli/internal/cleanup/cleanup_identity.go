@@ -3,26 +3,18 @@ package cleanup
 import (
 	"fmt"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 )
 
 func canonicalCleanupID(value, kind string) string {
-	prefix := kind + "-"
-	if !strings.HasPrefix(strings.ToUpper(value), prefix) {
+	parsedKind, number, ok := repositorymodel.ParseRecordID(strings.ToUpper(value))
+	// A folder name claims an id exactly as it is on disk, so space around it is not ignored here.
+	if !ok || parsedKind != kind || number <= 0 || value != strings.TrimSpace(value) {
 		return ""
 	}
-	digits := value[len(prefix):]
-	if digits == "" || strings.Trim(digits, "0123456789") != "" {
-		return ""
-	}
-	number, err := strconv.Atoi(digits)
-	if err != nil || number <= 0 {
-		return ""
-	}
-	return fmt.Sprintf("%s%03d", prefix, number)
+	return fmt.Sprintf("%s-%03d", kind, number)
 }
 
 // cleanupIdentitySnapshot preserves documents while comparing numeric identity

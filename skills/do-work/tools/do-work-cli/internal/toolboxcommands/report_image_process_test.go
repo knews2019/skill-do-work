@@ -55,7 +55,7 @@ func TestRemediationCancellationReachesMediaGitCommitAndRollback(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan resultmodel.CommandResult, 1)
 	go func() {
-		done <- runTransactionContext(ctx, CommandReportImage, repository, []string{"image.png"}, nil, false, true, "media", func(recorder *gittransaction.MutationRecorder) error {
+		done <- runTransactionContext(ctx, CommandReportImage, repository, []string{"image.png"}, nil, nil, false, true, "media", func(recorder *gittransaction.MutationRecorder) error {
 			if err := rootedPublishFile(repository, "image.png", []byte("new"), 0o644, true); err != nil {
 				return err
 			}

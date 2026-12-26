@@ -481,14 +481,8 @@ func verifyReportEvidence(repository *os.Root, pin reportEvidencePin) error {
 }
 
 func readReportGenerationPage(repository *os.Root, report string) ([]byte, error) {
-	parts := strings.Split(report, "/")
-	var direct, monthly bool
-	if len(parts) >= 3 {
-		direct = len(parts) == 3 && !reportMonthFolder(parts[1])
-		monthly = len(parts) == 4 && reportMonthFolder(parts[1])
-	}
-	if (!direct && !monthly) || parts[0] != reportsFolder || path.Base(report) != "index.html" ||
-		strings.HasPrefix(path.Base(path.Dir(report)), ".") || strings.ContainsAny(report, ":#?") {
+	bundle, isIndexPage := strings.CutSuffix(report, "/index.html")
+	if !isIndexPage || !reportBundleFolder(bundle) || strings.ContainsAny(report, ":#?") {
 		return nil, fmt.Errorf("%q must be the exact project-relative ai-reports bundle index.html path", report)
 	}
 	return readReportGenerationFile(repository, report)

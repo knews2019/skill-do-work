@@ -145,9 +145,7 @@ var reportAudioPage = regexp.MustCompile(`^index(-[A-Za-z0-9][A-Za-z0-9._-]*)?[.
 func readReportAudio(repo, arg string) (entry resultmodel.ReportAudioFile, input reportAudioInput, err error) {
 	page, absolute, err := repositoryPath(repo, arg)
 	bundle := path.Dir(page)
-	parent := path.Dir(bundle)
-	if err != nil || !reportAudioPage.MatchString(path.Base(page)) || strings.HasPrefix(path.Base(bundle), ".") ||
-		!(parent == reportsFolder && !reportMonthFolder(path.Base(bundle)) || path.Dir(parent) == reportsFolder && reportMonthFolder(path.Base(parent))) {
+	if err != nil || !reportAudioPage.MatchString(path.Base(page)) || !reportBundleFolder(bundle) {
 		return entry, input, errors.New("only generated AI report pages can publish audio")
 	}
 	info, err := os.Lstat(absolute)

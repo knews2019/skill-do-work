@@ -27,6 +27,7 @@ import (
 	"syscall"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/archivefetch"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/managedsection"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/settingshooks"
@@ -707,7 +708,7 @@ func (transaction *installTransaction) buildSettingsCandidate() error {
 			return failInstall("Claude settings must be a regular file: %s", transaction.settingsTarget)
 		}
 		transaction.settingsExisted = true
-		settingsMode = info.Mode().Perm() | (info.Mode() & (os.ModeSetuid | os.ModeSetgid | os.ModeSticky))
+		settingsMode = atomicfile.CompleteFileMode(info.Mode())
 		settingsData, err = os.ReadFile(transaction.settingsTarget)
 		if err != nil {
 			return failInstall("Claude settings could not be read: %s", transaction.settingsTarget)

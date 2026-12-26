@@ -80,7 +80,7 @@ func BuildCapturePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 		if rawError != nil {
 			return refusedPlan(plan, "CAPTURE-RAW-INPUT-INVALID", rawError.Error(), []string{capture.UserRequestID}, capture.RawInput.SourcePath)
 		}
-		if controlError := validateOutsideBytes(rawBytes); controlError != nil {
+		if controlError := sharedprimitives.ValidateOutsideText(string(rawBytes)); controlError != nil {
 			return refusedPlan(plan, "CAPTURE-RAW-INPUT-UNSAFE", controlError.Error(), []string{capture.UserRequestID}, capture.RawInput.SourcePath)
 		}
 		lineEnding := "\n"
@@ -195,7 +195,7 @@ func BuildCapturePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 			}
 		}
 	}
-	directories, topologyError := planCreatedDirectories(repositoryRoot, plan.TargetPaths)
+	directories, topologyError := sharedprimitives.MissingParentDirectories(repositoryRoot, plan.TargetPaths)
 	if topologyError != nil {
 		return refusedPlan(plan, "CAPTURE-TOPOLOGY-UNSAFE", topologyError.Error(), nil, "do-work")
 	}
@@ -425,48 +425,4 @@ func selectedMode(manifestMode uint32, sourceMode os.FileMode) os.FileMode {
 		return os.FileMode(manifestMode)
 	}
 	return sourceMode
-}
-
-func planCreatedDirectories(repositoryRoot string, targetPaths []string) ([]string, error) {
-	directorySet := map[string]bool{}
-	for _, targetPath := range targetPaths {
-		parent := filepath.Dir(filepath.FromSlash(targetPath))
-		parts := strings.Split(filepath.ToSlash(parent), "/")
-		current := ""
-		missingParent := false
-		for _, part := range parts {
-			if part == "." || part == "" {
-				continue
-			}
-			current = filepath.ToSlash(filepath.Join(current, part))
-			if missingParent {
-				directorySet[current] = true
-				continue
-			}
-			info, err := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(current)))
-			if os.IsNotExist(err) {
-				missingParent = true
-				directorySet[current] = true
-				continue
-			}
-			if err != nil {
-				return nil, err
-			}
-			if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-				return nil, fmt.Errorf("path component %s is not a real directory", current)
-			}
-		}
-	}
-	directories := make([]string, 0, len(directorySet))
-	for path := range directorySet {
-		directories = append(directories, path)
-	}
-	sort.Slice(directories, func(i, j int) bool {
-		firstDepth, secondDepth := strings.Count(directories[i], "/"), strings.Count(directories[j], "/")
-		if firstDepth == secondDepth {
-			return directories[i] < directories[j]
-		}
-		return firstDepth < secondDepth
-	})
-	return directories, nil
 }

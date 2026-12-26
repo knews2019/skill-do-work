@@ -1094,3 +1094,28 @@ func TestCompleteCalibrationRowFollowsTheLogHeader(t *testing.T) {
 		})
 	}
 }
+
+// The state commands followed a linked parent folder while capture and answer refused it. So
+// `cancel` moved a record out of the repository through do-work/archive and could not roll back.
+func TestLinkedParentFolderIsRefusedBeforeAnyWrite(t *testing.T) {
+	root := newStateRepository(t)
+	writeStateRequest(t, root, "do-work/queue/REQ-320.md", "REQ-320", "pending", "")
+	outside := t.TempDir()
+	if err := os.RemoveAll(filepath.Join(root, "do-work", "archive")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, "do-work", "archive")); err != nil {
+		t.Fatal(err)
+	}
+	before := readStateFile(t, root, "do-work/queue/REQ-320.md")
+	result := handleStateCommand(commandruntime.ExecutionContext{RepositoryRoot: root}, TransitionCancel, []string{"REQ-320", "--confirmed", "--dependent-disposition", "leave", "--reason", "not needed"})
+	if result.Outcome == resultmodel.OutcomeSuccess || len(result.Findings) == 0 || result.Findings[0].Code != "TARGET-INSPECTION-FAILED" {
+		t.Fatalf("cancel through a linked archive folder = %#v", result)
+	}
+	if after := readStateFile(t, root, "do-work/queue/REQ-320.md"); after != before {
+		t.Fatal("the refused cancel changed the request")
+	}
+	if entries, err := os.ReadDir(outside); err != nil || len(entries) != 0 {
+		t.Fatalf("folder behind the link holds %v, %v; want nothing", entries, err)
+	}
+}

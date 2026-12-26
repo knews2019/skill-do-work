@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func TestDecodeManifestIsStrictAndOperationSpecific(t *testing.T) {
@@ -54,17 +57,17 @@ func TestContainedPathRejectsAbsoluteAndEscapingPaths(t *testing.T) {
 
 func TestOutsideTextContainmentUsesLongerFence(t *testing.T) {
 	raw := []byte("line\n````\n## heading")
-	if err := validateOutsideBytes(raw); err != nil {
+	if err := sharedprimitives.ValidateOutsideText(string(raw)); err != nil {
 		t.Fatal(err)
 	}
 	contained := string(containedOutsideBytes(raw, "\n"))
 	if !strings.HasPrefix(contained, "> `````\n") || !strings.Contains(contained, "> ## heading\n") {
 		t.Fatalf("contained = %q", contained)
 	}
-	if err := validateOutsideBytes([]byte{'x', 0}); err == nil {
+	if err := sharedprimitives.ValidateOutsideText("x\x00"); err == nil {
 		t.Fatal("control byte accepted")
 	}
-	if err := validateOutsideBytes([]byte{'x', '\r'}); err == nil {
+	if err := sharedprimitives.ValidateOutsideText("x\r"); err == nil {
 		t.Fatal("carriage-return control byte accepted")
 	}
 }
@@ -86,6 +89,38 @@ func TestDecodeManifestIgnoresOnlyTheRetiredDerivedFields(t *testing.T) {
 	} {
 		if _, err := DecodeManifest(strings.NewReader(test.manifest), test.operation); (err == nil) != test.accepted {
 			t.Errorf("%s: err = %v, want accepted = %t", test.manifest, err, test.accepted)
+		}
+	}
+}
+
+// An answer or a captured input can come from a Windows file. The quoted copy takes the line
+// ends of the record, and the final line end of the input adds no empty line.
+func TestOutsideTextContainmentKeepsWindowsLineEndsAndDropsTheFinalOne(t *testing.T) {
+	want := "> ```\r\n> one\r\n> \r\n> two\r\n> ```"
+	if got := string(containedOutsideBytes([]byte("one\r\n\r\ntwo\r\n"), "\r\n")); got != want {
+		t.Fatalf("got  %q\nwant %q", got, want)
+	}
+	if got := string(containedOutsideBytes(nil, "\n")); got != "> ```\n> ```" {
+		t.Fatalf("empty input = %q, want an empty fence", got)
+	}
+}
+
+func TestAppendToSectionKeepsLineEndsAndTheBlankLineBeforeTheNextHeading(t *testing.T) {
+	for _, testCase := range []struct{ name, body, lineEnding, want string }{
+		{"windows line ends", "# T\r\n\r\n## Answer Notes\r\n\r\n- old\r\n\r\n## Plan\r\n", "\r\n", "# T\r\n\r\n## Answer Notes\r\n\r\n- old\r\n- new\r\n\r\n## Plan\r\n"},
+		{"last section with a trailing blank line", "# T\n\n## Answer Notes\n\n- old\n\n", "\n", "# T\n\n## Answer Notes\n\n- old\n\n- new\n"},
+		{"missing section", "# T\n", "\n", "# T\n\n## Answer Notes\n\n- new\n"},
+	} {
+		frontmatter := "---" + testCase.lineEnding + "id: REQ-1" + testCase.lineEnding + "---" + testCase.lineEnding
+		document, err := requestmodel.ParseDocument([]byte(frontmatter + testCase.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := appendToSection(document, "Answer Notes", "- new"+testCase.lineEnding, testCase.lineEnding); err != nil {
+			t.Fatal(err)
+		}
+		if got := string(document.BodyBytes()); got != testCase.want {
+			t.Errorf("%s:\ngot  %q\nwant %q", testCase.name, got, testCase.want)
 		}
 	}
 }

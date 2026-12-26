@@ -16,6 +16,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 var requestIDPattern = regexp.MustCompile(`^REQ-[0-9]+$`)
@@ -121,21 +122,11 @@ func handleRequest(executionContext commandruntime.ExecutionContext, arguments [
 	if len(arguments) < 2 || arguments[0] != "append-section" || !requestIDPattern.MatchString(arguments[1]) {
 		return usageResult(CommandRequest, "req needs append-section and a REQ-N")
 	}
-	sectionName, sourcePath := "", ""
-	for index := 2; index < len(arguments); index++ {
-		var err error
-		switch name, _, _ := strings.Cut(arguments[index], "="); name {
-		case "--section":
-			sectionName, err = optionValue(arguments, &index, name)
-		case "--from":
-			sourcePath, err = optionValue(arguments, &index, name)
-		default:
-			return usageResult(CommandRequest, "unknown option "+arguments[index])
-		}
-		if err != nil {
-			return usageResult(CommandRequest, err.Error())
-		}
+	options, err := sharedprimitives.ParseOptions(arguments[2:], sharedprimitives.OptionNames{Once: []string{"--section", "--from"}})
+	if err != nil {
+		return usageResult(CommandRequest, err.Error())
 	}
+	sectionName, sourcePath := options.Value("--section"), options.Value("--from")
 	if sectionName == "" || sourcePath == "" {
 		return usageResult(CommandRequest, "append-section needs --section and --from")
 	}

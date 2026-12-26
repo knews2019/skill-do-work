@@ -22,7 +22,7 @@ func (plan *retirePlan) addDeliverables(entries []deliverableEntry, snapshot *re
 	removing := map[string]bool{}
 	for _, candidate := range plan.eligible {
 		for _, member := range candidate.members {
-			removing[normalizeRequestID(retireRequestID(member))] = true
+			removing[repositorymodel.RequestIDFromText(retireRequestID(member))] = true
 		}
 	}
 	for _, entry := range entries {
