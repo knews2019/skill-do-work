@@ -40,5 +40,5 @@ Seen during the run and not captured as requests. Nothing here stops the daily u
 - The board's advice shows the placeholder `<skill-root>`.
 - The report publisher skips the audio when Chrome is slow and does not name the load as the cause. `KOKORO_BACKEND=mlx` without MLX prints a Node stack trace.
 - `--regrade` on a round without `home` folders overwrites the saved results. The rounds `req-883-claude` and `req-883-claude-2` have no `home` folders any more, so do not regrade them.
-- No evaluation checks that a continued old review is mentioned (REQ-883). The shared zsh check misses suppressed errors. Session handoff: Gemini failed the long-session case 3 of 3 times on 0.365.0, Claude failed `ends_with_the_start_command` 1 of 3 times.
+- No evaluation checks that a continued old review is mentioned (REQ-883). The shared zsh check misses suppressed errors. Session handoff: Gemini failed the long-session case 3 of 3 times on 0.365.0. In the case "captured is not built", Claude failed `ends_with_the_start_command` 1 of 3 times.
 - The reflection helper changes nested lists of its caller.
