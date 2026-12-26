@@ -102,7 +102,7 @@
     }
   }
 
-  // Two of the three lens buttons select the same lens, so the active one is
+  // Two of the lens buttons select the same lens, so the active one is
   // keyed on the lens plus the fold rather than on data-lens-target alone.
   // A button without data-ur-cards means the always-open reading.
   function setActiveLensButton() {
@@ -127,12 +127,21 @@
     }
   }
 
+  // hasActiveVisibleFilters knows the filters of every page. Split pane narrows
+  // its list by a status or a UR as well, and Clear resets that too.
+  function showClearButton() {
+    var isSplitPaneNarrowed =
+      viewState.view === "board" && viewState.lens === "split-pane" &&
+      (filterState.splitStatus !== "" || filterState.splitUserRequest !== "");
+    document.getElementById("filter-clear").hidden = !hasActiveVisibleFilters() && !isSplitPaneNarrowed;
+  }
+
   function applyLens() {
     Object.keys(boardReadings).forEach(function (lensName) {
       document.getElementById(boardReadings[lensName].hostId).hidden = lensName !== viewState.lens;
     });
     document.getElementById("user-request-lens").classList.toggle("is-folded", userRequestCardsFolded);
-    document.getElementById("filter-clear").hidden = !hasActiveVisibleFilters();
+    showClearButton();
     updateUserRequestActivityVisibility();
     drawActiveReading();
   }
@@ -380,6 +389,8 @@
       statusSelect.value = "";
       doneWindowSelect.value = "";
       filterState.route = "";
+      filterState.splitStatus = "";
+      filterState.splitUserRequest = "";
       setActiveButton("#triage-route-group", "data-route-filter", "");
       onFiltersChanged();
     });

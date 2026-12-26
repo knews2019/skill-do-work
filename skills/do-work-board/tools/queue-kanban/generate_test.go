@@ -1336,7 +1336,7 @@ func TestBuildGeneratedBoardDataCarriesFailureDetails(t *testing.T) {
 func TestFailureDetailsRenderInTheDrawer(t *testing.T) {
 	indexHtml := generateLiveSite(t)
 	for _, requiredToken := range []string{
-		`appendMetaRow("Error", request.error)`,
+		`appendMetaRow("Error", request.error, targetList)`,
 		"request.originalErrorType || request.errorType",
 		"request.errorTypeUnrecognized",
 		"schemaFieldDetailValue(request.originalErrorType, request.errorType",

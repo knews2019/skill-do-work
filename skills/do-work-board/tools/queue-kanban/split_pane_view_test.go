@@ -95,7 +95,7 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
 	siteDirectory, indexHTML := splitPaneProbeSite(t)
 	session := startTrustedInputBrowserSessionAtFragment(
-		t, "split pane", siteDirectory, indexHTML, "#board/split-pane", "--window-size=1440,700")
+		t, "split pane", siteDirectory, indexHTML, "#board/split-pane", "--window-size=1440,900")
 	defer session.closeBrowserSession()
 	session.waitForPageCondition(t, "the split pane button", `document.querySelector('[data-lens-target="split-pane"]')`)
 
@@ -271,12 +271,14 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 		t.Errorf("compact lines are %.0fpx high, normal ones %.0fpx", compact.LineHeight, opened.LineHeight)
 	}
 
-	// The lens buttons and the time window share a row where they did before.
+	// Another lens button must not give the top bar a fourth row.
 	for _, width := range []int{1160, 1280} {
 		session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
 			"width": width, "height": 700, "deviceScaleFactor": 1, "mobile": false}, true)
-		if tops := session.evaluateStringInPage(t, `["lens-group", "recent-window-group"].map(function (id) { return document.getElementById(id).offsetTop; }).join()`); strings.Split(tops, ",")[0] != strings.Split(tops, ",")[1] {
-			t.Errorf("at %dpx the lens buttons push the time window to another row: %s", width, tops)
+		var rowCount int
+		session.decodeResult(t, "top bar rows", session.evaluateInPage(t, `new Set(Array.from(document.querySelectorAll(".board-controls > .control-group:not([hidden])")).map(function (group) { return group.offsetTop; })).size`), &rowCount)
+		if rowCount > 3 {
+			t.Errorf("at %dpx the top bar has %d rows of controls, want 3", width, rowCount)
 		}
 	}
 	session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
@@ -293,5 +295,8 @@ func TestBrowserBehaviorSplitPaneTextKeepsReadableContrast(t *testing.T) {
 	session := startTrustedInputBrowserSessionAtFragment(t, "split pane contrast", siteDirectory, indexHTML, "#board/split-pane")
 	defer session.closeBrowserSession()
 	session.waitForPageCondition(t, "the lines", `document.querySelectorAll('#split-list [role="option"]').length === 7`)
-	assertReadableContrast(t, session, "split-pane-view")
+	for _, requestId := range []string{"REQ-801", "REQ-802", "REQ-803", "REQ-805", "REQ-806", "REQ-807"} {
+		session.evaluateInPage(t, `(document.querySelector('[data-split-request="`+requestId+`"]').click(), true)`)
+		assertReadableContrast(t, session, "split-pane-view")
+	}
 }

@@ -326,7 +326,16 @@
     syncActivitySelectionToDrawer();
   }
 
-  function appendMetaRow(label, valueNode) {
+  // The Board readings that show the open record. showDrawer and closeDrawer call
+  // this, not setDetailTarget: Split pane hides its pane here, and the control
+  // that had the focus must be remembered before that.
+  function syncBoardReadingsToDrawer() {
+    syncTriageCardsToDrawer();
+    syncSplitPaneToDrawer();
+  }
+
+  // targetList is the drawer's own list unless the caller names another one.
+  function appendMetaRow(label, valueNode, targetList) {
     var dt = createElement("dt", null, label);
     var dd = createElement("dd");
     if (typeof valueNode === "string") {
@@ -334,8 +343,9 @@
     } else {
       dd.appendChild(valueNode);
     }
-    drawerMeta.appendChild(dt);
-    drawerMeta.appendChild(dd);
+    var metaList = targetList || drawerMeta;
+    metaList.appendChild(dt);
+    metaList.appendChild(dd);
   }
 
   // appendMetaRow with its label turned into a fold control. drawerMeta is a
@@ -502,7 +512,156 @@
     );
   }
 
-  function openRequestDetail(requestId) {
+  // Drawn as "a, b" here. Split pane puts each path on its own line in CSS.
+  function makeDeclaredFilesNode(declaredPaths) {
+    var filesNode = createElement("span");
+    declaredPaths.forEach(function (declaredPath, pathIndex) {
+      if (pathIndex > 0) {
+        filesNode.appendChild(createElement("span", "detail-file-comma", ", "));
+      }
+      filesNode.appendChild(createElement("span", "detail-file", declaredPath));
+    });
+    return filesNode;
+  }
+
+  // The rows from Status to Completed, for the drawer and for Split pane's pane.
+  function appendRequestFactRows(request, targetList) {
+    if (request.statusUnrecognized) {
+      var invalidStatus = createElement("span", "detail-status-invalid");
+      invalidStatus.appendChild(document.createTextNode(request.originalStatus || request.status || "—"));
+      invalidStatus.appendChild(createElement("span", "status-invalid-flag", "invalid"));
+      appendMetaRow("Status", invalidStatus, targetList);
+      appendMetaRow(
+        "Fix",
+        "This status is not in the schema vocabulary, so the ticket is parked under Needs input / Blocked. " +
+          "Edit the REQ's status: field to a recognized value (actions/work-reference.md → Schema Read Contract) " +
+          "or run do-work forensics to sweep the tree for invalid statuses.",
+        targetList
+      );
+    } else {
+      appendMetaRow("Status", request.originalStatus || request.status || "—", targetList);
+    }
+    if (request.error) {
+      appendMetaRow("Error", request.error, targetList);
+    }
+    if (request.originalErrorType || request.errorType) {
+      appendMetaRow(
+        "Error type",
+        schemaFieldDetailValue(request.originalErrorType, request.errorType, request.errorTypeUnrecognized),
+        targetList
+      );
+    }
+    if (request.domain || request.originalDomain) {
+      appendMetaRow(
+        "Domain",
+        schemaFieldDetailValue(request.originalDomain, request.domain, request.domainUnrecognized),
+        targetList
+      );
+    }
+    if (request.userRequestId) {
+      appendMetaRow(
+        "User request",
+        makeTicketLink("ur", request.userRequestId, request.userRequestId, true),
+        targetList
+      );
+    }
+    if (request.dependsOn && request.dependsOn.length > 0) {
+      appendMetaRow("Depends on", makeDependencyDetailList(request), targetList);
+    }
+    if (request.blockedBy && request.blockedBy.length > 0) {
+      appendMetaRow("Blocked by", makeTicketLinkList(request.blockedBy), targetList);
+      if (request.blockedAt) {
+        // While the hold is live the row carries the ticking stopwatch; on any
+        // other status (stale leftover field) it degrades to the plain instant.
+        var blockedRowValue = isBlockedHoldStatus(request.status)
+          ? makeInstantWithStopwatchNode(request.blockedAt)
+          : null;
+        appendMetaRow(
+          "Blocked since",
+          blockedRowValue || makeInstantWithRelativeNode(request.blockedAt) || request.blockedAt,
+          targetList
+        );
+      }
+      if (request.blockedCheck) {
+        appendMetaRow("Blocked check", request.blockedCheck, targetList);
+      }
+    }
+    var unblockedRequestIds = activeDependentIds(request);
+    if (unblockedRequestIds.length > 0) {
+      appendMetaRow("Unblocks", makeTicketLinkList(unblockedRequestIds), targetList);
+    }
+    if (request.writeSet && request.writeSet.length > 0) {
+      appendMetaRow("Write set", makeDeclaredFilesNode(request.writeSet), targetList);
+    }
+    if (request.assignedTo) {
+      appendMetaRow("Assigned to", request.assignedTo, targetList);
+    }
+    // The card badge names the contending REQs; the drawer makes them clickable
+    // so "what else writes these files?" is one hop away.
+    var overlappingRequestIds = request.writeSetOverlaps || [];
+    if (overlappingRequestIds.length > 0) {
+      appendMetaRow("Overlapping write sets", makeTicketLinkList(overlappingRequestIds), targetList);
+    }
+    if (request.route || request.originalRoute) {
+      appendMetaRow(
+        "Route",
+        schemaFieldDetailValue(request.originalRoute, request.route, request.routeUnrecognized),
+        targetList
+      );
+    }
+    if (request.impact || request.originalImpact) {
+      appendMetaRow(
+        "Impact",
+        schemaFieldDetailValue(request.originalImpact, request.impact, request.impactUnrecognized),
+        targetList
+      );
+    }
+    if (request.effortEstimate || request.originalEffortEstimate) {
+      appendMetaRow(
+        "Effort estimate",
+        schemaFieldDetailValue(
+          request.originalEffortEstimate,
+          request.effortEstimate,
+          request.effortEstimateUnrecognized
+        ),
+        targetList
+      );
+    }
+    if (request.sweep) {
+      var detailSweepOpen = request.sweepInstancesOpen || 0;
+      var detailSweepDone = request.sweepInstancesDone || 0;
+      appendMetaRow(
+        "Sweep",
+        detailSweepOpen + " open, " + detailSweepDone + " done of " + (detailSweepOpen + detailSweepDone) + " instances",
+        targetList
+      );
+    }
+    if (request.createdAt) {
+      appendMetaRow("Created", makeInstantWithRelativeNode(request.createdAt) || request.createdAt, targetList);
+    }
+    if (request.claimedAt) {
+      // While the claim is live the row carries the ticking stopwatch; on any
+      // other status (stale leftover field) it degrades to the plain instant.
+      var claimedRowValue = request.status === "claimed" ? makeInstantWithStopwatchNode(request.claimedAt) : null;
+      appendMetaRow(
+        "Claimed",
+        claimedRowValue || makeInstantWithRelativeNode(request.claimedAt) || request.claimedAt,
+        targetList
+      );
+    }
+    if (request.completionTime) {
+      var completedRowValue = createElement("span");
+      completedRowValue.appendChild(
+        makeInstantWithRelativeNode(request.completionTime) ||
+          document.createTextNode(formatShortInstant(request.completionTime))
+      );
+      completedRowValue.appendChild(document.createTextNode(" (" + request.completionTimeSource + ")"));
+      appendMetaRow("Completed", completedRowValue, targetList);
+    }
+  }
+
+  // focusStays: the reader goes on in the list that changed the drawer.
+  function openRequestDetail(requestId, focusStays) {
     var request = requestsById[requestId];
     if (!request) {
       return;
@@ -513,128 +672,7 @@
 
     drawerMeta.textContent = "";
     clearDetailGlossary();
-    if (request.statusUnrecognized) {
-      var invalidStatus = createElement("span", "detail-status-invalid");
-      invalidStatus.appendChild(document.createTextNode(request.originalStatus || request.status || "—"));
-      invalidStatus.appendChild(createElement("span", "status-invalid-flag", "invalid"));
-      appendMetaRow("Status", invalidStatus);
-      appendMetaRow(
-        "Fix",
-        "This status is not in the schema vocabulary, so the ticket is parked under Needs input / Blocked. " +
-          "Edit the REQ's status: field to a recognized value (actions/work-reference.md → Schema Read Contract) " +
-          "or run do-work forensics to sweep the tree for invalid statuses."
-      );
-    } else {
-      appendMetaRow("Status", request.originalStatus || request.status || "—");
-    }
-    if (request.error) {
-      appendMetaRow("Error", request.error);
-    }
-    if (request.originalErrorType || request.errorType) {
-      appendMetaRow(
-        "Error type",
-        schemaFieldDetailValue(request.originalErrorType, request.errorType, request.errorTypeUnrecognized)
-      );
-    }
-    if (request.domain || request.originalDomain) {
-      appendMetaRow(
-        "Domain",
-        schemaFieldDetailValue(request.originalDomain, request.domain, request.domainUnrecognized)
-      );
-    }
-    if (request.userRequestId) {
-      appendMetaRow(
-        "User request",
-        makeTicketLink("ur", request.userRequestId, request.userRequestId, true)
-      );
-    }
-    if (request.dependsOn && request.dependsOn.length > 0) {
-      appendMetaRow("Depends on", makeDependencyDetailList(request));
-    }
-    if (request.blockedBy && request.blockedBy.length > 0) {
-      appendMetaRow("Blocked by", makeTicketLinkList(request.blockedBy));
-      if (request.blockedAt) {
-        // While the hold is live the row carries the ticking stopwatch; on any
-        // other status (stale leftover field) it degrades to the plain instant.
-        var blockedRowValue = isBlockedHoldStatus(request.status)
-          ? makeInstantWithStopwatchNode(request.blockedAt)
-          : null;
-        appendMetaRow(
-          "Blocked since",
-          blockedRowValue || makeInstantWithRelativeNode(request.blockedAt) || request.blockedAt
-        );
-      }
-      if (request.blockedCheck) {
-        appendMetaRow("Blocked check", request.blockedCheck);
-      }
-    }
-    var unblockedRequestIds = activeDependentIds(request);
-    if (unblockedRequestIds.length > 0) {
-      appendMetaRow("Unblocks", makeTicketLinkList(unblockedRequestIds));
-    }
-    if (request.writeSet && request.writeSet.length > 0) {
-      appendMetaRow("Write set", request.writeSet.join(", "));
-    }
-    if (request.assignedTo) {
-      appendMetaRow("Assigned to", request.assignedTo);
-    }
-    // The card badge names the contending REQs; the drawer makes them clickable
-    // so "what else writes these files?" is one hop away.
-    var overlappingRequestIds = request.writeSetOverlaps || [];
-    if (overlappingRequestIds.length > 0) {
-      appendMetaRow("Overlapping write sets", makeTicketLinkList(overlappingRequestIds));
-    }
-    if (request.route || request.originalRoute) {
-      appendMetaRow(
-        "Route",
-        schemaFieldDetailValue(request.originalRoute, request.route, request.routeUnrecognized)
-      );
-    }
-    if (request.impact || request.originalImpact) {
-      appendMetaRow(
-        "Impact",
-        schemaFieldDetailValue(request.originalImpact, request.impact, request.impactUnrecognized)
-      );
-    }
-    if (request.effortEstimate || request.originalEffortEstimate) {
-      appendMetaRow(
-        "Effort estimate",
-        schemaFieldDetailValue(
-          request.originalEffortEstimate,
-          request.effortEstimate,
-          request.effortEstimateUnrecognized
-        )
-      );
-    }
-    if (request.sweep) {
-      var detailSweepOpen = request.sweepInstancesOpen || 0;
-      var detailSweepDone = request.sweepInstancesDone || 0;
-      appendMetaRow(
-        "Sweep",
-        detailSweepOpen + " open, " + detailSweepDone + " done of " + (detailSweepOpen + detailSweepDone) + " instances"
-      );
-    }
-    if (request.createdAt) {
-      appendMetaRow("Created", makeInstantWithRelativeNode(request.createdAt) || request.createdAt);
-    }
-    if (request.claimedAt) {
-      // While the claim is live the row carries the ticking stopwatch; on any
-      // other status (stale leftover field) it degrades to the plain instant.
-      var claimedRowValue = request.status === "claimed" ? makeInstantWithStopwatchNode(request.claimedAt) : null;
-      appendMetaRow(
-        "Claimed",
-        claimedRowValue || makeInstantWithRelativeNode(request.claimedAt) || request.claimedAt
-      );
-    }
-    if (request.completionTime) {
-      var completedRowValue = createElement("span");
-      completedRowValue.appendChild(
-        makeInstantWithRelativeNode(request.completionTime) ||
-          document.createTextNode(formatShortInstant(request.completionTime))
-      );
-      completedRowValue.appendChild(document.createTextNode(" (" + request.completionTimeSource + ")"));
-      appendMetaRow("Completed", completedRowValue);
-    }
+    appendRequestFactRows(request, drawerMeta);
     appendPhaseBreakdownRows(request.phaseBreakdown);
     appendLargestActivityGapRow(((boardData.requestActivity || {})[requestId] || {}).largestActivityGap);
     if (request.completionAnomaly) {
@@ -670,7 +708,7 @@
     drawerBody.innerHTML = request.bodyHtml || "<p>(empty body)</p>";
     renderDetailGlossary(linkifyDetailBody(drawerBody, request.title));
     setDetailTarget("req", requestId);
-    showDrawer();
+    showDrawer(focusStays);
   }
 
   function openUserRequestDetail(userRequestId) {
@@ -704,7 +742,7 @@
     showDrawer();
   }
 
-  function showDrawer() {
+  function showDrawer(focusStays) {
     // Only capture the return-focus target on a TRUE first open (drawer currently
     // hidden). A REQ drawer can re-enter showDrawer() while already open — e.g. its
     // inner "User request" button navigates to the UR detail — and overwriting
@@ -715,6 +753,7 @@
     }
     drawer.hidden = false;
     detailResizer.hidden = false;
+    syncBoardReadingsToDrawer();
     // A lingering "Copied ✓" from the previous ticket would misreport what is
     // on the clipboard — reset both controls on every open. Copy all belongs to
     // UR details only; plain Copy remains the one-record action for both kinds.
@@ -725,7 +764,9 @@
     drawerCopyAllButton.hidden = currentDetailKind !== "ur";
     drawerBody.scrollTop = 0;
     drawer.scrollTop = 0;
-    drawer.focus();
+    if (!focusStays) {
+      drawer.focus();
+    }
     document.addEventListener("keydown", onDetailPanelKeydown, true);
   }
 
@@ -736,6 +777,7 @@
     drawer.hidden = true;
     detailResizer.hidden = true;
     setDetailTarget("", "");
+    syncBoardReadingsToDrawer();
     document.removeEventListener("keydown", onDetailPanelKeydown, true);
     if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
       lastFocusedElement.focus();

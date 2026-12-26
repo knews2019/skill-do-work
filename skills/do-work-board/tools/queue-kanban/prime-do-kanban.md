@@ -17,6 +17,8 @@ queue-kanban — standalone Go module (`tools/queue-kanban/`, own `go.mod`) that
 - `generate.go` — static self-contained site; embeds the complete authored `web/*.js` inventory and assembles only the explicit fragment manifest into one classic inline client
 - `web/board.js` + fragments — private IIFE shell around an ordered source map. `boardJavaScriptFragmentPaths` in `generate.go` is the manifest (locked by `TestBoardJavaScriptAssemblyStructure`); read it there rather than trusting a copy here, which is how this line came to omit `board-durations.js` and `board-timeline.js` for two releases
 - `boardReadings` in `web/board.js` — one table of the Board's lenses: link name, host element, draw function. A new lens is one entry, one button and one host in `web/template.html`, and one script file in the manifest. After any change to what cards show, call `redrawActiveReading()` (`web/board-controls.js`), never a lens's own draw function. Give the host the class `reading-palette` and take its colours from the `--view-*` variables in `web/board.css`
+- `appendRequestFactRows` in `web/board-detail.js` — the one builder of a REQ's fact rows, for the drawer and for the pane of Split pane. A new fact goes there. `syncBoardReadingsToDrawer` runs each time the drawer opens, changes or closes: a lens that reacts to the drawer hooks in there
+- Heights in a lens — `.board-main` is a size container, so `100cqh` is the real room under the top bar. The bar has one to five rows, so never subtract a guess from `100vh`. Name the container in an `@container` rule, because lists inside have containers of their own
 - `request_brief.go` — `summaryText` and `openQuestion` for a card, read from the same parse that renders `bodyHtml`
 
 ## Do not edit

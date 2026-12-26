@@ -47,6 +47,7 @@ var boardJavaScriptFragmentPaths = [...]string{
 	"web/board-filters.js",
 	"web/board-cards.js",
 	"web/board-triage.js",
+	"web/board-split-pane.js",
 	"web/board-calendar.js",
 	"web/board-durations.js",
 	"web/board-timeline.js",
