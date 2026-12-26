@@ -1,7 +1,7 @@
 ---
 id: REQ-892
 title: 'Remove the memory engine and close its trial'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -33,6 +33,8 @@ re_review_at: 2026-12-26T19:28:12Z
 commit: fc832461fce735eafe2d63ddd7afb6f4dfa4aed4
 heavy_verified_at: 2026-12-26T19:52:49Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:54:05Z
+release_at: 2026-12-26T19:54:05Z
 ---
 # Remove the memory engine and close its trial
 ## What
@@ -254,3 +256,14 @@ Same reviewer: approved. Eight real installations in scratch projects covered th
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:43:26Z to 2026-12-26T19:18:41Z: 35m 15s total, 35m 15s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 35m 11s | 1 |
+| handback-merge | 4s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 35m 11s, outcome success.

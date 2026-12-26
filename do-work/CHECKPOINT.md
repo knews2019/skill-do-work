@@ -21,7 +21,6 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 
 
-- REQ-892: Remove the memory engine and close its trial — claimed 2026-12-26T18:43:13Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 
 
