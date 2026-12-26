@@ -28,6 +28,7 @@ dispatch_at: 2026-12-26T19:51:19Z
 builder_handback_at: 2026-12-26T20:04:23Z
 integration_at: 2026-12-26T20:04:24Z
 review_at: 2026-12-26T20:21:31Z
+commit: ca7bfb3c4561ffba7bc7b54a21b62d66a147c588
 ---
 # Raise the minimum Go version of the CLI from 1.24 to 1.25
 ## What
@@ -155,3 +156,48 @@ The three swap tests prove both parts now: the write lands in the folder that wa
 The retry for the temporary path of `go tool -n` is gone, because Go 1.25.0 prints the cached path at once.
 
 The coordinator read the whole diff and joined the branch with `main` in `prescribed-shell-primitives.md`, where REQ-903 had removed the paragraph with the version. After the join `go vet`, the tests of the five changed packages, the launcher test, `audit-lockins.sh` and `shipped-package-reference-contract.sh` passed.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `eda52821b`, which contains the last merge of this request: exit 0, 345 s.
+- Focused: `go build` and `go vet` in both modules, `go test -p 2` for the five changed packages, again after the join with `main`; `do-work-cli-launcher-behavior.sh`, `session-start-hook-behavior.sh`, `audit-lockins.sh`, `shipped-package-reference-contract.sh` (exit 0)
+- With a fake Go 1.24.99 the launcher uses the ready-made program, or says that it needs 1.25.0. No real Go 1.24 or 1.25 was installed.
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `grep "^go " go.mod` and `ls internal/rootedfs`: ✗ `go 1.24.0` and two files → ✓ `go 1.25.0` and no such folder.
+
+**New tests added:** `TestDownloadAtomicRefusesTargetCreatedDuringTransfer`, `TestRollbackCannotQuarantineThroughAnEscapingLink`, `TestRootedMkdirRefusesEscapingPaths`, `TestGalleryReadUsesOpenedSkillDirectoryForLinkChecks`, `TestSecondOpinionBundleRemovalLeavesLinkedSiblingIntact`. The three swap tests now prove that the write lands in the folder that was opened first.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: claude-opus-5-6 (high). Verdict: approve. No blocking finding.
+
+The reviewer compared every replaced file call with the method of Go, for the order of checks, missing folders and links. The differences do no harm to today's callers. With path-based writes in a copy, all three swap tests failed, as they should. With a real Go 1.24.0, the launcher downloads the published ready-made program. When no program is published or the network is missing, it stops with the needed version and the address.
+
+Not blocking:
+
+- One rule in `core-cli.md` still promised a check that Go does not have. The coordinator corrected the sentence.
+- Go 1.25.0 has two small faults that 1.25.3 repairs, and the release job took exactly the version of `go.mod`. The coordinator changed the job to the newest 1.25 version.
+- The message for a version that is not published yet does not say that waiting a few minutes can help.
+- `TestRootedMkdirRefusesEscapingPaths` is mostly stopped by the link check that runs before `os.Root`.
+
+Risk: low. A computer with an old Go and without network cannot start the program after the update. The user accepted that.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `0b4fe4bf6b42b2c36016a0904bb71cc14adf02d8`
+- Target revision: `ca7bfb3c4561ffba7bc7b54a21b62d66a147c588`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml, do-work/calibration-log.tsv
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml, do-work/calibration-log.tsv
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml, do-work/calibration-log.tsv
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml, do-work/calibration-log.tsv
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml, do-work/calibration-log.tsv
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml, do-work/calibration-log.tsv

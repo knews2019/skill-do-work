@@ -28,6 +28,7 @@ dispatch_at: 2026-12-26T20:04:31Z
 builder_handback_at: 2026-12-26T20:17:58Z
 integration_at: 2026-12-26T20:18:36Z
 review_at: 2026-12-26T20:41:35Z
+commit: eda52821bc394c0e1979649fecb869757d1cb60f
 ---
 # Call `do-work-cli` directly instead of the last ten launchers
 ## What
@@ -176,3 +177,53 @@ The two launchers with their own row output, `protected-inventory.sh` and `quali
 The rules about protected files stay as they were: `commit` and `inspect` keep separate lists of protected paths, and a protected path never leaves its list during a run.
 
 The coordinator read the whole change. It joined without a conflict with the repairs of REQ-897 and REQ-920.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `eda52821b`, which contains the last merge of this request: exit 0, 345 s.
+- Focused: `go build` and `go vet` in both modules, `go test -p 2` for `corehelpers`, `commandruntime`, `doctor`, `toolboxcommands`, `cmd/do-work-cli` and the board, `prescribed-shell-canonicalization.sh`, `action-shell-blocks.sh`, `p50-estimator-determinism.sh`, `session-start-hook-behavior.sh`, `contracts/core-checks.sh`, `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `staged-skills-contract.sh` with 101 shell cases (exit 0)
+- All ten new calls run in projects with the skills under `skills/`, `.claude/skills/` and `.agents/skills/`
+- Output, error output and exit status of the two row commands compared before and after: equal bytes
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git grep -l DO_WORK_COMPATIBILITY_SHIM -- skills`: ✗ 6 files → ✓ none.
+
+**New tests added:** none. `TestProtectedInventoryRowsPreserveErrors` and the shell cases now test the program directly.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: claude-opus-5-6 (high). Verdict: approve. No blocking finding.
+
+The reviewer ran the old launchers and the new calls side by side in a project with the skills under `.claude/skills/`. For the inventory of protected files the rows, the exit status, the error output and both lists of protected files were identical. This covered `.env`, names with a space, a quote or a line break, deleted secrets, a clean tree and a subfolder. An agent that forgets `--output-rows` still sees the protected files by name.
+
+The update from the previous version removes all ten files, and no `justfile`, settings file or hook template ever called one of them.
+
+Not blocking:
+
+- `README.md` and one test comment still named the old launchers. The coordinator corrected both.
+- The old launcher accepted `--repo-root` after the mode. The new call refuses that with exit 2, and both actions say to put it first.
+- A remedy text of the board shows the placeholder `<skill-root>`.
+- A file name with a line break is still split over two rows, as before.
+
+In the reviewer's own run one unrelated part of `staged-skills-contract.sh` failed while the disk was full, and passed alone afterwards. The slow tests of the coordinator must show it green.
+
+Risk: low.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `cba1d9464189e5bdb18920297991cb493f53c93f`
+- Target revision: `eda52821bc394c0e1979649fecb869757d1cb60f`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: .github/workflows/release-binaries.yml

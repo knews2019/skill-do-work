@@ -44,12 +44,12 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-903 | A | gpt-6.1-terra (high), then gpt-6.3-astra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | full test run green, waits for slow tests or release |
 | REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | full test run green, waits for slow tests or release |
 | REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | full test run green, waits for slow tests or release |
-| REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | repaired and merged, waits for the next full test run |
-| REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | checked, three small findings stay open, waits for the next full test run |
-| REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | approved, waits for the next full test run |
+| REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | full test run green, waits for the slow tests |
+| REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | full test run green, waits for the slow tests |
+| REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | full test run green, waits for the slow tests |
 | REQ-921 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-921-verify-kokoro-narration-and-measure-mlx-savings | 2026-12-26T20:01:50Z | fix round 1 running (commands and proof for the other checks) |
 | REQ-899 | A | claude-opus-5-6 (high) | worktree-agent-REQ-899-one-copy-of-each-helper | 2026-12-26T20:04:30Z | fix round 1 running (an option given twice) |
-| REQ-909 | A | gpt-6.3-astra (high) | worktree-agent-REQ-909-call-the-cli-directly-instead-of-ten-launchers | 2026-12-26T20:04:31Z | approved, waits for the next full test run |
+| REQ-909 | A | gpt-6.3-astra (high) | worktree-agent-REQ-909-call-the-cli-directly-instead-of-ten-launchers | 2026-12-26T20:04:31Z | full test run green, waits for the slow tests |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
@@ -63,3 +63,4 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 - 22 requests closed: releases 0.365.1 to 0.374.0, REQ-882 and REQ-889 without a release, REQ-880 completed-with-issues
 - full gate 3 on 8fdf301cf: no failing test, red only on time (two test files over 30 s, load 20 to 37). Repeated on a newer version
 - 22:33 the disk was full (230 MB free). Three groups of slow tests on 6d40e97ae failed for that reason. 22:38 the computer restarted, which freed 34 GB and removed the temporary folders. The helper scripts were rebuilt from the log of the conversation. The three running agents went on by themselves
+- full gate 5 on eda52821b: green, 345 s; it holds the nine requests 895, 896, 897, 903, 904, 909, 910, 919 and 920

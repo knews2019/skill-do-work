@@ -29,6 +29,7 @@ integration_at: 2026-12-26T20:00:25Z
 review_at: 2026-12-26T20:07:20Z
 remediation_at: 2026-12-26T20:07:20Z
 re_review_at: 2026-12-26T20:12:33Z
+commit: 835645ed48272ad8a44f1646a1a0be1a5c06558d
 ---
 # Fill empty result fields and next-command hints in one place
 ## What
@@ -180,3 +181,45 @@ Fix round 1 (gemini-4-neon, high), merged as `835645ed4`. All three findings of 
 - F3: the product rule, the prime and the lesson name the exception: `audit-metrics` prints text only.
 
 New test `TestManagedJustRecipesMatchShippedTemplate` compares the 22 recipe names with the shipped template. The coordinator read the whole change and checked it.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `eda52821b`, which contains the last merge of this request: exit 0, 345 s.
+- Focused: `go build` and `go vet` in both modules, `go test -p 2` for 13 CLI packages, `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `contract-regressions.sh` (exit 0)
+- Text and JSON of 11 commands compared before and after: only the differences that the request names, and the refusal of `audit-metrics --format json`
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `grep -c "== nil" result_model.go`: ✗ 73 → ✓ 0.
+
+**New tests added:** `TestNormalizeResultEncodesNoNilSliceAsNull`, which walks the full result and also covers a list that is added later, `TestJustRecipeForArgvAndTextRendering`, `TestToolboxUsageErrorDoesNotSuggestBrokenBareCommand`, and from the repair `TestGlobalOptionFailurePrintsNoJustHintWhenCommandArgsWereDropped`, `TestQualifyPathMismatchFindingsCarryGitInspectionHints` and `TestManagedJustRecipesMatchShippedTemplate`.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: request changes. Three blocking findings, all accepted.
+
+- F1: a wrong global option (`do-work-cli --bad bkb-init --kb kb2 --dry-run`) now suggests the bare recipe `just bkb-init`. The target and `--dry-run` are lost, so a person who pastes it could change something.
+- F2: `QUALIFY-CLAIMED-PATH-MISSING` has no next step any more. The two old commands (`git diff --name-status` and `git status --short` for the path) showed the deleted file.
+- F3: the product rule still promises the same result in text and JSON for every command, but `audit-metrics` refuses JSON now. Two maintainer texts still describe its typed data.
+
+Not blocking: no test compares the 22 recipe names with the template; the reflection helper changes nested lists of the caller, which hurts nobody today; normalizing 25,000 findings takes 3.5 ms instead of 1.7 ms.
+
+The reviewer compared 33 cases in text and JSON between the old and the new program. Every result keeps `rollback`, no list is null, and the audit tables are byte-identical. The refusal of JSON for `audit-metrics` is right, because nothing reads it.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `97b2439bab4ef9fbf422a6d9ff96f5800f2ff788`
+- Target revision: `835645ed48272ad8a44f1646a1a0be1a5c06558d`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 5 changed paths, first: _dev/tests/contracts/probe-lanes.sh matched subtree _dev/tests
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 5 changed paths, first: _dev/tests/contracts/probe-lanes.sh matched subtree _dev/tests
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 69 changed paths, first: _dev/tests/contracts/probe-lanes.sh matched subtree _dev/tests
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 88 changed paths, first: _dev/tests/contracts/probe-lanes.sh matched subtree _dev/tests
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 72 changed paths, first: _dev/tests/contracts/probe-lanes.sh matched subtree _dev/tests
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 71 changed paths, first: README.md matched exact path README.md
