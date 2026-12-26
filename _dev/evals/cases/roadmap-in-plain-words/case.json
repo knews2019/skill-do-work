@@ -1,0 +1,22 @@
+{
+  "title": "A roadmap answer that explains what can be done next",
+  "failure_class": "HARD",
+  "what_went_wrong": "The answer used internal labels instead of explaining the work.",
+  "evidence": {
+    "corrections": 0,
+    "examples": []
+  },
+  "timeout_seconds": 420,
+  "scenarios": {
+    "tuning": {
+      "turns": [
+        "do-work roadmap"
+      ]
+    },
+    "heldout": {
+      "turns": [
+        "do-work roadmap"
+      ]
+    }
+  }
+}
