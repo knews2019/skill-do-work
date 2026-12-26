@@ -46,7 +46,7 @@ If Playwright CLI or Bowser skill is installed, renders pages to verify contrast
 
 ## Guardrails
 
-Includes anti-rationalization tables (guards against "the design looks fine to me" or "accessibility is someone else's job") and a verification checklist to ensure all review steps were attempted and severity counts match.
+A verification checklist checks that review steps were attempted and severity counts match.
 
 ## Output
 

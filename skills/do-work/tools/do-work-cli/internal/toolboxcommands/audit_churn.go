@@ -4,15 +4,13 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
 type auditChurnReport struct {
-	shallow     bool
-	commits     int
-	window      string
-	touches     map[string]int
+	shallow bool
+	commits int
+	window  string
+	touches map[string]int
 }
 type auditChurnRow struct {
 	path    string
@@ -136,20 +134,18 @@ func sortedAuditChurn(touches map[string]int) []auditChurnRow {
 	return rows
 }
 
-func renderAuditChurn(o auditOptions, report auditChurnReport) (*resultmodel.AuditMetricsResult, string) {
-	payload := &resultmodel.AuditMetricsResult{Kind: o.kind, SinceWindow: report.window, ShallowClone: report.shallow, CommitCount: report.commits}
+func renderAuditChurn(o auditOptions, report auditChurnReport) string {
 	var output strings.Builder
 	if o.kind == "churn" {
 		fmt.Fprintf(&output, "## Churn — commits touching each file (since %s)\n\n", report.window)
 		writeAuditShallow(&output, report.shallow)
 		fmt.Fprintf(&output, "Commits scanned: %d. Rename-normalized; deleted paths dropped.\n\n| path | commits |\n|---|---:|\n", report.commits)
 		for i, row := range sortedAuditChurn(report.touches) {
-			payload.Churn = append(payload.Churn, resultmodel.AuditChurnMeasurement{Path: row.path, Commits: row.commits})
 			if i < o.top {
 				fmt.Fprintf(&output, "| %s | %d |\n", row.path, row.commits)
 			}
 		}
-		return payload, output.String()
+		return output.String()
 	}
 	rows := []auditHotspotRow{}
 	unavailable := []string{}
@@ -168,7 +164,6 @@ func renderAuditChurn(o auditOptions, report auditChurnReport) (*resultmodel.Aud
 		return rows[i].path < rows[j].path
 	})
 	sort.Strings(unavailable)
-	payload.UnavailablePaths = append(payload.UnavailablePaths, unavailable...)
 	fmt.Fprintf(&output, "## Hotspots — churn × size (since %s)\n\n", report.window)
 	writeAuditShallow(&output, report.shallow)
 	if len(unavailable) > 0 {
@@ -176,7 +171,6 @@ func renderAuditChurn(o auditOptions, report auditChurnReport) (*resultmodel.Aud
 	}
 	fmt.Fprintf(&output, "Commits scanned: %d. Score = commits × current lines.\n\n| path | commits | lines | score |\n|---|---:|---:|---:|\n", report.commits)
 	for i, row := range rows {
-		payload.Hotspots = append(payload.Hotspots, resultmodel.AuditHotspot{Path: row.path, Commits: row.commits, Lines: row.lines, Score: row.score})
 		if i < o.top {
 			fmt.Fprintf(&output, "| %s | %d | %d | %d |\n", row.path, row.commits, row.lines, row.score)
 		}
@@ -187,7 +181,7 @@ func renderAuditChurn(o auditOptions, report auditChurnReport) (*resultmodel.Aud
 			fmt.Fprintf(&output, "| %s | %d | NOT-MEASURED | NOT-MEASURED |\n", p, report.touches[p])
 		}
 	}
-	return payload, output.String()
+	return output.String()
 }
 
 func writeAuditShallow(output *strings.Builder, shallow bool) {

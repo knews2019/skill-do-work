@@ -1,7 +1,7 @@
 ---
 id: REQ-887
 title: 'One answer no longer releases a request that still has open questions'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -24,6 +24,11 @@ dispatch_at: 2026-12-26T18:36:58Z
 builder_handback_at: 2026-12-26T18:38:45Z
 integration_at: 2026-12-26T18:38:46Z
 review_at: 2026-12-26T18:42:19Z
+commit: 248570f4cc21ac4a445b0668747747437679d342
+heavy_verified_at: 2026-12-26T19:52:47Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:21Z
+release_at: 2026-12-26T19:53:21Z
 ---
 # One answer no longer releases a request that still has open questions
 ## What
@@ -99,3 +104,57 @@ See `do-work/user-requests/UR-254/input.md` for the complete input.
 ## Qualification
 
 Passed. The typed check is satisfied on `dcb28766d..248570f4c`. Two files changed: `answer.go` and its test. The search for the section now uses `requestmodel.VisibleSections`, and a record without the section still uses the whole body, as before.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go test -p 2 ./internal/publication/` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord/heading_mentioned_in_earlier_section`: ✗ the request was released with one open question → ✓ it stays with the user.
+
+**New tests added:** that case in `answer_test.go`.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: `internal/publication/answer_test.go:257` looks for `status: pending` as a part of the text, so `status: pending-answers` would match too. A check of the whole status line protects the second-answer case better.
+All requirements met. The reviewer put the original `answer.go` back in a temporary copy: the requested regression row failed there and passes with the fix. A separate temporary test with two answers in a row and exact status lines passed too. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `dcb28766d7e4512d2f93f984dd9062f821665d0e`
+- Target revision: `248570f4cc21ac4a445b0668747747437679d342`
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 2 changed paths, first: skills/do-work/tools/do-work-cli/internal/publication/answer.go matched subtree skills/do-work/tools/do-work-cli
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 2 changed paths, first: skills/do-work/tools/do-work-cli/internal/publication/answer.go matched subtree skills
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 2 changed paths, first: skills/do-work/tools/do-work-cli/internal/publication/answer.go matched subtree skills/do-work/tools/do-work-cli
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 2 changed paths, first: skills/do-work/tools/do-work-cli/internal/publication/answer.go matched subtree skills/do-work/tools/do-work-cli
+
+## Heavy Verification Result
+
+- **Target revision:** `248570f4cc21ac4a445b0668747747437679d342`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:38:47Z: 1m 49s total, 1m 49s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 1m 47s | 1 |
+| handback-merge | 2s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 1m 47s, outcome success.

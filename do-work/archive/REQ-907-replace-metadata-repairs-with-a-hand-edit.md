@@ -1,7 +1,7 @@
 ---
 id: REQ-907
 title: 'Replace `cleanup --metadata-repairs` with a short rule for repairs by hand'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -27,6 +27,11 @@ dispatch_at: 2026-12-26T18:39:14Z
 builder_handback_at: 2026-12-26T18:47:32Z
 integration_at: 2026-12-26T18:47:33Z
 review_at: 2026-12-26T18:52:11Z
+commit: 4986646e43d133ad3a990714eef64d16a8e5a2cd
+heavy_verified_at: 2026-12-26T19:52:52Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:44Z
+release_at: 2026-12-26T19:53:44Z
 ---
 # Replace `cleanup --metadata-repairs` with a short rule for repairs by hand
 ## What
@@ -125,3 +130,61 @@ See `do-work/user-requests/UR-255/input.md` for the complete input.
 ## Qualification
 
 Passed. The typed check is satisfied. The option, its JSON format and its code are gone. The two helpers that plain cleanup needs moved without a change to `cleanup_identity.go`. The hold, move and rollback tests now use plain cleanup, so no kept behaviour lost its test.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go test ./internal/cleanup/` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git grep -n -e "metadata-repairs" -- skills _dev | grep -v CHANGELOG`: ✗ 14 lines → ✓ none, and `cleanup --metadata-repairs x` ends with 2 and says that the option is unknown.
+
+**Existing tests updated:** the hold, move and rollback tests now use plain cleanup, so they still prove what they proved.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: `_dev/tests/archive-consumer-walkthrough.md:73` describes the old preview and digest checks as past observations and could say that they are replaced; the message at `internal/cleanup/retire_plan.go:260` could separate a repair by hand from an automatic move more clearly.
+All requirements met. Plain cleanup plans and applies the same as before, and both identity helpers are unchanged. The installed-project archive test passes (30.8 s), with byte preservation, holds, retirement and revert. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `a54e37df003a1d6359c0de4a0aa65659e024ac93`
+- Target revision: `4986646e43d133ad3a990714eef64d16a8e5a2cd`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: _dev/tests/archive-consumer-behavior.py matched subtree _dev/tests
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: _dev/tests/archive-consumer-behavior.py matched subtree _dev/tests
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 11 changed paths, first: _dev/tests/archive-consumer-behavior.py matched subtree _dev/tests
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 16 changed paths, first: _dev/tests/archive-consumer-behavior.py matched subtree _dev/tests
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 11 changed paths, first: _dev/tests/archive-consumer-behavior.py matched subtree _dev/tests
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 11 changed paths, first: _dev/tests/archive-consumer-behavior.py matched subtree _dev/tests
+
+## Heavy Verification Result
+
+- **Target revision:** `4986646e43d133ad3a990714eef64d16a8e5a2cd`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:39:14Z to 2026-12-26T18:47:42Z: 8m 28s total, 8m 28s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 8m 18s | 1 |
+| handback-merge | 10s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 8m 18s, outcome success.

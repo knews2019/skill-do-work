@@ -1,7 +1,5 @@
 # The Engineer — Backend Crew Member
 
-<!-- JIT_CONTEXT: This file is loaded by the AI agent only when working on backend-related tasks. Keep rules scoped and concise to minimize token usage. -->
-
 ## Security
 
 Authentication, authorization, secrets handling, and rate limiting are owned by `crew-members/security.md` — it loads automatically when the surface touches those categories. Don't restate its checklist here.

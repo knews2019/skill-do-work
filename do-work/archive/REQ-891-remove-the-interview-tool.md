@@ -1,7 +1,7 @@
 ---
 id: REQ-891
 title: 'Remove the interview tool'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -27,6 +27,11 @@ dispatch_at: 2026-12-26T18:36:58Z
 builder_handback_at: 2026-12-26T18:42:33Z
 integration_at: 2026-12-26T18:42:35Z
 review_at: 2026-12-26T18:46:59Z
+commit: f49b5ba72cdb5da201e6a3347a14eba9276526e4
+heavy_verified_at: 2026-12-26T19:52:49Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:35Z
+release_at: 2026-12-26T19:53:35Z
 ---
 # Remove the interview tool
 ## What
@@ -149,3 +154,61 @@ See `do-work/user-requests/UR-254/input.md` for the complete input.
 ## Qualification
 
 Passed. The typed check is satisfied on `f02207849..f49b5ba72`. The check warns that the new file `transaction_files.go` is not named elsewhere. That is right for Go: files of one package need no link, and the memory commands call its functions. No file outside the request changed, except texts that pointed at deleted files.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go test -p 2` for `knowledgecommands`, `resultmodel` and `cmd/do-work-cli` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git grep -il interview -- skills | grep -v CHANGELOG`: ✗ 43 files → ✓ only the everyday word is left.
+
+**Existing tests updated:** the tests of the removed command are gone. The number of managed recipes in `TestEveryShippedManagedDefinitionRejectsAnExteriorCollision` was missed here and corrected with REQ-906 and REQ-892.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: the literal GREEN search still finds the old tool in `internal/repositorymodel/testdata/legacy-archive-input.txt:28`. That is archived text whose size a test pins, so it stays. `mapValue` was deleted and not moved, because only the removed tool called it.
+All requirements met. The ten moved helpers have identical bodies. Memory and knowledge-base tests are intact. An install over the previous version in a scratch project removed the action and the six recipes, and `just do-work-cleanup` worked. The six deleted commands answer `UNKNOWN-COMMAND`. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `f022078492b9e3ada303d0e1c3a45be5ef5991c8`
+- Target revision: `f49b5ba72cdb5da201e6a3347a14eba9276526e4`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `f49b5ba72cdb5da201e6a3347a14eba9276526e4`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:42:39Z: 5m 41s total, 5m 41s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 5m 36s | 1 |
+| handback-merge | 5s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 5m 36s, outcome success.

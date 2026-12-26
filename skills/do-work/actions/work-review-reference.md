@@ -16,7 +16,7 @@ The review reads the REQ (in `do-work/working/`), the original UR, and the curre
 
 **How to run it:** Spawn an agent with actions/review-work.md file, the REQ path, and the `crew-members/[domain].md` file (normalize `domain` per the Schema Read Contract first; if the resolved domain has a matching file, load it; otherwise skip). In worktree dispatch mode, also pass this REQ's merge range `<pre>..<merge_hash>`. Or read actions/review-work.md file and follow its orchestrated-mode instructions in the current session.
 
-**For ordinary review:** The parent applies `actions/review-work.md` → **Blocking bar** to the first review and the fix check. Scores and verdicts are observations. Append the Review section to the REQ (Route A: `actions/work.md` → **Request Files as Living Logs**).
+**For ordinary review:** The parent applies `actions/review-work.md` → **Blocking bar** to the first review and the fix check. Append the Review section to the REQ (Route A: `actions/work.md` → **Request Files as Living Logs**).
 
 - **No blocking findings:** Continue to archive as `completed`.
 - **Blocking findings:** Return to Step 6 for **ONE remediation attempt**, with the findings as context. Load `crew-members/debugging.md` for the builder. In worktree dispatch mode, first rename the first attempt's hand-back to `REQ-NNN-handback-1.md` in the same run directory and pass it to the fix builder, whose new hand-back carries its `##` sections forward; otherwise **Late discovery of a hand-back** (`actions/work-implementation-reference.md`) rereads it and the fix is never built. Re-run Steps 6.25 through 7 (Summary → Qualification → Testing → Review). Append a `## Remediation` section documenting both attempts. Apply the Blocking bar to the fix check and follow its status and finding-routing rule for any remaining findings. Submit the chosen status as Step 8 finalization intent and proceed to archive.
@@ -69,4 +69,12 @@ Only add a link when the lesson is relevant to that prime file's scope — don't
 
 **Rule baseline.** Skip this step silently when the project has no `<project-root>/docs/product-requirements/` folder. Otherwise, if this REQ changed a rule in force, edit that rule in its one home there (the area's requirements file, found through `areas.md`; `../../do-work-knowledge/actions/baseline.md` defines the one-home rule and the layout) in the same commit as the change. If the REQ's feature area has no requirements file yet, say so in the hand-back and write none. A rule edit made after the implementation commit goes into finalization with the lesson paths. Lessons files carry debugging and implementation experience only, never a rule in force.
 
-**Knowledge-base handoff.** After the Lessons Learned section is written and prime-file links are in place, follow `actions/kb-lessons-handoff.md`. The handoff does not ask: it records `kb_status: pending` on the REQ and prints one line on how to add the lessons later. It writes to the knowledge base only on the user's explicit instruction, and it never blocks archival.
+#### Knowledge-base handoff
+
+After review and lesson capture, leave `promoted`, `declined` and `skipped` unchanged. With blocking findings, do not promote. For this REQ alone, set `kb_status` and leave `kb_entry` empty unless promoted:
+
+- Use `skipped` silently for empty, placeholder or trivial lessons, or Route A with no exploration, failed approaches or gotchas.
+- Use `declined` for an explicit refusal.
+- Otherwise record `kb_status: pending`. Only when the user explicitly asks to add this REQ's lessons, load `actions/kb-lessons-handoff.md`. Without that instruction, leave the knowledge base untouched and say the lessons remain in the REQ. To add them later, run `do-work review-work REQ-NNN` and say "drop now REQ-NNN".
+
+Never ask about promotion or hold up archival.

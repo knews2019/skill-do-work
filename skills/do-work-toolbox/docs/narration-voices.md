@@ -25,7 +25,7 @@ These were the clearest choices for everyday English reports in our listening te
 
 The voice rotation follows the speed you receive. With the [shared Kokoro installation](ai-report-guide.md#set-up-local-speech-generation), the 2× standalone default and all other speeds above 1× use the faster rotation. With another wrapper, the same request produces a 1× recording and uses the full 1× rotation, subject to your favorites. Reports, revisions, gallery candidates and second opinions require 2× and skip audio on other wrappers.
 
-At voice speed 1.25, Kore, Puck and Sarah lost 10 to 14 of 40 sentence openings in our listening test. The other seven voices lost 0 to 2. Kore, Puck and Sarah therefore narrate 1× recordings only. Recordings they made earlier stay valid, and publishing keeps their voice.
+At voice speed 1.25, Kore, Puck and Sarah lost 10 to 14 of 40 sentence openings as judged by speech recognition models. The other seven voices lost 0 to 2. Kore, Puck and Sarah therefore narrate 1× recordings only. Recordings they made earlier stay valid, and publishing keeps their voice.
 
 ### Keep favorites
 

@@ -2,7 +2,7 @@
 
 > **Part of the do-work skill.** Handles version reporting, update checks, and work recaps. User-facing walkthrough: [`docs/version-guide.md`](../docs/version-guide.md).
 
-**Current version**: 0.365.0
+**Current version**: 0.374.0
 
 **Prerequisite:** Go 1.25.0 or newer, or a host the prebuilt binary covers. The update engine is the `do-work-cli` command; `tools/do-work-cli.sh` runs it through `go tool`, which compiles it on first use and reuses the cached executable while its sources are unchanged. When the toolchain is missing or too old, the launcher instead fetches and checksum-verifies the prebuilt binary for the installed version from the GitHub release (`DO_WORK_CLI_RELEASE_BASE` points it at a mirror), and refuses with an actionable message only when neither route works.
 
@@ -30,7 +30,7 @@ The user's phrasing selects one mode:
 
 ## Responding to Version Requests
 
-1. Report the version shown above.
+1. Read the current version above from disk and report it.
 2. Read only the first ~80 lines of `CHANGELOG.md` at the skill root.
 3. Extract the five newest `## ` release blocks, reverse them, and print them with the newest at the bottom.
 
@@ -47,7 +47,7 @@ All update discovery, review, confirmation, mutation, byte verification, and rec
    ```bash
    bash "<skill-root>/tools/do-work-cli.sh" --repo-root "$PROJECT_ROOT" --format json update-suite --skill-root "<skill-root>"
    ```
-4. Render the typed result, and relay the engine's `ai-report organize` recommendation and `Report gallery:` warning when present. Do not download a second archive, perform a second diff, add another confirmation, or fall back to a direct `curl | tar` mutation. Missing, failed, or malformed canonical tooling stops actionably. Do not fall back to prose or a script.
+4. Stop and report any refusal, including global installs, non-Git projects, unsafe archives or manifests, downgrades and failed recovery. Never bypass it. Render the typed result, and relay the engine's `ai-report organize` recommendation and `Report gallery:` warning when present. Do not download a second archive, perform a second diff, add another confirmation, or fall back to a direct `curl | tar` mutation. Missing, failed, or malformed canonical tooling stops actionably. Do not fall back to prose or a script.
 
 The engine already tries two routes before giving up: the anonymous tarball over HTTP, then a shallow git clone repacked with `git archive`. Its failure message names the outcome of both. When it reports that neither route reached the host — a corporate proxy, a blocked domain, a rate limiter that outlasts the retries — the supported escape hatch is `DO_WORK_UPSTREAM_URL`, which points both the updater and the installer at a different archive URL for that invocation:
 
@@ -81,19 +81,3 @@ When the user asks for a recap:
    ```
    Use one line per UR and one indented line per REQ. Include no descriptions, scores, or file lists.
 6. If no archive and no active URs exist, print `No completed work yet.` and omit the section.
-
-## Red Flags
-
-- The update path is about to run any mutation outside `tools/do-work-cli.sh … update-suite` — stop; the entry points have drifted.
-- The engine reports the skill outside the project or the project is not a Git worktree — stop rather than improvising a global or unrecoverable update.
-- The engine reports a malformed suite archive, unsafe manifest, older upstream version, or failed recovery — report the failure; do not bypass it.
-- Recap lists the same UR from active and archive sources — keep only the archive version.
-- The version reported differs from the `**Current version**:` line above — re-read this file from disk.
-
-## Verification Checklist
-
-- [ ] Version output includes the local version and five releases with the newest last.
-- [ ] Update mode executed `<skill-root>/tools/do-work-cli.sh --repo-root <project-root> update-suite --skill-root <skill-root>` rather than reproducing update steps.
-- [ ] No second download, diff, confirmation, or extraction occurred in the action path.
-- [ ] Global/shared installs and non-Git projects were refused by the engine.
-- [ ] Recap merged, deduplicated, sorted, and labeled active/archive URs correctly.

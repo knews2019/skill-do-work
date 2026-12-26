@@ -41,7 +41,6 @@ func handleBKBStatus(executionContext commandruntime.ExecutionContext, arguments
 	if err != nil {
 		finding := knowledgeFinding(CommandBKBStatus, "BKB-NOT-FOUND", resultmodel.SeverityWarning, []string{relative}, err.Error(), resultmodel.FixabilityAutomatic, "initialize a knowledge base or supply its repository-relative path")
 		finding.NextArgv = []string{"do-work-cli", CommandBKBInit, "--kb", relative}
-		finding.NextJustRecipe = CommandBKBInit + " " + quoteRecipeArgument(relative)
 		finding.VerificationArgv = []string{"do-work-cli", "--format", "json", CommandBKBStatus, "--kb", relative}
 		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{finding}}
 	}

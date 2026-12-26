@@ -252,13 +252,13 @@ func folderStructureResult(gaps []folderStructureGap, inbox []string) resultmode
 	findings := []resultmodel.CommandFinding{}
 	for _, gap := range gaps {
 		fmt.Fprintf(&text, "%s  %s  %s\n", gap.code, gap.path, gap.detail)
-		findings = append(findings, toolboxFinding(CommandFolderStructureCheck, gap.code, resultmodel.SeverityWarning,
-			[]string{gap.path}, gap.detail, resultmodel.FixabilityManual, "a layout move needs a tidy-repo plan or a REQ"))
+		findings = append(findings, folderStructureFinding(gap.code, resultmodel.SeverityWarning,
+			[]string{gap.path}, gap.detail, "a layout move needs a tidy-repo plan or a REQ"))
 	}
 	if len(inbox) > 0 {
 		fmt.Fprintf(&text, "docs/inbox/ has %d file(s) waiting to be sorted\n", len(inbox))
-		findings = append(findings, toolboxFinding(CommandFolderStructureCheck, "FOLDER-STRUCTURE-INBOX", resultmodel.SeverityInfo,
-			inbox, fmt.Sprintf("%d file(s) in docs/inbox/", len(inbox)), resultmodel.FixabilityManual, "sorting the inbox is a judgment call"))
+		findings = append(findings, folderStructureFinding("FOLDER-STRUCTURE-INBOX", resultmodel.SeverityInfo,
+			inbox, fmt.Sprintf("%d file(s) in docs/inbox/", len(inbox)), "sorting the inbox is a judgment call"))
 	}
 	outcome := resultmodel.OutcomeSuccess
 	if len(gaps) > 0 {
@@ -273,7 +273,13 @@ func folderStructureResult(gaps []folderStructureGap, inbox []string) resultmode
 
 func folderStructureFailure(err error) resultmodel.CommandResult {
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{
-		toolboxFinding(CommandFolderStructureCheck, "FOLDER-STRUCTURE-FAILED", resultmodel.SeverityError, nil, err.Error(),
-			resultmodel.FixabilityManual, "run the check inside a Git working tree"),
+		folderStructureFinding("FOLDER-STRUCTURE-FAILED", resultmodel.SeverityError, nil, err.Error(),
+			"run the check inside a Git working tree"),
 	}}
+}
+
+func folderStructureFinding(code string, severity resultmodel.FindingSeverity, paths []string, evidence, stop string) resultmodel.CommandFinding {
+	finding := toolboxFinding(CommandFolderStructureCheck, code, severity, paths, evidence, resultmodel.FixabilityManual, stop)
+	finding.VerificationArgv = []string{"do-work-cli", "--format", "json", CommandFolderStructureCheck}
+	return finding
 }

@@ -79,11 +79,8 @@ func narrationSkipped(command, page string, reason error) resultmodel.CommandFin
 		paths = []string{page}
 		message += " for " + page
 	}
-	warning := toolboxFinding(command, narrationSkippedCode, resultmodel.SeverityWarning, paths,
+	return toolboxFinding(command, narrationSkippedCode, resultmodel.SeverityWarning, paths,
 		message+" ("+reason.Error()+")", resultmodel.FixabilityManual, "the report remains available as text")
-	// Replaying a bare command cannot recover the reviewed script and might launch another editor.
-	warning.NextArgv, warning.VerificationArgv = nil, nil
-	return warning
 }
 
 func narratePage(ctx context.Context, repository, bundle, pageName string, speech, page []byte, position int) ([]byte, []resultmodel.RecordedChange, error) {

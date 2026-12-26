@@ -134,16 +134,8 @@ func ApplyPlan(ctx context.Context, plan StatePlan) resultmodel.CommandResult {
 	}
 	for findingIndex := range result.Findings {
 		result.Findings[findingIndex].AffectedIDs = []string{plan.Target.TypedRecord.RequestID}
-		result.Findings[findingIndex].NextJustRecipe = stateJustRecipe(plan.Transition, plan.Target.TypedRecord.RequestID)
 	}
 	return result
-}
-
-func stateJustRecipe(transition Transition, requestID string) string {
-	if transition == TransitionRecover {
-		return ""
-	}
-	return "do-work-" + string(transition) + " " + requestID
 }
 
 // PlannedPostimages projects the exact lifecycle result before mutation. It is
@@ -754,11 +746,10 @@ func recoveredStatus(plan StatePlan) string {
 }
 
 func refusalResult(plan StatePlan) resultmodel.CommandResult {
-	nextRecipe := stateJustRecipe(plan.Transition, plan.Options.RequestID)
 	return resultmodel.CommandResult{Command: string(plan.Transition), Outcome: resultmodel.OutcomeRefused, RepositoryRoot: plan.RepositoryRoot, Findings: []resultmodel.CommandFinding{{
 		Code: plan.Refusal.Code, Severity: resultmodel.SeverityWarning, AffectedIDs: []string{plan.Options.RequestID}, AffectedPaths: plan.Refusal.Paths,
 		Evidence: []string{plan.Refusal.Reason}, Fixability: resultmodel.FixabilityRefused, AutomationStopReason: "the lifecycle precondition did not hold",
-		NextArgv: []string{"do-work-cli", string(plan.Transition), plan.Options.RequestID}, NextJustRecipe: nextRecipe,
+		NextArgv:         []string{"do-work-cli", string(plan.Transition), plan.Options.RequestID},
 		VerificationArgv: []string{"do-work-cli", "--format", "json", string(plan.Transition), plan.Options.RequestID},
 	}}}
 }
@@ -778,7 +769,7 @@ func stateSuccessFinding(plan StatePlan, dryRun bool) resultmodel.CommandFinding
 	return resultmodel.CommandFinding{
 		Code: code, Severity: resultmodel.SeverityInfo, AffectedIDs: []string{plan.Options.RequestID}, AffectedPaths: append([]string(nil), plan.TargetPaths...),
 		Evidence: []string{evidence}, Fixability: resultmodel.FixabilityAutomatic,
-		NextArgv: []string{"do-work-cli", string(plan.Transition), plan.Options.RequestID}, NextJustRecipe: stateJustRecipe(plan.Transition, plan.Options.RequestID),
+		NextArgv:         []string{"do-work-cli", string(plan.Transition), plan.Options.RequestID},
 		VerificationArgv: verification,
 	}
 }

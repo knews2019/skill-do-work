@@ -183,5 +183,5 @@ func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate s
 		return architectureFailure(err.Error())
 	}
 	output := indexRel + "\n"
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ExactTextOutput: &output}
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Changes: []resultmodel.RecordedChange{{Path: indexRel, Kind: "created", Detail: "left in the worktree"}}, ExactTextOutput: &output}
 }

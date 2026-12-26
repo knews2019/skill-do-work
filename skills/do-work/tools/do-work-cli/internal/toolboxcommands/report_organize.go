@@ -134,11 +134,11 @@ func handleAIReportOrganize(executionContext commandruntime.ExecutionContext, ar
 		return reportOrganizeFailure(nil, err)
 	}
 	if len(dirtyPaths) > 0 {
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{
-			toolboxFinding(CommandAIReportOrganize, "AI-REPORT-ORGANIZE-DIRTY", resultmodel.SeverityError, dirtyPaths,
-				"organize would move or rewrite files that have uncommitted changes; commit or restore them, then rerun",
-				resultmodel.FixabilityManual, "the organize commit takes exact paths and must not sweep in another edit"),
-		}}
+		finding := toolboxFinding(CommandAIReportOrganize, "AI-REPORT-ORGANIZE-DIRTY", resultmodel.SeverityError, dirtyPaths,
+			"organize would move or rewrite files that have uncommitted changes; commit or restore them, then rerun",
+			resultmodel.FixabilityManual, "the organize commit takes exact paths and must not sweep in another edit")
+		finding.VerificationArgv = []string{"do-work-cli", "--format", "json", CommandAIReportOrganize, "--dry-run"}
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{finding}}
 	}
 	if dryRun {
 		output.WriteString("dry run: nothing written\n")
@@ -204,10 +204,10 @@ func handleAIReportOrganize(executionContext commandruntime.ExecutionContext, ar
 }
 
 func reportOrganizeFailure(changes []resultmodel.RecordedChange, err error) resultmodel.CommandResult {
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Changes: changes, Findings: []resultmodel.CommandFinding{
-		toolboxFinding(CommandAIReportOrganize, "AI-REPORT-ORGANIZE-FAILED", resultmodel.SeverityError, nil, err.Error(),
-			resultmodel.FixabilityManual, "organize stopped; any change listed was made: commit or restore it with Git, then rerun"),
-	}}
+	finding := toolboxFinding(CommandAIReportOrganize, "AI-REPORT-ORGANIZE-FAILED", resultmodel.SeverityError, nil, err.Error(),
+		resultmodel.FixabilityManual, "organize stopped; any change listed was made: commit or restore it with Git, then rerun")
+	finding.VerificationArgv = []string{"do-work-cli", "--format", "json", CommandAIReportOrganize, "--dry-run"}
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Changes: changes, Findings: []resultmodel.CommandFinding{finding}}
 }
 
 // reportBundleMonth returns the YYYY-MM of a bundle folder name's date prefix, else fallback.

@@ -328,77 +328,9 @@ func successResult(changes []resultmodel.RecordedChange, findings []resultmodel.
 }
 
 func helperFinding(code string, severity resultmodel.FindingSeverity, paths []string, evidence string, fixability resultmodel.FindingFixability, stop string, next, verify []string) resultmodel.CommandFinding {
-	if severity != resultmodel.SeverityInfo && len(next) == 0 {
-		next, _ = findingSpecificCommands(code, paths)
-	}
-	if severity != resultmodel.SeverityInfo && len(verify) == 0 {
-		_, verify = findingSpecificCommands(code, paths)
-	}
 	return resultmodel.CommandFinding{Code: code, Severity: severity, AffectedPaths: paths,
 		Evidence: []string{evidence}, Fixability: fixability, AutomationStopReason: stop,
 		NextArgv: next, VerificationArgv: verify}
-}
-
-func findingSpecificCommands(code string, paths []string) ([]string, []string) {
-	withPaths := func(arguments ...string) []string {
-		if len(paths) == 0 {
-			return arguments
-		}
-		return append(append(arguments, "--"), paths...)
-	}
-	switch code {
-	case "SCOPE-UNDECLARED-TOUCH":
-		return withPaths("git", "diff"), withPaths("git", "diff", "--name-only")
-	case "SCOPE-DECLARED-NOT-TOUCHED":
-		return withPaths("git", "log", "-1"), withPaths("git", "status", "--short")
-	case "SCOPE-PATH-LIST-MALFORMED":
-		return withPaths("sed", "-n", "/^## Scope$/,/^## /p"), withPaths("git", "diff", "--check")
-	case "QUALIFY-DEBUG-ARTIFACT", "QUALIFY-DEBUG-TOKEN-INTRODUCED", "QUALIFY-DEBUG-ARTIFACT-RELOCATED":
-		return withPaths("git", "diff", "-U0"), withPaths("git", "diff", "--check")
-	case "QUALIFY-LIBRARY-OUTPUT", "QUALIFY-OUTPUT-RELOCATED", "QUALIFY-REPORTER-OUTPUT":
-		return withPaths("git", "diff", "-U0"), withPaths("git", "diff", "--word-diff=porcelain")
-	case "QUALIFY-SUMMARY-MISSING", "QUALIFY-SUMMARY-MALFORMED", "QUALIFY-UNIFY-DISARMED", "QUALIFY-PAU-UNCHECKED":
-		return withPaths("sed", "-n", "/^## Implementation Summary/,$p"), withPaths("git", "diff", "--check")
-	case "QUALIFY-DELETED-PATH-PRESENT", "QUALIFY-CLAIMED-PATH-MISSING", "QUALIFY-PATH-NOT-IN-DIFF", "QUALIFY-NEW-FILE-UNWIRED":
-		return withPaths("git", "diff", "--name-status"), withPaths("git", "status", "--short")
-	case "QUALIFY-DIFF-RANGE-INVALID":
-		return []string{"git", "rev-parse", "--verify", "HEAD"}, []string{"git", "merge-base", "HEAD", "HEAD"}
-	case "QUALIFY-NO-PROJECT-FILES":
-		return []string{"git", "diff", "--name-only", "--", ".", ":(exclude)do-work/"}, []string{"git", "status", "--short", "--", ".", ":(exclude)do-work/"}
-	case "ASSOCIATION-UNOWNED":
-		return withPaths("git", "diff"), withPaths("git", "status", "--short")
-	case "ASSOCIATION-SUMMARY-UNPARSED":
-		return withPaths("sed", "-n", "/^## Implementation Summary/,$p"), withPaths("grep", "-n", "`")
-	case "RESERVATION-MALFORMED", "RESERVATION-RACED", "RESERVATION-REMOVE-FAILED", "RESERVATION-ROOT-RACED", "RESERVATION-ROOT-UNSAFE", "RESERVATION-GIT-AUTHORITY-UNAVAILABLE":
-		return []string{"do-work-cli", CommandCleanupReservations, "--dry-run"}, []string{"do-work-cli", "--format", "json", CommandCleanupReservations, "--dry-run"}
-	case "HANDOFF-WORKTREE-MISSING":
-		return []string{"git", "worktree", "prune", "--dry-run"}, []string{"git", "worktree", "list", "--porcelain"}
-	case "PREFLIGHT-GIT-UNAVAILABLE", "PREFLIGHT-STATUS-FAILED":
-		return []string{"git", "--version"}, []string{"git", "status", "--short"}
-	case "PREFLIGHT-DIRTY":
-		return withPaths("git", "diff"), withPaths("git", "status", "--short")
-	case "PREFLIGHT-BASELINE-RED", "PREFLIGHT-BASELINE-NOT-LAUNCHED":
-		return withPaths("sed", "-n", "1,160p"), withPaths("test", "-s")
-	case "PREFLIGHT-NODE-MODULES-MISSING":
-		return []string{"npm", "install"}, []string{"test", "-d", "node_modules"}
-	case "PREFLIGHT-VIRTUALENV-MISSING":
-		return []string{"python3", "-m", "venv", ".venv"}, []string{"test", "-x", ".venv/bin/python"}
-	case "TIMESTAMP-ARCHIVE-WALK-FAILED", "TIMESTAMP-REPAIR-PENDING", "TIMESTAMP-REPAIR-REFUSED", "TIMESTAMP-REPLACE-FAILED", "TIMESTAMP-CONTENT-LOSS", "TIMESTAMP-TRUNCATION-FLOOR-UNAVAILABLE":
-		return []string{"do-work-cli", CommandAuditTimestamps, "--fix", "--dry-run"}, withPaths("git", "diff")
-	case "DELETION-DRY-RUN-NOT-DELETED", "DELETION-STAGE-VERIFY-FAILED":
-		return withPaths("git", "status", "--short"), withPaths("git", "diff", "--cached", "--name-status")
-	case "DOWNLOAD-TARGET-OCCUPIED", "DOWNLOAD-FAILED":
-		if len(paths) > 0 {
-			return []string{"ls", "-ld", paths[0]}, []string{"test", "!", "-e", paths[0]}
-		}
-	case "GIT-EXCLUDE-NOT-A-REPOSITORY":
-		return []string{"git", "init"}, []string{"git", "rev-parse", "--git-dir"}
-	case "FRONTMATTER-FIELD-MISSING":
-		return withPaths("sed", "-n", "1,80p"), withPaths("git", "diff", "--check")
-	default:
-		return nil, nil
-	}
-	return nil, nil
 }
 
 func usageResult(commandName, evidence string) resultmodel.CommandResult {

@@ -1,7 +1,5 @@
 # The Editor — CMS Crew Member
 
-<!-- JIT_CONTEXT: This file is loaded by the AI agent only when working on content-management tasks (domain: cms) — content modeling, editor workflows, publishing/preview, localization, and media handling. Keep rules scoped and concise to minimize token usage. -->
-
 ## Security
 
 Upload handling, rich-text sanitization at render, and editor permissions are owned by `crew-members/security.md` — it loads automatically when the surface touches those categories. Don't restate its checklist here.

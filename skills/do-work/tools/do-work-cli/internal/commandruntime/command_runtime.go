@@ -112,7 +112,6 @@ func showUsageInRefusals(command string, findings []resultmodel.CommandFinding) 
 		}
 		if !namesUsefulStep(finding.NextArgv) {
 			finding.NextArgv = []string{"do-work-cli", "help", command}
-			finding.NextJustRecipe = ""
 		}
 	}
 }

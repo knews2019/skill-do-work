@@ -26,6 +26,11 @@ estimate:
     - browser evidence
     - cross-route regression gates
 dispatch_at: 2026-12-26T18:46:41Z
+builder_handback_at: 2026-12-26T19:27:05Z
+integration_at: 2026-12-26T19:28:10Z
+review_at: 2026-12-26T19:35:24Z
+remediation_at: 2026-12-26T19:35:24Z
+re_review_at: 2026-12-26T19:41:15Z
 ---
 # Remove unused fields, checks and page code from the board
 ## What
@@ -88,8 +93,92 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T8 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/primes/prime-kanban-board.md` (modified)
+- `_dev/tests/contracts/probe-lanes.sh` (modified)
+- `_dev/tests/release-version-contract.sh` (new)
+- `docs/decisions/records/adr-018-regrain-session-ownership-to-claim-anywhere-one-releaser.md` (modified)
+- `docs/product-requirements/kanban-board.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/board_live_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/disk_space_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/durations_browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_a_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_b_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_c_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/main.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/main_test.go` (new)
+- `skills/do-work-board/tools/queue-kanban/model.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/model_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/payload_fields_test.go` (new)
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/release.go` (deleted)
+- `skills/do-work-board/tools/queue-kanban/release_test.go` (deleted)
+- `skills/do-work-board/tools/queue-kanban/retired_readers_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/serve_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/timeline_browser_probe_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/timestamp_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/verify_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-activity.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-cards.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-controls.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-core.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-durations.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-filters.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-timeline.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-user-request-summary.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board.css` (modified)
+- `skills/do-work/actions/forensics.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/worktree-isolation-reference.md` (modified)
+- `skills/do-work/docs/forensics-guide.md` (modified)
+- `skills/do-work/docs/work-guide.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/doctor/doctor_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/doctor/doctor_scan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/doctor/doctor_scan_test.go` (modified)
+
+**What was done:** All nine rows are cut, one commit each. The ticket fields that the board writes out are declared once, and a test lists every allowed field, so no private path can get out. The release check that only this repository needs is a small script in _dev/tests. An empty status, a duplicate id, a stray request file and an unknown status are now reported by doctor alone, and the board page still warns about them. Page helpers and status colours exist once, guards that only served test stubs are gone, and the Timeline no longer runs a 50 ms timer.
+
+## Decisions
+
+- D-01: The new release script checks only that the version equals the newest changelog entry. The reviewers suggested this, and `do-work-cli` already refuses a reused or lower version.
+- D-02: The forensics section is now "Queue Invariants (board-owned)", and the CLI test that reads the heading follows.
+  Value: the name says what the check does now. Risk: an outside note that quotes the old heading is stale.
+- D-03: 18 fields removed, not 19. `phaseBreakdown[].fieldName` is now read by the Triage view, so it stays.
+- D-04: The parsing of `batch` and `related` went too, because only the payload used it. `CalendarEntry.TimeSource` and the projection `WindowSize` stay in the Go model, which still uses them.
+- D-05: The Activity view uses the same window phrase as Recently done. With the 48 hour chip it now says "the last 48 hours", not "last 2 days".
+  Value: one place writes the phrase. Risk: a visible wording change.
+- D-06: `--shadow-card` stays. The audit called it unused, but the new views read it through `--view-shadow`.
+- D-07: `queue-kanban verify` no longer reports duplicate ids, stray REQ files or unrecognized statuses. `do-work-cli doctor` reports them. The board page still warns about them.
+  Value: one owner per check. Risk: somebody who used only `verify` as a gate now gets exit 0 for these three and must run `do-work forensics`.
+- D-08: Without the 50 ms timer, a browser that has no `ResizeObserver` redraws the Timeline only when the window changes size, not when the detail drawer opens.
+  Value: no timer that runs for the life of the tab. Risk: a very old browser can show a blank chart next to the drawer until the window is resized.
+- D-09: `board-go-9` stayed after `board-go-6`, the order of the request.
+- D-10: Files outside the request's list were changed where a cut made them wrong: `doctor` (required by the request), the forensics action and guide, two action references, the work guide, ADR-018 (a dated follow-up line), two primes and `_dev/tests`.
+
+## Qualification
+
+Passed. The typed check is satisfied. The old names are found nowhere in the board. The field list test came first and passed on the old code. The page data keeps its fields, 18 unread ones are gone, and one field that the Triage view reads by now stays. Both slow board lanes passed on the builder's branch. The Activity view now says "the last 48 hours" instead of "last 2 days", which is a small change of wording.
+
+## Remediation
+
+**Fix round 1:** all three findings are repaired.
+
+- F1: `doctor` reports a status of only blanks like an empty one. The test failed before the repair.
+- F2: warnings go into the page data without the path of the machine. The command line keeps the full paths. The path test has a second file with the same number now and failed before the repair.
+- F3: the work guide, the forensics action and the product rule name the right command for each check. Two comments with an old count of categories are reworded.
+
+**Merge:** `73f27dec4..a4980351b`, branch commits `47f2bdbfc`, `5ebf38f41`, `9fae1d604`.
+
+**Checks by the builder:** `go vet` in both modules, the doctor tests, the board tests with JavaScript, `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed. The coordinator read the whole diff.

@@ -1,7 +1,7 @@
 ---
 id: REQ-900
 title: '[impact-negligible] Check the suite manifest by comparing its four rows'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -28,6 +28,11 @@ dispatch_at: 2026-12-26T18:39:52Z
 builder_handback_at: 2026-12-26T18:46:28Z
 integration_at: 2026-12-26T18:46:29Z
 review_at: 2026-12-26T18:48:36Z
+commit: 02f4ab32bbd7400a5b682c19f0cc10794e5f6f18
+heavy_verified_at: 2026-12-26T19:52:51Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:42Z
+release_at: 2026-12-26T19:53:42Z
 ---
 # Check the suite manifest by comparing its four rows
 ## What
@@ -106,3 +111,61 @@ See `do-work/user-requests/UR-254/input.md` for the complete input.
 ## Qualification
 
 Passed. The typed check is satisfied. One Go file and its test changed, plus the two shell tests and the product rule that quote its messages. `validateModuleTree` is unchanged, and the message for a wrong header is the same as before.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go test -p 2 ./internal/suitemanifest ./internal/suiteinstall`, `suite-manifest-contract.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** the 13 malformed lists in `TestMalformedSuitesAreRejected` were refused before and after. Only the wording of six messages changed.
+
+**New tests added:** none. The existing table keeps every refusal.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: the four rows repeat source and destination in key and value of the map. Both the old and the new version refuse a valid archive that is named by a relative path on this machine, so that is older than this change.
+All requirements met. The reviewer ran the old and the new program on 24 row orders and nine broken manifests: every order passes, and no input that was refused before is accepted now. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `9a1921b56ababd91fd642486609f22aadeb0362b`
+- Target revision: `02f4ab32bbd7400a5b682c19f0cc10794e5f6f18`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 2 changed paths, first: _dev/tests/suite-manifest-contract.sh matched subtree _dev/tests
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 2 changed paths, first: _dev/tests/suite-manifest-contract.sh matched subtree _dev/tests
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 4 changed paths, first: _dev/tests/suite-manifest-contract.sh matched subtree _dev/tests
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 4 changed paths, first: _dev/tests/suite-manifest-contract.sh matched subtree _dev/tests
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 4 changed paths, first: _dev/tests/suite-manifest-contract.sh matched subtree _dev/tests
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 4 changed paths, first: _dev/tests/suite-manifest-contract.sh matched subtree _dev/tests
+
+## Heavy Verification Result
+
+- **Target revision:** `02f4ab32bbd7400a5b682c19f0cc10794e5f6f18`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:39:52Z to 2026-12-26T18:46:30Z: 6m 38s total, 6m 38s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 6m 36s | 1 |
+| handback-merge | 2s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 6m 36s, outcome success.

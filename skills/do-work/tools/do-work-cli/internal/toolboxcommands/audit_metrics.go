@@ -33,12 +33,18 @@ func handleAuditMetrics(ctx commandruntime.ExecutionContext, args []string) resu
 	if err != nil {
 		return usageResult(CommandAuditMetrics, err.Error())
 	}
+	if ctx.Format == resultmodel.FormatJSON {
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{
+			toolboxFinding(CommandAuditMetrics, "AUDIT-METRICS-TEXT-ONLY", resultmodel.SeverityError, nil,
+				"audit-metrics prints Markdown tables in text format only; rerun with --format text",
+				resultmodel.FixabilityRefused, "audit-metrics has no JSON payload"),
+		}}
+	}
 	root, err := auditRepositoryRoot(options.repoRoot)
 	if err != nil {
 		return auditFailure(options.kind, err)
 	}
 	options.repoRoot = root
-	var payload *resultmodel.AuditMetricsResult
 	var markdown string
 	switch options.kind {
 	case "inventory", "folders":
@@ -46,15 +52,15 @@ func handleAuditMetrics(ctx commandruntime.ExecutionContext, args []string) resu
 		if computeErr != nil {
 			return auditFailure(options.kind, computeErr)
 		}
-		payload, markdown = renderAuditInventory(options, report)
+		markdown = renderAuditInventory(options, report)
 	case "churn", "hotspots":
 		report, computeErr := computeAuditChurn(root, options.window, options.excludes)
 		if computeErr != nil {
 			return auditFailure(options.kind, computeErr)
 		}
-		payload, markdown = renderAuditChurn(options, report)
+		markdown = renderAuditChurn(options, report)
 	}
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, AuditMetrics: payload, ExactTextOutput: &markdown}
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ExactTextOutput: &markdown}
 }
 
 func parseAuditOptions(defaultRoot string, args []string) (auditOptions, error) {

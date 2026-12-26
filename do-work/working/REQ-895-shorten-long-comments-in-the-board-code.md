@@ -13,6 +13,21 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T19:28:26Z
+route: A
+estimate:
+  p50_active_minutes: 50
+  confidence: medium
+  calculated_at: 2026-12-26T19:28:27Z
+  basis:
+    - Route A
+    - 40-file write set
+    - 3 acceptance criteria
+dispatch_at: 2026-12-26T19:28:27Z
+builder_handback_at: 2026-12-26T19:47:50Z
+integration_at: 2026-12-26T19:47:51Z
+review_at: 2026-12-26T19:55:25Z
+remediation_at: 2026-12-26T19:55:25Z
+re_review_at: 2026-12-26T19:55:26Z
 ---
 # Shorten comments in the board code that retell old bugs
 ## What
@@ -68,8 +83,75 @@ The judgement per block is with the builder. File and line numbers come from v0.
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding C7 in `2026-12-25_do-work-upstream-suggestion-remove-unused-features.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-board/tools/queue-kanban/activity.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/activity_correlation.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/citations.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/disk_space_unix.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/durations.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/filementions.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/frontmatter.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/main.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/model.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/open_work.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/openbrowser.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/render.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/request_commits.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/serve.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/testing.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/testing_api.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/timeline.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/walk.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-activity.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-calendar.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-cards.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-clipboard.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-controls.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-core.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-detail.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-durations.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-filters.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-timeline.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-user-request-summary.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board.css` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/template.html` (modified)
+- `skills/do-work/tools/do-work-cli/internal/archivefetch/archive_fetch.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/managedsection/managed_section.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/settingshooks/settings_hooks.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/install_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/update_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suitemanifest/suite_manifest.go` (modified)
+
+**What was done:** The long comments in the board code and in the installer packages say the current rule and the mistake it prevents. Old bugs, measurements and earlier versions are gone from them. 39 files, 1,065 lines less, only comments changed. The comment of schemaFieldContract stands above its type. Two builders worked on it: Terra stopped early, Opus finished.
+
+## Decisions
+
+- D-01: The result is about 1065 lines fewer, more than the 400 to 700 the request expected. The request calls that number an expectation, not a target, and the take-over list was longer than the audit's.
+  Value: the comments show the current rules at once.
+  Risk: a reader may miss an old reason. It stays in the git history, and each file group can be reverted alone.
+- D-02: Measured contrast numbers in `board.css` became the rule they prove (3:1 or 4.5:1 floor). Tests and git hold the numbers.
+- D-03: REQ numbers left the shortened blocks. Comments below 8 lines that name a REQ were not in the list and stay.
+
+## Qualification
+
+Passed. The typed check is satisfied. The coordinator compared all 39 changed files with an own tool, not the one of the builder: Go files as tokens with `go/scanner`, and JavaScript, CSS and HTML with a small comment remover that knows strings, templates and regular expressions. Without comments, each file is identical before and after.
+
+All listed blocks of 8 lines or more were read. 212 such blocks with 2,879 lines became 111 with 1,253. The request expected 400 to 700 lines in total and calls that no target; the result is 1,065. The blocks that the request names (`classifyWorktreeLeftover`, `buildCalendar` and the one in `board-timeline.js`) keep their rules. No test file changed.
+
+## Remediation
+
+**Fix round 1:** the comment above the forecast says again that it includes requests that are reserved for a person. Two comments that claimed too much about effort are corrected.
+
+**Merge:** `3764540aa..36566d6c3`, branch commit `dc8aefc30`.
+
+**Checks:** the coordinator made this repair of three comments and compared the files without their comments: no code changed. The board package vets clean.

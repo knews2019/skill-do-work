@@ -100,37 +100,7 @@ One committed `do-work/RESTART-PROMPT.md`, WIP commits holding this session's un
 
 ## Rules
 
-- **Never ask the user anything in the main thread.** Per `actions/work.md` Step 3.5, mark the item `- [~] ... D-NN: chose X. Reasoning. Value. Risk.` and proceed. Per Step 8, queue user-facing questions as a follow-up REQ with `status: pending-answers` (the user answers them with `do-work clarify`); a question carrying an outside `Answerer:` routes to that person's stakeholder REQ instead (`do-work stakeholder-answers` ingests their reply).
+- **Never ask the user anything in the main thread.** Per Open Questions in `actions/work-selection-reference.md`, mark the item `- [~] ... D-NN: chose X. Reasoning. Value. Risk.` and proceed. Under Prepare Finalization in `actions/work-finalization-reference.md`, queue user-facing questions as a follow-up REQ with `status: pending-answers` (the user answers them with `do-work clarify`); a question carrying an outside `Answerer:` routes to that person's stakeholder REQ instead (`do-work stakeholder-answers` ingests their reply).
 - **Do any more work after writing the handoff and you rewrite it before handing over.**
 - **Refresh `do-work/CHECKPOINT.md` only through `advance --checkpoint`.** Its transaction preserves every live foreign or unlabelled In Progress record.
 - Explorers, planners, and reviewers write full output to `do-work/runs/<run>/` and reply with a short summary, so the handoff's context stays clear.
-
-## Common Rationalizations
-
-| If you're thinking...                                                        | STOP. Instead...                                                                             | Because...                                                                                                                                        |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "I finished one more REQ after writing the prompt; the rest still reads fine" | Rewrite the handoff before handing over                                                      | A stale handoff is worse than none. One saying "committed but unmerged" about a merged REQ makes the next session run `git merge`, get "Already up to date", and read the hand-back as empty. |
-| "That agent is almost done; I'll wait for its reply"                          | Stop it now and let Step 3 commit its worktree                                               | The user asked for a fast stop. The agent's edits are on disk, and the next session finishes them from the WIP commit. Waiting turns a one-minute handoff into an open-ended one. |
-| "The ordering is explained clearly in the Reference section"                  | Put the gate in the REQ's dependency field                                                   | `do-work run` reads queue state and never opens `RESTART-PROMPT.md`. Prose ordering is invisible to the resume command you just told them to paste. |
-| "That worktree is merged and clean, I'll just remove it"                      | Write the `git worktree remove` command into Reference and leave it                          | The third condition is whether its claim is archived. A REQ still in `do-work/working/` with a removed worktree is unrecoverable.                    |
-| "`git status` shows 0 commits ahead, so there is nothing there"               | List uncommitted files by name from the survey                                               | Uncommitted work does not move the commit count. That is the reading that loses a builder's whole diff.                                              |
-
-## Red Flags
-
-- The paste block cites a path, a REQ body, or the Reference section. It must stand alone.
-- `RESTART-PROMPT.md` names an ordering constraint that no REQ's frontmatter encodes.
-- A worktree marked REMOVABLE whose REQ is still in `do-work/working/`.
-- The final message does not end with the two announcement lines.
-- An agent this session started is still running, or an ACTIVE checkout still has uncommitted files, when the announcement lines print.
-
-## Verification Checklist
-
-- [ ] Every agent this session started was stopped at Step 0 without waiting (or is named in heads-up when the harness cannot stop it)
-- [ ] The survey shows no uncommitted file in any ACTIVE checkout
-- [ ] `do-work run` with no other reading would do the right thing for queued work — every hold is a queue field
-- [ ] Paste block is the first thing in the file, one fence, carrying one `advance REQ-NNN` line per working claim, then the resume command when the block has one, and the sufficiency sentence
-- [ ] Every in-flight REQ states merged/not-merged with its merge range, and uncommitted files by name
-- [ ] Every worktree in the survey has exactly one verdict; no worktree was removed
-- [ ] Every foreign claim is byte-identical to before this action ran
-- [ ] `git diff --cached --name-only` showed only what you staged, and the prompt is committed
-- [ ] Final message ends with the `Handoff:` and `Resume:` lines

@@ -55,7 +55,7 @@ fi
 
 for required_heading in \
   '## Per-file untracked inventory' \
-  '## Protected inventory fallbacks' \
+  '## Protected inventory' \
   '## Merge-aware commit diff' \
   '## Commit file listing' \
   '## Local Git ignore' \

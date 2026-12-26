@@ -25,6 +25,11 @@ estimate:
     - 5 acceptance criteria
     - cross-route regression gates
 dispatch_at: 2026-12-26T19:22:14Z
+builder_handback_at: 2026-12-26T19:31:05Z
+integration_at: 2026-12-26T19:31:05Z
+review_at: 2026-12-26T19:36:10Z
+remediation_at: 2026-12-26T19:36:10Z
+re_review_at: 2026-12-26T19:44:50Z
 ---
 # Make the setup of a knowledge base simpler
 ## What
@@ -82,8 +87,81 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T7 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `docs/decisions/topics/_index_knowledge-base.md` (modified)
+- `docs/decisions/topics/_index_skill-architecture.md` (modified)
+- `docs/product-requirements/knowledge-base.md` (modified)
+- `skills/do-work-knowledge/actions/bkb-reference.md` (deleted)
+- `skills/do-work-knowledge/actions/bkb.md` (modified)
+- `skills/do-work-knowledge/prompts/architecture-decisions-log_create-or-expand.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/bkb_init.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/bkb_init_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/architect.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/compiler.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/connector.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/editor.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/librarian.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/reviewer.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/seeker.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/agents/sorter.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/raw/_inbox_queue.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/raw/processed/_manifest.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/schema.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/wiki/_master_index.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/wiki/agent.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/wiki/log.md` (new)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/scaffold/wiki/overview.md` (new)
+
+**What was done:** bkb-init writes its 15 files from templates that are embedded in the program. It still never overwrites a file, refuses links and wrong file types, and completes a partial knowledge base with --fill-gaps. The rollback engine, --commit and the automatic git init of a knowledge base outside a repository are gone. The second copy of the templates, bkb-reference.md, is gone. The lint rules in bkb.md stand once, and the decision-log prompt looks in do-work/archive first.
+
+## Decisions
+
+- D-01: Dropped `--commit`, the knowledge base's own `git init` and rollback, as the audit notes say.
+  Value: far less code, and no surprise repository inside a knowledge base folder.
+  Risk: `--commit` now fails as an unknown option. A knowledge base outside any repository has no history until the user runs `git init`. Version 0.365.0 still has both.
+- D-02: Kept the refusal for a tracked scaffold file that is deleted and not committed (about 10 lines).
+  Value: a rerun does not silently undo the user's deletion.
+  Risk: none new.
+- D-03: One code path for all targets. The Git repository is the one that holds the nearest existing folder of the target. A new target outside the project but inside another repository now gets that repository's check and relative paths, instead of a nested `git init`.
+- D-04: If a write fails part way (for example a full disk), the half-written file is removed, because `--fill-gaps` would keep it for ever. A killed process is left to `--fill-gaps`. No journal.
+- D-05: Templates are read with CRLF turned into LF. A Go string constant did this by itself; an embedded file does not, and a Windows checkout would otherwise change the written files.
+- D-06: The two race tests now call the writer directly (link swapped in, file appearing late). The rollback, commit and own-repository tests are gone with their features.
+- D-07: In the prompt I did **not** change "infer 1-2 alternatives" or make `--no-push` the default. The audit notes mention both, the request row does not. I did update the header, "when to use" and pre-flight check, because an archive-only project would otherwise stop. `prompts/README.md` is untouched (REQ-890 works there).
+- D-08: Removed both closing sections of `bkb.md` whole. The audit counted two crew lines with the persona cut, which is held; the Agent Dispatch section already says to read the role files. Garden keeps its automatic back-link fix, now fed by the lint findings. Defrag's "fewer than 5" is the only lower limit left.
+- D-09: Added one line in `bkb.md` that the lint also reads the old spellings (`topic:`, `topic_category:`, underscores).
+- D-10: Removed the dead source line in two decision index pages. The dated records adr-001, 009 and 010 keep their old links.
+
+## Discovered Tasks
+
+- The decision-log prompt still tells the agent to invent alternatives when a source names none. impact-rule-change → report only
+- `do-work cleanup` fails with exit 2 (`CLEANUP-DISCOVERY-FAILED`) in a fresh install that has no `do-work/` folder yet. I did not touch cleanup. impact-negligible → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. The builder compared 26 cases of the old and the new `bkb-init`: every written file is the same byte for byte, and every refusal is the same. `--commit` and the automatic `git init` of a knowledge base outside a repository are gone, because the audit row names both. The release note says so. The text in `bkb.md` states one upper limit for a cluster.
+
+## Remediation
+
+**Fix round 1:** all three findings are repaired.
+
+- F1: `bkb-init` opens the project folder before the checks and then opens each scaffold folder one step at a time. It refuses a folder that is a link or was exchanged in between, and it writes no file before all folders are open. The parent-swap test is back, against the real command, with both cases of the review. Both cases failed before the repair.
+- F2: the guide says what `garden` reports now and that `defrag` splits a cluster above 40 articles.
+- F3: the decision-log prompt uses the changelog when the archive and the history file hold no request records.
+
+**Limit, accepted:** for a target outside the project, an exchange of the folder where the writing starts is not reported. The files then go into the original folder, never through the link.
+
+**Merge:** `a97f0d031..d55dd7964`, branch commit `44bc4d021`.
+
+**Checks by the builder:** `go vet`, the knowledge, rootedfs and command tests, `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed. The files are the same byte for byte as before. The coordinator read the whole diff.

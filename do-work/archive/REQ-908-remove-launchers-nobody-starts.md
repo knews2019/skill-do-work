@@ -1,7 +1,7 @@
 ---
 id: REQ-908
 title: 'Remove the shell launchers that nobody starts and the `fetch-archive` command'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -28,6 +28,11 @@ dispatch_at: 2026-12-26T18:51:39Z
 builder_handback_at: 2026-12-26T19:07:43Z
 integration_at: 2026-12-26T19:07:48Z
 review_at: 2026-12-26T19:14:40Z
+commit: 98b51528d71a2de42e6b02168ceee36198a2b075
+heavy_verified_at: 2026-12-26T19:52:53Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:50Z
+release_at: 2026-12-26T19:53:50Z
 ---
 # Remove the shell launchers that nobody starts and the `fetch-archive` command
 ## What
@@ -176,3 +181,68 @@ See `do-work/user-requests/UR-255/input.md` for the complete input.
 ## Qualification
 
 Passed. The typed check is satisfied. The 16 named launchers are gone, the ten that actions still call are there, and no living text names a deleted one. Own check after joining with `main`: `go vet ./...` passes, and so do `audit-lockins.sh`, `shipped-package-reference-contract.sh` and `prescribed-shell-canonicalization.sh`. The builder installed into a scratch project and updated it from 0.365.0, and both `just` update recipes work there. Known and not from this request: `TestEveryShippedManagedDefinitionRejectsAnExteriorCollision` still expects 43 recipes, but the removal of the interview tool (REQ-891) left 37.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `prescribed-shell-canonicalization.sh` (exit 0), and a real install and update from 0.365.0 by the reviewer
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `fetch-archive`: ✗ asked for `--target` and `--url` → ✓ unknown command. The 16 launchers are gone from an updated project, and no kept text names them.
+
+**Existing tests updated:** the maintainer scripts call the commands directly.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: claude-opus-5-6 (high). Verdict: approve, no blocking finding.
+
+The reviewer installed the merged version into a new scratch project and updated a project with 0.365.0. Both worked, also with the old updater script and both `just` recipes. Old launchers and direct commands gave the same exit status.
+
+Not blocking:
+- `update-script-behavior.sh` lost its cases for a requested branch, a missing branch and the default branch, and no Go test replaces them. The code is right. One Go test in `archivefetch` with HEAD on another branch closes the gap.
+- Links in ADR-021 to `record-commit-hash.sh` are dead now.
+- `cleanup-req-reservations` ends with 1 on a linked store, the launcher ended with 0. No text relies on it.
+- The reviewer left the heavy scripts for updates and installs to the coordinator.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `2c4763463b6dd9e7489ba8db58edb5fea95621ce`
+- Target revision: `98b51528d71a2de42e6b02168ceee36198a2b075`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+
+## Heavy Verification Result
+
+- **Target revision:** `98b51528d71a2de42e6b02168ceee36198a2b075`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:51:39Z to 2026-12-26T19:08:11Z: 16m 32s total, 16m 32s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 16m 08s | 1 |
+| handback-merge | 24s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 16m 08s, outcome success.

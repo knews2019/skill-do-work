@@ -117,7 +117,6 @@ func narrationUsage(reason string) resultmodel.CommandResult {
 func narrationFailure(reason string) resultmodel.CommandResult {
 	finding := toolboxFinding(CommandNarrate, "NARRATION-FAILED", resultmodel.SeverityError, nil,
 		reason, resultmodel.FixabilityManual, "no standalone recording verified")
-	finding.NextArgv, finding.VerificationArgv = nil, nil
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, Findings: []resultmodel.CommandFinding{finding}}
 }
 

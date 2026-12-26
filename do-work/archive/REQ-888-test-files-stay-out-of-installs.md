@@ -1,7 +1,7 @@
 ---
 id: REQ-888
 title: 'The suite stops installing its own test files into every project'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -30,6 +30,11 @@ integration_at: 2026-12-26T18:46:03Z
 review_at: 2026-12-26T18:49:31Z
 remediation_at: 2026-12-26T18:50:12Z
 re_review_at: 2026-12-26T18:52:03Z
+commit: c406d8a75478a39df08ef189dcf1284ea4659f1b
+heavy_verified_at: 2026-12-26T19:52:47Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:40Z
+release_at: 2026-12-26T19:53:40Z
 ---
 # The suite stops installing its own test files into every project
 ## What
@@ -122,3 +127,63 @@ Round 1, one blocking finding, repaired.
 - F1: the deleted test `TestConsumerCheckoutRunsCitationFenceAndShippedPayloadInvariants` is back, word for word. Only its comment changed, because tests no longer ship.
 - Also corrected: two code comments and two notes that sent readers of an installed copy to files it no longer has.
 - The coordinator compared the file with the state before the request: only the two comments differ. The archive still holds no test file. No second reviewer, because the repair only restores the old test.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `shipped-package-reference-contract.sh`, `go vet ./...` in both modules, and a real update of a scratch project from 0.365.0 (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git archive HEAD skills | tar -t | grep -v '/$' | grep -c -e '_test.go$' -e '/testdata/'`: ✗ 236 → ✓ 0. The updated scratch project went from 236 test files to 0, and both Go modules still build there.
+
+**Existing tests updated:** `TestConsumerCheckoutRunsCitationFenceAndShippedPayloadInvariants` stays in the source and runs there.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+BLOCKING:
+- F1 (impact-rule-change) the change deletes `TestConsumerCheckoutRunsCitationFenceAndShippedPayloadInvariants` in `queue-kanban/citations_test.go`. Coordinator: checked and accepted. The request says "No test is deleted in this repository" and "The gate of this repository runs every test that it runs today". Its line about this test only says "Check". Repair: put the function and its import back, with a comment that fits the new state.
+NOT BLOCKING: `prime-do-kanban.md:47` sends readers to `browser_probe_test.go`, which an install no longer has; `lessons-do-work-cli.md:264-278` lists test commands that run nothing in an install; stale comments at `citations_test.go:134` and `heavy_maintainer_tree_test.go:11-12`.
+Everything else met: 734 to 503 files in the archive, exactly the 231 expected ones gone. Both extracted modules build. A real update from 0.360.0 removes the old test files. RISK: Medium. ACCEPTANCE: Fail, because of F1.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `4163dfc8b1139e3d9f908e081f0c389f7da08bf7`
+- Target revision: `c406d8a75478a39df08ef189dcf1284ea4659f1b`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: .gitattributes
+
+## Heavy Verification Result
+
+- **Target revision:** `c406d8a75478a39df08ef189dcf1284ea4659f1b`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:38:27Z to 2026-12-26T18:46:04Z: 7m 37s total, 7m 37s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 7m 36s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 7m 36s, outcome success.

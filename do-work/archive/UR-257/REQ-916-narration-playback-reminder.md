@@ -1,7 +1,7 @@
 ---
 id: REQ-916
 title: 'Addendum: Keep playback advice out of speech and say it once in the reply'
-status: claimed
+status: completed
 created_at: 2026-12-26T18:24:29Z
 user_request: UR-257
 addendum_to: REQ-874
@@ -27,6 +27,11 @@ dispatch_at: 2026-12-26T18:36:58Z
 builder_handback_at: 2026-12-26T18:38:49Z
 integration_at: 2026-12-26T18:38:49Z
 review_at: 2026-12-26T18:40:37Z
+commit: d933eafec9e9a915ad4e807701312f3d34d3d48d
+heavy_verified_at: 2026-12-26T19:52:54Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:31Z
+release_at: 2026-12-26T19:53:31Z
 ---
 # Addendum: Keep playback advice out of speech and say it once in the reply
 ## What
@@ -82,3 +87,51 @@ No queued candidate in any UR shares this root cause.
 ## Qualification
 
 Passed. The typed check is satisfied on `98b82c2dd..d933eafec`. Only the narration action changed, in two lines. The renderer and the recording speed did not change.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+
+
+**Result:** ✓ All passing
+
+**Red-green validation:** the instructions applied by hand to two short texts: ✗ "next action" could mean a hint about the player → ✓ the recording holds only the text and its own call to act, and the hint about the player stands once in the reply. No recording was made.
+
+**New tests added:** none, the change is text.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: `narrate.md:40` says "never" without an exception, so a supplied text that is itself about player speed conflicts with "keep short, speakable text intact" (rare). `narrate.md:72` asks for the 1× reminder even when the recording fell back to 1×, as the old text did.
+All requirements met. The reviewer rendered both cases of the request with the real command: neither transcript has player advice, and the second keeps the call and the deadline. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `98b82c2ddcb7d8453311a13a9552ef7889a4e6a5`
+- Target revision: `d933eafec9e9a915ad4e807701312f3d34d3d48d`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: skills/do-work-toolbox/actions/narrate.md matched subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `d933eafec9e9a915ad4e807701312f3d34d3d48d`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:38:49Z: 1m 51s total, 1m 51s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 1m 51s | 1 |
+| handback-merge | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 1m 51s, outcome success.

@@ -98,26 +98,14 @@ func TestGenericAssociationNeverOwnsSharedDoWorkMetadata(t *testing.T) {
 	}
 }
 
-func TestNonInformationalFindingsReceiveCommandSpecificActions(t *testing.T) {
-	tests := []struct {
-		code       string
-		paths      []string
-		wantNext   string
-		wantVerify string
-	}{
-		{"SCOPE-UNDECLARED-TOUCH", []string{"internal/new.go"}, "git diff -- internal/new.go", "git diff --name-only -- internal/new.go"},
-		{"QUALIFY-DEBUG-TOKEN-INTRODUCED", []string{"internal/new.go"}, "git diff -U0 -- internal/new.go", "git diff --check -- internal/new.go"},
-		{"RESERVATION-MALFORMED", []string{"do-work/.req-reservations/bad"}, "do-work-cli cleanup-req-reservations --dry-run", "do-work-cli --format json cleanup-req-reservations --dry-run"},
-		{"PREFLIGHT-NODE-MODULES-MISSING", []string{"package.json"}, "npm install", "test -d node_modules"},
+func TestHelperFindingPreservesOnlyExplicitActions(t *testing.T) {
+	explicit := helperFinding("PREFLIGHT-NODE-MODULES-MISSING", resultmodel.SeverityWarning, []string{"package.json"}, "evidence", resultmodel.FixabilityManual, "blocked", []string{"npm", "install"}, []string{"test", "-d", "node_modules"})
+	if strings.Join(explicit.NextArgv, " ") != "npm install" || strings.Join(explicit.VerificationArgv, " ") != "test -d node_modules" {
+		t.Fatalf("explicit actions lost: next=%q verify=%q", explicit.NextArgv, explicit.VerificationArgv)
 	}
-	for _, test := range tests {
-		finding := helperFinding(test.code, resultmodel.SeverityWarning, test.paths, "evidence", resultmodel.FixabilityManual, "blocked", nil, nil)
-		if strings.Join(finding.NextArgv, " ") != test.wantNext || strings.Join(finding.VerificationArgv, " ") != test.wantVerify {
-			t.Errorf("%s actions next=%q verify=%q", test.code, finding.NextArgv, finding.VerificationArgv)
-		}
-		if strings.Contains(strings.Join(append(append([]string{}, finding.NextArgv...), finding.VerificationArgv...), " "), "doctor") {
-			t.Errorf("%s retained generic doctor placeholder", test.code)
-		}
+	noActions := helperFinding("QUALIFY-DIFF-RANGE-INVALID", resultmodel.SeverityError, nil, "evidence", resultmodel.FixabilityManual, "blocked", nil, nil)
+	if len(noActions.NextArgv) != 0 || len(noActions.VerificationArgv) != 0 {
+		t.Fatalf("helperFinding invented fallback actions: next=%q verify=%q", noActions.NextArgv, noActions.VerificationArgv)
 	}
 }
 
@@ -346,10 +334,10 @@ func TestAllSeventeenPublicCommandsRunInTextAndJSONWithStableStatusAndNoDryRunEf
 						if finding.Severity == resultmodel.SeverityInfo {
 							continue
 						}
-						if len(finding.NextArgv) == 0 || len(finding.VerificationArgv) == 0 {
-							t.Fatalf("%s finding %s lacks exact actions: %#v", commandCase.name, finding.Code, finding)
-						}
 						for _, action := range [][]string{finding.NextArgv, finding.VerificationArgv} {
+							if len(action) == 0 {
+								continue
+							}
 							joined := strings.Join(action, " ")
 							if joined == "git status --short" || joined == "git diff" || joined == "git diff --check" || joined == "do-work-cli "+commandCase.name || joined == "do-work-cli --format json "+commandCase.name {
 								t.Fatalf("%s finding %s retained family-wide action %q", commandCase.name, finding.Code, joined)

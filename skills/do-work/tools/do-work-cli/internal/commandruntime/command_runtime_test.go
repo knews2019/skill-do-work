@@ -147,7 +147,7 @@ func TestRuntimeFindingsCarryCompleteRemediation(t *testing.T) {
 			finding.Fixability == "" || finding.AutomationStopReason == "" {
 			t.Errorf("Run(%q) finding is incomplete: %#v", args, finding)
 		}
-		if len(finding.NextArgv) == 0 && finding.NextJustRecipe == "" {
+		if len(finding.NextArgv) == 0 {
 			t.Errorf("Run(%q) finding names no next step: %#v", args, finding)
 		}
 		if len(finding.VerificationArgv) == 0 {

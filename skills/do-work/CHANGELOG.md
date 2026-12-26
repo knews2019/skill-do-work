@@ -11,6 +11,153 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.374.0 — Only the Decision Log Is Left of the Prompt Library (2026-12-26)
+
+The knowledge package shipped 17 ready-made prompts. Nobody had started 16 of them, so they are gone, together with the `prompts` command, its index and its guide.
+
+- `do-work-knowledge adr` creates or continues your decision log as before. It no longer takes the way over the library.
+- A prompt file in your own project is still followed only after you agree.
+- Version 0.365.0 still has all 17 prompts.
+
+## 0.373.1 — Searches Keep Running When a Folder Is Empty (2026-12-26)
+
+On a Mac, the command `head do-work/queue/*.md` did not start at all when the folder held no such file. An agent could read the missing output as "nothing is there". The instructions that do-work installs in your project now tell every agent how to avoid this.
+
+- In our tests with Gemini, runs with a lost command fell from 18 of 20 to 1 of 20.
+- `roadmap` no longer shows the form that fails.
+- Run `do-work update` to get the new instructions. When `AGENTS.md` only points to `CLAUDE.md`, Gemini can still send its first command before it has read them.
+
+## 0.373.0 — The Memory Trial Is Closed (2026-12-26)
+
+The experimental memory store is gone: `do-work-knowledge memory`, `memory-value`, `setup-memory`, the `memory-*` commands and recipes, and the two memory hooks. Its trial never started, because no project ever stored anything in it.
+
+- The check that shows whether your knowledge base is used stays. It is now `do-work-knowledge bkb usage-audit`.
+- `do-work-knowledge dream` without a path now looks in `docs/kb/wiki` first, and in `./memory` last.
+- A `memory/` folder in your project stays as it is. Version 0.365.0 still has the memory store.
+- If you turned the memory hooks on, delete the entries with `memory-session-start.sh` and `memory-stop-capture.sh` from `.claude/settings.json`. Otherwise the update after this one removes them.
+
+## 0.372.0 — The Portfolio and Video Tools Are Gone (2026-12-26)
+
+`do-work-toolbox present-work`, which wrote a portfolio of all finished work, and `present-video`, which made a Remotion video project, are removed. So are their guides, the command `publish-portfolio-summary` and its `just` recipe.
+
+- No other command replaces them. Version 0.365.0 still has both.
+- Portfolio files and video folders in your projects stay as they are.
+
+## 0.371.3 — A Code Review Leaves Another Session's Review Alone (2026-12-26)
+
+Before, `do-work-toolbox code-review` without a scope could take over a review that another session was still working on, and delete its findings at the end.
+
+- The agent now looks for activity in the last 60 minutes. A busy review is left alone, and the agent says so in one line.
+- A review that nobody works on any more is still continued without a question. Say "start fresh" for a new one.
+
+## 0.371.2 — Roadmap, Verify and Abandon Answer in Plain Words (2026-12-26)
+
+`do-work roadmap`, `do-work verify-requests` and `do-work abandon` no longer fill in a technical report. They say in plain words what the work is, what happened to it and what you can do next.
+
+- `roadmap` starts with the whole picture and what is ready. The scan date and the scope line are gone, also when the queue is empty.
+- `verify-requests` still says what it repaired and how to undo it. With `--against` it names the conflict and the sentence it found, and no longer counts words and tokens.
+- `abandon` says what was cancelled, what happens to the work that depended on it, and that the record is kept.
+
+## 0.371.1 — Less Copying When a Request Record Is Written (2026-12-26)
+
+- `answer` writes the stakeholder history lines itself. An agent no longer copies two exact sentences, and can add a remark with `stakeholder_note`.
+- The `answer` and `release` manifests no longer repeat what the command can work out: the stakeholder evidence, archive paths, closure flags and lists of owned files. Old manifests with these fields still work for one release. The result of `answer` says which status and place the request got, and says when old stakeholder evidence was ignored.
+- A heading that a text only mentions no longer attracts new answer notes or history lines.
+- Gone: the defence against somebody swapping a Markdown file during a write, and the second check of a calibration row that was just built. The calibration log is still written. Version 0.365.0 still has all removed parts.
+
+## 0.371.0 — Sixteen Shell Launchers Make Room for the Commands Behind Them (2026-12-26)
+
+Sixteen scripts only started `do-work-cli` under an older name. They are gone, together with the unused command `fetch-archive`. `do-work update` and both `just` update recipes work as before. Version 0.365.0 still has all of them.
+
+Run `tools/do-work-cli.sh --repo-root <project-root>` with the command on the right:
+
+- `scripts/capture-screenshot.sh`: `capture-screenshot --staged --source <file> --destination <path>`, or `--keep-source`
+- `scripts/cleanup-req-reservations.sh`: `cleanup-req-reservations`
+- `scripts/run-blocked-check.sh`: `run-blocked-check --probe-file <file>`
+- `tools/checks/archive-collision.sh`: `archive-collision REQ-NNN`
+- `tools/checks/associate-files.sh`: `associate-files --paths-file <file>`
+- `tools/checks/blanked-req-scan.sh`: `doctor`
+- `tools/checks/preflight.sh`: `preflight`
+- `tools/checks/record-commit-hash.sh`: `record-commit-hash --request-path <file> --implementation-hash <hash>`
+- `tools/checks/scope-drift.sh`: `scope-drift --request-path <file>`. A request without a Scope section is now a usage error.
+- `tools/checks/uncommitted-inventory.sh`: `uncommitted-inventory`
+- `tools/do-work-update.sh`: `update-suite`
+- `tools/fetch-upstream-archive.sh`: `install-suite` or `update-suite`, which fetch the archive themselves
+- `tools/replace-text-section.sh`: `replace-section --target <file> --section-file <file>`
+- `tools/select-simple-reqs.sh`: `next --simple`
+- `tools/validate-suite-manifest.sh`: `validate-manifest --root <archive-root>`
+- `tools/do-work-cli-preamble.sh`: nothing, call `tools/do-work-cli.sh --format text`
+
+## 0.370.2 — Cleanup Leaves Foreign do-work Folders Alone (2026-12-26)
+
+`cleanup` no longer moves a folder named `do-work` from another place in the project into your queue. It names the folder in one warning and changes nothing in it.
+
+- Loose `CONTEXT-*.md` files in the archive also stay where they are.
+- Four maintainer notes about the Go tools are no longer installed. They stay in the suite repository, and version 0.365.0 still ships them.
+
+## 0.370.1 — Recovery Leaves Your Own Edits Alone (2026-12-26)
+
+`recover` could put a private edit into a commit of an old request when the summary of that request named the same file. It now finishes only work that left its own record of an interrupted close.
+
+- `doctor` names a finished request without a commit hash and shows the Git command to look for it. If an old record has no hash to find, commit an empty `commit:` line in it to stop the message.
+- `recover-finalization` no longer has `--discover` and `--assume-sole-releaser`. Version 0.365.0 still has them.
+
+## 0.370.0 — Old Records Are Repaired by Hand (2026-12-26)
+
+`cleanup --metadata-repairs` is gone, together with its JSON file. When an old record lacks details, ask the agent. It shows the changes first, edits the record and names the evidence in the commit message.
+
+- Plain `cleanup` works as before.
+- Version 0.365.0 still has the option.
+
+## 0.369.2 — One Direct Check for the List of Suite Packages (2026-12-26)
+
+The installer compares `suite/modules.tsv` with the four rows it may contain, in any order. A missing, extra, repeated or changed row is still refused before any file is written. Version 0.365.0 still has the 13 separate error messages.
+
+## 0.369.1 — Suite Test Files Stay Out of Your Project (2026-12-26)
+
+Installs and updates no longer copy the 236 Go test files and test data files of the suite into `.claude/skills/`. An update also removes the ones that an older version installed.
+
+- If a check or recipe in your project runs `go test` inside `.claude/skills/`, remove that step. It would print "no test files", pass, and check nothing.
+- Version 0.365.0 still ships the test files.
+
+## 0.369.0 — The Board Program Loses Four Duplicate Commands (2026-12-26)
+
+`next-req`, `next-version`, `now` and `frontmatter` are gone from the board program. No action or recipe used them.
+
+- For the time and for request fields, use `do-work-cli now` and `do-work-cli frontmatter get`.
+- `capture` gives out request numbers, and `do-work-cli release` writes versions.
+- Version 0.365.0 still has the four commands.
+
+## 0.368.0 — The Interview Tool Is Gone (2026-12-26)
+
+The knowledge package no longer has the `interview` request, its template, its interviewer persona and the six `interview-*` commands and Just recipes. No project had ever started an interview.
+
+- Files you already have under `do-work/interview/` stay as they are.
+- Version 0.365.0 still has the tool.
+
+## 0.367.0 — Narrate a Commit or a Question About the Repository (2026-12-26)
+
+Ask for a narration of "the last commit", a commit hash or "Which files changed in the last commit?". The agent reads the Git history first and speaks a checked summary.
+
+- Nothing in Git or in your files changes.
+- Start with `text:` to have the exact words read aloud.
+
+## 0.366.1 — Player Advice Stays Out of the Recording (2026-12-26)
+
+A narration still speaks the next steps from its source. The advice about playback speed now appears once in the reply and is no longer spoken.
+
+## 0.366.0 — Narration Requests Reach the Narration Tool (2026-12-26)
+
+`do-work narrate`, `do-work narrate --list-voices` and `do-work spoken summary` now start the narration tool. Before, `do-work` could store them as a new request. The help list also names `narrate` and `agent-instructions`.
+
+## 0.365.2 — One Answer No Longer Releases a Request With Open Questions (2026-12-26)
+
+A request with several open questions could go back to the queue after the first answer. This happened when an earlier sentence in it mentioned the `## Open Questions` heading. It now waits until every question is answered.
+
+## 0.365.1 — Agents Judge the Request Size Themselves (2026-12-26)
+
+Agents no longer get a hint to ask you how big a request is. They judge the size, or leave the field empty when judging is not possible.
+
 ## 0.365.0 — Choose the Colours of the New Board Lenses (2026-12-26)
 
 Triage, Split pane and UR tracks can now have their own look. A Colours list in each of them offers Like the board, Warm paper, Cool light and Dark blue.

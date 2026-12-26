@@ -66,7 +66,7 @@ func TestEveryDeclaredFailureKindProducesACompleteFinding(t *testing.T) {
 			t.Errorf("kind %q finding names no evidence or paths: %#v", kind, finding)
 		}
 		if kind == FailureNotGit {
-			if len(finding.NextArgv) != 0 || finding.NextJustRecipe != "" {
+			if len(finding.NextArgv) != 0 {
 				t.Errorf("kind %q should give a manual next step only: %#v", kind, finding)
 			}
 			const wantStopReason = "rerun with --repo-root set to the root of a Git repository"
@@ -77,7 +77,7 @@ func TestEveryDeclaredFailureKindProducesACompleteFinding(t *testing.T) {
 			if !slices.Equal(finding.VerificationArgv, wantVerification) {
 				t.Errorf("kind %q verification argv = %q, want %q", kind, finding.VerificationArgv, wantVerification)
 			}
-		} else if len(finding.NextArgv) == 0 && finding.NextJustRecipe == "" {
+		} else if len(finding.NextArgv) == 0 {
 			t.Errorf("kind %q finding names no next step: %#v", kind, finding)
 		}
 		if len(finding.VerificationArgv) == 0 {

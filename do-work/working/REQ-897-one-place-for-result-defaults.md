@@ -13,6 +13,19 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T19:40:12Z
+route: A
+estimate:
+  p50_active_minutes: 45
+  confidence: medium
+  calculated_at: 2026-12-26T19:40:32Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 7 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:40:32Z
+builder_handback_at: 2026-12-26T20:00:24Z
+integration_at: 2026-12-26T20:00:25Z
 ---
 # Fill empty result fields and next-command hints in one place
 ## What
@@ -73,8 +86,84 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T3 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `docs/product-requirements/core-cli.md` (modified)
+- `skills/do-work-toolbox/actions/maintainability-audit.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_runtime.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_runtime_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/handoff.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gittransaction/transaction_findings_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/baseline_areas.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/bkb_init.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/bkb_init_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/bkb_scan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/bkb_scan_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/dream_scan_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_selection_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_targets.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/nextselection/next_targets_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/runstatus/run_status_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/audit_churn.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/audit_inventory.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/audit_metrics.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/audit_metrics_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/folder_structure.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/narrate.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_audio_publish.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_preview.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_index.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_organize.go` (modified)
+
+**What was done:** One function fills every empty list in a result. The next-step hint is built when the text is printed, invented next steps are gone, and the unused JSON copy of the audit tables is gone.
+
+## Decisions
+
+- **D-01:** Kept `selection_summary` in every JSON result alongside `rollback` instead of omitting it.
+  - **Value:** Preserves the documented JSON contract in `docs/product-requirements/core-cli.md` and matches the coordinator's allowed-difference list without breaking callers that read `result.SelectionSummary` as a value struct.
+  - **Risk:** Every non-`next` JSON response continues to carry the zero `selection_summary` object (fully reversible in a dedicated REQ if desired).
+- **D-02:** Added an `AUDIT-METRICS-TEXT-ONLY` refusal (`OutcomeRefused`, exit 1) when `audit-metrics` is invoked with `--format json`.
+  - **Value:** Prevents an agent passing `--format json` from receiving an empty `outcome: "success"` with zero measurements and mistaking it for an empty repository.
+  - **Risk:** Any script invoking `audit-metrics --format json` now gets exit 1 with an actionable text-format message instead of silent empty success; reversible by removing the 6-line check in `handleAuditMetrics`.
+- **D-03:** Kept `VerificationArgv` in `knowledgeFinding` while removing default `NextArgv`.
+  - **Value:** Rerunning `bkb-lint-structure` / `bkb-status` / `dream-scan` is the real verification step after a manual repair, and it preserves exact absolute/parent-relative target paths on every finding.
+  - **Risk:** Scan findings still carry `verification_argv`; reversible in `knowledgeFinding` if verification commands are later trimmed.
+- **D-04:** Derived `just:` hints for `bkb-init` directly from `NextArgv` (`just bkb-init --kb <path>`) instead of special-casing positional translation.
+  - **Value:** One uniform mapping rule in `resultmodel.JustRecipeForArgv` with POSIX single-quoting, and `bkb-init *args` in `justfile.template` forwards `--kb <path>` directly to `parseBKBOptions`.
+  - **Risk:** Text output for `BKB-NOT-FOUND` and `BKB-INIT-EXISTS` now prints `just: just bkb-init --kb <path>` instead of `just: just bkb-init <path>`; both run identically through `just`.
+- **D-05:** Used `--dry-run` in `ai-report-organize`'s explicit `VerificationArgv` (`do-work-cli --format json ai-report-organize --dry-run`).
+  - **Value:** Prevents a verification replay from mutating report folders unexpectedly while still verifying that dirty/failure blockers are cleared.
+  - **Risk:** Negligible; `--dry-run` is a supported flag of `ai-report-organize`.
+
+## Qualification
+
+Passed. The typed check is satisfied. All seven rows are done. `grep -c "== nil"` on `result_model.go` went from 73 to 0.
+
+The builder compared the text and JSON output of 11 commands before and after. Only the differences that the request names are left, plus one choice of the builder: `audit-metrics --format json` is refused with a message instead of giving an empty success.
+
+The coordinator read the code changes and checked that each of the 22 recipe names in the text output exists in the board's `justfile` template and forwards its arguments. After the merge `go vet` and the tests of `resultmodel`, `nextselection` and `commandruntime` passed, and all Go files are formatted.

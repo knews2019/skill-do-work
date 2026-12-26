@@ -33,6 +33,8 @@ Find all `REQ-*.md` files in `do-work/queue/` with `status: pending-answers`. Al
 
 If no `pending-answers` or `blocked` REQ is found: report "No pending questions or blocked REQs — queue is clear" and exit. If only `blocked` REQs exist, skip Steps 3–5 and go straight to Step 5.5.
 
+Investigate any `pending-answers` REQ missing `## Open Questions` or showing a prior answer as a new question. If unanswered items persist across runs, ask whether to discard the stale ones.
+
 ### Step 2.5: Check the question before you ask it
 
 A stored question can rest on a wrong assumption, and the user cannot see that. Before you present a question, read the code it is about and the user's original request in the UR. Ask yourself two things: can the problem it describes really happen here, and has the user already decided it?
@@ -48,6 +50,8 @@ Only when the problem cannot happen at all, or the user already decided it, do n
 **Load `crew-members/clear-questions.md` first** — it is the contract for every question you're about to show. Then **rewrite** each REQ's question to that contract instead of rendering the stored `## Open Questions` text verbatim: that text was authored mid-implementation by a builder with the whole spec in its head, and is presumed too dense for a cold reader. Gloss every coined label or section reference, and state why the decision was escalated to the user (Principle 7). The rewrite applies to the question and option *wording* — the Decision Brief structure below stays as-is.
 
 Always lead with the builder's decision and its default — confirming is the intended fast path — and, for builder-decided follow-ups, show the **value and risk** so the user can judge in seconds instead of spelunking. This is the **DECISIONS FOR YOU** section of the Decision Brief (`actions/work-reference.md` → **Decision Brief (hand-back format)**).
+
+If the user confirms everything without reading, offer a summary once.
 
 Present each `pending-answers` REQ in three layers — story, then decisions, then detail on request. The story layer is a clarify-local addition: the decision block underneath it is the Decision Brief's format, unchanged.
 
@@ -106,7 +110,7 @@ Builder-marked `- [~]` decisions reflect the "Think Before Coding" guardrail (`c
 
 Collect the user's semantic choices first, then build one strict `answer` manifest per REQ. The outcome bullets below describe manifest content; do not edit the question line, note, frontmatter, or location directly. Supply raw answer text through a regular payload file so the command derives containment from the source bytes.
 
-> **Named entry point — Canonical answered-question format.** The durable record is the `- [x] [question] → [answer]` form below **together with a dated note carrying the reasoning, including anything the answer put out of scope** (`crew-members/clear-questions.md` Principle 8, which defines both halves). The answer line alone is not the record: it says what was chosen and not why, so the next reader re-derives the decision from the stored `Recommended:` rationale — which the answer may have just overruled. Both halves are the durable record for **any** caller that obtains a user answer to a REQ question, not just clarify — an orchestrator that asked and got an answer mid-run writes the same form before dispatch (`actions/work.md` Step 3.5). Callers cite it by this name, not by step number. What is clarify-local is Step 5's `pending-answers` → `pending` flip: a REQ already in flight has no such status to leave.
+> **Named entry point — Canonical answered-question format.** The durable record is the `- [x] [question] → [answer]` form below **together with a dated note carrying the reasoning, including anything the answer put out of scope** (`crew-members/clear-questions.md` Principle 8, which defines both halves). The answer line alone is not the record: it says what was chosen and not why, so the next reader re-derives the decision from the stored `Recommended:` rationale — which the answer may have just overruled. Both halves are the durable record for **any** caller that obtains a user answer to a REQ question, not just clarify — an orchestrator that asked and got an answer mid-run writes the same form before dispatch (Open Questions in `actions/work-selection-reference.md`). Callers cite it by this name, not by step number. What is clarify-local is Step 5's `pending-answers` → `pending` flip: a REQ already in flight has no such status to leave.
 >
 > **Named sub-contract — Outside-text containment.** Part of this format is a wider write rule: text from outside the file is neutralized before it is written into **any do-work Markdown record body**, whether that record is a REQ answer, a UR's Full Verbatim Input, an addendum, or a cancellation note. Those sites are illustrative, not a writer checklist; the condition is what gives a future body writer the rule. First require text the record can carry byte-identically: if it contains any **C0 control or DEL except LF and TAB**, refuse the write and report the offending character — do not normalize it, drop it, or invent a hand-authored escape table. Once that preflight passes, the text stays **byte-identical apart from containment bytes** added around it.
 >
@@ -169,6 +173,8 @@ The threshold applies only to this automatic clarify trigger. An explicit `do-wo
 
 ### Step 5.5: Confirm blocked conditions
 
+Give each blocked request one sentence explaining what it was for.
+
 **Stakeholder-questions REQs first (`stakeholder:` present) — routed, never yes/no-confirmed or ingested here.** Before printing a REQ's line, check its `blocked_by:` — when it says the report is pending regeneration, or names a bundle path that no longer exists, regenerate now: follow `../../do-work-toolbox/actions/stakeholder-report.md`, then update `blocked_by:` and append the `## Reports` history line in the same edit (the standing regeneration condition, `actions/stakeholder-answers.md` Step 5). `blocked_by:` carries the person's own name, so the rewrite follows the **Frontmatter Quoting** contract (`actions/work-reference.md` → Request File Schema) — the frontmatter sibling of Step 4's neutralization branch. Then print the routing summary, one line per REQ, so a question mis-routed to a stakeholder is visible and recoverable:
 
 ```
@@ -211,7 +217,7 @@ Start with every question you closed yourself under Step 2.5: what it asked, in 
 
 When the check of a question turned up a different problem, name it and offer to write it down as a request. A yes then writes it down: clarify never builds.
 
-Then the summary of what was resolved and what's still pending — include any `blocked` REQs unblocked (now `pending`), completed by the operator (now `completed`), or left waiting, and any stakeholder-questions REQs handed off, reclaimed from, or left open, alongside the answered/confirmed/discarded questions. When Step 5.25 ran, append its evidence-backed candidate report. When the user deferred an over-threshold scan, say it was not run and include the combined explicit command. When a REQ unblocked in Step 5.5 still carries `assigned_to`, the summary names it with the session name verbatim and the run-by-name command `do-work run REQ-NNN`.
+Then summarize the outcome by REQ id — include any `blocked` REQs unblocked (now `pending`), completed by the operator (now `completed`), or left waiting, and any stakeholder-questions REQs handed off, reclaimed from, or left open, alongside the answered/confirmed/discarded questions. When Step 5.25 ran, append its evidence-backed candidate report. When the user deferred an over-threshold scan, say it was not run and include the combined explicit command. When a REQ unblocked in Step 5.5 still carries `assigned_to`, the summary names it with the session name verbatim and the run-by-name command `do-work run REQ-NNN`.
 
 ## Builder Was Right / Discarded
 
@@ -249,45 +255,3 @@ This is distinct from "Builder Was Right" because confirming a discovered task m
 - Always show the builder's recommended choice prominently so confirming is the fast path
 - The story exists to make the question answerable cold — it is not a summary of the work. If it adds no fact the question itself lacks, it's padding; cut it back
 - Batch every overturned builder decision into one revalidation scan; never reread the whole queue once per answer
-
-## Red Flags
-
-- A question shown to the user still contains unglossed builder shorthand (a coined label, a spec §-reference, a finding number) — the stored text was rendered verbatim instead of rewritten per `crew-members/clear-questions.md`.
-- A story that restates the question in different words — it must add what was asked for, what the builder hit, or why the call is the user's.
-- A story longer than the decision block it introduces.
-- A file path, bare identifier, or unglossed technical token inside a story — unreadable aloud and unanswerable cold.
-- Layer 3 detail rendered unprompted — the layering bought nothing, and the user is back to scanning.
-- A REQ-level story that only explains the first of several questions — the later ones are being answered on inference.
-- A question presented here is a fragment of an answer recorded earlier — that answer went in as live markup instead of the format's contained form, and the REQ is now pinned on text nobody asked.
-- A `pending-answers` REQ with no `## Open Questions` section — the marker and the body disagree; investigate before presenting nothing.
-- User confirms every builder choice without reading — they may be rubber-stamping; ask once if they want a summary first.
-- A discovered-task follow-up's `status` flipped to `completed` instead of `pending` after user confirmed "Yes, add to queue" — that's the wrong route (the task never gets built).
-- A confirmed, discarded, or discovered-task choice triggered decision revalidation — no decision was reversed.
-- Revalidation changed a candidate REQ or moved it to `pending-answers` — the sweep is evidence-only in v1.
-- `pending-answers` REQs pile up across multiple clarify runs without resolution — users are skipping; ask whether to discard the stale ones.
-
-## Verification Checklist
-
-- [ ] `crew-members/clear-questions.md` was loaded before the first question was presented, and stored question text was rewritten to its contract (not rendered verbatim).
-- [ ] Every REQ presented had `status: pending-answers` in its frontmatter before the session started.
-- [ ] Each question shown included the builder's recommended choice (confirming is the fast path).
-- [ ] Every presented REQ carried a 1–4 sentence story naming what was asked for, what the builder hit, and why the call is the user's.
-- [ ] Every *question* was answerable from its own story — questions arising from a different situation than their REQ-mates got their own one-sentence lead-in.
-- [ ] No story contained a file path, bare identifier, or unglossed technical token.
-- [ ] Layer 3 detail was offered, not rendered, unless the user asked for it.
-- [ ] Each `blocked` REQ presented in Step 5.5 carried a one-sentence "what it was for" line.
-- [ ] Every answer written into a REQ used the **Canonical answered-question format** — the answer line **and** its dated note carrying the reasoning and anything the answer put out of scope. The same form any mid-run caller must use, so the decision survives the session that heard it rather than being re-derived from `Recommended:`. Its neutralization branch applies too: no answer's text landed as live markup.
-- [ ] Every dated note **cited** the Timestamp rule's date-only paragraph for its date. No clock command was spelled anywhere in this file.
-- [ ] No per-question verb set a REQ-level status or archived anything. Status was computed once per REQ, in Step 5, from every question's outcome together.
-- [ ] **A REQ holding even one remaining `- [ ]` stayed `pending-answers` in `do-work/queue/`** — including one where another question was discarded. Nothing with an open question was archived.
-- [ ] REQs with every question resolved flipped to `status: pending` — except all-discarded ones (`cancelled`) and confirmed `builder_decided: true` follow-ups (`completed`).
-- [ ] The `completed` fast path was taken **only** on the `builder_decided: true` marker, never inferred from a question's wording.
-- [ ] Approved discovered-task REQs flipped to `pending` and stayed in `do-work/queue/` — not archived.
-- [ ] Skipped REQs remained `pending-answers` — nothing lost.
-- [ ] Every genuinely different answer on a `builder_decided: true` follow-up entered one deduplicated reversal set; confirmations, discards, and discovered-task approvals did not.
-- [ ] Reversal sources shared one queue scan; a scan above 10,000 queued words required confirmation, and a declined scan emitted one combined explicit command.
-- [ ] Decision revalidation itself changed no candidate REQ or queue status.
-- [ ] `blocked` REQs the user confirmed satisfied flipped to `pending` with `blocked_by`/`blocked_at` removed and a `## Blocked` history line appended; unconfirmed ones stayed `blocked`.
-- [ ] Every unblocked REQ still carrying `assigned_to` was named to the user at release and in the final report, and its field was cleared only on the user's answer.
-- [ ] Stakeholder-questions REQs were routed or reclaimed, never yes/no-confirmed and never ingested here — no stakeholder answer text was written by clarify.
-- [ ] The final report names each REQ by id and what happened to it.

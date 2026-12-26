@@ -44,7 +44,7 @@ Start the core protected-inventory wrapper, with inspect's own worktree-safe qua
 <skill-root>/../do-work/scripts/protected-inventory.sh start --quarantine-name do-work-inspect-secret-quarantine
 ```
 
-It prints one `<tag>\t<path>` row per inventory entry. The tag legend, the secret-shaped basename patterns, and the by-hand inventory to fall back on are canonical in [Protected inventory fallbacks](../../do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks); below is only what this read-only action does with those rows.
+It prints one `<tag>\t<path>` row per inventory entry. If the wrapper cannot run, stop and report the failure. Read the tags and secret rules in [Protected inventory](../../do-work/docs/prescribed-shell-primitives.md#protected-inventory).
 
 Exit 2 means this is not a git repo — report and exit. Exit 1 means the working tree is clean:
 
@@ -59,7 +59,7 @@ Start a run-level quarantine with the first inventory. The deterministic file co
 
 ### Step 2: Read Changes
 
-Build a semantic understanding of each uncommitted file, reading each tag class exactly as [Protected inventory fallbacks](../../do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks) prescribes.
+Build a semantic understanding of each uncommitted file, reading each tag class exactly as [Protected inventory](../../do-work/docs/prescribed-shell-primitives.md#protected-inventory) prescribes.
 
 #### Committed files (REQ/UR scope only)
 
@@ -96,7 +96,7 @@ Feed the current protected M/A/D/XD paths into association, excluding every path
 
 The wrapper moves paths through files rather than interpolating them into shell source. It appends the new X rows to Step 1's quarantine before filtering, so both current X rows and paths excluded by an earlier inventory stay out. M/A/D/XD participate in association only when the path has never been X. The delegated check walks `do-work/working/` and `do-work/archive/` to any depth, skipping symlinks, reads the `## Implementation Summary` file list of each `REQ-*.md` there that counts (the next paragraph links what counts), and prints one `<owner>\t<path>` row only for a candidate a REQ claims; it prints no placeholder for the rest. Exit 1 means there were no candidates other than X; continue with the reported X rows only. Exit 2 with `NO-DO-WORK-DIR: nothing to associate against` means no `do-work/` directory exists (the skip condition already stated above) — skip REQ tracing. A REQ file whose `## Implementation Summary` cannot be parsed claims no paths and does not stop association: the check still exits 0, names that REQ file on stderr in an `ASSOCIATION-SUMMARY-UNPARSED` warning, and you report it in your summary. Any other exit 2, such as a `HELPER-USAGE` finding (a wrong invocation, running outside a Git repository, an unreadable REQ file, or running `associate` before `start` or after `start --dry-run`), is an error to report, not a silent skip.
 
-[Protected inventory fallbacks](../../do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks) states what the script settles — terminal-success aliases, in-flight REQs, conflict resolution, metadata exclusion, partial matches — and the by-hand association to fall back on.
+Stop and report if association cannot run. Never match by hand.
 
 A path from Step 1 that appears in no row is unassociated and moves to Step 4. A quarantined `X` path is absent from this output too, even when a REQ claims it, so match rows only against the M/A/D/XD set that survived the quarantine overlay; a missing row is never permission to read an `X` path.
 

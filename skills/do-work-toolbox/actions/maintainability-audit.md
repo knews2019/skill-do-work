@@ -57,7 +57,7 @@ Read the most recent `audit-*.md` report in `do-work/audits/` and `do-work/audit
        --exclude-path do-work/ --exclude-path docs/kb/ --exclude-path kb/ --exclude-path ai-reports/
 ```
 
-   The typed results are the sole deterministic inventory/folder/churn evidence. Missing, failed, or malformed canonical tooling stops actionably; do not fall back to manual shell measurements or the standalone audit-metrics binary. The exclude prefixes shown are the do-work defaults from the reference's § Default EXCLUDE — extend them with anything obviously vendored or generated before invoking the command.
+   The printed tables are the sole deterministic inventory/folder/churn evidence. Missing, failed, or malformed canonical tooling stops actionably; do not fall back to manual shell measurements or the standalone audit-metrics binary. The exclude prefixes shown are the do-work defaults from the reference's § Default EXCLUDE — extend them with anything obviously vendored or generated before invoking the command.
 
 2. **Derive the toolchain from what the inventory found.** Size and churn are covered by the canonical command. For the rest: `lizard` (function length + CCN, most languages) and `jscpd` (duplication) where they earn their place, then language-native additions where a language is a meaningful share of the repo (shell → `shellcheck`; Python → `ruff`, `radon`; Go → `gocyclo`, `go vet`; JS/TS → an eslint complexity rule; prose-heavy → per-file word counts, which `inventory` already measures). Check what is installed; prepare an install plan for the gaps — exact commands, user-local only, expected versions. **Proposed at the gate, not executed now.**
 

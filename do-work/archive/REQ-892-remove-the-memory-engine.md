@@ -1,7 +1,7 @@
 ---
 id: REQ-892
 title: 'Remove the memory engine and close its trial'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -29,6 +29,12 @@ builder_handback_at: 2026-12-26T19:18:37Z
 integration_at: 2026-12-26T19:18:38Z
 review_at: 2026-12-26T19:23:40Z
 remediation_at: 2026-12-26T19:23:40Z
+re_review_at: 2026-12-26T19:28:12Z
+commit: fc832461fce735eafe2d63ddd7afb6f4dfa4aed4
+heavy_verified_at: 2026-12-26T19:52:49Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:54:05Z
+release_at: 2026-12-26T19:54:05Z
 ---
 # Remove the memory engine and close its trial
 ## What
@@ -193,3 +199,71 @@ Round 1. One of four findings accepted and repaired (`d62388f55`).
 
 - F3: `SessionStart` keeps its place in the settings when its only entry was the old memory hook, or when its list was empty. Empty events are now dropped after the shipped hooks are added. The coordinator had suggested to swap the two steps. The builder showed that this would add the core hook twice in some settings, and kept the order.
 - The rule "Settings composition keeps the project's settings" names the two old memory hooks.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+- Focused: `go vet ./...`, `go test -p 2` for `settingshooks`, `knowledgecommands`, `hookcommands` and `suiteinstall`, `audit-lockins.sh`, `shipped-package-reference-contract.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git grep -l -e memory-remember -e memory-session-start -- skills | grep -v CHANGELOG`: ✗ ten files → ✓ two, which name the old hooks to remove them from the settings. `bkb-usage-audit` gives the same evidence on this repository's wiki as `memory-audit --engine bkb` in 0.365.0.
+
+**New tests added:** cases for the two old hooks in `settings_hooks_test.go` and for the audit in `bkb_usage_audit_test.go`.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: request changes. Four blocking findings, one accepted (F3).
+
+- F3 (accepted): when `SessionStart` holds only the old memory hook, or is an empty list, the install deletes the key and adds it again at the end. The rule "Settings composition keeps the project's settings" promises to keep the order. The rule text also does not name the two old memory hooks.
+- F1 (declined): the first update from 0.365.0 leaves the two old hook entries, because the old program runs that update. True, and the builder reported it (D-04). The request says to delete the `hooks/` folder, the trial never started, and no project has these hooks. A missing script shows an error line and does not stop a session. The release note names the two entries to delete by hand.
+- F2 (declined): a user hook such as `backups/.claude/skills/do-work-knowledge/hooks/memory-stop-capture.sh.local` would be removed too. The same way of matching has served the older pipeline guard for months, and nobody runs a hook from such a path.
+- F4 (declined): the events `inject` and `capture` count differently now. Only the removed memory engine wrote them. The ledger of a knowledge base holds `query`, `ingest` and `hit_cited`. On this repository's wiki the reviewer got the same evidence as with 0.365.0.
+
+The reviewer also proved: both modules build, the audit works under its new name, cleanup runs after an update, and broken settings are refused without a change.
+
+### Fix check
+
+Same reviewer: approved. Eight real installations in scratch projects covered the four cases. `SessionStart` keeps its place, `Stop` behaves as before, and a second installation changes nothing. The reviewer named no fact against the three declined findings.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `ba6adad840bf63efa544732f80bb2bd793fcd4bd`
+- Target revision: `fc832461fce735eafe2d63ddd7afb6f4dfa4aed4`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/case.json, _dev/evals/cases/empty-folders-lose-no-command/check.py, _dev/evals/cases/empty-folders-lose-no-command/setup.sh, _dev/evals/cases/review-leaves-the-other-session-alone/check.py, justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `fc832461fce735eafe2d63ddd7afb6f4dfa4aed4`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:43:26Z to 2026-12-26T19:18:41Z: 35m 15s total, 35m 15s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 35m 11s | 1 |
+| handback-merge | 4s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 35m 11s, outcome success.

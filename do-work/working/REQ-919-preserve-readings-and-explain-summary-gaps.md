@@ -14,6 +14,21 @@ maintenance: true
 impact: impact-user-visible
 effort_estimate: effort-mechanical
 claimed_at: 2026-12-26T19:40:11Z
+route: A
+estimate:
+  p50_active_minutes: 10
+  confidence: medium
+  calculated_at: 2026-12-26T19:40:32Z
+  basis:
+    - Route A
+    - 2-file write set
+    - 5 acceptance criteria
+dispatch_at: 2026-12-26T19:40:32Z
+builder_handback_at: 2026-12-26T19:42:59Z
+integration_at: 2026-12-26T19:43:00Z
+review_at: 2026-12-26T19:44:32Z
+remediation_at: 2026-12-26T19:44:32Z
+re_review_at: 2026-12-26T19:46:24Z
 ---
 # Addendum: Preserve Finished Explanations and Flag Gaps in Spoken Summaries
 
@@ -48,8 +63,37 @@ REQ-874 (Universal standalone narration, b62e47c62) added `skills/do-work-toolbo
 - `_dev/primes/lessons-action-files.md` (10,000 tokens) covers preserving conditions when narrowing the editing rule. Partial family coverage prevents selecting an excerpt.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: capture o2*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-toolbox/actions/narrate.md` (modified)
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modified)
+
+**What was done:** Standalone narration now has one clear order: the wish of the user first, then the rules for a reading, then the rules for a summary, then the check before recording. A finished explanation and the last answer of the assistant are read in full. A summary says which fact is missing when it matters. The user guide says the same.
+
+## Decisions
+
+- D-01: Treat a table or code block as spoken words and describe a link without its raw URL, so a full reading remains usable by ear.
+- D-02: Retain the existing per-line length and secret omission safeguards for readings.
+
+## Qualification
+
+Passed. The typed check is satisfied. The two files of the request changed, 8 lines added and 3 removed. The rules of REQ-916 and REQ-917 are still there: no player or speed advice in the script, claims checked against the source, Git read only, the guard against instructions in the source.
+
+The hand-back holds the three scripts of the request. The first keeps the date, the closed gate and the way for walkers. The second says that the notice does not tell whether people can cross on foot. The third keeps the examples, the recommendation and the reasons against the alternatives. The builder wrote the old and the new scripts by hand, so they show the intent of the text and are no independent measurement. The renderer, the speeds and the voices are unchanged.
+
+## Remediation
+
+**Fix round 1:** F1 of the review is repaired. A summary says in the script which fact is missing. A reading gets nothing added, and the reply names the gap. The last check before recording has the same limit.
+
+Also repaired on the way: the action says which form it takes when the user names none, the last answer is a source and no longer always a full reading, and `README.md` names the new default.
+
+**Merge:** `bd1bd49b4..4aa2d679f`, branch commit `018faef15`.
+
+**Checks:** `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed on the branch. The coordinator read the diff.

@@ -64,21 +64,17 @@ This tree exists in the **main working tree only**. Worktree dispatch mode's bui
 
 **Timestamp rule — every `*_at` field in this schema, and any timestamp a future field adds:** write the **current UTC instant** as ISO-8601 `YYYY-MM-DDTHH:MM:SSZ`. Write sites that say `<timestamp>` or `<now>` mean exactly this rule. Filling missing historical metadata is a separate repair by hand, governed by `actions/cleanup.md` → **Historical metadata repair**; it may retain a supported date-only value without pretending an exact instant was observed.
 
-**This paragraph is the only place in `actions/` that spells a command for obtaining one to hold.** (The stamp writer under **Stamps are append-only** obtains one only while writing it.) Every other site cites the rule and stops. That is deliberate — while eleven sites each carried their own copy of `date -u`, no agent following one of them ever reached the order below, so a Windows agent kept getting a command that does not exist on its box no matter how the rule was fixed. The cost of the arrangement is that this is now a single point of failure for the whole skill's stamping: an error here reaches every stamp in the pipeline, so change it deliberately and re-read the three sources as a set.
-
-Obtain the instant from the first of these that applies:
+Other actions cite this rule instead of copying clock commands. Obtain the instant from the first of these that applies:
 
 1. `<skill-root>/tools/do-work-cli.sh --format text now` — the canonical build-on-demand command. It prints exactly this shape and nothing else.
 2. `date -u +%Y-%m-%dT%H:%M:%SZ` — the POSIX emergency floor when the canonical launcher cannot run.
 3. **Windows, where option 2's flag form does not exist.** In PowerShell: `(Get-Date).ToUniversalTime().ToString("yyyy-MM-dd\THH:mm:ss\Z")`. From `cmd`, where a cmdlet is not a command at all, invoke it explicitly: `powershell -NoProfile -Command "(Get-Date).ToUniversalTime().ToString('yyyy-MM-dd\THH:mm:ss\Z')"`.
 
-   Three things about that form are load-bearing. **`.ToUniversalTime()`, not `-AsUTC`** — the flag reads better but arrived in PowerShell 7, which ships as `pwsh.exe` and is absent from a stock box; `powershell.exe` is Windows PowerShell 5.1, where `-AsUTC` is an unrecognized parameter and the call fails outright. **The `\T` and `\Z` escapes** — in a .NET custom format string the specifiers are case-sensitive (`t`/`tt` are the AM/PM designators, `z`/`zz`/`zzz` the UTC offset), so bare `T` and `Z` happen to fall through to "copied unchanged"; the backslash says *literal* outright instead of depending on that. **`-NoProfile`** — a user profile can print banners into stdout and corrupt the captured value.
-
-**Never stamp local wall-clock time with a `Z` suffix appended.** In any zone east of UTC that produces a *future* instant, which silently corrupts every elapsed-time reading (queue wait, claim stopwatch) and gets the REQ flagged by `do-work-board board` (a "future stamp" card badge plus a data warning, allowing 2 minutes of clock skew).
+**Never stamp local wall-clock time with a `Z` suffix appended.**
 
 **Stamps are append-only.** Once an `*_at` field exists on a REQ, no lifecycle transition deletes it or writes a different instant over it — a phase re-entered after a recovery, a hold, or a gate deferral writes its stamp only when the field is **absent**, so `claimed_at` keeps naming the claim that started the work and the wall time an archived REQ reports is the real one. **The suffix is the condition**, never a list of today's fields, so a stamp this schema gains tomorrow is governed without editing this paragraph. Four fields are documented exceptions because they carry *current state* rather than a phase observation, and each is marked where it is defined below: `status_changed_at` (the most recent status change that no dedicated stamp could record, by definition), `completed_at` on the `failed` → `cancelled` path, `blocked_at` (removed together with `blocked_by` when an unblock clears the condition), and `heavy_verified_at` / `heavy_verified_revision` (withdrawn together with the `commit` they verified when a REQ is re-claimed). Repairing a stamp that is *detectably wrong* is a different operation and stays allowed: `doctor --repair-timestamps` derives the instant from git history and is never part of a transition. The writer that enforces this rule is `<skill-root>/tools/do-work-cli.sh --format text frontmatter set REQ-NNN <field> --at now` (or a held canonical instant in place of `--at now`): it refuses any `*_at` field that already holds a value, the four exceptions included because their owning command or the hand write at their defining site keeps them, and prints the instant it wrote; a hand edit that follows this rule stays valid.
 
-**Date-only stamps are a different shape and not part of the rule above.** The condition is what selects them, never a list of the sites that currently have one: **any UTC calendar date written into a durable record** — `YYYY-MM-DD` rather than an instant — is governed here. A log filename, a daily heading, a report header, the `**Answered [YYYY-MM-DD]:**` line `actions/clarify.md` writes into every REQ it touches, and the dated reasoning note beside it are all the same shape and take the same answer; they are illustrative, and a site added tomorrow is governed without editing this sentence. **UTC, not a local date**, so a sweep has one answer everywhere and no site-by-site judgment. It is spelled out here so every such site cites one home, but it is **not** an observed lifecycle `*_at` instant; the historical-inference exception above is the only date-only authoring path for a missing archive stamp. Obtain it as `date -u +%F` on POSIX, or `powershell -NoProfile -Command "(Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')"` on Windows. There is no tool subcommand for it: `do-work-cli now` prints the instant only, and adding a date-only mode would spend the skill's narrow compiled-tooling exception (`../../do-work-board/actions/board.md` is the only capability allowed to need a compiler) on something the floor already covers. **A local-time date is a different thing again** and is correct where it is used deliberately (changelog entry headings, run-directory names, report slugs); those sites are not governed here. **A placeholder inside a template artifact is out of scope as well:** where a shipped prompt tells a model to emit a document for the user, a `Date: [today]` line is a fill-in token addressed to that model — a sibling of the `[name]` and `[owner]` placeholders in the same fenced block — not a stamp any step of this skill writes, so the date it ends up carrying belongs to the artifact's reader and their convention. The **condition** is what excludes it, never a list of which templates happen to carry one, so a template written tomorrow is excluded by this sentence without editing it. A sweep walks past every such placeholder instead of converting it, and the citation checker never reaches one — it masks fenced code before it reads.
+**Date-only stamps are a different shape.** For a durable UTC calendar date (`YYYY-MM-DD`), use `date -u +%F` on POSIX or `powershell -NoProfile -Command "(Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')"` on Windows. This includes dated answer notes. Never substitute a day for an observed instant. Only historical metadata repair may fill a missing archive stamp with a supported day alone. Deliberately local dates (such as changelog headings and run names) and template placeholders follow their own conventions.
 
 **Named contract — Frontmatter Quoting.** The sibling of `actions/clarify.md` Step 4's **Outside-text containment**, which governs the same text once it lands in a do-work Markdown record *body*; this one governs it in frontmatter, and neither restates the other. **The condition is the rule: whenever a frontmatter value carries text nobody in this pipeline composed — a user's own words, a person's name, a command they supplied — write it so that no character in it can be read as YAML syntax.** `title`, `blocked_by`, `blocked_check`, `stakeholder` and `assigned_to` are today's such fields; they are illustrative, never a list to check against, so a field added tomorrow that carries user text is governed without editing this paragraph. Before choosing a scalar form, apply Outside-text containment's accepted-text preflight; a hand-authored frontmatter writer refuses and reports text that fails it instead of normalizing bytes or inventing its own escape table. Two forms, and only these:
 
@@ -87,57 +83,40 @@ Obtain the instant from the first of these that applies:
 
 **Do not wrap user text in a double-quoted scalar.** A typed `"` ends it early, and the failure is not always loud: `title: "Fix: A " # B"` is *valid* YAML that reads back as `Fix: A`, the rest taken as a comment — no error, no warning, nothing to recover from. When it is loud instead, strict parsing rejects the **whole block**, not the one bad line. (A double-quoted scalar emitted by an *escaping encoder* is a different thing and is correct — the board's Testing view writes its two fields through `../../do-work-board/tools/queue-kanban/testing.go`'s `encodeYamlDoubleQuotedScalar`. This rule addresses a writer composing the line by hand, which is every action in this skill.)
 
-**The board parser's line-based recovery is a last resort, not a contract a writer may aim at.** It exists so one bad line cannot cost a REQ its `status`, UR pointer and dependencies (`../../do-work-board/tools/queue-kanban/frontmatter.go`), and it holds for that. A valid strict parse is still the only target a writer may aim at, because a writer may **not** rely on recovery for any of the following — illustrative of its narrower contract, not the whole of it:
-
-- **It answers for the whole block, not for the bad line.** Recovery is flat and top-level only, so the nested `estimate:` map below is silently dropped: one unquotable `title:` costs that REQ its whole forecast.
-- **It rewrites values it does recover, with no warning.** A value that opens `[` and closes `]` is re-read as a YAML flow list, so the bracketed impact tag every REQ now carries loses its commas — worked through in `actions/capture-reference.md` → **REQ Title Convention**.
-- **It does not recover block scalars at all**, so the newline form above exists only while the strict parse succeeds.
+Never rely on the board’s fallback parser to recover malformed YAML, bracketed titles or block scalars.
 
 ```yaml
 ---
 # Set by capture action
 id: REQ-001
-title: 'Short descriptive title'   # raw user text — single-quoted per the **Frontmatter Quoting** contract above, apostrophes doubled; when `impact:` is anything other than `impact-user-visible`, lead with a `[<impact token>] ` tag (`actions/capture-reference.md` → **REQ Title Convention**, which is canonical for the shape and for every site that mints one)
+title: 'Short descriptive title'  # Follow Frontmatter Quoting and the REQ Title Convention in `actions/capture-reference.md`.
 status: pending
 domain: frontend  # choose one: frontend, backend, ui-design, general, security, testing, or cms
-tdd: false       # optional — set true when test-first applies (per capture's TDD heuristic); drives Step 6 testing-crew loading and RED/GREEN mode
-maintenance: false  # optional — set true by capture for a removal/narrowing finding on the skill's OWN instructions (agent/action/crew/prime file); loads crew-members/maintenance.md (delete-before-you-add) in Step 6 alongside coding-guardrails. Not for ordinary app-source dead-code removal.
+tdd: false  # Capture sets true for test-first work.
+maintenance: false  # Capture sets true only for maintenance of the skill's own instructions.
 prime_files: []  # list paths to relevant prime-*.md files, or leave empty
-required_lessons: [docs/lessons-auth.md#token-expiry]  # OPTIONAL capture-authored mandatory-read list. Entry forms and the single token budget are owned by `actions/capture-reference.md` → Required Lessons Budget Contract. Bare `path` means the whole satellite; `path#family-slug` means matching family bullets and is valid only for an index row marked `slugged: full`. No index match means absent, never an invented default. Verbatim-read path-list class: no aliases, normalization, case folding, or path canonicalization; every requestmodel/schemanormalization writer preserves the field bytes unchanged. The board does not parse or display it.
+required_lessons: [docs/lessons-auth.md#token-expiry]  # Preserve bytes. Capture selects indexed paths or fully slugged families under the Required Lessons Budget Contract in `actions/capture-reference.md`. Omit if none match.
 created_at: 2025-01-26T10:00:00Z
 user_request: UR-001          # May be absent on legacy REQs
-addendum_to: REQ-NNN          # optional — present only when this REQ amends an in-flight or completed REQ; set by capture, or by review when creating follow-ups. **Legacy alias:** every read site (Step 8 upstream walk, Step 8 cycle detection, Step 8 follow-up generation, and roadmap Blocked classification) also recognizes `amends:`, `parent:`, and `amendment_to:` as synonyms when `addendum_to` is absent so natural-English glosses don't silently drop the parent linkage; `addendum_to` wins when multiple are present. Capture and follow-up REQs always emit `addendum_to:` — never propagate the alias.
-depends_on: []                # optional list of REQ IDs that must reach `completed` or `completed-with-issues` before this REQ runs. Semantically distinct from `addendum_to` ("amends that REQ"): depends_on is "requires that REQ to be done first." A REQ can have both. Honored by Step 1's selection scan and by Step 8's upstream-failure classification. **Legacy alias:** every read site (Step 1 selection, Step 1 cycle detection, Step 1 `--wave` depth, Step 8 upstream walk, roadmap classification) also recognizes a `dependencies:` key as a synonym so muscle-memory typos from Python/Node/Cargo conventions don't silently bypass gating; `depends_on` wins when both are present. Capture and follow-up REQs always emit `depends_on:` — never propagate the alias.
+addendum_to: REQ-NNN  # Capture or follow-up writer names the amended in-flight or completed REQ.
+depends_on: []  # Capture or follow-up writer lists prerequisites requiring terminal success, independent of addendum_to.
 gate_deferred: true           # optional exact boolean marker written only by the canonical repository-gate deferral transaction. The parent remains `pending` and names its repair in `depends_on`; this marker changes selector priority after the dependency succeeds, not status semantics.
 repository_gate_repair: true  # optional exact boolean marker on a generated repository-gate repair REQ. Such REQs are pending work under the source parent’s `user_request`, use `related` for parent provenance, and never use `addendum_to`, `blocked`, or `pending-answers` for this lifecycle.
 deferred_implementation_base: 0123456789abcdef0123456789abcdef01234567   # optional full commit paired with deferred_implementation_merge for a late deferral; both are absent for a pre-build deferral.
 deferred_implementation_merge: 89abcdef0123456789abcdef0123456789abcdef # optional non-empty descendant of deferred_implementation_base whose implementation range is revalidated before late resumption.
-write_set: []                 # optional list of repo-relative paths/globs this REQ declares it will write. **Display only.** It feeds the board’s overlaps badge. Seeded by capture when the request names files (`actions/capture-reference.md` → Populating `write_set`), then firmed by Step 5.5: the `## Scope` section's "Files I will touch" list is the source and this field is its mirror, never the reverse. **Crash recovery clears it**, but only when the REQ has a `## Scope` for the mirror to have come from (**Crash Recovery (Step 1)**, substep 1). Parsed for display by `../../do-work-board/tools/queue-kanban/model.go`; **an absent or empty `write_set` gets no overlaps badge at all** — absence reads as *unknown*, not conflict (matching `../../do-work-board/actions/board.md` and `../../do-work-board/tools/queue-kanban/prime-do-kanban.md`). Globs use `path.Match` semantics: `*` never crosses `/`, `**` is not recursive, a malformed pattern is no-match for that direction though literal equality short-circuits first (so two REQs declaring the identical malformed pattern still badge each other), and an entry naming a directory never matches a file inside it (`actions/` vs `../../do-work-board/actions/board.md`) — those board miss-classes are illustrative, not a closed list.
+write_set: []  # Display only. Capture seeds repo-relative paths/globs. Scope replaces them. Recovery clears the mirror only when Scope exists.
 
-assigned_to: 'cloud-alpha'     # OPTIONAL advisory claim marker: the session this REQ is earmarked for (raw user text — **Frontmatter Quoting** contract above). **Verbatim-read class**, alongside `write_set` — no alias map, no case folding, no canonical vocabulary of session names (Schema Read Contract → the verbatim paragraph, which also states the one shared exception: surrounding whitespace is trimmed, as it is for every field in the class). Seeded by capture when the user earmarks work, or written by a session claiming from another checkout. **For another session or checkout only** — work that waits on the user as operator is `status: blocked` with `blocked_by` naming them (`actions/capture.md` Step 1's Earmark assessment), never an invented earmark. **Not a lock and not a status:** it grants nothing, nothing waits on it, and it carries no `assigned_at` and no staleness clock — an assignment persists until an explicit run or a hand-edit clears it. Exactly one reader acts on it, as a courtesy rather than a gate: the default work scan skips and reports an assigned REQ, and explicit targeting (`do-work run REQ-NNN`) overrides the skip and clears the field as part of the claim (`actions/work.md` Step 1). Everything else is display: parsed by `../../do-work-board/tools/queue-kanban/model.go` into the card's `assigned` badge and a drawer row, and a `pending` REQ with no unmet dependency shows in the Pending column's **Earmarked** group instead of Ready — placement only, with **no scheduling** — keep that parser in lock-step with this line, both changing in the same commit.
+assigned_to: 'cloud-alpha'  # Capture or another checkout earmarks a session, never the operator. No lock or expiry. Default runs skip and report. Explicit claim or a hand edit clears it.
 
-review_generated: true          # OPTIONAL exact marker written on review-created follow-ups (`actions/review-work.md` Step 10). The board's parser reads true only when the scalar coercion result is exactly `true`; absent, false, and non-canonical values remain false, with no aliases or normalize-and-warn behavior. The value has no display or scheduling role. Its one board consumer is the read-only archived-UR diagnostic: after terminal queue/working members are left to the stranded-finished probe, a non-terminal exact-true member under its already-archived UR is the legitimate same-UR follow-up shape and does not reopen or move that UR.
-sweep: true                    # OPTIONAL marker: this REQ is a consolidation sweep — ONE REQ per root cause, carrying an `## Instances` checklist of every occurrence. Boolean; absent reads as false. Greppable by design (`grep -rl "^sweep: true" do-work/queue/`) so minting flows find the existing sweep instead of judging titles; a `pending` or `pending-answers` sweep is appendable, a claimed one never is. Who writes it and the conversion and escalation rules are stated once in `actions/capture-reference.md` → **Fold-First Rule** — do not re-derive them here. Parsed by `../../do-work-board/tools/queue-kanban/model.go` into a display-only card chip and drawer row carrying the `## Instances` open/done counts — no column logic, no scheduling. Keep that parser in lock-step with this line, both changing in the same commit. The marker is not in the normalize-and-warn table (marker class, exact `true` only).
-sweep_key: hardcoded-colors-untokenized   # REQUIRED on sweep REQs (meaningless elsewhere): short kebab-case name for the ROOT CAUSE — the deterministic append discriminator. A minting flow appends to the candidate whose key matches its finding's root cause; when no key matches literally, it compares root-cause statements (same rule = same sweep), never titles (`actions/review-work.md` Step 10). Free slug, no canonical vocabulary — verbatim-read class.
-impact: impact-user-visible   # OPTIONAL in the schema, expected on every new REQ: impact-critical | impact-user-visible | impact-rule-change | impact-negligible. Whether anyone would ever notice the work, judged by the two questions in `actions/review-work.md` Step 10. This is the field the user filters on to stop implementing work nobody would notice — the question `effort_estimate` was never able to answer, because it means size. Every value carries the `impact-` prefix, so `grep -rn 'impact-' do-work/queue/` returns every REQ's verdict in one pass. `impact-critical` (security, data loss, a broken production path) skips the consent question and auto-queues at any depth. **Absent or unrecognized reads as `impact-user-visible`** (Schema Read Contract row below) — deliberately never `impact-negligible`, because absence must never be mistakable for the user's stop signal. Written by capture (`actions/capture.md` Step 1's impact assessment) and by automatic follow-up creation (`actions/review-work.md` Step 10; **Discovered Tasks Classification (Step 8)** below) from the finding's recorded token — the token IS the field value, so no translation table sits between the finding line and the frontmatter. **This field is the source of truth and the REQ title is a mirror of it:** a non-default verdict is also written into `title:` as a leading `[<impact token>] ` tag (`actions/capture-reference.md` → **REQ Title Convention**) so the board's title-matching search box can find it, and when the two disagree the field wins — every reader that acts on impact reads the field, never the title. Read as a filter by `actions/work.md` Step 1's `--skip-impact-negligible`, which omits `impact-negligible` REQs from selection; the normalization above is what keeps that flag conservative, since an absent or unrecognized value reads as `impact-user-visible` and is never skipped. *(REQ-228 ruled "no new frontmatter field … `effort_estimate` stays a two-value triage bit." That was a constraint on **persisting a derived forecast** — the board's projection must stay render-time so it never becomes a write surface. `impact:` is not a forecast and nothing derives it; it is an authored judgment, written once at capture or follow-up creation, that the board only reads. REQ-228's other half — that `effort_estimate` must not grow toward t-shirt sizes — is honored exactly: this line renames its two values, it does not widen the enum.)* Display only: parsed by `../../do-work-board/tools/queue-kanban/model.go` into a card chip (rendered for every value except the `impact-user-visible` default) and a drawer row, with no column logic and no scheduling — keep that parser in lock-step with this line, both changing in the same commit.
-priority: next                # OPTIONAL authored queue rank: now | next | later. Capture writes it only when the user's words explicitly rank timing or order; absence and an unrecognized value both resolve to `next`, with the latter producing a Schema Read Contract warning. It orders ordinary dependency-ready work and sorts each Pending group (Ready, Waiting, Earmarked) independently on the board. It never outranks repository-gate repairs, ready deferred parents, or `depends_on`; equal priorities keep existing queue order. The board shows compact `now`/`later` badges and no badge for the default `next`.
-effort_estimate: effort-substantive   # OPTIONAL triage bit: effort-mechanical | effort-substantive — separates small mechanical fixes from real work so the user can tell at a glance which queued REQs are cheap to approve or batch. **This field is SIZE, judged as size by whoever writes it — never derived from an impact verdict; that judgment is `impact:` above.** Closed two-value enum, deliberately — a triage bit, not an estimation system; do not grow it toward t-shirt sizes (the estimation system lives in the separate `estimate:` block below, and the only bridge between the two is the mechanical-effort short-circuit: `effort-mechanical` ⇒ the floor estimate, no signal extraction — `actions/estimate-reference.md`). Absent or unrecognized reads as `effort-substantive` (Schema Read Contract row below), and the read-only legacy aliases in that row carry every REQ written before the rename unchanged. **Expected on every new REQ:** capture, review follow-up creation, and Discovered Tasks creation judge it by the same standard — judge it, or leave it absent when the size is genuinely unclear, never a copied default (`actions/capture.md` Step 1's effort assessment; `actions/review-work.md` Step 10; **Discovered Tasks Classification (Step 8)** below). An unjudged REQ reads as `effort-substantive` and drops out of the selector below for no reason anyone chose. Read as a selection filter by `tools/do-work-cli.sh next --simple` (backing `actions/run-simple-reqs.md`), which selects only the REQs normalizing to `effort-mechanical` so a cheaper-model session can run the queue's small work; the read-only `trivial` alias above is load-bearing for that selector, because REQs written before the rename spell the value that way and a literal match on the canonical token alone silently drops them. Display only: parsed by `../../do-work-board/tools/queue-kanban/model.go` into a card chip (rendered only when `effort-mechanical` — `effort-substantive` is the default and would be noise) and a drawer row, with no column logic and no scheduling — keep that parser in lock-step with this line, both changing in the same commit.
+review_generated: true  # Review follow-up marker, exact true only. A nonterminal follow-up does not reopen an archived UR.
+sweep: true  # Exact true only. One Instances checklist per root cause under the Fold-First Rule. Append only while pending or pending-answers, never claimed.
+sweep_key: hardcoded-colors-untokenized  # Required kebab-case root cause on sweeps. Match the literal key, then the rule, never the title.
+impact: impact-user-visible  # Capture and follow-ups judge impact-critical | impact-user-visible | impact-rule-change | impact-negligible. Only critical findings auto-queue. The field outranks its non-default title tag.
+priority: next  # Capture only explicit user ranking (now | next | later). Order ready peers stably after gate repairs and ready deferred parents. Never bypass dependencies.
+effort_estimate: effort-substantive  # Capture and follow-ups judge size independently of impact. Use effort-mechanical (floor estimate) or effort-substantive. Omit if unclear.
 
-# OPTIONAL informational forecast — never read by scheduling, gating, or pipeline
-# logic, and FROZEN once execution begins. p50_active_minutes is a multiple of 5 and
-# never below 5: roughly a 50% chance of finishing within that many ACTIVE agent
-# minutes (user wait, paused sessions, and queue wait are excluded by definition).
-# Written by the work action's ensure-estimate step or by verify-requests after a
-# material repair, produced deterministically by tools/estimate-p50.sh. Extraction
-# guide, confidence rubric, and presentation formats: actions/estimate-reference.md.
-# p50_active_minutes is DISPLAY ONLY on the board: parsed by
-# ../../do-work-board/tools/queue-kanban/model.go into the UR progress summary's
-# remaining-active-time figure, with no column logic, no ordering, and no
-# scheduling — the Timeline keeps forecasting from its own completed-work median.
-# Keep that parser in lock-step with this block, both changing in the same commit.
-# It is the only nested block the board reads, and only through the STRICT parse:
-# the salvage path for a malformed sibling line is flat and drops it, which the
-# board reports as an unknown forecast rather than as zero minutes.
+# Work or verification after material repair sets a display-only estimate. Freeze at execution. See `actions/estimate-reference.md`.
+# P50 covers active agent minutes only, in multiples of five, minimum five.
 estimate:
   p50_active_minutes: 75
   confidence: medium            # low | medium | high
@@ -147,15 +126,10 @@ estimate:
     - 12-file write set
     - browser evidence
 
-# Set by work action when claimed — written once (Stamps are append-only, above):
-# a REQ recovered and claimed again keeps this first instant, and crash recovery
-# clears `route` without touching it.
-claimed_at: 2025-01-26T10:30:00Z
+claimed_at: 2025-01-26T10:30:00Z  # Work keeps the first claim across recovery, even when route is cleared.
 route: A | B | C
 
-# OPTIONAL observations written only after the named work-pipeline event succeeds.
-# Routes that skip an event omit its field; writers never fabricate a skipped phase.
-# No transition removes one afterwards (Stamps are append-only, above).
+# Work stamps only successful phase events. Omit skipped ones.
 planning_at: 2025-01-26T10:32:00Z         # Route C plan saved and validated
 dispatch_at: 2025-01-26T10:33:00Z         # implementation builder accepted the dispatch
 builder_handback_at: 2025-01-26T10:40:00Z # builder returned its completed hand-back
@@ -165,58 +139,36 @@ remediation_at: 2025-01-26T10:46:00Z      # one remediation hand-back integrated
 re_review_at: 2025-01-26T10:48:00Z        # post-remediation review result recorded
 release_at: 2025-01-26T10:50:00Z          # canonical release transaction succeeded
 
-# Set by capture (external-condition task) or by the work pipeline's mid-run blocked flip (Step 8's blocked-flip procedure). Holding state — the REQ stays in do-work/queue/ and the default scan walks past it, exactly like pending-answers.
+# Capture or work parks a blocked REQ in queue.
 status: blocked               # waiting on an EXTERNAL condition — not user answers (that's pending-answers), not another REQ (that's depends_on). Cleared to `pending` by a passing blocked_check probe (work Step 1), a `do-work clarify` confirmation, or a manual edit.
-blocked_by: 'LM Studio running locally'   # free text naming the condition (raw user text — **Frontmatter Quoting** contract above). Legacy note for the board: an old id-LIST value renders joined for display and is NOT a dependency edge — dependency gating is `depends_on` only.
-blocked_at: 2026-07-18T10:00:00Z          # stamped on every flip to blocked — the age anchor the exit summary, board drawer, and forensics read (no enforcement threshold; external conditions legitimately take weeks). One of the four documented exceptions to **Stamps are append-only** (above): an unblock removes it together with blocked_by, because the pair describes a condition that no longer holds.
+blocked_by: 'LM Studio running locally'  # External condition in the user’s words. A legacy ID list creates no dependency.
+blocked_at: 2026-07-18T10:00:00Z  # Stamp on blocking. Remove with blocked_by on unblock.
 blocked_check: 'curl -sf http://localhost:1234/v1/models'   # OPTIONAL shell probe (raw user text — **Frontmatter Quoting** contract above). User-authored content, run VERBATIM by work Step 1 (exit 0 ⇒ unblock to pending; any non-zero / timeout / unreadable ⇒ stays blocked). Absent ⇒ manual/clarify unblock only.
-stakeholder: 'Priya (design)'   # REQUIRED on stakeholder-questions REQs (meaningless elsewhere; raw user text — **Frontmatter Quoting** contract above): the outside person whose confirm-or-override answers this REQ collects — presence is the marker, value is the fold discriminator (actions/capture-reference.md → Fold-First Rule → Stakeholder-audience questions). Verbatim-read class, like assigned_to: no alias map, no case folding, trim-only; greppable by design (grep -rl '^stakeholder: ' do-work/queue/). Always paired with status: blocked + blocked_by naming the person and the latest report bundle path (or "report pending regeneration" until a bundle lands — actions/work.md Step 8) + blocked_at; never with blocked_check (a person is not probeable), and deliberately never with user_request: — UR membership would hold the first source UR open in every closure reader, and nothing waits on this REQ (question provenance lives in per-entry Source: lines). NOT parsed by the board — display rides the existing blocked_by badge, zero parser change. Nothing gates on this REQ: its source REQs completed on the builder's assumptions, and it exists only to route answers back (actions/stakeholder-answers.md); clarify routes it, never yes/no-confirms it (actions/clarify.md Step 5.5).
+stakeholder: 'Priya (design)'  # Required outside answerer and fold key. Block with person and latest report path or pending regeneration. Never add blocked_check or user_request. Route answers via `actions/stakeholder-answers.md`.
 
-# Set on ANY status flip that has no dedicated *_at stamp of its own — that condition
-# is the rule and the writers are illustrative (answered → pending, unblock → pending,
-# a manual or stuck reset). An unblock REMOVES blocked_at, so this is the only trace of
-# when that flip happened. Flips with a dedicated stamp (claimed_at, blocked_at,
-# completed_at) do NOT write it — with one case the condition already covers: a
-# RE-claim after a recovery, whose claimed_at names the FIRST claim and is not
-# rewritten (**Stamps are append-only**, above), so that flip has no dedicated
-# stamp left to write and lands here. Without it a re-claim leaves no trace at all. Display-only: the board's pending-tier state timer
-# prefers it over created_at/file-mtime. Timestamp rule applies (current UTC instant).
-# This is the one stamp every transition overwrites on purpose — it means "most
-# recent status change" by definition (**Stamps are append-only**, above).
-status_changed_at: 2026-07-22T20:38:00Z
+status_changed_at: 2026-07-22T20:38:00Z  # Overwrite on each status change lacking a new dedicated stamp, including unblock and re-claim.
 
-# Set by work action when finished. STAMPING RULE: every flip to a terminal status
-# (completed / completed-with-issues / failed / cancelled) MUST stamp completed_at with
-# a UTC ISO instant, plus commit with the implementation hash in a git repo. These two
-# are the ONLY sources the board resolves a terminal REQ's completion instant from (no
-# file-mtime fallback); missing both, an unparseable stamp, or a hash git cannot resolve
-# is a completion anomaly in all three do-work-board board modes.
+# STAMPING RULE: work stamps completed_at on every terminal flip. In Git record the implementation hash. Never infer completion from file mtime.
 completed_at: 2025-01-26T10:45:00Z   # required on every terminal flip — UTC ISO instant
 status: completed | completed-with-issues | failed
 commit: abc1234               # required in a git repo — implementation commit hash (also recorded at the heavy hold so dependents can build against the landed source)
-error: "Description"          # Set when a REQ failed; RETAINED verbatim if that failed REQ is later cancelled via do-work abandon — the surviving failure signal on a status: cancelled REQ, NOT drift to strip
-error_type: intent|spec|code|environment   # Set with `error` on failure; likewise retained on a failed→cancelled flip
+error: "Description"  # Work records on failure. Preserve verbatim on cancellation.
+error_type: intent|spec|code|environment  # Work records with error. Preserve on cancellation.
 
-# Written by work.md Step 7.7's drain onto the claimed record before finalization.
-# They prove which execution revision the heavy lanes actually checked. A
-# documented exception to **Stamps are append-only** (above): a re-claim deletes
-# both together with the `commit` they verified, so dependents never build
-# against withdrawn work.
+# The heavy drain records the checked revision. Re-claim withdraws both fields with commit.
 heavy_verified_at: 2026-09-03T12:00:00Z
 heavy_verified_revision: def5678
 
-# Set by abandon action (do-work abandon — user-directed won't-do decision). Two entry
-# paths: a not-yet-finished REQ, and an already-archived `failed` REQ resolved after the
-# fact — the latter keeps its error/error_type, so error-on-cancelled is valid data.
+# Abandon preserves prior failure fields.
 status: cancelled             # terminal, NOT successful; the reason lives in the REQ body's `## Cancelled` section
-completed_at: 2025-01-26T10:45:00Z  # stamped (or, on the failed→cancelled path, re-stamped to the cancellation instant — a documented exception to **Stamps are append-only**, above; the failure instant survives in the `## Cancelled` section's `Previously:` line) — the terminal timestamp the board's recently-done window reads
+completed_at: 2025-01-26T10:45:00Z  # Re-stamp on failed → cancelled. Keep the failure instant in the Previously line.
 
-# Set by kb-lessons handoff (work.md's Lessons-Capture Phase in pipeline mode / review-work.md's Self-Validation & Lessons Learned step standalone). Optional; absent on REQs that predate the handoff.
+# Work or standalone review records the lesson decision.
 kb_status: promoted | pending | declined | skipped
-kb_entry: REQ-042-lesson-slug.md   # filename only (survives bkb moves from inbox/ to capture/ to processed/); present only when kb_status: promoted
+kb_entry: REQ-042-lesson-slug.md  # Only for promotion. Filename alone survives later moves.
 
-# Set by the board's Testing view (do-work-board board — `../../do-work-board/actions/board.md` Step 6). Optional; the testing track is orthogonal to `status`: the board never writes `status`, and the work pipeline never writes these. Absent = not tested yet.
-testing_status: in-testing | tested | returned   # who-tested-what tracking for finished REQs
+# Only the board Testing view writes these fields. It never writes request status.
+testing_status: in-testing | tested | returned  # Testing view only. Absent means untested.
 tested_by: "Alice"                # tester profile from do-work/testers.md (raw user text; the board emits it through its escaping encoder — **Frontmatter Quoting** contract above)
 testing_updated_at: 2026-07-17T10:00:00Z   # stamped by the board server on every transition
 testing_feedback: "…"             # present only while testing_status is returned (raw user text; same escaping encoder — one-line double-quoted scalar, newlines as \n escapes)
@@ -225,40 +177,18 @@ testing_feedback: "…"             # present only while testing_status is retur
 
 ## Schema Read Contract
 
-The enum-or-boolean-valued fields above (one table row each, below) are covered by this contract; an audit of `0.76.2`'s `dependencies:` → `depends_on` patch surfaced that several silently swallow natural typo variants from sister conventions (snake_case vs kebab-case YAML, `complete`/`done`/`finished`/`closed` as English glosses of `completed`, lowercase route letters, etc.). Pure silent-alias is risky for enum values because an unknown value should not be quietly remapped — it should leave a footprint. Every read site in this file (and in `actions/roadmap.md`) honors a uniform **normalize-and-warn contract** for these fields:
+1. Use normalized command values (`frontmatter get <file> <field> --normalize`). For direct reads, apply `fieldContracts` and `schemaFieldAliases` in `tools/do-work-cli/internal/schemanormalization/schema_normalization.go`. Canonical keys win. Accept recognized aliases silently. Write only canonical names and values.
+2. **Warn on fallback.** Use the field default and report `⚠ {field}: '{value}' not recognized — expected one of [{enum}]. Treating as '{default}'.`
+3. **Never silently drop.** Show warnings in the queue summary or beside the triggering operation. Keep board readers aligned with the same contract.
 
-1. **Normalize first.** Apply the per-field alias map below. If a canonical match results, use it silently.
-2. **Warn-on-fallback.** If after normalization the value still doesn't match the canonical enum, emit:
+| Unknown field value | Required handling |
+|---|---|
+| `status` | Skip the REQ. Never claim or archive it. |
+| `route` | Triage again. |
+| `testing_status` | Treat as not tested. Mark invalid and show a data warning. |
+| `impact`, `priority`, `effort_estimate` | Use `impact-user-visible`, `next`, `effort-substantive` respectively, including when absent. |
 
-   ```
-   ⚠ {field}: '{value}' not recognized — expected one of [{enum}]. Treating as '{default}'.
-   ```
-
-   and proceed with the documented default.
-3. **Never silently drop.** The warning is the missing feedback channel that allowed `dependencies:` to go unnoticed pre-0.76.2. Warnings render in the queue-status summary block (Step 1) or, for fields read outside Step 1, alongside the operation that triggered the read.
-
-| Field (read sites) | Canonical enum | Normalization | Default on unknown |
-|---|---|---|---|
-| `domain` (Step 4 Route C plan-agent spawn, Step 6 crew load, Step 7 review-work spawn) | `frontend`, `backend`, `ui-design`, `general`, `security`, `testing`, `cms` | `back-end`/`back_end` → `backend`; `front-end`/`front_end` → `frontend`; `ui_design` → `ui-design`; `sec` → `security`; `test` → `testing`; `content-management`/`content_management` → `cms` | `general` |
-| `status` (Step 1 scan + categorization, Step 9 finalization, abandon action) | `pending`, `claimed`, `completed`, `completed-with-issues`, `failed`, `cancelled`, `pending-answers`, `blocked`, `blocked-archive-collision`, `blocked-dependency-cycle` | `complete`/`done`/`finished`/`closed` → `completed`; `canceled`/`abandoned`/`wont-do`/`wontfix` → `cancelled` | skip REQ at Step 1 with the warning text — never claim or archive an unrecognized status silently |
-| `route` (Step 3 dispatch, Step 5.5 scope declaration, Step 7 scope-drift comparison) | `A`, `B`, `C` | lowercase `a`/`b`/`c` → uppercase | treat as needing re-triage in Step 3 |
-| `maintenance` (Step 6 crew load) | `true`, `false` (YAML boolean) | truthy strings (`yes`/`on`/`t`) → `true`; `no`/`off`/`f` → `false` | `false` (Step 6 maintenance crew not loaded) |
-| `tdd` (Step 6 testing-crew load, Qualification and Testing Judgment's TDD-evidence gate; emission validated in `actions/capture.md`) | `true`, `false` (YAML boolean) | `test_first`/`yes`/`on`/`t` → `true`; `no`/`off`/`f` → `false` | `false` (Step 6 testing crew not loaded; TDD-evidence gate not enforced) |
-| `error_type` (Step 8 failure classification, Step 8 upstream-failure short-circuit, forensics) | `intent`, `spec`, `code`, `environment` | (no common typo aliases identified) | `code` |
-| `kb_status` (kb-lessons handoff — work.md's Lessons-Capture Phase / review-work.md's Self-Validation & Lessons Learned step; roadmap lessons rollup) | `promoted`, `pending`, `declined`, `skipped` | `skip` → `skipped`; `rejected` → `declined` | `pending` |
-| `impact` (capture emission — capture.md Step 1; automatic follow-up creation — review-work.md Step 10, work.md Step 8's Discovered Tasks flow; selection filters — work.md Step 1's `--skip-impact-negligible` and `tools/do-work-cli.sh next --simple`'s `impact-critical` veto; board display — `../../do-work-board/tools/queue-kanban` parser) | `impact-critical`, `impact-user-visible`, `impact-rule-change`, `impact-negligible` | (no aliases — new prefix-unique vocabulary) | `impact-user-visible` |
-| `priority` (capture emission/addenda — capture.md Steps 1–2; ordinary ready ordering — work.md Step 1 selector; Pending Ready/Waiting/Earmarked order and badges — `../../do-work-board/tools/queue-kanban` parser) | `now`, `next`, `later` | (no aliases) | `next` |
-| `effort_estimate` (Mechanical Evidence-Gate Loop's effort short-circuit; selection filter — `tools/do-work-cli.sh next --simple`, backing `actions/run-simple-reqs.md`; board display — `../../do-work-board/tools/queue-kanban` parser; judged by capture, review follow-up creation, and Discovered Tasks creation on every new REQ) | `effort-mechanical`, `effort-substantive` | `trivial` → `effort-mechanical`; `normal` → `effort-substantive` (read-only legacy aliases, so every REQ written before the rename stays valid unchanged; never propagated on write — `actions/capture-reference.md` § Schema Aliases) | `effort-substantive` |
-| `testing_status` (board Testing view — `../../do-work-board/tools/queue-kanban` parser + `/api/testing/status` writes; no work-pipeline read sites) | `in-testing`, `tested`, `returned` | `in_testing`/`in testing`/`testing`/`selected-for-testing`/`selected for testing` → `in-testing`; `returned-with-feedback`/`returned_with_feedback`/`returned with feedback` → `returned` | treat as not-tested (Ready to test) with an invalid flag + data warning |
-| `builder_decided` (clarify's confirm routing — `actions/clarify.md` Step 4/Step 5; reversal detection — `actions/clarify.md` Step 4's `overturned_decision_sources` and `actions/verify-requests.md`'s Decision Revalidation Workflow; doctor's `HOLLOW-COMPLETION` no-code-change exception) | `true` only, read in any letter case (`TRUE` reads as `true`) | (no aliases — marker class, exactly like `sweep` and `review_generated`) | absent reads as false |
-| `gate_deferred` (canonical repository-gate deferral marker; selector priority after dependencies are satisfied) | `true`, `false` | truthy strings (`yes`/`on`/`t`) → `true`; `no`/`off`/`f` → `false` | `false` |
-| `repository_gate_repair` (generated repair marker; selector priority) | `true`, `false` | truthy strings (`yes`/`on`/`t`) → `true`; `no`/`off`/`f` → `false` | `false` |
-| `deferred_implementation_base` (late-deferral saved range) | any non-empty commit text | none; trim only | absent |
-| `deferred_implementation_merge` (late-deferral saved range) | any non-empty commit text | none; trim only | absent |
-
-**Write paths are unaffected.** Step 1 queue advance, Step 9 finalization, Step 8 follow-up generation, the kb-lessons handoff, and capture emission always write the canonical key and canonical enum value — never an alias, never the typo'd input. The normalize-and-warn contract is read-only.
-
-**Fields with no canonical vocabulary are outside this contract and are read verbatim.** `prime_files`, `write_set`, `required_lessons`, and any future path list have no canonical vocabulary to normalize against — no alias map, no case folding, no path canonicalization, no warning. `assigned_to` joins them for the same reason: a session name is whatever the user or the assigning checkout called itself, so there is nothing to normalize *against* and folding case would silently make two distinct sessions look like one. `stakeholder` is the same class again — a person's name is whatever the user called them, and folding case would make two people look like one; its literal-then-same-person fold match is stated in `actions/capture-reference.md` → Fold-First Rule → Stakeholder-audience questions. A reader takes the strings as written, with one narrow exception that applies to **every** field in this class: **surrounding whitespace is trimmed.** YAML already strips it from unquoted scalars, so it only survives explicit quoting (`" cloud-alpha "`), it carries no meaning in a name or a path, and treating `" cloud-alpha "` and `"cloud-alpha"` as two different sessions would break the skip-and-report over a difference nobody intended. Verbatim here means *no alias map, no case folding, no path canonicalization* — not byte-preservation of padding. (`depends_on`, `related`, and `blocked_by` are likewise row-less here; `depends_on`/`related` carry alias keys, documented on their schema lines above, but their *values* are also read verbatim.)
+**Fields with no canonical vocabulary are read verbatim.** Trim surrounding whitespace only. Never fold case, normalize paths or warn on unconstrained values. This covers path lists, session and stakeholder names, sweep keys, dependency and related IDs and blocking conditions.
 
 `deferred_implementation_base` and `deferred_implementation_merge` use that same trim-only projection, but the canonical deferral writer accepts them only as a pair, resolves both to commits, requires a non-empty ancestor range, and persists the full commit IDs. A generic reader retains their scalar evidence; resumption owns the later ancestry and path-drift judgment.
 
@@ -440,7 +370,7 @@ Each builder runs on its own per-REQ branch, in its own git worktree wherever th
 | 9 | Set-aside-by-recovery section — `⚠ N REQs set aside by recovery:` | a `recover` finalization record whose `reason_codes` include `FINALIZATION-SET-ASIDE` | `REQ-NNN (set aside: <reason codes, comma-separated>)`, then an indented `recover: <resolving verb>` | the returned action when present; otherwise the resolving verb judged below |
 | 10 | Outside-this-run section — `⚠ N ready REQs were not part of this run:` | `queue_advance.outside_scope` is not empty | `ready; not a member of this run's first selection` | `Nothing is wrong with them: a run builds only the requests its first selection took, and an untargeted run took only the ones ready at its start. Run do-work run to build them. do-work run --continuous is the mode that admits later work during a run.` |
 
-These rows also require summary judgment. **Rows 6 and 7 are not held statuses:** those REQs stay `pending`, nothing was written to them, and the same REQ becomes claimable the moment a user names it explicitly — row 7 also renders on the targeted exit path (`actions/work.md` Step 1 → Targeted mode), scoped there to the resolved token set rather than the whole queue. **Row 3a's counts are the one bounded exception to this summary's frontmatter-only stance:** open the body of stakeholder REQs only — at most one per stakeholder, by construction — and fall back to row 3's plain line when a body cannot be read. **Row 9 renders the record's `next_argv` when present:** committed-risk records preserve the exact `git revert <sha>` action for manual resolution. Render that returned action without guessing a SHA or treating a recovery retry as verification of the commit. **When `next_argv` is empty, the resolving verb remains this summary's judgment:** pick it as **Stuck Runs Hand Off to Judgment (any step)** picks it, above — `do-work run-with-recovery` when this checkout is the only writer and releaser of the queue, `do-work cleanup` when the archive itself needs repair. Ordinary refusals intentionally leave `next_argv` empty rather than name the command that just refused; the summary must still supply the judged remedy. The set-aside REQ keeps the claim it already had — recovery does not release it, under `do-work run-with-recovery` either — and its unfinished journal is still on disk. **Row 10 is not a held status either:** those REQs stay `pending`, nothing was written to them, and the next run takes them. **A session that stops before its run has ended does not render this summary.** A user stop with builds running, or on a `wait` pass, follows `actions/session-handoff.md`, which writes one continue line for each claim and the resume command. When recovery set aside every claim a `wait` names, the run has ended (`actions/work-selection-reference.md` Step 1) and row 9 renders those claims.
+These rows also require summary judgment. **Rows 6 and 7 are not held statuses:** those REQs stay `pending`, nothing was written to them, and the same REQ becomes claimable the moment a user names it explicitly — row 7 also renders on the targeted exit path (Input in `actions/work-selection-reference.md`), scoped there to the resolved token set rather than the whole queue. **Row 3a's counts are the one bounded exception to this summary's frontmatter-only stance:** open the body of stakeholder REQs only — at most one per stakeholder, by construction — and fall back to row 3's plain line when a body cannot be read. **Row 9 renders the record's `next_argv` when present:** committed-risk records preserve the exact `git revert <sha>` action for manual resolution. Render that returned action without guessing a SHA or treating a recovery retry as verification of the commit. **When `next_argv` is empty, the resolving verb remains this summary's judgment:** pick it as **Stuck Runs Hand Off to Judgment (any step)** picks it, above — `do-work run-with-recovery` when this checkout is the only writer and releaser of the queue, `do-work cleanup` when the archive itself needs repair. Ordinary refusals intentionally leave `next_argv` empty rather than name the command that just refused; the summary must still supply the judged remedy. The set-aside REQ keeps the claim it already had — recovery does not release it, under `do-work run-with-recovery` either — and its unfinished journal is still on disk. **Row 10 is not a held status either:** those REQs stay `pending`, nothing was written to them, and the next run takes them. **A session that stops before its run has ended does not render this summary.** A user stop with builds running, or on a `wait` pass, follows `actions/session-handoff.md`, which writes one continue line for each claim and the resume command. When recovery set aside every claim a `wait` names, the run has ended (`actions/work-selection-reference.md` Step 1) and row 9 renders those claims.
 
 **After rendering all applicable sections, exit the work loop.** There is no claimed member: Step 1's contract on this path is "render the composed summary, then stop". A pass continues instead of rendering when it holds a committed claim or does not report `done`: a `wait` pass and a pass with no stop reason both follow `actions/work-selection-reference.md` Step 1. If **no section applies** (no REQs at all in `do-work/queue/`), report completion and exit. Never silently exit when any section applies — every non-pending or non-ready REQ is something the user needs to see, and a queue hitting several categories renders each section back-to-back instead of one branch's slice.
 
@@ -500,7 +430,7 @@ These rows also require summary judgment. **Rows 6 and 7 are not held statuses:*
 - [ ] OS preference respected on first visit
 ```
 
-After writing this template, apply the Scope-to-`write_set` mirror in `actions/work.md` → **Step 5.5: Scope Declaration (Routes B and C)**.
+After writing this template, apply the Scope-to-`write_set` mirror in Scope Declaration in `actions/work-exploration-reference.md`.
 
 ## Pre-Build Evidence Record Template
 
@@ -566,7 +496,7 @@ After writing this template, apply the Scope-to-`write_set` mirror in `actions/w
 
 ## Finding-Closure Ratchet (Step 6.5)
 
-**A review- or triage-finding-origin REQ closes only when its captured GREEN names a regression test/check that fails before the fix and passes after, or when the exact named finding surface is deleted.** Closure evidence must match that named check or deletion surface. A bare patch, unrelated green tests, `tdd: false`, and a high review score are not closure evidence.
+**A review- or triage-finding-origin REQ closes only when its captured GREEN names a regression test/check that fails before the fix and passes after, or when the exact named finding surface is deleted.** Closure evidence must match that named check or deletion surface. A bare patch, unrelated green tests, `tdd: false`, and a favorable review are not closure evidence.
 
 ## Deferred Prime-Link Path Computation (Step 7.5)
 
@@ -614,7 +544,7 @@ Before creating one, run the fold-first scan (`actions/capture-reference.md` →
      Also: [other alternatives]
    ```
 
-   The `Value:`/`Risk:` lines come from the escalated `D-NN` entry's record (work.md Step 3.5/6). They let `do-work clarify` render the **DECISIONS FOR YOU** section of the Decision Brief so the user can judge in seconds. If the original decision was logged without them (older REQ), omit both lines — `clarify`'s fallback renders `Recommended:`/`Also:` alone.
+   The `Value:`/`Risk:` lines come from the escalated `D-NN` entry's record (Open Questions in `actions/work-selection-reference.md` and Log Decisions in `actions/work-implementation-reference.md`). They let `do-work clarify` render the **DECISIONS FOR YOU** section of the Decision Brief so the user can judge in seconds. If the original decision was logged without them (older REQ), omit both lines — `clarify`'s fallback renders `Recommended:`/`Also:` alone.
 
    All template text the user will read — the question, `Recommended:`/`Also:`/`Value:`/`Risk:`, and the `## What` section — must satisfy `crew-members/clear-questions.md`: self-contained, no spec-internal shorthand or coined labels without a one-line gloss, and the why-this-was-escalated stated in `## What` or the question itself (Principle 7). The builder writing this template has the full spec in context; the user answering it in a later clarify session does not.
 
@@ -624,7 +554,7 @@ The *stakeholder* branch of Step 8's audience fork mints one of these — but on
 
 When authoring a new outgoing question, read and apply [Outgoing drafts](../crew-members/communication-style.md#outgoing-drafts). Phrase the request politely for a cold outside reader while preserving the source decision, assumptions, technical evidence, consequences, and irreversible warnings. Keep one canonical question per entry; any alternative drafts stay outside the record. This wording rule does not change the session-user branch above or require rewriting existing records.
 
-Q-NN ids are unique within one REQ and never reused — an answered or reclaimed question keeps its line and id forever, because the id is the routing key a reply names (`actions/stakeholder-answers.md` Step 2). The counter comment mirrors the D-XX counter pattern (`actions/work.md` Step 3.5). Both `<timestamp>` stamps below are the current UTC instant (Timestamp rule, above).
+Q-NN ids are unique within one REQ and never reused — an answered or reclaimed question keeps its line and id forever, because the id is the routing key a reply names (`actions/stakeholder-answers.md` Step 2). The counter comment mirrors the D-XX counter pattern (Open Questions in `actions/work-selection-reference.md`). Both `<timestamp>` stamps below are the current UTC instant (Timestamp rule, above).
 
    ```markdown
    ---
@@ -747,7 +677,7 @@ Processing REQ-003-dark-mode.md...
   Summary...      [done] 3 files changed
   Qualifying...   [done] ✓ files verified, requirements traced
   Testing...      [done] ✓ 12 tests passing
-  Reviewing...    [done] 92% — 0 follow-ups
+  Reviewing...    [done] Approve — 0 follow-ups
   Archiving...    [done]
   Committing...   [done] → abc1234
 
@@ -757,7 +687,7 @@ Processing REQ-004-fix-typo.md...
   Summary...      [done] 1 file changed
   Qualifying...   [done] ✓ verified
   Testing...      [done] ✓ 3 tests passing
-  Reviewing...    [done] 88% — 0 follow-ups
+  Reviewing...    [done] Approve — 0 follow-ups
   Archiving...    [done]
   Committing...   [done] → def5678
 ```
@@ -798,4 +728,4 @@ CHOICES I MADE                (FYI — spot-check, don't ratify)
 - **DECISIONS FOR YOU** renders the **ESCALATE**-tier decisions — the `- [~]` / `D-NN` entries that became `pending-answers` follow-ups — each with the Value/Risk carried from the decision record; entries routed to a stakeholder (`Answerer:` clause) render under WAITING ON OTHERS instead. Source Value/Risk from the touched prime's `## Stakes` when present, else builder-derive.
 - **WAITING ON OTHERS** renders the stakeholder-routed questions, one line per stakeholder REQ touched this run, with the latest report bundle path — the session user is the courier, and the share-the-report line is what closes the loop. Nothing here asks the user to decide anything; omit if empty.
 - **CHOICES I MADE** lists the **DECIDE & STATE** decisions (reversible `D-NN` entries), plus any run-level call the orchestrator states itself, so the user can spot-check without being asked to ratify. Read each REQ's `## Decisions` per **Reading a Builder-Authored Section (any step)**, above. Omit the block when the sections were read and held no DECIDE & STATE entry and the orchestrator stated no such call; when a REQ's section was in neither place and its hand-back could not be read, render the block with `• REQ-NNN: decisions not recovered — hand-back unread` instead of omitting it, because nothing recorded and nothing readable are different facts.
-- **Scale context to reach.** A leaf REQ collapses to a single WHAT WORKS NOW line with no DECISIONS and a short CHOICES I MADE list; a map-changing REQ earns a short paragraph and a why-it-matters. Review scores never lead — they live under the decision (review-work Step 9) or in the per-REQ progress lines above.
+- **Scale context to reach.** A leaf REQ collapses to a single WHAT WORKS NOW line with no DECISIONS and a short CHOICES I MADE list; a map-changing REQ earns a short paragraph and a why-it-matters.

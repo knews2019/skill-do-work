@@ -1,7 +1,7 @@
 ---
 id: REQ-917
 title: 'Addendum: Narrate verified commits and repository answers'
-status: claimed
+status: completed
 created_at: 2026-12-26T18:24:29Z
 user_request: UR-257
 addendum_to: REQ-874
@@ -27,6 +27,11 @@ dispatch_at: 2026-12-26T18:39:14Z
 builder_handback_at: 2026-12-26T18:43:58Z
 integration_at: 2026-12-26T18:43:59Z
 review_at: 2026-12-26T18:46:28Z
+commit: aeda7ea7f9e72a00b4ac817f2c37dc8f743203ff
+heavy_verified_at: 2026-12-26T19:52:55Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:33Z
+release_at: 2026-12-26T19:53:33Z
 ---
 # Addendum: Narrate verified commits and repository answers
 ## What
@@ -86,3 +91,51 @@ No queued candidate in any UR shares this root cause.
 ## Qualification
 
 Passed. The typed check is satisfied on `864aa69bb..aeda7ea7f`. One text file changed: Step 1 of the narrate action has one new source rule, and the `text:` rule names commits too.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `cb33b7c16`, which contains the last merge of this request: exit 0, 372 s. An earlier run on `84d7fb3a7` stopped only on the time limit of one test file (30.70 s of 30 s, busy machine).
+
+
+**Result:** ✓ All passing
+
+**Red-green validation:** four inputs followed through the instructions: ✗ "the last commit" was read out as three words → ✓ it becomes a spoken summary of that commit. `text: the last commit` is still read out as it stands. No recording was made.
+
+**New tests added:** none, the change is text.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+NOT BLOCKING: three lists of narration sources (`do-work-toolbox/actions/help.md:28`, `README.md:116`, `docs/ai-report-guide.md:38`) do not name Git commits, incomplete but not wrong; the example block has no Git example; `git status` can refresh the index file, so `git --no-optional-locks status` would be the strict form.
+All requirements met. The reviewer followed the action by hand for "the last commit", a hash and a question about changed files. HEAD, index and working tree were the same before and after. RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `864aa69bb3f464a8fe58ae5ad9a4355c81059a49`
+- Target revision: `aeda7ea7f9e72a00b4ac817f2c37dc8f743203ff`
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: skills/do-work-toolbox/actions/narrate.md matched subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `aeda7ea7f9e72a00b4ac817f2c37dc8f743203ff`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:39:14Z to 2026-12-26T18:44:00Z: 4m 46s total, 4m 46s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 4m 45s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 4m 45s, outcome success.

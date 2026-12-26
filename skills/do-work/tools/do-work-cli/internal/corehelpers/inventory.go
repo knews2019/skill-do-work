@@ -243,12 +243,15 @@ func associatePathsFile(repositoryRoot, pathsFile string, protectedShim bool) re
 		code := "ASSOCIATION-UNOWNED"
 		severity := resultmodel.SeverityWarning
 		evidence := "no active or terminal request claims this path"
+		next := []string{"git", "diff", "--", candidate}
+		verify := []string{"git", "status", "--short", "--", candidate}
 		if id != "" {
 			code = "ASSOCIATION-FOUND"
 			severity = resultmodel.SeverityInfo
 			evidence = "owned by " + id
+			next, verify = nil, nil
 		}
-		findings = append(findings, helperFinding(code, severity, []string{candidate}, evidence, resultmodel.FixabilityManual, map[bool]string{true: "assign or quarantine the path", false: ""}[id == ""], nil, nil))
+		findings = append(findings, helperFinding(code, severity, []string{candidate}, evidence, resultmodel.FixabilityManual, map[bool]string{true: "assign or quarantine the path", false: ""}[id == ""], next, verify))
 	}
 	// A skipped REQ file is a warning, never a failure: in shim text mode the
 	// runtime prints it to stderr after the owner rows, so the skip is announced.

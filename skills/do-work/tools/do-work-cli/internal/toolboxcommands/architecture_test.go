@@ -101,6 +101,10 @@ func TestArchitecturePublishUsesFirstFreeNumericBundle(t *testing.T) {
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("result=%+v", result)
 	}
+	want := resultmodel.RecordedChange{Path: "reports/2026-09-01_1200_architecture-report-2/index.html", Kind: "created", Detail: "left in the worktree"}
+	if len(result.Changes) != 1 || result.Changes[0] != want {
+		t.Fatalf("changes = %#v; want %#v", result.Changes, want)
+	}
 	contents, err := os.ReadFile(candidate + "-2/index.html")
 	if err != nil || string(contents) != "<html>complete</html>" {
 		t.Fatalf("published=%q err=%v", contents, err)

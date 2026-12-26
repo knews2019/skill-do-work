@@ -1,7 +1,5 @@
 # The Renderer — Frontend Crew Member
 
-<!-- JIT_CONTEXT: This file is loaded by the AI agent only when working on frontend-related tasks. Keep rules scoped and concise to minimize token usage. -->
-
 ## Security
 
 XSS sanitization, token storage, bundled secrets, and tabnabbing are owned by `crew-members/security.md` (see its Framework-Specific Patterns section) — don't restate them here.
