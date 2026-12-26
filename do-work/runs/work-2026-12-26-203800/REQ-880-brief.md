@@ -16,6 +16,7 @@ Read the common rules first and follow them: `/Users/t2/2code/skill-do-work2/do-
 Read `_dev/evals/README.md` first, it explains how cases are built and run. Write every story yourself. Never copy text from a real session, and never put a real name, path, host or project into `_dev/evals/`. No API key: the runner uses the installed Claude and Gemini programs.
 Another builder (REQ-882) adds new stories for the existing failure case at the same time, also under `_dev/evals/`. Add your own case folders and leave the shared files (`eval_checks.py`, `run_agent_evals.py`, README) alone, unless a check you need is missing. Then make the smallest addition and say so in the hand-back.
 Evals are slow. Start them in the background of your own session, keep to the repetitions the request names, and do not run more than one eval command at a time. If one agent program is not available or hits its usage limit, record that, finish with the other one and say it in the hand-back. That is not BLOCKED.
+Name your rounds `req-880-old` and `req-880-new`. Check on a running round every few minutes: it counts as progress for the 20-minute rule. Use the runner's default parallelism, not more. Delete the `home` folders of your rounds at the end.
 Follow this order: write the cases, run them on `--suite-ref 6e3c5c62b` (red), change the texts, run them again (green), then run `status-in-plain-words` once on the changed version.
 
 ---
