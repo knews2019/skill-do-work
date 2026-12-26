@@ -11,3 +11,7 @@ Not blocking:
 - When `AGENTS.md` only points to `CLAUDE.md`, Gemini sends its first command before it has read the rule. The guide says so.
 
 The reviewer counted all 152 saved outcomes again and got the same numbers as the guide.
+
+## Fix check
+
+By the coordinator, because only the check of the eval case changed. The diff changes the facts and nothing else. The builder graded all 76 saved replies again, and the reply that F2 names passes now.

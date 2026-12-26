@@ -8,3 +8,7 @@ Reviewer: gpt-6.3-astra (high). Verdict: request changes. Four blocking findings
 - F4 (declined): the events `inject` and `capture` count differently now. Only the removed memory engine wrote them. The ledger of a knowledge base holds `query`, `ingest` and `hit_cited`. On this repository's wiki the reviewer got the same evidence as with 0.365.0.
 
 The reviewer also proved: both modules build, the audit works under its new name, cleanup runs after an update, and broken settings are refused without a change.
+
+## Fix check
+
+Same reviewer: approved. Eight real installations in scratch projects covered the four cases. `SessionStart` keeps its place, `Stop` behaves as before, and a second installation changes nothing. The reviewer named no fact against the three declined findings.
