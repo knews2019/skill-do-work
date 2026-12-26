@@ -185,29 +185,19 @@
         <div class="board-anomalies-cards" id="board-anomalies-cards"></div>
       </section>
 
-      <!-- Verify findings (REQ-285). `queue-kanban verify` finds sixteen categories
-           of queue and process breakage; before this strip the board rendered three,
-           so the rest were invisible to anyone who did not run verify from a shell.
-           Modelled on the anomalies strip above and deliberately subordinate to it:
-           anomalies are broken bookkeeping, findings are process drift. Almost
-           the same placement rules — outside the view panels, exempt from the
-           recently-done window and the shared filters (a finding must not be
-           hideable by a filter combination), hidden when there is nothing at all
-           to say. The one view switch that does hide it is the Activity view,
-           where the strip only pushes the transitions table down; that rule
-           lives in applyView (board-controls.js), never in a renderer, so no
-           re-render can undo it (REQ-578). The client renders the producer's
-           list blindly; category suppression already happened in Go (REQ-284).
-           Filled by board-cards.js.
+      <!-- Verify findings, from `queue-kanban verify`. Placed like the anomalies strip
+           above and quieter than it: anomalies are broken bookkeeping, findings are
+           process drift. It sits outside the view panels, is exempt from the
+           recently-done window and the shared filters (a filter combination must not
+           hide a finding), and is hidden when there is nothing to say. Only the
+           Activity view hides it; that rule lives in applyView (board-controls.js),
+           never in a renderer, so no re-render can undo it. Go already left out the
+           categories shown elsewhere, so the client renders the list blindly.
 
-           The shell below is the whole shape of the strip (REQ-589), static here
-           rather than built by the renderer: the band, the disclosure that makes
-           it one line when closed, the label, the counts, the two Show/Hide
-           labels, and the two row hosts. renderVerifyFindingsStrip fills the
-           subject list and the rows and decides nothing else, so what the strip
-           looks like is readable in one place instead of assembled from DOM
-           calls. The open/closed state belongs to the browser's own <details>;
-           the client only restores it from localStorage and writes it back. -->
+           The shell below is the whole shape of the strip, static here:
+           renderVerifyFindingsStrip (board-cards.js) fills only the subject list and
+           the rows. The open/closed state belongs to the browser's own <details>; the
+           client only restores it from localStorage and writes it back. -->
       <section class="board-anomalies board-findings" id="board-findings" aria-label="Verify findings" hidden>
         <details class="board-findings-strip" id="board-findings-strip">
           <!-- The summary IS the closed band: one line, about 34 px, that a
@@ -222,25 +212,16 @@
               <span class="board-findings-toggle board-findings-toggle-open">Hide <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </div>
           </summary>
-          <!-- One row per finding, each its own disclosure (REQ-589). A finding
-               and a probe that could not run are the same kind of thing to the
-               reader — verify has something to tell you — so they share one row
-               shape and one list. A skipped probe is a row here rather than a
-               footnote because rendering it as nothing reads as "checked and
-               clean", which is the one thing it must never read as. The remedy
-               sits inside the row's own disclosure because it is read after
-               deciding to act; printing every remedy at once is what made the
-               REQ-579/REQ-588 strip too big to scan.
+          <!-- One row per finding, each its own disclosure, with the remedy inside
+               because it is read after deciding to act. A probe that could not run is a
+               row here too: rendering it as nothing reads as "checked and clean".
 
-               The two hosts inside the list are one list to the reader: they
-               carry `display: contents`, so their rows are laid out by the list
-               itself. They exist, and keep their ids, because applyView
-               (board-controls.js, REQ-578) reads exactly these two ids to decide
-               whether the strip has anything to say — one host per payload array,
-               which is also the split the renderer already works in. Never put
-               `hidden` on either: a `display` rule outranks the hidden
-               attribute's own, so it would not hide anything. Leave a host empty
-               instead. -->
+               The two hosts are one list to the reader: they carry `display: contents`,
+               so the list itself lays out their rows. They keep their ids because
+               applyView (board-controls.js) reads these two to decide whether the strip
+               has anything to say; there is one host per payload array. Never put
+               `hidden` on either: a `display` rule outranks the hidden attribute, so it
+               would not hide anything. Leave a host empty instead. -->
           <div class="board-findings-rows" id="board-findings-rows">
             <div class="board-findings-group" id="board-findings-cards"></div>
             <div class="board-findings-group" id="board-findings-skipped-list"></div>
@@ -552,14 +533,13 @@
             <span class="timeline-legend-item"><span class="timeline-swatch" data-rule="queue-end"></span>Projected queue empty</span>
             <span class="timeline-legend-item"><span class="timeline-swatch" data-rule="gridline"></span>Axis tick</span>
           </div>
-          <!-- Window navigation sits ALONGSIDE the zoom group, not in place of it:
-               each chip ends the window at the board's most recent activity and reaches back the span it names,
-               All days is the whole recorded range, and ‹ / › then step one
-               screenful whatever the window is. The state span says "part of" when
-               the board is younger than the span asked for, and "custom span" once
-               a free zoom or drag has left the window on none of them. This group
-               is the ONLY declaration of the control set — board-timeline.js reads
-               it back out of the DOM rather than keeping a second list. -->
+          <!-- Window navigation sits ALONGSIDE the zoom group: each chip ends the window
+               at the board's most recent activity and reaches back the span it names, All
+               days is the whole recorded range, and ‹ / › step one screenful. The state
+               span says "part of" when the board is younger than the span asked for, and
+               "custom span" when the window matches none of them. This group is the ONLY
+               declaration of the control set; board-timeline.js reads it back out of the
+               DOM. -->
           <div class="control-group timeline-periods" role="group" aria-label="Timeline period">
             <button type="button" class="control-button" id="timeline-period-prev" title="Step back one window" aria-label="Step back one window">‹</button>
             <button type="button" class="control-button" data-timeline-period="1" aria-pressed="false">Last day</button>
@@ -625,16 +605,12 @@
         </details>
       </section>
 
-      <!-- Activity — every lifecycle stamp falling inside the selected window,
-           one row each, newest first, naming the stamp and the transition it
-           records. A REQ that moved several times inside the window owns
-           several rows, interleaved with the other REQs by time. Status
-           deliberately does not filter it: this is the one surface that answers
-           "what changed lately", and every other time surface here is shaped by
-           status (Recently done is terminal only, the Calendar dates a REQ from
-           its claim or resolve day, the Timeline draws spans rather than
-           transitions). Rows come pre-ordered and pre-phrased from Go;
-           board-activity.js windows and draws them. -->
+      <!-- Activity — every lifecycle stamp falling inside the selected window, one
+           row each, newest first, naming the stamp and the transition it records. A
+           REQ that moved several times owns several rows. Status does not filter it:
+           this is the one surface that answers "what changed lately". Rows come
+           pre-ordered and pre-phrased from Go; board-activity.js windows and draws
+           them. -->
       <section id="view-activity" class="view-panel" aria-label="Recently touched REQs" hidden>
         <!-- This view's own window, kept separate from the board's
              Recently-done window because they answer different questions and a
