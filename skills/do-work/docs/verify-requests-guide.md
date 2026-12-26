@@ -30,7 +30,7 @@ Use `--against` with either a repo-relative superseded decision-record path or a
 
 The scan reads complete non-terminal REQ files in `do-work/queue/` and reports **Likely affected** or **Possibly affected** only when it can quote the queued requirement and explain its conflict with the replacement. It excludes claimed and archived work, lists claimed ids as excluded, and never edits a REQ or changes `status`.
 
-An explicit scan always shows its queue-file/word estimate and proceeds. When `do-work clarify` triggers the same scan after an override, it runs automatically through 10,000 queued words and asks before spending more. Confirming the builder's choice does not trigger a scan.
+An explicit scan proceeds without a cost report. When `do-work clarify` triggers the same scan after an override, it runs automatically through 10,000 queued words and asks before spending more. Confirming the builder's choice does not trigger a scan.
 
 ## Usage
 

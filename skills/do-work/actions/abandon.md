@@ -102,29 +102,7 @@ The command owns the canonical `cancelled` stamp/body trail, failure-record pres
 
 ### Step 6: Report
 
-Summarize the canonical result per REQ, including its exact final or in-place path, dependents and their action-owned disposition, and whether the transaction closed the active UR or left it open. For a legacy nested failure, report the returned in-place path and that the closed UR folder remained in place.
-
-## Output Format
-
-```
-Cancelled REQ-042 — [title]
-  reason: superseded by REQ-051
-  archived: do-work/archive/UR-012/REQ-042-slug.md
-  dependents: REQ-047 re-pointed (depends_on: REQ-042 removed)
-
-UR-012: closed by the cancellation transaction; all 3 REQs terminally resolved.
-```
-
-For an already-archived `failed` target, the report shows the in-place path and confirms the failure record survived — no move happened:
-
-```
-Cancelled REQ-031 — [title]  (was: failed, error_type: code)
-  reason: environment unavailable, not pursuing
-  in place: do-work/archive/REQ-031-slug.md  (not moved — already archived)
-  failure record: preserved (error_type: code; ## Cancelled notes prior failure)
-
-UR-009: last unresolved REQ resolved — `do-work cleanup` will close it.
-```
+Use the canonical result as evidence and answer under `crew-members/communication-style.md`. Say what was cancelled, why, what happened to each dependent, and that the record is kept. Explain whether the owning request closed or remains open. Describe work before identifiers; give paths when needed to act or distinguish an in-place cancellation. For a failed item, say the failure record was preserved and whether it stayed in place.
 
 ## Rules
 
