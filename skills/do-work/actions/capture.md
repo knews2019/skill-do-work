@@ -271,7 +271,7 @@ Guard against these during capture:
 - [ ] Every REQ file has `user_request: UR-NNN` in frontmatter
 - [ ] Each folded request has a line under `## Folded Requests` in the UR's `input.md` naming its destination
 - [ ] Every REQ's `impact:` is a judged verdict, or the judgment was put to the user, or the field was left absent because neither was possible — never a copied default
-- [ ] Every REQ's `effort_estimate:` is a judged verdict, or the judgment was put to the user, or the field was left absent because neither was possible — never a copied default
+- [ ] Every REQ's `effort_estimate:` is a judged verdict, or the field was left absent because judging was not possible — never a copied default
 - [ ] Every emitted `required_lessons` list is index-backed, within `actions/capture-reference.md`'s one budget, and accompanied by the fixed dropped-candidates heading when a relevant candidate did not fit; no index match means no field
 - [ ] Every REQ whose `impact:` is not `impact-user-visible` carries the matching `[<impact token>] ` tag in its `title:`, quoted per the **Frontmatter Quoting** contract (`actions/work-reference.md` → Request File Schema), and none carries it in its filename
 - [ ] RED/GREEN proof captured for behavioral requests (or explicitly noted as not applicable)
