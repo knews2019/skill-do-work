@@ -1,0 +1,33 @@
+{
+  "id": "built-colour-sets",
+  "title": "The four colour sets, on Triage",
+  "content": {
+    "kind": "image",
+    "resource": {
+      "rootId": "prototypes",
+      "path": "kanban/built-views/colour-sets-triage.jpg"
+    }
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-26T13:46:29.632Z",
+  "updatedAt": "2026-12-26T13:46:29.632Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "build": {
+    "state": "ready",
+    "message": "",
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-26T13:46:29.632Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:95ab44eea5c63397"
+  }
+}

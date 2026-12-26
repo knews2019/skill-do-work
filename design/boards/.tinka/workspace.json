@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "id": "workspace-10cafc5e-3918-4e82-bccd-797bed5f627d",
-  "revision": 44,
+  "revision": 49,
   "createdAt": "2026-12-25T20:40:21.722Z",
-  "updatedAt": "2026-12-25T20:43:34.071Z",
+  "updatedAt": "2026-12-26T13:46:29.632Z",
   "resourceRoots": {
     "ai-reports": {
       "path": "../../../ai-reports"

@@ -1,0 +1,33 @@
+{
+  "id": "built-triage",
+  "title": "Triage, built",
+  "content": {
+    "kind": "image",
+    "resource": {
+      "rootId": "prototypes",
+      "path": "kanban/built-views/built-triage.jpg"
+    }
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-26T13:46:29.187Z",
+  "updatedAt": "2026-12-26T13:46:29.187Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "build": {
+    "state": "ready",
+    "message": "",
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-26T13:46:29.188Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:ff065771fe8d52ff"
+  }
+}

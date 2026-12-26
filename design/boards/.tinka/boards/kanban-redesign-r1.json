@@ -5,7 +5,7 @@
   "title": "Kanban UI — Round 1 alternatives",
   "description": "",
   "createdAt": "2026-12-25T20:42:55.651Z",
-  "updatedAt": "2026-12-25T20:43:34.071Z",
+  "updatedAt": "2026-12-26T13:46:29.632Z",
   "placements": [
     {
       "x": 0,
@@ -54,12 +54,80 @@
       },
       "id": "placement-f641dea3-fbb8-4963-8260-a228059bb744",
       "itemId": "kanban-option-c-ur-tracks"
+    },
+    {
+      "x": 0,
+      "y": 1800,
+      "width": 1128,
+      "height": 795,
+      "z": 10,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1100,
+          "height": 741
+        }
+      },
+      "id": "placement-f9a64710-ad30-4e0c-ae67-c2403b36211c",
+      "itemId": "built-triage"
+    },
+    {
+      "x": 1188,
+      "y": 1800,
+      "width": 1128,
+      "height": 795,
+      "z": 11,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1100,
+          "height": 741
+        }
+      },
+      "id": "placement-2f5548c8-5f7b-421b-a983-f674aa088f11",
+      "itemId": "built-split-pane"
+    },
+    {
+      "x": 2376,
+      "y": 1800,
+      "width": 1128,
+      "height": 795,
+      "z": 12,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1100,
+          "height": 741
+        }
+      },
+      "id": "placement-331995aa-9729-4ba7-8473-8649ec2c06cc",
+      "itemId": "built-ur-tracks"
+    },
+    {
+      "x": 0,
+      "y": 2655,
+      "width": 1728,
+      "height": 2188,
+      "z": 13,
+      "presentation": {
+        "mode": "panel",
+        "viewport": {
+          "width": 1700,
+          "height": 2134
+        }
+      },
+      "id": "placement-ab83c30c-4431-4601-bcc9-486b2a85e14c",
+      "itemId": "built-colour-sets"
     }
   ],
   "reviewOrder": [
     "placement-d5ac7a94-b1d4-431e-a992-44c391af2904",
     "placement-8e871123-3b28-4f5f-9326-a26f82c6e85d",
-    "placement-f641dea3-fbb8-4963-8260-a228059bb744"
+    "placement-f641dea3-fbb8-4963-8260-a228059bb744",
+    "placement-f9a64710-ad30-4e0c-ae67-c2403b36211c",
+    "placement-2f5548c8-5f7b-421b-a983-f674aa088f11",
+    "placement-331995aa-9729-4ba7-8473-8649ec2c06cc",
+    "placement-ab83c30c-4431-4601-bcc9-486b2a85e14c"
   ],
   "rounds": [],
   "decorations": [
@@ -127,15 +195,27 @@
       "height": 150,
       "textSize": "large",
       "z": 8
+    },
+    {
+      "type": "text",
+      "id": "built-heading",
+      "text": "## Built: the three views on the real queue\nPictures of the finished board, each under its concept. The old views are still there.",
+      "x": 0,
+      "y": 1540,
+      "width": 3504,
+      "textSize": 48,
+      "textSizing": "auto",
+      "color": "palette:neutral",
+      "height": 204,
+      "z": 9
     }
   ],
   "changed": {
-    "at": "2026-12-25T20:43:34.071Z",
+    "at": "2026-12-26T13:46:29.632Z",
     "what": [
-      "drawings",
       "added",
-      "created"
+      "drawings"
     ],
-    "sum": "1:538452a45cfac191"
+    "sum": "1:06fdffc515fa2248"
   }
 }

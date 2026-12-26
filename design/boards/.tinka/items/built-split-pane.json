@@ -1,0 +1,33 @@
+{
+  "id": "built-split-pane",
+  "title": "Split pane, built",
+  "content": {
+    "kind": "image",
+    "resource": {
+      "rootId": "prototypes",
+      "path": "kanban/built-views/built-split-pane.jpg"
+    }
+  },
+  "schemaVersion": 2,
+  "description": "",
+  "createdAt": "2026-12-26T13:46:29.325Z",
+  "updatedAt": "2026-12-26T13:46:29.325Z",
+  "revisions": [],
+  "review": {
+    "note": "",
+    "star": false,
+    "updatedAt": 0
+  },
+  "build": {
+    "state": "ready",
+    "message": "",
+    "updatedAt": 0
+  },
+  "changed": {
+    "at": "2026-12-26T13:46:29.326Z",
+    "what": [
+      "added"
+    ],
+    "sum": "1:ceff79f4a68686a0"
+  }
+}
