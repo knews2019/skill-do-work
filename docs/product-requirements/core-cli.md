@@ -62,9 +62,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## The result
 
 ### One result, two renderings
-- **Rule:** Every command returns one typed result. The text and the JSON output are both rendered from that same result, so they name the same outcome, finding codes, next steps and evidence.
+- **Rule:** Every command returns one typed result. The text and the JSON output are both rendered from that same result, so they name the same outcome, finding codes, next steps and evidence. Exception: `audit-metrics` prints Markdown tables in text mode only and refuses `--format json` with `AUDIT-METRICS-TEXT-ONLY`.
 - **Reason:** A reader of either form must reach the same decision. Two separate builders would drift apart.
-- **Proof:** `resultmodel` `TestRenderersUseOneNormalizedResult`, `TestSelectionTextAndJSONCarryTheSameTypedCommands` and `TestGateDeferralEvidenceHasTypedJSONAndTextParity`, `commandruntime` `TestExitCodeContractThroughRealGitTransactions`.
+- **Proof:** `resultmodel` `TestRenderersUseOneNormalizedResult`, `TestSelectionTextAndJSONCarryTheSameTypedCommands` and `TestGateDeferralEvidenceHasTypedJSONAndTextParity`, `commandruntime` `TestExitCodeContractThroughRealGitTransactions`, `toolboxcommands` `TestRemediationAuditCanonicalTextAndTypedOrder`.
 
 ### The JSON result has a fixed shape
 - **Rule:** The JSON result is one object, indented by two spaces and ended by a newline. It always carries `schema_version` (now `1`), `command`, `outcome`, `repository_root`, `findings`, `changes`, `skipped_work`, `selected`, `excluded`, `selection_summary`, `rollback` and `finalizations`. A list is always an array, never `null`, and this holds inside nested records too. A typed section that a command did not produce (for example `advance` or `gate_evidence`) is left out. `rollback.status` is the empty string when the command ran no Git transaction.
