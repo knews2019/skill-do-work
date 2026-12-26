@@ -927,7 +927,7 @@ func renderText(result CommandResult) []byte {
 	if result.Usage != "" {
 		fmt.Fprintf(&output, "%s\n", result.Usage)
 	}
-	renderFindingGroups(&output, result.Findings)
+	renderFindingGroups(&output, result.Findings, result.Command != "")
 	if result.Advance != nil {
 		advance := result.Advance
 		fmt.Fprintf(&output, "advance %s [%s, %s, route %s]: %s\n", advance.RequestID, advance.TreeSection, advance.Status, advance.Route, advance.Phase)
@@ -1226,7 +1226,7 @@ func renderText(result CommandResult) []byte {
 // group. Each finding keeps its own "finding" line, ids and paths, in order;
 // the shared trailer prints once after the group instead of once per finding.
 // With more than one finding, blank lines set the groups apart.
-func renderFindingGroups(output *strings.Builder, findings []CommandFinding) {
+func renderFindingGroups(output *strings.Builder, findings []CommandFinding, allowJustHint bool) {
 	for start := 0; start < len(findings); {
 		end := start + 1
 		for end < len(findings) && sameFindingTrailer(findings[start], findings[end]) {
@@ -1247,7 +1247,7 @@ func renderFindingGroups(output *strings.Builder, findings []CommandFinding) {
 		if end-start > 1 {
 			fmt.Fprintf(output, "the %d %s findings above share:\n", end-start, findings[start].Code)
 		}
-		renderFindingTrailer(output, findings[start])
+		renderFindingTrailer(output, findings[start], allowJustHint)
 		start = end
 	}
 	if len(findings) > 1 {
@@ -1261,7 +1261,7 @@ func sameFindingTrailer(left, right CommandFinding) bool {
 		slices.Equal(left.NextArgv, right.NextArgv) && slices.Equal(left.VerificationArgv, right.VerificationArgv)
 }
 
-func renderFindingTrailer(output *strings.Builder, finding CommandFinding) {
+func renderFindingTrailer(output *strings.Builder, finding CommandFinding, allowJustHint bool) {
 	fmt.Fprintf(output, "  fixability: %s\n", finding.Fixability)
 	if finding.AutomationStopReason != "" {
 		fmt.Fprintf(output, "  stopped: %s\n", finding.AutomationStopReason)
@@ -1269,8 +1269,10 @@ func renderFindingTrailer(output *strings.Builder, finding CommandFinding) {
 	if len(finding.NextArgv) > 0 {
 		fmt.Fprintf(output, "  next: %s\n", joinArgv(finding.NextArgv))
 	}
-	if recipe := JustRecipeForArgv(finding.NextArgv); recipe != "" {
-		fmt.Fprintf(output, "  just: just %s\n", recipe)
+	if allowJustHint {
+		if recipe := JustRecipeForArgv(finding.NextArgv); recipe != "" {
+			fmt.Fprintf(output, "  just: just %s\n", recipe)
+		}
 	}
 	if len(finding.VerificationArgv) > 0 {
 		fmt.Fprintf(output, "  verify: %s\n", joinArgv(finding.VerificationArgv))
