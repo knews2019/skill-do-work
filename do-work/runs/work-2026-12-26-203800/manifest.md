@@ -24,13 +24,13 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-916 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-916-narration-playback-reminder | 2026-12-26T18:36:58Z | merged 98b82c2dd..d933eafec, reviewed: approve, waits for the gate |
 | REQ-882 | A | gpt-6.3-astra (high) | worktree-agent-REQ-882-new-stories-for-the-failure-test | 2026-12-26T18:37:28Z | building |
 | REQ-888 | A | gemini-4-neon (high) | worktree-agent-REQ-888-test-files-stay-out-of-installs | 2026-12-26T18:38:27Z | merged 4163dfc8b..9a1921b56 and 7647d290c..c406d8a75, fix round 1 done, waits for the gate |
-| REQ-898 | A | claude-opus-5-6 (high) | worktree-agent-REQ-898-simpler-publishing-of-records | 2026-12-26T18:39:14Z | building |
+| REQ-898 | A | claude-opus-5-6 (high) | worktree-agent-REQ-898-simpler-publishing-of-records | 2026-12-26T18:39:14Z | merged 7a19a1544..2a8f798fa, review by gpt-6.3-astra (high) |
 | REQ-907 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-907-replace-metadata-repairs-with-a-hand-edit | 2026-12-26T18:39:14Z | merged a54e37df0..4986646e4, reviewed: approve, waits for the gate |
 | REQ-917 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-917-narrate-read-only-git-evidence | 2026-12-26T18:39:14Z | merged 864aa69bb..aeda7ea7f, reviewed: approve, waits for the gate |
 | REQ-900 | A | gemini-4-neon (high) | worktree-agent-REQ-900-compare-the-suite-manifest-directly | 2026-12-26T18:39:52Z | merged 9a1921b56..02f4ab32b, reviewed: approve, waits for the gate |
 | REQ-892 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-892-remove-the-memory-engine | 2026-12-26T18:43:26Z | building |
 | REQ-906 | A | gemini-4-neon (high) | worktree-agent-REQ-906-remove-the-portfolio-and-video-tool | 2026-12-26T18:43:26Z | building |
-| REQ-880 | A | gpt-6.1-terra (high) | worktree-agent-REQ-880-roadmap-verify-abandon-answer-in-plain-words | 2026-12-26T18:44:22Z | merged 437c07a35..77b7ddbf3, review by claude-opus-5-6 (medium) |
+| REQ-880 | A | gpt-6.1-terra (high) | worktree-agent-REQ-880-roadmap-verify-abandon-answer-in-plain-words | 2026-12-26T18:44:22Z | merged 437c07a35..77b7ddbf3, review found 3 blocking, fix round 1 running |
 | REQ-902 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-902-remove-leftovers-from-the-board | 2026-12-26T18:46:41Z | building |
 | REQ-905 | A | gemini-4-neon (medium) | worktree-agent-REQ-905-cleanup-leaves-foreign-folders-alone | 2026-12-26T18:46:41Z | merged db8e64c0c..78c26e738 and d36ece676..bb73fd75d, fix round 1 approved, waits for the gate |
 | REQ-908 | A | gpt-6.3-astra (high) | worktree-agent-REQ-908-remove-launchers-nobody-starts | 2026-12-26T18:51:39Z | building |
