@@ -46,7 +46,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | merged 83c6d83a3..3cce7244b, bd1bd49b4..4aa2d679f, reviewed, 1 fix round, waits for gate |
 | REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | merged 437d2ba0c, review running (gpt-6.3-astra high) |
 | REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | merged 5b5e3ef08, review running (gpt-6.3-astra high) |
-| REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | building |
+| REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | merged 0fb7b6a5b, review running (claude-opus-5-6 high) |
 | REQ-921 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-921-verify-kokoro-narration-and-measure-mlx-savings | 2026-12-26T20:01:50Z | building |
 
 ## Log
