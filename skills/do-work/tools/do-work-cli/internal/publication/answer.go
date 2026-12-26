@@ -304,6 +304,8 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 	terminal := resultStatus == "completed" || resultStatus == "cancelled"
 	projectedURClosure := false
 	archivedURFallback := false
+	activeUserRequestPath := filepath.ToSlash(filepath.Join("do-work", "user-requests", record.UserRequestID))
+	archivedUserRequestPath := filepath.ToSlash(filepath.Join("do-work", "archive", record.UserRequestID))
 	if terminal && record.UserRequestID != "" {
 		projectedURClosure = true
 		for _, requestFile := range snapshot.RequestFiles {
@@ -316,47 +318,22 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 			}
 		}
 	}
-	if answer.CloseUserRequest != projectedURClosure {
-		reason := "close_user_request must match the whole repository record set"
-		if answer.CloseUserRequest && !terminal {
-			reason += "; " + nonTerminalDispositionEvidence(resultStatus, questionsAfterEdits)
-		}
-		return refusedPlan(plan, "ANSWER-UR-CLOSURE-MISMATCH", reason, []string{record.RequestID, record.UserRequestID}, requestPath)
-	}
 	if terminal {
 		destinationPath = filepath.ToSlash(filepath.Join("do-work", "archive", filepath.Base(requestPath)))
 		if projectedURClosure {
-			destinationPath = filepath.ToSlash(filepath.Join("do-work", "archive", record.UserRequestID, filepath.Base(requestPath)))
-		}
-		if projectedURClosure {
-			derivedUserRequestPath := filepath.ToSlash(filepath.Join("do-work", "user-requests", record.UserRequestID))
-			derivedArchiveDirectory := filepath.ToSlash(filepath.Join("do-work", "archive", record.UserRequestID))
-			if answer.UserRequestPath != "" && answer.UserRequestPath != derivedUserRequestPath || answer.ArchiveDirectory != "" && answer.ArchiveDirectory != derivedArchiveDirectory {
-				return refusedPlan(plan, "ANSWER-UR-CLOSURE-PATH-INVALID", "declared UR closure paths do not match the command-derived UR", []string{record.RequestID, record.UserRequestID})
-			}
-			answer.UserRequestPath, answer.ArchiveDirectory = derivedUserRequestPath, derivedArchiveDirectory
-			activeInfo, activeError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(derivedUserRequestPath)))
-			archiveInfo, archiveError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(derivedArchiveDirectory)))
+			destinationPath = archivedUserRequestPath + "/" + filepath.Base(requestPath)
+			activeInfo, activeError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(activeUserRequestPath)))
+			archiveInfo, archiveError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(archivedUserRequestPath)))
 			if os.IsNotExist(activeError) && archiveError == nil && archiveInfo.IsDir() && archiveInfo.Mode()&os.ModeSymlink == 0 {
 				archivedURFallback = true
 			} else if activeError != nil || !activeInfo.IsDir() || activeInfo.Mode()&os.ModeSymlink != 0 {
-				return refusedPlan(plan, "ANSWER-UR-CLOSURE-SOURCE-INVALID", "UR closure needs either the exact active UR or an already archived real UR directory", []string{record.RequestID, record.UserRequestID}, derivedUserRequestPath, derivedArchiveDirectory)
+				return refusedPlan(plan, "ANSWER-UR-CLOSURE-SOURCE-INVALID", "UR closure needs either the exact active UR or an already archived real UR directory", []string{record.RequestID, record.UserRequestID}, activeUserRequestPath, archivedUserRequestPath)
 			}
 		}
 	}
-	// A declared archive path is the caller's own computed disposition, so it is checked against
-	// every derived verdict rather than only against a terminal one. Validating it inside the
-	// terminal branch alone silently dropped the disagreement that matters most: a REQ whose
-	// questions the caller read as all discarded going back to the queue as pending.
-	if answer.ArchivePath != "" {
-		declaredArchive, archiveError := containedPath(answer.ArchivePath)
-		if archiveError != nil || declaredArchive != destinationPath {
-			reason := "declared archive path does not match the command-derived disposition"
-			if !terminal {
-				reason += "; " + nonTerminalDispositionEvidence(resultStatus, questionsAfterEdits)
-			}
-			return refusedPlan(plan, "ANSWER-ARCHIVE-PATH-MISMATCH", reason, []string{record.RequestID}, answer.ArchivePath)
-		}
+	plan.AnswerDisposition = fmt.Sprintf("%s is %s at %s", record.RequestID, resultStatus, destinationPath)
+	if projectedURClosure {
+		plan.AnswerDisposition += "; " + record.UserRequestID + " is closed"
 	}
 	updatedBytes := document.DocumentBytes()
 	if destinationPath == requestPath {
@@ -372,9 +349,6 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 			return *refusal
 		}
 	}
-	if len(answer.OverrideCreates) > 0 || len(answer.OverrideFolds) > 0 {
-		return refusedPlan(plan, "ANSWER-OVERRIDE-UNSTRUCTURED", "override publication must use override_capture with full capture identity, linkage, membership, reservation, raw, asset, topology, and fold validation", []string{record.RequestID})
-	}
 	if answer.OverrideCapture != nil {
 		overridePlan := BuildCapturePlan(repositoryRoot, Manifest{Operation: OperationCaptureFiles, Capture: answer.OverrideCapture})
 		if overridePlan.Refusal != nil {
@@ -382,8 +356,8 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		}
 		plan.Mutations = append(plan.Mutations, overridePlan.Mutations...)
 	}
-	if answer.CloseUserRequest && !archivedURFallback {
-		closurePlan := appendUserRequestClosure(repositoryRoot, plan, *answer)
+	if projectedURClosure && !archivedURFallback {
+		closurePlan := appendUserRequestClosure(repositoryRoot, plan, activeUserRequestPath, archivedUserRequestPath)
 		if closurePlan.Refusal != nil {
 			return closurePlan
 		}
@@ -503,25 +477,6 @@ func allResolvedQuestionsMatch(body []byte, labelPrefix string) bool {
 	return len(resolvedLines) > 0
 }
 
-// nonTerminalDispositionEvidence explains a derived non-terminal status to a caller that
-// declared a terminal one, naming the resolved lines whose disposition cannot be attributed to
-// the writer. Those lines are why an otherwise uniform section fails the check, and a caller
-// cannot correct what the refusal does not name.
-func nonTerminalDispositionEvidence(status string, questionSection []byte) string {
-	evidence := fmt.Sprintf("the command derived the non-terminal status %q", status)
-	var unattributableLines []string
-	for _, line := range resolvedQuestionLines(questionSection) {
-		if _, identifiable := resolvedQuestionDisposition(line); !identifiable {
-			unattributableLines = append(unattributableLines, string(line))
-		}
-	}
-	if len(unattributableLines) == 0 {
-		return evidence
-	}
-	return fmt.Sprintf("%s; %d resolved question line(s) carry no disposition at the writer's position, first %q",
-		evidence, len(unattributableLines), unattributableLines[0])
-}
-
 func questionSectionBytes(body []byte) []byte {
 	for _, section := range requestmodel.VisibleSections(body) {
 		if section.Name == "Open Questions" && section.HeadingIndent == 0 {
@@ -596,11 +551,9 @@ func appendCreate(repositoryRoot string, plan *PublicationPlan, published Publis
 	return nil
 }
 
-func appendUserRequestClosure(repositoryRoot string, plan PublicationPlan, answer AnswerManifest) PublicationPlan {
-	sourceRoot, sourceError := containedPath(answer.UserRequestPath)
-	archiveRoot, archiveError := containedPath(answer.ArchiveDirectory)
-	if sourceError != nil || archiveError != nil || !strings.HasPrefix(sourceRoot, "do-work/user-requests/UR-") || !strings.HasPrefix(archiveRoot, "do-work/archive/UR-") {
-		return refusedPlan(plan, "ANSWER-UR-CLOSURE-PATH-INVALID", "closure requires exact active and archive UR directories", nil, answer.UserRequestPath, answer.ArchiveDirectory)
+func appendUserRequestClosure(repositoryRoot string, plan PublicationPlan, sourceRoot, archiveRoot string) PublicationPlan {
+	if !strings.HasPrefix(sourceRoot, "do-work/user-requests/UR-") || !strings.HasPrefix(archiveRoot, "do-work/archive/UR-") {
+		return refusedPlan(plan, "ANSWER-UR-CLOSURE-PATH-INVALID", "closure requires exact active and archive UR directories", nil, sourceRoot, archiveRoot)
 	}
 	absoluteSource := filepath.Join(repositoryRoot, filepath.FromSlash(sourceRoot))
 	sourceInfo, statError := os.Lstat(absoluteSource)

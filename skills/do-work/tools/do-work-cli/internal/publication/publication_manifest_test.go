@@ -68,3 +68,22 @@ func TestOutsideTextContainmentUsesLongerFence(t *testing.T) {
 		t.Fatal("carriage-return control byte accepted")
 	}
 }
+
+// Consumer projects still hold manifests with the fields the command now derives. For one
+// release such a manifest works, whatever the old values say. The generic override lists asked
+// for files to be written, so ignoring them would drop work without notice: they stay refused.
+func TestDecodeManifestIgnoresOnlyTheRetiredDerivedFields(t *testing.T) {
+	for _, test := range []struct {
+		operation OperationName
+		manifest  string
+		accepted  bool
+	}{
+		{OperationAnswer, `{"operation":"answer","answer":{"close_user_request":true,"archive_path":"wrong","user_request_path":"wrong","archive_directory":"wrong"}}`, true},
+		{OperationRelease, `{"operation":"release","release":{"maintainer_release":true,"project_owned_targets":["unused"],"required_mirrors":["unused"]}}`, true},
+		{OperationAnswer, `{"operation":"answer","answer":{"override_creates":[{"path":"file"}]}}`, false},
+	} {
+		if _, err := DecodeManifest(strings.NewReader(test.manifest), test.operation); (err == nil) != test.accepted {
+			t.Errorf("%s: err = %v, want accepted = %t", test.manifest, err, test.accepted)
+		}
+	}
+}

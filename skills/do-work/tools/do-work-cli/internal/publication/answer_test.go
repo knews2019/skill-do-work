@@ -20,8 +20,7 @@ func TestRemediationF3TerminalFollowUpUsesExistingArchivedUR(t *testing.T) {
 	writeFixture(t, root, "do-work/queue/REQ-2-follow-up.md", request, 0o644)
 	writeFixture(t, root, "do-work/archive/UR-1/input.md", []byte("already archived\n"), 0o644)
 	plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
-		RequestPath: "do-work/queue/REQ-2-follow-up.md", ExpectedStatus: "pending-answers", Mode: "clarify", CloseUserRequest: true,
-		ArchivePath: "do-work/archive/UR-1/REQ-2-follow-up.md", UserRequestPath: "do-work/user-requests/UR-1", ArchiveDirectory: "do-work/archive/UR-1",
+		RequestPath: "do-work/queue/REQ-2-follow-up.md", ExpectedStatus: "pending-answers", Mode: "clarify",
 		Answers: []QuestionAnswer{{ExpectedLine: "- [ ] Keep default?", Outcome: "confirmed", Summary: "keep default"}},
 	}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
 	if plan.Refusal != nil {
@@ -167,7 +166,7 @@ func TestRemediationF6StructuredOverridePlansAndRollsBackWithAnswer(t *testing.T
 	writeFixture(t, root, "payload/ur", urPayload, 0o644)
 	writeFixture(t, root, "payload/req", canonicalREQFixture("REQ-2", "UR-2"), 0o644)
 	override := &CaptureManifest{UserRequestID: "UR-2", UserRequest: PublishedFile{Path: "do-work/user-requests/UR-2/input.md", Payload: PayloadFile{SourcePath: "payload/ur"}}, RawInput: &PayloadFile{SourcePath: "payload/raw"}, Requests: []CaptureRequest{{ID: "REQ-2", UserRequestID: "UR-2", File: PublishedFile{Path: "do-work/queue/REQ-2-change.md", Payload: PayloadFile{SourcePath: "payload/req"}}, ReservationPath: "do-work/.req-reservations/REQ-002"}}}
-	answer := &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", ArchivePath: "do-work/archive/REQ-1-test.md", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "override"}}, OverrideCapture: override}
+	answer := &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "override"}}, OverrideCapture: override}
 	noncanonicalOverride := *override
 	noncanonicalOverride.Requests = append([]CaptureRequest(nil), override.Requests...)
 	noncanonicalOverride.Requests[0].ReservationPath = "do-work/.req-reservations/REQ-000002"
@@ -204,16 +203,6 @@ func TestRemediationF6StructuredOverridePlansAndRollsBackWithAnswer(t *testing.T
 	}
 }
 
-func TestRemediationF6GenericOverrideCreatesAreRefused(t *testing.T) {
-	root := t.TempDir()
-	writeFixture(t, root, "do-work/queue/REQ-1-test.md", []byte("---\nid: REQ-1\nstatus: pending-answers\n---\n- [ ] Choice?\n"), 0o644)
-	writeFixture(t, root, "payload/arbitrary", []byte("arbitrary"), 0o644)
-	plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "pending-answers", Mode: "clarify", Answers: []QuestionAnswer{{ExpectedLine: "- [ ] Choice?", Outcome: "answered", Summary: "yes"}}, OverrideCreates: []PublishedFile{{Path: "arbitrary/file", Payload: PayloadFile{SourcePath: "payload/arbitrary"}}}}}, time.Now())
-	if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-OVERRIDE-UNSTRUCTURED" {
-		t.Fatalf("generic override create accepted: %#v", plan.Refusal)
-	}
-}
-
 func TestBuildAnswerPlanUsesWholeRecordDispositionAndContainsRawBytes(t *testing.T) {
 	root := t.TempDir()
 	request := []byte("---\nid: REQ-1\nstatus: pending-answers\nbuilder_decided: true\n---\n## Open Questions\n\n- [ ] First choice?\n- [ ] Second choice?\n")
@@ -235,7 +224,7 @@ func TestBuildAnswerPlanTerminalClosureInventoriesAssets(t *testing.T) {
 	writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
 	writeFixture(t, root, "do-work/user-requests/UR-1/input.md", []byte("input"), 0o644)
 	writeFixture(t, root, "do-work/user-requests/UR-1/assets/pic.bin", []byte{1, 2, 3}, 0o600)
-	manifest := Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "blue"}}, ArchivePath: "do-work/archive/UR-1/REQ-1-test.md", CloseUserRequest: true, UserRequestPath: "do-work/user-requests/UR-1", ArchiveDirectory: "do-work/archive/UR-1"}}
+	manifest := Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "blue"}}}}
 	plan := BuildAnswerPlan(root, manifest, time.Now())
 	if plan.Refusal != nil {
 		t.Fatalf("refusal = %#v", plan.Refusal)
@@ -281,12 +270,12 @@ func TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord(t *testing.T) {
 			request := []byte("---\nid: REQ-1\nstatus: pending-answers\n" + builder + "---\n" + test.prefix + "## Open Questions\n\n" + test.questions)
 			writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
 			answer := &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "pending-answers", Mode: "clarify", Answers: test.answers}
-			if test.archive {
-				answer.ArchivePath = "do-work/archive/REQ-1-test.md"
-			}
 			plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: answer}, time.Date(2026, 8, 31, 1, 2, 3, 0, time.UTC))
 			if plan.Refusal != nil {
 				t.Fatalf("refusal=%#v", plan.Refusal)
+			}
+			if archived := plan.Mutations[0].DestinationPath == "do-work/archive/REQ-1-test.md"; archived != test.archive {
+				t.Fatalf("mutation=%#v, want archived = %t", plan.Mutations[0], test.archive)
 			}
 			contents := plan.Mutations[0].Contents
 			if !bytes.Contains(contents, []byte("status: "+test.wantStatus)) {
@@ -621,76 +610,26 @@ func TestBuildAnswerPlanRefusesAnAnsweredSummaryOpeningWithADispositionLabel(t *
 	})
 }
 
-// TestBuildAnswerPlanRefusesADeclaredArchivePathAgainstANonTerminalVerdict makes the blocked
-// terminal verdict visible. When a prior round's discard summary carries the project's own
-// "A → B" style, the resolved line holds two separators and no reader can attribute its
-// disposition, so a round that discards the last open question derives pending rather than
-// cancelled. That direction is deliberate, but silence about it is not: the caller declared the
-// archive path it had already computed, and publishing pending while ignoring that declaration
-// sends a REQ whose every question the user discarded back to the queue to be built.
-func TestBuildAnswerPlanRefusesADeclaredArchivePathAgainstANonTerminalVerdict(t *testing.T) {
-	const priorDiscardSummary = "superseded by A → B"
-	priorLine := "- [x] Keep the flag?" + resolvedQuestionSeparator + discardedLabelPrefix + priorDiscardSummary
-
-	buildDiscardingRound := func(t *testing.T, root string) PublicationPlan {
-		t.Helper()
-		return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
-			RequestPath: clarifyRequestFixturePath, ExpectedStatus: "pending-answers", Mode: "clarify",
-			ArchivePath: "do-work/archive/REQ-1-test.md",
-			Answers:     []QuestionAnswer{{ExpectedLine: "- [ ] Drop the table?", Outcome: "discarded", Summary: "not needed"}},
-		}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
-	}
-
-	t.Run("the refusal names the line that blocked the terminal verdict", func(t *testing.T) {
-		root := t.TempDir()
-		writeClarifyFixture(t, root, false, "- [ ] Keep the flag?\n- [ ] Drop the table?\n")
-		// Compose the prior line through the writer so the blocking line is exactly what
-		// production writes for a genuine discard whose summary carries the separator.
-		firstRound := buildClarifyRound(t, root, QuestionAnswer{ExpectedLine: "- [ ] Keep the flag?", Outcome: "discarded", Summary: priorDiscardSummary})
-		writeFixture(t, root, clarifyRequestFixturePath, firstRound.Mutations[0].Contents, 0o644)
-		if !bytes.Contains(firstRound.Mutations[0].Contents, []byte(priorLine)) {
-			t.Fatalf("prior round did not compose the expected blocking line: %s", firstRound.Mutations[0].Contents)
-		}
-		plan := buildDiscardingRound(t, root)
-		if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-ARCHIVE-PATH-MISMATCH" {
-			t.Fatalf("declared terminal archive path silently ignored: refusal=%#v", plan.Refusal)
-		}
-		if len(plan.Mutations) != 0 {
-			t.Fatalf("refused plan still carries mutations: %#v", plan.Mutations)
-		}
-		for _, want := range []string{"pending", strconv.Quote(priorLine)} {
-			if !strings.Contains(plan.Refusal.Reason, want) {
-				t.Fatalf("refusal reason %q does not carry %s", plan.Refusal.Reason, want)
+// A user who discards every question expects a cancelled request. When an earlier answer holds
+// the "A → B" style, its line cannot be read as a discard and the request goes back to the queue.
+// The result must say so, or work nobody wants is built without notice.
+func TestAnswerReportsTheDerivedStatusAndPlace(t *testing.T) {
+	for _, test := range []struct{ name, priorSummary, want string }{
+		{"readable discard", "not needed", "REQ-1 is cancelled at do-work/archive/REQ-1-test.md"},
+		{"unreadable discard", "superseded by A → B", "REQ-1 is pending at do-work/queue/REQ-1-test.md"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := initializedGitRepository(t)
+			writeClarifyFixture(t, root, false, "- [x] Keep the flag?"+resolvedQuestionSeparator+discardedLabelPrefix+test.priorSummary+"\n- [ ] Drop the table?\n")
+			runGitFixture(t, root, "add", ".")
+			runGitFixture(t, root, "commit", "-qm", "request")
+			plan := buildClarifyRound(t, root, QuestionAnswer{ExpectedLine: "- [ ] Drop the table?", Outcome: "discarded", Summary: "not needed"})
+			result := ApplyPlan(t.Context(), plan, false, false)
+			if result.Outcome != resultmodel.OutcomeSuccess || !slices.Contains(result.Findings[0].Evidence, "publication transaction applied; "+test.want) {
+				t.Fatalf("result = %#v, want evidence %q", result.Findings, test.want)
 			}
-		}
-	})
-
-	// The evidence quotes the line, so a CRLF document is where a dropped carriage-return trim
-	// becomes observable: the same blocking line must read identically in both formats.
-	t.Run("CRLF evidence quotes the blocking line without its carriage return", func(t *testing.T) {
-		root := t.TempDir()
-		writeClarifyFixture(t, root, false, priorLine+"\n- [ ] Drop the table?\n")
-		rewriteFixtureWithCarriageReturns(t, root)
-		plan := buildDiscardingRound(t, root)
-		if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-ARCHIVE-PATH-MISMATCH" {
-			t.Fatalf("declared terminal archive path silently ignored: refusal=%#v", plan.Refusal)
-		}
-		if !strings.Contains(plan.Refusal.Reason, strconv.Quote(priorLine)) {
-			t.Fatalf("refusal reason %q does not quote the blocking line as written", plan.Refusal.Reason)
-		}
-	})
-
-	// The declaration is only refused where it disagrees: the same terminal path stays accepted
-	// when every resolved line does carry an attributable discard.
-	t.Run("a declared archive path matching a genuine cancellation is accepted", func(t *testing.T) {
-		root := t.TempDir()
-		writeClarifyFixture(t, root, false, "- [x] Keep the flag?"+resolvedQuestionSeparator+discardedLabelPrefix+"not needed\n- [ ] Drop the table?\n")
-		plan := buildDiscardingRound(t, root)
-		if plan.Refusal != nil {
-			t.Fatalf("genuine cancellation refused: %#v", plan.Refusal)
-		}
-		requireClarifyStatus(t, plan, "cancelled")
-	})
+		})
+	}
 }
 
 const clarifyClosureRequestPath = "do-work/queue/REQ-2-follow-up.md"
@@ -715,8 +654,7 @@ func seedClarifyClosureLinkFixture(t *testing.T) (string, string) {
 
 func clarifyClosureAnswerPlan(root string) PublicationPlan {
 	return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, CommitMessage: "answer REQ-2", Answer: &AnswerManifest{
-		RequestPath: clarifyClosureRequestPath, ExpectedStatus: "pending-answers", Mode: "clarify", CloseUserRequest: true,
-		ArchivePath: "do-work/archive/UR-1/REQ-2-follow-up.md", UserRequestPath: "do-work/user-requests/UR-1", ArchiveDirectory: "do-work/archive/UR-1",
+		RequestPath: clarifyClosureRequestPath, ExpectedStatus: "pending-answers", Mode: "clarify",
 		Answers: []QuestionAnswer{{ExpectedLine: "- [ ] Keep default?", Outcome: "confirmed", Summary: "keep default"}},
 	}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
 }
@@ -742,6 +680,9 @@ func TestClarifyAnswerClosingURRewritesLinksToMovedRecords(t *testing.T) {
 	result := ApplyPlan(t.Context(), plan, false, true)
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("apply result = %#v", result)
+	}
+	if want := "publication transaction applied; REQ-2 is completed at do-work/archive/UR-1/REQ-2-follow-up.md; UR-1 is closed"; !slices.Contains(result.Findings[0].Evidence, want) {
+		t.Errorf("evidence = %q, want %q", result.Findings[0].Evidence, want)
 	}
 	if parent := runGitOutputFixture(t, root, "rev-parse", "HEAD^"); parent != seedCommit {
 		t.Fatalf("answer made more than one commit: HEAD^ = %s, seed = %s", parent, seedCommit)

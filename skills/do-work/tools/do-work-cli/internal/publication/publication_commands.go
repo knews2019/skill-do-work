@@ -239,6 +239,9 @@ func ApplyPlan(ctx context.Context, plan PublicationPlan, dryRun, commit bool) r
 		for index := range result.Changes {
 			result.Changes[index].Detail = detail
 		}
+		if plan.AnswerDisposition != "" {
+			evidence += "; " + plan.AnswerDisposition
+		}
 		result.Findings = append(result.Findings, successFinding(plan, code, evidence))
 		if plan.GateDeferral != nil {
 			gateDeferral := *plan.GateDeferral
