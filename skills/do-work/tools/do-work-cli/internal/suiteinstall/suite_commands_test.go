@@ -35,16 +35,14 @@ func runCommand(t *testing.T, repositoryRoot, outputFormat, confirmation string,
 
 func TestEveryCommandIsRegisteredUnderItsArgvToken(t *testing.T) {
 	handlers := Handlers(nil, nil)
-	for _, commandName := range []string{
-		CommandInstallSuite, CommandUpdateSuite, CommandReplaceSection,
-		CommandValidateManifest,
-	} {
+	commands := []string{CommandInstallSuite, CommandUpdateSuite, CommandReplaceSection, CommandValidateManifest}
+	for _, commandName := range commands {
 		if _, registered := handlers[commandName]; !registered {
 			t.Errorf("command %q is not registered", commandName)
 		}
 	}
-	if len(handlers) != 5 {
-		t.Errorf("handler count = %d, want the five commands this package owns", len(handlers))
+	if len(handlers) != len(commands) {
+		t.Errorf("handler count = %d, want %d", len(handlers), len(commands))
 	}
 }
 

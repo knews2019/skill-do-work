@@ -18,7 +18,6 @@ import (
 	"compress/gzip"
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -50,8 +49,7 @@ type Request struct {
 	UpstreamRepositoryURL string
 }
 
-// Result reports which route produced the archive, in the wording the shell fetcher printed
-// so the existing route assertions keep reading the same text.
+// Result reports which route produced the archive.
 type Result struct {
 	RouteDescription string
 }
@@ -65,9 +63,8 @@ func UpstreamURLFromEnvironment() string {
 	return DefaultUpstreamURL
 }
 
-// FetchArchive tries the HTTP route, then the git route, and leaves any pre-existing target
-// untouched when both fail. The error names both route outcomes, including transport routes
-// refused by target preflight, and the escape hatch the shell fetcher printed.
+// FetchArchive validates the HTTP download or Git archive before renaming it
+// into the caller's fresh, private install or update directory.
 func FetchArchive(ctx context.Context, request Request) (Result, error) {
 	if request.ArchiveTargetPath == "" || request.UpstreamTarballURL == "" {
 		return Result{}, fmt.Errorf("archive target path and upstream tarball URL are required")
@@ -79,32 +76,26 @@ func FetchArchive(ctx context.Context, request Request) (Result, error) {
 		return Result{}, newArchiveFetchFailure(parentOutcome, parentOutcome)
 	}
 	defer parentRoot.Close()
-	targetSnapshot, err := inspectArchiveTarget(parentRoot, filepath.Base(request.ArchiveTargetPath))
-	if err != nil {
-		targetOutcome := fmt.Sprintf("not attempted (archive target is unsafe: %v)", err)
-		return Result{}, newArchiveFetchFailure(targetOutcome, targetOutcome)
-	}
+	targetName := filepath.Base(request.ArchiveTargetPath)
 
 	httpRouteOutcome := "not attempted"
-	httpStageName, transfer := prepareDownloadCandidate(ctx, request.UpstreamTarballURL, parentRoot, targetSnapshot.targetName, archiveStreamReadable)
+	httpStageName, transfer := prepareDownloadCandidate(ctx, request.UpstreamTarballURL, parentRoot, targetName, archiveStreamReadable)
 	if transfer.Err == nil {
-		publishError := publishArchiveCandidate(parentRoot, targetSnapshot, httpStageName)
-		_ = parentRoot.Remove(httpStageName)
-		if publishError == nil {
+		if err := rootedfs.Rename(parentRoot, httpStageName, targetName); err == nil {
 			return Result{RouteDescription: "upstream archive fetched over HTTP"}, nil
 		}
+		_ = parentRoot.Remove(httpStageName)
 		httpRouteOutcome = "failed (validated archive could not be published safely)"
 	} else {
 		httpRouteOutcome = "failed (host unreachable, rate limited, or archive unreadable)"
 	}
 
-	gitStageName, gitRouteOutcome := prepareGitArchiveCandidate(ctx, parentRoot, targetSnapshot.targetName, repositoryURL, upstreamBranch)
+	gitStageName, gitRouteOutcome := prepareGitArchiveCandidate(ctx, parentRoot, targetName, repositoryURL, upstreamBranch)
 	if gitRouteOutcome == "" {
-		publishError := publishArchiveCandidate(parentRoot, targetSnapshot, gitStageName)
-		_ = parentRoot.Remove(gitStageName)
-		if publishError == nil {
+		if err := rootedfs.Rename(parentRoot, gitStageName, targetName); err == nil {
 			return Result{RouteDescription: fmt.Sprintf("upstream archive fetched with git (HTTP route %s)", httpRouteOutcome)}, nil
 		}
+		_ = parentRoot.Remove(gitStageName)
 		gitRouteOutcome = "failed (clone, repack, or publication did not complete)"
 	}
 	return Result{}, newArchiveFetchFailure(httpRouteOutcome, gitRouteOutcome)
@@ -141,7 +132,6 @@ type DownloadResult struct {
 }
 
 var beforeAtomicDownloadPublish = func() {}
-var beforeArchiveFetchPublish = func() {}
 
 const (
 	defaultAtomicRetryDelay  = 2 * time.Second
@@ -313,107 +303,6 @@ func retryAfterDelay(header string, now time.Time) time.Duration {
 		return max(atomicRetryDelay, deadline.Sub(now))
 	}
 	return atomicRetryDelay
-}
-
-type archiveTargetSnapshot struct {
-	targetName      string
-	initiallyAbsent bool
-	fileIdentity    os.FileInfo
-	contentDigest   [sha256.Size]byte
-}
-
-func inspectArchiveTarget(parentRoot *os.Root, targetName string) (archiveTargetSnapshot, error) {
-	if targetName == "" || targetName == "." {
-		return archiveTargetSnapshot{}, fmt.Errorf("target name is required")
-	}
-	info, err := parentRoot.Lstat(targetName)
-	if os.IsNotExist(err) {
-		return archiveTargetSnapshot{targetName: targetName, initiallyAbsent: true}, nil
-	}
-	if err != nil {
-		return archiveTargetSnapshot{}, err
-	}
-	if !info.Mode().IsRegular() {
-		return archiveTargetSnapshot{}, fmt.Errorf("target must be absent or a regular non-symlink file")
-	}
-	fileIdentity, contentDigest, err := readRegularTarget(parentRoot, targetName)
-	if err != nil {
-		return archiveTargetSnapshot{}, err
-	}
-	return archiveTargetSnapshot{
-		targetName:    targetName,
-		fileIdentity:  fileIdentity,
-		contentDigest: contentDigest,
-	}, nil
-}
-
-func readRegularTarget(parentRoot *os.Root, targetName string) (os.FileInfo, [sha256.Size]byte, error) {
-	var emptyDigest [sha256.Size]byte
-	beforeOpen, err := parentRoot.Lstat(targetName)
-	if err != nil {
-		return nil, emptyDigest, err
-	}
-	if !beforeOpen.Mode().IsRegular() {
-		return nil, emptyDigest, fmt.Errorf("target must remain a regular non-symlink file")
-	}
-	targetHandle, err := parentRoot.Open(targetName)
-	if err != nil {
-		return nil, emptyDigest, err
-	}
-	defer targetHandle.Close()
-	openedInfo, err := targetHandle.Stat()
-	if err != nil {
-		return nil, emptyDigest, err
-	}
-	afterOpen, err := parentRoot.Lstat(targetName)
-	if err != nil {
-		return nil, emptyDigest, err
-	}
-	if !afterOpen.Mode().IsRegular() || !os.SameFile(beforeOpen, openedInfo) || !os.SameFile(openedInfo, afterOpen) {
-		return nil, emptyDigest, fmt.Errorf("target changed while it was inspected")
-	}
-	digest, err := digestReaderContents(targetHandle)
-	if err != nil {
-		return nil, emptyDigest, err
-	}
-	afterRead, err := parentRoot.Lstat(targetName)
-	if err != nil {
-		return nil, emptyDigest, err
-	}
-	if !afterRead.Mode().IsRegular() || !os.SameFile(openedInfo, afterRead) {
-		return nil, emptyDigest, fmt.Errorf("target changed while it was inspected")
-	}
-	return openedInfo, digest, nil
-}
-
-func digestReaderContents(contents io.Reader) ([sha256.Size]byte, error) {
-	hash := sha256.New()
-	if _, err := io.Copy(hash, contents); err != nil {
-		return [sha256.Size]byte{}, err
-	}
-	var digest [sha256.Size]byte
-	copy(digest[:], hash.Sum(nil))
-	return digest, nil
-}
-
-func publishArchiveCandidate(parentRoot *os.Root, targetSnapshot archiveTargetSnapshot, stageName string) error {
-	beforeArchiveFetchPublish()
-	if targetSnapshot.initiallyAbsent {
-		if _, err := parentRoot.Lstat(targetSnapshot.targetName); err == nil {
-			return fmt.Errorf("archive target was created concurrently")
-		} else if !os.IsNotExist(err) {
-			return err
-		}
-		return rootedfs.Link(parentRoot, stageName, targetSnapshot.targetName)
-	}
-	currentIdentity, currentDigest, err := readRegularTarget(parentRoot, targetSnapshot.targetName)
-	if err != nil {
-		return err
-	}
-	if !os.SameFile(targetSnapshot.fileIdentity, currentIdentity) || currentDigest != targetSnapshot.contentDigest {
-		return fmt.Errorf("archive target changed before publication")
-	}
-	return rootedfs.Rename(parentRoot, stageName, targetSnapshot.targetName)
 }
 
 func archiveBytesReadable(contents []byte) error {

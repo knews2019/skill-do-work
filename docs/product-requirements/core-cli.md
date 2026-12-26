@@ -529,7 +529,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ## Managed sections in project files
 
-The install-level rules for the managed Just and `CLAUDE.md` sections live in [suite-update](suite-update.md#bytes-outside-the-markers-are-kept) and [reserved recipe names](suite-update.md#reserved-recipe-names-are-not-taken-from-the-project). The rules below are for the shared `replace-section` command (launcher `tools/replace-text-section.sh`) that both use.
+The install-level rules for the managed Just and `CLAUDE.md` sections live in [suite-update](suite-update.md#bytes-outside-the-markers-are-kept) and [reserved recipe names](suite-update.md#reserved-recipe-names-are-not-taken-from-the-project). The rules below are for the shared `replace-section` command that both use.
 
 ### replace-section changes only the marked span
 - **Rule:** `replace-section` replaces the one span between the begin marker and the end marker, end marker line included. When the target has no markers, it appends the section: no separator after an empty file or a blank line, one newline after a line end, and a blank line otherwise. Every byte and the file mode outside the span stay. When the result equals the target byte for byte, nothing is written. A write uses a temporary file beside the target and one rename, and leaves no temporary file behind. Unlike the shared file replacement, it does not check for a writer that changed the target during the command.
@@ -660,7 +660,7 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Proof:** `corehelpers` `TestReservationCleanupRevalidatesFinalEligibility` and `TestReservationCleanupPreservesReservationLikeSuffixJunk`; shell cases `cleanup-req-reservations symlinked-directory case` and `cleanup-req-reservations redundant-marker case` (the symlinked marker is kept).
 
 ### The reaper is quiet and never stages
-- **Rule:** The reaper only deletes marker files in the worktree. It never stages or commits, so `recover` treats a deleted marker as tidying and starts normally. A missing marker folder is success with no output. `--dry-run` reports each marker as "would remove" and deletes nothing. A failed removal is a warning, not a stop. The SessionStart hook prints one line with the count and asks the user to commit the deletions. The compatibility launcher prints one line only when it removed markers, and it exits 0 even when the store is refused.
+- **Rule:** The reaper only deletes marker files in the worktree. It never stages or commits, so `recover` treats a deleted marker as tidying and starts normally. A missing marker folder succeeds with no changes. `--dry-run` reports each marker as "would remove" and deletes nothing. A failed removal is a warning, not a stop. The SessionStart hook prints one line with the count and asks the user to commit the deletions.
 - **Reason:** Session start must never block on marker housekeeping.
 - **Proof:** `corehelpers` `TestReservationCleanupDryRunPreservesEligibleMarker`; `lifecycleadvance` `TestRecoverLeavesDeletedReservationAndRunNotesForCommit`; shell cases `cleanup-req-reservations missing-directory case`, `cleanup-req-reservations in-flight-marker case` and `cleanup-req-reservations symlinked-directory case`.
 
@@ -688,7 +688,7 @@ The core program has no command that reserves a number ahead of time. The rules 
 ## Running doctor
 
 ### blanked-req-scan is another name for doctor
-- **Rule:** `blanked-req-scan` (and its launcher `tools/checks/blanked-req-scan.sh`) runs exactly the `doctor` diagnosis and reports every doctor finding. It takes the same options as `doctor`, so `--restore` fails with `DOCTOR-USAGE` and exit 2. Restoring a blanked record is `cleanup --restore-blanked <path>` (the cleanup action's Pass 6).
+- **Rule:** `blanked-req-scan` runs exactly the `doctor` diagnosis and reports every doctor finding. It takes the same options as `doctor`, so `--restore` fails with `DOCTOR-USAGE` and exit 2. Restoring a blanked record is `cleanup --restore-blanked <path>` (the cleanup action's Pass 6).
 - **Reason:** One authority detects damaged records. Restoring overwrites a file, so it lives in cleanup behind the exact path the user approved (REQ-410, the doctor build, decision D-01).
 - **Proof:** `doctor` `TestDoctorOptionGrammarKeepsMutationIntentExplicit` (the shared option grammar). The other name itself: none yet.
 
@@ -859,7 +859,7 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Reason:** Archived records change only by a deliberate user audit, and a partial walk must never look clean.
 - **Proof:** Shell cases `audit-archive-timestamps fixing case`, `audit-archive-timestamps report-only case`, `audit-archive-timestamps clean-archive case`, `audit-archive-timestamps blameless report-only case`, `audit-archive-timestamps voiced-refusal case` and `audit-archive-timestamps failed-walk case`. `corehelpers` `TestAuditArchiveTimestampsReportOnlyFailsOnUnrepairableStamp`. No hook: none yet.
 
-### The shell scripts are thin launchers
+### The timestamp scripts forward to the CLI
 - **Rule:** `scripts/repair-req-timestamps.sh [root]` and `scripts/audit-archive-timestamps.sh [--fix] [root]` only forward to `do-work-cli` with `--format text`. When the CLI launcher is missing, they exit non-zero and never report clean.
 - **Reason:** One Go implementation means one set of guards, and a partial install must not claim it checked anything.
 - **Proof:** Shell case `audit-archive-timestamps missing-library case`.
@@ -876,7 +876,7 @@ The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), t
 ## Forensics action
 
 ### Forensics delegates every mechanical check to doctor
-- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never runs the old timestamp scripts or `blanked-req-scan.sh`, and never rescans. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and release and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
+- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp scripts or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and release and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
 - **Reason:** Two mechanical authorities would drift apart, and lesson prose needs judgment that a program cannot give.
 - **Proof:** `doctor` `TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor` and `TestForensicsActionPlacesAndCountsBoardFindingsDeterministically`.
 

@@ -66,31 +66,13 @@ func handleInventory(executionContext commandruntime.ExecutionContext, arguments
 	}
 	rows, err := readInventory(executionContext.RepositoryRoot)
 	if err != nil {
-		if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-			exact := "STATUS-FAILED: git status could not read the working tree\n"
-			return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, ExactTextOutput: &exact, ExitCodeOverride: 2}
-		}
 		return usageResult(CommandInventory, err.Error())
 	}
 	findings := inventoryFindings(rows)
 	result := successResult(nil, findings)
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		var output strings.Builder
-		for _, row := range rows {
-			fmt.Fprintf(&output, "%s\t%s\n", row.Classification, row.Path)
-		}
-		exact := output.String()
-		result.ExactTextOutput = &exact
-	}
 	if len(rows) == 0 {
 		result.Outcome = resultmodel.OutcomeFindings
 		result.Findings = []resultmodel.CommandFinding{helperFinding("INVENTORY-CLEAN", resultmodel.SeverityInfo, nil, "no uncommitted files", resultmodel.FixabilityAutomatic, "", nil, []string{"git", "status", "--short"})}
-		if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-			exact := ""
-			result.ExactTextOutput = &exact
-			result.Outcome = resultmodel.OutcomeSuccess
-			result.ExitCodeOverride = 1
-		}
 	}
 	return result
 }
@@ -218,7 +200,11 @@ func handleAssociate(executionContext commandruntime.ExecutionContext, arguments
 	if parseResult != nil {
 		return *parseResult
 	}
-	file, err := os.Open(absoluteFromRoot(executionContext.RepositoryRoot, pathsFile))
+	return associatePathsFile(executionContext.RepositoryRoot, pathsFile, false)
+}
+
+func associatePathsFile(repositoryRoot, pathsFile string, protectedShim bool) resultmodel.CommandResult {
+	file, err := os.Open(absoluteFromRoot(repositoryRoot, pathsFile))
 	if err != nil {
 		return usageResult(CommandAssociate, err.Error())
 	}
@@ -235,19 +221,19 @@ func handleAssociate(executionContext commandruntime.ExecutionContext, arguments
 	}
 	if len(candidates) == 0 {
 		result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("ASSOCIATION-NO-CANDIDATES", resultmodel.SeverityInfo, nil, "candidate input contains no nonblank paths", resultmodel.FixabilityAutomatic, "", nil, []string{"test", "-s", pathsFile})}}
-		if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
+		if protectedShim {
 			exact := ""
 			result.ExactTextOutput = &exact
 		}
 		return result
 	}
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		if info, statErr := os.Stat(filepath.Join(executionContext.RepositoryRoot, "do-work")); statErr != nil || !info.IsDir() {
+	if protectedShim {
+		if info, statErr := os.Stat(filepath.Join(repositoryRoot, "do-work")); statErr != nil || !info.IsDir() {
 			exact := "NO-DO-WORK-DIR: nothing to associate against\n"
 			return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, ExactTextOutput: &exact, ExitCodeOverride: 2}
 		}
 	}
-	associations, unparsedSummaries, err := AssociateProjectPaths(executionContext.RepositoryRoot, candidates)
+	associations, unparsedSummaries, err := AssociateProjectPaths(repositoryRoot, candidates)
 	if err != nil {
 		return usageResult(CommandAssociate, err.Error())
 	}
@@ -269,20 +255,7 @@ func handleAssociate(executionContext commandruntime.ExecutionContext, arguments
 	for _, unparsed := range unparsedSummaries {
 		findings = append(findings, helperFinding("ASSOCIATION-SUMMARY-UNPARSED", resultmodel.SeverityWarning, []string{unparsed.RequestPath}, unparsed.ParseMessage+"; this REQ file claims no paths", resultmodel.FixabilityManual, "report the skipped REQ file", nil, nil))
 	}
-	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings}
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		var output strings.Builder
-		for _, candidate := range candidates {
-			owner := associations[candidate]
-			if owner == "" {
-				owner = "-"
-			}
-			fmt.Fprintf(&output, "%s\t%s\n", owner, candidate)
-		}
-		exact := output.String()
-		result.ExactTextOutput = &exact
-	}
-	return result
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings}
 }
 
 // UnparsedSummaryRecord names one REQ file the association walk skipped
@@ -503,25 +476,24 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 		}
 	}
 	_ = candidateFile.Close()
-	result := handleAssociate(executionContext, []string{"--paths-file", candidatePath})
+	protectedShim := os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1"
+	result := associatePathsFile(executionContext.RepositoryRoot, candidatePath, protectedShim)
 	detail := fmt.Sprintf("persisted %d protected paths before association", len(union))
 	if dryRun {
 		detail = fmt.Sprintf("would persist %d protected paths before association", len(union))
 	}
 	result.Changes = append([]resultmodel.RecordedChange{{Path: quarantinePath, Kind: "git-private", Detail: detail}}, result.Changes...)
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		if result.Outcome == resultmodel.OutcomeSuccess {
-			var output strings.Builder
-			for _, finding := range result.Findings {
-				if finding.Code != "ASSOCIATION-FOUND" || len(finding.AffectedPaths) == 0 || len(finding.Evidence) == 0 {
-					continue
-				}
-				owner := strings.TrimPrefix(finding.Evidence[0], "owned by ")
-				fmt.Fprintf(&output, "%s\t%s\n", owner, finding.AffectedPaths[0])
+	if protectedShim && result.Outcome == resultmodel.OutcomeSuccess {
+		var output strings.Builder
+		for _, finding := range result.Findings {
+			if finding.Code != "ASSOCIATION-FOUND" || len(finding.AffectedPaths) == 0 || len(finding.Evidence) == 0 {
+				continue
 			}
-			exact := output.String()
-			result.ExactTextOutput = &exact
+			owner := strings.TrimPrefix(finding.Evidence[0], "owned by ")
+			fmt.Fprintf(&output, "%s\t%s\n", owner, finding.AffectedPaths[0])
 		}
+		exact := output.String()
+		result.ExactTextOutput = &exact
 	}
 	return result
 }

@@ -129,12 +129,7 @@ func handlePreflight(executionContext commandruntime.ExecutionContext, arguments
 		}
 	}
 	// Preflight findings are advisory by contract.
-	result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings, Changes: changes}
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		exact := preflightCompatibilityText(arguments, findings, changes)
-		result.ExactTextOutput = &exact
-	}
-	return result
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings, Changes: changes}
 }
 
 func handleScopeDrift(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
@@ -146,27 +141,10 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 	if err != nil {
 		return usageResult(CommandScopeDrift, err.Error())
 	}
-	declared, scopeFound, touchHeaderFound, scopeError := scopeDeclaredPaths(executionContext.RepositoryRoot, string(contents))
+	declared, scopeFound, scopeError := scopeDeclaredPaths(executionContext.RepositoryRoot, string(contents))
 	implemented, summaryFound, summaryError := allBacktickedPaths(executionContext.RepositoryRoot, string(contents), "Implementation Summary")
 	if scopeError != nil || summaryError != nil {
-		result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("SCOPE-PATH-LIST-MALFORMED", resultmodel.SeverityError, []string{requestPath}, sharedprimitives.FirstNonNilError(scopeError, summaryError).Error(), resultmodel.FixabilityManual, "the path lists cannot be compared", nil, nil)}}
-		if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-			exact := "FAIL: the request path list has an unmatched backtick — close every backticked path\n"
-			result.ExactTextOutput = &exact
-		}
-		return result
-	}
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" && (!scopeFound || !touchHeaderFound) {
-		exact := "SKIP: no '## Scope' file list found (Route A REQs have none — skip the comparison)\n"
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ExactTextOutput: &exact, ExitCodeOverride: 2}
-	}
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" && touchHeaderFound && len(declared) == 0 {
-		exact := "FAIL: a '**Files I will touch**' header is present in ## Scope but no backticked paths parse from it — fix the list formatting (backtick every path)\n"
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, ExactTextOutput: &exact}
-	}
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" && (!summaryFound || len(implemented) == 0) {
-		exact := "SKIP: no '## Implementation Summary' file list found — run this after Step 6.25\n"
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ExactTextOutput: &exact, ExitCodeOverride: 2}
+		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("SCOPE-PATH-LIST-MALFORMED", resultmodel.SeverityError, []string{requestPath}, sharedprimitives.FirstNonNilError(scopeError, summaryError).Error(), resultmodel.FixabilityManual, "the path lists cannot be compared", nil, nil)}}
 	}
 	if !scopeFound || !summaryFound {
 		return usageResult(CommandScopeDrift, "both ## Scope and ## Implementation Summary are required")
@@ -182,79 +160,7 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 	for _, path := range extra {
 		findings = append(findings, helperFinding("SCOPE-UNDECLARED-TOUCH", resultmodel.SeverityError, []string{path}, "present in Implementation Summary but absent from Scope", resultmodel.FixabilityManual, "the implementation exceeded its write set", nil, nil))
 	}
-	result := successResult(nil, findings)
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		var output strings.Builder
-		if len(extra) > 0 {
-			output.WriteString("DRIFT: touched but never declared in ## Scope:\n")
-			for _, path := range extra {
-				fmt.Fprintf(&output, "  %s\n", path)
-			}
-		}
-		if len(missing) > 0 {
-			output.WriteString("DRIFT: declared in ## Scope but never touched:\n")
-			for _, path := range missing {
-				fmt.Fprintf(&output, "  %s\n", path)
-			}
-		}
-		if len(extra) == 0 && len(missing) == 0 {
-			output.WriteString("OK: Implementation Summary matches the Scope declaration\n")
-		}
-		exact := output.String()
-		result.ExactTextOutput = &exact
-	}
-	return result
-}
-
-func preflightCompatibilityText(arguments []string, findings []resultmodel.CommandFinding, changes []resultmodel.RecordedChange) string {
-	var output strings.Builder
-	hadRepositoryState := false
-	for _, finding := range findings {
-		switch finding.Code {
-		case "PREFLIGHT-DIRTY":
-			hadRepositoryState = true
-			output.WriteString("WARN: pre-existing uncommitted changes detected outside do-work/ — preserve them and, unless they prevent the active REQ, exclude them from its staging; account for them in repository-wide qualification/review evidence:\n")
-			for _, path := range finding.AffectedPaths {
-				fmt.Fprintf(&output, "  %s\n", path)
-			}
-		case "PREFLIGHT-GIT-UNAVAILABLE":
-			hadRepositoryState = true
-			output.WriteString("WARN: not a git repository — no clean-tree or diff-based checks available\n")
-		case "PREFLIGHT-STATUS-FAILED":
-			hadRepositoryState = true
-			output.WriteString("WARN: git status could not read the working tree\n")
-		case "PREFLIGHT-BASELINE-RETRIED":
-			if len(finding.Evidence) > 0 {
-				fmt.Fprintf(&output, "WARN: %s\n", finding.Evidence[0])
-			}
-		case "PREFLIGHT-BASELINE-RED":
-			output.WriteString("WARN: baseline tests failing BEFORE any changes — builder is not to blame for these\n")
-		case "PREFLIGHT-BASELINE-NOT-LAUNCHED":
-			output.WriteString("WARN: could not run the test command — no baseline recorded\n")
-		case "PREFLIGHT-NODE-MODULES-MISSING":
-			output.WriteString("WARN: package.json exists but node_modules/ does not — dependencies may not be installed\n")
-		case "PREFLIGHT-VIRTUALENV-MISSING":
-			output.WriteString("WARN: requirements.txt exists but no active virtualenv detected\n")
-		}
-	}
-	if !hadRepositoryState {
-		output.WriteString("OK: working tree clean outside do-work/\n")
-	}
-	if len(arguments) == 0 {
-		output.WriteString("SKIP: no test command supplied — baseline check skipped\n")
-	} else {
-		recorded := false
-		for _, change := range changes {
-			if change.Path == "do-work/working/baseline.json" {
-				recorded = true
-				break
-			}
-		}
-		if recorded && !strings.Contains(output.String(), "baseline tests failing") && !strings.Contains(output.String(), "could not run the test command") {
-			output.WriteString("OK: test baseline passing\n")
-		}
-	}
-	return output.String()
+	return successResult(nil, findings)
 }
 
 func handleQualify(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
@@ -704,23 +610,21 @@ func requiredPathOption(arguments []string, optionName, commandName string) (str
 	return path, nil
 }
 
-func scopeDeclaredPaths(repositoryRoot, contents string) ([]string, bool, bool, error) {
+func scopeDeclaredPaths(repositoryRoot, contents string) ([]string, bool, error) {
 	lines, scopeFound, err := sectionLines(contents, "Scope")
 	if err != nil {
-		return nil, scopeFound, false, err
+		return nil, scopeFound, err
 	}
 	headerPattern := regexp.MustCompile(`\*\*Files I will touch[^:]*:`)
 	paths := []string{}
-	headerFound := false
 	taking := false
 	for _, line := range lines {
 		if match := headerPattern.FindStringIndex(line); match != nil {
-			headerFound = true
 			taking = true
 			headerRest := line[match[1]:]
 			parsed, parseErr := backtickedPathsOnLine(repositoryRoot, headerRest)
 			if parseErr != nil {
-				return nil, scopeFound, headerFound, fmt.Errorf("unmatched backtick in Scope")
+				return nil, scopeFound, fmt.Errorf("unmatched backtick in Scope")
 			}
 			paths = append(paths, parsed...)
 			continue
@@ -732,12 +636,12 @@ func scopeDeclaredPaths(repositoryRoot, contents string) ([]string, bool, bool, 
 		if taking && strings.HasPrefix(trimmed, "- `") {
 			parsed, parseErr := backtickedPathsOnLine(repositoryRoot, line)
 			if parseErr != nil {
-				return nil, scopeFound, headerFound, fmt.Errorf("unmatched backtick in Scope")
+				return nil, scopeFound, fmt.Errorf("unmatched backtick in Scope")
 			}
 			paths = append(paths, parsed...)
 		}
 	}
-	return sharedprimitives.UniqueSortedStrings(paths), scopeFound, headerFound, nil
+	return sharedprimitives.UniqueSortedStrings(paths), scopeFound, nil
 }
 
 // pathFileExtension is a final dot suffix that starts with a lowercase letter:
