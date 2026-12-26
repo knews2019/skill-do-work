@@ -346,7 +346,7 @@ grep -q 'REQ-826' <<<"$repair_padded_quote_output" \
 
 # The retired implementation's two awk-failure probes now belong to the Go
 # requestmodel/doctor unit tests. Keeping PATH-injected awk assertions here would
-# test a dependency the compatibility launcher deliberately no longer has.
+# test a dependency that the command no longer has.
 
 # The retired post-rename `git diff --numstat` seam is replaced by the Go plan
 # delta guard, exercised directly in doctor_repair_test.go. Pre-existing dirty
