@@ -34,6 +34,9 @@ dispatch_at: 2026-12-26T11:15:26Z
 builder_handback_at: 2026-12-26T11:37:59Z
 integration_at: 2026-12-26T11:38:03Z
 review_at: 2026-12-26T11:47:09Z
+remediation_at: 2026-12-26T11:58:15Z
+re_review_at: 2026-12-26T12:07:40Z
+commit: f94994d19648a57fbd6087a27757e58a2c44087c
 ---
 # Board: add a Split pane view with a list and an always-open detail pane
 ## What
@@ -170,7 +173,7 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - `skills/do-work-board/tools/queue-kanban/web/board.js` (modified)
 - `skills/do-work-board/tools/queue-kanban/web/template.html` (modified)
 
-**What was done:** The Board page has a new lens, Split pane, at `#board/split-pane`: counts, statuses and URs on the left, one line per card in the middle, and the details of the selected card on the right. The drawer takes the place of the pane when the full record is open. The review points from the Triage view are fixed too.
+**What was done:** The Board page has a new lens, Split pane, at `#board/split-pane`: counts, statuses and URs on the left, one line per card in the middle, and the details of the selected card on the right. The drawer takes the place of the pane when the full record is open. The review points from the Triage view are fixed too. A repair round after the first review keeps the list in view beside the open drawer on small windows, and keeps the selected line and the drawer on the same card.
 
 ## Decisions
 
@@ -193,8 +196,101 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - D-09: The Estimate row is only in the pane. The drawer has no such row, and it had to stay as it was.
 - D-10: The rule for the Clear button stays in one place, `hasActiveVisibleFilters` in `web/board-filters.js`. The builder asked for this file and had put the condition into `web/board-controls.js` meanwhile. The orchestrator allowed the file and moved the rule (`5894c1770`, no behaviour change).
 - D-11: The compact choice is not stored, so it resets on a reload.
+- D-12: Where the drawer leaves 640px or less, the left part is hidden, not made smaller.
+  - Value: about seven cards stay in view beside the record on a laptop.
+  - Risk: to choose another status or UR there, the user closes the record first. Clear works without that.
+- D-13: Opening the drawer moves the selected line to the middle of the list when it would stand at the edge. Arrow keys and clicks scroll only as much as needed.
+- D-14: When a link opens the record of another visible card, that card becomes the selected one. Closing the drawer then shows it in the pane, not the card from before. This changes a detail of the first brief ("brings the pane back with the same selected card") and follows F2.
+- D-15: In the narrowest list (330px or less) a line leaves out the route bars. The open record shows the route.
 
 ## Discovered Tasks
 
-- At 420px the page buttons and the Verify strip run past the right edge. It is in the base too (`impact-user-visible`). → report only
+- At 420px the page buttons and the Verify strip run past the right edge. The strip does so on every board narrower than its text, for example at 1024px with the drawer open, and then the board scrolls sideways. It is in the base too (`impact-user-visible`). → report only
 - In the drawer, the status in the Depends on row breaks inside the word ("claim" / "ed"). It is in the base too. The pane does not have this. `white-space: nowrap` on the status fixes it (`impact-user-visible`). → report only
+
+## Qualification
+
+- **Files:** 16 files changed in `860489667..f94994d19`, all inside the declared scope. `web/board-filters.js` joined the scope during the build, at the builder's request.
+- **Substance:** the orchestrator read the diff of the scripts and of the repair. Groups come from `boardData.columns`, and the facts in the pane come from the drawer's own row builder, so two places cannot disagree about a card.
+- **Requirements:** each acceptance line has a test or a looked-at picture in the hand-back. The orchestrator looked at the real queue in light and dark, with and without the drawer.
+- **Judged deviation:** the drawer sync runs in `showDrawer` and `closeDrawer` and not in `setDetailTarget` (D-08), because the focus must be remembered before the pane is hidden.
+
+## Remediation
+
+**First attempt** (`1c635a9f2`): the view was complete, but with the full record open on a window up to 1280 px wide the list was off the screen (F1). The review also named five smaller points (F2 to F6).
+
+**Repair** (`f94994d19`, builder commits `fa03b655e` failing tests, `e175e0cb6`): with the drawer open on a small board, the counts and the two filter lists make room and the list stays. The line and the drawer show the same card, each hold reason on a queued card shows, the checklist says "ticked", and the false reason in the rules is corrected.
+
+**Fix check:** F1 to F6 are fixed. One new blocking finding, N1, remains after the one allowed round, so this request ends `completed-with-issues`. The REQ-913 builder works in the same files next and gets N1, N3, N4 and N5 in its brief.
+
+## Testing
+
+**Tests run:**
+- Repository gate on the merged tree after the repair: `bash _dev/tests/maintainer-verify.sh` (exit 0, 133 s, 451 board tests, 1,255 CLI tests). It also passed on the first merge.
+- Focused: `go -C skills/do-work-board/tools/queue-kanban test ./...` (exit 0)
+- On the builder branch: Node lane (86 tests) and browser lane with Chrome (44 tests), both exit 0
+
+**Result:** ✓ All passing
+
+**Red-green validation:** (failing tests are commits `33ae679fa` and `fa03b655e`, before the code)
+- `TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether`: ✗ the view did not exist → ✓ after. This is the captured RED/GREEN case: the click fills the pane, and after a filter the first visible card is selected.
+- `TestJavaScriptBehaviorSplitPaneCommandFitsTheCard`: ✗ "anchor not found" → ✓ after
+- `TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer`: ✗ on the first build → ✓ after the repair
+- `TestGenerateOffersEveryBoardReading`, `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst`, `TestBrowserBehaviorSplitPaneTextKeepsReadableContrast`: ✗ before → ✓ after
+
+**New tests added:** `split_pane_view_test.go`
+
+**Existing tests updated:** `generate_test.go`, `javascript_behavior_d_test.go` and `triage_view_test.go` for the new entry, the open card and the height. Expectations about the older views did not change.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+**Overall: 82%** (92.5% less 10 points for Partial acceptance) | second review after the repair
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 94% |
+| Code Quality | 88% |
+| Test Adequacy | 88% |
+| Scope | 100% |
+| Risk | Low |
+| Acceptance | Partial |
+
+**First review:** Request changes for F1. F1 to F6 are fixed, see `## Remediation`.
+
+**Important findings (blocking, open after the one repair round):**
+- N1 `web/board-split-pane.js:68`: with the drawer open, a filter that is typed and cleared leaves the list at its top, so the selected line is out of view. It breaks the rule "stay in view beside the drawer". The reader can scroll back. `impact-user-visible` → report only (passed to the REQ-913 builder)
+
+**Minor findings:**
+- N2 `web/board-split-pane.js:300`: with about 400 px of warnings above the list, the selected line can stand at the lower window edge. The real queue is fine. `impact-user-visible` → report only
+- N3 `web/board-triage.js:211`: a card in Needs you that also waits or is kept for another session does not show these reasons. `impact-user-visible` → report only (passed to the REQ-913 builder)
+- N4 `skills/do-work-board/docs/board-guide.md:49`: "always show the same card" is not true when the drawer shows a UR or a card without a line. `impact-user-visible` → report only (passed to the REQ-913 builder)
+- N5 `web/board-split-pane.js:487`: a record closed on the Activity page can leave the selected line out of view. `impact-negligible` → report only (passed to the REQ-913 builder)
+
+**Acceptance:** Partial because of N1. Both reviewers drove the built page with real mouse and keyboard input, on the real queue and on awkward made-up records. Older views and the drawer are unchanged.
+**Restatement sweep:** the list of lenses, the links and the rules for a redraw were redefined. Rules, guide and prime agree, except for N4.
+**Suggested testing:** a saved testing record while Split pane is open, a screen reader, another browser.
+**Follow-ups created:** None (report only)
+
+*Reviewed by review-work action*
+
+## Lessons Learned
+
+**What worked:** The frame of the view is static HTML, so the focus and the scroll place belong to a node that no redraw replaces. The pane takes its facts from the drawer's row builder, so both say the same.
+**What didn't:** The first build was looked at with the drawer open at 1440 px only. At 1280 px the drawer leaves 650 px for the board, and the phone layout started there. A look at one width missed it.
+**Worth knowing:** A view of the Board page has to be checked with the drawer open at 1024, 1280 and 1440 px. An unnamed `@container` rule matches the nearest container, so a new inner container can take over an outer rule. A list that was short for a moment has lost its scroll place, so restore the selected line and not the old offset.
+
+## Orientation
+
+The Board page has a new lens, Split pane (`#board/split-pane`): a list in the middle with the details of the selected card beside it. It lives in the queue-kanban tool. [MAP CHANGED] `web/board-detail.js` now builds the fact rows for the drawer and for the pane, and `syncBoardReadingsToDrawer` tells the Board readings which record is open. `prime-do-kanban.md` describes both.
+
+## Heavy Verification Plan
+
+- Base revision: `86048966797a10c69e7ec2f2e816beb8dcdb7467`
+- Target revision: `f94994d19648a57fbd6087a27757e58a2c44087c`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 14 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 14 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 15 changed paths, first: skills/do-work-board/docs/board-guide.md matched subtree skills
