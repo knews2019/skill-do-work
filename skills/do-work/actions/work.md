@@ -46,6 +46,8 @@ The per-REQ orchestration pipeline (triage → estimate → plan/explore → imp
 
 Read [selection](./work-selection-reference.md) before queue mutation: input validation, schema, recover/claim, triage and Open Questions (Steps 1–3.5).
 
+If `recover` refuses, judge each blocked path (even a stray `.DS_Store`) under `actions/work-reference.md` → **Stuck Runs Hand Off to Judgment (any step)**. Clear the cause and retry the exact `verification_argv`. Honor `advance`’s `blocked-archive-collision` hold.
+
 ### Mid-Run Messages (any step)
 
 A user message can arrive at any step and never stops the run: route it, keep going, and say in one progress line where it went. Carry the user's own words, never a paraphrase, to every REQ it affects. What it changes decides where it goes: a progress question is answered from disk; a change to an in-flight REQ becomes a `## Addendum (mid-run)` section before its builder hands back, or a new `addendum_to` REQ after; a queued REQ or new work goes through capture; a change to what the hand-back shows first becomes the run's hand-back emphasis note. Each branch and its writer: `actions/worktree-isolation-reference.md` → **Mid-Run Messages (any step)**.
@@ -53,6 +55,8 @@ A user message can arrive at any step and never stops the run: route it, keep go
 ### Mechanical Evidence-Gate Loop
 
 Whenever per-request `advance` reports a mechanical phase, invoke it again with the judgment-owned inputs named by its typed finding and consume only `advance.gate_records` whose `request_id` and `request_path` match the active REQ. `needs_input` means satisfy the record's tokenized input and retry; `findings` means apply the remaining judgment principle and retry; `failed` stops that evidence boundary; `satisfied` authorizes writing the durable REQ evidence that moves the classifier forward. Then call `advance` again. The command composes estimation, pre-flight, qualification/scope comparison, focused-test baseline comparison, and green-record checks through their existing handlers; do not call those handlers separately or reconstruct their result from display text.
+
+Inspect the pre-flight working tree and focused baseline, plus the repository gate for repairs or deferred parents.
 
 Inputs still require judgment. Extract nontrivial estimator signals with `actions/estimate-reference.md`; choose project test and canonical-gate argv from the prime or native project configuration; judge qualification warnings, semantic failure similarity, TDD validity, retry/failure classification, canonical-gate attribution/deferral, and heavy-lane scheduling. Persist an executed estimate record's `output_lines` as the frozen `estimate:` block with a fresh `calculated_at`, then print its P50, confidence, and basis before planning. A reusable estimate remains byte-identical. Estimation is informational and never gates execution.
 
@@ -95,6 +99,8 @@ Read [the implementation procedure](./work-implementation-reference.md).
 
 Read [the implementation procedure](./work-implementation-reference.md).
 
+Compare the file manifest with scope and the actual diff. Investigate missing changes and undeclared files before qualification.
+
 ### Qualification and Testing Judgment
 
 Read [the testing procedure](./work-testing-reference.md).
@@ -119,9 +125,13 @@ Read [the finalization procedure](./work-finalization-reference.md).
 
 Read [the finalization procedure](./work-finalization-reference.md).
 
+Merge and clean up by the operative name recorded at dispatch. Never reconstruct it from the slug. Cleanup uses `git branch -d` from the integration branch. Stop on refusal, never use `-D`.
+
 ### Step 10: Loop or Exit
 
 Read [the finalization procedure](./work-finalization-reference.md).
+
+Account for every in-scope REQ and any remaining claim, including holds and skips with their reasons. On a pause, refresh `do-work/CHECKPOINT.md` only through `advance --checkpoint`.
 
 ## Clarify Questions
 
@@ -183,31 +193,3 @@ See [sample-archived-req.md](./sample-archived-req.md) for a complete example of
 - Run without user present (this is supervised automation)
 - Modify already-completed requests
 - Allow external modification of files in `working/` or `archive/`
-
-## Common Rationalizations
-
-Shared conditions live in [shared-principles.md](../crew-members/shared-principles.md); these rows govern this action’s lifecycle.
-
-| If you're thinking... | STOP. Instead... | Because... |
-|---|---|---|
-| "`recover` refused, so the run has to stop here" | Judge each blocked path and clear it, then re-run the exact `verification_argv` (`actions/work-reference.md` → **Stuck Runs Hand Off to Judgment (any step)**) | The command refuses anything it cannot attribute and has no opinion about what the bytes are; a Finder `.DS_Store` under `do-work/` once parked an entire queue behind that refusal |
-| "I'll skip pre-flight — the baseline is probably stable" | Run the pre-flight gate and inspect its records: the focused baseline, the working tree and, for a repair or a deferred parent, the repository gate | Pre-existing focused-test failures get misattributed to the builder, and pre-existing dirty files can contaminate the repository-wide diff used for qualification and review. An ordinary request's full gate is attributed after the build instead |
-| "The queue file's twin is already archived, but re-running is harmless" | Consume `advance`'s `blocked-archive-collision` hold | Re-processing a duplicate silently re-commits it and corrupts the archive lineage |
-| "The merge went fine, so I'll just `-D` the leftover `worktree-agent-*` branch" | Run `git branch -d` from the integration branch and stop on refusal (Step 9; `do-work-cli worktree cleanup REQ-NNN` runs it) | `-d`'s refusal is the only assertion the integration actually happened; `-D` deletes the evidence that a merge was skipped or lost, along with the work |
-| "Cleanup just needs the branch name — I'll rebuild it from the REQ slug" | Merge and clean up by the operative name held since dispatch (Step 6 hand-back, Step 9 cleanup) | After a collision variant, the slug-derived name is the *leftover*: the merge would integrate the wrong branch, `-d` refuses on unmerged work, and the run halts on a false lost-merge alarm while the variant is never cleaned |
-
-## Red Flags
-
-- REQ in `do-work/working/` for >1 hour with no new git commits (builder may be stuck)
-- Implementation Summary lists files but `git diff` shows no changes in those files (hollow implementation)
-- Scope section declares 3 files but Implementation Summary lists 12 (scope creep)
-- Builder created files only inside `do-work/` and no source files changed (no real work done)
-
-## Verification Checklist
-
-- [ ] All pending REQs processed or explicitly skipped with documented reason
-- [ ] Every completed REQ has an Implementation Summary section with file manifest
-- [ ] No REQ files remain in `do-work/working/` after the work loop ends — except a claim Step 1 deliberately left intact (Step 1 Crash Recovery)
-- [ ] CHECKPOINT.md written if ending mid-session (for resume)
-- [ ] Git commit created for each completed REQ
-- [ ] Cleanup pass triggered at end of work loop

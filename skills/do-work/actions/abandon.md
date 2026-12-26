@@ -31,6 +31,8 @@ Cancelling is a first-class outcome, not a deletion. The REQ file survives with 
 
 **Resolve targeting tokens first (Target ID Resolution contract, `actions/work-reference.md`).** Expand each `UR-NNN` to its member REQs by scanning `user_request:` frontmatter across the locations this action already searches for cancellable work: `do-work/queue/`, `do-work/working/`, and — because a `failed` REQ is cancelled *in place* to close its UR (see the `failed` bullet under "Use when") — `failed` REQs at `do-work/archive/` root and `do-work/archive/legacy/`. That archived-`failed` reach is deliberate: it is exactly the case a UR argument should serve. **Never descend into a closed `do-work/archive/UR-NNN/` folder for UR expansion** (this Input's no-ID bullet already forbids it, and that holds for expansion); the narrow legacy repair below requires an explicitly named `REQ-NNN`. Dedupe the union with any explicitly-named `REQ-NNN`; a token that resolves to nothing is reported and skipped, and an argument list that resolves to an empty set stops the action. The per-REQ gates below then apply **unchanged** to every resolved member, whether named directly or reached through a UR.
 
+Never cancel to bypass failure classification. Record the failed attempt first, even if a follow-up runs.
+
 For each resolved REQ id, glob `do-work/queue/REQ-NNN-*.md`, `do-work/queue/REQ-NNN.md`, `do-work/working/REQ-NNN-*.md`, and `do-work/archive/**/REQ-NNN*.md`. Normalize its `status` under the Schema Read Contract before applying the gates below, while retaining the original status for the report. Then gate on what you find:
 
 - **Not found anywhere** → report `REQ-NNN: not found` and skip it.
@@ -111,32 +113,3 @@ Use the canonical result as evidence and answer under `crew-members/communicatio
 - **Only the REQs the user named.** No opportunistic cancelling of stale-looking neighbors.
 - **Write canonical `cancelled` only** — aliases are for reading hand-edited files, never for writing.
 - Touch nothing beyond the target REQ files, their dependents' `depends_on` (when the user picks re-point), and the archive move — or, for an already-archived `failed` target, the in-place cancellation edit. Never relocate any *other* archived REQ, and never move, re-open, or re-consolidate a UR folder: that is `actions/cleanup.md`'s job, and a UR folder already in `do-work/archive/` stays closed even when an explicitly named nested failure is cancelled in place.
-
-## Common Rationalizations
-
-| If you're thinking...                                   | STOP. Instead...                                            | Because...                                                                 |
-| ------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
-| "This attempt failed, so I'll write `cancelled` to skip failure classification" | Let the work action write `failed`; classify and (if wanted) spawn a follow-up | At *classification* time `failed` is correct — it records that work was attempted and drives recovery. `cancelled` is the *after-the-fact* resolution of an already-archived `failed` REQ (Step 1's archived-`failed` path) — applicable whether or not a follow-up ran, since a follow-up never flips the original out of `failed` — never a way to dodge the failure record |
-| "This failed REQ is stale — I'll just flip it to `cancelled` to unblock its UR" | Confirm with the user (Step 2) and preserve the failure record | The failure signal is *why* the UR was held open; cancel it as a deliberate decision with `error`/`error_type` and the `## Cancelled` prior-status note intact, not as silent queue hygiene |
-| "Deleting the file is cleaner than archiving it"         | Set `cancelled`, append the reason, archive                  | The skill's primary value is the trail of intent — a recorded "no" included |
-| "It's claimed but probably stale — cancel it quietly"    | Warn and get explicit confirmation first                     | Another orchestrator may be mid-flight on it; cancelling under it corrupts the run |
-| "The queue is long — I'll cancel other stale REQs too"   | Cancel only the named REQs, mention candidates in the report | Staleness is the user's call; the queue is their backlog, not yours         |
-
-## Red Flags
-
-- A REQ file is gone from the repo after an abandon run — deletion happened instead of archival
-- Frontmatter says `abandoned`, `canceled`, or `wont-do` — an alias leaked into a write path
-- A cancelled REQ still sits in `do-work/queue/` with no reported archive collision — Step 5 was skipped
-- A dependent REQ flipped to `cancelled` without the user choosing cascade
-- The board shows the cancelled REQ under Needs input / Blocked — `completed_at` wasn't stamped or the status value drifted
-- A cancelled-from-`failed` REQ dropped an `error`/`error_type` that it carried *before* the flip, or its `## Cancelled` section has no **Previously** line — the failure signal was erased (the whole point of the failed path is to preserve what was there; a field that was already absent is not "lost")
-- A `do-work/archive/UR-NNN/` folder reappeared in `do-work/user-requests/`, or a file moved into or out of a closed UR folder, after an abandon run — the explicit nested-failure path must only cancel the named REQ in place
-
-## Verification Checklist
-
-- [ ] Each cancelled REQ file lives under `do-work/archive/` (UR folder, root, or `legacy/`) — evidence: final file path in the report
-- [ ] Frontmatter has `status: cancelled` + `completed_at`; body has a `## Cancelled` section carrying the user's reason verbatim
-- [ ] Every dependent found in Step 4 was dispositioned by the user (cascade / re-point / leave) — evidence: one line per dependent in the report
-- [ ] For a cancelled-from-`failed` REQ: any `error`/`error_type` present before the flip survive unchanged (none were fabricated for a field that was absent), and the `## Cancelled` section carries the **Previously: failed** line — evidence: frontmatter + body of the archived file
-- [ ] For an already-archived target: the flip was in place — no file or folder was moved into or out of `do-work/archive/` — evidence: the report shows the in-place path, not a move
-- [ ] No file was deleted, and no file outside the named REQs (plus user-approved dependent edits) was modified

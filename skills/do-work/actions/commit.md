@@ -78,6 +78,8 @@ The goal is to understand each file well enough to group it with related changes
 
 ### Step 3: Associate with REQs
 
+Include both `completed` and `completed-with-issues` after alias normalization. Keep unrelated REQs in separate commits, citing the matching REQ in each message.
+
 Feed the current protected M/A/D/XD paths into association, excluding every path quarantined as `X` during the run (pass `--repo-root <root>` if running from a subdirectory, as in Step 1):
 
 ```bash
@@ -223,18 +225,3 @@ Excluded:
 - **Never revert, stash or discard a change you did not make.** Another session or the user may own it.
 - **X and XD have different boundaries.** Never read, diff, stage, or commit X. For XD, stage only the verified deletion with the Step 5 procedure; never read, diff, or reconstruct its former contents.
 - **Never bypass a failing pre-commit hook** with `--no-verify` (or signing with `--no-gpg-sign`). Fix the underlying issue, re-stage, and retry as a **new** commit — never amend past a hook failure.
-
-## Red Flags
-
-- An X path staged for commit, or an XD path whose staged state is anything other than deletion
-- Commit message has no REQ reference when matching REQs exist in the system
-- Files from multiple unrelated REQs grouped in a single commit
-- Uncommitted files belonging to a terminal-success REQ aren't associated to it — Step 3 is filtering on the literal `completed` instead of the full success set (`completed`, `completed-with-issues`, plus `complete`/`done`/`finished`/`closed` aliases; see `actions/work-reference.md`)
-
-## Verification Checklist
-
-- [ ] Every commit traces to a REQ or a clear semantic group
-- [ ] No secret contents committed; every X path stayed excluded and every committed XD path contributed only a deletion
-- [ ] Commit messages follow the established format
-- [ ] Each commit is atomic — one logical change per commit
-- [ ] All excluded files reported to the user with reason

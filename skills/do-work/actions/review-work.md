@@ -67,6 +67,8 @@ Read the full REQ file. Extract:
 - **Implementation Summary** — what the builder says it did
 - **Testing results** — what tests exist and pass
 
+If the REQ has an AI Execution State section, check `[PLAN]`, `[APPLY]` and `[UNIFY]`. Report unchecked boxes as a Minor finding.
+
 ### Step 3: Read the Original Input
 
 Find the UR via the REQ's `user_request` frontmatter field. Read `do-work/user-requests/UR-NNN/input.md`. If not found there (UR already archived), check `do-work/archive/UR-NNN/input.md`. This is the source of truth for what the user actually wanted.
@@ -460,9 +462,11 @@ Match effort to complexity:
 
 | Route | Review depth |
 |-------|-------------|
-| **A** (Simple) | Quick scan. Requirements check is a glance, code review focuses on correctness, acceptance is a quick smoke test. Skip dimensions that don't apply (e.g., Test Adequacy for a copy change). Suggested testing is usually empty or 1 item. |
+| **A** (Simple) | Quick scan. Check every requirement against the diff, code review focuses on correctness, acceptance is a quick smoke test. Skip dimensions that don't apply (e.g., Test Adequacy for a copy change). Suggested testing is usually empty or 1 item. |
 | **B** (Medium) | Standard review. Full requirements checklist. Code review checks all dimensions. Acceptance tests the feature end-to-end. Suggested testing covers obvious gaps. |
 | **C** (Complex) | Thorough review. Requirements checklist cross-referenced against plan and UR. Code review checks architectural decisions. Acceptance tests multiple paths. Suggested testing is comprehensive — integration, edge cases, performance. |
+
+Escalate review depth regardless of route for a summary that disagrees with the diff or scope, unused new files, trivial test assertions, missing red-green evidence on a behavioral `tdd: true` change, or a latest-work lookup that missed a `completed-with-issues` REQ.
 
 ## What NOT to Do
 
@@ -473,38 +477,3 @@ Match effort to complexity:
 - Don't penalize the absence of things the project doesn't have (no test infrastructure = don't fail on test adequacy)
 - Don't turn acceptance testing into a full QA cycle — it's a smoke test, not an exhaustive regression suite
 - Don't suggest testing for things that are clearly irrelevant to the change
-
-## Common Rationalizations
-
-Shared conditions live in [shared-principles.md](../crew-members/shared-principles.md); these rows govern review scoring and findings:
-
-| If you're thinking... | STOP. Instead... | Because... |
-|---|---|---|
-| "The score is borderline, I'll round up" | Apply the scoring guidelines mechanically | Rounding up defeats the quality gate |
-| "This finding is minor, so I can omit it" | Judge severity honestly, record its impact token, and end the line `→ report only` | Report-only means durable evidence, not silence |
-| "That stale restatement is in a file this REQ never declared — out of scope" | Report it with its impact token; auto-queue it only if it is `impact-critical` | The diff changed the meaning, but a noncritical review finding does not authorize new queue work |
-
-## Red Flags
-
-If any of these are true, escalate review depth regardless of route:
-
-- Implementation Summary lists files but `git diff` shows no changes in those files
-- New files exist but nothing imports them (dead code)
-- Tests pass but test file has trivial assertions (`expect(true).toBe(true)` style)
-- Scope section declares 3 files but Implementation Summary lists 8
-- No red-green evidence on a behavioral change with `tdd: true`
-- "Most recent work" silently skips a `completed-with-issues` REQ — Step 1 is filtering on the literal `completed` instead of the terminal-success set (`completed` or `completed-with-issues`; see `actions/work-reference.md`)
-
-## Verification Checklist
-
-Before presenting the review report:
-
-- [ ] Every requirement from the REQ walked against the diff (not skimmed)
-- [ ] Restatement Sweep applied — every element in the trigger set was grepped and verified, and its result is on the **Restatement sweep:** line of the Append to REQ File template
-- [ ] All applicable scoring dimensions have a numeric score (no blanks)
-- [ ] Overall score computed using the documented formula
-- [ ] P-A-U checkboxes checked — if the REQ has an "AI Execution State (P-A-U Loop)" section, verify all three boxes (`[PLAN]`, `[APPLY]`, `[UNIFY]`) are marked `[x]`. Unchecked boxes suggest the builder skipped a phase — flag as a Minor finding.
-- [ ] Acceptance testing was attempted (or scored Untested with specific reason)
-- [ ] Every finding carries a recorded impact token; every noncritical line ends `→ report only`; only critical follow-up destinations are listed
-- [ ] Suggested Additional Testing includes only items relevant to this change
-- [ ] Self-validation pass completed

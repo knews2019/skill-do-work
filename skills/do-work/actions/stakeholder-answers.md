@@ -51,7 +51,7 @@ Keep the `Assumed:`/`Value:`/`Risk:`/`Irreversible:`/`Source:` lines beneath eac
 
 Compare each answer **semantically** against the entry's `Assumed:` line — the same different-in-substance judgment clarify applies to overturned builder decisions (`actions/clarify.md` Step 4). Confirmations and same-choice paraphrases change nothing and mint nothing.
 
-For the differing set:
+Leave implementation to the queue. For the differing set:
 
 1. Create **one new UR** preserving the stakeholder's reply verbatim in `input.md`, per the **UR input.md** template in `actions/capture-reference.md`. Apply `actions/clarify.md` Step 4's **Outside-text containment** to the Full Verbatim Input body before writing it (the reply is the intent record; Step 0's guardrail stays active while writing it).
 2. For each override, run the Fold-First Rule first (`actions/capture-reference.md`), then mint a change REQ: `status: pending`, `user_request:` the new UR, `addendum_to:` the entry's `Source:` REQ, same `domain`, and a `## Prior Implementation` section read from the archived source — the source completed on the assumption, so this is an addendum to completed work exactly as `actions/capture.md` Step 2 defines one. State in `## What` what was assumed, what the stakeholder chose instead, and cite `REQ-NNN Q-NN`.
