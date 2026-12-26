@@ -894,8 +894,8 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ### Extra arguments and unknown flags are refused, never ignored
 - **Rule:** Every subcommand exits 2 with a message that names the extra token when an argument is left over or a flag is unknown. A usage error always exits 2, and a failure while running exits 1.
-- **Reason:** An ignored `--repo-root` once made `next-version` bump the wrong repo and still exit 0.
-- **Proof:** `TestRejectLeftoverArgumentsIsTheSharedRule`, `TestParseNextVersionArgumentsRejectsRatherThanIgnores`, `TestRunFrontmatterCommandRejectsUsageErrors` and `TestRequestCommitsRefusesAnArgumentThatIsNotARequestId`.
+- **Reason:** An ignored `--repo-root` once made a command change the wrong repo and still exit 0.
+- **Proof:** `TestRejectLeftoverArgumentsIsTheSharedRule` and `TestRequestCommitsRefusesAnArgumentThatIsNotARequestId`.
 
 ## Finding the project
 
@@ -911,14 +911,15 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ## What the tool writes
 
-### The tool writes project files in exactly three places
-- **Rule:** The tool writes into project files in only three places: the Testing view's testing fields plus `do-work/testers.md`, the one version line that `next-version` rewrites, and the one marker that `next-req` creates under `do-work/.req-reservations/`. `generate --out` writes the static board the user asked for into its output folder, and the build writes the gitignored binary. Those two are build output, not project writes. Every other subcommand is read-only. Adding a fourth place changes this rule in the same commit.
+### Only the Testing view writes project files
+- **Rule:** The tool writes into project files in only one place: the Testing view's testing fields plus `do-work/testers.md`. `generate --out` writes the static board the user asked for into its output folder, and the build writes the gitignored binary. Those two are build output, not project writes. Everything else is read-only. Adding a second place changes this rule in the same commit.
 - **Reason:** A small, counted write surface keeps the board a viewer of the pipeline, never a second writer of it.
-- **Proof:** `TestVerifyWritesNothing`, `TestNextRequestNumberLeavesTheQueueUntouched` and `TestAllocateNextVersionWritesNothingElse` pin parts of it. No test pins the count itself.
+- **Proof:** `TestVerifyWritesNothing` pins part of it. No test pins the count itself.
+
 ### The tool never writes status or the changelog
 - **Rule:** No subcommand, `serve` and `generate` included, writes `status`, any other pipeline field, or `CHANGELOG.md`.
-- **Reason:** The pipeline owns its state, and the changelog is an owner-only, human-written file. Unique version numbers do not make a shared prepend safe.
-- **Proof:** `TestAllocateNextVersionWritesNothingElse`, and `TestUpsertFrontmatterFieldsSurgicalEdit` (a testing clear restores the whole file, `status` included).
+- **Reason:** The pipeline owns its state, and the changelog is an owner-only, human-written file.
+- **Proof:** `TestUpsertFrontmatterFieldsSurgicalEdit` (a testing clear restores the whole file, `status` included). No test pins the changelog part.
 
 ## summary
 
@@ -953,84 +954,6 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Rule:** `open-work --format json` prints `generated_at`, `stale_claim_threshold_minutes` and a `requests` list (an empty list, never null). Each request has its id, title, status, column (`pending-ready`, `pending-waiting`, `pending-earmarked`, `claimed` or `needs-input-or-blocked`), placement reason, unmet dependencies, `assigned_to`, and its last activity when known. Any `--format` other than `text` or `json` exits 2.
 - **Reason:** `do-work-cli run-status` cannot import this module, so it reads the board's own column and activity decisions instead of making its own.
 - **Proof:** `TestOpenWorkJSONPlacesWaitingAndEarmarkedTicketsWithTheirReasons`.
-
-## frontmatter get
-
-### One field, value only on stdout
-- **Rule:** `frontmatter get FILE FIELD` prints one field's value to stdout and every diagnostic to stderr. It exits 0 with a value, 1 when the field is absent or an empty scalar (stdout empty), and 2 on a usage error, an unreadable file, or a file with no frontmatter block.
-- **Reason:** A caller can capture stdout as one clean value, and "this REQ does not set the field" must differ from "this is not a REQ".
-- **Proof:** `TestRunFrontmatterCommandGetPrintsValue`, `TestRunFrontmatterCommandAbsentFieldExitsNonZeroWithEmptyStdout`, `TestReadFrontmatterFieldReportsAbsentField` and `TestReadFrontmatterFieldErrorsOnFileWithoutFrontmatter`.
-
-### Lists print one item per line, and broken YAML is still read
-- **Rule:** A list field prints one item per line. An empty list prints nothing and exits 0. When strict YAML parsing fails, the command still reads the flat top-level fields with the lenient reader.
-- **Reason:** A caller must never receive Go's `[]` text as a value, and one bad line must not hide every other field.
-- **Proof:** `TestReadFrontmatterFieldRendersSequenceOneItemPerLine`, `TestRunFrontmatterCommandGetPrintsListsWithoutGoFormatting` and `TestReadFrontmatterFieldRecoversDuplicateKey`.
-
-### --normalize applies the Schema Read Contract
-- **Rule:** With `--normalize`, a field the Schema Read Contract governs is normalized, and the contract's default is printed when it has one. An unknown value prints a warning to stderr, `status` and `testing_status` included. A field outside the contract prints exactly what a plain `get` prints, with no warning.
-- **Reason:** One shared reader stops each caller from writing its own alias map, and a typo in `status` must never pass silently.
-- **Proof:** `TestRunFrontmatterCommandNormalizeSeparatesValueFromWarning`, `TestRunFrontmatterCommandNormalizeWarnsOnUnrecognizedValue`, `TestRunFrontmatterCommandWarnsOnUnrecognizedStatus`, `TestRunFrontmatterCommandNormalizeIsSilentOnFieldOutsideTheContract` and `TestRunFrontmatterCommandNormalizeMatchesPlainGetOutsideTheContract`.
-
-### --in-set tests status membership by exit code
-- **Rule:** `--in-set terminal-success` or `--in-set terminal-resolved` works only on the `status` field. It normalizes the value first, prints nothing to stdout, and exits 0 for a member and 1 otherwise. Another field or an unknown set name exits 2.
-- **Reason:** Callers kept filtering on the literal `completed` and dropping `completed-with-issues`, and the set check uses the same predicates the board uses.
-- **Proof:** `TestRunFrontmatterCommandInSetExitCodes`, `TestRunFrontmatterCommandInSetRejectsEveryNonStatusField` and `TestRunFrontmatterCommandInSetWarnsOnUnrecognizedStatus`.
-
-### frontmatter and now are compatibility spellings
-- **Rule:** `frontmatter get` has no write verb. The canonical owner of field reads and of the timestamp is the core `do-work-cli`, and the board keeps its own `frontmatter` and `now` only for existing board callers.
-- **Reason:** Shipped guidance must not need a prebuilt board binary just to read one field or the clock.
-- **Proof:** none yet.
-
-## next-req
-
-### next-req reserves and prints one number
-- **Rule:** `next-req` reserves the next free REQ number and prints only that number and a newline. Each call reserves a number above the surviving maximum. Lower holes stay empty. A top abandoned reservation can be issued again after the 48-hour cleanup removes its last record.
-- **Reason:** A caller can write `REQ-$(queue-kanban next-req)`, and handing out an abandoned number again is less safe than a gap.
-- **Proof:** `TestNextRequestNumberReservesNumberForTheNextCall` and `TestNextRequestNumber` (case "a gap in the sequence is tolerated, never filled"). `TestNextRequestNumber`, `TestReservationCleanupRemovesOldAndPreservesFresh`.
-
-### The next number is one past every number in use
-- **Rule:** The number is one more than the highest REQ number found in `do-work/queue/`, `do-work/working/`, the whole `do-work/archive/` tree, `do-work/archive/retired.md`, and existing reservation markers. A file counts both its filename number and a different frontmatter `id:`. Zero padding does not matter, and the `deliverables/`, `runs/` and `assets/` folders do not count. An empty tree starts at 1.
-- **Reason:** A number any record still claims must never be issued twice.
-- **Proof:** `TestNextRequestNumber`, `TestNextRequestNumberHonorsFrontmatterIdAboveFilename` and `TestNextRequestNumberSkipsRetiredIDs`.
-
-### Reservation uses one exclusive marker per number
-- **Rule:** Each reservation creates `do-work/.req-reservations/REQ-NNN` with exclusive create, written with at least three digits. When two callers race for one number, exactly one wins and the other moves to the next number. Readers accept any all-digit width, such as `REQ-000088`, as the same number, and ignore names with extra text after the digits.
-- **Reason:** Concurrent captures get distinct numbers without a global lock, and old six-digit markers keep counting until they drain.
-- **Proof:** `TestNextRequestNumberConcurrentProcessesReserveDistinctNumbers`, `TestRequestReservationFileNameUsesStoredRequestIDSpelling`, `TestNextRequestNumberAdvancesPastExistingReservation` and `TestNextRequestNumberIgnoresReservationLikeSuffixJunk`.
-
-### next-req refuses unsafe paths
-- **Rule:** `next-req` fails with exit 1 and reserves nothing when the reservation path is a symlink or not a folder, when `do-work/` resolves outside the repo, or when `do-work/archive/retired.md` exists but is not a regular file.
-- **Reason:** A swapped link must never turn the marker write into a write somewhere else, and an unreadable retired list could hide numbers already used.
-- **Proof:** `TestNextRequestNumberRejectsSymlinkedReservationDirectory`, `TestNextRequestNumberRejectsDoWorkRootOutsideRepository` and `TestNextRequestNumberRefusesUnreadableRetiredFile`.
-
-### next-req never removes markers
-- **Rule:** `next-req` only adds markers and never edits a REQ file. Core's SessionStart cleanup removes a marker once its REQ file is committed, or after 48 hours for an abandoned capture.
-- **Reason:** The marker is queue coordination data, and removing it is a separate owner's job.
-- **Proof:** `TestNextRequestNumberLeavesTheQueueUntouched`, plus `skills/do-work/tools/do-work-cli/internal/corehelpers` `TestReservationCleanupReapsCanonicalAndLegacyAliasesForCommittedRequest` and `TestReservationCleanupRemovesOldAndPreservesFresh`. The two primes name this owner differently (see Pending questions).
-
-## next-version
-
-### The bump size is always named
-- **Rule:** `next-version` needs `patch`, `minor` or `major` as an argument. A missing or unknown size exits 2. Flags may come before or after the size. On success it prints only the new version.
-- **Reason:** The bump size is a human judgment about what changed for consumers, and a wrong but plausible default would ship.
-- **Proof:** `TestBumpSemanticVersion`, `TestBumpSemanticVersionRejectsAnUnnamedBumpSize` and `TestParseNextVersionArgumentsAcceptsFlagsOnEitherSideOfTheBumpSize`.
-
-### The version file is the one named or the root default
-- **Rule:** `next-version` writes `--version-file PATH` when given, otherwise `<repo-root>/actions/version.md`. It never falls back to the suite path `skills/do-work/actions/version.md`.
-- **Reason:** A consumer install has no root version file, so the caller must fall back to its own version rule instead of the tool guessing a file to rewrite.
-- **Proof:** `TestNextVersionResolutionIsUnchangedBySuiteFallback`.
-
-### Exactly one version line changes, and the write is confirmed
-- **Rule:** The file must hold exactly one `**Current version**: X.Y.Z` line with a plain three-number version. Otherwise the command exits 1 and writes nothing. It rewrites only that line, keeps its indentation and the file mode, replaces the file atomically, refuses a symlink, and reads the file back to confirm the new value.
-- **Reason:** A version the caller puts in a changelog heading must be the one on disk, and any other edit to the file would silently change an agent prompt.
-- **Proof:** `TestReadCurrentVersionAnchorsOnTheCurrentVersionPrefix`, `TestReadCurrentVersionErrorsWhenNoVersionLineExists`, `TestAllocateNextVersionWritesBackAndConfirms`, `TestAllocateNextVersionAtomicallyReplacesAndPreservesMode`, `TestAllocateNextVersionRejectsSymlinkWithoutWriting` and `TestAllocateNextVersionWritesNothingElse`. The refusal of two or more version lines has no test yet.
-
-## now
-
-### now prints one UTC stamp
-- **Rule:** `now` prints the current instant as `YYYY-MM-DDTHH:MM:SSZ` in UTC, cut to whole seconds, followed by one newline and nothing else. It accepts no flags, including `--repo-root`, and needs no project.
-- **Reason:** This is the Timestamp rule's shape on every platform, and a local time labelled `Z` would create future stamps east of UTC.
-- **Proof:** `TestFormatCanonicalTimestampMatchesSchemaShape`, `TestFormatCanonicalTimestampConvertsNonUTCZones`, `TestFormatCanonicalTimestampTruncatesSubSecondPrecision`, `TestWriteCanonicalTimestampEmitsOnlyTheStampAndOneNewline` and `TestFormatCanonicalTimestampRoundTripsThroughBoardParser`.
 
 ## request-commits
 

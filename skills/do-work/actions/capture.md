@@ -79,7 +79,7 @@ Files in `working/` and `archive/` are **immutable**. If someone wants to add to
 
 For the next REQ number, add 1 to the highest number across `REQ-*.md` files in `do-work/queue/`, `do-work/working/` and `do-work/archive/` (including `do-work/archive/UR-*/`), markers in `do-work/.req-reservations/`, and lines in `do-work/archive/retired.md` that start with `- REQ-N`. For the next UR number, add 1 to the highest number across `do-work/user-requests/UR-*/`, `do-work/archive/UR-*/` and lines in the same file that start with `- UR-N`. Skip `retired.md` if absent and stop allocation if it cannot be read as a regular file without following a symlink. Start each sequence at 1 when it has no records or markers.
 
-The scan proposes IDs but writes nothing. Put each proposed ID and exact marker path in the `capture-files` manifest. The transaction creates every marker with exclusive-create semantics before publishing its paired REQ; a concurrent winner makes the whole capture refuse and roll back instead of silently reissuing one ID halfway through the batch. Re-scan and rebuild the complete manifest after that refusal. The board allocator is not a capture fallback because it would create the marker outside this transaction.
+The scan proposes IDs but writes nothing. Put each proposed ID and exact marker path in the `capture-files` manifest. The transaction creates every marker with exclusive-create semantics before publishing its paired REQ; a concurrent winner makes the whole capture refuse and roll back instead of silently reissuing one ID halfway through the batch. Re-scan and rebuild the complete manifest after that refusal.
 
 ### Backward Compatibility
 

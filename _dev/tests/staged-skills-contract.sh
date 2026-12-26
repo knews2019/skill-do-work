@@ -1047,7 +1047,7 @@ assert_core_sibling_reference actions/forensics.md do-work-board
 assert_core_sibling_reference actions/kb-lessons-handoff.md do-work-knowledge
 
 if [ -f "$repo_root/skills/do-work/actions/work.md" ] \
-  && grep -Eq -- 'queue-kanban(/queue-kanban)? next-version|--version-file.*<skill-root>/actions/version\.md' "$repo_root/skills/do-work/actions/work.md"; then
+  && grep -Eq -- 'do-work-cli(\.sh)?.* release .*<skill-root>/actions/version\.md' "$repo_root/skills/do-work/actions/work.md"; then
   fail 'core work must not use the managed suite version file as a consumer-project release source'
 fi
 

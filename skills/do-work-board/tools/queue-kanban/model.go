@@ -1149,12 +1149,9 @@ func isNeedsInputOrBlockedStatus(normalizedStatus string) bool {
 // the documented default when a value survives normalization unrecognized, and
 // whether the canonical form is upper-case (only `route` is).
 //
-// A table rather than seven near-identical functions for two reasons. The rows
-// are structurally identical — alias map, enum, default — so seven copies would
-// be seven places for the contract to drift out of sync with its own home. And
-// the field name arrives as runtime data at the consumer this REQ's sibling adds
-// (a CLI flag naming the field), which a hardcoded function per field cannot
-// serve without a switch that re-derives this table anyway.
+// A table rather than one near-identical function per field: the rows are
+// structurally identical (alias map, enum, default), so each copy would be one
+// more place for the contract to drift out of sync with its own home.
 // The two schema vocabularies the board reads for a REQ's worth and its size.
 // Every value is prefixed, so one plain-text search finds every use of a token
 // and never the other axis — actions/work-reference.md's Request File Schema is
@@ -1190,7 +1187,8 @@ type schemaFieldContract struct {
 // table exists to prevent. normalizeSchemaField dispatches those two to their
 // existing functions.
 //
-// Every row mirrors actions/work-reference.md's Schema Read Contract table,
+// Only fields the board reads have a row; the core CLI's `frontmatter get` covers
+// the rest. Every row mirrors actions/work-reference.md's Schema Read Contract table,
 // which is the source of truth — when the two disagree, the contract wins and
 // this table is the stale copy. Keep them changing in the same commit.
 var schemaReadContractFields = map[string]schemaFieldContract{
@@ -1214,43 +1212,11 @@ var schemaReadContractFields = map[string]schemaFieldContract{
 		defaultValue: "",
 		upperCase:    true,
 	},
-	"caveman": {
-		canonicalValues: []string{"false", "true", "lite", "full", "ultra"},
-		aliases: map[string]string{
-			"yes": "true", "on": "true",
-			"light": "lite",
-		},
-		defaultValue: "false",
-	},
-	"maintenance": {
-		canonicalValues: []string{"true", "false"},
-		aliases: map[string]string{
-			"yes": "true", "on": "true", "t": "true",
-			"no": "false", "off": "false", "f": "false",
-		},
-		defaultValue: "false",
-	},
-	"tdd": {
-		canonicalValues: []string{"true", "false"},
-		aliases: map[string]string{
-			"test_first": "true", "yes": "true", "on": "true", "t": "true",
-			"no": "false", "off": "false", "f": "false",
-		},
-		defaultValue: "false",
-	},
 	"error_type": {
 		canonicalValues: []string{"intent", "spec", "code", "environment"},
 		// The contract identifies no common typo aliases for this field.
 		aliases:      map[string]string{},
 		defaultValue: "code",
-	},
-	"kb_status": {
-		canonicalValues: []string{"promoted", "pending", "declined", "skipped"},
-		aliases: map[string]string{
-			"skip":     "skipped",
-			"rejected": "declined",
-		},
-		defaultValue: "pending",
 	},
 	"impact": {
 		// Whether anyone would ever notice the work — the axis effort_estimate
@@ -1343,22 +1309,6 @@ func normalizeSchemaField(fieldName string, rawValue string) string {
 	return normalized
 }
 
-// hasSchemaFieldContract reports whether the Schema Read Contract governs
-// fieldName at all. It is the predicate callers need BEFORE asking
-// isKnownSchemaFieldValue, which answers false both for a genuinely bad value and
-// for a field that has no canonical vocabulary — two different facts that a single
-// false cannot distinguish. The contract states the second case explicitly:
-// fields with no canonical vocabulary (`prime_files`, `write_set`, `assigned_to`,
-// any path list, and every field with no row here) are OUTSIDE the contract and
-// read verbatim — no alias map, no case folding, and no warning.
-//
-// A lookup, never a hand-listed set of exempt names: the exempt set is "whatever
-// has no row", so enumerating it would go stale the moment the contract grows one.
-func hasSchemaFieldContract(fieldName string) bool {
-	_, hasContract := schemaReadContractFields[fieldName]
-	return hasContract
-}
-
 // isKnownSchemaFieldValue reports whether an already-normalized value is in
 // fieldName's canonical enum. The empty string is never a member — absence is
 // handled by resolveSchemaField, which treats a missing field as the default
@@ -1384,7 +1334,7 @@ func isKnownSchemaFieldValue(fieldName string, normalizedValue string) bool {
 //	⚠ {field}: '{value}' not recognized — expected one of [{enum}]. Treating as '{default}'.
 //
 // An ABSENT field (empty rawValue) resolves to the default with
-// recognized=true. That distinction is load-bearing: every one of these seven
+// recognized=true. That distinction is load-bearing: every one of these
 // fields is optional, so treating absence as a violation would emit a warning
 // for nearly every REQ in a real queue and train readers to ignore the channel
 // the contract added it for.
@@ -1445,9 +1395,9 @@ func collectSchemaFieldWarnings(tickets []*RequestTicket) []string {
 func schemaFieldWarningText(fieldName string, rawValue string) string {
 	fieldContract, hasContract := schemaReadContractFields[fieldName]
 	if !hasContract {
-		// Unreachable from this package's callers, which gate on
-		// hasSchemaFieldContract — kept as a guard so a future caller that forgets
-		// the gate gets a true statement instead of "expected one of []". The old
+		// Unreachable from this package's callers, which name only fields with a
+		// row — kept as a guard so a future caller that passes another field gets
+		// a true statement instead of "expected one of []". The old
 		// wording called the VALUE "not recognized", which contradicted the
 		// contract's own classification of such a field: nothing is wrong with the
 		// value, the contract simply does not govern the field (REQ-118).
