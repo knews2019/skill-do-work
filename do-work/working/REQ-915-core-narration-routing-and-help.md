@@ -1,7 +1,7 @@
 ---
 id: REQ-915
 title: 'Addendum: Route narration through core and list both missing toolbox commands'
-status: pending
+status: claimed
 created_at: 2026-12-26T18:24:29Z
 user_request: UR-257
 addendum_to: REQ-874
@@ -15,6 +15,7 @@ effort_estimate: effort-mechanical
 related: [REQ-916, REQ-917]
 batch: standalone-narration-follow-ups
 write_set: [skills/do-work/SKILL.md, skills/do-work/actions/help.md]
+claimed_at: 2026-12-26T18:34:47Z
 ---
 # Addendum: Route narration through core and list both missing toolbox commands
 ## What
