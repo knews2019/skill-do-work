@@ -14,6 +14,28 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
+func TestRecoverDoesNotCommitAPrivateEditNamedByAnArchivedRequest(t *testing.T) {
+	root := t.TempDir()
+	writeAdvanceRequest(t, root, "archive", "REQ-001", "completed", "completed_at: 2026-09-01T12:00:00Z\n",
+		"## Implementation Summary\n- `README.md` (modified)\n")
+	writeAdvanceFile(t, root, "README.md", "public\n")
+	initAdvanceGitFixture(t, root)
+	writeAdvanceFile(t, root, "README.md", "public\nprivate line\n")
+	head := string(runAdvanceGit(t, root, "rev-parse", "HEAD"))
+	diff := string(runAdvanceGit(t, root, "diff"))
+
+	output, err := exec.Command(advanceCLIBinary(t), "--repo-root", root, "recover").CombinedOutput()
+	if err != nil {
+		t.Fatalf("recover: %v\n%s", err, output)
+	}
+	if string(runAdvanceGit(t, root, "rev-parse", "HEAD")) != head {
+		t.Fatalf("recover committed unrelated work:\n%s", runAdvanceGit(t, root, "log", "-2", "--format=%s"))
+	}
+	if status := string(runAdvanceGit(t, root, "status", "--short")); status != " M README.md\n" || string(runAdvanceGit(t, root, "diff")) != diff {
+		t.Fatalf("recover changed the private edit or archive: %q", status)
+	}
+}
+
 // Pins the 2026-11-02 UR-161 run refusal: recover, the do-work commit preflight, refused FINALIZATION-DISCOVERY-AMBIGUOUS on the untracked note do-work/inbox/2026-10-28_...md, so commit could never commit it.
 func TestRecoverLeavesAnUntrackedInboxNoteForCommit(t *testing.T) {
 	notePath := "do-work/inbox/2026-10-28_do-work-upstream-suggestion-month-folder-report-layer.md"
