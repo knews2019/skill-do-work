@@ -31,6 +31,9 @@ estimate:
     - full-suite verification
 dispatch_at: 2026-12-26T13:00:53Z
 builder_handback_at: 2026-12-26T13:14:26Z
+integration_at: 2026-12-26T13:14:27Z
+review_at: 2026-12-26T13:28:05Z
+remediation_at: 2026-12-26T13:29:30Z
 ---
 # Board: add a colour setting for the three new views
 ## What
@@ -89,9 +92,9 @@ The user gave the choice of colours to the builder, so do not ask about it again
 See `do-work/user-requests/UR-256/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** see hand-back
+- [x] **[APPLY]:** see hand-back
+- [x] **[UNIFY]:** see hand-back
 
 *Source: "given the concept can you add it to the dashboard?", "do not replace the current view, just add new views", "experiment with colors use what you think it makes more sense, have it configurable"*
 
@@ -142,3 +145,67 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - [ ] A status keeps its meaning in every set, and colour is never the only sign
 - [ ] The current views and pages keep today's colours, whatever the setting says
 - [ ] The setting is stored in the browser only, never in a project file
+
+## Implementation Summary
+
+**Files changed:**
+- `docs/product-requirements/kanban-board.md` (modified)
+- `skills/do-work-board/docs/board-guide.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/split_pane_view_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/triage_view_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/ur_tracks_view_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/view_colours_test.go` (new)
+- `skills/do-work-board/tools/queue-kanban/web/board-split-pane.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-triage.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-ur-tracks.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-view-colours.js` (new)
+- `skills/do-work-board/tools/queue-kanban/web/board.css` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/template.html` (modified)
+
+**What was done:** Triage, Split pane and UR tracks have a Colours list with four sets: Like the board, Warm paper, Cool light and Dark blue. The change shows at once, and the browser remembers it. The default is Like the board. The older views keep their colours. The open review points N1 and N2 of UR tracks are fixed too. A repair round made UR tracks say "waits for" only on cards that wait, and keeps the Colours list right after the browser's Back.
+
+## Decisions
+
+- **D-01. The default is "Like the board".**
+It follows the light or dark setting of the computer. There is no edge between the view and the page, and the tone does not jump when the user changes from Columns to a new view. What needs the user is read first, and the four groups are easy to tell apart, with 30 cards and with one.
+- Tried: all four sets, on all three views, real queue, light and dark computer, and a queue with one card.
+- Lost: Warm paper lifts the cards best, but clashes a little with the cool grey top bar and glares on a dark computer. Cool light is almost the board's own light look with stronger colours, so it gains little, and it glares in the dark too. Dark blue separates the groups best, but on a light computer it is a dark block under a light bar.
+- Value: the views fit the rest of the board on every computer, without any setting.
+- Risk: the first look is less special than the concepts, and a user may not notice the "Colours" list.
+- Undo: change `defaultViewColours` in `web/board-view-colours.js`.
+- Pictures: `REQ-914-compare-triage.jpg`, `REQ-914-compare-split-pane.jpg` and `REQ-914-compare-ur-tracks.jpg` in the assets folder of UR-256.
+
+- **D-02. Four sets, and no "each view in its own concept colours".** I tried it. Changing the view jumps from light to dark and back to light, and at least one view always differs from the page.
+- Value: a short list where one choice means one look.
+- Risk: a user who wants warm Triage and dark Split pane must change the list each time.
+- Picture: `REQ-914-own-colours-for-each-view.jpg` in the assets folder of UR-256.
+
+- **D-03. The control is a native select with the label "Colours", inside each view.** It is not in the top bar, so the bar cannot grow and older views cannot change. In Split pane it stands in the bar above the list.
+- Value: it works from the keyboard and always shows the active set.
+- Risk: it takes some room in the control line of each view.
+
+- **D-04. A fixed set fills the whole board area below the strips,** to both sides of the page. A coloured box with a margin looked like a hole in the page.
+- Value: one clean straight edge.
+- Risk: on a computer with the opposite theme the edge is still a strong change of tone.
+
+- **D-05. The Split pane hint is shorter when the list is narrower than 730 px** ("Enter opens"), so the control fits on the same line. Below 600 px the bar wraps.
+- Value: the list keeps its height.
+- Risk: the short hint says less.
+
+- **D-06.** The "invalid" mark and the text of an unknown status use the strong text colour in the three views. The first measured 3.90 to 4.41:1, the second 4.497:1.
+
+- **D-07.** N2 covers every link and button of the detail line, not only Copy. With only Copy in the list, the others still stopped under the stage line.
+
+- **D-08.** N1: no reasons on `claimed`, `completed`, `completed-with-issues` and `cancelled`. `pending` ignores a left-over `blocked_by`, but keeps "Waits for" and "Kept for". Every other status keeps every reason.
+
+## Discovered Tasks
+
+All out of scope and not changed:
+
+- [impact-user-visible] The Verify strip is wider than a narrow board. The page scrolls sideways at 420 px, and at 1024 px with the drawer open, and "Show" covers text there. Already seen in REQ-913. → report only
+- [impact-user-visible] In the drawer, a status beside a long dependency title breaks inside the word ("claime / d"). Already seen in REQ-913. → report only
+- [impact-user-visible] The "invalid" mark in Columns and in the drawer uses the same red on the same tint that was under 4.5:1 in the new views. Concluded from the shared style, not measured there. → report only
+- [impact-negligible] On a computer that always shows scrollbars, the page scrollbar keeps the computer's theme beside a fixed set. → report only
