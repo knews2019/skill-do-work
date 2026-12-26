@@ -11,6 +11,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.370.2 — Cleanup Leaves Foreign do-work Folders Alone (2026-12-26)
+
+`cleanup` no longer moves a folder named `do-work` from another place in the project into your queue. It names the folder in one warning and changes nothing in it.
+
+- Loose `CONTEXT-*.md` files in the archive also stay where they are.
+- Four maintainer notes about the Go tools are no longer installed. They stay in the suite repository, and version 0.365.0 still ships them.
+
 ## 0.370.1 — Recovery Leaves Your Own Edits Alone (2026-12-26)
 
 `recover` could put a private edit into a commit of an old request when the summary of that request named the same file. It now finishes only work that left its own record of an interrupted close.

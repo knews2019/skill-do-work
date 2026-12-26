@@ -1,7 +1,7 @@
 ---
 id: REQ-905
 title: '`cleanup` reports a foreign `do-work` folder instead of moving it'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -33,6 +33,8 @@ re_review_at: 2026-12-26T18:59:33Z
 commit: 7d9874d0183ef775d00a6946f82a78d5c5380e02
 heavy_verified_at: 2026-12-26T19:52:51Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:48Z
+release_at: 2026-12-26T19:53:48Z
 ---
 # `cleanup` reports a foreign `do-work` folder instead of moving it
 ## What
@@ -182,3 +184,14 @@ Fix check by the same reviewer, effort medium, on `d36ece676..bb73fd75d`: VERDIC
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:46:41Z to 2026-12-26T18:52:50Z: 6m 09s total, 6m 09s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 6m 05s | 1 |
+| handback-merge | 4s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 6m 05s, outcome success.
