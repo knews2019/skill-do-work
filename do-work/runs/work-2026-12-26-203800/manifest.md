@@ -40,3 +40,4 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
 - 18:58Z another session captured REQ-918 (UR-258) during the run. Its text says that the user authorized the capture only, so it is left for the end.
+- 19:12Z REQ-906 stood still for 22 minutes: its background test was paused by the system (it read from the terminal). The builder was told to end it, commit, join main and run the checks without a terminal.
