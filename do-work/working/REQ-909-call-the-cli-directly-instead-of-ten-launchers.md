@@ -14,6 +14,19 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-908]
 claimed_at: 2026-12-26T20:04:30Z
+route: A
+estimate:
+  p50_active_minutes: 45
+  confidence: medium
+  calculated_at: 2026-12-26T20:04:31Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 7 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T20:04:31Z
+builder_handback_at: 2026-12-26T20:17:58Z
+integration_at: 2026-12-26T20:18:36Z
 ---
 # Call `do-work-cli` directly instead of the last ten launchers
 ## What
@@ -72,8 +85,93 @@ Firm on the order. The danger is a silent change, not an error message. File and
 See `do-work/user-requests/UR-255/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: the answers of the user on 2026-12-25 to the findings that UR-254 held back, finding T2 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/tests/audit-lockins.sh` (modified)
+- `_dev/tests/contracts/core-checks.sh` (modified)
+- `_dev/tests/fixture-repo.sh` (modified)
+- `_dev/tests/p50-estimator-determinism.sh` (modified)
+- `_dev/tests/prescribed-shell-canonicalization.sh` (modified)
+- `_dev/tests/prescribed-shell-case-count.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/add-local-git-exclude.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/architecture-report-preflight.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/atomic-download.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/audit-archive-timestamps.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/protected-inventory.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/qualify.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/repair-req-timestamps.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/show-commit-diff.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/stage-exact-deletion.sh` (modified)
+- `_dev/tests/prescribed-shell-harness.sh` (modified)
+- `_dev/tests/session-start-hook-behavior.sh` (modified)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `skills/do-work-board/actions/board.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/verify.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/verify_test.go` (modified)
+- `skills/do-work-toolbox/actions/completed-work-presentation-reference.md` (modified)
+- `skills/do-work-toolbox/actions/inspect.md` (modified)
+- `skills/do-work-toolbox/actions/install.md` (modified)
+- `skills/do-work/actions/capture.md` (modified)
+- `skills/do-work/actions/commit.md` (modified)
+- `skills/do-work/actions/estimate-reference.md` (modified)
+- `skills/do-work/actions/review-work.md` (modified)
+- `skills/do-work/actions/session-handoff.md` (modified)
+- `skills/do-work/actions/verify-requests.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/worktree-isolation-reference.md` (modified)
+- `skills/do-work/crew-members/background-agents.md` (modified)
+- `skills/do-work/docs/prescribed-shell-primitives.md` (modified)
+- `skills/do-work/scripts/add-local-git-exclude.sh` (deleted)
+- `skills/do-work/scripts/atomic-download.sh` (deleted)
+- `skills/do-work/scripts/audit-archive-timestamps.sh` (deleted)
+- `skills/do-work/scripts/handoff-state-survey.sh` (deleted)
+- `skills/do-work/scripts/protected-inventory.sh` (deleted)
+- `skills/do-work/scripts/repair-req-timestamps.sh` (deleted)
+- `skills/do-work/scripts/show-commit-diff.sh` (deleted)
+- `skills/do-work/scripts/stage-exact-deletion.sh` (deleted)
+- `skills/do-work/tools/checks/qualify.sh` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/doctor/doctor_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/architecture.go` (modified)
+- `skills/do-work/tools/estimate-p50.sh` (deleted)
+
+**What was done:** Removed the last ten launcher scripts. Every action, document and test now calls the command-line program directly. The row output that two launchers chose through a hidden environment variable is now the public option --output-rows.
+
+## Decisions
+
+D-01. Use the same `--output-rows` flag on both subcommands. The CLI already defaults to text, so callers can omit `--format text`. A global `--repo-root` must precede the subcommand.
+Value: Commit and inspect keep their row format and existing direct calls keep their default output.
+Risk: Personal scripts need to move to the named command options.
+
+D-02. Leave historical material intact. The board test in `citations_test.go` explicitly freezes the complete records for REQ-042 and REQ-085. Neither executes a launcher.
+
+D-03. Keep the existing install boundary. The installed updater replaces each managed directory and checks it against the archive. The suite-update requirements promise that behavior after confirmation. A change to ownership or backup policy would require a separate installer change and could not protect an update run by an older installed binary.
+Value: The reviewed upstream tree is exactly what gets installed.
+Risk: A custom file inside a managed module is discarded on confirmation. Keep personal files outside those four folders before updating.
+
+D-04. The checkout reports 0.374.0, while the shared brief named 0.365.0. The draft uses the last release that still has the launchers on this branch. The coordinator should adjust the draft if another release lands first.
+
+## Discovered Tasks
+
+- impact-user-visible Confirmed suite updates discard a personal file placed beside managed scripts, including when a whole scripts folder disappears. Decide separately whether to support personal files inside managed modules. → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. The ten launchers and the hidden environment variable are gone, and no live file names them. Old reports, decision records and the knowledge base still do, as history.
+
+The two launchers with their own row output, `protected-inventory.sh` and `qualify.sh`, are replaced by the public option `--output-rows` on the same two commands. The builder compared the output, the error output and the exit status before and after, byte by byte.
+
+The rules about protected files stay as they were: `commit` and `inspect` keep separate lists of protected paths, and a protected path never leaves its list during a run.
+
+The coordinator read the whole change. It joined without a conflict with the repairs of REQ-897 and REQ-920.
