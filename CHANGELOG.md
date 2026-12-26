@@ -11,6 +11,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.377.0 — The Board Loses Code That Nothing Used (2026-12-26)
+
+The board carried checks, data fields and page code that nothing needed. They are gone, and the views look and work as before.
+
+- `queue-kanban verify` no longer reports a doubled request number, a request file in a wrong place or an unknown status. `do-work forensics` reports them, and it also finds an empty status now. The board page still warns about them.
+- The Activity view says "the last 48 hours" instead of "last 2 days".
+- The Timeline no longer checks its size 20 times a second.
+- Version 0.365.0 still has the old checks.
+- Known defect: for a request with an unknown status, the warning on the board page shows a wrong phrase in place of "Needs input / Blocked". The command line shows it right.
+
 ## 0.376.0 — A Simpler Setup for a Knowledge Base (2026-12-26)
 
 `bkb-init` creates the same 15 files as before with a quarter of the code. It still never overwrites a file, refuses links, and completes a half-finished knowledge base with `--fill-gaps`.

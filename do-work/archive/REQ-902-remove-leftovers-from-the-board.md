@@ -1,7 +1,7 @@
 ---
 id: REQ-902
 title: '[impact-negligible] Remove unused fields, checks and page code from the board'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -34,6 +34,8 @@ re_review_at: 2026-12-26T19:41:15Z
 commit: a4980351b5522e50d1ef8d220d98b2be0a759b08
 heavy_verified_at: 2026-12-26T20:14:25Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T20:14:49Z
+release_at: 2026-12-26T20:14:49Z
 ---
 # Remove unused fields, checks and page code from the board
 ## What
@@ -249,3 +251,14 @@ The rule of this run is one fix round per request, so REQ-902 closes as `complet
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:46:41Z to 2026-12-26T19:28:10Z: 41m 29s total, 1h 21m 53s attributed across 3 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 1h 21m 52s | 2 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 41m 28s, outcome success.
