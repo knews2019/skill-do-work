@@ -1454,15 +1454,11 @@ window.addEventListener("load", function () {
       //
       // The width narrows synchronously with the click. Remeasurement is keyed to one
       // shared positive condition: the live host width is non-zero and differs from
-      // the width used by the last render. ResizeObserver delivers that check directly
-      // in an ordinary browser; a teardown-owned 50ms timer delivers the same check
-      // if observer delivery stalls. This also covered the former dump-DOM transport.
+      // the width used by the last render, and ResizeObserver delivers that check.
       //
       // Polling the OUTCOME is sound here because the wait is bounded: a genuine
       // regression spins out the attempts and then fails the assertion below, which is
       // exactly what suppressing or inverting the shared width-change condition does.
-      // Removing only ResizeObserver is not that mutation: the timer intentionally
-      // remains a second delivery path for the same condition.
       var widthBeforeClick = probe.before.hostWidth;
       function someSegmentIsInsideThePlot(wantWidthChanged) {
         var host = plotHost();
