@@ -362,10 +362,10 @@ func TestBrowserBehaviorUserRequestTracksKeepReadableContrast(t *testing.T) {
 	session := startTrustedInputBrowserSessionAtFragment(t, "ur tracks contrast", siteDirectory, indexHTML, "#board/ur-tracks")
 	defer session.closeBrowserSession()
 	session.waitForPageCondition(t, "the tracks", `document.querySelectorAll('[data-track]').length === 3`)
-	assertReadableContrast(t, session, "ur-tracks-view")
+	assertReadableContrastInEverySet(t, session, "ur-tracks-view")
 	session.evaluateInPage(t, `(document.querySelector('[data-track="UR-91"] .track-done-toggle').click(), document.getElementById("ur-tracks-highlight").click(), true)`)
 	for _, requestId := range []string{"REQ-902", "REQ-960"} {
 		session.evaluateInPage(t, `(document.querySelector('[data-track-request="`+requestId+`"] .track-card-title').click(), true)`)
-		assertReadableContrast(t, session, "ur-tracks-view")
+		assertReadableContrastInEverySet(t, session, "ur-tracks-view")
 	}
 }

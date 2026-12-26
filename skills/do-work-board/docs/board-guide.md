@@ -61,6 +61,17 @@ The selected card also shows its links. A card it depends on is marked `needed b
 
 **With blockers only** hides the user requests that have nothing in Needs attention. **Clear** brings them back. The filters change which cards you see. They never change the progress in the header. A card without a user request has no track, and a note under the tracks counts such cards.
 
+### Colours of Triage, Split pane and UR tracks
+
+These three lenses have a **Colours** list, at the end of the line on top or above the list in Split pane:
+
+- **Like the board** follows the light or dark setting of your computer, as the other lenses do. The board starts with it.
+- **Warm paper** is light, with a cream ground.
+- **Cool light** is light, with a pale blue ground and stronger colours.
+- **Dark blue** is dark, with bright colours for the groups.
+
+One choice counts for all three lenses and changes them at once. The rest of the board keeps its colours. Your browser remembers the choice for the next visit. No project file changes.
+
 ### The By UR and URs only lenses
 
 **By UR** groups every REQ under its user request and starts with each group's cards visible. **URs only** is the same reading with the cards folded away, for scanning many user requests at once; its groups start collapsed. In both, the group header is a real button that folds its own card grid — several groups can be open or closed at once — and **Details** beside it is a separate button that opens the drawer. Folding is view state only: it lives in the page, resets when the board re-renders or reloads, and never touches the queue.

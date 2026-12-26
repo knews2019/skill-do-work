@@ -224,9 +224,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` and `TestBrowserBehaviorTriageTextKeepsReadableContrast` (triage_view_test.go).
 
 ### A waiting card says what it waits for
-- **Rule:** A `pending-answers` card shows its first open question, the recommended answer, how many questions are open, and `do-work clarify` with a Copy button. The board never writes an answer. Any other card in Needs you shows what blocks it or why it failed, and says so when the record gives no reason at all. In Needs you and in the queue alike, a card shows one line for each reason the record gives: what blocks it or why it failed, which requests it waits for, and for whom it is kept. The question stands first on a `pending-answers` card. Split pane and UR tracks show the same lines. A question is an unticked checkbox under `## Open Questions`. A checkbox inside a code fence is not a question. The card summary is the first paragraph under `## What`, as plain text cut at a word end. A part the record lacks is left out.
+- **Rule:** A `pending-answers` card shows its first open question, the recommended answer, how many questions are open, and `do-work clarify` with a Copy button. The board never writes an answer. Any other card in Needs you shows what blocks it or why it failed, and says so when the record gives no reason at all. In Needs you and in the queue alike, a card shows one line for each reason the record gives: what blocks it or why it failed, which requests it waits for, and for whom it is kept. A `claimed`, `completed`, `completed-with-issues` or `cancelled` card waits for nothing, so it shows no reason, also when its record still holds one from an earlier wait. On a `pending` card a left-over `blocked_by` is no reason, because the run takes the card. The question stands first on a `pending-answers` card. Split pane and UR tracks show the same lines. A question is an unticked checkbox under `## Open Questions`. A checkbox inside a code fence is not a question. The card summary is the first paragraph under `## What`, as plain text cut at a word end. A part the record lacks is left out.
 - **Reason:** The reader can decide from the card, without opening the drawer. A card with two reasons stays where it is until both are solved, so one reason alone would mislead. An invented or half-read value would send the reader the wrong way.
-- **Proof:** `TestRequestBriefSummaryIsTheFirstWhatParagraphAsPlainText`, `TestRequestBriefQuestionIsTheFirstOpenOne` and `TestRequestBriefLeavesMissingPartsOut` (request_brief_test.go), `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go).
+- **Proof:** `TestRequestBriefSummaryIsTheFirstWhatParagraphAsPlainText`, `TestRequestBriefQuestionIsTheFirstOpenOne` and `TestRequestBriefLeavesMissingPartsOut` (request_brief_test.go), `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go), `TestBrowserBehaviorOnlyWaitingCardsSayWhyTheyWait` (view_colours_test.go).
 
 ### A claimed card shows the step the work is in
 - **Rule:** A claimed card shows four steps: Prepare, Build, Merge and Review. The recorded phase stamps decide which step is now, and a live timer counts from the stamp that opened it. An earlier step reads as done only when a stamp of its own says so, otherwise as not recorded. A card without any stamp shows no steps. There is no Test step, because no stamp records one.
@@ -301,6 +301,18 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Rule:** With blockers only shows the URs that have a card in Needs attention. It works together with the shared filters, changes no other reading, and Clear resets it.
 - **Reason:** It answers "which request is stuck" in one click.
 - **Proof:** `TestBrowserBehaviorUserRequestTracksShowStagesAndLinks` (ur_tracks_view_test.go).
+
+## The colours of Triage, Split pane and UR tracks
+
+### The reader chooses the colours of these three lenses
+- **Rule:** Triage, Split pane and UR tracks each show a Colours list with Like the board, Warm paper, Cool light and Dark blue. One choice counts for all three and changes them at once, without a reload. Like the board is the default and follows the light or dark setting of the computer. Each other set looks the same on every computer and paints its own ground, from under the strips to the edges of the board. The browser remembers the choice, and it is active when the lens first shows. An unknown stored value gives the default, and a browser that refuses storage loses only the memory. The board writes the choice to no project file. The list works on the live board and in a static snapshot.
+- **Reason:** The three lenses come from three designs with their own colours, and the reader knows best what is easy on the eye. The default fits the rest of the board, day and night.
+- **Proof:** `TestBrowserBehaviorViewColoursChangeOnlyTheNewViewsAndStay` and `TestJavaScriptBehaviorStoredViewColoursFallBackToTheDefault` (view_colours_test.go).
+
+### A colour set changes nothing else
+- **Rule:** The choice changes only these three lenses. Columns, By UR, URs only, the other pages, the top bar, the strips above the lens and the drawer keep the board's colours. In every set each group keeps its own colour, the words beside it stay, and text has a contrast of at least 4.5:1 on a light and on a dark computer.
+- **Reason:** A status must not get another meaning with another set, and a reader who does not see colours needs the words.
+- **Proof:** `TestBrowserBehaviorViewColoursChangeOnlyTheNewViewsAndStay` (view_colours_test.go). The contrast tests of the three lenses measure every set.
 
 ## Page and lens links
 

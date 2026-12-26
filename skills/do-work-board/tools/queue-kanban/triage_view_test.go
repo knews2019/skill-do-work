@@ -308,7 +308,7 @@ func TestBrowserBehaviorTriageTextKeepsReadableContrast(t *testing.T) {
 	session := startTrustedInputBrowserSessionAtFragment(t, "triage contrast", siteDirectory, indexHTML, "#board/triage")
 	defer session.closeBrowserSession()
 	session.waitForPageCondition(t, "the triage cards", `document.querySelectorAll('.triage-card').length === 8`)
-	assertReadableContrast(t, session, "triage-view")
+	assertReadableContrastInEverySet(t, session, "triage-view")
 }
 
 // assertReadableContrast measures every text of one view in light and in dark.
