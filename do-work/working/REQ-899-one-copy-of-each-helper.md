@@ -28,6 +28,7 @@ builder_handback_at: 2026-12-26T20:45:35Z
 integration_at: 2026-12-26T20:45:35Z
 review_at: 2026-12-26T20:54:26Z
 remediation_at: 2026-12-26T20:54:26Z
+re_review_at: 2026-12-26T20:58:10Z
 ---
 # Keep one copy of each small helper in the CLI
 ## What
@@ -192,3 +193,12 @@ Two behaviours changed on purpose:
 - Most converted commands refuse an option that is given twice. `install-suite` and `update-suite` still take the last value, because the `just` recipe needs that.
 
 The coordinator joined the branch with REQ-897, REQ-909 and REQ-920 in three files and kept the new option `--output-rows` in the shared parser. After the join `go vet` for the whole module and the tests of `corehelpers`, `sharedprimitives` and `resultmodel` passed.
+
+## Remediation
+
+Fix round 1 (claude-opus-5-6, high), merged as `98fbbb831`.
+
+- F1: a command that took the last value of a repeated option before does so again, and a repeated flag is allowed. The four gate functions still refuse a repeated option, as before. One new test calls 14 commands with repeated options. It passes on the old code too.
+- The fence around quoted text is found in one pass. 16,384 backticks need 0.19 MB instead of 142 MB.
+
+An empty option value stays refused in every converted command, because the request asks for that. The coordinator read the whole change. No recipe, hook or guide passes an empty value.
