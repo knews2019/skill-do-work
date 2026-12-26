@@ -1,7 +1,7 @@
 ---
 id: REQ-880
 title: 'Roadmap, verify-requests and abandon answer in plain words'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-25T18:09:38Z
 user_request: UR-252
 domain: general
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T19:16:31Z
 commit: cc608a2045170b084be4592c5418e3715efc3e92
 heavy_verified_at: 2026-12-26T19:52:55Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:56Z
+release_at: 2026-12-26T19:53:56Z
 ---
 # Roadmap, Verify-Requests and Abandon Answer in Plain Words
 ## What
@@ -184,3 +186,14 @@ Not blocking:
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:44:22Z to 2026-12-26T19:01:06Z: 16m 44s total, 16m 44s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 16m 44s | 1 |
+| handback-merge | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 16m 44s, outcome success.

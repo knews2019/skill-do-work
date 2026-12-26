@@ -11,6 +11,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.371.2 — Roadmap, Verify and Abandon Answer in Plain Words (2026-12-26)
+
+`do-work roadmap`, `do-work verify-requests` and `do-work abandon` no longer fill in a technical report. They say in plain words what the work is, what happened to it and what you can do next.
+
+- `roadmap` starts with the whole picture and what is ready. The scan date and the scope line are gone, also when the queue is empty.
+- `verify-requests` still says what it repaired and how to undo it. With `--against` it names the conflict and the sentence it found, and no longer counts words and tokens.
+- `abandon` says what was cancelled, what happens to the work that depended on it, and that the record is kept.
+
 ## 0.371.1 — Less Copying When a Request Record Is Written (2026-12-26)
 
 - `answer` writes the stakeholder history lines itself. An agent no longer copies two exact sentences, and can add a remark with `stakeholder_note`.
