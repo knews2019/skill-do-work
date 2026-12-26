@@ -9,3 +9,11 @@ Reviewer: gpt-6.3-astra (high). Verdict: request changes. Three blocking finding
 Not blocking: the prompt still infers alternatives and pushes by default. The request does not ask to change that.
 
 The reviewer compared both programs on empty, partial and standalone folders: the same files and bytes.
+
+## Fix check
+
+Reviewer: gpt-6.3-astra (high). F2 and F3 are repaired. F1 is repaired for every folder inside the project: both swaps of the first review and eight more stop with no file written.
+
+- **Rest of F1, declined by the coordinator as blocking, `impact-negligible`:** the user names a target outside the project (`--kb ../docs/kb`), and in the moment between the check and the writing somebody renames `docs` and puts a link in its place. The old command refused. The new one writes the 15 files into the renamed original folder and reports success. No file goes through the link, nothing is overwritten, and the files land in the folder that was checked. This needs an exchange of a folder outside the project within milliseconds, so it does not justify a second fix round. Proposed repair, when wanted: start from the root of the Git repository that holds the target.
+
+Not blocking: the guide says that `defrag` splits a cluster above 40 articles; the action proposes the split and applies it after approval.
