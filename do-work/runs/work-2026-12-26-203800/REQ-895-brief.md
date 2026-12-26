@@ -17,9 +17,9 @@ Read the common rules first and follow them: `/Users/t2/2code/skill-do-work2/do-
 ## Notes from the coordinator
 Your base has REQ-902 merged, so many board files are shorter than the notes say, and some of the named blocks are gone. Read the current text.
 The proof that only comments changed is part of the request. Write a small throwaway script in a scratch folder (not in the repository) that removes comments from the Go files with `go/scanner` or `go/printer`, and from `web/*.js` and `web/*.css` with a real tokenizer, and compares before and after. Text inside strings, templates and regular expressions is not a comment. Put the command and its result in the hand-back.
-"The installer packages" are `internal/suiteinstall`, `internal/settingshooks`, `internal/managedsection` and `internal/suitemanifest` in the CLI. Only remarks about the old shell, Python and jq versions go there.
+"The installer packages" are `internal/suiteinstall`, `internal/settingshooks`, `internal/managedsection`, `internal/archivefetch` and `internal/suitemanifest` in the CLI. Only remarks about the old shell, Python and jq versions go there.
 A comment that a test reads as text (search the tests for the words) must stay readable for that test.
-What to keep in each block: what the code does now, the one failure it prevents, and a rule that still binds. What goes: the story of the old bug, the number of the version, the rejected idea.
+What to keep in each block: what the code does now, the one failure it prevents, and a rule that still binds. What goes: the story of the old bug, who decided it, the version number, one-off measurements. A rejected way that somebody would try again stays, in one line (the two reviewers in the notes insist on this).
 Other builders work in the CLI at the same time (REQ-896, REQ-901, REQ-893). In the CLI change only comment lines.
 Checks at the end: `go vet ./...` in both modules, the board tests once with `QUEUE_KANBAN_JAVASCRIPT_PROBES=on`, `bash _dev/tests/audit-lockins.sh`. End every background command with `< /dev/null`, or a test that reads the terminal gets paused for ever.
 
