@@ -13,6 +13,23 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T18:39:11Z
+route: A
+estimate:
+  p50_active_minutes: 35
+  confidence: medium
+  calculated_at: 2026-12-26T18:39:13Z
+  basis:
+    - Route A
+    - 16-file write set
+    - 6 acceptance criteria
+    - persistence changes
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:39:14Z
+builder_handback_at: 2026-12-26T19:04:24Z
+integration_at: 2026-12-26T19:05:18Z
+remediation_at: 2026-12-26T19:12:41Z
+review_at: 2026-12-26T19:12:41Z
+re_review_at: 2026-12-26T19:18:57Z
 ---
 # Make the code that writes request records smaller
 ## What
@@ -70,8 +87,77 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T4 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `docs/product-requirements/core-cli.md` (modified)
+- `docs/product-requirements/suite-releases.md` (modified)
+- `skills/do-work/actions/clarify.md` (modified)
+- `skills/do-work/actions/stakeholder-answers.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_auto_manifest_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_closure_links_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_req499_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gittransaction/git_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gittransaction/git_transaction_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/finalization_gate_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/capture_files.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/defer_gate_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_manifest_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_types.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/release.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/release_mirrors.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/release_mirrors_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/release_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/reservations.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/requeststate/state_apply_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified)
+
+**What was done:** Cut the five leftovers in the code that writes request records, one commit per row: the answer command writes the stakeholder history lines itself, Markdown writes no longer carry the file-swap defence, the transaction code has one path per kind of target, the manifests no longer repeat computed fields, and the second check of a calibration row is gone.
+
+## Decisions
+
+- **D-01.** The old `stakeholder_report` and `stakeholder_terminal` fields are refused, not ignored.
+  - Value: a remark that an agent put there is never lost without notice.
+  - Risk: a manifest written for 0.365.0 in stakeholder mode must be written again.
+- **D-02.** `override_creates` and `override_folds` are refused as unknown fields. The command refused them before too, with its own code. They ask for files to be written, so ignoring them would drop work.
+- **D-03.** A wrong expected archive path or closure flag no longer stops `answer`. The result now names the status and place it derived, and `clarify.md` tells the agent to report a surprise.
+  - Value: the manifest repeats nothing the command already knows.
+  - Risk: when an older answer holds an arrow, a fully discarded request goes back to the queue. Before, a declared archive path stopped that. Now only the result text shows it.
+- **D-04.** `release` no longer asks for a list of who owns each file. Before, a path inside an installed copy was refused only when the manifest did not list it as owned. The rule is now in `work-reference.md` for the agent. The check for a forgotten mirror stays.
+  - Risk: a hand-written release manifest that names a file inside an installed copy is no longer stopped by the command.
+- **D-05.** The capture manifest also has fields that could be computed (`reservation_path`, `user_request.path`, `user_request_id` per request). I left them, because the row does not name them and the audit did not count them.
+- **D-06.** The test that swapped a reservation marker during a read went with its hook, and so did its promise in `core-cli.md`. The request cuts that defence. The test for a swapped parent folder stays and has a new row for replacing a file.
+- **D-07.** The transaction keeps two maps, `published` and `createdObjects`. A private or newly created path must never be taken over, and one map cannot say that. Three small differences: a created file that is already gone at rollback is no longer reported as a risk, some messages name the kind of target, and an invalid opt-in names its path only in the reason.
+- **D-08.** I touched `internal/finalization/` only where the removed struct fields forced it: one block in `finalization_auto_manifest.go` and the lines in three test files that set or read those fields. Expect a small merge conflict there if the other builder changed the same lines.
+
+## Discovered Tasks
+
+- The ignored fields (`retiredAnswerFields`, `retiredReleaseFields` in `publication_types.go`) should go after one release. impact-negligible → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. All five rows are done, each in its own commit, and the three names from the RED case are gone from the Go code. Own check: I read the diff of `answer.go`. The `answer` command now derives the status, the archive place and the history lines, and its result says them. The refusal for a stakeholder answer without a report stays. Handed to the reviewer: the four decisions that change what is refused (D-01 to D-04).
+
+## Remediation
+
+Round 1. Four blocking findings raised, three accepted and repaired (`1314e4222`, `b5202086e`, merged as `18c394b58`).
+
+- F1, declined: the audit note `cli-publication-state-6` asks to remove `validateReleaseOwnership`, because it compared the manifest only with itself. The rule for the agent stays in `work-reference.md`.
+- F2: `answer` accepts `stakeholder_report` and `stakeholder_terminal` for one release, ignores them and says so. `override_creates` and `override_folds` stay refused.
+- F3: the words "suite-maintainer mirror" are back in the release rule, and `contracts/core-checks.sh` passes.
+- F4: one helper, `appendToSection`, finds real headings and replaces two functions. The note from the finding is a test case that failed before the repair.

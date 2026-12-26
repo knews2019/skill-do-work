@@ -58,3 +58,9 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-896: [impact-negligible] Remove options and code that nothing uses from the CLI — claimed 2026-12-26T19:22:05Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-901: Make the setup of a knowledge base simpler — claimed 2026-12-26T19:22:06Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-895: [impact-negligible] Shorten comments in the board code that retell old bugs — claimed 2026-12-26T19:28:26Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-903: [impact-rule-change] Shorten core instructions that repeat themselves — claimed 2026-12-26T19:31:45Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-904: [impact-rule-change] Shorten toolbox instructions that repeat themselves — claimed 2026-12-26T19:31:45Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

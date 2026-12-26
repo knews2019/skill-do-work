@@ -24,7 +24,7 @@ The canonical deterministic implementation is `<skill-root>/tools/do-work-cli.sh
 | **Timestamp integrity** | Effective top-level `*_at` fields beyond two-minute skew or violating `created_at <= claimed_at <= completed_at`; unsupported offsets/fractions are reported and refused byte-identically |
 | **ID collisions** | Every filename and frontmatter claim, including collisions visible only through filenames |
 | **Blanked or unparseable files** | REQ/UR files that are 0 bytes or have lost their frontmatter — the content is gone, not mislabeled. Reports where each one can be recovered from in git history, and points at `do-work cleanup` (Pass 6) to restore it |
-| **Release and queue invariants** | Runs the board tool's `verify`: version file vs. newest `CHANGELOG.md` entry, duplicate or reused entry versions/titles, duplicate REQ numbers, a checkpoint naming a REQ that no longer exists, untrustworthy `claimed_at` stamps, stranded finished REQs, and `worktree-agent-*` leftovers. Needs the Go toolchain — skipped and reported when it's absent, never a failure |
+| **Board queue invariants** | Runs the board tool's `verify`. It reports, for example, a checkpoint naming a REQ that no longer exists, claims that need attention, stranded finished REQs, and `worktree-agent-*` leftovers. Needs the Go toolchain: skipped and reported when it's absent, never a failure |
 
 ## Output
 

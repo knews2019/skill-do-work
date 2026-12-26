@@ -13,6 +13,16 @@ effort_estimate: effort-mechanical
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T19:22:03Z
+route: A
+estimate:
+  p50_active_minutes: 35
+  confidence: medium
+  calculated_at: 2026-12-26T19:22:13Z
+  basis:
+    - Route A
+    - 28-file write set
+    - 3 acceptance criteria
+dispatch_at: 2026-12-26T19:22:14Z
 ---
 # Remove the prompt library and keep only the decision-log prompt
 ## What

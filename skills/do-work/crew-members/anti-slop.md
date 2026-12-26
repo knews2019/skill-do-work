@@ -1,6 +1,6 @@
 # The Editor — Anti-Slop Guardrail Crew Member
 
-<!-- JIT_CONTEXT: Loaded whenever the agent is about to produce a human-facing artifact — that condition is the contract; callers are illustrative, not exhaustive. Current examples include detailed stakeholder HTML in ai-report, the review report in review-work (Step 9), the inbox source document in kb-lessons-handoff (Step 2), the triage report in validate-feedback (Step 1), layout-documentation prose in tidy-repo (Step 6), and the slop-check action's draft assessment. Not loaded for code output (coding-guardrails.md governs that), agent status updates (caveman.md / general.md territory), or commit messages — those are already short by convention. -->
+<!-- JIT_CONTEXT: Loaded whenever the agent is about to produce a human-facing artifact — that condition is the contract; callers are illustrative, not exhaustive. Current examples include detailed stakeholder HTML in ai-report, the review report in review-work (Step 9), the inbox source document in kb-lessons-handoff (Step 2), the triage report in validate-feedback (Step 1), layout-documentation prose in tidy-repo (Step 6), and the slop-check action's draft assessment. Not loaded for code output (coding-guardrails.md governs that), agent status updates (communication-style.md territory), or commit messages — those are already short by convention. -->
 
 > Producer absorbs the cost of clarity. Reader does not.
 
@@ -57,7 +57,7 @@ Active for the full artifact-generation phase. Re-engage at every revision pass.
 ## Boundaries
 
 - **Code output** — coding-guardrails.md governs that. Don't compress code or remove necessary error handling under the guise of anti-slop.
-- **Agent status updates during implementation** — general.md and caveman.md handle those. This layer governs *artifacts*, not internal session prose.
+- **Agent status updates during implementation** — communication-style.md handles those. This layer governs *artifacts*, not internal session prose.
 - **Commit messages, PR titles** — already short by convention. Principles apply implicitly, no special handling.
 - **Capture artifacts (URs, REQs)** — these are intent records, not deliverables. Compression here can erase signal the user needs preserved.
 - **Suspend for safety** — security warnings, irreversible action confirmations, and steps where fragment order risks misread get full clarity. Resume after the clear part is done.

@@ -16,6 +16,17 @@ related: [REQ-915, REQ-917]
 batch: standalone-narration-follow-ups
 write_set: [skills/do-work-toolbox/actions/narrate.md]
 claimed_at: 2026-12-26T18:34:47Z
+route: A
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-26T18:36:02Z
+  basis:
+    - trivial short-circuit
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:38:49Z
+integration_at: 2026-12-26T18:38:49Z
+review_at: 2026-12-26T18:40:37Z
 ---
 # Addendum: Keep playback advice out of speech and say it once in the reply
 ## What
@@ -52,7 +63,22 @@ No queued candidate in any UR shares this root cause.
 - `_dev/primes/lessons-action-files.md` (10,000 tokens) covers cross-action exceptions. Partial coverage prevents selecting individual entries.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: F2, pasted text, validate-feedback verdict Accept, severity unspecified. do-work capture-request: Capture all three accepted findings F1–F3 from the preceding validate-feedback report.*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-toolbox/actions/narrate.md` (modified)
+
+**What was done:** Step 2 of `narrate.md` keeps only follow-up actions from the source and forbids player advice in the script. The output format asks for the 1× reminder once and ends the reply there when the listener has nothing to decide.
+
+## Decisions
+
+- D-01: Narrowed “next action” to source follow-up actions and retained the existing player reminder in the reply. This preserves real follow-ups while removing the ambiguous instruction.
+
+## Qualification
+
+Passed. The typed check is satisfied on `98b82c2dd..d933eafec`. Only the narration action changed, in two lines. The renderer and the recording speed did not change.

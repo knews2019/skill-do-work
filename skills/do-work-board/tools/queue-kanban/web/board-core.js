@@ -1,5 +1,25 @@
   // ---- small DOM helpers --------------------------------------------------
 
+  var SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+  var DAY_IN_MS = 86400000;
+  var MONTH_SHORT_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function makeSvgNode(parent, name, attributes, textContent) {
+    var node = document.createElementNS(SVG_NAMESPACE, name);
+    Object.keys(attributes).forEach(function (key) {
+      node.setAttribute(key, attributes[key]);
+    });
+    if (textContent !== undefined) {
+      node.appendChild(document.createTextNode(textContent));
+    }
+    parent.appendChild(node);
+    return node;
+  }
+
+  function formatUtcStamp(epochMs) {
+    return new Date(epochMs).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  }
+
   function createElement(tagName, className, textContent) {
     var node = document.createElement(tagName);
     if (className) {

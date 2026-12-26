@@ -376,6 +376,11 @@ func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testi
 	if !found || unknownField.ScalarValue != "keep-me" {
 		t.Fatalf("generic unknown field evidence = %#v, found=%v", unknownField, found)
 	}
+	// The caveman field is retired. An old request that still carries it must stay readable.
+	retiredField, found := record.FieldEvidenceByName["caveman"]
+	if !found || retiredField.ScalarValue != "light" {
+		t.Fatalf("retired caveman field evidence = %#v, found=%v", retiredField, found)
+	}
 }
 
 func TestEffectiveFieldEvidenceCarriesExactSourceLine(t *testing.T) {

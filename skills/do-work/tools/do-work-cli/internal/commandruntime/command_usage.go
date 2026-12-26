@@ -142,7 +142,7 @@ var CommandUsage = map[string]string{
 
 	// Knowledge base and memory.
 	"baseline-areas":     `usage: baseline-areas`,
-	"bkb-init":           `usage: bkb-init [<dir> | --kb <dir> | --path <dir>] [--fill-gaps] [--dry-run | --commit]`,
+	"bkb-init":           `usage: bkb-init [<dir> | --kb <dir> | --path <dir>] [--fill-gaps] [--dry-run]`,
 	"bkb-status":         `usage: bkb-status [<dir> | --kb <dir> | --path <dir>]`,
 	"bkb-lint-structure": `usage: bkb-lint-structure [<dir> | --kb <dir> | --path <dir>]`,
 	"bkb-usage-audit":    `usage: bkb-usage-audit [<dir> | --kb <dir> | --path <dir>]`,

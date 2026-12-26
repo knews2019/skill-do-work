@@ -448,7 +448,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorActivityRowClickSelectsEveryRowOfTheSameRequest` (`javascript_behavior_c_test.go`).
 
 ### Verify findings have their own compact strip
-- **Rule:** Live and static boards show a compact verify strip independent of filters. Hide it on Activity or when both findings and skipped probes are empty. Suppress completion anomalies, duplicate IDs, stray REQ files and unrecognized statuses already shown elsewhere. Count findings and skipped probes separately. Default the outer disclosure to collapsed and remember its state locally. List each subject, grouping equal subjects, detail and remedy, and show “cleanup can fix” where applicable. Show each skipped reason as “not checked”.
+- **Rule:** Live and static boards show a compact verify strip independent of filters. Hide it on Activity or when both findings and skipped probes are empty. Suppress completion anomalies, which are already shown elsewhere. Count findings and skipped probes separately. Default the outer disclosure to collapsed and remember its state locally. List each subject, grouping equal subjects, detail and remedy, and show “cleanup can fix” where applicable. Show each skipped reason as “not checked”.
 - **Reason:** The page is a log of transitions, and the strip only pushes it down.
 - **Proof:** `TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip` (`javascript_behavior_c_test.go`). `TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows`, `TestJavaScriptBehaviorVerifyFindingsRenderAsTheSlimBand`, `TestJavaScriptBehaviorVerifyFindingsStripRemembersItsOpenState`, `TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip`.
 
@@ -975,9 +975,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestVerifyWritesNothing`. The `--no-optional-locks` placement has no test that would fail without it.
 
 ### Exit 1 means findings, and a probe that did not run is never silent
-- **Rule:** `verify` exits 1 when it has findings and 0 when it has none. A probe that could not run is listed as `skipped` with its reason. A probe that does not apply to this repo is listed as `not applicable`. Neither changes the exit code. The board action and forensics Check 14 relay exit 1 as findings, not as a tool failure.
+- **Rule:** `verify` exits 1 when it has findings and 0 when it has none. A probe that could not run is listed as `skipped` with its reason. A skipped probe does not change the exit code. The board action and forensics Check 14 relay exit 1 as findings, not as a tool failure.
 - **Reason:** Silence reads as "checked and clean", and a missing git binary is not a repo defect.
-- **Proof:** `TestVerifyPassesOnACleanTree`, `TestGenuineReleaseProbeSkipsStaySkipped`, `TestVerifySkipsCalibrationProbeWhenTheLogIsAbsent` and `TestDiskSpaceProbeUnsupportedPlatformIsSkippedNotClean`.
+- **Proof:** `TestVerifyPassesOnACleanTree`, `TestVerifySkipsCalibrationProbeWhenTheLogIsAbsent` and `TestDiskSpaceProbeUnsupportedPlatformIsSkippedNotClean`.
 
 ### Each finding names its subject, category and remedy
 - **Rule:** A clean run prints `OK: no findings`. Each finding prints its category, a `[fixable]` mark when it has one, its subject, its detail and its remedy. A list inside a detail names at most five items and then says how many more. The last line is `N fixable: run do-work cleanup` when any finding is fixable.
@@ -989,29 +989,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** An inflated fixable count sends the user to a command that will not help.
 - **Proof:** `TestVerifyReportRoutesFixableFindingsToCleanup` and `TestVerifyStillAdvertisesCleanFinishedMergedResidueAsFixable`.
 
-## verify: release probes
-
-### Release probes run only in a suite checkout
-- **Rule:** The release probes run when `actions/version.md` or `skills/do-work/actions/version.md` exists under the repo root. Otherwise they are reported as not applicable. When the version is unreadable, `CHANGELOG.md` is missing, or the changelog has no `## X.Y.Z — Title (YYYY-MM-DD)` headings, they are reported as skipped.
-- **Reason:** A consumer's changelog is not the suite's release ritual, while a real gap in the suite's own checkout must still be visible.
-- **Proof:** `TestReleaseProbesRunInASuiteCheckoutAndAreNotApplicableElsewhere`, `TestGenuineReleaseProbeSkipsStaySkipped` and `TestVerifySkipsReleaseProbesOnAForeignChangelogFormat`.
-
-### The version and the newest changelog entry agree
-- **Rule:** The version line must equal the newest changelog entry's version. Ahead means a bump without its entry, and behind means an entry whose version never reached the version file. Both are findings, and neither is fixable.
-- **Reason:** After a release lands the two are equal, so a "strictly greater" check would fire on every clean repo.
-- **Proof:** `TestVerifyFlagsVersionAheadOfNewestChangelogEntry` and `TestVerifyFlagsVersionBehindNewestChangelogEntry`.
-
-### The newest entry is unique in number and title
-- **Rule:** The newest changelog entry's version must be greater than every earlier entry, compared as numbers. Its title must not match an earlier title, ignoring case.
-- **Reason:** Duplicate versions break every reader that orders by version, and a reused title makes headings impossible to tell apart.
-- **Proof:** `TestVerifyFlagsDuplicateChangelogVersion` and `TestVerifyFlagsReusedChangelogTitle`.
-
 ## verify: queue records
-
-### Records the pipeline cannot route are findings
-- **Rule:** `verify` reports two REQ files with one id, a REQ whose `status` is empty or unknown, and a REQ file under `do-work/` but outside queue, working and archive.
-- **Reason:** Each of these is either invisible on the board or parked where no run will ever claim it.
-- **Proof:** `TestVerifyFlagsDuplicateRequestIds`, `TestVerifyFlagsEachStructuralDamageShape`, `TestStructuralProbesUseStructuredEvidenceNotWarningProse` and `TestVerifyFlagsStrayRequestFiles`.
 
 ### Damaged frontmatter is a finding
 - **Rule:** `verify` reports a REQ with no opening fence or no closing fence once, not once per emptied field. It also reports an empty `id:`, and a missing `user_request:` unless the REQ is a stakeholder, code-review, scoped review-generated, or `context_ref` REQ. The damaged REQ still parses and still shows on the board.
