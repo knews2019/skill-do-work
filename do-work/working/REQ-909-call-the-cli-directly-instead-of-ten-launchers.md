@@ -1,7 +1,7 @@
 ---
 id: REQ-909
 title: 'Call `do-work-cli` directly instead of the last ten launchers'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-908]
+claimed_at: 2026-12-26T20:04:30Z
 ---
 # Call `do-work-cli` directly instead of the last ten launchers
 ## What
