@@ -37,15 +37,17 @@ For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-report
 
 ### Set up local speech generation
 
-Speech comes from a local command named `kokoro-say`. One installer sets it up for your user account, and all your projects share it. You need Node 22 or newer with npm, an internet connection and about 1.3 GB of disk space. No API key is needed. Run this from the root of a project that has the suite:
+Speech comes from a local command named `kokoro-say`. One installer sets it up for your user account, and all your projects share it. You need Node 22 or newer with npm, an internet connection and disk space: about 2 GB for a first installation with MLX, of which 1.3 GB is the installation and the rest is download caches. No API key is needed. Run this from the root of a project that has the suite:
 
 ```bash
 node .claude/skills/do-work-toolbox/tools/kokoro-speech/install-kokoro.mjs
 ```
 
-Run the same command to update or to repair. An ordinary suite update never runs it. The installer builds and tries the new version in a separate folder, then switches over. If a download or the CPU check fails, the old version stays in use. Your recordings in `~/Music/Kokoro`, the `session-audio` folder, a working `bin/ffmpeg` and files you added stay. Hand edits to the installed scripts are replaced.
+If your skills are in another folder, replace `.claude/skills` with its path.
 
-The installer supports macOS and Linux (glibc) on arm64 and x64. Everywhere, speech runs on the CPU without Python. On a Mac with Apple Silicon and macOS 15 or newer, including a virtual Mac with working Metal (Apple's access to the graphics chip), it also sets up MLX, Apple's machine learning library, which uses less CPU. This part needs [uv](https://docs.astral.sh/uv/getting-started/installation/), which also brings Python 3.12. If the MLX setup fails on a new installation, you get the CPU version and the reason. If MLX already worked before, the installer stops and keeps the old version, so you never lose the faster speech without notice.
+Run the same command to update or to repair. An ordinary suite update never runs it. The installer builds and tries the new version in a separate folder, then switches over. If a download or the CPU check fails, the old version stays in use. Your recordings in `~/Music/Kokoro`, the `session-audio` folder, a working `bin/ffmpeg` and files you added to `~/.local/share/kokoro` stay. The installer replaces its own scripts and rebuilds `node_modules`, `kokoro-js` and `mlx/venv`, so keep nothing of your own there. If the installer is killed, run it again: it first puts the old version back.
+
+The installer supports macOS and Linux (glibc) on arm64 and x64. Everywhere, speech runs on the CPU without Python. On a Mac with Apple Silicon and macOS 15 or newer, including a virtual Mac with working Metal (Apple's access to the graphics chip), it also sets up MLX, Apple's machine learning library, which uses less CPU. This part needs [uv](https://docs.astral.sh/uv/getting-started/installation/), which also brings Python 3.12. If the MLX setup fails on a new installation, you get the CPU version and the reason. If the old version still speaks with MLX, the installer stops and keeps it, so you never lose the faster speech without notice. On Apple Silicon the installer needs a native arm64 Node, not one built for Intel.
 
 By default `kokoro-say` uses MLX when it is installed. If MLX fails, the command records the whole script again on the CPU. Set `KOKORO_BACKEND=mlx` to see the MLX error instead, or `KOKORO_BACKEND=cpu` to skip MLX. Set `KOKORO_DEBUG=1` to print the backend that made the recording:
 
@@ -55,6 +57,7 @@ echo "Which backend is this?" | KOKORO_DEBUG=1 "$HOME/.local/bin/kokoro-say"
 
 - **It says `cpu` on Apple Silicon:** set `KOKORO_BACKEND=mlx` and run it again. The message names the cause. Then install `uv` if it is missing, and run the installer again.
 - **A model, voice or FFmpeg is missing:** run the installer again. It downloads only the models and the FFmpeg that are missing or damaged.
+- **Another version answers:** the first `kokoro-say` on `PATH` wins over the one in `~/.local/bin`. `command -v kokoro-say` shows which one runs.
 - **The installer says that `kokoro-say` belongs to another tool:** move that file away first.
 
 The [sources and licenses](../tools/kokoro-speech/README.md) list what is downloaded. You can also use your own `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`, within the limits below.
