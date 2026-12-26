@@ -28,30 +28,13 @@ Resolve the project root once, then invoke the canonical deterministic command:
 <skill-root>/tools/do-work-cli.sh --repo-root <project-root> cleanup
 ```
 
-Pass `--dry-run` for an evidence-only plan, `--commit` for one exact-path cleanup commit, `--sweep-stale-runs` to delete the stale runs Pass 4 lists, and repeat exact consent tokens as `--restore-blanked <repo-relative-path>` or `--discard-worktree <worktree-agent-* branch>`. `--commit` is refused beside `--discard-worktree` or `--sweep-stale-runs`: a Git commit cannot roll back a forceful worktree discard or include the deletion of untracked scratch. The automatic end-of-loop run never passes `--sweep-stale-runs`. Global `--format json` goes before `cleanup`. A missing launcher, build failure, nonzero exit, or malformed result stops mechanical apply with an actionable finding; inspect metadata holds using the procedure below. Do not fall back to free-form file or Git mutation. The command owns discovery, Passes 0–6, link repointing, target guards, mutation, rollback, and optional commit. The pass descriptions below remain the human policy contract the command implements.
+Pass `--dry-run` for an evidence-only plan, `--commit` for one exact-path cleanup commit, `--sweep-stale-runs` to delete the stale runs Pass 4 lists, and repeat exact consent tokens as `--restore-blanked <repo-relative-path>` or `--discard-worktree <worktree-agent-* branch>`. `--commit` is refused beside `--discard-worktree` or `--sweep-stale-runs`: a Git commit cannot roll back a forceful worktree discard or include the deletion of untracked scratch. The automatic end-of-loop run never passes `--sweep-stale-runs`. Global `--format json` goes before `cleanup`. A missing launcher, build failure, nonzero exit, or malformed result stops mechanical apply with an actionable finding; inspect metadata holds using the repair rule below. Apart from that repair by hand, do not fall back to free-form file or Git mutation. The command owns discovery, Passes 0–6, link repointing, target guards, mutation, rollback, and optional commit. The pass descriptions below remain the human policy contract the command implements.
 
 ### Historical metadata repair
 
-During deliberate archive maintenance, inspect records with missing metadata before choosing restoration. Derive only what their contents, related records or Git history reasonably support; no particular source or exact historical timestamp is mandatory. A commit that completes the work can support `completed_at: 2026-11-01` when only that day is known. Describe the inference and cite the commit and relevant contents. Preserve valid fields and original intent. A standalone REQ stays standalone unless evidence establishes an existing parent.
+An agent repairs missing details in an archived record by hand, during deliberate archive maintenance. Derive them from the request, related records and Git history; a day without a time is enough for a date. Show the proposed repairs and the open cases, and ask only when an open case would change ownership, completion status or retirement eligibility. Change only what the evidence settles: keep existing values and the original text, invent no parent, and leave `archive/hold/` alone. Commit the edit with the evidence in the commit message, then run cleanup.
 
-Show proposed fields, values, evidence and destination alongside remaining holds. Ask only when unresolved conflicting or missing evidence would materially change ownership, completion status or retirement eligibility; otherwise state the supported inference or leave the field missing with a reason. Missing optional history is not a reason to manufacture a value. Cleanup does not choose those judgments for the agent.
-
-Pass a transient JSON array to `cleanup --metadata-repairs <file>`. Each entry binds one exact repository-relative archive path to the lowercase SHA256 of its current bytes, proposed scalar fields and nonempty evidence. The supported fields are historical identity/ownership (`id`, `user_request`), `status`, `created_at`, `completed_at` and `commit`; status values come from the schema. Omit existing values. Dates use the supported timestamp shapes, including date-only inference. Example (replace the digest and evidence with observations from this repository):
-
-```json
-[
-  {
-    "path": "do-work/archive/legacy/REQ-042-export.md",
-    "expected_sha256": "<64 lowercase hex characters from the original file>",
-    "fields": {"id": "REQ-042", "status": "completed", "user_request": "UR-012", "completed_at": "2026-11-01"},
-    "evidence": ["REQ body names UR-012; its input confirms export scope. Commit abc1234 completes that export on 2026-11-01; completion day inferred, exact time unknown."]
-  }
-]
-```
-
-Run `cleanup --dry-run --metadata-repairs <file>`, review its changes and holds, then apply the same input with `cleanup --metadata-repairs <file> --commit`. Keep the output with the maintenance report: both preview and apply name every changed field and its evidence. The input is disposable, not a new archive index. The command preserves original body bytes, initializes genuinely missing headers, rejects conflicting existing values and checks the original digest again during apply. A needed move and its metadata repair share one transaction group, including documentation link repointing; a blocked destination cannot leave a partial repair. Holds, ambiguous REQ/UR identities, missing or active parents, collisions and dirty targets remain guarded.
-
-Empty, truncated, unclosed or malformed records need inspection and the existing restoration procedure, not guessed replacement text. Run `--restore-blanked` separately from metadata repair. A frontmatter-less record with intact historical prose may be a legacy record even when the ordinary scan calls it blanked; a successfully planned metadata repair supersedes that restore finding. Installation and hooks never infer or repair archive metadata. The automatic end-of-loop invocation remains ordinary cleanup without repair input.
+A record with intact old prose but no frontmatter is an old record: add the header above the text. An empty, truncated or malformed record needs restoration (Pass 6), not guessed text. Installation, hooks and the automatic end-of-loop run never repair metadata.
 
 Seven passes, in order:
 

@@ -47,3 +47,57 @@ func TestCleanupDestructiveFlagsRequireExactTargets(t *testing.T) {
 		t.Fatal("commit plus destructive worktree discard accepted")
 	}
 }
+
+// The identity holds are the only thing that stops plain cleanup from moving a
+// member whose ownership it cannot prove.
+func TestCleanupOwnershipHoldsLeaveOriginalBytes(t *testing.T) {
+	for _, condition := range []string{"held member", "held parent", "duplicate request alias", "duplicate parent alias", "request id mismatch", "parent id mismatch", "missing parent", "active parent", "destination collision", "dirty source", "dirty link"} {
+		t.Run(condition, func(t *testing.T) {
+			root := cleanupRepository(t)
+			source := "do-work/archive/legacy/REQ-834-member.md"
+			if condition == "held member" {
+				source = "do-work/archive/hold/REQ-834-member.md"
+			}
+			original := cleanupRequest("REQ-834", "completed", "UR-228")
+			parentPath := "do-work/archive/UR-228/input.md"
+			if condition == "held parent" {
+				parentPath = "do-work/archive/hold/UR-228/input.md"
+			}
+			if condition == "active parent" {
+				parentPath = "do-work/user-requests/UR-228/input.md"
+				writeCleanupFile(t, root, "do-work/queue/REQ-835-open.md", cleanupRequest("REQ-835", "pending", "UR-228"))
+			}
+			if condition != "missing parent" {
+				writeCleanupFile(t, root, parentPath, "---\nid: UR-228\n---\nInput\n")
+			}
+			switch condition {
+			case "duplicate request alias":
+				writeCleanupFile(t, root, "do-work/archive/legacy/REQ-999-copy.md", cleanupRequest("REQ-0834", "completed", ""))
+			case "duplicate parent alias":
+				writeCleanupFile(t, root, "do-work/archive/UR-0228/input.md", "---\nid: UR-0228\n---\nDuplicate input\n")
+			case "request id mismatch":
+				original = cleanupRequest("REQ-999", "completed", "UR-228")
+			case "parent id mismatch":
+				writeCleanupFile(t, root, parentPath, "---\nid: UR-229\n---\nInput\n")
+			case "destination collision":
+				writeCleanupFile(t, root, "do-work/archive/UR-228/REQ-834-member.md", "occupied destination\n")
+			}
+			writeCleanupFile(t, root, source, original)
+			writeCleanupFile(t, root, "history.md", "[member]("+source+")\n")
+			commitCleanupFixture(t, root)
+			switch condition {
+			case "dirty source":
+				original += "Changed body\n"
+				writeCleanupFile(t, root, source, original)
+			case "dirty link":
+				writeCleanupFile(t, root, "history.md", "changed [member]("+source+")\n")
+			}
+			result := handleCleanup(commandruntime.ExecutionContext{RepositoryRoot: root}, nil)
+			assertCleanupBytes(t, root, source, original)
+			// A record under archive/hold is skipped without a finding.
+			if len(result.Changes) != 0 || (condition != "held member" && len(result.Findings) == 0) {
+				t.Fatalf("guard did not hold: %#v", result)
+			}
+		})
+	}
+}
