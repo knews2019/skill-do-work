@@ -1,7 +1,7 @@
 ---
 id: REQ-881
 title: '[impact-rule-change] A search still runs when a file pattern matches nothing'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:09:38Z
 user_request: UR-252
 domain: general
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T19:28:12Z
 commit: 75ffb3e27161797c2512b860b2d5e2477a596587
 heavy_verified_at: 2026-12-26T19:52:57Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:54:09Z
+release_at: 2026-12-26T19:54:09Z
 ---
 # A Search Still Runs When a File Pattern Matches Nothing
 ## What
@@ -178,3 +180,14 @@ By the coordinator, because only the check of the eval case changed. The diff ch
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:01:36Z to 2026-12-26T19:24:15Z: 22m 39s total, 22m 39s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 22m 39s | 1 |
+| handback-merge | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 22m 39s, outcome success.

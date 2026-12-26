@@ -11,6 +11,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.373.1 — Searches Keep Running When a Folder Is Empty (2026-12-26)
+
+On a Mac, the command `head do-work/queue/*.md` did not start at all when the folder held no such file. An agent could read the missing output as "nothing is there". The instructions that do-work installs in your project now tell every agent how to avoid this.
+
+- In our tests with Gemini, runs with a lost command fell from 18 of 20 to 1 of 20.
+- `roadmap` no longer shows the form that fails.
+- Run `do-work update` to get the new instructions. When `AGENTS.md` only points to `CLAUDE.md`, Gemini can still send its first command before it has read them.
+
 ## 0.373.0 — The Memory Trial Is Closed (2026-12-26)
 
 The experimental memory store is gone: `do-work-knowledge memory`, `memory-value`, `setup-memory`, the `memory-*` commands and recipes, and the two memory hooks. Its trial never started, because no project ever stored anything in it.
