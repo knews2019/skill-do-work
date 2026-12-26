@@ -43,7 +43,7 @@ fail_case() {
 # consume them, so its unused warning here is structural rather than a real finding.
 # shellcheck disable=SC2034
 {
-  core_scripts="$repo_root/skills/do-work/scripts"
+  core_cli="$repo_root/skills/do-work/tools/do-work-cli.sh"
   toolbox_scripts="$repo_root/skills/do-work-toolbox/scripts"
 }
 

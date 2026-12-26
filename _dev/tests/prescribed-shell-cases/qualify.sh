@@ -8,7 +8,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/prescribed-shell-harnes
 # scan once FAILed a checker's only success line, REQ-244's remediation). Both output
 # primitives (print(, console.log) get the same treatment: the condition is the class,
 # not the token. Serial and range modes are both exercised — each reads a different diff.
-core_checks="$repo_root/skills/do-work/tools/checks"
 qualify_repo="$fixture_root/qualify-repo"
 fixture_repo_init "$qualify_repo"
 mkdir -p "$qualify_repo/src" "$qualify_repo/do-work"
@@ -26,14 +25,14 @@ printf '%s\n' '## Implementation Summary' \
   > "$qualify_repo/do-work/REQ-950-reporting.md"
 printf 'print("site check: all sites cited")\n' >> "$qualify_repo/site-checker.sh"
 printf 'console.log("report written");\n' >> "$qualify_repo/report-writer.js"
-qualify_reporting_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-950-reporting.md 2>&1)" \
+qualify_reporting_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-950-reporting.md --output-rows 2>&1)" \
   || fail_case 'qualify reporter-output serial case FAILed a check file on its own success line'
 grep -q 'reporting' <<<"$qualify_reporting_output" \
   || fail_case 'qualify reporter-output serial case did not name the pass reason (reporting)'
 fixture_repo_commit_all "$qualify_repo" reporting
 qualify_reporting_commit="$(git -C "$qualify_repo" rev-parse HEAD)"
-(cd "$qualify_repo" && DO_WORK_DIFF_RANGE="$qualify_base_commit..$qualify_reporting_commit" \
-  "$core_checks/qualify.sh" do-work/REQ-950-reporting.md >/dev/null 2>&1) \
+(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-950-reporting.md \
+  --diff-range "$qualify_base_commit..$qualify_reporting_commit" --output-rows >/dev/null 2>&1) \
   || fail_case 'qualify reporter-output range case FAILed a check file on its own success line'
 
 # qualify: an output primitive added to a file that never ends its own process still FAILs
@@ -44,7 +43,7 @@ printf '%s\n' '## Implementation Summary' \
   '- [x] **[PLAN]** done' '- [x] **[APPLY]** done' '- [x] **[UNIFY]** done' \
   > "$qualify_repo/do-work/REQ-951-instrumentation.md"
 printf 'print(raw_text)\n' >> "$qualify_repo/src/value_parser.py"
-qualify_instrumentation_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-951-instrumentation.md 2>&1)" \
+qualify_instrumentation_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-951-instrumentation.md --output-rows 2>&1)" \
   && fail_case 'qualify instrumentation serial case passed a debug print in library code'
 grep -q 'instrumentation' <<<"$qualify_instrumentation_output" \
   || fail_case 'qualify instrumentation serial case did not name the FAIL reason (instrumentation)'
@@ -52,9 +51,12 @@ grep -q 'src/value_parser.py' <<<"$qualify_instrumentation_output" \
   || fail_case 'qualify instrumentation serial case did not name the offending file'
 fixture_repo_commit_all "$qualify_repo" instrumentation
 qualify_instrumentation_commit="$(git -C "$qualify_repo" rev-parse HEAD)"
-(cd "$qualify_repo" && DO_WORK_DIFF_RANGE="$qualify_reporting_commit..$qualify_instrumentation_commit" \
-  "$core_checks/qualify.sh" do-work/REQ-951-instrumentation.md >/dev/null 2>&1) \
-  && fail_case 'qualify instrumentation range case passed a debug print in library code'
+qualify_range_status=0
+qualify_range_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-951-instrumentation.md \
+  --diff-range "$qualify_reporting_commit..$qualify_instrumentation_commit" --output-rows 2>/dev/null)" || qualify_range_status=$?
+if [ "$qualify_range_status" -ne 1 ] || ! grep -Fq 'FAIL: leftover instrumentation in src/value_parser.py' <<<"$qualify_range_output"; then
+  fail_case 'qualify instrumentation range case missed the committed debug print or failed to run'
+fi
 
 # qualify: the reporter exemption covers output primitives only — an unfinished-work
 # marker (TODO) added to the same reporter file still FAILs (REQ-254; pins the hole a
@@ -65,7 +67,7 @@ printf '%s\n' '## Implementation Summary' \
   '- [x] **[PLAN]** done' '- [x] **[APPLY]** done' '- [x] **[UNIFY]** done' \
   > "$qualify_repo/do-work/REQ-952-marker.md"
 printf '# TODO: tighten the site regex\n' >> "$qualify_repo/site-checker.sh"
-qualify_marker_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-952-marker.md 2>&1)" \
+qualify_marker_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-952-marker.md --output-rows 2>&1)" \
   && fail_case 'qualify unfinished-marker case let a reporter file carry a fresh TODO'
 grep -q 'debug artifacts' <<<"$qualify_marker_output" \
   || fail_case 'qualify unfinished-marker case did not report the TODO as a debug artifact'
@@ -81,7 +83,7 @@ printf '%s\n' '## Implementation Summary' \
   > "$qualify_repo/do-work/REQ-953-same-diff-exit.md"
 printf '%s\n' 'print(raw_text)' '' 'if _run_as_script:' '    import sys' '    sys.exit(0)' \
   >> "$qualify_repo/src/value_parser.py"
-qualify_same_diff_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-953-same-diff-exit.md 2>&1)" \
+qualify_same_diff_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-953-same-diff-exit.md --output-rows 2>&1)" \
   && fail_case 'qualify same-diff-exit case let an exit added in this diff excuse a debug print in library code'
 grep -q 'never ends its own process' <<<"$qualify_same_diff_output" \
   || fail_case 'qualify same-diff-exit case did not FAIL on the base-revision ownership verdict'
@@ -99,7 +101,7 @@ printf '%s\n' '## Implementation Summary' \
 printf '%s\n' '#!/usr/bin/env bash' 'if [ -z "${1:-}" ]; then' '  exit 2' 'fi' \
   'print_report() { :; }' 'console.log("new checker ok")' \
   > "$qualify_repo/new-site-checker.sh"
-(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-954-new-checker.md >/dev/null 2>&1) \
+(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-954-new-checker.md --output-rows >/dev/null 2>&1) \
   || fail_case 'qualify new-checker case FAILed a brand-new checker on its own reporting line'
 rm -f "$qualify_repo/new-site-checker.sh"
 
@@ -115,7 +117,7 @@ printf '%s\n' '## Implementation Summary' \
   '- [x] **[PLAN]** done' '- [x] **[APPLY]** done' '- [x] **[UNIFY]** done' \
   > "$qualify_repo/do-work/REQ-955-docstring-exit.md"
 printf 'print("debug", raw_text)\n' >> "$qualify_repo/src/value_renderer.py"
-qualify_docstring_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-955-docstring-exit.md 2>&1)" \
+qualify_docstring_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-955-docstring-exit.md --output-rows 2>&1)" \
   && fail_case 'qualify docstring-exit case let docstring prose "exit 1 on failure" pass as process-exit ownership'
 grep -q 'src/value_renderer.py' <<<"$qualify_docstring_output" \
   || fail_case 'qualify docstring-exit case did not name the offending file'
@@ -125,9 +127,6 @@ grep -q 'src/value_renderer.py' <<<"$qualify_docstring_output" \
 # rejected ("the caller should exit 1 on failure", "On a bad row, exit 1"); what survives
 # is the narrower shape of a docstring line consisting of nothing BUT the idiom and its
 # status, which is indistinguishable from a shell statement without a language parser.
-# If this case ever starts failing, the probe got sharper and the residual note in
-# qualify.sh should be updated to match (REQ-250: pin every documented limitation with a
-# fixture that can fail).
 printf '%s\n' '"""Render totals.' '' 'On a bad row:' '' '    exit 1' '"""' '' \
   'def render_total(raw_text):' '    return raw_text' > "$qualify_repo/src/total_renderer.py"
 fixture_repo_commit_all "$qualify_repo" total-renderer
@@ -137,8 +136,8 @@ printf '%s\n' '## Implementation Summary' \
   '- [x] **[PLAN]** done' '- [x] **[APPLY]** done' '- [x] **[UNIFY]** done' \
   > "$qualify_repo/do-work/REQ-956-residual.md"
 printf 'print("debug", raw_text)\n' >> "$qualify_repo/src/total_renderer.py"
-(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-956-residual.md >/dev/null 2>&1) \
-  || fail_case 'qualify documented-residual case now FAILs — the exit probe got sharper than its stated limit; update the residual note in qualify.sh'
+(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-956-residual.md --output-rows >/dev/null 2>&1) \
+  || fail_case 'qualify documented-residual case now FAILs — the exit probe got sharper than its stated limit'
 git -C "$qualify_repo" checkout -q -- src/total_renderer.py src/value_renderer.py
 
 # qualify: the WARN branch prints the matched lines exactly as the FAIL branch does, so
@@ -149,7 +148,7 @@ printf '%s\n' '## Implementation Summary' \
   '- [x] **[PLAN]** done' '- [x] **[APPLY]** done' '- [x] **[UNIFY]** done' \
   > "$qualify_repo/do-work/REQ-957-warn-lines.md"
 printf 'print("site check: %%d sites" %% site_total)\n' >> "$qualify_repo/site-checker.sh"
-qualify_warn_lines_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-957-warn-lines.md 2>&1)" \
+qualify_warn_lines_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-957-warn-lines.md --output-rows 2>&1)" \
   || fail_case 'qualify warn-lines case FAILed a reporter file on its own success line'
 grep -q 'site check: %d sites' <<<"$qualify_warn_lines_output" \
   || fail_case 'qualify warn-lines case WARNed without printing the matched line — the FAIL branch prints its lines and the WARN must too'
@@ -172,7 +171,7 @@ printf '%s\n' 'function helper(raw) {' '  console.log("debug", raw);' \
   > "$qualify_repo/src/untracked_helper.js"
 printf '%s\n' 'console.log("ignored debug");' '// TODO: ignored marker' \
   > "$qualify_repo/ignored-helper.js"
-qualify_untracked_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-958-untracked.md 2>&1)" \
+qualify_untracked_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-958-untracked.md --output-rows 2>&1)" \
   && fail_case 'qualify untracked case passed an untracked file carrying a console.log and a TODO'
 grep -q 'src/untracked_helper.js' <<<"$qualify_untracked_output" \
   || fail_case 'qualify untracked case did not name the untracked file'
@@ -199,8 +198,8 @@ printf '%s\n' '## Implementation Summary' \
   > "$qualify_repo/do-work/REQ-959-range-untracked.md"
 printf '%s\n' 'console.log("stray");' '// TODO: stray marker' > "$qualify_repo/src/stray_helper.js"
 qualify_range_untracked_output="$(cd "$qualify_repo" \
-  && DO_WORK_DIFF_RANGE="$qualify_untracked_base..$qualify_untracked_range_commit" \
-  "$core_checks/qualify.sh" do-work/REQ-959-range-untracked.md 2>&1)" \
+  && "$core_cli" qualify --request-path do-work/REQ-959-range-untracked.md \
+  --diff-range "$qualify_untracked_base..$qualify_untracked_range_commit" --output-rows 2>&1)" \
   || fail_case 'qualify range-untracked case FAILed on an untracked file that worktree dispatch mode must not read'
 grep -q 'stray_helper.js' <<<"$qualify_range_untracked_output" \
   && fail_case 'qualify range-untracked case scanned an untracked file in worktree dispatch mode — that mode reads committed work only'
@@ -214,7 +213,7 @@ printf '%s\n' '## Implementation Summary' \
   '- `src/value_parser.py` (modified) — parsing tweak' \
   > "$qualify_repo/do-work/REQ-960-no-pau.md"
 printf 'print(raw_text)\n' >> "$qualify_repo/src/value_parser.py"
-qualify_no_pau_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-960-no-pau.md 2>&1)"
+qualify_no_pau_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-960-no-pau.md --output-rows 2>&1)"
 grep -q 'DISARMED' <<<"$qualify_no_pau_output" \
   || fail_case 'qualify no-P-A-U case printed no disarmed-audit warning — a REQ with no P-A-U section still passes Check 4 silently'
 git -C "$qualify_repo" checkout -q -- src/value_parser.py
@@ -243,7 +242,7 @@ printf '%s\n' '#!/usr/bin/env bash' 'case_alpha() {' '  printf "# TODO: alpha fi
   > "$qualify_repo/relocation/alpha.sh"
 printf '%s\n' '#!/usr/bin/env bash' 'source relocation/alpha.sh' \
   'case_beta() {' '  printf "# FIXME: beta fixture\n" > g' '}' > "$qualify_repo/relocation/suite.sh"
-qualify_relocated_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-970-relocated-marker.md 2>&1)" \
+qualify_relocated_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-970-relocated-marker.md --output-rows 2>&1)" \
   || fail_case 'qualify relocated-marker case FAILed a marker that was moved, not added — every code-relocation REQ trips this'
 grep -q 'relocated, not added' <<<"$qualify_relocated_output" \
   || fail_case 'qualify relocated-marker case did not name the moved marker — a relocation must be downgraded to a named WARN, never dropped'
@@ -261,7 +260,7 @@ printf '%s\n' '## Implementation Summary' \
 # would FAIL as fresh text under either rule and pin nothing.
 printf '%s\n' '#!/usr/bin/env bash' 'case_gamma() {' '  printf "# FIXME: beta fixture\n" > g' '}' \
   > "$qualify_repo/relocation/gamma.sh"
-qualify_duplicated_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-971-duplicated-marker.md 2>&1)" \
+qualify_duplicated_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-971-duplicated-marker.md --output-rows 2>&1)" \
   && fail_case 'qualify duplicated-marker case excused a marker that was copied rather than moved — mere presence at base was used as the test instead of occurrence count'
 grep -q 'relocation/gamma.sh' <<<"$qualify_duplicated_output" \
   || fail_case 'qualify duplicated-marker case did not name the file that gained the extra copy'
@@ -276,7 +275,7 @@ printf '%s\n' '## Implementation Summary' \
   '- [x] **[PLAN]** done' '- [x] **[APPLY]** done' '- [x] **[UNIFY]** done' \
   > "$qualify_repo/do-work/REQ-972-fresh-beside-moved.md"
 printf '%s\n' '  # TODO: brand new leftover' >> "$qualify_repo/relocation/alpha.sh"
-qualify_mixed_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-972-fresh-beside-moved.md 2>&1)" \
+qualify_mixed_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-972-fresh-beside-moved.md --output-rows 2>&1)" \
   && fail_case 'qualify fresh-beside-moved case passed a genuinely new marker because a moved one shared its file'
 grep -q 'brand new leftover' <<<"$qualify_mixed_output" \
   || fail_case 'qualify fresh-beside-moved case did not name the fresh marker in its FAIL'
@@ -294,7 +293,7 @@ printf '%s\n' '## Implementation Summary' \
   '- [x] **[PLAN]:** done' '- [x] **[APPLY]:** done' \
   > "$qualify_repo/do-work/REQ-961-no-unify-box.md"
 printf 'print(raw_text)\n' >> "$qualify_repo/src/value_parser.py"
-qualify_no_unify_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-961-no-unify-box.md 2>&1)"
+qualify_no_unify_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-961-no-unify-box.md --output-rows 2>&1)"
 grep -q 'DISARMED' <<<"$qualify_no_unify_output" \
   || fail_case 'qualify no-UNIFY-box case printed no disarmed-audit warning — a REQ keeping PLAN and APPLY but dropping UNIFY still passes Check 4 silently'
 grep -q 'no \[UNIFY\] box' <<<"$qualify_no_unify_output" \
@@ -316,7 +315,7 @@ printf '%s\n' '## Implementation Summary' \
 git -C "$qualify_repo" mv src/row_renderer.py src/row_renderer_v2.py
 printf '%s\n' 'print("debug", raw_text)' '' 'if True:' '    import sys' '    sys.exit(0)' \
   >> "$qualify_repo/src/row_renderer_v2.py"
-qualify_renamed_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-962-renamed-ownership.md 2>&1)" \
+qualify_renamed_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-962-renamed-ownership.md --output-rows 2>&1)" \
   && fail_case 'qualify renamed-ownership case let a rename plus a same-change exit idiom excuse a debug print — ownership was judged on post-change content instead of the base path'
 grep -q 'src/row_renderer_v2.py' <<<"$qualify_renamed_output" \
   || fail_case 'qualify renamed-ownership case did not name the renamed file'
@@ -338,7 +337,7 @@ printf '%s\n' '## Implementation Summary' \
   > "$qualify_repo/do-work/REQ-973-substring-not-relocation.md"
 printf '%s\n' 'def parse_total(raw_text):' '    # TODO' '    return raw_text' \
   > "$qualify_repo/src/total_parser.py"
-qualify_substring_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-973-substring-not-relocation.md 2>&1)" \
+qualify_substring_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-973-substring-not-relocation.md --output-rows 2>&1)" \
   && fail_case 'qualify substring-not-relocation case excused a brand-new marker because its text is a substring of a line that was removed — the relocation test is counting substrings instead of whole lines'
 grep -q 'debug artifacts' <<<"$qualify_substring_output" \
   || fail_case 'qualify substring-not-relocation case did not FAIL the fresh marker as a debug artifact'
@@ -360,7 +359,7 @@ printf '%s\n' '## Implementation Summary' \
 mv "$qualify_repo/src/cell_renderer.py" "$qualify_repo/src/cell_renderer_v2.py"
 printf '%s\n' 'print("debug", raw_text)' '' 'if True:' '    import sys' '    sys.exit(0)' \
   >> "$qualify_repo/src/cell_renderer_v2.py"
-qualify_untracked_rename_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-974-untracked-rename-ownership.md 2>&1)" \
+qualify_untracked_rename_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-974-untracked-rename-ownership.md --output-rows 2>&1)" \
   && fail_case 'qualify untracked-rename case let a plain mv plus a same-change exit idiom excuse a debug print — the rename destination was untracked, so ownership fell through to post-change content'
 grep -q 'never ends its own process' <<<"$qualify_untracked_rename_output" \
   || fail_case 'qualify untracked-rename case did not reach the base-revision ownership verdict for an untracked rename destination'
@@ -390,7 +389,7 @@ printf '%s\n' 'print("debug", raw_text)' '' 'if True:' '    import sys' '    sys
 awk 'BEGIN { for (line_number = 1; line_number <= 2000; line_number++)
   print "untracked-payload-line", line_number }' > "$qualify_repo/uncommitted-payload.txt"
 qualify_object_count_before="$(find "$qualify_repo/.git/objects" -type f | wc -l | tr -d '[:space:]')"
-(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-975-private-object-database.md >/dev/null 2>&1) || true
+(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-975-private-object-database.md --output-rows >/dev/null 2>&1) || true
 qualify_object_count_after="$(find "$qualify_repo/.git/objects" -type f | wc -l | tr -d '[:space:]')"
 [ "$qualify_object_count_before" = "$qualify_object_count_after" ] \
   || fail_case "qualify private-object-database case left $((qualify_object_count_after - qualify_object_count_before)) new object(s) in the fixture repository — the rename probe must redirect GIT_OBJECT_DIRECTORY as well as GIT_INDEX_FILE, or every staged untracked file outlives the probe as an unreachable blob"
@@ -413,7 +412,7 @@ printf '%s\n' '## Implementation Summary' \
 printf 'def build_row(raw_text):\n    print(raw_text)\n    return raw_text\n' > "$qualify_repo/src/new_helper.py"
 mkdir -p "$qualify_repo/assets"
 printf 'ICON\000 TODO \000 print( \000\n' > "$qualify_repo/assets/thumbnail.bin"
-qualify_binary_scan_output="$(cd "$qualify_repo" && "$core_checks/qualify.sh" do-work/REQ-976-binary-untracked-scan.md 2>&1)" \
+qualify_binary_scan_output="$(cd "$qualify_repo" && "$core_cli" qualify --request-path do-work/REQ-976-binary-untracked-scan.md --output-rows 2>&1)" \
   && fail_case 'qualify binary-untracked-scan case passed a debug print in an untracked text file — the binary guard must skip binaries only'
 grep -q 'src/new_helper.py' <<<"$qualify_binary_scan_output" \
   || fail_case 'qualify binary-untracked-scan case stopped scanning untracked TEXT files — the binary guard is over-skipping real source'
@@ -436,7 +435,7 @@ printf '%s\n' '## Implementation Summary' \
   '' '## AI Execution State (P-A-U Loop)' \
   '- [x] **[PLAN]:** done' '- [x] **[APPLY]:** done' '- [x] **[UNIFY]:** done' \
   > "$qualify_summary_repo/do-work/REQ-980-multi-path-mismatch.md"
-qualify_multi_path_mismatch_output="$(cd "$qualify_summary_repo" && "$core_checks/qualify.sh" do-work/REQ-980-multi-path-mismatch.md 2>&1)" \
+qualify_multi_path_mismatch_output="$(cd "$qualify_summary_repo" && "$core_cli" qualify --request-path do-work/REQ-980-multi-path-mismatch.md --output-rows 2>&1)" \
   && fail_case 'qualify multi-path mismatch case passed because only the first Implementation Summary path reached Check 1'
 grep -q 'listed (modified) but not on disk: src/missing-later.txt' <<<"$qualify_multi_path_mismatch_output" \
   || fail_case 'qualify multi-path mismatch case did not name the missing later path'
@@ -452,7 +451,7 @@ printf '%s\n' '## Implementation Summary' \
   '' '## AI Execution State (P-A-U Loop)' \
   '- [x] **[PLAN]:** done' '- [x] **[APPLY]:** done' '- [x] **[UNIFY]:** done' \
   > "$qualify_summary_repo/do-work/REQ-981-multi-path-match.md"
-qualify_multi_path_match_output="$(cd "$qualify_summary_repo" && "$core_checks/qualify.sh" do-work/REQ-981-multi-path-match.md 2>&1)" \
+qualify_multi_path_match_output="$(cd "$qualify_summary_repo" && "$core_cli" qualify --request-path do-work/REQ-981-multi-path-match.md --output-rows 2>&1)" \
   || fail_case 'qualify matching multi-path case rejected two real modified paths'
 grep -q 'phantom-file.txt' <<<"$qualify_multi_path_match_output" \
   && fail_case 'qualify matching multi-path case treated a backticked prose span as a file claim'
@@ -466,7 +465,7 @@ printf '%s\n' '## Implementation Summary' \
   '' '## AI Execution State (P-A-U Loop)' \
   '- [x] **[PLAN]:** done' '- [x] **[APPLY]:** done' '- [x] **[UNIFY]:** done' \
   > "$qualify_summary_repo/do-work/REQ-982-root-path.md"
-qualify_root_path_output="$(cd "$qualify_summary_repo" && "$core_checks/qualify.sh" do-work/REQ-982-root-path.md 2>&1)" \
+qualify_root_path_output="$(cd "$qualify_summary_repo" && "$core_cli" qualify --request-path do-work/REQ-982-root-path.md --output-rows 2>&1)" \
   && fail_case 'qualify root-path case dropped a filename-only later path'
 grep -q 'listed (modified) but not on disk: missing-root.txt' <<<"$qualify_root_path_output" \
   || fail_case 'qualify root-path case did not name the missing root-level filename'
@@ -480,7 +479,7 @@ printf '%s\n' '## Implementation Summary' \
   '' '## AI Execution State (P-A-U Loop)' \
   '- [x] **[PLAN]:** done' '- [x] **[APPLY]:** done' '- [x] **[UNIFY]:** done' \
   > "$qualify_summary_repo/do-work/REQ-983-later-wiring.md"
-qualify_later_wiring_output="$(cd "$qualify_summary_repo" && "$core_checks/qualify.sh" do-work/REQ-983-later-wiring.md 2>&1)" \
+qualify_later_wiring_output="$(cd "$qualify_summary_repo" && "$core_cli" qualify --request-path do-work/REQ-983-later-wiring.md --output-rows 2>&1)" \
   || fail_case 'qualify later-wiring case rejected two real new paths'
 grep -q 'new) file has no static reference anywhere: src/later_widget.js' <<<"$qualify_later_wiring_output" \
   || fail_case 'qualify later-wiring case never sent the later path through Check 5'
@@ -494,7 +493,7 @@ printf '%s\n' '## Implementation Summary' \
   '' '## AI Execution State (P-A-U Loop)' \
   '- [x] **[PLAN]:** done' '- [x] **[APPLY]:** done' '- [x] **[UNIFY]:** done' \
   > "$qualify_summary_repo/do-work/REQ-984-unmatched-summary.md"
-qualify_unmatched_summary_output="$(cd "$qualify_summary_repo" && "$core_checks/qualify.sh" do-work/REQ-984-unmatched-summary.md 2>&1)" \
+qualify_unmatched_summary_output="$(cd "$qualify_summary_repo" && "$core_cli" qualify --request-path do-work/REQ-984-unmatched-summary.md --output-rows 2>&1)" \
   && fail_case 'qualify unmatched-summary case accepted a partial Implementation Summary path list'
 grep -q 'FAIL:.*unmatched backtick' <<<"$qualify_unmatched_summary_output" \
   || fail_case 'qualify unmatched-summary case did not fail loudly on the malformed path-led bullet'

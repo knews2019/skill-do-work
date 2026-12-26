@@ -6,19 +6,6 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 canonical_guide="$repo_root/skills/do-work/docs/prescribed-shell-primitives.md"
 failure_count=0
 
-for prescribed_script in \
-  skills/do-work/scripts/show-commit-diff.sh \
-  skills/do-work/scripts/add-local-git-exclude.sh \
-  skills/do-work/scripts/atomic-download.sh \
-  skills/do-work/scripts/protected-inventory.sh \
-  skills/do-work/scripts/stage-exact-deletion.sh
-do
-  if [ ! -x "$repo_root/$prescribed_script" ]; then
-    printf 'FAIL: prescribed shell script is missing or not executable: %s\n' "$prescribed_script" >&2
-    failure_count=$((failure_count + 1))
-  fi
-done
-
 # A tool script must delegate its downloads to the shared primitives rather than
 # hand-rolling one — the canonicalization campaign swept actions/ and scripts/ and
 # never named tools/, which is how the same curl ended up written four times.

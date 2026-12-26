@@ -27,6 +27,7 @@ estimate:
 dispatch_at: 2026-12-26T19:51:19Z
 builder_handback_at: 2026-12-26T20:04:23Z
 integration_at: 2026-12-26T20:04:24Z
+review_at: 2026-12-26T20:21:31Z
 ---
 # Raise the minimum Go version of the CLI from 1.24 to 1.25
 ## What

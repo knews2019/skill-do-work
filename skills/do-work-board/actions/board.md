@@ -81,7 +81,7 @@ From `<skill-root>/tools/queue-kanban`:
 - **static** — `./queue-kanban generate --out "$REPO_ROOT/build/queue-kanban-board" --repo-root "$REPO_ROOT"`, then point the user at `build/queue-kanban-board/index.html`. This artifact is a throwaway — mention it's safe to delete. After generating to the **default** `--out` (a user-chosen `--out` is theirs to manage), add a local git exclude so the snapshot never sits in `git status` as untracked noise:
 
   ```bash
-  (cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && <skill-root>/../do-work/scripts/add-local-git-exclude.sh build/queue-kanban-board/index.html '/build/queue-kanban-board/')
+  (cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && <skill-root>/../do-work/tools/do-work-cli.sh add-local-git-exclude --probe-path build/queue-kanban-board/index.html --pattern '/build/queue-kanban-board/')
   ```
 
   This generated snapshot uses the canonical [Local Git ignore](../../do-work/docs/prescribed-shell-primitives.md#local-git-ignore) primitive with a project-root-specific pattern. The local exclude preserves the action's read-only contract for tracked project files, the guard is idempotent, and a non-git project exits zero with a `GIT-EXCLUDE-NOT-A-REPOSITORY` warning finding.

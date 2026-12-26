@@ -26,6 +26,9 @@ estimate:
 dispatch_at: 2026-12-26T19:40:32Z
 builder_handback_at: 2026-12-26T20:00:24Z
 integration_at: 2026-12-26T20:00:25Z
+review_at: 2026-12-26T20:07:20Z
+remediation_at: 2026-12-26T20:07:20Z
+re_review_at: 2026-12-26T20:12:33Z
 ---
 # Fill empty result fields and next-command hints in one place
 ## What
@@ -167,3 +170,13 @@ Passed. The typed check is satisfied. All seven rows are done. `grep -c "== nil"
 The builder compared the text and JSON output of 11 commands before and after. Only the differences that the request names are left, plus one choice of the builder: `audit-metrics --format json` is refused with a message instead of giving an empty success.
 
 The coordinator read the code changes and checked that each of the 22 recipe names in the text output exists in the board's `justfile` template and forwards its arguments. After the merge `go vet` and the tests of `resultmodel`, `nextselection` and `commandruntime` passed, and all Go files are formatted.
+
+## Remediation
+
+Fix round 1 (gemini-4-neon, high), merged as `835645ed4`. All three findings of the review are repaired:
+
+- F1: an error in a global option prints no `just:` line any more, because the suggested command does not hold the user's own arguments. Pinned by `TestGlobalOptionFailurePrintsNoJustHintWhenCommandArgsWereDropped`.
+- F2: the three `qualify` findings about a path show `git diff --name-status` and `git status --short` for that path again. Pinned by `TestQualifyPathMismatchFindingsCarryGitInspectionHints`.
+- F3: the product rule, the prime and the lesson name the exception: `audit-metrics` prints text only.
+
+New test `TestManagedJustRecipesMatchShippedTemplate` compares the 22 recipe names with the shipped template. The coordinator read the whole change and checked it.

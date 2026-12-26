@@ -1501,7 +1501,7 @@ func appendCalibrationLogFindings(report *VerifyReport, repoRoot string, board *
 			Fixable: false,
 			Remedy: "either record may be the correct one — the log row is written once and never revised, " +
 				"while the frontmatter can have been rewritten since by the SessionStart repairer, by " +
-				"audit-archive-timestamps.sh --fix, or by a crash-recovery re-stamp. Decide which describes " +
+				"`<skill-root>/../do-work/tools/do-work-cli.sh audit-archive-timestamps --fix`, or by a crash-recovery re-stamp. Decide which describes " +
 				"what actually happened before changing anything; the estimator fits its scoring table from these rows",
 		})
 	}

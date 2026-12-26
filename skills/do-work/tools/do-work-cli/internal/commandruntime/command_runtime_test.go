@@ -619,3 +619,34 @@ func TestRuntimePreservesDeclaredCompatibilityStatus(t *testing.T) {
 		}
 	}
 }
+
+// A bad global option drops the command's own arguments in the fallback next_argv,
+// so text output must not print a `just:` shortcut that would run without the
+// user's target or --dry-run flag.
+func TestGlobalOptionFailurePrintsNoJustHintWhenCommandArgsWereDropped(t *testing.T) {
+	registered := map[string]CommandHandler{
+		"bkb-init":                      func(ExecutionContext, []string) resultmodel.CommandResult { return resultmodel.CommandResult{} },
+		"architecture-report-preflight": func(ExecutionContext, []string) resultmodel.CommandResult { return resultmodel.CommandResult{} },
+	}
+	tests := []struct {
+		arguments   []string
+		wantCommand string
+	}{
+		{[]string{"--bad", "bkb-init", "--kb", "kb2", "--dry-run"}, "bkb-init"},
+		{[]string{"--bad", "architecture-report-preflight", "--scan", "docs"}, "architecture-report-preflight"},
+	}
+	for _, test := range tests {
+		var stdout bytes.Buffer
+		exitCode := NewRuntime(&stdout, registered).Run(test.arguments)
+		if exitCode != 2 {
+			t.Fatalf("Run(%q) exit = %d, want 2:\n%s", test.arguments, exitCode, stdout.String())
+		}
+		rendered := stdout.String()
+		if !strings.Contains(rendered, "UNKNOWN-GLOBAL-OPTION") || !strings.Contains(rendered, "next: do-work-cli --format text "+test.wantCommand) {
+			t.Errorf("Run(%q) lost usage finding:\n%s", test.arguments, rendered)
+		}
+		if strings.Contains(rendered, "just:") {
+			t.Errorf("Run(%q) printed a just hint without the dropped arguments:\n%s", test.arguments, rendered)
+		}
+	}
+}

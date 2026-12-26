@@ -2,6 +2,8 @@ package resultmodel
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -951,5 +953,64 @@ func TestJustRecipeForArgvAndTextRendering(t *testing.T) {
 	}
 	if strings.Contains(string(jsonOutput), "next_just_recipe") {
 		t.Fatalf("JSON output must not contain next_just_recipe:\n%s", jsonOutput)
+	}
+}
+
+// Pins managedJustRecipes against the shipped justfile.template so a renamed,
+// removed, or re-routed recipe fails immediately instead of printing a broken
+// `just:` hint.
+func TestManagedJustRecipesMatchShippedTemplate(t *testing.T) {
+	templatePath := filepath.Join("..", "..", "..", "..", "..", "do-work-board", "justfile.template")
+	data, err := os.ReadFile(templatePath)
+	if os.IsNotExist(err) {
+		t.Skip("shipped justfile.template is absent beside this module")
+	}
+	if err != nil {
+		t.Fatalf("read %s: %v", templatePath, err)
+	}
+	type parsedRecipe struct {
+		forwardsArgs bool
+		body         string
+	}
+	recipes := map[string]*parsedRecipe{}
+	var current *parsedRecipe
+	for _, rawLine := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
+		if strings.HasPrefix(rawLine, "    ") || strings.HasPrefix(rawLine, "\t") {
+			if current != nil {
+				current.body += rawLine + "\n"
+			}
+			continue
+		}
+		trimmed := strings.TrimSpace(rawLine)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "[") {
+			if !strings.HasPrefix(trimmed, "[") {
+				current = nil
+			}
+			continue
+		}
+		if header, _, ok := strings.Cut(trimmed, ":"); ok {
+			fields := strings.Fields(header)
+			if len(fields) > 0 {
+				entry := &parsedRecipe{forwardsArgs: len(fields) == 2 && fields[1] == "*args"}
+				recipes[fields[0]] = entry
+				current = entry
+				continue
+			}
+		}
+		current = nil
+	}
+	for cliCommand, recipeName := range managedJustRecipes {
+		entry, exists := recipes[recipeName]
+		if !exists {
+			t.Errorf("managedJustRecipes[%q] = %q has no recipe in justfile.template", cliCommand, recipeName)
+			continue
+		}
+		if !entry.forwardsArgs {
+			t.Errorf("recipe %q for %q does not forward *args in justfile.template", recipeName, cliCommand)
+		}
+		wantInvocation := `do-work-cli.sh" --repo-root "$project_root" ` + cliCommand + ` "$@"`
+		if !strings.Contains(entry.body, wantInvocation) {
+			t.Errorf("recipe %q body does not invoke %q:\n%s", recipeName, wantInvocation, entry.body)
+		}
 	}
 }

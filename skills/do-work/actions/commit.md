@@ -52,13 +52,13 @@ When `recover` refuses, read the finding and judge the paths it names. `recover`
 
 On typed `success`, read the ordered `finalizations` one record at a time: a record carrying `FINALIZATION-SET-ASIDE` in its `reason_codes` is one REQ recovery excluded, and the remaining records still count as settled when their `blocked_paths` and `reason_codes` are empty. **A set-aside REQ's paths are not this action's to commit.** Its journal, working claim, and implementation changes are deliberately left in place with an open finalization transaction, so treat every path in that record's `commit_paths` exactly as a recovered path: excluded from the inventory grouping below, never associated with another REQ, never committed as an ordinary or unassociated change. Committing them here would bypass the unfinished transaction and leave its lifecycle and provenance unresolved. Name each excluded REQ once in the report and continue with what is left — a set-aside is not a reason for this action to stop. Recovery preserves unfinished working claims and refuses if files are already staged. Group only the changes left after recovery; never re-associate a recovered path.
 
-Start the protected inventory wrapper; it owns the worktree-safe run quarantine, defaults to the current directory, and accepts `--repo-root <root>` (placed before or after the mode) when running from a subdirectory:
+Start the protected inventory with a worktree-specific quarantine. From a subdirectory, put `--repo-root <root>` before `protected-inventory` in both calls.
 
 ```bash
-<skill-root>/scripts/protected-inventory.sh start
+<skill-root>/tools/do-work-cli.sh protected-inventory start --output-rows
 ```
 
-It prints one `<tag>\t<path>` row per inventory entry. If the wrapper cannot run, stop and report the failure. Read the tags and secret rules in [Protected inventory](../docs/prescribed-shell-primitives.md#protected-inventory).
+It prints one `<tag>\t<path>` row per inventory entry. If the command cannot run, stop and report the failure. Read the tags and secret rules in [Protected inventory](../docs/prescribed-shell-primitives.md#protected-inventory).
 
 Exit 1 means the working tree is clean — report "Nothing to commit" and exit. Exit 2 means this is not a git repo, `git status` failed, or writing the quarantine file failed — report and exit.
 
@@ -83,10 +83,10 @@ Include both `completed` and `completed-with-issues` after alias normalization. 
 Feed the current protected M/A/D/XD paths into association, excluding every path quarantined as `X` during the run (pass `--repo-root <root>` if running from a subdirectory, as in Step 1):
 
 ```bash
-<skill-root>/scripts/protected-inventory.sh associate
+<skill-root>/tools/do-work-cli.sh protected-inventory associate --output-rows
 ```
 
-The wrapper moves paths through files rather than interpolating them into shell source. It appends the new X rows to Step 1's quarantine before filtering, so both current X rows and paths excluded by an earlier inventory stay out. M/A/D/XD participate in association only when the path has never been X. The delegated check walks `do-work/working/` and `do-work/archive/` to any depth, skipping symlinks, reads the `## Implementation Summary` file list of each `REQ-*.md` there that counts (the next paragraph links what counts), and prints one `<owner>\t<path>` row only for a candidate a REQ claims; it prints no placeholder for the rest. Exit 1 means there were no candidates other than X; continue with the reported X rows only. Exit 2 with `NO-DO-WORK-DIR: nothing to associate against` means no `do-work/` directory exists — skip REQ tracing and send the remaining safe M/A/D/XD files to Step 4. A REQ file whose `## Implementation Summary` cannot be parsed claims no paths and does not stop association: the check still exits 0, names that REQ file on stderr in an `ASSOCIATION-SUMMARY-UNPARSED` warning, and you report it in your summary. Any other exit 2, such as a `HELPER-USAGE` finding (a wrong invocation, running outside a Git repository, an unreadable REQ file, or running `associate` before `start` or after `start --dry-run` where no quarantine file was written), is an error to report, not a silent skip.
+`associate` appends the new X rows to Step 1's quarantine before filtering, so both current X rows and paths excluded by an earlier inventory stay out. M/A/D/XD participate in association only when the path has never been X. The command walks `do-work/working/` and `do-work/archive/` to any depth, skipping symlinks, reads the `## Implementation Summary` file list of each `REQ-*.md` there that counts (the next paragraph links what counts), and prints one `<owner>\t<path>` row only for a candidate a REQ claims; it prints no placeholder for the rest. Exit 1 means there were no candidates other than X; continue with the reported X rows only. Exit 2 with `NO-DO-WORK-DIR: nothing to associate against` means no `do-work/` directory exists — skip REQ tracing and send the remaining safe M/A/D/XD files to Step 4. A REQ file whose `## Implementation Summary` cannot be parsed claims no paths and does not stop association: the check still exits 0, names that REQ file on stderr in an `ASSOCIATION-SUMMARY-UNPARSED` warning, and you report it in your summary. Any other exit 2, such as a `HELPER-USAGE` finding (a wrong invocation, running outside a Git repository, an unreadable REQ file, or running `associate` before `start` or after `start --dry-run` where no quarantine file was written), is an error to report, not a silent skip.
 
 Stop and report if association cannot run. Never match by hand.
 
@@ -116,7 +116,7 @@ Commit each group in order — REQ-associated groups first, then unassociated gr
 For each XD path, re-run the protected association immediately before staging and proceed only while the exact row is still XD and the path has never been X. Then invoke the exact-deletion guard, which checks cached name/status without reading content:
 
 ```bash
-<skill-root>/scripts/stage-exact-deletion.sh "$path"
+<skill-root>/tools/do-work-cli.sh stage-exact-deletion --path "$path"
 ```
 
 This accepts a path already staged as one exact deletion without changing the index. Otherwise it refuses, with the index unchanged, any path that is not one exact unstaged tracked deletion, removes only that path's index entry, and verifies the same exact cached metadata afterward. Never inspect a staged diff. If the path is no longer XD, stop and reclassify it. X paths are never staged by any command, and no commit proceeds while an X path remains pre-staged.

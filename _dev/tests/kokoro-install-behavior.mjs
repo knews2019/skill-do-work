@@ -2,7 +2,7 @@
 // npm, uv, Python, FFmpeg and the speech library are small stand-ins. The installer
 // and the narration scripts are the shipped ones.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { createServer } from 'node:http';
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const shippedTool = fileURLToPath(new URL('../../skills/do-work-toolbox/tools/kokoro-speech/', import.meta.url));
 const sandbox = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'kokoro-install-')));
-// macOS scans every new program on its first start, so all test homes share one copy.
+// All test homes share one copy of these programs, for the same reason as in say() below.
 const sharedTools = join(sandbox, 'shared-tools');
 const twoSentences = 'The first sentence is here. The second sentence follows.';
 const cpuLevel = 0.5;
@@ -94,6 +94,11 @@ for (const [name, [entry, source]] of Object.entries(packages)) {
 
 let server;
 let toolCopy;
+let acceleratedHome;
+
+// Files of the user, also deep inside the folders that the installer fills.
+const ownFiles = [['models/Kokoro-82M-v1.0-ONNX/onnx/my-model.onnx', 0o600], ['mlx/model/.hidden', 0o644],
+  ['mlx/my-script.py', 0o755], ['my-folder/deep/notes.txt', 0o640]];
 
 before(async () => {
   for (const [name, content] of [['npm', fakeNPM], ['uv', fakeUV], ['python', fakePython]]) writeFile(join(sharedTools, name), content, 0o755);
@@ -103,6 +108,12 @@ before(async () => {
   });
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
   toolCopy = copyTool('tool', 'good');
+  const machine = makeMachine('accelerated');
+  installed(await machine.install());
+  for (const [path, mode] of ownFiles) writeFile(join(machine.root, path), 'mine: ' + path, mode);
+  fs.symlinkSync('my-script.py', join(machine.root, 'mlx/my-link.py'));
+  fs.chmodSync(join(machine.root, 'my-folder'), 0o750);
+  acceleratedHome = machine.home;
 });
 after(() => {
   server.close();
@@ -124,7 +135,7 @@ function copyTool(name, mode, isBroken = () => true) {
   return folder;
 }
 
-function makeMachine(name, { platform = 'darwin', arch = 'arm64', uv = true } = {}) {
+function makeMachine(name, { platform = 'darwin', arch = 'arm64', cpu = 'Apple M1', uv = true } = {}) {
   const base = join(sandbox, name);
   const home = join(base, 'home');
   const tools = join(base, 'tools');
@@ -133,7 +144,24 @@ function makeMachine(name, { platform = 'darwin', arch = 'arm64', uv = true } = 
   for (const tool of uv ? ['npm', 'uv'] : ['npm']) fs.symlinkSync(join(sharedTools, tool), join(tools, tool));
   fs.symlinkSync(process.execPath, join(tools, 'node'));
   const platformModule = join(base, 'platform.mjs');
-  writeFile(platformModule, `Object.defineProperty(process, 'platform', { value: '${platform}' });\nObject.defineProperty(process, 'arch', { value: '${arch}' });\n`);
+  writeFile(platformModule, `import fs from 'node:fs';
+import os from 'node:os';
+import { syncBuiltinESMExports } from 'node:module';
+Object.defineProperty(process, 'platform', { value: '${platform}' });
+Object.defineProperty(process, 'arch', { value: '${arch}' });
+os.cpus = () => [{ model: '${cpu}' }];
+os.release = () => '25.0.0';
+const { renameSync, symlinkSync } = fs;
+fs.renameSync = (from, to) => {
+  renameSync(from, to);
+  if (process.env.SIGNAL_AFTER_MOVE_TO && to.endsWith(process.env.SIGNAL_AFTER_MOVE_TO)) process.kill(process.pid, process.env.SIGNAL_NAME);
+};
+fs.symlinkSync = (target, path) => {
+  if (process.env.FAKE_DISK === 'full' && path.includes('/.local/bin/')) throw Error('ENOSPC: no space left on device');
+  symlinkSync(target, path);
+};
+syncBuiltinESMExports();
+`);
   const callLog = join(base, 'calls.log');
   writeFile(callLog, '');
   const env = { HOME: home, PATH: `${tools}:/usr/bin:/bin`, TMPDIR: base, CALL_LOG: callLog };
@@ -143,7 +171,8 @@ function makeMachine(name, { platform = 'darwin', arch = 'arm64', uv = true } = 
     command: join(home, '.local/bin/kokoro-say'),
     recordings: join(home, 'Music/Kokoro'),
     install: (extraEnv = {}, tool = toolCopy) => run(process.execPath, ['--import', pathToFileURL(platformModule).href, join(tool, 'install-kokoro.mjs')], { ...env, ...extraEnv }),
-    say: (options, extraEnv = {}) => run(join(home, '.local/bin/kokoro-say'), options, { ...env, ...extraEnv }, twoSentences),
+    // Started through node, because macOS scans each new program on its first start.
+    say: (options, extraEnv = {}, delay = 0) => run(process.execPath, [join(home, '.local/bin/kokoro-say'), ...options], { ...env, ...extraEnv }, twoSentences, delay),
     takeCalls() {
       const calls = fs.readFileSync(callLog, 'utf8').split('\n').filter(Boolean);
       fs.writeFileSync(callLog, '');
@@ -152,18 +181,20 @@ function makeMachine(name, { platform = 'darwin', arch = 'arm64', uv = true } = 
   };
 }
 
-function run(command, options, env, input = '') {
-  return new Promise((finish) => {
-    const child = spawn(command, options, { env });
+function run(command, options, env, input = '', delay = 0) {
+  let child;
+  const finished = new Promise((finish) => {
+    child = spawn(command, options, { env });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });
     child.stderr.on('data', (chunk) => { stderr += chunk; });
     child.stdin.on('error', () => {});
     child.on('error', (error) => finish({ status: -1, stdout, stderr: String(error) }));
-    child.on('close', (status) => finish({ status, stdout, stderr }));
-    child.stdin.end(input);
+    child.on('close', (status, signal) => finish({ status, signal, stdout, stderr }));
+    setTimeout(() => child.stdin.end(input), delay);
   });
+  return Object.assign(finished, { child });
 }
 
 function installed(result) {
@@ -187,7 +218,7 @@ function checkRecording(machine, result, format, speed, level) {
 async function checkInstallation(machine, level) {
   assert.ok(fs.lstatSync(machine.command).isSymbolicLink());
   assert.equal(fs.statSync(machine.command).ino, fs.statSync(join(machine.root, 'bin/narrate.mjs')).ino);
-  fs.accessSync(join(machine.root, 'bin/ffmpeg'), fs.constants.X_OK);
+  for (const program of [machine.command, join(machine.root, 'bin/ffmpeg')]) fs.accessSync(program, fs.constants.X_OK);
   assert.deepEqual(fs.readdirSync(dirname(machine.root)), ['kokoro'], 'working files left behind');
   checkRecording(machine, await machine.say(['--format', 'wav', '--speed', '1', '--voice', 'af_bella']), 'wav', 1, level);
   checkRecording(machine, await machine.say([]), 'mp3', 1.25, level);
@@ -222,7 +253,94 @@ function checkKeptFiles(machine) {
   assert.equal(fs.readFileSync(join(machine.recordings, 'session-old.mp3'), 'utf8'), 'old recording\n');
 }
 
-describe('shared Kokoro installer', { concurrency: 4 }, () => {
+// A computer where MLX speaks and the user added files. It starts as a copy of one shared installation.
+function makeAcceleratedMachine(name, options) {
+  const machine = makeMachine(name, options);
+  // Unlike cpSync, cp keeps the modes of folders.
+  execFileSync('cp', ['-Rp', acceleratedHome + '/.', machine.home]);
+  fs.rmSync(machine.command);
+  fs.symlinkSync('../share/kokoro/bin/narrate.mjs', machine.command);
+  return machine;
+}
+
+function checkOwnFiles(machine) {
+  for (const [path, mode] of ownFiles) {
+    assert.equal(fs.readFileSync(join(machine.root, path), 'utf8'), 'mine: ' + path);
+    assert.equal(fs.statSync(join(machine.root, path)).mode & 0o777, mode, path);
+  }
+  assert.equal(fs.readlinkSync(join(machine.root, 'mlx/my-link.py')), 'my-script.py');
+  assert.equal(fs.statSync(join(machine.root, 'my-folder')).mode & 0o777, 0o750);
+}
+
+describe('shared Kokoro installer', { concurrency: 6 }, () => {
+  test('a run after a killed installer keeps the files of the user', async () => {
+    await Promise.all(['/previous', '/share/kokoro'].map(async (place, index) => {
+      const machine = makeAcceleratedMachine('killed-' + index);
+      const killed = await machine.install({ SIGNAL_AFTER_MOVE_TO: place, SIGNAL_NAME: 'SIGKILL' });
+      assert.equal(killed.signal, 'SIGKILL');
+      assert.equal(fs.existsSync(machine.root), place !== '/previous');
+      installed(await machine.install());
+      checkOwnFiles(machine);
+      assert.deepEqual(fs.readdirSync(dirname(machine.root)), ['kokoro']);
+    }));
+  });
+
+  test('a second installer stops while the first one is paused in the middle of the switch', async () => {
+    const machine = makeAcceleratedMachine('two-installers');
+    const first = machine.install({ SIGNAL_AFTER_MOVE_TO: '/previous', SIGNAL_NAME: 'SIGSTOP' });
+    const deadline = Date.now() + 20000;
+    while (fs.existsSync(machine.root) && Date.now() < deadline) await new Promise((next) => setTimeout(next, 20));
+    const second = await machine.install();
+    first.child.kill('SIGCONT');
+    assert.notEqual(second.status, 0);
+    assert.match(second.stderr, /Another installation is running/);
+    installed(await first);
+    checkOwnFiles(machine);
+    assert.deepEqual(fs.readdirSync(dirname(machine.root)), ['kokoro']);
+  });
+
+  test('added files stay at any depth, with their modes and links, with MLX and on a CPU-only computer', async () => {
+    await Promise.all([{}, { platform: 'linux', arch: 'x64', cpu: 'Intel' }].map(async (options, index) => {
+      const machine = makeAcceleratedMachine('own-files-' + index, options);
+      // MLX of the other computer cannot speak here.
+      if (index) fs.rmSync(join(machine.root, 'mlx/venv'), { recursive: true });
+      installed(await machine.install());
+      checkOwnFiles(machine);
+      await checkInstallation(machine, index ? cpuLevel : mlxLevel);
+    }));
+  });
+
+  test('a working command is never removed before its replacement exists', async () => {
+    const machine = makeAcceleratedMachine('full-disk');
+    installed(await machine.install({ FAKE_DISK: 'full' }));
+    assert.equal(fs.readlinkSync(machine.command), '../share/kokoro/bin/narrate.mjs');
+    // A hard link must be replaced, because it would keep the old script.
+    fs.rmSync(machine.command);
+    fs.linkSync(join(machine.root, 'bin/narrate.mjs'), machine.command);
+    assert.notEqual((await machine.install({ FAKE_DISK: 'full' })).status, 0);
+    assert.equal(fs.statSync(machine.command).ino, fs.statSync(join(machine.root, 'bin/narrate.mjs')).ino);
+  });
+
+  test('an Intel Node on Apple Silicon does not remove a working MLX', async () => {
+    const machine = makeAcceleratedMachine('rosetta', { arch: 'x64', cpu: 'VirtualApple @ 2.50GHz processor' });
+    const result = await machine.install();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /native arm64 Node/);
+    checkRecording(machine, await machine.say([]), 'mp3', 1.25, mlxLevel);
+  });
+
+  test('repairs the CPU speech when the old MLX is broken and uv is missing', async () => {
+    const machine = makeAcceleratedMachine('broken-mlx', { uv: false });
+    fs.rmSync(join(machine.root, 'mlx/venv/bin/python'));
+    writeFile(join(machine.root, 'mlx/venv/bin/python'), 'not a program', 0o755);
+    fs.rmSync(join(machine.root, 'bin/ffmpeg'));
+    const result = await machine.install();
+    installed(result);
+    assert.match(result.stdout, /Speech will use the CPU\. The MLX setup failed: uv was not found/);
+    checkOwnFiles(machine);
+    await checkInstallation(machine, cpuLevel);
+  });
+
   test('installs into an empty home, and a second run keeps recordings and reuses the models', async () => {
     const machine = makeMachine('fresh');
     installed(await machine.install());
@@ -235,15 +353,12 @@ describe('shared Kokoro installer', { concurrency: 4 }, () => {
     await checkInstallation(machine, mlxLevel);
   });
 
-  test('upgrades a CPU-only installation and then an accelerated one', async () => {
+  test('upgrades a CPU-only installation to MLX', async () => {
     const machine = makeMachine('upgrade');
     addOldInstallation(machine);
-    for (const pass of ['CPU-only', 'accelerated']) {
-      installed(await machine.install());
-      checkKeptFiles(machine);
-      await checkInstallation(machine, mlxLevel);
-      if (pass === 'CPU-only') writeFile(join(machine.root, 'bin/narrate.mjs'), 'changed by hand\n', 0o755);
-    }
+    installed(await machine.install());
+    checkKeptFiles(machine);
+    await checkInstallation(machine, mlxLevel);
   });
 
   test('a broken download changes nothing', async () => {
@@ -305,7 +420,9 @@ describe('shared Kokoro installer', { concurrency: 4 }, () => {
 
     checkRecording(machine, await machine.say([], { KOKORO_BACKEND: 'cpu' }), 'mp3', 1.25, cpuLevel);
     assert.ok(!machine.takeCalls().includes('python'));
-    const debug = await machine.say([], { KOKORO_DEBUG: '1' });
+    // The text arrives late, like from a slow program in front of the pipe.
+    const debug = await machine.say([], { KOKORO_DEBUG: '1' }, 500);
+    assert.equal(debug.status, 0, debug.stderr);
     assert.match(debug.stderr, /Kokoro backend mlx/);
   });
 

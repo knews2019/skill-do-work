@@ -209,7 +209,7 @@ If your agent has limited context, prioritize: **owning sibling SKILL.md → act
 
 The suite installer enables one core Claude Code hook:
 
-- **`skills/do-work/hooks/session-start.sh`** — thin SessionStart launcher for the registered Go hook. The Go owner injects the installed version and pending REQ count, reaps stale REQ-number reservations, warns about unfinished finalization, mechanically repairs detectably wrong active `*_at` stamps, and names `session-handoff` from the third compaction of a session on. The retained scripts are compatibility launchers for the same registered commands.
+- **`skills/do-work/hooks/session-start.sh`** — thin SessionStart launcher for the registered Go hook. The Go owner injects the installed version and pending REQ count, reaps stale REQ-number reservations, warns about unfinished finalization, mechanically repairs detectably wrong active `*_at` stamps, and names `session-handoff` from the third compaction of a session on.
 
 The sample commands are anchored to `$CLAUDE_PROJECT_DIR/.claude/skills/do-work/hooks/…` — Claude Code runs hooks from your project root, not the skill directory, so a project-relative `hooks/…` path wouldn't resolve. This assumes do-work lives at the canonical `.claude/skills/do-work/`; if you installed it elsewhere, change the path in your `.claude/settings.json` to match.
 

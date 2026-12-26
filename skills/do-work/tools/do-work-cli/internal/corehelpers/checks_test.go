@@ -392,3 +392,43 @@ func TestQualifyRefusesAnEmptyDiffRange(t *testing.T) {
 		}
 	}
 }
+
+func TestQualifyPathMismatchFindingsCarryGitInspectionHints(t *testing.T) {
+	repository := newGitFixture(t)
+	writeMatrixFile(t, repository, "still-here.txt", "kept\n")
+	writeMatrixFile(t, repository, "unchanged.txt", "clean\n")
+	runFixtureGitCommand(t, repository, "add", "still-here.txt", "unchanged.txt")
+	runFixtureGitCommand(t, repository, "commit", "-qm", "seed qualify paths")
+	writeMatrixFile(t, repository, "unwired.go", "package unwired\n")
+	requestPath := "do-work/working/REQ-897-qualify-hints.md"
+	writeMatrixFile(t, repository, requestPath, "---\nid: REQ-897\nstatus: claimed\n---\n\n## AI Execution State (P-A-U Loop)\n- [x] **[PLAN]:** done\n- [x] **[APPLY]:** done\n- [x] **[UNIFY]:** done\n\n## Implementation Summary\n- `missing.go` (modified)\n- `still-here.txt` (deleted)\n- `unchanged.txt` (modified)\n- `unwired.go` (new)\n")
+
+	result := handleQualify(testContext(repository), []string{"--request-path", requestPath})
+	byCode := map[string]resultmodel.CommandFinding{}
+	for _, finding := range result.Findings {
+		byCode[finding.Code] = finding
+	}
+	for code, path := range map[string]string{
+		"QUALIFY-CLAIMED-PATH-MISSING": "missing.go",
+		"QUALIFY-DELETED-PATH-PRESENT": "still-here.txt",
+		"QUALIFY-PATH-NOT-IN-DIFF":     "unchanged.txt",
+	} {
+		finding, ok := byCode[code]
+		if !ok {
+			t.Fatalf("missing finding %s: %#v", code, result.Findings)
+		}
+		if strings.Join(finding.NextArgv, " ") != "git diff --name-status -- "+path {
+			t.Errorf("%s next = %q, want git diff --name-status -- %s", code, finding.NextArgv, path)
+		}
+		if strings.Join(finding.VerificationArgv, " ") != "git status --short -- "+path {
+			t.Errorf("%s verify = %q, want git status --short -- %s", code, finding.VerificationArgv, path)
+		}
+	}
+	unwired, ok := byCode["QUALIFY-NEW-FILE-UNWIRED"]
+	if !ok {
+		t.Fatalf("missing QUALIFY-NEW-FILE-UNWIRED: %#v", result.Findings)
+	}
+	if len(unwired.NextArgv) != 0 || len(unwired.VerificationArgv) != 0 {
+		t.Errorf("QUALIFY-NEW-FILE-UNWIRED should not carry git diff/status hints: next=%q verify=%q", unwired.NextArgv, unwired.VerificationArgv)
+	}
+}

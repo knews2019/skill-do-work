@@ -34,7 +34,7 @@ Every target follows the same four-step shape (detect → install → verify →
 
 | target | detect_cmd | install_cmd | verify_cmd | blurb |
 |--------|------------|-------------|------------|-------|
-| `ui-design` | `test -s "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md"` | `mkdir -p "$PROJECT_ROOT/.claude/skills/frontend-design" && <skill-root>/../do-work/scripts/atomic-download.sh https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md"` | `test -s "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md" && echo "Installed successfully" || echo "Installation failed"` | Anthropic's `frontend-design` Claude skill — production-grade UI design capabilities (typography, color, spacing, layout, component design, responsive/mobile-first, accessibility). |
+| `ui-design` | `test -s "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md"` | `mkdir -p "$PROJECT_ROOT/.claude/skills/frontend-design" && <skill-root>/../do-work/tools/do-work-cli.sh atomic-download --source-url https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md --target-path "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md"` | `test -s "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md" && echo "Installed successfully" || echo "Installation failed"` | Anthropic's `frontend-design` Claude skill — production-grade UI design capabilities (typography, color, spacing, layout, component design, responsive/mobile-first, accessibility). |
 | `bowser` | `playwright-cli --help >/dev/null 2>&1 && test -s "$PROJECT_ROOT/.claude/skills/playwright-bowser/SKILL.md"` | (multi-step — see `bowser` workflow below) | (multi-step — see `bowser` workflow below) | Playwright CLI + Bowser skill — headed/headless browser sessions with Chromium, screenshots at any viewport, DOM snapshots, parallel named sessions, persistent profiles. |
 | `last30days` | (multi-step — see `last30days` workflow below; gates on the full guarantee set) | (multi-step — see `last30days` workflow below) | (multi-step — see `last30days` workflow below; gates on the full guarantee set) | Engagement-ranked social-research engine — Reddit/HN/Polymarket/GitHub/YouTube keyless out of the box; X/TikTok/Instagram unlock only via user-global API keys. |
 
@@ -138,7 +138,7 @@ npx playwright install chromium
 Create `$PROJECT_ROOT/.claude/skills/playwright-bowser`, then invoke:
 
 ```bash
-<skill-root>/../do-work/scripts/atomic-download.sh https://raw.githubusercontent.com/disler/bowser/main/.claude/skills/playwright-bowser/SKILL.md "$PROJECT_ROOT/.claude/skills/playwright-bowser/SKILL.md"
+<skill-root>/../do-work/tools/do-work-cli.sh atomic-download --source-url https://raw.githubusercontent.com/disler/bowser/main/.claude/skills/playwright-bowser/SKILL.md --target-path "$PROJECT_ROOT/.claude/skills/playwright-bowser/SKILL.md"
 ```
 
 The helper preserves a failed download status and never publishes a partial final file. The `ui-design` manifest row follows the same atomic-download contract.

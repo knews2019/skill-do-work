@@ -11,6 +11,33 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.377.0 — The Board Loses Code That Nothing Used (2026-12-26)
+
+The board carried checks, data fields and page code that nothing needed. They are gone, and the views look and work as before.
+
+- `queue-kanban verify` no longer reports a doubled request number, a request file in a wrong place or an unknown status. `do-work forensics` reports them, and it also finds an empty status now. The board page still warns about them.
+- The Activity view says "the last 48 hours" instead of "last 2 days".
+- The Timeline no longer checks its size 20 times a second.
+- Version 0.365.0 still has the old checks.
+- Known defect: for a request with an unknown status, the warning on the board page shows a wrong phrase in place of "Needs input / Blocked". The command line shows it right.
+
+## 0.376.0 — A Simpler Setup for a Knowledge Base (2026-12-26)
+
+`bkb-init` creates the same 15 files as before with a quarter of the code. It still never overwrites a file, refuses links, and completes a half-finished knowledge base with `--fill-gaps`.
+
+- `bkb-init --commit` is gone. Commit the new files yourself.
+- A knowledge base outside any Git repository no longer gets its own repository. Run `git init` there if you want a history.
+- The decision-log prompt looks in `do-work/archive` first.
+- Version 0.365.0 still has the old setup.
+
+## 0.375.0 — Each Agent Rule File Exists Once (2026-12-26)
+
+The toolbox and the knowledge package carried their own copies of the rule files for agents, and 15 copies had drifted from the original. Now every command reads the one file in the core package, so a changed rule reaches all commands at once.
+
+- A code review names the rule files that it loads. Security and supply-chain rules are always checked when they apply.
+- The unused rule files `approach-directives`, `caveman` and `interviewer` are gone, and so is the `caveman` field. An old request that still has the field stays readable.
+- Version 0.365.0 still has the copies.
+
 ## 0.374.0 — Only the Decision Log Is Left of the Prompt Library (2026-12-26)
 
 The knowledge package shipped 17 ready-made prompts. Nobody had started 16 of them, so they are gone, together with the `prompts` command, its index and its guide.

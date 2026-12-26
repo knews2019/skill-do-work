@@ -49,7 +49,7 @@ The minimum viable archive record is a readable successful REQ with an identifie
 When `commit` is present, inspect it with:
 
 ```bash
-<skill-root>/../do-work/scripts/show-commit-diff.sh <commit>
+<skill-root>/../do-work/tools/do-work-cli.sh show-commit-diff --commit <commit>
 ```
 
 This invocation is governed by the canonical [Merge-aware commit diff](../../do-work/docs/prescribed-shell-primitives.md#merge-aware-commit-diff) contract. Do not substitute a plain `git show` and do not interpret an empty combined merge view as an empty change.

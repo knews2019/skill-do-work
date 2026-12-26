@@ -30,3 +30,6 @@ One row for each request that a run closed. The coordinator writes it when the r
 | REQ-915 | Terra | medium | Opus | medium | yes | 0 / 0 | 0 | 3 |  |
 | REQ-916 | Terra | medium | Opus | medium | yes | 0 / 0 | 0 | 2 |  |
 | REQ-917 | Terra | medium | Opus | medium | yes | 0 / 0 | 0 | 5 |  |
+| REQ-893 | Opus | high | Astra | high | yes | 1 / 1 | 1 | 8 + 3 | the coordinator made the one-line repair |
+| REQ-901 | Sonnet | high | Astra | high | yes | 3 / 4 | 1 | 9 + 9 | the fix check raised one more, declined |
+| REQ-902 | Sonnet | high | Astra | high | yes | 3 / 4 | 1 | 40 + 6 | one finding of the fix check stays open |

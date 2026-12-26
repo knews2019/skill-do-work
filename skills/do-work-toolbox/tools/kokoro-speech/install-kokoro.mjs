@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Installs, updates or reinstalls the shared kokoro-say command. Run it again at any time.
 // Everything is built and tried in a new folder. The old installation stays in use until then.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { cpus, homedir, release } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
@@ -16,31 +16,32 @@ const command = join(homedir(), '.local/bin/kokoro-say');
 const narrateScript = join(root, 'bin/narrate.mjs');
 const downloads = JSON.parse(fs.readFileSync(join(source, 'downloads.json'), 'utf8'));
 const encoder = downloads.ffmpeg[`${process.platform}-${process.arch}`];
-const onAppleSilicon = process.platform === 'darwin' && process.arch === 'arm64';
+// Everything that this installer makes. All other files in the installation belong to the user.
+const madeHere = new Set(['package.json', 'package-lock.json', 'node_modules', 'kokoro-js',
+  'bin/narrate.mjs', 'bin/narrator.mjs', 'bin/mlx.mjs', 'bin/ffmpeg', 'mlx/render.py', 'mlx/requirements.txt', 'mlx/venv',
+  ...[...downloads.cpu, ...downloads.mlx].map((file) => file.path)]);
 
 let workspace;
-process.on('exit', () => {
-  if (!workspace) return;
-  const previous = join(workspace, 'previous');
-  if (!fs.existsSync(root) && fs.existsSync(previous)) fs.renameSync(previous, root);
-  fs.rmSync(workspace, { recursive: true, force: true });
-});
+process.on('exit', () => { if (workspace) cleanWorkspace(workspace); });
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(1));
 
 try {
   await installKokoro();
 } catch (error) {
   console.error(`Kokoro was not installed. ${error.message}`);
-  if (fs.existsSync(root)) console.error(`The installation in ${root} was not changed.`);
+  if (pathExists(root)) console.error(`The installation in ${root} was not changed.`);
   process.exitCode = 1;
 }
 
 async function installKokoro() {
   if (parseInt(process.versions.node) < 22) throw Error('Use Node 22 or newer.');
   if (!encoder) throw Error(`There is no FFmpeg build for ${process.platform} ${process.arch}. Use macOS or Linux on arm64 or x64.`);
+  // An Intel Node runs on Apple Silicon too, but it would replace MLX with slow, translated CPU speech.
+  if (process.platform === 'darwin' && process.arch === 'x64' && cpus().some((cpu) => cpu.model.includes('Apple'))) {
+    throw Error('This Node is built for Intel, but this Mac has Apple Silicon. Run the installer with a native arm64 Node.');
+  }
+  claimWorkspace();
   refuseForeignCommand();
-  fs.mkdirSync(dirname(root), { recursive: true });
-  workspace = fs.mkdtempSync(join(dirname(root), 'kokoro.install-'));
   const staged = join(workspace, 'kokoro');
 
   console.log('Installing the speech library.');
@@ -53,30 +54,88 @@ async function installKokoro() {
   await addEncoder(staged);
   trySpeaking(staged, 'cpu', 'mp3');
 
-  const backend = await addMLX(staged) ? 'MLX, with the CPU as fallback' : 'CPU';
-  keepOtherFiles(staged);
+  const mlxProblem = await addMLX(staged);
+  if (mlxProblem) {
+    fs.rmSync(join(staged, 'mlx'), { recursive: true, force: true });
+    if (speaksWithMLX(root)) throw Error(`The old version speaks with MLX, but the new one cannot. ${mlxProblem}`);
+    console.log(`Speech will use the CPU. ${mlxProblem}`);
+  }
+  if (fs.existsSync(root)) keepOtherFiles(staged);
   linkCommand();
-  if (fs.existsSync(root)) fs.renameSync(root, join(workspace, 'previous'));
+  if (pathExists(root)) fs.renameSync(root, join(workspace, 'previous'));
   fs.renameSync(staged, root);
-  console.log(`${command} is ready. Backend: ${backend}.`);
+  console.log(`${command} is ready. Backend: ${mlxProblem ? 'CPU' : 'MLX, with the CPU as fallback'}.`);
 }
 
-// Another tool may own the name kokoro-say. Only our own link, or a dead one, is replaced.
+// Also true for a link that leads nowhere.
+function pathExists(path) {
+  return fs.lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+}
+
+// The folder name holds the process id. Each installer makes its own folder first and then looks
+// for others, so two installers can never both go on.
+function claimWorkspace() {
+  const parent = dirname(root);
+  fs.mkdirSync(parent, { recursive: true });
+  workspace = fs.mkdtempSync(`${root}.install-${process.pid}-`);
+  const others = fs.readdirSync(parent).filter((name) => name.startsWith('kokoro.install-') && name !== basename(workspace));
+  for (const name of others) {
+    const processId = name.split('-')[1];
+    if (isInstaller(processId)) throw Error(`Another installation is running (process ${processId}). Wait until it ends and try again.`);
+  }
+  for (const name of others) cleanWorkspace(join(parent, name));
+}
+
+function isInstaller(processId) {
+  try {
+    return execFileSync('ps', ['-ww', '-o', 'args=', '-p', processId], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).includes('install-kokoro.mjs');
+  } catch (error) {
+    return error.status !== 1; // Status 1 means that there is no such process.
+  }
+}
+
+// Ends the work of an installer that finished, failed or was killed at any point.
+function cleanWorkspace(folder) {
+  const previous = join(folder, 'previous');
+  if (pathExists(previous)) {
+    if (!pathExists(root)) {
+      fs.renameSync(previous, root);
+      console.error('The old installation is back in place.');
+    } else if (pathExists(join(folder, 'kokoro'))) {
+      // The switch never finished, so the current installation does not hold the files of the old one.
+      console.error(`An older installation is still in ${previous}. Copy what you need and delete ${folder}.`);
+      return;
+    }
+  }
+  try {
+    fs.rmSync(folder, { recursive: true, force: true });
+  } catch (error) {
+    console.error(`Delete ${folder} yourself. ${error.message}`);
+  }
+}
+
+// Another tool may own the name kokoro-say. Only our own command, or a dead link, is replaced.
 function refuseForeignCommand() {
-  if (!fs.existsSync(command)) return;
-  const current = fs.statSync(command);
-  const ours = fs.statSync(narrateScript, { throwIfNoEntry: false });
-  if (current.ino !== ours?.ino || current.dev !== ours.dev) {
+  if (fs.existsSync(command) && !leadsToScript()) {
     throw Error(`${command} belongs to another tool. Move it away and run the installer again.`);
   }
 }
 
+function leadsToScript() {
+  const current = fs.statSync(command, { throwIfNoEntry: false });
+  const ours = fs.statSync(narrateScript, { throwIfNoEntry: false });
+  return current !== undefined && current.ino === ours?.ino && current.dev === ours.dev;
+}
+
+// The old command stays until the new link takes its place in one step.
 function linkCommand() {
-  const current = fs.lstatSync(command, { throwIfNoEntry: false });
-  if (current?.isSymbolicLink() && fs.readlinkSync(command) === narrateScript) return;
+  const isLink = fs.lstatSync(command, { throwIfNoEntry: false })?.isSymbolicLink();
+  if (isLink && leadsToScript() && !fs.lstatSync(root).isSymbolicLink()) return;
+  const newLink = join(dirname(command), '.kokoro-say.new');
   fs.mkdirSync(dirname(command), { recursive: true });
-  fs.rmSync(command, { force: true });
-  fs.symlinkSync(narrateScript, command);
+  fs.rmSync(newLink, { force: true });
+  fs.symlinkSync(narrateScript, newLink);
+  fs.renameSync(newLink, command);
 }
 
 function runTool(tool, options, folder) {
@@ -127,20 +186,35 @@ function encoderWorks(path) {
   }
 }
 
-// Speaks one sentence with the new files. The recording goes to a home folder that is deleted.
-function trySpeaking(staged, backend, format) {
+// Speaks one sentence and returns the messages. The recording goes to a home folder that is deleted.
+function trySpeaking(installation, backend, format) {
   const home = join(workspace, 'home');
   fs.mkdirSync(home, { recursive: true });
-  const env = { ...process.env, HOME: home, KOKORO_BACKEND: backend };
+  const env = { ...process.env, HOME: home, KOKORO_BACKEND: backend, KOKORO_DEBUG: '1' };
   delete env.FFMPEG;
-  const output = execFileSync(process.execPath, [join(staged, 'bin/narrate.mjs'), '--format', format], {
-    input: 'The speech setup works.', encoding: 'utf8', env, stdio: ['pipe', 'pipe', 'inherit'],
+  const { status, stdout, stderr } = spawnSync(process.execPath, [join(installation, 'bin/narrate.mjs'), '--format', format], {
+    input: 'The speech setup works.', encoding: 'utf8', env,
   });
-  if (!fs.existsSync(JSON.parse(output).outputPath)) throw Error(`The ${backend} backend made no recording.`);
+  if (status !== 0) throw Error(`The ${backend} backend does not speak. ${stderr.trim().slice(-2000)}`);
+  if (!fs.existsSync(JSON.parse(stdout).outputPath)) throw Error(`The ${backend} backend made no recording.`);
+  return stderr;
 }
 
+// An older script may ignore the backend setting, so its own message decides.
+function speaksWithMLX(installation) {
+  try {
+    return trySpeaking(installation, 'mlx', 'wav').includes('Kokoro backend mlx');
+  } catch {
+    return false;
+  }
+}
+
+// Returns the reason when MLX cannot be used.
 async function addMLX(staged) {
-  if (!onAppleSilicon) return false;
+  // Darwin 24 is macOS 15, the oldest system with a build of the pinned MLX.
+  if (process.platform !== 'darwin' || process.arch !== 'arm64' || parseInt(release()) < 24) {
+    return 'MLX needs Apple Silicon and macOS 15 or newer.';
+  }
   const venv = join(staged, 'mlx/venv');
   const python = join(venv, 'bin/python');
   console.log('Installing MLX.');
@@ -153,25 +227,33 @@ async function addMLX(staged) {
     execFileSync(python, ['-I', '-c', 'import mlx.core as mx; mx.eval(mx.ones(2, stream=mx.gpu))'], { stdio: ['ignore', 'ignore', 'inherit'] });
     for (const file of downloads.mlx) await fetchFile(file, staged);
     trySpeaking(staged, 'mlx', 'wav');
-    return true;
   } catch (error) {
-    if (fs.existsSync(join(root, 'mlx/venv/bin/python'))) {
-      throw Error(`MLX setup failed: ${error.message} To continue with the CPU only, delete ${join(root, 'mlx')} first.`);
-    }
-    console.error(`MLX setup failed, so speech uses the CPU: ${error.message}`);
-    fs.rmSync(join(staged, 'mlx'), { recursive: true, force: true });
-    return false;
+    return `The MLX setup failed: ${error.message}`;
   }
 }
 
-// Keeps what this installer does not make, such as the session-audio folder or another model.
-function keepOtherFiles(staged) {
-  for (const folder of ['', 'bin', 'models', 'mlx']) {
-    if (!fs.existsSync(join(root, folder)) || !fs.existsSync(join(staged, folder))) continue;
-    for (const name of fs.readdirSync(join(root, folder))) {
-      const target = join(staged, folder, name);
-      if (name === 'mlx' || fs.existsSync(target)) continue;
-      fs.cpSync(join(root, folder, name), target, { recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE });
+// Copies every file of the user, at any depth. Modes, times and links stay as they are.
+function keepOtherFiles(staged, folder = '') {
+  for (const entry of fs.readdirSync(join(root, folder), { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (madeHere.has(path)) continue;
+    const original = join(root, path);
+    const target = join(staged, path);
+    if (entry.isDirectory()) {
+      fs.mkdirSync(target, { recursive: true });
+      keepOtherFiles(staged, path);
+      continue;
     }
+    if (pathExists(target)) throw Error(`The installer needs a folder at ${original}. Move what is there now to another place.`);
+    if (entry.isSymbolicLink()) {
+      fs.symlinkSync(fs.readlinkSync(original), target);
+      continue;
+    }
+    const { mode, atime, mtime } = fs.statSync(original);
+    fs.copyFileSync(original, target, fs.constants.COPYFILE_FICLONE);
+    fs.utimesSync(target, atime, mtime);
+    fs.chmodSync(target, mode);
   }
+  // Last, because a folder can be read-only.
+  fs.chmodSync(join(staged, folder), fs.statSync(join(root, folder)).mode);
 }
