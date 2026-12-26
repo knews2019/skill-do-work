@@ -15,6 +15,21 @@ related: [REQ-911, REQ-913, REQ-914]
 batch: kanban-concept-views
 depends_on: [REQ-911]
 claimed_at: 2026-12-26T11:13:15Z
+route: B
+write_set: [docs/product-requirements/kanban-board.md, skills/do-work-board/docs/board-guide.md, skills/do-work-board/tools/queue-kanban/generate.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, skills/do-work-board/tools/queue-kanban/split_pane_view_test.go, skills/do-work-board/tools/queue-kanban/triage_view_test.go, skills/do-work-board/tools/queue-kanban/web/board-controls.js, skills/do-work-board/tools/queue-kanban/web/board-detail.js, skills/do-work-board/tools/queue-kanban/web/board-split-pane.js, skills/do-work-board/tools/queue-kanban/web/board-triage.js, skills/do-work-board/tools/queue-kanban/web/board.css, skills/do-work-board/tools/queue-kanban/web/board.js, skills/do-work-board/tools/queue-kanban/web/template.html]
+estimate:
+  p50_active_minutes: 60
+  confidence: medium
+  calculated_at: 2026-12-26T11:15:07Z
+  basis:
+    - Route B
+    - 15-file write set
+    - 2 new files
+    - 2 subsystems involved
+    - 12 acceptance criteria
+    - browser evidence
+    - cross-route regression gates
+    - full-suite verification
 ---
 # Board: add a Split pane view with a list and an always-open detail pane
 ## What
@@ -79,3 +94,53 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "given the concept can you add it to the dashboard?", "do not replace the current view, just add new views", "experiment with colors use what you think it makes more sense, have it configurable"*
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is clear and has a clickable concept. REQ-911 built the place where a new view plugs in. The open part is how the pane and the existing drawer share the details, so exploration ran and a separate plan did not.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+- **Where the view plugs in.** One entry in `boardReadings` (`web/board.js`), one button with `data-lens-target` and one host with the class `reading-palette` (`web/template.html`), one script file in `boardJavaScriptFragmentPaths` (`generate.go`) and in the two literal lists in `generate_test.go`. The link, filters, window and testing redraw then work by themselves.
+- **Groups.** `boardData.columns` and `recentlyDoneIds(windowHours)`, as in Triage. No second status sort.
+- **Click on a card.** `board-controls.js:412` opens the drawer for any element with `data-detail-kind`. A list line in Split pane must select, not open the drawer, so it must not carry that attribute.
+- **Drawer.** `openRequestDetail` in `web/board-detail.js:505` builds the detail rows straight into the drawer nodes with `appendMetaRow`. To share them with the pane, the row builder must take the target node. `setDetailTarget` is the one place that knows which record the drawer shows.
+- **Checklist.** Records hold checkboxes in several sections. Scope (acceptance criteria) and Requirements Checklist are about the request. P-A-U is the builder's own bookkeeping, and Open Questions is already shown as the question. `request.bodyHtml` is in the page, so the client can read the boxes from it and `index.html` does not grow.
+- **Declared files.** `request.writeSet` is in the page data.
+- **Shared parts of Triage.** `makeTriageValue`, `makeTriageTimeNode`, `makeTriageHoldLine`, `makeAnswerCommandRow`, `triageStepsFor` in `web/board-triage.js`. The copy handler takes any button with `data-copy-command`.
+- **Review points from REQ-911 that belong here.** `web/board.css` uses a fixed `100vh - 170px` for the sticky part, which is wrong when the top bar has three rows. Each new lens button can add a row to the top bar. Two comments still count three lens buttons (`web/board-controls.js:105`, `generate_test.go:2782`). A card has no mark while its drawer is open.
+
+*Explored by the orchestrator*
+
+## Scope
+
+**Files I will touch**:
+- `skills/do-work-board/tools/queue-kanban/web/board-split-pane.js` (new): draws the Split pane view
+- `skills/do-work-board/tools/queue-kanban/web/board.js`, `skills/do-work-board/tools/queue-kanban/web/board-controls.js`, `skills/do-work-board/tools/queue-kanban/web/template.html`, `skills/do-work-board/tools/queue-kanban/web/board.css` (modify): the entry, the button, the frame, the styles, the height that follows the real top bar
+- `skills/do-work-board/tools/queue-kanban/web/board-detail.js` (modify): detail rows that the drawer and the pane share, and the mark on the open card
+- `skills/do-work-board/tools/queue-kanban/web/board-triage.js` (modify): card parts that both views use
+- `skills/do-work-board/tools/queue-kanban/generate.go` (modify): the script list
+- `skills/do-work-board/tools/queue-kanban/generate_test.go`, `skills/do-work-board/tools/queue-kanban/split_pane_view_test.go`, `skills/do-work-board/tools/queue-kanban/triage_view_test.go`, `skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go` (new and modify): tests for the view, its link, its logic and its layout
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modify), `docs/product-requirements/kanban-board.md`, `skills/do-work-board/docs/board-guide.md` (modify): rules and guide
+
+**Files I will NOT touch:** `VERSION`, both changelogs and other release files (the orchestrator writes the release), the Timeline, Durations, Activity, Calendar and Testing pages, and the concept pages.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] Split pane is offered in the view switch, and `#board/split-pane` opens it
+- [ ] Left: four count tiles, a status list and a UR list with counts, and a click narrows the middle list
+- [ ] Middle: one line per card in four groups, with id, title, UR, route bars and time (elapsed / estimate on a claimed card that has one)
+- [ ] Compact rows makes the lines lower
+- [ ] Right: id, UR, status, title, summary, command with Copy, route, domain, timing, checklist and declared files, and a part without data is left out
+- [ ] The command fits the state of the card
+- [ ] A card is always selected when the list is not empty, and the first visible card takes over when a filter hides the selected one
+- [ ] The pane and the drawer never show the same card twice at the same time, and they never say different things
+- [ ] No horizontal scrolling, and the three parts work on a narrow screen
+- [ ] The list works from the keyboard
+- [ ] Current views, links and the first view are unchanged
+- [ ] Works live and static, with filters, time window and timers, empty and full, light and dark
