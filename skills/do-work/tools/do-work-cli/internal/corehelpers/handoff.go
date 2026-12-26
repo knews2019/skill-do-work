@@ -10,6 +10,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/cleanup"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 type handoffWorktreeRecord struct {
@@ -28,18 +29,11 @@ type handoffCommitRecord struct {
 }
 
 func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	integrationBranch := ""
-	for index := 0; index < len(arguments); index++ {
-		if arguments[index] == "--integration-branch" || strings.HasPrefix(arguments[index], "--integration-branch=") {
-			value, err := optionValue(arguments, &index, "--integration-branch")
-			if err != nil {
-				return usageResult(CommandHandoffSurvey, err.Error())
-			}
-			integrationBranch = value
-		} else {
-			return usageResult(CommandHandoffSurvey, "unknown option "+arguments[index])
-		}
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--integration-branch"}})
+	if err != nil {
+		return usageResult(CommandHandoffSurvey, err.Error())
 	}
+	integrationBranch := options.Value("--integration-branch")
 	if integrationBranch == "" {
 		for _, candidate := range []string{"main", "master", "trunk"} {
 			if _, err := gitOutput(executionContext.RepositoryRoot, "rev-parse", "--verify", "--quiet", "refs/heads/"+candidate); err == nil {

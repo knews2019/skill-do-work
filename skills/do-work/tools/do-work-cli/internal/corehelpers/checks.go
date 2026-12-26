@@ -590,20 +590,12 @@ func renameOriginFromStatus(output []byte, path string) string {
 }
 
 func requiredPathOption(arguments []string, optionName, commandName string) (string, *resultmodel.CommandResult) {
-	path := ""
-	for index := 0; index < len(arguments); index++ {
-		if arguments[index] == optionName || strings.HasPrefix(arguments[index], optionName+"=") {
-			value, err := optionValue(arguments, &index, optionName)
-			if err != nil {
-				result := usageResult(commandName, err.Error())
-				return "", &result
-			}
-			path = value
-		} else {
-			result := usageResult(commandName, "unknown option "+arguments[index])
-			return "", &result
-		}
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{optionName}})
+	if err != nil {
+		result := usageResult(commandName, err.Error())
+		return "", &result
 	}
+	path := options.Value(optionName)
 	if path == "" {
 		result := usageResult(commandName, optionName+" is required")
 		return "", &result
