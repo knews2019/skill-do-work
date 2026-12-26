@@ -1,7 +1,7 @@
 ---
 id: REQ-926
 title: '[impact-negligible] Review fix: the plain-words check accepts a number that is already described'
-status: pending
+status: claimed
 created_at: 2026-12-26T21:31:09Z
 user_request: UR-261
 addendum_to: REQ-880
@@ -14,6 +14,7 @@ impact: impact-negligible
 effort_estimate: effort-mechanical
 related: [REQ-922, REQ-923, REQ-924, REQ-925, REQ-927]
 batch: run-follow-ups-2026-12-26
+claimed_at: 2026-12-26T23:44:13Z
 ---
 # Review Fix: The Plain-Words Check Accepts a Number That Is Already Described
 
