@@ -15,7 +15,7 @@ Moved to [suite-releases requirements](../../docs/product-requirements/suite-rel
 
 ## Changelog cut
 
-Cut the next archive whenever the root `CHANGELOG.md` holds more than 30 release entries: move every entry after the newest 30 into a new `CHANGELOG-<date>-up-to-v<version>.md` under `docs/changelog/`, link it at the top of the archive list, and cut both changelog copies in one commit.
+Cut the next archive whenever the root `CHANGELOG.md` holds more than 30 release entries: move every entry after the newest 30 into a new `CHANGELOG-<date>-up-to-v<version>.md` in `docs/changelog/`, link it at the top of the archive list, and cut both changelog copies in one commit.
 
 ## Lessons
 

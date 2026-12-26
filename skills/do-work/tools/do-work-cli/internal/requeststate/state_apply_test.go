@@ -1115,21 +1115,3 @@ func TestCompleteCalibrationRowFollowsTheLogHeader(t *testing.T) {
 		})
 	}
 }
-
-// The verifier decides the row shape from the same header read as the
-// appender: under a six-column header, a five-column row is not the row the
-// archived stamps prove.
-func TestArchivedCalibrationVerifierReadsTheHeaderShape(t *testing.T) {
-	root := newStateRepository(t)
-	writeStateRequest(t, root, "do-work/archive/REQ-306.md", "REQ-306", "completed", "route: C\nclaimed_at: 2026-08-31T17:00:00Z\ndispatch_at: 2026-08-31T17:30:00Z\ncompleted_at: 2026-08-31T18:00:00Z\nestimate:\n  p50_active_minutes: 20\n")
-	plan := StatePlan{RepositoryRoot: root, DestinationPath: "do-work/archive/REQ-306.md", CalibrationPath: "do-work/calibration-log.tsv"}
-	const sixColumnHeader = "req_id\troute\testimated_p50_minutes\twall_minutes\tcompleted_at\tmax_stamp_gap_minutes\n"
-	plan.CalibrationBytes = []byte(sixColumnHeader + "REQ-306\tC\t20\t60\t2026-08-31T18:00:00Z\t30\n")
-	if err := verifyArchivedCalibrationEvidence(plan); err != nil {
-		t.Fatalf("six-column row under a six-column header rejected: %v", err)
-	}
-	plan.CalibrationBytes = []byte(sixColumnHeader + "REQ-306\tC\t20\t60\t2026-08-31T18:00:00Z\n")
-	if err := verifyArchivedCalibrationEvidence(plan); err == nil {
-		t.Fatal("five-column row under a six-column header was accepted")
-	}
-}

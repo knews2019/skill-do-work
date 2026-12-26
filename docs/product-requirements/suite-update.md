@@ -17,9 +17,9 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 - **Proof:** `suiteinstall` `TestANonGitProjectRootIsRefused` and `TestASubdirectoryOfTheWorktreeIsRefused`.
 
 ### Every entry point runs one command
-- **Rule:** `just do-work-update`, `just run-do-work-update`, `tools/do-work-update.sh` and the version action all run the one `do-work-cli update-suite` command. No entry point downloads, compares, confirms or writes on its own.
+- **Rule:** `just do-work-update`, `just run-do-work-update` and the version action for `do-work update` all run the one `do-work-cli update-suite` command. No entry point downloads, compares, confirms or writes on its own.
 - **Reason:** One engine means one set of guards and one tested recovery path.
-- **Proof:** shell cases `entry-point parity` and `upstream fetcher: … no longer delegates to do-work-cli`.
+- **Proof:** `entry-point parity` in `_dev/tests/update-script-behavior.sh`.
 
 ## Choosing the version
 
@@ -46,9 +46,9 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 ## Getting the archive
 
 ### Two fetch routes and one override
-- **Rule:** The archive comes from the upstream tarball over HTTP. When that fails, it comes from a shallow git clone repacked with `git archive`. `DO_WORK_UPSTREAM_URL` or `--upstream-url` replaces the source URL for one run. When every route fails, nothing changes.
+- **Rule:** Install and update fetch the upstream tarball over HTTP into a new private folder. When that fails, it comes from a shallow git clone repacked with `git archive`. `DO_WORK_UPSTREAM_URL` or `--upstream-url` replaces the source URL for one run. When every route fails, nothing changes.
 - **Reason:** A rate limit or a proxy can block one route, and the override lets a blocked network use a mirror.
-- **Proof:** `archivefetch` `TestAnUnreadableHttpDownloadFallsThroughToTheGitRoute`, `TestGitRouteHonoursExportIgnore`, `TestTotalFailurePreservesTheTargetAndLeavesNoScratch` and `TestUpstreamUrlFromEnvironmentHonoursTheEscapeHatch`.
+- **Proof:** `archivefetch` `TestAnUnreadableHttpDownloadFallsThroughToTheGitRoute`, `TestGitRouteHonoursExportIgnoreAfterSustainedRateLimiting`, `TestTotalFailurePreservesTheTargetAndLeavesNoScratch` and `TestUpstreamUrlFromEnvironmentHonoursTheEscapeHatch`.
 
 ### One download per update
 - **Rule:** The update fetches and extracts the archive once and hands that extracted tree to the install transaction in the same process.
@@ -58,7 +58,7 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 ### The manifest is checked before any write
 - **Rule:** The suite manifest in the archive must pass validation and name exactly four modules before any project file is written.
 - **Reason:** A malformed or path-traversing manifest could send writes outside the skill folders.
-- **Proof:** `suitemanifest` `TestMalformedSuitesAreRejectedWithTheirCurrentDiagnostic` and `TestCanonicalFixtureValidatesAndReportsItsFourModules`.
+- **Proof:** `suitemanifest` `TestMalformedSuitesAreRejected`, `TestManifestWithReorderedRowsValidates`, and `TestCanonicalFixtureValidatesAndReportsItsFourModules`.
 
 ### The installed engine runs the update
 - **Rule:** The already-installed `do-work-cli` runs the whole transaction. No script or Go source from the downloaded archive is built or run before the reviewed write.

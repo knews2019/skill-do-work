@@ -41,6 +41,9 @@ func EnrichDocumentationLinks(ctx context.Context, plan *CleanupPlan) {
 			continue
 		}
 		for _, documentPath := range trackedPaths {
+			if isInsideAnyDirectory(documentPath, plan.ForeignDoWorkDirs) {
+				continue
+			}
 			absolutePath := filepath.Join(plan.RepositoryRoot, filepath.FromSlash(documentPath))
 			contents, readError := os.ReadFile(absolutePath)
 			if readError != nil {
@@ -52,6 +55,15 @@ func EnrichDocumentationLinks(ctx context.Context, plan *CleanupPlan) {
 			}
 		}
 	}
+}
+
+func isInsideAnyDirectory(relativePath string, directories []string) bool {
+	for _, directory := range directories {
+		if relativePath == directory || strings.HasPrefix(relativePath, directory+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 func AddBlankedRepairs(ctx context.Context, plan *CleanupPlan, restoreTargets []string) {

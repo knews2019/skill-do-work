@@ -14,7 +14,81 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
-// Pins the 2026-11-02 UR-161 run refusal: recover, the do-work commit preflight, refused FINALIZATION-DISCOVERY-AMBIGUOUS on the untracked note do-work/inbox/2026-10-28_...md, so commit could never commit it.
+func TestRecoverDoesNotCommitAPrivateEditNamedByAnArchivedRequest(t *testing.T) {
+	root := t.TempDir()
+	writeAdvanceRequest(t, root, "archive", "REQ-001", "completed", "completed_at: 2026-09-01T12:00:00Z\n",
+		"## Implementation Summary\n- `README.md` (modified)\n")
+	writeAdvanceFile(t, root, "README.md", "public\n")
+	initAdvanceGitFixture(t, root)
+	writeAdvanceFile(t, root, "README.md", "public\nprivate line\n")
+	head := string(runAdvanceGit(t, root, "rev-parse", "HEAD"))
+	diff := string(runAdvanceGit(t, root, "diff"))
+
+	output, err := exec.Command(advanceCLIBinary(t), "--repo-root", root, "recover").CombinedOutput()
+	if err != nil {
+		t.Fatalf("recover: %v\n%s", err, output)
+	}
+	if string(runAdvanceGit(t, root, "rev-parse", "HEAD")) != head {
+		t.Fatalf("recover committed unrelated work:\n%s", runAdvanceGit(t, root, "log", "-2", "--format=%s"))
+	}
+	if status := string(runAdvanceGit(t, root, "status", "--short")); status != " M README.md\n" || string(runAdvanceGit(t, root, "diff")) != diff {
+		t.Fatalf("recover changed the private edit or archive: %q", status)
+	}
+}
+
+func TestRecoverRefusesStagedFilesBeforeCommitEvenWithoutAJournal(t *testing.T) {
+	for path, code := range map[string]string{
+		"ordinary.txt": "FINALIZATION-DISCOVERY-FOREIGN-STAGED",
+		".env.local":   "FINALIZATION-DISCOVERY-PROTECTED-STAGED",
+	} {
+		t.Run(path, func(t *testing.T) {
+			root := t.TempDir()
+			writeAdvanceFile(t, root, "do-work/CHECKPOINT.md", "# Session Checkpoint\n")
+			initAdvanceGitFixture(t, root)
+			writeAdvanceFile(t, root, path, "private bytes\n")
+			ctx := commandruntime.ExecutionContext{RepositoryRoot: root}
+			if result := handleRecover(ctx, nil); result.Outcome != resultmodel.OutcomeSuccess {
+				t.Fatalf("unstaged file stopped recovery: %#v", result)
+			}
+			runAdvanceGit(t, root, "add", "--", path)
+			result := handleRecover(ctx, []string{"--assume-sole-authority"})
+			if result.Outcome != resultmodel.OutcomeRefused || len(result.Finalizations) != 1 || result.Finalization == nil {
+				t.Fatalf("staged file did not stop recovery: %#v", result)
+			}
+			record := result.Finalizations[0]
+			want := []string{"do-work-cli", "--format", "json", "uncommitted-inventory"}
+			if len(result.Findings) != 1 || result.Findings[0].Code != code || !reflect.DeepEqual(result.Findings[0].NextArgv, want) ||
+				!reflect.DeepEqual(record.BlockedPaths, []string{path}) || !reflect.DeepEqual(record.ReasonCodes, []string{code}) ||
+				!reflect.DeepEqual(record.NextArgv, want) || !reflect.DeepEqual(result.Finalization.NextArgv, want) ||
+				!reflect.DeepEqual(record.CollectionArgv, want) || !reflect.DeepEqual(record.VerificationArgv, []string{"do-work-cli", "--format", "json", "recover"}) {
+				t.Fatalf("staged refusal lost its evidence or remedy: %#v", record)
+			}
+			if got := string(runAdvanceGit(t, root, "show", ":"+path)); got != "private bytes\n" {
+				t.Fatalf("staged bytes changed: %q", got)
+			}
+		})
+	}
+}
+
+func TestRecoverLeavesDeletedReservationAndRunNotesForCommit(t *testing.T) {
+	root := t.TempDir()
+	const marker = "do-work/.req-reservations/REQ-900"
+	writeAdvanceFile(t, root, marker, "REQ-900\n")
+	initAdvanceGitFixture(t, root)
+	if err := os.Remove(filepath.Join(root, marker)); err != nil {
+		t.Fatal(err)
+	}
+	writeAdvanceFile(t, root, "do-work/runs/work-2026-11-02-000000/manifest.md", "# Run notes\n")
+	before := string(runAdvanceGit(t, root, "status", "--short", "-uall"))
+	result := handleRecover(commandruntime.ExecutionContext{RepositoryRoot: root}, nil)
+	if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 0 {
+		t.Fatalf("reservation cleanup stopped recovery: %#v", result)
+	}
+	if got := string(runAdvanceGit(t, root, "status", "--short", "-uall")); got != before {
+		t.Fatalf("recovery changed leftovers: %q, want %q", got, before)
+	}
+}
+
 func TestRecoverLeavesAnUntrackedInboxNoteForCommit(t *testing.T) {
 	notePath := "do-work/inbox/2026-10-28_do-work-upstream-suggestion-month-folder-report-layer.md"
 	repositoryRoot := t.TempDir()

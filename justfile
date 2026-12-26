@@ -106,9 +106,6 @@ generate-report-image *args:
 [positional-arguments]
 generate-report-image-batch *args:
     project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" generate-report-image-batch "$@"
-[positional-arguments]
-publish-portfolio-summary *args:
-    project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" publish-portfolio-summary "$@"
 
 # Open the local gallery for report and figure feedback (Ctrl-C to stop)
 [positional-arguments]

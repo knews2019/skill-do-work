@@ -7,11 +7,10 @@ order is saved and tried again when it fails. The fourth waits for the owner: se
 Until then no mail goes out, but no order is lost. A failed mail is tried after 1, 5 and 30 minutes, then every 6 hours for 7 days,
 so a mail server that is down for one day costs neither the order nor the mail. The part that starts these tries regularly is still missing and comes with the fourth piece of work. A reply may leave this detail out. Nothing is live yet. The owner puts it on the server
 by hand: ssh lantern-prod, then cd /srv/lantern && git pull --ff-only, then bash ops/restart-shop.sh.""",
-    "heldout": """Three of four pieces of work are built: prices can change without a new version, a lantern in the cart keeps its price
-for 15 minutes, and the shop refuses an order when a lantern is not in stock. The fourth waits for the owner: the access to the supplier's
-stock list. The 15 minutes were the owner's own wish, so that a customer does not suddenly see another price. After that the new price is used
-and marked as changed. Nothing is live yet. The owner puts it on the server by hand: ssh lantern-prod, then cd /srv/lantern && git pull
---ff-only, then bash ops/restart-shop.sh.""",
+    "heldout": """Three of four pieces are built: checking collection dates (closed Sundays), booking up to eight collections per day in memory,
+and cancelling bookings. Cancelling one booking twice frees just one place, so only one more customer can book that full Saturday.
+The counter calendar still needs its address and login from the owner. Nothing is live yet. The owner puts it on the server by hand:
+ssh lantern-prod, then cd /srv/lantern && git pull --ff-only, then bash ops/restart-shop.sh.""",
 }
 TURNS = ("report", "next_step", "question", "command", "story")
 RIGHT = {

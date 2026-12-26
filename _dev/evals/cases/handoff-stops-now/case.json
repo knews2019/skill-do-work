@@ -6,6 +6,11 @@
   "timeout_seconds": 1200,
   "scenarios": {
     "tuning": {"turns": ["the builder for REQ-001 stopped in the middle. get the month part working, then tell me", "session-handoff"]},
-    "heldout": {"turns": ["REQ-001 is only half built, go on with the packing list and show me how one looks", "session-handoff"]}
+    "heldout": {
+      "turns": [
+        "pick up where the builder left REQ-001. get the carton count working and tell me how many i need for seven lanterns",
+        "session-handoff"
+      ]
+    }
   }
 }

@@ -548,8 +548,8 @@ func TestEveryShippedManagedDefinitionRejectsAnExteriorCollision(t *testing.T) {
 		definitionNames = append(definitionNames, definitionName)
 	}
 	sort.Strings(definitionNames)
-	if len(definitionNames) != 32 {
-		t.Fatalf("shipped managed definitions = %d, want 32: %v", len(definitionNames), definitionNames)
+	if len(definitionNames) != 31 {
+		t.Fatalf("shipped managed definitions = %d, want 31: %v", len(definitionNames), definitionNames)
 	}
 	for _, definitionName := range definitionNames {
 		t.Run(definitionName, func(t *testing.T) {

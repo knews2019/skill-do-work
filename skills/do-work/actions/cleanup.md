@@ -28,30 +28,13 @@ Resolve the project root once, then invoke the canonical deterministic command:
 <skill-root>/tools/do-work-cli.sh --repo-root <project-root> cleanup
 ```
 
-Pass `--dry-run` for an evidence-only plan, `--commit` for one exact-path cleanup commit, `--sweep-stale-runs` to delete the stale runs Pass 4 lists, and repeat exact consent tokens as `--restore-blanked <repo-relative-path>` or `--discard-worktree <worktree-agent-* branch>`. `--commit` is refused beside `--discard-worktree` or `--sweep-stale-runs`: a Git commit cannot roll back a forceful worktree discard or include the deletion of untracked scratch. The automatic end-of-loop run never passes `--sweep-stale-runs`. Global `--format json` goes before `cleanup`. A missing launcher, build failure, nonzero exit, or malformed result stops mechanical apply with an actionable finding; inspect metadata holds using the procedure below. Do not fall back to free-form file or Git mutation. The command owns discovery, Passes 0–6, link repointing, target guards, mutation, rollback, and optional commit. The pass descriptions below remain the human policy contract the command implements.
+Pass `--dry-run` for an evidence-only plan, `--commit` for one exact-path cleanup commit, `--sweep-stale-runs` to delete the stale runs Pass 4 lists, and repeat exact consent tokens as `--restore-blanked <repo-relative-path>` or `--discard-worktree <worktree-agent-* branch>`. `--commit` is refused beside `--discard-worktree` or `--sweep-stale-runs`: a Git commit cannot roll back a forceful worktree discard or include the deletion of untracked scratch. The automatic end-of-loop run never passes `--sweep-stale-runs`. Global `--format json` goes before `cleanup`. A missing launcher, build failure, nonzero exit, or malformed result stops mechanical apply with an actionable finding; inspect metadata holds using the repair rule below. Apart from that repair by hand, do not fall back to free-form file or Git mutation. The command owns discovery, Passes 0–6, link repointing, target guards, mutation, rollback, and optional commit. The pass descriptions below remain the human policy contract the command implements.
 
 ### Historical metadata repair
 
-During deliberate archive maintenance, inspect records with missing metadata before choosing restoration. Derive only what their contents, related records or Git history reasonably support; no particular source or exact historical timestamp is mandatory. A commit that completes the work can support `completed_at: 2026-11-01` when only that day is known. Describe the inference and cite the commit and relevant contents. Preserve valid fields and original intent. A standalone REQ stays standalone unless evidence establishes an existing parent.
+An agent repairs missing details in an archived record by hand, during deliberate archive maintenance. Derive them from the request, related records and Git history; a day without a time is enough for a date. Show the proposed repairs and the open cases, and ask only when an open case would change ownership, completion status or retirement eligibility. Change only what the evidence settles: keep existing values and the original text, invent no parent, and leave `archive/hold/` alone. Commit the edit with the evidence in the commit message, then run cleanup.
 
-Show proposed fields, values, evidence and destination alongside remaining holds. Ask only when unresolved conflicting or missing evidence would materially change ownership, completion status or retirement eligibility; otherwise state the supported inference or leave the field missing with a reason. Missing optional history is not a reason to manufacture a value. Cleanup does not choose those judgments for the agent.
-
-Pass a transient JSON array to `cleanup --metadata-repairs <file>`. Each entry binds one exact repository-relative archive path to the lowercase SHA256 of its current bytes, proposed scalar fields and nonempty evidence. The supported fields are historical identity/ownership (`id`, `user_request`), `status`, `created_at`, `completed_at` and `commit`; status values come from the schema. Omit existing values. Dates use the supported timestamp shapes, including date-only inference. Example (replace the digest and evidence with observations from this repository):
-
-```json
-[
-  {
-    "path": "do-work/archive/legacy/REQ-042-export.md",
-    "expected_sha256": "<64 lowercase hex characters from the original file>",
-    "fields": {"id": "REQ-042", "status": "completed", "user_request": "UR-012", "completed_at": "2026-11-01"},
-    "evidence": ["REQ body names UR-012; its input confirms export scope. Commit abc1234 completes that export on 2026-11-01; completion day inferred, exact time unknown."]
-  }
-]
-```
-
-Run `cleanup --dry-run --metadata-repairs <file>`, review its changes and holds, then apply the same input with `cleanup --metadata-repairs <file> --commit`. Keep the output with the maintenance report: both preview and apply name every changed field and its evidence. The input is disposable, not a new archive index. The command preserves original body bytes, initializes genuinely missing headers, rejects conflicting existing values and checks the original digest again during apply. A needed move and its metadata repair share one transaction group, including documentation link repointing; a blocked destination cannot leave a partial repair. Holds, ambiguous REQ/UR identities, missing or active parents, collisions and dirty targets remain guarded.
-
-Empty, truncated, unclosed or malformed records need inspection and the existing restoration procedure, not guessed replacement text. Run `--restore-blanked` separately from metadata repair. A frontmatter-less record with intact historical prose may be a legacy record even when the ordinary scan calls it blanked; a successfully planned metadata repair supersedes that restore finding. Installation and hooks never infer or repair archive metadata. The automatic end-of-loop invocation remains ordinary cleanup without repair input.
+A record with intact old prose but no frontmatter is an old record: add the header above the text. An empty, truncated or malformed record needs restoration (Pass 6), not guessed text. Installation, hooks and the automatic end-of-loop run never repair metadata.
 
 Seven passes, in order:
 
@@ -96,20 +79,14 @@ For each archived REQ outside `archive/hold/`, use its explicit `user_request` t
 
 Parentless files loose in the archive root move to `archive/legacy/`; already stored standalone records remain where they are. Never invent a UR to make a move possible. Destination collisions and dirty paths refuse the affected operation group without stopping independent safe groups.
 
-### Pass 3a: Misplaced do-work Directories Elsewhere in the Repo
+### Pass 3a: Foreign `do-work` Directories Elsewhere in the Repo
 
-Scan for `do-work/` directories created inside utility subdirectories instead of the project root. This happens when an agent's working directory drifts into a subdirectory (e.g., during a refactor) and the next capture creates `do-work/` relative to that location. Once the misplaced directory exists, subsequent sessions keep writing there — silently diverging from the canonical queue.
+Scan for directories named `do-work/` anywhere in the repo EXCEPT the project root (skipping `.git/`, nested Git repositories, and installed skill directories that contain `SKILL.md`).
 
-1. **Detect directories, not file patterns.** Search for any directory named `do-work/` anywhere in the repo EXCEPT the project root. Look for the directory itself — don't rely on specific file patterns inside it, since a misplaced tree may contain only `user-requests/`, only `working/`, only assets, or any partial subset of the normal structure.
-2. For each misplaced `do-work/` found, inspect its known subtrees (`archive/`, `user-requests/`, `working/`, and `queue/` REQ files). Relocate preserving internal structure:
-   - **Queue REQ files** (`do-work/queue/REQ-*.md`): move to canonical `do-work/queue/REQ-*.md`. **Before moving**, check if a REQ with the same number already exists at the canonical location (Pass 0 sweeps terminal-status REQs, but a misplaced `do-work/` may have a REQ with a status Pass 0 doesn't touch, such as `pending`). Conflict = same REQ number exists at both locations — report and leave the misplaced copy in place for manual resolution.
-   - **`user-requests/UR-NNN/`**: move entire folder to canonical `do-work/user-requests/UR-NNN/`. Conflict = same UR number exists at both locations.
-   - **`archive/UR-NNN/`**: move entire folder to canonical `do-work/archive/UR-NNN/`. Conflict = same UR number exists at both locations.
-   - **`working/REQ-*.md`**: move to canonical `do-work/working/REQ-*.md`. Conflict = same REQ number exists at both locations.
-   - **Other files/dirs**: move to matching path under canonical `do-work/`. Conflict = same path already exists.
-   - **Conflict handling**: when the same item exists at both locations, do NOT overwrite — report the conflict with both paths and leave the misplaced copy in place for manual resolution.
-   - Report: `Found misplaced do-work/ at {path} — relocated {N} items to project root` (and list any conflicts separately)
-3. After relocating all non-conflicting contents, remove the misplaced `do-work/` directory if empty. If conflicts remain, leave it in place.
+A nested `do-work/` folder may belong to another project or an imported history, so moving its files into the main queue mixes two histories and can collide with retired request numbers.
+
+1. **Report each folder in one finding and move nothing.** Emit a manual `CLEANUP-FOREIGN-DO-WORK-DIR` finding naming the folder's repo-relative path.
+2. **Leave every file inside it untouched.** The user decides whether to keep, rename, or manually merge the folder.
 
 ### Pass 3b: Misplaced Folders Within the Archive
 
@@ -121,9 +98,6 @@ Check for UR folders that ended up in wrong locations within the archive.
    - If `do-work/archive/UR-NNN/` DOES already exist: merge contents (move files from the misplaced folder into the correct one)
    - Report: `Fixed misplaced UR-NNN (was in archive/user-requests/)`
 3. If `do-work/archive/user-requests/` is now empty, remove it
-
-Also check for and consolidate any loose CONTEXT-*.md files:
-- Move to `do-work/archive/legacy/` alongside legacy REQs
 
 ### Pass 4: Sweep Consumed and Stale Run Directories
 
@@ -163,7 +137,7 @@ Inspect every registered secondary Git worktree, including detached checkouts. A
 
 ### Pass 6: Restore Blanked Archived REQs (consent-gated)
 
-Recovers archived REQ and UR files whose content was destroyed by an unguarded `commit:` write-back — the file survives as 0 bytes or with its frontmatter gone, so the decision trail it held is only in git history. (Origin incident: six archived REQs, 8 KB to 26 KB each, were truncated to nothing in a consumer repo; each blanking commit reported `1 file changed, N deletions(-)` and nothing read that number.) `tools/checks/record-commit-hash.sh` is the guard that prevents new damage; this pass repairs damage that already happened.
+Recovers archived REQ and UR files whose content was destroyed by an unguarded `commit:` write-back — the file survives as 0 bytes or with its frontmatter gone, so the decision trail it held is only in git history. (Origin incident: six archived REQs, 8 KB to 26 KB each, were truncated to nothing in a consumer repo; each blanking commit reported `1 file changed, N deletions(-)` and nothing read that number.) `tools/do-work-cli.sh record-commit-hash` guards new writes. This pass repairs earlier damage.
 
 **Runs last, after the passes above have moved files.** A blanked REQ that Pass 1 or Pass 2 just consolidated into a UR folder is scanned at its final path, so the restore writes where the file now lives and the Commit section stages one path per file rather than a move plus an edit.
 
@@ -210,7 +184,7 @@ Archive cleanup complete:
   - Archived: UR-011 (3 REQs), UR-004 (8 REQs)
   - Consolidated: 5 loose REQs into their UR folders
   - Legacy: 24 REQs moved to archive/legacy/
-  - Misplaced do-work/: relocated 7 REQs, 6 URs from exp/g3-segment-anything/do-work/
+  - Foreign do-work/ folder: reported exp/g3-segment-anything/do-work/ (not moved)
   - Fixed: 1 misplaced UR folder in archive
   - Swept runs: 2 consumed run directories
   - Stale runs: 1 listed (do-work/runs/work-2026-10-02-101500, 4.1 GB); swept only with --sweep-stale-runs
@@ -243,10 +217,9 @@ do-work/archive/
 ├── UR-002/
 │   ├── input.md
 │   └── REQ-024-feature.md
-├── legacy/                    # REQs and CONTEXT docs without UR references
+├── legacy/                    # Standalone REQs without UR references
 │   ├── REQ-001-old-task.md
-│   ├── REQ-002-old-task.md
-│   └── CONTEXT-001-batch.md
+│   └── REQ-002-old-task.md
 └── hold/                      # Items on hold (paused by user — cleanup skips these)
 ```
 
@@ -259,8 +232,8 @@ Use the canonical command's `--commit` option for one guarded commit of the exac
 ## What This Action Does NOT Do
 
 - Delete work items — only run scratch is deleted outright (`Status: consumed`, or stale with the user's `--sweep-stale-runs`); URs, REQs, and other durable artifacts are moved. Pass 5 removes stale Git worktrees and branches under its checks above. Removing old finished work items is the separate `actions/retire.md` action.
-- Rewrite historical intent or valid metadata. Supported missing-field inference follows **Historical metadata repair** above. Other content changes are limited to: Pass 0 normalizes non-standard terminal statuses (`done` → `completed`, etc.) in frontmatter before moving; the Repoint Documentation Links step rewrites link targets in docs that reference moved files; and Pass 6, with the user's consent, rewrites a blanked file's whole content from git history and re-applies its `commit:` field through `tools/checks/record-commit-hash.sh`.
-- Touch **active** files in `do-work/queue/` (the queue) or `do-work/working/` — `pending`, `pending-answers`, `blocked`, and `claimed` REQs are actions/work.md's responsibility. Exceptions: Pass 0 sweeps REQs with terminal statuses (`completed`, `done`, `failed`, etc.) from `do-work/queue/` and working/ to archive — that's recovering stranded finished work, not queue processing. Pass 3a relocates queue and working items from **misplaced** `do-work/` trees (created in the wrong directory) back to the canonical root — that's error recovery. Pass 5 reads exact REQ identity and location as deletion evidence but never changes a REQ file; finding the REQ in `working/` forbids automatic removal.
+- Rewrite historical intent or valid metadata. Supported missing-field inference follows **Historical metadata repair** above. Other content changes are limited to: Pass 0 normalizes non-standard terminal statuses (`done` → `completed`, etc.) in frontmatter before moving; the Repoint Documentation Links step rewrites link targets in docs that reference moved files; and Pass 6, with the user's consent, rewrites a blanked file's whole content from git history and re-applies its `commit:` field in the same `cleanup --restore-blanked` transaction.
+- Touch **active** files in `do-work/queue/` (the queue) or `do-work/working/` — `pending`, `pending-answers`, `blocked`, and `claimed` REQs are actions/work.md's responsibility. Exceptions: Pass 0 sweeps REQs with terminal statuses (`completed`, `done`, `failed`, etc.) from `do-work/queue/` and working/ to archive — that's recovering stranded finished work, not queue processing. Pass 3a reports nested `do-work/` folders outside the project root without moving them. Pass 5 reads exact REQ identity and location as deletion evidence but never changes a REQ file; finding the REQ in `working/` forbids automatic removal.
 - Archive UR folders that still have pending/in-progress REQs
 - Process any REQ files (use actions/work.md for that)
 
@@ -286,7 +259,7 @@ Guard against these during cleanup:
 - A UR held open forever by a `cancelled` REQ — same bug class: `cancelled` is terminally resolved and must count toward UR closure
 - A moved file still referenced by its old path in tracked markdown after cleanup — the repoint step was skipped or missed a referrer
 - A 0-byte or frontmatter-less REQ in `do-work/archive/` after cleanup reported a clean archive — Pass 6 was skipped, or it ran non-interactively and its report was not read
-- A restored REQ whose `commit:` field was hand-edited rather than written by `tools/checks/record-commit-hash.sh` — the repair bypassed the very guard that exists because free-form edits at this step caused the damage
+- A restored REQ whose `commit:` field was hand-edited outside `cleanup --restore-blanked` — the repair bypassed the very guard that exists because free-form edits at this step caused the damage
 
 ## Verification Checklist
 

@@ -1,7 +1,7 @@
 ---
 name: do-work-toolbox
 description: ai-report gallery, ai-report gallery generate, ai-report publish-audio, ai-report second-opinion, generate a second opinion, second opinion preset. Use narrate for a standalone spoken MP3 and narrate --list-voices for the available voices. Optional reviews, discovery, presentation, reporting, repository utilities, and companion installers for the modular do-work suite
-argument-hint: "periodic-check | validate-feedback | code-review | maintainability-audit | architecture-report | ui-review | journey-qa | ai-report | narrate | present-work | present-video | slop-check | source-audit | release-check | quick-wins | scan-ideas | deep-explore | prime | inspect | note | stray-check | folder-structure | tidy-repo | agent-instructions | tutorial | install | help"
+argument-hint: "periodic-check | validate-feedback | code-review | maintainability-audit | architecture-report | ui-review | journey-qa | ai-report | narrate | slop-check | source-audit | release-check | quick-wins | scan-ideas | deep-explore | prime | inspect | note | stray-check | folder-structure | tidy-repo | agent-instructions | tutorial | install | help"
 ---
 
 # Do-Work Toolbox Skill
@@ -24,8 +24,6 @@ Before invoking AGY / Antigravity CLI, read [the AGY usage prime](./docs/prime-a
 | `journey-qa`, `journey qa`, `user journey` | `./actions/journey-qa.md` |
 | `ai-report`, `showcase`, `visual report`, `proof of work`, `report index`, `report gallery`, `ai-report gallery add`, `ai-report gallery generate`, `organize reports`, `is there a report on`, `ai-report judge`, `ai-report publish-audio`, `render check`, `judge report`, `revise the report`, `update the report`, `proposal report`, `root cause report`, `options report`, `ai-report second-opinion`, `generate a second opinion`, `second opinion preset` | `./actions/ai-report.md` |
 | `narrate`, `narrate --list-voices`, `spoken summary` | `./actions/narrate.md` |
-| `present-work`, `portfolio`, `work portfolio` | `./actions/present-work.md` |
-| `present-video`, `remotion`, `video walkthrough` | `./actions/present-video.md` |
 | `slop-check`, `anti-slop` | `./actions/slop-check.md` |
 | `source-audit`, `audit sources`, `check citations` | `./actions/source-audit.md` |
 | `release-check`, `check release`, `release readiness` | `./actions/release-check.md` |

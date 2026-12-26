@@ -26,15 +26,15 @@ A suite release identifies the version delivered to projects that install do-wor
 
 ### Account for every owned target exactly once
 
-- **Rule:** Declare each publication path exactly once as a project target or a required maintainer mirror. In this repository the root VERSION and changelog are project targets. The core package VERSION, its version action and its installed changelog mirror the release. The other shipped modules ride the suite version. A consumer project cannot declare maintainer mirrors or publish into its installed copy of the suite.
+- **Rule:** Name each publication path exactly once as a version target or a changelog. In this repository the root VERSION and changelog lead the release. The core package VERSION, its version action and its installed changelog mirror the release. The other shipped modules ride the suite version. A consumer project never names a file inside its installed copy of the suite.
 - **Reason:** A partial update makes the installer, launcher or version command advertise a different release.
-- **Proof:** `TestBuildReleasePlanRequiresExactOwnershipPartition`, `TestBuildReleasePlanAcceptsDeclaredMaintainerMirrors` and `TestBuildReleasePlanRefusesOwnedMarkdownVersionMirrors`. Run `_dev/tests/suite-manifest-contract.sh` to check the VERSION files and version action agree.
+- **Proof:** `TestBuildReleasePlanAcceptsDeclaredMaintainerMirrors` and `TestBuildReleasePlanRefusesOwnedMarkdownVersionMirrors`. Run `_dev/tests/suite-manifest-contract.sh` to check the VERSION files and version action agree.
 
 ### Discover mirrors by ownership and content
 
 - **Rule:** Determine ownership from the repository root, declared versioned modules and tracked workspace declarations. Check every owned version mirror carrying the old version and every owned changelog matching the preimage. Missing declarations or unreadable ownership evidence refuse publication. Update an existing tracked lockfile only when it records the changed package’s own version. Preserve dependency versions, unrelated members and independently versioned components.
 - **Reason:** The same version string can occur in unrelated packages, while the same package version can appear several times in one lockfile.
-- **Proof:** `TestBuildReleasePlanRefusesUndeclaredMirrorsLeftOnOldVersion`, `TestBuildReleasePlanIgnoresIndependentComponentSharingTheOldVersion`, `TestBuildReleasePlanRefusesWhenMirrorEnumerationFails` and `TestREQ565ChangedNPMRootRequiresEveryPresentRootVersionCopy`.
+- **Proof:** `TestBuildReleasePlanRefusesUndeclaredMirrorsLeftOnOldVersion`, `TestBuildReleasePlanIgnoresIndependentComponentSharingTheOldVersion`, `TestBuildReleasePlanRefusesWhenMirrorEnumerationFails` and `TestBuildReleasePlanRefusesUndeclaredWorkspaceMemberMirror`.
 
 ## Release notes and publication
 
@@ -52,9 +52,9 @@ A suite release identifies the version delivered to projects that install do-wor
 
 ### Publish against exact prior contents
 
-- **Rule:** The release plan declares old and new versions and exact expected and replacement bytes. Verify all paths, preimages, increasing versions, mirror agreement, and the changelog insertion anchor before writing. A new changelog may be bootstrapped at an absent target. A dry run reports the planned changes. For a closing request the finalizer publishes the approved payload with the archive and records its provenance. Recovery checks the intended target set and refuses ambiguous ownership or a partially configured release.
+- **Rule:** The release plan declares old and new versions and exact expected and replacement bytes. Verify all paths, preimages, increasing versions, mirror agreement, and the changelog insertion anchor before writing. A new changelog may be bootstrapped at an absent target. A dry run reports the planned changes. For a closing request the finalizer publishes the approved payload with the archive and records its provenance. Recovery resumes only recorded releases and checks the images in the journal.
 - **Reason:** A stale or concurrent plan must not overwrite somebody else’s release, and recovery must be able to identify exactly what landed.
-- **Proof:** `TestFinalizeAutoManifestRefusesAStaleReleaseVersionBeforeWriting`, `TestBuildReleasePlanBootstrapsChangelogWithoutVersionFile`, `TestRecoverFinalizationRefusesPartialConfiguredReleaseMirrors` and `TestRecoverFinalizationAcceptsSuiteMirrorsWithMaintainerTopology`.
+- **Proof:** `TestFinalizeAutoManifestRefusesAStaleReleaseVersionBeforeWriting`, `TestBuildReleasePlanBootstrapsChangelogWithoutVersionFile`, `TestRecoverFinalizationRefusesCorruptJournalImage` and `TestRecoverFinalizationReleaseReplacementPreservesModeZeroSentinel`.
 
 ### Publish binaries for the version consumers request
 

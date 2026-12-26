@@ -2088,13 +2088,21 @@ def path_is_tracked(relative_path, tracked_paths):
     return normalized in tracked_paths
 
 
+export_status_cache = {}
+
+
 def path_is_exported(relative_path):
+    cache_key = relative_path.as_posix()
+    if cache_key in export_status_cache:
+        return export_status_cache[cache_key]
     path_parts = relative_path.parts
     for depth in range(1, len(path_parts) + 1):
         candidate = pathlib.PurePosixPath(*path_parts[:depth]).as_posix()
         attribute = git_output("check-attr", "export-ignore", "--", candidate).decode("utf-8", "replace")
         if attribute.rstrip().endswith(": set"):
+            export_status_cache[cache_key] = False
             return False
+    export_status_cache[cache_key] = True
     return True
 
 
@@ -2141,7 +2149,9 @@ for source_root, _ in modules:
     markdown_paths.extend(
         pathlib.PurePosixPath(path)
         for path in tracked_paths
-        if path.startswith(source_prefix) and path.lower().endswith(".md")
+        if path.startswith(source_prefix)
+        and path.lower().endswith(".md")
+        and path_is_exported(pathlib.PurePosixPath(path))
     )
 
 broken_references = 0
@@ -2206,7 +2216,11 @@ for markdown_path in sorted(set(markdown_paths), key=lambda path: path.as_posix(
         missing_locations = []
         if not (repo_root / source_target).exists():
             missing_locations.append("source")
-        if installed_source_target is None or not (repo_root / installed_source_target).exists():
+        if (
+            installed_source_target is None
+            or not (repo_root / installed_source_target).exists()
+            or not path_is_exported(installed_source_target)
+        ):
             missing_locations.append("installed")
         if missing_locations:
             fail(

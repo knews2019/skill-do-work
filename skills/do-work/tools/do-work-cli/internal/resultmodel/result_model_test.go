@@ -78,7 +78,7 @@ func TestFinalizationTextAndJSONCarryTheSameOrderedEvidence(t *testing.T) {
 		Finalizations: []FinalizationResult{{
 			RequestID: "REQ-507", RequestPath: "do-work/working/REQ-507-tail.md", ArchivePath: "do-work/archive/REQ-507-tail.md",
 			JournalPath: "/tmp/example/.git/do-work-finalization/REQ-507.json", Phase: "verified", TerminalStatus: "completed-with-issues",
-			Resumed: true, Discovered: false, CommitPaths: []string{"do-work/working/REQ-507-tail.md", "do-work/archive/REQ-507-tail.md"},
+			Resumed: true, CommitPaths: []string{"do-work/working/REQ-507-tail.md", "do-work/archive/REQ-507-tail.md"},
 			PrimaryCommit: "primary123", MetadataCommit: "metadata456", CreatedPrimaryCommit: "", CreatedMetadataCommit: "metadata456",
 			BlockedPaths: []string{"foreign.txt"}, ReasonCodes: []string{"FINALIZATION-VERIFY"},
 			NextArgv: []string{"do-work-cli", "recover-finalization"}, VerificationArgv: []string{"git", "status", "--short"}, CollectionArgv: []string{"git", "diff", "--", "foreign.txt"},
@@ -91,7 +91,7 @@ func TestFinalizationTextAndJSONCarryTheSameOrderedEvidence(t *testing.T) {
 	}
 	for _, expected := range []string{
 		"finalization REQ-507 [verified, completed-with-issues]", "request: do-work/working/REQ-507-tail.md", "archive: do-work/archive/REQ-507-tail.md",
-		"journal: /tmp/example/.git/do-work-finalization/REQ-507.json", "resumed: true", "discovered: false",
+		"journal: /tmp/example/.git/do-work-finalization/REQ-507.json", "resumed: true",
 		"commit paths: do-work/working/REQ-507-tail.md, do-work/archive/REQ-507-tail.md", "primary commit: primary123", "metadata commit: metadata456",
 		"created primary commit:", "created metadata commit: metadata456", "blocked paths: foreign.txt", "reason codes: FINALIZATION-VERIFY",
 		"next: do-work-cli recover-finalization", "verify: git status --short", "collect: git diff -- foreign.txt",
@@ -526,8 +526,8 @@ func TestRefusalRemediesNeverNameTheInvokingCommand(t *testing.T) {
 			name: "owned refusal becomes a set-aside",
 			result: CommandResult{Command: "recover-finalization", Outcome: OutcomeRefused, Findings: []CommandFinding{{
 				Code: "FINALIZATION-LIFECYCLE-APPLY", Fixability: FixabilityRefused, AffectedIDs: []string{"REQ-456"},
-				AutomationStopReason: "lifecycle apply refused", NextArgv: []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"},
-				VerificationArgv: []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"},
+				AutomationStopReason: "lifecycle apply refused", NextArgv: []string{"do-work-cli", "--format", "json", "recover-finalization"},
+				VerificationArgv: []string{"do-work-cli", "--format", "json", "recover-finalization"},
 			}}},
 			wantOutcome: OutcomeFindings,
 			wantNext:    []string{},

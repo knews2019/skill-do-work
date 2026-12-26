@@ -3,8 +3,6 @@ package publication
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -174,7 +172,7 @@ func ApplyPlan(ctx context.Context, plan PublicationPlan, dryRun, commit bool) r
 				if recordError := recorder.RecordCreationIntent(mutation.Path); recordError != nil {
 					return recordError
 				}
-				createdInfo, createError := createRootedFile(plan.RepositoryRoot, mutation.Path, mutation.Contents, mutation.Mode)
+				createdInfo, createError := createFile(repositoryHandle, mutation.Path, mutation.Contents, mutation.Mode)
 				if createError != nil {
 					return createError
 				}
@@ -183,7 +181,7 @@ func ApplyPlan(ctx context.Context, plan PublicationPlan, dryRun, commit bool) r
 					return recordError
 				}
 			case MutationReplace:
-				if replaceError := replaceRootedFile(plan.RepositoryRoot, mutation.Path, mutation.ExpectedBytes, mutation.Contents); replaceError != nil {
+				if replaceError := replaceFile(repositoryHandle, plan.RepositoryRoot, mutation.Path, mutation.ExpectedBytes, mutation.Contents); replaceError != nil {
 					return replaceError
 				}
 				if recordError := recorder.RecordTouched(mutation.Path); recordError != nil {
@@ -194,7 +192,7 @@ func ApplyPlan(ctx context.Context, plan PublicationPlan, dryRun, commit bool) r
 					return recordError
 				}
 				if len(mutation.Contents) > 0 && !bytes.Equal(mutation.Contents, mutation.ExpectedBytes) {
-					if replaceError := replaceRootedFile(plan.RepositoryRoot, mutation.Path, mutation.ExpectedBytes, mutation.Contents); replaceError != nil {
+					if replaceError := replaceFile(repositoryHandle, plan.RepositoryRoot, mutation.Path, mutation.ExpectedBytes, mutation.Contents); replaceError != nil {
 						return replaceError
 					}
 					if recordError := recorder.RecordTouched(mutation.Path); recordError != nil {
@@ -205,7 +203,7 @@ func ApplyPlan(ctx context.Context, plan PublicationPlan, dryRun, commit bool) r
 				if len(mutation.Contents) > 0 {
 					expectedMoveBytes = mutation.Contents
 				}
-				createdInfo, moveError := moveRootedFile(plan.RepositoryRoot, mutation.Path, mutation.DestinationPath, expectedMoveBytes)
+				createdInfo, moveError := moveFile(repositoryHandle, mutation.Path, mutation.DestinationPath, expectedMoveBytes)
 				if moveError != nil {
 					return moveError
 				}
@@ -241,6 +239,9 @@ func ApplyPlan(ctx context.Context, plan PublicationPlan, dryRun, commit bool) r
 		for index := range result.Changes {
 			result.Changes[index].Detail = detail
 		}
+		if plan.AnswerDisposition != "" {
+			evidence += "; " + plan.AnswerDisposition
+		}
 		result.Findings = append(result.Findings, successFinding(plan, code, evidence))
 		if plan.GateDeferral != nil {
 			gateDeferral := *plan.GateDeferral
@@ -251,168 +252,39 @@ func ApplyPlan(ctx context.Context, plan PublicationPlan, dryRun, commit bool) r
 	return result
 }
 
-func createRootedFile(repositoryRoot, relativePath string, contents []byte, mode os.FileMode) (os.FileInfo, error) {
-	repositoryHandle, rootError := os.OpenRoot(repositoryRoot)
-	if rootError != nil {
-		return nil, rootError
-	}
-	defer repositoryHandle.Close()
-	parentPath := filepath.Dir(filepath.FromSlash(relativePath))
-	parentRoot, beforeInfo, openError := openRootedParent(repositoryHandle, parentPath)
-	if openError != nil {
-		return nil, openError
-	}
-	defer parentRoot.Close()
-	createdInfo, createError := atomicfile.CreateExclusiveAt(parentRoot, filepath.Base(relativePath), contents, mode)
-	if createError != nil {
-		return nil, createError
-	}
-	afterInfo, afterError := repositoryHandle.Lstat(parentPath)
-	if afterError != nil || !afterInfo.IsDir() || !os.SameFile(beforeInfo, afterInfo) {
-		_ = parentRoot.Remove(filepath.Base(relativePath))
-		return nil, fmt.Errorf("destination parent identity changed: %s", parentPath)
-	}
-	return createdInfo, nil
+func createFile(repositoryHandle *os.Root, path string, contents []byte, mode os.FileMode) (os.FileInfo, error) {
+	return atomicfile.CreateExclusiveAt(repositoryHandle, filepath.FromSlash(path), contents, mode)
 }
 
-func moveRootedFile(repositoryRoot, sourcePath, destinationPath string, expectedBytes []byte) (os.FileInfo, error) {
-	repositoryHandle, rootError := os.OpenRoot(repositoryRoot)
-	if rootError != nil {
-		return nil, rootError
-	}
-	defer repositoryHandle.Close()
-	sourceParentPath := filepath.Dir(filepath.FromSlash(sourcePath))
-	sourceParent, sourceParentInfo, sourceParentError := openRootedParent(repositoryHandle, sourceParentPath)
-	if sourceParentError != nil {
-		return nil, sourceParentError
-	}
-	defer sourceParent.Close()
-	destinationParentPath := filepath.Dir(filepath.FromSlash(destinationPath))
-	destinationParent, destinationParentInfo, destinationParentError := openRootedParent(repositoryHandle, destinationParentPath)
-	if destinationParentError != nil {
-		return nil, destinationParentError
-	}
-	defer destinationParent.Close()
-	sourceName := filepath.Base(sourcePath)
-	destinationName := filepath.Base(destinationPath)
-	sourceFile, openError := sourceParent.Open(sourceName)
-	if openError != nil {
-		return nil, openError
-	}
-	defer sourceFile.Close()
-	sourceInfo, statError := sourceFile.Stat()
-	if statError != nil || !sourceInfo.Mode().IsRegular() {
-		return nil, fmt.Errorf("move source is not a regular file: %s", sourcePath)
-	}
-	contents, readError := rootedfs.ReadFile(sourceParent, sourceName)
-	if readError != nil || !bytes.Equal(contents, expectedBytes) {
-		return nil, fmt.Errorf("move source changed: %s", sourcePath)
-	}
-	if !rootedParentIdentity(repositoryHandle, sourceParentPath, sourceParentInfo) || !rootedParentIdentity(repositoryHandle, destinationParentPath, destinationParentInfo) {
-		return nil, fmt.Errorf("move parent identity changed")
-	}
-	createdInfo, createError := atomicfile.CreateExclusiveAt(destinationParent, destinationName, contents, sourceInfo.Mode())
-	if createError != nil {
-		return nil, createError
-	}
-	keepDestination := false
-	defer func() {
-		if !keepDestination {
-			_ = destinationParent.Remove(destinationName)
-		}
-	}()
-	if !rootedParentIdentity(repositoryHandle, destinationParentPath, destinationParentInfo) {
-		return nil, fmt.Errorf("destination parent identity changed: %s", destinationParentPath)
-	}
-	currentInfo, currentError := sourceParent.Lstat(sourceName)
-	if currentError != nil || !os.SameFile(sourceInfo, currentInfo) {
-		return nil, fmt.Errorf("move source identity changed: %s", sourcePath)
-	}
-	if !rootedParentIdentity(repositoryHandle, sourceParentPath, sourceParentInfo) {
-		return nil, fmt.Errorf("source parent identity changed: %s", sourceParentPath)
-	}
-	if removeError := sourceParent.Remove(sourceName); removeError != nil {
-		return nil, removeError
-	}
-	keepDestination = true
-	return createdInfo, nil
-}
-
-func replaceRootedFile(repositoryRoot, path string, expected, contents []byte) error {
-	repositoryHandle, rootError := os.OpenRoot(repositoryRoot)
-	if rootError != nil {
-		return rootError
-	}
-	defer repositoryHandle.Close()
-	parentPath := filepath.Dir(filepath.FromSlash(path))
-	parentRoot, parentInfo, parentError := openRootedParent(repositoryHandle, parentPath)
-	if parentError != nil {
-		return parentError
-	}
-	defer parentRoot.Close()
-	name := filepath.Base(path)
-	targetFile, openError := parentRoot.Open(name)
-	if openError != nil {
-		return openError
-	}
-	targetInfo, statError := targetFile.Stat()
-	targetFile.Close()
-	if statError != nil || !targetInfo.Mode().IsRegular() {
-		return fmt.Errorf("target is not a regular non-symlink file: %s", path)
-	}
-	current, readError := rootedfs.ReadFile(parentRoot, name)
+func replaceFile(repositoryHandle *os.Root, repositoryRoot, path string, expected, contents []byte) error {
+	current, readError := rootedfs.ReadFile(repositoryHandle, filepath.FromSlash(path))
 	if readError != nil || !bytes.Equal(current, expected) {
 		return fmt.Errorf("target preimage changed: %s", path)
 	}
-	temporaryName, nameError := rootedTemporaryName(name)
-	if nameError != nil {
-		return nameError
-	}
-	if _, createError := atomicfile.CreateExclusiveAt(parentRoot, temporaryName, contents, targetInfo.Mode()); createError != nil {
-		return createError
-	}
-	defer parentRoot.Remove(temporaryName)
-	if !rootedParentIdentity(repositoryHandle, parentPath, parentInfo) {
-		return fmt.Errorf("target parent identity changed: %s", parentPath)
-	}
-	currentInfo, currentInfoError := parentRoot.Lstat(name)
-	current, readError = rootedfs.ReadFile(parentRoot, name)
-	if currentInfoError != nil || !os.SameFile(targetInfo, currentInfo) || readError != nil || !bytes.Equal(current, expected) {
-		return fmt.Errorf("target changed before publication: %s", path)
-	}
-	if renameError := rootedfs.Rename(parentRoot, temporaryName, name); renameError != nil {
-		return renameError
-	}
-	if !rootedParentIdentity(repositoryHandle, parentPath, parentInfo) {
-		return fmt.Errorf("target parent identity changed after publication: %s", parentPath)
-	}
-	return nil
+	return atomicfile.ReplaceExisting(absolutePath(repositoryRoot, path), contents)
 }
 
-func openRootedParent(repositoryHandle *os.Root, parentPath string) (*os.Root, os.FileInfo, error) {
-	info, statError := repositoryHandle.Lstat(parentPath)
-	if statError != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return nil, nil, fmt.Errorf("destination parent is not a real repository directory: %s", parentPath)
+func moveFile(repositoryHandle *os.Root, sourcePath, destinationPath string, expected []byte) (os.FileInfo, error) {
+	source, destination := filepath.FromSlash(sourcePath), filepath.FromSlash(destinationPath)
+	sourceInfo, statError := repositoryHandle.Lstat(source)
+	if statError != nil || !sourceInfo.Mode().IsRegular() {
+		return nil, fmt.Errorf("move source is not a regular file: %s", sourcePath)
 	}
-	parentRoot, openError := rootedfs.OpenRoot(repositoryHandle, parentPath)
-	if openError != nil {
-		return nil, nil, fmt.Errorf("opening rooted destination parent %s: %w", parentPath, openError)
+	contents, readError := rootedfs.ReadFile(repositoryHandle, source)
+	if readError != nil || !bytes.Equal(contents, expected) {
+		return nil, fmt.Errorf("move source changed: %s", sourcePath)
 	}
-	return parentRoot, info, nil
+	createdInfo, createError := atomicfile.CreateExclusiveAt(repositoryHandle, destination, contents, sourceInfo.Mode())
+	if createError != nil {
+		return nil, createError
+	}
+	if removeError := repositoryHandle.Remove(source); removeError != nil {
+		_ = repositoryHandle.Remove(destination)
+		return nil, removeError
+	}
+	return createdInfo, nil
 }
 
-func rootedParentIdentity(repositoryHandle *os.Root, parentPath string, expected os.FileInfo) bool {
-	current, err := repositoryHandle.Lstat(parentPath)
-	return err == nil && current.IsDir() && current.Mode()&os.ModeSymlink == 0 && os.SameFile(expected, current)
-}
-
-func rootedTemporaryName(base string) (string, error) {
-	var random [12]byte
-	if _, err := rand.Read(random[:]); err != nil {
-		return "", err
-	}
-	return "." + base + ".publication-" + hex.EncodeToString(random[:]), nil
-}
 func absolutePath(root, path string) string { return filepath.Join(root, filepath.FromSlash(path)) }
 
 func verifyPublicationPlan(plan PublicationPlan) error {
