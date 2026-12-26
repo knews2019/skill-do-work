@@ -1,7 +1,7 @@
 ---
 id: REQ-927
 title: 'A failed lane no longer lets run-heavy-verification report success'
-status: pending
+status: claimed
 created_at: 2026-12-26T21:31:09Z
 user_request: UR-261
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-922, REQ-923, REQ-924, REQ-925, REQ-926]
 batch: run-follow-ups-2026-12-26
+claimed_at: 2026-12-26T23:44:22Z
 ---
 # A Failed Lane No Longer Lets run-heavy-verification Report Success
 
