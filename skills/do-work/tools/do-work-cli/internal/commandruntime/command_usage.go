@@ -147,7 +147,6 @@ var CommandUsage = map[string]string{
   Updates the install in the global --repo-root folder.`,
 	"replace-section":   `usage: replace-section --target <file> --section-file <file> [--template-file <file>] [--begin-marker <line> --end-marker <line>] [--reject-recipe-collisions]`,
 	"validate-manifest": `usage: validate-manifest --root <archive-root>`,
-	"fetch-archive":     `usage: fetch-archive --target <path> --url <tarball-url> [--repo-url <url>]`,
 
 	// Knowledge base and memory.
 	"baseline-areas":     `usage: baseline-areas`,

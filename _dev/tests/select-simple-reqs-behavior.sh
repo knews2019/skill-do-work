@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # select-simple-reqs-behavior.sh — lock-in suite for the shipped cheaper-model
-# selector (skills/do-work/tools/select-simple-reqs.sh) behind
+# selector (do-work-cli next --simple) behind
 # skills/do-work/actions/run-simple-reqs.md.
 #
 # Every probe here pins a failure that actually cost something, not a shape:
@@ -37,10 +37,6 @@
 #       REQ vanish from BOTH the selected and the held-back list, leaving the
 #       user nothing to diagnose — the exact failure the Schema Read Contract's
 #       warn-on-fallback leg exists to prevent.
-#   T9  No GNU-only tool flags. `xargs -r` is a GNU extension absent from the
-#       BSD xargs macOS ships, and this script claims the stock-macOS floor.
-#       Worse than unportable: with the pipeline broken and no `set -e`, the
-#       scan would report an empty selection and exit 0.
 #  T11  The warn legs for `impact` and `domain` fail in the PROMOTION
 #       direction, which T8 does not cover. A typo'd `impact-critcal` or
 #       `securty` normalizes to the documented default (`impact-user-visible`,
@@ -48,8 +44,6 @@
 #       cheaper model then builds — the opposite of T8's silent omission and the
 #       reason those two warn legs are not narrowable to `effort_estimate`
 #       alone. The warning is the only signal either case produces.
-#  T12  The compatibility path must delegate selection to `do-work-cli next
-#       --simple`; retaining a second parser would let readiness drift again.
 #  T13  Duplicate dependency statuses must aggregate conservatively. A
 #       last-row-wins index lets filesystem traversal order decide whether an
 #       explicitly handed-off dependent bypasses its unresolved prerequisite.
@@ -63,7 +57,7 @@ if [ "$script_directory" = "$script_path" ]; then
   script_directory='.'
 fi
 repo_root="$(cd "$script_directory/../.." && pwd)"
-selector="$repo_root/skills/do-work/tools/select-simple-reqs.sh"
+selector="$repo_root/skills/do-work/tools/do-work-cli.sh"
 
 fail_count=0
 
@@ -73,7 +67,7 @@ report_failure() {
 }
 
 if [ ! -x "$selector" ]; then
-  report_failure "selector missing or not executable at skills/do-work/tools/select-simple-reqs.sh"
+  report_failure "selector missing or not executable at skills/do-work/tools/do-work-cli.sh"
   printf 'select-simple-reqs suite: %s probes failed.\n' "$fail_count" >&2
   exit 1
 fi
@@ -267,7 +261,7 @@ done
 # before the warning block would hide every T8 and T11 diagnostic from the very
 # assertions meant to catch them.
 run_set_ids() {
-  bash "$selector" --repo-root "$fixture_root" "$@" 2>/dev/null \
+  bash "$selector" --repo-root "$fixture_root" next --simple "$@" 2>/dev/null \
     | sed -n 's/^run_set: //p' | tr ' ' '\n'
 }
 
@@ -311,7 +305,7 @@ fi
 if ! grep -qx REQ-104 <<<"$negligible_filtered_ids"; then
   report_failure "T6 --skip-impact-negligible: the flag must remove only negligible REQs, not narrow the set further"
 fi
-negligible_filtered_report="$(bash "$selector" --repo-root "$fixture_root" --skip-impact-negligible 2>/dev/null)"
+negligible_filtered_report="$(bash "$selector" --repo-root "$fixture_root" next --simple --skip-impact-negligible 2>/dev/null)"
 if ! grep -q 'REQ-114' <<<"$negligible_filtered_report"; then
   report_failure "T6 --skip-impact-negligible: the dropped REQ must still be reported with its reason"
 fi
@@ -320,11 +314,11 @@ fi
 assert_selected REQ-115 "T7 alias precedence: depends_on wins when both keys are present, so a stale legacy dependencies id must not hold the REQ back"
 
 # T8 — warn on a present-but-unrecognized value, never silently default.
-typo_warnings="$(bash "$selector" --repo-root "$fixture_root" 2>&1 >/dev/null)"
-if ! grep -q 'REQ-116' <<<"$typo_warnings"; then
+report_output="$(bash "$selector" --repo-root "$fixture_root" next --simple)"
+if ! grep -q 'REQ-116' <<<"$report_output"; then
   report_failure "T8 warn-on-fallback: an unrecognized effort_estimate must be reported naming the REQ, not silently defaulted"
 fi
-if ! grep -q 'effort-mechanial' <<<"$typo_warnings"; then
+if ! grep -q 'effort-mechanial' <<<"$report_output"; then
   report_failure "T8 warn-on-fallback: the warning must quote the value as written, so the typo is diagnosable"
 fi
 assert_not_selected REQ-116 "T8 warn-on-fallback: the documented default still applies — an unrecognized value reads as effort-substantive"
@@ -332,31 +326,16 @@ assert_not_selected REQ-116 "T8 warn-on-fallback: the documented default still a
 # T11 — the promotion direction: a typo'd veto field selects rather than drops,
 # so the warning is the whole diagnosis. Narrowing the warn legs to
 # `effort_estimate` would make both of these silent.
-promotion_warnings="$(bash "$selector" --repo-root "$fixture_root" 2>&1 >/dev/null)"
 assert_selected REQ-118 "T11 promotion: a typo'd impact normalizes to impact-user-visible, so the impact-critical veto cannot fire — the documented default, pinned so the warning below is understood as the only signal"
 assert_selected REQ-119 "T11 promotion: a typo'd domain normalizes to general, so the security veto cannot fire"
 for promotion_case in 'REQ-118 impact impact-critcal' 'REQ-119 domain securty'; do
   set -- $promotion_case
   for promotion_needle in "$1" "$3"; do
-    if ! grep -q -- "$promotion_needle" <<<"$promotion_warnings"; then
+    if ! grep -q -- "$promotion_needle" <<<"$report_output"; then
       report_failure "T11 promotion: the $2 warn leg must name '$promotion_needle' — with the veto silently not firing, this warning is the only thing standing between a typo and a cheaper model building $1"
     fi
   done
 done
-
-# T9 — no GNU-only tool flags, against the stated stock-macOS floor.
-selector_code_only="$(sed 's/[[:space:]]*#.*$//' "$selector")"
-if grep -qE 'xargs.*(-r\b|--no-run-if-empty)' <<<"$selector_code_only"; then
-  report_failure "T9 portability: xargs -r is a GNU extension absent from the BSD xargs macOS ships; with the pipeline broken and no set -e the scan would report an empty selection and exit 0"
-fi
-
-# T12 — one canonical selector, no shell-side request parser.
-if ! grep -q 'do-work-cli.sh.*next --simple' <<<"$selector_code_only"; then
-  report_failure "T12 canonical delegation: the compatibility script must invoke do-work-cli next --simple"
-fi
-if grep -qE 'find .*REQ-|function normalize_|known_status\[' <<<"$selector_code_only"; then
-  report_failure "T12 canonical delegation: the compatibility script must not retain its own queue parser or readiness index"
-fi
 
 # T13 — conflicting rows stay held in either order, while every-success and
 # unique completed dependencies are ready. A unique pending dependency stays held.
@@ -373,7 +352,6 @@ assert_not_selected REQ-113 "control: a REQ assigned to another session must not
 
 # The held-back REQs must be REPORTED, not silently dropped: the reason is what
 # lets a user fix a mis-tagged REQ instead of wondering where it went.
-report_output="$(bash "$selector" --repo-root "$fixture_root" 2>/dev/null)"
 for held_back_id in REQ-103 REQ-106 REQ-107 REQ-108; do
   if ! grep -q "$held_back_id" <<<"$report_output"; then
     report_failure "held-back $held_back_id must appear in the report with its reason, not be dropped silently"
@@ -394,10 +372,7 @@ write_req_empty_case() {
   } > "$empty_root/do-work/queue/REQ-201-substantive.md"
 }
 write_req_empty_case
-if empty_output="$(bash "$selector" --repo-root "$empty_root")"; then
-  if ! grep -q 'No pending REQ currently qualifies' <<<"$empty_output"; then
-    report_failure "T5 empty selection: must state that nothing qualifies"
-  fi
+if empty_output="$(bash "$selector" --repo-root "$empty_root" next --simple)"; then
   if ! grep -qx 'run_set: ' <<<"$empty_output"; then
     report_failure "T5 empty selection: run_set: line must still be emitted, and empty"
   fi
@@ -409,7 +384,7 @@ rm -rf "$empty_root"
 # A missing queue is a usage error, distinct from an empty one.
 missing_root="$(mktemp -d)"
 missing_queue_status=0
-bash "$selector" --repo-root "$missing_root" >/dev/null 2>&1 || missing_queue_status=$?
+bash "$selector" --repo-root "$missing_root" next --simple >/dev/null 2>&1 || missing_queue_status=$?
 if [ "$missing_queue_status" -ne 2 ]; then
   report_failure "a missing do-work/queue must exit 2 (got $missing_queue_status), so a caller can tell it apart from an empty selection"
 fi

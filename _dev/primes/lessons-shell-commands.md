@@ -111,7 +111,7 @@ Three ways out, in order of preference:
 
 1. **Ask the question that has a real answer first.** `git cat-file -e` says whether the blob exists; then a size that will not read is a failure rather than an absence. This is the fix that removes the ambiguity instead of handling it.
 2. **Fall back to a value nothing can mistake for a real one.** A display-only byte count may fall back to `'?'`; it may not fall back to `0`, which reads as "the recoverable version is empty too" and talks a reader out of a restore that would have worked.
-3. **Say in place why the content alone is sufficient**, when it genuinely is. Silence is what makes the next reader assume it was never considered — and it is what let the primitive be copied from `record-commit-hash.sh` into two other scripts verbatim.
+3. **Say in place why the content alone is sufficient**, when it genuinely is. Silence is what makes the next reader assume it was never considered — and it is what let the primitive be copied from the `record-commit-hash` guard into two other scripts verbatim.
 
 `_dev/tests/contract-regressions.sh` mechanically pins the one query where the distinction is unambiguous (`git cat-file -s`, whose answer is only ever a size guard). The rest is this section's job, because the discriminator is semantic and a syntactic check on the broad shape would flag fifteen correct lines to catch none.
 
@@ -127,7 +127,7 @@ The guard is `_dev/tests/quiet-grep-pipeline-audit.sh`, and it covers less than 
 
 ## Every Flag on a Shipped Script Needs a Non-Test Caller
 
-Before adding an option to a script under `skills/*/tools/` or `skills/*/scripts/`, name the caller that is not the script's own test suite. No such caller means the option is configuration surface the suite does not otherwise have: these tools print usage on error and nothing else (`estimate-p50.sh --help` exits 2), and the single exception, `tools/replace-text-section.sh`, prints a static `USAGE` constant rather than deriving help from the file. Two shapes earned this rule, both from `tools/select-simple-reqs.sh` as first written:
+Before adding an option to a script under `skills/*/tools/` or `skills/*/scripts/`, name a caller outside the script's own tests. The original shell selector for simple requests showed two ways an unused option could break real work.
 
 - **A help handler that parses its own header is coupled to the header's literal shape.** `sed -n '2,/^set -uo/p' "$0"` printed the comment block until the day someone wrote `set -euo pipefail`; the range then never terminated, so `-h` dumped all 428 lines of the script and exited 0. Print a literal string or offer no help flag.
 - **An early-exiting alternate output mode skips every leg below it.** An `--ids-only` path that returned before the Schema Read Contract warning block printed the selected ids while suppressing every diagnostic — and since a typo'd `impact` or `domain` normalizes to the *permissive* default rather than the veto, the ids it printed could include the REQ each veto existed to hold back. Emit alternate shapes from the same path that emits the diagnostics, or do not offer them.

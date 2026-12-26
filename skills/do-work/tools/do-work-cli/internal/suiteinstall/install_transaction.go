@@ -1,4 +1,4 @@
-// Package suiteinstall carries the install and update transactions and the five commands
+// Package suiteinstall carries the install and update transactions and the commands
 // that expose them.
 //
 // The transaction keeps its own snapshot-and-restore recovery rather than using

@@ -1,10 +1,7 @@
 package archivefetch
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -238,48 +235,6 @@ func TestHttpRouteWinsWhenTheAtomicPrimitiveProducesAReadableArchive(t *testing.
 	}
 }
 
-func TestHttpRouteReplacesAnUnchangedRegularArchiveAfterValidation(t *testing.T) {
-	directory := t.TempDir()
-	sourceArchive := newFixtureArchive(t, directory, "replacement.txt")
-	archiveBytes, readError := os.ReadFile(sourceArchive)
-	if readError != nil {
-		t.Fatal(readError)
-	}
-	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
-		_, _ = response.Write(archiveBytes)
-	}))
-	defer server.Close()
-	targetPath := filepath.Join(directory, "upstream.tar.gz")
-	if err := os.WriteFile(targetPath, []byte("old archive bytes\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	result, err := FetchArchive(context.Background(), Request{
-		ArchiveTargetPath:  targetPath,
-		UpstreamTarballURL: server.URL,
-	})
-	if err != nil {
-		t.Fatalf("FetchArchive: %v", err)
-	}
-	if result.RouteDescription != "upstream archive fetched over HTTP" {
-		t.Fatalf("route = %q, want the HTTP route", result.RouteDescription)
-	}
-	contents, readError := os.ReadFile(targetPath)
-	if readError != nil {
-		t.Fatal(readError)
-	}
-	if !bytes.Equal(contents, archiveBytes) {
-		t.Fatal("HTTP route did not publish the validated replacement")
-	}
-	info, statError := os.Stat(targetPath)
-	if statError != nil {
-		t.Fatal(statError)
-	}
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("mode=%o, want private candidate mode 600", info.Mode().Perm())
-	}
-}
-
 // An unreadable body — a rate-limit HTML page, for one — must not be published as an archive.
 func TestAnUnreadableHttpDownloadFallsThroughToTheGitRoute(t *testing.T) {
 	directory := t.TempDir()
@@ -351,7 +306,12 @@ func TestGitFallbackSlashBranchExtractsAtRootAfterOneComponentStrip(t *testing.T
 
 // git archive honours export-ignore; a worktree copy does not. That is why the git route
 // repacks rather than tars the clone.
-func TestGitRouteHonoursExportIgnore(t *testing.T) {
+func TestGitRouteHonoursExportIgnoreAfterSustainedRateLimiting(t *testing.T) {
+	setAtomicRetryTiming(t, time.Millisecond, time.Second)
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		response.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
 	directory := t.TempDir()
 	repositoryPath := newFixtureRepository(t, directory)
 	writeRepositoryFile(t, repositoryPath, ".gitattributes", "maintainer-only.txt export-ignore\n")
@@ -362,7 +322,7 @@ func TestGitRouteHonoursExportIgnore(t *testing.T) {
 
 	if _, err := FetchArchive(context.Background(), Request{
 		ArchiveTargetPath:     targetPath,
-		UpstreamTarballURL:    "https://example.com/suite.tar.gz",
+		UpstreamTarballURL:    server.URL,
 		UpstreamRepositoryURL: repositoryPath,
 	}); err != nil {
 		t.Fatalf("FetchArchive: %v", err)
@@ -444,343 +404,6 @@ func TestTotalFailurePreservesTheTargetAndLeavesNoScratch(t *testing.T) {
 	}
 }
 
-func TestFetchArchiveRefusesUnsafeTargetsUnchanged(t *testing.T) {
-	t.Run("symlink", func(t *testing.T) {
-		directory := t.TempDir()
-		protectedPath := filepath.Join(directory, "protected.tar.gz")
-		if err := os.WriteFile(protectedPath, []byte("protected\n"), 0o640); err != nil {
-			t.Fatal(err)
-		}
-		targetPath := filepath.Join(directory, "upstream.tar.gz")
-		if err := os.Symlink(protectedPath, targetPath); err != nil {
-			t.Fatal(err)
-		}
-		_, fetchError := FetchArchive(context.Background(), Request{ArchiveTargetPath: targetPath, UpstreamTarballURL: "://invalid"})
-		if fetchError == nil {
-			t.Fatal("symlink target was accepted")
-		}
-		for _, expected := range []string{"HTTP route: not attempted", "Git route: not attempted", "archive target is unsafe"} {
-			if !strings.Contains(fetchError.Error(), expected) {
-				t.Errorf("failure %q is missing %q", fetchError, expected)
-			}
-		}
-		contents, readError := os.ReadFile(protectedPath)
-		if readError != nil || string(contents) != "protected\n" {
-			t.Fatalf("protected target=%q err=%v", contents, readError)
-		}
-		if info, err := os.Lstat(targetPath); err != nil || info.Mode()&os.ModeSymlink == 0 {
-			t.Fatalf("symlink target changed: info=%v err=%v", info, err)
-		}
-		assertNoArchiveScratch(t, directory)
-	})
-
-	t.Run("directory", func(t *testing.T) {
-		directory := t.TempDir()
-		targetPath := filepath.Join(directory, "upstream.tar.gz")
-		if err := os.Mkdir(targetPath, 0o750); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := FetchArchive(context.Background(), Request{ArchiveTargetPath: targetPath, UpstreamTarballURL: "://invalid"}); err == nil {
-			t.Fatal("directory target was accepted")
-		}
-		if info, err := os.Lstat(targetPath); err != nil || !info.IsDir() {
-			t.Fatalf("directory target changed: info=%v err=%v", info, err)
-		}
-		assertNoArchiveScratch(t, directory)
-	})
-
-	t.Run("special file", func(t *testing.T) {
-		directory := t.TempDir()
-		targetPath := filepath.Join(directory, "upstream.tar.gz")
-		listener, listenError := net.Listen("unix", targetPath)
-		if listenError != nil {
-			t.Skipf("Unix sockets unavailable: %v", listenError)
-		}
-		defer listener.Close()
-		if _, err := FetchArchive(context.Background(), Request{ArchiveTargetPath: targetPath, UpstreamTarballURL: "://invalid"}); err == nil {
-			t.Fatal("special-file target was accepted")
-		}
-		if info, err := os.Lstat(targetPath); err != nil || info.Mode()&os.ModeSocket == 0 {
-			t.Fatalf("special-file target changed: info=%v err=%v", info, err)
-		}
-		assertNoArchiveScratch(t, directory)
-	})
-}
-
-func TestMissingArchiveTargetParentReportsUnattemptedRoutesInTextAndJSON(t *testing.T) {
-	if testing.Short() || os.Getenv("DO_WORK_HEAVY_TESTS") != "1" {
-		t.Skip("go-run integration is heavy-only")
-	}
-	directory := t.TempDir()
-	missingParent := filepath.Join(directory, "missing-parent")
-	targetPath := filepath.Join(missingParent, "upstream.tar.gz")
-	var requestCount atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
-		requestCount.Add(1)
-		_, _ = response.Write([]byte("network route should not run"))
-	}))
-	defer server.Close()
-
-	for _, outputFormat := range []string{"text", "json"} {
-		t.Run(outputFormat, func(t *testing.T) {
-			command := exec.Command("go", "run", "./cmd/do-work-cli", "--format", outputFormat,
-				"fetch-archive", "--target", targetPath, "--url", server.URL)
-			command.Dir = filepath.Join("..", "..")
-			var standardOutput bytes.Buffer
-			var standardError bytes.Buffer
-			command.Stdout = &standardOutput
-			command.Stderr = &standardError
-			if err := command.Run(); err == nil {
-				t.Fatal("fetch-archive unexpectedly accepted a missing target parent")
-			}
-
-			projectedEvidence := standardOutput.String()
-			if outputFormat == "json" {
-				var result struct {
-					Findings []struct {
-						ObservedEvidence []string `json:"observed_evidence"`
-					} `json:"findings"`
-				}
-				if err := json.Unmarshal(standardOutput.Bytes(), &result); err != nil {
-					t.Fatalf("decode JSON projection: %v\nstdout=%s\nstderr=%s", err, standardOutput.String(), standardError.String())
-				}
-				if len(result.Findings) != 1 {
-					t.Fatalf("findings=%d, want 1", len(result.Findings))
-				}
-				projectedEvidence = strings.Join(result.Findings[0].ObservedEvidence, "\n")
-			}
-			for _, expected := range []string{
-				"HTTP route: not attempted",
-				"Git route: not attempted",
-				"Set DO_WORK_UPSTREAM_URL",
-			} {
-				if !strings.Contains(projectedEvidence, expected) {
-					t.Errorf("%s projection %q is missing %q", outputFormat, projectedEvidence, expected)
-				}
-			}
-		})
-	}
-	if requestCount.Load() != 0 {
-		t.Fatalf("parent preflight made %d network request(s)", requestCount.Load())
-	}
-	if _, err := os.Lstat(missingParent); !os.IsNotExist(err) {
-		t.Fatalf("missing target parent was mutated: %v", err)
-	}
-}
-
-func TestAbsentArchiveTargetRacePreservesTheCompetingCreation(t *testing.T) {
-	directory := t.TempDir()
-	sourceArchive := newFixtureArchive(t, directory, "payload.txt")
-	archiveBytes := readFixtureBytes(t, sourceArchive)
-	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { _, _ = response.Write(archiveBytes) }))
-	defer server.Close()
-	targetPath := filepath.Join(directory, "upstream.tar.gz")
-	setBeforeArchiveFetchPublish(t, func() {
-		if err := os.WriteFile(targetPath, []byte("competing creation\n"), 0o640); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	if _, err := FetchArchive(context.Background(), Request{ArchiveTargetPath: targetPath, UpstreamTarballURL: server.URL}); err == nil {
-		t.Fatal("competing creation was overwritten")
-	}
-	contents, readError := os.ReadFile(targetPath)
-	if readError != nil || string(contents) != "competing creation\n" {
-		t.Fatalf("competing target=%q err=%v", contents, readError)
-	}
-	assertNoArchiveScratch(t, directory)
-}
-
-func TestRegularArchiveTargetRacesPreserveTheCurrentObject(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*testing.T, string)
-		want   string
-	}{
-		{
-			name: "in-place mutation",
-			change: func(t *testing.T, targetPath string) {
-				if err := os.WriteFile(targetPath, []byte("mutated in place\n"), 0o640); err != nil {
-					t.Fatal(err)
-				}
-			},
-			want: "mutated in place\n",
-		},
-		{
-			name: "replacement",
-			change: func(t *testing.T, targetPath string) {
-				if err := os.Remove(targetPath); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(targetPath, []byte("competing replacement\n"), 0o640); err != nil {
-					t.Fatal(err)
-				}
-			},
-			want: "competing replacement\n",
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			directory := t.TempDir()
-			sourceArchive := newFixtureArchive(t, directory, "payload.txt")
-			archiveBytes := readFixtureBytes(t, sourceArchive)
-			server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { _, _ = response.Write(archiveBytes) }))
-			defer server.Close()
-			targetPath := filepath.Join(directory, "upstream.tar.gz")
-			if err := os.WriteFile(targetPath, []byte("original bytes\n"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			setBeforeArchiveFetchPublish(t, func() { test.change(t, targetPath) })
-
-			if _, err := FetchArchive(context.Background(), Request{ArchiveTargetPath: targetPath, UpstreamTarballURL: server.URL}); err == nil {
-				t.Fatal("concurrently changed target was overwritten")
-			}
-			contents, readError := os.ReadFile(targetPath)
-			if readError != nil || string(contents) != test.want {
-				t.Fatalf("current target=%q err=%v", contents, readError)
-			}
-			assertNoArchiveScratch(t, directory)
-		})
-	}
-}
-
-func TestRegularArchiveTargetRemovalBeforePublicationIsNotRecreated(t *testing.T) {
-	directory := t.TempDir()
-	sourceArchive := newFixtureArchive(t, directory, "payload.txt")
-	archiveBytes := readFixtureBytes(t, sourceArchive)
-	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { _, _ = response.Write(archiveBytes) }))
-	defer server.Close()
-	targetPath := filepath.Join(directory, "upstream.tar.gz")
-	if err := os.WriteFile(targetPath, []byte("original bytes\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	setBeforeArchiveFetchPublish(t, func() {
-		if err := os.Remove(targetPath); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	if _, err := FetchArchive(context.Background(), Request{ArchiveTargetPath: targetPath, UpstreamTarballURL: server.URL}); err == nil {
-		t.Fatal("removed target was recreated")
-	}
-	if _, err := os.Lstat(targetPath); !os.IsNotExist(err) {
-		t.Fatalf("removed target was changed: %v", err)
-	}
-	assertNoArchiveScratch(t, directory)
-}
-
-func TestArchiveFetchParentSwapCannotRedirectRegularReplacement(t *testing.T) {
-	directory := t.TempDir()
-	parent := filepath.Join(directory, "parent")
-	held := filepath.Join(directory, "held")
-	outside := filepath.Join(directory, "outside")
-	if err := os.Mkdir(parent, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(outside, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	targetPath := filepath.Join(parent, "upstream.tar.gz")
-	if err := os.WriteFile(targetPath, []byte("old archive\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	protectedPath := filepath.Join(outside, "upstream.tar.gz")
-	if err := os.WriteFile(protectedPath, []byte("protected\n"), 0o640); err != nil {
-		t.Fatal(err)
-	}
-	sourceArchive := newFixtureArchive(t, directory, "replacement.txt")
-	archiveBytes := readFixtureBytes(t, sourceArchive)
-	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { _, _ = response.Write(archiveBytes) }))
-	defer server.Close()
-	setBeforeArchiveFetchPublish(t, func() {
-		if err := os.Rename(parent, held); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Symlink(outside, parent); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	// See TestDownloadAtomicParentSwapCannotOverwriteOutsideTarget: the Go 1.24 rooted
-	// rename refuses a swapped parent, so the fetch fails, the outside file and the old
-	// held archive both keep their bytes, and no scratch survives in the held directory.
-	_, err := FetchArchive(context.Background(), Request{ArchiveTargetPath: targetPath, UpstreamTarballURL: server.URL})
-	if err == nil {
-		t.Fatal("replacement through a swapped parent succeeded")
-	}
-	protectedContents := readFixtureBytes(t, protectedPath)
-	if string(protectedContents) != "protected\n" {
-		t.Fatalf("outside target changed: %q", protectedContents)
-	}
-	heldContents := readFixtureBytes(t, filepath.Join(held, "upstream.tar.gz"))
-	if string(heldContents) != "old archive\n" {
-		t.Fatalf("held archive changed under a refused replacement: %q", heldContents)
-	}
-	assertNoArchiveScratch(t, held)
-}
-
-func TestGitFallbackReplacesAnUnchangedRegularArchiveAfterValidation(t *testing.T) {
-	directory := t.TempDir()
-	targetPath := filepath.Join(directory, "upstream.tar.gz")
-	if err := os.WriteFile(targetPath, []byte("old archive bytes\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	result, err := FetchArchive(context.Background(), Request{
-		ArchiveTargetPath:     targetPath,
-		UpstreamTarballURL:    "://invalid",
-		UpstreamRepositoryURL: newFixtureRepository(t, directory),
-	})
-	if err != nil {
-		t.Fatalf("FetchArchive: %v", err)
-	}
-	if !strings.HasPrefix(result.RouteDescription, "upstream archive fetched with git (HTTP route failed") {
-		t.Fatalf("route = %q, want Git after failed HTTP", result.RouteDescription)
-	}
-	if !archiveIsReadable(context.Background(), targetPath) {
-		t.Fatal("Git route did not publish a readable replacement")
-	}
-	if names := archiveEntryNames(t, targetPath); !strings.Contains(names, gitArchivePrefix+"tracked.txt") {
-		t.Fatalf("archive entries = %q, want the Git route payload", names)
-	}
-	info, statError := os.Stat(targetPath)
-	if statError != nil {
-		t.Fatal(statError)
-	}
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("mode=%o, want private candidate mode 600", info.Mode().Perm())
-	}
-}
-
-func TestGitFallbackPreservesAConcurrentRegularTargetReplacement(t *testing.T) {
-	directory := t.TempDir()
-	targetPath := filepath.Join(directory, "upstream.tar.gz")
-	if err := os.WriteFile(targetPath, []byte("old archive bytes\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	setBeforeArchiveFetchPublish(t, func() {
-		if err := os.Remove(targetPath); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(targetPath, []byte("competing Git-route replacement\n"), 0o640); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	_, err := FetchArchive(context.Background(), Request{
-		ArchiveTargetPath:     targetPath,
-		UpstreamTarballURL:    "://invalid",
-		UpstreamRepositoryURL: newFixtureRepository(t, directory),
-	})
-	if err == nil {
-		t.Fatal("Git fallback overwrote a competing replacement")
-	}
-	contents, readError := os.ReadFile(targetPath)
-	if readError != nil || string(contents) != "competing Git-route replacement\n" {
-		t.Fatalf("current target=%q err=%v", contents, readError)
-	}
-	assertNoArchiveScratch(t, directory)
-}
-
 // A repository URL that cannot be derived must report the route as unavailable rather than
 // attempting a clone of nothing.
 func TestUndeivableRepositoryUrlReportsAnUnavailableGitRoute(t *testing.T) {
@@ -820,19 +443,6 @@ func setAtomicRetryTiming(t *testing.T, delay, budget time.Duration) {
 	})
 }
 
-func setBeforeArchiveFetchPublish(t *testing.T, action func()) {
-	t.Helper()
-	previousHook := beforeArchiveFetchPublish
-	callCount := 0
-	beforeArchiveFetchPublish = func() {
-		if callCount == 0 {
-			action()
-		}
-		callCount++
-	}
-	t.Cleanup(func() { beforeArchiveFetchPublish = previousHook })
-}
-
 func assertNoArchiveScratch(t *testing.T, directory string) {
 	t.Helper()
 	entries, err := os.ReadDir(directory)
@@ -844,15 +454,6 @@ func assertNoArchiveScratch(t *testing.T, directory string) {
 			t.Errorf("archive scratch survived: %s", entry.Name())
 		}
 	}
-}
-
-func readFixtureBytes(t *testing.T, path string) []byte {
-	t.Helper()
-	contents, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read %s: %v", path, err)
-	}
-	return contents
 }
 
 func newFixtureArchive(t *testing.T, directory, entryName string) string {

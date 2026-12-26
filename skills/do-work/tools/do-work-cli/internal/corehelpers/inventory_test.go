@@ -1,6 +1,7 @@
 package corehelpers
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -30,9 +31,9 @@ func TestInventoryStagedAdditionDeletedFromWorktreeIsDeletion(t *testing.T) {
 		t.Fatalf("raw porcelain does not contain AD fixture: %q", porcelain)
 	}
 
-	retained := runRetainedInventory(t, repository)
-	if !reflect.DeepEqual(retained, []inventoryRow{{Classification: "D", Path: "ephemeral.txt"}}) {
-		t.Fatalf("retained AD rows=%+v, want D ephemeral.txt", retained)
+	reported := runInventoryCLI(t, repository)
+	if !reflect.DeepEqual(reported, []inventoryRow{{Classification: "D", Path: "ephemeral.txt"}}) {
+		t.Fatalf("reported AD rows=%+v, want D ephemeral.txt", reported)
 	}
 	result := handleInventory(testContext(repository), nil)
 	if result.Outcome != resultmodel.OutcomeSuccess || !hasFinding(result, "INVENTORY-D") || hasFinding(result, "INVENTORY-A") {
@@ -319,31 +320,27 @@ func porcelainStatusBytes(status, path, origin string) []byte {
 	return output
 }
 
-func runRetainedInventory(t *testing.T, repository string) []inventoryRow {
+func runInventoryCLI(t *testing.T, repository string) []inventoryRow {
 	t.Helper()
 	workingDirectory, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
 	}
-	script := filepath.Clean(filepath.Join(workingDirectory, "..", "..", "..", "checks", "uncommitted-inventory.sh"))
-	if _, err := os.Stat(script); err != nil {
-		t.Fatalf("retained inventory script: %v", err)
+	script := filepath.Join(workingDirectory, "..", "..", "..", "do-work-cli.sh")
+	output, err := exec.Command(script, "--repo-root", repository, "--format", "json", "uncommitted-inventory").Output()
+	if err != nil {
+		t.Fatal(err)
 	}
-	command := exec.Command(script, repository)
-	output, runError := command.CombinedOutput()
-	if runError != nil {
-		t.Fatalf("retained inventory: %v: %s", runError, output)
+	var result resultmodel.CommandResult
+	if err := json.Unmarshal(output, &result); err != nil {
+		t.Fatal(err)
 	}
 	rows := []inventoryRow{}
-	for _, line := range strings.Split(strings.TrimSuffix(string(output), "\n"), "\n") {
-		if line == "" {
-			continue
+	for _, finding := range result.Findings {
+		if len(finding.AffectedPaths) != 1 {
+			t.Fatalf("unexpected inventory finding: %+v", finding)
 		}
-		parts := strings.SplitN(line, "\t", 2)
-		if len(parts) != 2 {
-			t.Fatalf("malformed retained row %q", line)
-		}
-		rows = append(rows, inventoryRow{Classification: parts[0], Path: parts[1]})
+		rows = append(rows, inventoryRow{Classification: strings.TrimPrefix(finding.Code, "INVENTORY-"), Path: finding.AffectedPaths[0]})
 	}
 	return rows
 }
@@ -404,18 +401,18 @@ func TestInventoryPreservesSecretRenameOriginAndQuarantinesAmbiguousAdds(t *test
 		t.Fatalf("missing=%v rows=%+v", want, rows)
 	}
 
-	retained := runRetainedInventory(t, repository)
-	wantRetained := map[string]string{".envrc": "XD", "visible-config.txt": "X", "ordinary.txt": "X"}
-	for _, row := range retained {
-		if expected, ok := wantRetained[row.Path]; ok {
+	reported := runInventoryCLI(t, repository)
+	wantReported := map[string]string{".envrc": "XD", "visible-config.txt": "X", "ordinary.txt": "X"}
+	for _, row := range reported {
+		if expected, ok := wantReported[row.Path]; ok {
 			if row.Classification != expected {
-				t.Fatalf("retained %s=%s want %s (rows=%+v)", row.Path, row.Classification, expected, retained)
+				t.Fatalf("reported %s=%s want %s (rows=%+v)", row.Path, row.Classification, expected, reported)
 			}
-			delete(wantRetained, row.Path)
+			delete(wantReported, row.Path)
 		}
 	}
-	if len(wantRetained) != 0 {
-		t.Fatalf("missing retained=%v rows=%+v", wantRetained, retained)
+	if len(wantReported) != 0 {
+		t.Fatalf("missing reported=%v rows=%+v", wantReported, reported)
 	}
 
 	result := handleInventory(testContext(repository), nil)

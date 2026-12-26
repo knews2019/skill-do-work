@@ -146,7 +146,7 @@ done
 # pipefail a find that prints a leftover path and then exits non-zero on an unreadable
 # subdirectory left this guard silent and the legacy runtime reported as retired. Read find's
 # status and the path it printed as two separate facts, because both are failures here.
-for retired_runtime_path in SKILL.md actions tools/do-work-update.sh tools/queue-kanban; do
+for retired_runtime_path in SKILL.md actions tools/queue-kanban; do
   if [ -f "$repo_root/$retired_runtime_path" ]; then
     fail "fresh-install source still carries legacy root runtime: $retired_runtime_path"
   elif [ -d "$repo_root/$retired_runtime_path" ]; then
