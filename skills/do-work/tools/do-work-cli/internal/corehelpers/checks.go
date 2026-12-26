@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
@@ -97,13 +98,13 @@ func handlePreflight(executionContext commandruntime.ExecutionContext, arguments
 			recordBytes, _ := json.MarshalIndent(baselineRecord{TestCommand: commandLine, ExitStatus: status, Launched: launched}, "", "  ")
 			recordBytes = append(recordBytes, '\n')
 			baselinePath := filepath.Join(baselineDirectory, "baseline.json")
-			if writeError := writePrivateAtomic(baselinePath, recordBytes, 0o644); writeError != nil {
+			if writeError := atomicfile.ReplaceOrCreate(baselinePath, recordBytes, 0o644); writeError != nil {
 				return usageResult(CommandPreflight, writeError.Error())
 			}
 			changes = append(changes, resultmodel.RecordedChange{Path: "do-work/working/baseline.json", Kind: "modified", Detail: "recorded test baseline"})
 			failurePath := filepath.Join(baselineDirectory, "baseline-failures.txt")
 			if launched && status != 0 {
-				if writeError := writePrivateAtomic(failurePath, output, 0o644); writeError != nil {
+				if writeError := atomicfile.ReplaceOrCreate(failurePath, output, 0o644); writeError != nil {
 					return usageResult(CommandPreflight, writeError.Error())
 				}
 				changes = append(changes, resultmodel.RecordedChange{Path: "do-work/working/baseline-failures.txt", Kind: "modified", Detail: "recorded baseline failure output"})
@@ -770,27 +771,4 @@ func porcelainPaths(output []byte) ([]string, error) {
 		}
 	}
 	return sharedprimitives.UniqueSortedStrings(paths), nil
-}
-func writePrivateAtomic(path string, contents []byte, mode os.FileMode) error {
-	directory := filepath.Dir(path)
-	file, err := os.CreateTemp(directory, "."+filepath.Base(path)+".*")
-	if err != nil {
-		return err
-	}
-	temporary := file.Name()
-	defer os.Remove(temporary)
-	if err = file.Chmod(mode); err == nil {
-		_, err = file.Write(contents)
-	}
-	if err == nil {
-		err = file.Sync()
-	}
-	closeErr := file.Close()
-	if err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(temporary, path)
 }

@@ -216,3 +216,29 @@ func TestCreateExclusiveAllowsExactlyOneConcurrentReservation(t *testing.T) {
 		t.Fatalf("successful reservations = %d, want 1", successCount)
 	}
 }
+
+// managedsection, the finalization journal and the core helpers each had their own copy
+// of this write. All of them need the given mode on a new file and on a replaced file.
+func TestReplaceOrCreatePublishesTheGivenModeAndLeavesNoTemporary(t *testing.T) {
+	directory := t.TempDir()
+	targetPath := filepath.Join(directory, "journal.json")
+	for _, step := range []struct {
+		contents string
+		mode     os.FileMode
+	}{{"created", 0o640}, {"replaced", 0o600}} {
+		if err := ReplaceOrCreate(targetPath, []byte(step.contents), step.mode); err != nil {
+			t.Fatalf("ReplaceOrCreate(%s): %v", step.contents, err)
+		}
+		contents, err := os.ReadFile(targetPath)
+		if err != nil || string(contents) != step.contents {
+			t.Fatalf("contents = %q, %v; want %q", contents, err, step.contents)
+		}
+		if mode := unixModeOf(t, targetPath); runtime.GOOS != "windows" && mode != step.mode {
+			t.Fatalf("mode = %04o, want %04o", mode, step.mode)
+		}
+	}
+	entries, err := os.ReadDir(directory)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("folder holds %v, %v; want only the target", entries, err)
+	}
+}

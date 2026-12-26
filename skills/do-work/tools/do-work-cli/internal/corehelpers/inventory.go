@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -433,7 +434,7 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 	}
 	if mode == "start" {
 		if !dryRun {
-			if err := writePrivateAtomic(quarantinePath, newlineList(protected), 0o600); err != nil {
+			if err := atomicfile.ReplaceOrCreate(quarantinePath, newlineList(protected), 0o600); err != nil {
 				return usageResult(CommandProtectedInventory, err.Error())
 			}
 		}
@@ -462,7 +463,7 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 	}
 	union := sharedprimitives.UniqueSortedStrings(append(nonblankLines(existing), protected...))
 	if !dryRun {
-		if err := writePrivateAtomic(quarantinePath, newlineList(union), 0o600); err != nil {
+		if err := atomicfile.ReplaceOrCreate(quarantinePath, newlineList(union), 0o600); err != nil {
 			return usageResult(CommandProtectedInventory, err.Error())
 		}
 	}

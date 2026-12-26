@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 )
 
 func decodeManifest(repositoryRoot, manifestPath string) (Manifest, []byte, error) {
@@ -140,37 +142,7 @@ func writeJournal(journal *Journal) error {
 		return err
 	}
 	contents = append(contents, '\n')
-	parent := filepath.Dir(journal.JournalPath)
-	temporary, err := os.CreateTemp(parent, ".finalization-*.tmp")
-	if err != nil {
-		return err
-	}
-	temporaryPath := temporary.Name()
-	defer os.Remove(temporaryPath)
-	if err := temporary.Chmod(0o600); err != nil {
-		temporary.Close()
-		return err
-	}
-	if _, err := temporary.Write(contents); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err := temporary.Sync(); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err := temporary.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(temporaryPath, journal.JournalPath); err != nil {
-		return err
-	}
-	directory, err := os.Open(parent)
-	if err == nil {
-		_ = directory.Sync()
-		_ = directory.Close()
-	}
-	return nil
+	return atomicfile.ReplaceOrCreate(journal.JournalPath, contents, 0o600)
 }
 
 func readJournal(repositoryRoot, path string) (*Journal, error) {

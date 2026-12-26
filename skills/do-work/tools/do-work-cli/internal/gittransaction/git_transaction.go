@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/ownedprocess"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
@@ -472,7 +473,7 @@ func (state *targetState) captureOriginal(root *os.Root) error {
 		return err
 	}
 	state.originalBytes = originalBytes
-	state.originalMode = completeRegularFileMode(fileInfo.Mode())
+	state.originalMode = atomicfile.CompleteFileMode(fileInfo.Mode())
 	state.originalDigest = digest
 	return nil
 }
@@ -494,7 +495,7 @@ func (state targetState) stillOriginal(root *os.Root) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	sameMode := state.kind == untrackedTarget || completeRegularFileMode(info.Mode()) == state.originalMode
+	sameMode := state.kind == untrackedTarget || atomicfile.CompleteFileMode(info.Mode()) == state.originalMode
 	return digest == state.originalDigest && sameMode, nil
 }
 
@@ -1307,37 +1308,8 @@ func rootedCreateRegular(root *os.Root, path string, contents []byte, mode os.Fi
 			return err
 		}
 	}
-	file, err := root.OpenFile(rootPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode.Perm())
-	if err != nil {
-		return err
-	}
-	keep := false
-	defer func() {
-		if !keep {
-			_ = root.Remove(rootPath)
-		}
-	}()
-	if _, err := file.Write(contents); err != nil {
-		file.Close()
-		return err
-	}
-	if err := file.Chmod(mode); err != nil {
-		file.Close()
-		return err
-	}
-	if err := file.Sync(); err != nil {
-		file.Close()
-		return err
-	}
-	if err := file.Close(); err != nil {
-		return err
-	}
-	keep = true
-	return nil
-}
-
-func completeRegularFileMode(fileMode os.FileMode) os.FileMode {
-	return fileMode.Perm() | (fileMode & (os.ModeSetuid | os.ModeSetgid | os.ModeSticky))
+	_, err := atomicfile.CreateExclusiveAt(root, rootPath, contents, mode)
+	return err
 }
 
 func isMissingPathError(err error) bool {
