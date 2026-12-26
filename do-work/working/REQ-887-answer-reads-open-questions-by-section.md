@@ -1,7 +1,7 @@
 ---
 id: REQ-887
 title: 'One answer no longer releases a request that still has open questions'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 suggested_spec: bug-fix
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T18:34:45Z
 ---
 # One answer no longer releases a request that still has open questions
 ## What

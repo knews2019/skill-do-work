@@ -10,3 +10,5 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-884: [impact-rule-change] Addendum: no text tells the agent to ask for the size of a request — claimed 2026-12-26T18:34:23Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-886: `recover` stops committing edits that it only guesses about — claimed 2026-12-26T18:34:39Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-887: One answer no longer releases a request that still has open questions — claimed 2026-12-26T18:34:45Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
