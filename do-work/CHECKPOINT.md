@@ -8,7 +8,6 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 ## In Progress (interrupted)
 
 
-- REQ-886: `recover` stops committing edits that it only guesses about — claimed 2026-12-26T18:34:39Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 
 

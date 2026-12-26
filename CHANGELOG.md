@@ -11,6 +11,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.370.1 — Recovery Leaves Your Own Edits Alone (2026-12-26)
+
+`recover` could put a private edit into a commit of an old request when the summary of that request named the same file. It now finishes only work that left its own record of an interrupted close.
+
+- `doctor` names a finished request without a commit hash and shows the Git command to look for it. If an old record has no hash to find, commit an empty `commit:` line in it to stop the message.
+- `recover-finalization` no longer has `--discover` and `--assume-sole-releaser`. Version 0.365.0 still has them.
+
 ## 0.370.0 — Old Records Are Repaired by Hand (2026-12-26)
 
 `cleanup --metadata-repairs` is gone, together with its JSON file. When an old record lacks details, ask the agent. It shows the changes first, edits the record and names the evidence in the commit message.

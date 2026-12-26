@@ -1,7 +1,7 @@
 ---
 id: REQ-886
 title: '`recover` stops committing edits that it only guesses about'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -31,6 +31,8 @@ review_at: 2026-12-26T19:01:17Z
 commit: ff8c98fb2e05d3cdd4e71058e79ef0f4779f5221
 heavy_verified_at: 2026-12-26T19:52:46Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:46Z
+release_at: 2026-12-26T19:53:46Z
 ---
 # `recover` stops committing edits that it only guesses about
 ## What
@@ -205,3 +207,14 @@ All requirements met. The old build put the private line into two commits, the n
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:50:52Z: 13m 54s total, 13m 54s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 13m 49s | 1 |
+| handback-merge | 5s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 13m 49s, outcome success.
