@@ -51,7 +51,6 @@ core_files=(
   skills/do-work/hooks/hooks.json
   skills/do-work/hooks/session-start.sh
   skills/do-work/tools/do-work-cli.sh
-  skills/do-work/tools/checks/qualify.sh
   skills/do-work/tools/install-do-work-suite.sh
 )
 
@@ -196,8 +195,7 @@ if ! bash "$repo_root/_dev/tests/prescribed-shell-scripts-behavior.sh"; then
 fi
 
 for sibling_script_contract in \
-  'skills/do-work-board/actions/board.md|<skill-root>/../do-work/scripts/add-local-git-exclude.sh|skills/do-work/scripts/add-local-git-exclude.sh' \
-  'skills/do-work-toolbox/actions/install.md|<skill-root>/../do-work/scripts/atomic-download.sh|skills/do-work/scripts/atomic-download.sh' \
+  'skills/do-work-board/actions/board.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/install.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/ai-report-reference.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \
   'skills/do-work-toolbox/actions/narrate.md|<skill-root>/../do-work/tools/do-work-cli.sh|skills/do-work/tools/do-work-cli.sh' \

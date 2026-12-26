@@ -1,6 +1,6 @@
 # Prescribed Shell Primitives
 
-Use `tools/do-work-cli.sh help <command>` for flags. Stop on missing, failed or malformed tooling. Never replace a failed operation with hand-written commands.
+Use `<skill-root>/tools/do-work-cli.sh help <command>` for flags. Stop on missing, failed or malformed tooling. Never replace a failed operation with hand-written commands.
 
 ## Lifecycle timing
 
@@ -17,7 +17,7 @@ Any step that inspects untracked paths individually must receive individual file
 
 ## Protected inventory
 
-Use `scripts/protected-inventory.sh start` for `<tag>\t<path>` rows and `associate` for `<owner>\t<path>` matches. If either cannot run, stop and report the failure. Never inventory or associate by hand. Keep each run's quarantine across both calls. A missing match never clears a quarantined path.
+Use `<skill-root>/tools/do-work-cli.sh protected-inventory start --output-rows` for `<tag>\t<path>` rows and `protected-inventory associate --output-rows` for `<owner>\t<path>` matches. If either cannot run, stop and report the failure. Never inventory or associate by hand. Keep each run's quarantine across both calls. A missing match never clears a quarantined path.
 
 Tag legend:
 
@@ -43,7 +43,7 @@ With any X or XD, remaining additions are ambiguous and count as X. Only a writi
 
 ## Merge-aware commit diff
 
-Before treating a REQ's `commit:` hash as a diff source, invoke `scripts/show-commit-diff.sh <commit>`. It resolves the argument with `git rev-parse --verify <commit>^{commit}`, tests for a second parent with `git rev-parse --verify -q <commit>^2` — both handed to `git` as argv, with no shell in between to quote for — and emits `git show --first-parent -m` for a merge or ordinary `git show` otherwise. A normal show of a merge produces a combined view that is commonly empty, so it cannot be used as evidence that the REQ changed nothing.
+Before treating a REQ's `commit:` hash as a diff source, invoke `<skill-root>/tools/do-work-cli.sh show-commit-diff --commit <commit>`. It resolves the argument with `git rev-parse --verify <commit>^{commit}`, tests for a second parent with `git rev-parse --verify -q <commit>^2` — both handed to `git` as argv, with no shell in between to quote for — and emits `git show --first-parent -m` for a merge or ordinary `git show` otherwise. A normal show of a merge produces a combined view that is commonly empty, so it cannot be used as evidence that the REQ changed nothing.
 
 An orchestrated worktree build is different: the owner passes `<pre>..<merge_hash>` and the reader uses that range. Do not rediscover an endpoint from `HEAD`.
 
@@ -62,7 +62,7 @@ This prints no commit header and no message, so message text cannot become a pha
 For genuinely transient paths that must stay local to the consuming checkout, invoke the shipped helper rather than editing the project's committed `.gitignore`:
 
 ```bash
-scripts/add-local-git-exclude.sh <path> '**/<path>'
+<skill-root>/tools/do-work-cli.sh add-local-git-exclude --probe-path '<path>' --pattern '**/<path>'
 ```
 
 Use `git rev-parse --git-path`; constructing `<repo>/.git/info/exclude` breaks linked worktrees and submodules. The `**/` prefix keeps an interior-slash pattern and a cwd-relative `git check-ignore` probe aligned from subdirectories. The command makes an untracked path ignorable, not a tracked path safe: a caller whose requirement is “must never be committed” also checks `git ls-files -- <path>` and asks the user to untrack it when necessary. A mere build artifact can skip that tracked-file check.
@@ -76,7 +76,7 @@ Verify the exact destination and its contents before claiming success or removin
 Never download incrementally into the final path when presence or size is later treated as success. The shipped helper downloads to a private adjacent temporary file, publishes by rename only after the transfer succeeds, and preserves failures:
 
 ```bash
-scripts/atomic-download.sh "$source_url" "$target_path"
+<skill-root>/tools/do-work-cli.sh atomic-download --source-url "$source_url" --target-path "$target_path"
 ```
 
 The helper retries transient failures itself (`--retry 3 --retry-delay 2 --retry-max-time 60`), so a rate-limited host — a sustained codeload 429, for instance — does not fail a caller that would have succeeded a moment later. Plain `--retry` has treated 429 as transient since curl 7.51.0; `--retry-all-errors` is deliberately not used because it would raise the required curl version to 7.71 without adding anything here.

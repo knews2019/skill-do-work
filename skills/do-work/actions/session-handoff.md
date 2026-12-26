@@ -42,7 +42,7 @@ The test: **`do-work run` with no other reading must do the right thing for queu
 ### Step 2: Survey from git, not memory
 
 ```
-<skill-root>/scripts/handoff-state-survey.sh
+<skill-root>/tools/do-work-cli.sh handoff-state-survey
 ```
 
 Read-only. Pass `--integration-branch <name>` if the repo does not use `main` (the flag is required; positional branch names are rejected). Every checkout in `git worktree list`, the main checkout included and regardless of branch name or detached `HEAD`, gets the same survey: how many commits ahead of the integration branch it is (`HANDOFF-WORKTREE-AHEAD`), the newest 20 of those unmerged commits (`HANDOFF-WORKTREE-COMMIT`; the ahead finding's `listed=` says how many were listed and its next command lists them all), and its dirty state (`git status --untracked-files=all` without the links `worktree new` created, plus files flagged skip-worktree or assume-unchanged whose findings carry `flag=`). If reading status fails on one worktree, it emits a `HANDOFF-WORKTREE-STATUS-ERROR` warning for that worktree and continues surveying the rest. It prints linked worktrees first so they are never buried behind main-repo output. After them, it prints the `worktree-agent-*` merged/unmerged branch checks (for orphaned branches whose worktree folder is gone), the 15 recent commits on the integration branch, and last the main checkout's survey.

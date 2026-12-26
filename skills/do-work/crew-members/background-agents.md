@@ -81,7 +81,7 @@ Save findings on disk so a lost conversation does not erase the run.
 Run directories are committable (step 1) and must **never** be ignored. For a genuinely
 transient sibling path such as a vendored engine or build artifact, apply the canonical
 [Local Git ignore](../docs/prescribed-shell-primitives.md#local-git-ignore) primitive by invoking
-`scripts/add-local-git-exclude.sh <path> '**/<path>'`. The
+`<skill-root>/tools/do-work-cli.sh add-local-git-exclude --probe-path '<path>' --pattern '**/<path>'`. The
 caller supplies the exact path and states whether it merely wants quiet status output or
 must also reject an already-tracked copy; the guide owns the worktree-safe exclude path,
 root-aligned pattern, tracked-file caveat, and fail-soft shell form.
