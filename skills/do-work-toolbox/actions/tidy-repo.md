@@ -53,7 +53,7 @@ Map references → design target → present plan → *(user approves)* → `git
 
 ### Step 3: Reference Mapping (before any move)
 
-For unfinished `do-work/runs/tidy-repo-*` maps, first apply the ownership check in `../../do-work/crew-members/background-agents.md` → **Recovery procedure** step 3. Within the same scope, reuse saved findings for matching moves and finish missing checks without asking. Keep recovery read-only by working in context without claiming, updating or deleting the run. If no run qualifies, map from scratch.
+For unfinished `do-work/runs/tidy-repo-*` maps, first apply the ownership check in `../../do-work/crew-members/background-agents.md` → **Recovery procedure** step 3. Exclude skipped runs from reference searches. Only read findings from an eligible map in the same scope. Reuse those for matching moves and finish missing checks without asking. Keep recovery read-only by working in context without claiming, updating or deleting the run. If no run qualifies, map from scratch.
 
 For every planned move, find all references. Keep this search and the gap check in Step 4 read-only. Use parallel help only when permitted and when it can return findings without writing project files. Otherwise do the checks in context. Never create a run directory during planning.
 
