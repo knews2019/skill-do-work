@@ -1,7 +1,7 @@
 ---
 id: REQ-910
 title: 'Raise the minimum Go version of the CLI from 1.24 to 1.25'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -31,6 +31,8 @@ review_at: 2026-12-26T20:21:31Z
 commit: ca7bfb3c4561ffba7bc7b54a21b62d66a147c588
 heavy_verified_at: 2026-12-26T20:59:07Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:38Z
+release_at: 2026-12-26T20:59:38Z
 ---
 # Raise the minimum Go version of the CLI from 1.24 to 1.25
 ## What
@@ -216,3 +218,14 @@ Risk: low. A computer with an old Go and without network cannot start the progra
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:51:19Z to 2026-12-26T20:04:27Z: 13m 08s total, 13m 08s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 13m 04s | 1 |
+| handback-merge | 4s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 13m 04s, outcome success.

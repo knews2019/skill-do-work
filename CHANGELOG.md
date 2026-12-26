@@ -11,6 +11,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.383.0 — Go 1.25 Is the New Minimum (2026-12-26)
+
+The command line tool now needs Go 1.25.0 or newer when it builds itself. With an older Go, or without Go, it uses the ready-made program from GitHub, as before.
+
+- The board already needed a newer Go, so most computers notice nothing.
+- Our own copy of Go's file functions is gone. When a folder is moved during a download, the file lands in the folder that was opened first, never in another one.
+- Version 0.365.0 is the last one that builds with Go 1.24.
+
 ## 0.382.0 — Honest Next Steps in the Command Output (2026-12-26)
 
 Commands no longer invent a next step. A finding names the next command only when that command really helps.
