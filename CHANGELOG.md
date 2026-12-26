@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.363.0 — Split Pane Reads Cards Beside the List (2026-12-26)
+
+Going through many cards meant opening and closing the drawer each time. The new Split pane button keeps the list in place and shows the selected card next to it.
+
+- The arrow keys move through the list. The pane shows the summary, the facts, what blocks the card and the next command to copy.
+- "Full record" opens the drawer in place of the pane. On a narrow window the parts stand one under the other.
+- Status and user request lists at the side show how many cards each click leaves.
+
 ## 0.362.0 — Triage Lens Puts What Needs You First (2026-12-26)
 
 The board sorted work by status, so the cards that wait for an answer stood beside everything else. The new Triage button on the Board page sorts the same cards by who has to act.

@@ -1,7 +1,7 @@
 ---
 id: REQ-912
 title: 'Board: add a Split pane view with a list and an always-open detail pane'
-status: claimed
+status: completed-with-issues
 created_at: 2026-12-26T10:37:22Z
 user_request: UR-256
 domain: frontend
@@ -37,6 +37,10 @@ review_at: 2026-12-26T11:47:09Z
 remediation_at: 2026-12-26T11:58:15Z
 re_review_at: 2026-12-26T12:07:40Z
 commit: f94994d19648a57fbd6087a27757e58a2c44087c
+heavy_verified_at: 2026-12-26T13:40:04Z
+heavy_verified_revision: b6fc1e4cddb17b0b22c7ee5be7b9b5928c932c6c
+completed_at: 2026-12-26T13:40:29Z
+release_at: 2026-12-26T13:40:29Z
 ---
 # Board: add a Split pane view with a list and an always-open detail pane
 ## What
@@ -294,3 +298,13 @@ The Board page has a new lens, Split pane (`#board/split-pane`): a list in the m
 - `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 14 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
 - `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 14 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 15 changed paths, first: skills/do-work-board/docs/board-guide.md matched subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `f94994d19648a57fbd6087a27757e58a2c44087c`
+- **Execution revision:** `b6fc1e4cddb17b0b22c7ee5be7b9b5928c932c6c`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed` (reason `fingerprint_uncertain`).
+- `queue-kanban-browser` — exit 0, not skipped, 62 s, 48 tests in Chrome, disposition `executed` (reason `fingerprint_uncertain`).
+- `staged-skills` — exit 0, not skipped, 45 s, disposition `executed` (reason `fingerprint_uncertain`).
+
+One run covers REQ-911 to REQ-914, because all four were merged before it.
