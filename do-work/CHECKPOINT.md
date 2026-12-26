@@ -42,5 +42,4 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 
 - REQ-921: Verify standalone and report narration and measure MLX savings — claimed 2026-12-26T20:01:49Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
-- REQ-899: [impact-negligible] Keep one copy of each small helper in the CLI — claimed 2026-12-26T20:04:29Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 

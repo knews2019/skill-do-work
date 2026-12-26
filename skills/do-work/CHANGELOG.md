@@ -12,6 +12,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.385.1 — One Copy of Each Small Helper (2026-12-26)
+
+Several small helpers existed two or more times in the command line program, and some copies gave different results. Each now exists once.
+
+- `claim`, `cancel` and similar commands refuse a folder inside `do-work` that is a link, before they change anything. Before, `cancel` could stop halfway there.
+- An empty option value such as `--diff-range ""` or `--upstream-url ""` is an error in every command that shares the new option reader. An option given twice works as before.
+- `just do-work-update` works as before.
+- Version 0.377.0 still has the old copies.
+
 ## 0.385.0 — Set Up the Local Voice With One Command (2026-12-26)
 
 One command installs, updates and repairs `kokoro-say`, the local program that speaks your reports and narrations. Until now you had to prepare it by hand.

@@ -1,7 +1,7 @@
 ---
 id: REQ-899
 title: '[impact-negligible] Keep one copy of each small helper in the CLI'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T20:58:10Z
 commit: 98fbbb831a384e85f45370a00a7add268b691cd8
 heavy_verified_at: 2026-12-26T21:09:51Z
 heavy_verified_revision: 4407d15a0b1986cc833a97aa9e6241fda915de80
+completed_at: 2026-12-26T21:10:12Z
+release_at: 2026-12-26T21:10:12Z
 ---
 # Keep one copy of each small helper in the CLI
 ## What
@@ -258,3 +260,14 @@ Everything else is met. The reviewer ran the tests of all 16 changed packages an
 - `installer` — exit 0, not skipped, 55 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T20:04:30Z to 2026-12-26T20:45:38Z: 41m 08s total, 41m 08s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 41m 05s | 1 |
+| handback-merge | 3s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 41m 05s, outcome success.
