@@ -36,3 +36,5 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-900: [impact-negligible] Check the suite manifest by comparing its four rows — claimed 2026-12-26T18:39:51Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-892: Remove the memory engine and close its trial — claimed 2026-12-26T18:43:13Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-906: Remove the portfolio and video tool — claimed 2026-12-26T18:43:14Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

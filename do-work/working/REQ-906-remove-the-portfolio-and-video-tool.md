@@ -1,7 +1,7 @@
 ---
 id: REQ-906
 title: 'Remove the portfolio and video tool'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T18:43:14Z
 ---
 # Remove the portfolio and video tool
 ## What
