@@ -272,7 +272,9 @@
     var lines = [];
     var hasBlockedBy = Boolean(request.blockedBy && request.blockedBy.length > 0);
     var waitsForRequests = Boolean(request.unmetDependencies && request.unmetDependencies.length > 0);
-    var statusSaysWhy = request.status !== "pending" && request.status !== "pending-answers";
+    // The statuses that makeTriageHoldLine explains. A claimed or finished card
+    // holds for nothing.
+    var statusSaysWhy = request.statusUnrecognized || request.status === "failed" || request.status.indexOf("blocked") === 0;
     if (statusSaysWhy && (request.status !== "blocked" || hasBlockedBy || !waitsForRequests)) {
       lines.push(makeTriageHoldLine(request));
     }

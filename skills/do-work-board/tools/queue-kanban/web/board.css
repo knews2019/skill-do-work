@@ -3282,7 +3282,10 @@ body.is-resizing-detail {
   border-radius: 9px;
 }
 /* The focus never stands under the legend or under the open detail line. */
-.track-card-title {
+.track-card-title,
+.track-toggle,
+.track-details-button,
+.track-done-toggle {
   scroll-margin: 60px 0 16px;
 }
 .track:has(.track-detail) .track-card-title {

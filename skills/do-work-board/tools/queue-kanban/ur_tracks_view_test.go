@@ -283,7 +283,11 @@ func TestBrowserBehaviorUserRequestTracksShowStagesAndLinks(t *testing.T) {
 	if doneOpen := measure("done cards open"); !strings.Contains(doneOpen.Stages["UR-91"], "done:REQ-910+REQ-911") {
 		t.Errorf("the finished cards did not open: %v", doneOpen.Stages["UR-91"])
 	}
+	session.evaluateInPage(t, `(window.trackPageErrors = [], window.addEventListener("error", function (event) { window.trackPageErrors.push(event.message); }), true)`)
 	clickOn(`[data-track="UR-91"] .track-done-toggle`)
+	if pageErrors := session.evaluateStringInPage(t, `window.trackPageErrors.join("; ")`); pageErrors != "" {
+		t.Errorf("closing the finished cards stops the redraw halfway: %s", pageErrors)
+	}
 
 	// Blockers only, and Clear.
 	clickOn(`[data-track-scope="blockers"]`)
