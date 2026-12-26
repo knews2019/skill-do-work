@@ -636,9 +636,9 @@
   }
 
   // ---- verify findings strip (REQ-285) -----------------------------------
-  // `queue-kanban verify` detects sixteen categories of queue and process
-  // breakage; the board rendered three, so the rest reached nobody who did not
-  // run verify from a shell. This strip renders whatever the Go producer put in
+  // Most `queue-kanban verify` findings have no other place on the board, so
+  // without this strip they reach nobody who does not run verify from a shell.
+  // This strip renders whatever the Go producer put in
   // boardData.verifyFindings — blindly, on purpose: the suppression of the
   // categories the board already shows another way happened in Go (REQ-284), and
   // a second copy of that judgment here is how the two would drift apart.

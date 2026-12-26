@@ -875,7 +875,7 @@ The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), t
 ## Forensics action
 
 ### Forensics delegates every mechanical check to doctor
-- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp scripts or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and release and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
+- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp scripts or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
 - **Reason:** Two mechanical authorities would drift apart, and lesson prose needs judgment that a program cannot give.
 - **Proof:** `doctor` `TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor` and `TestForensicsActionPlacesAndCountsBoardFindingsDeterministically`.
 
