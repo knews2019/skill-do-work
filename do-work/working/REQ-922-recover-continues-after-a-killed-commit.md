@@ -1,7 +1,7 @@
 ---
 id: REQ-922
 title: 'Recover continues after a commit that was killed half way'
-status: pending
+status: claimed
 created_at: 2026-12-26T21:31:09Z
 user_request: UR-261
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-923, REQ-924, REQ-925, REQ-926, REQ-927]
 batch: run-follow-ups-2026-12-26
+claimed_at: 2026-12-26T23:40:03Z
 ---
 # Recover Continues After a Commit That Was Killed Half Way
 
