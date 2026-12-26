@@ -33,7 +33,7 @@ The MP3 stays on your machine, next to a `.speech.txt` file with the exact words
 
 To make audio work from a fresh Git checkout, approve the publishing offer during report creation or run `do-work-toolbox ai-report publish-audio ai-reports/bridge-update/index.html` later. Supply the trusted Pages checkout path or set `DO_WORK_REPORT_PAGES_ROOT`. Review the public URLs and site changes before deciding. Each deployment republishes the entire `ai-reports-published` Cloudflare Pages site. Anyone with the URL can listen. Only the selected audio is copied from your report. Once the public recording matches the original, both the player and download use it. If you decline, the report keeps its local links.
 
-For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-reports/bridge-update/index.html` with your report’s path. [Narrate](../actions/narrate.md) leaves the page and its player unchanged. It can also read supplied text, a Markdown file or a request. Long sources get a short spoken summary by default.
+For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-reports/bridge-update/index.html` with your report’s path. [Narrate](../actions/narrate.md) leaves the page and its player unchanged. It can also read supplied text, a Markdown file or a request. Long raw material gets a concise spoken summary by default. Finished explanations and short speakable text are read in full unless you ask for a summary. Summaries explain what matters and flag missing facts that could change a decision.
 
 ### Set up local speech generation
 
