@@ -30,6 +30,7 @@ builder_handback_at: 2026-12-26T20:01:28Z
 integration_at: 2026-12-26T20:01:29Z
 review_at: 2026-12-26T20:05:46Z
 remediation_at: 2026-12-26T20:05:46Z
+re_review_at: 2026-12-26T20:17:58Z
 ---
 # Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
 
@@ -146,3 +147,16 @@ The builder tested with fixtures (7 of 7, about 7 seconds, no network) and for r
 The coordinator read the installer and the speech scripts and compared them, read-only, with the working installation of the user: `render.py` is identical, and the differences in the two other scripts are the removed paths of the other project and clearer MLX errors. The real installation was not changed. That step belongs to the user.
 
 Not proved: real installations on Linux and on Intel Macs. Nobody has listened to the recordings yet, that is REQ-921.
+
+## Remediation
+
+Fix round 1 (claude-opus-5-6, high), merged as `6cb97aba3`. F1 to F6 of the review are repaired, each with a test that fails on the first version of the installer:
+
+- F1, F2: each installer works in its own folder with its process id in the name. A later run first moves the old installation back after a killed run, and a second installer stops while another one works. Tested with a real kill after each of the two renames.
+- F3: the installer walks the whole old folder and copies everything that it does not make itself, with modes, times and links.
+- F4: the new link replaces the old command in one step.
+- F5: an Intel Node on Apple Silicon is refused.
+- F6: when the old version does not speak with MLX any more and uv is missing, the speech on the CPU is repaired and the files of the user stay.
+- F7 (not blocking): macOS older than 15 skips MLX.
+
+The builder found one more fault: `kokoro-say` failed when its text arrived late (`EAGAIN`). The script now waits for its input.
