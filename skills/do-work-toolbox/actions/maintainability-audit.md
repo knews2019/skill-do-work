@@ -139,4 +139,3 @@ The persistent report at `do-work/audits/audit-YYYY-MM-DD.md`, plus a short term
 - **Every finding is a claim with a Reproduce line**, labeled VERIFIED or INFERRED — the validator scrutinizes INFERRED hardest, which is correct and expected.
 - **Anchor to a commit and tool versions.** Deltas across runs must compare like with like; a dirty tree is noted in the header.
 - **Prior audits are the baseline.** Compute deltas against the latest report; never re-flag a waived class.
-

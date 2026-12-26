@@ -316,4 +316,3 @@ A fresh self-contained folder at `ai-reports/yyyy-mm-dd_hhmm_<slug>/` containing
 - Screenshots are authentic evidence; generated images and diagrams are explanation. Never blur their provenance.
 - Browser and image generation tooling are optional. Missing optional tooling changes the evidence presentation, not whether a valid report can be produced.
 - Mermaid.js is the only allowed CDN dependency; everything else is inline or co-located.
-

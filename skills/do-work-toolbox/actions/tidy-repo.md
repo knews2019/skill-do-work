@@ -154,4 +154,3 @@ Emit the post-execution report (Output Format below). Do **not** commit. Suggest
 - **Don't churn big code folders** to satisfy the size heuristic — flag as an optional follow-up.
 - **Never edit version-locked/vendored skills** — verify glob compatibility or drop the move.
 - **Never auto-commit, never push.** Suggest `do-work commit` with the one-atomic-commit note.
-

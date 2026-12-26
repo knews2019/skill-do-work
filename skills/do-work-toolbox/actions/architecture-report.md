@@ -134,4 +134,3 @@ One new bundle directory at `ai-reports/<yyyy-mm-dd>_<hhmm>_architecture-report/
 - Never narrow the report's scope on request. Repo-wide is the input contract.
 - Never reuse a prior claim without re-checking it against the captured commit.
 - Never watermark a commit whose tree the claims were not checked against, and never let the report assert its own presence: at the watermarked commit the report does not exist yet.
-

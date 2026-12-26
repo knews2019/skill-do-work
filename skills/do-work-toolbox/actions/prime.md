@@ -360,4 +360,3 @@ Report findings as a structured checklist:
 ```
 
 Be concise. Only flag actual issues. "Everything looks fine" for a prime is not worth reporting individually.
-

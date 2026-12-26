@@ -171,4 +171,3 @@ With `--capture`, the combined report from Step 8 replaces the `To act on the ac
 - **Be specific.** Reference actual `file:line`, commits, or documented decisions — not abstract arguments.
 - **Keep every item.** One verdict per finding; never drop or merge away an item the user pasted.
 - **Added defense must earn itself.** Apply Step 4's surface-cost rubric only when the remedy adds long-lived defensive surface; show the result in every finding block and let it constrain Accept exactly as Step 5 defines.
-

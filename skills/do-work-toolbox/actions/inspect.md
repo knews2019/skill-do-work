@@ -259,4 +259,3 @@ No uncommitted changes.
 - **X and XD are restricted.** X is never read or diffed. XD may be associated and reported as a deletion, but its former or historical contents are never read, diffed, or reconstructed.
 - **Safe to run anytime.** No side effects. Can be run mid-work, between sessions, or before deciding whether to commit.
 - **Explain, don't act.** The report tells the user what changed, why, and whether it's ready. The user decides what to do next.
-
