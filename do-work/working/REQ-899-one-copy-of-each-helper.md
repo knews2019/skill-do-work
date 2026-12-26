@@ -1,7 +1,7 @@
 ---
 id: REQ-899
 title: '[impact-negligible] Keep one copy of each small helper in the CLI'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -12,6 +12,7 @@ impact: impact-negligible
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T20:04:29Z
 ---
 # Keep one copy of each small helper in the CLI
 ## What
