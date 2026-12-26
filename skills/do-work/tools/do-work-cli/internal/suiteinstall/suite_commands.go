@@ -96,7 +96,6 @@ func handleInstallSuite(context commandruntime.ExecutionContext, arguments []str
 		ProjectRoot:         context.RepositoryRoot,
 		SuppliedArchivePath: parsed.values["--archive"],
 		UpstreamURL:         parsed.values["--upstream-url"],
-		ToolDirectory:       shippedToolsDirectory(),
 		Narration:           narration,
 		ConfirmationInput:   confirmationInput,
 	})
@@ -168,7 +167,6 @@ func handleUpdateSuite(context commandruntime.ExecutionContext, arguments []stri
 		ProjectRoot:        context.RepositoryRoot,
 		InstalledSkillRoot: skillRoot,
 		UpstreamURL:        parsed.values["--upstream-url"],
-		ToolDirectory:      shippedToolsDirectory(),
 		Narration:          narration,
 		ConfirmationInput:  confirmationInput,
 	})
@@ -359,22 +357,6 @@ func usageResult(commandName, repositoryRoot, evidence string) resultmodel.Comma
 			VerificationArgv:     []string{"do-work-cli", "--format", "json", commandName},
 		}},
 	}
-}
-
-// shippedToolsDirectory answers where the launcher scripts sit, which is what the two
-// atomic-download probes are relative to. The binary lives one level below them, inside its
-// own module directory, in both the repository and the installed layout. It is resolved at
-// handler entry because the install transaction later removes the directory the running
-// binary sits in.
-func shippedToolsDirectory() string {
-	executablePath, err := os.Executable()
-	if err != nil {
-		return ""
-	}
-	if resolved, err := filepath.EvalSymlinks(executablePath); err == nil {
-		executablePath = resolved
-	}
-	return filepath.Dir(filepath.Dir(executablePath))
 }
 
 func commandContext() context.Context { return context.Background() }

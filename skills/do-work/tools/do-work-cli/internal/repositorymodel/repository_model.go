@@ -40,6 +40,15 @@ type RequestFile struct {
 	ParseFailure   string
 }
 
+// RepositoryPath is the record's slash-separated path from the repository root.
+// It is empty for a nil record or a record without a path.
+func (requestFile *RequestFile) RepositoryPath() string {
+	if requestFile == nil || requestFile.RelativePath == "" {
+		return ""
+	}
+	return filepath.ToSlash(filepath.Join("do-work", filepath.FromSlash(requestFile.RelativePath)))
+}
+
 // UserRequestFile is one active or archived UR input document.
 type UserRequestFile struct {
 	AbsolutePath   string

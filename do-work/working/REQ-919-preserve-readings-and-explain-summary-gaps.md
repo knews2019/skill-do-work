@@ -1,7 +1,7 @@
 ---
 id: REQ-919
 title: 'Addendum: Preserve finished explanations and flag gaps in spoken summaries'
-status: pending
+status: claimed
 created_at: 2026-12-26T19:33:44Z
 user_request: UR-259
 addendum_to: REQ-874
@@ -13,6 +13,7 @@ tdd: false
 maintenance: true
 impact: impact-user-visible
 effort_estimate: effort-mechanical
+claimed_at: 2026-12-26T19:40:11Z
 ---
 # Addendum: Preserve Finished Explanations and Flag Gaps in Spoken Summaries
 

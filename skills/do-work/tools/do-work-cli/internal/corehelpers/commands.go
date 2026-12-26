@@ -4,13 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -34,7 +31,6 @@ const (
 	CommandAssociate           = "associate-files"
 	CommandProtectedInventory  = "protected-inventory"
 	CommandRecordCommit        = "record-commit-hash"
-	CommandCaptureScreenshot   = "capture-screenshot"
 	CommandAtomicDownload      = "atomic-download"
 	CommandAddExclude          = "add-local-git-exclude"
 	CommandBlockedCheck        = "run-blocked-check"
@@ -44,7 +40,6 @@ const (
 	CommandRepairTimestamps    = "repair-req-timestamps"
 	CommandAuditTimestamps     = "audit-archive-timestamps"
 	CommandHandoffSurvey       = "handoff-state-survey"
-	CommandArchiveCollision    = "archive-collision"
 	CommandEstimateP50         = "estimate-p50"
 	CommandNow                 = "now"
 	CommandFrontmatter         = "frontmatter"
@@ -56,14 +51,14 @@ func Handlers() map[string]commandruntime.CommandHandler {
 		CommandPreflight: handlePreflight, CommandQualify: handleQualify,
 		CommandScopeDrift: handleScopeDrift, CommandInventory: handleInventory,
 		CommandAssociate: handleAssociate, CommandProtectedInventory: handleProtectedInventory,
-		CommandRecordCommit: handleRecordCommit, CommandCaptureScreenshot: handleCaptureScreenshot,
+		CommandRecordCommit:   handleRecordCommit,
 		CommandAtomicDownload: handleAtomicDownload, CommandAddExclude: handleAddExclude,
 		CommandBlockedCheck: handleBlockedCheck, CommandShowCommitDiff: handleShowCommitDiff,
 		CommandStageDeletion: handleStageDeletion, CommandCleanupReservations: handleCleanupReservations,
 		CommandRepairTimestamps: handleRepairTimestamps, CommandAuditTimestamps: handleAuditTimestamps,
-		CommandHandoffSurvey:    handleHandoffSurvey,
-		CommandArchiveCollision: handleArchiveCollision, CommandEstimateP50: handleEstimateP50,
-		CommandNow: handleNow, CommandFrontmatter: handleFrontmatter, CommandRequest: handleRequest,
+		CommandHandoffSurvey: handleHandoffSurvey,
+		CommandEstimateP50:   handleEstimateP50,
+		CommandNow:           handleNow, CommandFrontmatter: handleFrontmatter, CommandRequest: handleRequest,
 	}
 }
 
@@ -154,48 +149,6 @@ func frontmatterUsageResult(message string) resultmodel.CommandResult {
 	result := usageResult(CommandFrontmatter, message)
 	result.ExactTextOutput = new(string)
 	return result
-}
-
-func handleArchiveCollision(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	if len(arguments) != 1 || !regexp.MustCompile(`^REQ-[0-9]+$`).MatchString(arguments[0]) {
-		return usageResult(CommandArchiveCollision, "archive-collision needs one REQ-NNN")
-	}
-	archiveRoot := filepath.Join(executionContext.RepositoryRoot, "do-work", "archive")
-	paths := []string{}
-	err := filepath.WalkDir(archiveRoot, func(path string, entry fs.DirEntry, walkError error) error {
-		if walkError != nil {
-			if path == archiveRoot && os.IsNotExist(walkError) {
-				return nil
-			}
-			return walkError
-		}
-		if path == archiveRoot && !entry.IsDir() {
-			return fmt.Errorf("archive root is not a directory: %s", archiveRoot)
-		}
-		// assets/ folders hold evidence files, never records; repositorymodel skips them the same way.
-		if entry.IsDir() && entry.Name() == "assets" {
-			return fs.SkipDir
-		}
-		name := entry.Name()
-		if !entry.IsDir() && (name == arguments[0]+".md" || strings.HasPrefix(name, arguments[0]+"-")) && strings.HasSuffix(name, ".md") {
-			relative, err := filepath.Rel(executionContext.RepositoryRoot, path)
-			if err != nil {
-				return err
-			}
-			paths = append(paths, filepath.ToSlash(relative))
-		}
-		return nil
-	})
-	if err != nil {
-		return usageResult(CommandArchiveCollision, err.Error())
-	}
-	sort.Strings(paths)
-	output := ""
-	if len(paths) > 0 {
-		output = strings.Join(paths, "\n") + "\n"
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, ExactTextOutput: &output}
-	}
-	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ExactTextOutput: &output}
 }
 
 type estimateGraphNode struct {
@@ -434,8 +387,6 @@ func findingSpecificCommands(code string, paths []string) ([]string, []string) {
 		return []string{"do-work-cli", CommandAuditTimestamps, "--fix", "--dry-run"}, withPaths("git", "diff")
 	case "DELETION-DRY-RUN-NOT-DELETED", "DELETION-STAGE-VERIFY-FAILED":
 		return withPaths("git", "status", "--short"), withPaths("git", "diff", "--cached", "--name-status")
-	case "SCREENSHOT-DESTINATION-OCCUPIED", "SCREENSHOT-PUBLISH-FAILED", "SCREENSHOT-SOURCE-CLEANUP-WARNING", "SCREENSHOT-STAGING-CLEANUP-WARNING":
-		return withPaths("ls", "-ld"), withPaths("test", "-e")
 	case "DOWNLOAD-TARGET-OCCUPIED", "DOWNLOAD-FAILED":
 		if len(paths) > 0 {
 			return []string{"ls", "-ld", paths[0]}, []string{"test", "!", "-e", paths[0]}

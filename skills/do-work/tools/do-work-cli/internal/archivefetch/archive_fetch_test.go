@@ -254,8 +254,13 @@ func TestAnUnreadableHttpDownloadFallsThroughToTheGitRoute(t *testing.T) {
 	if !strings.HasPrefix(result.RouteDescription, "upstream archive fetched with git (HTTP route failed") {
 		t.Errorf("route = %q, want the git route naming the failed HTTP route", result.RouteDescription)
 	}
-	if !archiveIsReadable(context.Background(), targetPath) {
-		t.Errorf("the published archive is not a readable tarball")
+	published, err := os.Open(targetPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer published.Close()
+	if err := archiveStreamReadable(published); err != nil {
+		t.Errorf("the published archive is not a readable tarball: %v", err)
 	}
 	if names := archiveEntryNames(t, targetPath); !strings.Contains(names, gitArchivePrefix+"tracked.txt") {
 		t.Errorf("archive entries = %q, want the tracked file under the Git prefix", names)

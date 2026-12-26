@@ -3,8 +3,6 @@
 package lifecycleadvance
 
 import (
-	"fmt"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -50,7 +48,7 @@ func handleAdvance(executionContext commandruntime.ExecutionContext, arguments [
 		}
 		if candidates := snapshot.RequestsByID[arguments[0]]; len(candidates) == 1 && candidates[0].TreeSection != "queue" {
 			if candidates[0].ParseFailure != "" || candidates[0].TypedRecord.RequestID != arguments[0] {
-				return advanceRefusal(arguments[0], []string{advanceRequestPath(candidates[0])}, "ADVANCE-EVIDENCE-MISSING", "request identity or frontmatter is malformed", nil)
+				return advanceRefusal(arguments[0], []string{candidates[0].RepositoryPath()}, "ADVANCE-EVIDENCE-MISSING", "request identity or frontmatter is malformed", nil)
 			}
 			projected := classifyAdvance(candidates[0])
 			if candidates[0].TreeSection == "working" {
@@ -70,15 +68,8 @@ func handleAdvance(executionContext commandruntime.ExecutionContext, arguments [
 	return handleQueueAdvance(executionContext.RepositoryRoot, arguments)
 }
 
-func parseAdvanceArguments(arguments []string) (string, error) {
-	if len(arguments) != 1 || !advanceRequestIDPattern.MatchString(arguments[0]) {
-		return "", fmt.Errorf("advance needs one REQ-NNN here")
-	}
-	return arguments[0], nil
-}
-
 func classifyAdvance(target *repositorymodel.RequestFile) resultmodel.CommandResult {
-	requestPath := advanceRequestPath(target)
+	requestPath := target.RepositoryPath()
 	record := target.TypedRecord
 	verificationArgv := []string{"do-work-cli", "--format", "json", CommandAdvance, record.RequestID}
 	advance := &resultmodel.AdvanceLifecycleResult{
@@ -333,10 +324,6 @@ func advanceRefusal(requestID string, paths []string, code, evidence string, adv
 
 func missingBeforeLaterRefusal(advance *resultmodel.AdvanceLifecycleResult, evidenceName string) resultmodel.CommandResult {
 	return advanceRefusal(advance.RequestID, []string{advance.RequestPath}, "ADVANCE-EVIDENCE-MISSING", "later lifecycle evidence exists before "+evidenceName, advance)
-}
-
-func advanceRequestPath(requestFile *repositorymodel.RequestFile) string {
-	return filepath.ToSlash(filepath.Join("do-work", filepath.FromSlash(requestFile.RelativePath)))
 }
 
 func duplicateField(fields map[string]requestmodel.FieldEvidence, fieldName string) bool {

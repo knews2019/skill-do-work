@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -312,9 +313,10 @@ func addCoreRequestFindings(result *resultmodel.CommandResult, snapshot *reposit
 					"failed REQ has no addendum_to recovery path", resultmodel.FixabilityManual, "recovery scope and cancellation require judgment", doctorArgv(), doctorJSONArgv()))
 			}
 		}
-		if record.OriginalStatus == "" || !record.StatusEvidence.IsRecognized {
+		blankStatus := strings.TrimSpace(record.OriginalStatus) == ""
+		if blankStatus || !record.StatusEvidence.IsRecognized {
 			statusProblem := fmt.Sprintf("status %q is outside the schema vocabulary", record.OriginalStatus)
-			if record.OriginalStatus == "" {
+			if blankStatus {
 				statusProblem = "status is empty or absent, so no run will claim this REQ"
 			}
 			result.Findings = append(result.Findings, doctorFinding("INVALID-STATUS", resultmodel.SeverityWarning, nonEmptyString(requestID), []string{requestRepositoryPath(requestFile)},
@@ -560,24 +562,12 @@ func implementationPaths(body string) []string {
 
 func doctorFinding(code string, severity resultmodel.FindingSeverity, ids, paths []string, evidence string,
 	fixability resultmodel.FindingFixability, stopReason string, nextArgv, verifyArgv []string) resultmodel.CommandFinding {
-	if fixability == resultmodel.FixabilityManual && len(paths) > 0 && sameArgv(nextArgv, doctorArgv()) {
+	if fixability == resultmodel.FixabilityManual && len(paths) > 0 && slices.Equal(nextArgv, doctorArgv()) {
 		nextArgv = append([]string{"git", "log", "--full-history", "--"}, paths...)
 	}
 	return resultmodel.CommandFinding{Code: code, Severity: severity, AffectedIDs: ids, AffectedPaths: paths,
 		Evidence: []string{evidence}, Fixability: fixability, AutomationStopReason: stopReason,
 		NextArgv: nextArgv, VerificationArgv: verifyArgv}
-}
-
-func sameArgv(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
 }
 
 func doctorArgv() []string     { return []string{"do-work-cli", "doctor"} }

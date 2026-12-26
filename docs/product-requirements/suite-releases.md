@@ -12,9 +12,9 @@ A suite release identifies the version delivered to projects that install do-wor
 
 ### Attribute the change to this request
 
-- **Rule:** For a landed implementation the guard reads the supplied commit’s first-parent diff. If remediation landed in several merges, include this request’s earlier merges in order. With primary-commit provenance, count only the pending implementation paths in the manifest’s commit footprint. A change to dependencies or configuration in a release-owned manifest still counts as a functional edit when the version-only change is removed from the comparison.
-- **Reason:** An intervening delivery by another request cannot supply eligibility, and ownership of a version field does not make the entire manifest release metadata.
-- **Proof:** `TestReleaseGuardReadsAMergeByItsFirstParent`, `TestReleaseGuardCountsEveryListedMergeOfTheRequest`, `TestReleaseGuardUsesCommitPathsUnderPrimaryCommitProvenance` and `TestReleaseGuardDistinguishesFunctionalManifestEdits`.
+- **Rule:** For a landed implementation the guard reads the supplied commit’s first-parent diff. If remediation landed in several merges, include this request’s earlier merges in order. With primary-commit provenance, count only the pending implementation paths in the manifest’s commit footprint. Release metadata is judged by file name, so a change to a shipped `package.json`, `Cargo.toml` or `pyproject.toml` alone does not qualify, even when it changes a dependency.
+- **Reason:** An intervening delivery by another request cannot supply eligibility.
+- **Proof:** `TestReleaseGuardReadsAMergeByItsFirstParent`, `TestReleaseGuardCountsEveryListedMergeOfTheRequest` and `TestReleaseGuardUsesCommitPathsUnderPrimaryCommitProvenance`.
 
 ## Versions and files
 

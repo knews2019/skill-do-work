@@ -11,3 +11,11 @@ Not blocking:
 - Two comments carry an old count of check categories. `TimeSource` in the calendar has no reader any more. Both went to the builder as optional.
 
 All other requirements are met: release check, 18 unread fields, graph, shared helpers, test-only guards, status colours, dead functions, timer. The reviewer ran 88 JavaScript tests, the doctor tests and both builds.
+
+## Fix check
+
+Reviewer: gpt-6.3-astra (high). F1, F2 and F3 are repaired, each repeated with a fixture. One new blocking finding, which the coordinator confirmed in the code.
+
+- **F4, left open, `impact-negligible`:** the repair of F2 sends every warning through the filter for absolute paths. That filter also takes a lone `/` for a path. The page now shows "Needs input <path outside this repository> Blocked" instead of "Needs input / Blocked" in the warning for a request with an unknown status. The command line shows the right text. Proposed repair, one line in `generate.go`: `remainingAbsolutePath` asks for at least one character after the slash, with a test that keeps `Needs input / Blocked`.
+
+The rule of this run is one fix round per request, so REQ-902 closes as `completed-with-issues`.

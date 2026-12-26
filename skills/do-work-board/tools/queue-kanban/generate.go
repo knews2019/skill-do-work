@@ -665,7 +665,6 @@ func buildGeneratedBoardData(board *Board) (generatedBoardData, error) {
 func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTicketAnalysis) (generatedBoardData, error) {
 	data := generatedBoardData{
 		GeneratedAt:      formatTimestamp(board.GeneratedAt),
-		Warnings:         board.Warnings,
 		TestingProfiles:  board.TestingProfiles,
 		RepoFileMentions: collectRepoFileMentions(board),
 		Requests:         map[string]generatedRequest{},
@@ -680,6 +679,11 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 			RecentlyDone:        requestIdsOf(board.Columns.RecentlyDone),
 			CompletionAnomalies: requestIdsOf(board.Columns.CompletionAnomalies),
 		},
+	}
+	// A warning can name files by absolute path, and a static snapshot is
+	// shareable. The command line keeps the full paths.
+	for _, warning := range board.Warnings {
+		data.Warnings = append(data.Warnings, reduceAbsolutePaths(warning, board.RepoRoot))
 	}
 	if board.RetiredReadError == "" {
 		data.RetiredRequestNumbers = slices.Sorted(maps.Keys(board.Retired.requestNumbers))

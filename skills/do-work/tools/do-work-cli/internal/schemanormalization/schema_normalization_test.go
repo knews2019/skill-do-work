@@ -52,22 +52,6 @@ func TestNormalizeFieldAppliesAliasesDefaultsAndExactWarnings(t *testing.T) {
 	}
 }
 
-func TestPreferredFieldGivesCanonicalKeyPrecedence(t *testing.T) {
-	fields := map[string][]string{
-		"depends_on":   {"REQ-10"},
-		"dependencies": {"REQ-99"},
-		"parent":       {"REQ-4"},
-	}
-	values, sourceKey, found := PreferredField(fields, "depends_on", "dependencies")
-	if !found || sourceKey != "depends_on" || len(values) != 1 || values[0] != "REQ-10" {
-		t.Fatalf("preferred dependency = %v, %q, %v", values, sourceKey, found)
-	}
-	values, sourceKey, found = PreferredField(fields, "addendum_to", "amends", "parent", "amendment_to")
-	if !found || sourceKey != "parent" || len(values) != 1 || values[0] != "REQ-4" {
-		t.Fatalf("preferred addendum = %v, %q, %v", values, sourceKey, found)
-	}
-}
-
 func TestSchemaAliasesAreCentralizedAndDefensivelyCopied(t *testing.T) {
 	wantAliases := map[string][]string{
 		"addendum_to":    {"amends", "parent", "amendment_to"},
@@ -147,10 +131,10 @@ func TestEverySchemaContractPreservesReadAliasesAndExactWriteEvidence(t *testing
 }
 
 func TestTerminalPredicatesKeepFailureAndCancellationDistinct(t *testing.T) {
-	if !IsTerminalSuccess("done") || !DependencySatisfied("completed-with-issues") {
+	if !IsTerminalSuccess("done") || !IsTerminalSuccess("completed-with-issues") {
 		t.Fatal("completion aliases and completed-with-issues must satisfy dependencies")
 	}
-	if IsTerminalSuccess("cancelled") || DependencySatisfied("failed") {
+	if IsTerminalSuccess("cancelled") || IsTerminalSuccess("failed") {
 		t.Fatal("cancelled and failed must not satisfy dependencies")
 	}
 	if !IsTerminalResolved("cancelled") || IsTerminalResolved("failed") {
