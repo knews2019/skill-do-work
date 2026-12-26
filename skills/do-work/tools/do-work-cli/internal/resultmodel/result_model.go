@@ -316,7 +316,6 @@ const (
 	GateEvidenceRecorded                    GateEvidenceState = "recorded"
 	GateEvidenceMissing                     GateEvidenceState = "missing"
 	GateEvidenceExactRevisionMatch          GateEvidenceState = "exact_revision_match"
-	GateEvidenceLogDescendantMatch          GateEvidenceState = "gate_log_descendant_match"
 	GateEvidenceImplementationMatch         GateEvidenceState = "tested_implementation_match"
 	GateEvidenceImplementationMissing       GateEvidenceState = "implementation_missing_from_record"
 	GateEvidenceDifferentRepository         GateEvidenceState = "different_repository"

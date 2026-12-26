@@ -1,7 +1,6 @@
 package gateevidence
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -22,7 +21,6 @@ const (
 	gateEvidenceDirectoryName = "do-work-green-gates"
 	reportedGateProvenance    = "reported_direct_zero_exit"
 	persistedGateProvenance   = "persisted_green_run"
-	gateLogPathPrefix         = "_dev/gate-runs/"
 )
 
 type storedGateEvidence struct {
@@ -188,19 +186,7 @@ func evaluateEvidenceRecord(repositoryRoot string, context repositoryEvidenceCon
 		result.BaselineRevision = record.RecordedRevision
 		return result, nil
 	}
-	logOnly, err := interveningCommitsAreGateLogs(repositoryRoot, record.RecordedRevision, targetRevision)
-	if err != nil {
-		result.State = resultmodel.GateEvidenceInvalidRecord
-		return result, err
-	}
-	if !logOnly {
-		result.State = resultmodel.GateEvidenceInvalidated
-		return result, nil
-	}
-	result.State = resultmodel.GateEvidenceLogDescendantMatch
-	result.Matches = true
-	result.MatchBasis = "gate_log_only_descendant"
-	result.BaselineRevision = targetRevision
+	result.State = resultmodel.GateEvidenceInvalidated
 	return result, nil
 }
 
@@ -390,25 +376,6 @@ func commitIsAncestor(repositoryRoot, ancestor, descendant string) (bool, error)
 	default:
 		return false, fmt.Errorf("git merge-base --is-ancestor exited %d", status)
 	}
-}
-
-func interveningCommitsAreGateLogs(repositoryRoot, recordedRevision, headRevision string) (bool, error) {
-	output, err := runGitOutput(repositoryRoot, "rev-list", "--reverse", recordedRevision+".."+headRevision)
-	if err != nil {
-		return false, fmt.Errorf("enumerate revisions after green gate: %w", err)
-	}
-	for _, commit := range strings.Fields(string(output)) {
-		paths, err := runGitOutput(repositoryRoot, "diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "-z", commit)
-		if err != nil {
-			return false, fmt.Errorf("inspect revision %s after green gate: %w", commit, err)
-		}
-		for _, pathBytes := range bytes.Split(paths, []byte{0}) {
-			if len(pathBytes) > 0 && !strings.HasPrefix(string(pathBytes), gateLogPathPrefix) {
-				return false, nil
-			}
-		}
-	}
-	return true, nil
 }
 
 func runGitOutput(repositoryRoot string, arguments ...string) ([]byte, error) {
