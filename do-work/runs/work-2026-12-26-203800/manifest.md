@@ -26,10 +26,11 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-888 | A | gemini-4-neon (high) | worktree-agent-REQ-888-test-files-stay-out-of-installs | 2026-12-26T18:38:27Z | building |
 | REQ-898 | A | claude-opus-5-6 (high) | worktree-agent-REQ-898-simpler-publishing-of-records | 2026-12-26T18:39:14Z | building |
 | REQ-907 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-907-replace-metadata-repairs-with-a-hand-edit | 2026-12-26T18:39:14Z | building |
-| REQ-917 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-917-narrate-read-only-git-evidence | 2026-12-26T18:39:14Z | building |
+| REQ-917 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-917-narrate-read-only-git-evidence | 2026-12-26T18:39:14Z | merged 864aa69bb..aeda7ea7f, review by claude-opus-5-6 (medium) |
 | REQ-900 | A | gemini-4-neon (high) | worktree-agent-REQ-900-compare-the-suite-manifest-directly | 2026-12-26T18:39:52Z | building |
 | REQ-892 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-892-remove-the-memory-engine | 2026-12-26T18:43:26Z | building |
 | REQ-906 | A | gemini-4-neon (high) | worktree-agent-REQ-906-remove-the-portfolio-and-video-tool | 2026-12-26T18:43:26Z | building |
+| REQ-880 | A | gpt-6.1-terra (high) | worktree-agent-REQ-880-roadmap-verify-abandon-answer-in-plain-words | 2026-12-26T18:44:22Z | building |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
