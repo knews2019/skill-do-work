@@ -44,7 +44,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-903 | A | gpt-6.1-terra (high), then gpt-6.3-astra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | approved, waits for gate |
 | REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | repair merged, fix check by the coordinator, waits for gate |
 | REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | merged 83c6d83a3..3cce7244b, bd1bd49b4..4aa2d679f, reviewed, 1 fix round, waits for gate |
-| REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | fix round 1 running (recipe after a wrong option, two lost hints, product rule) |
+| REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | repaired and merged, waits for the next full test run |
 | REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | fix round 1 running (files of the user, two installers, killed installer, link, lost MLX) |
 | REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | merged 0fb7b6a5b, review running (claude-opus-5-6 high) |
 | REQ-921 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-921-verify-kokoro-narration-and-measure-mlx-savings | 2026-12-26T20:01:50Z | building |
