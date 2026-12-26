@@ -1,7 +1,7 @@
 ---
 id: REQ-880
 title: 'Roadmap, verify-requests and abandon answer in plain words'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:09:38Z
 user_request: UR-252
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-881, REQ-882]
 batch: open-tool-problems
+claimed_at: 2026-12-26T18:44:20Z
 ---
 # Roadmap, Verify-Requests and Abandon Answer in Plain Words
 ## What
