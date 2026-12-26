@@ -1,7 +1,7 @@
 ---
 id: REQ-887
 title: 'One answer no longer releases a request that still has open questions'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -27,6 +27,8 @@ review_at: 2026-12-26T18:42:19Z
 commit: 248570f4cc21ac4a445b0668747747437679d342
 heavy_verified_at: 2026-12-26T19:52:47Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:21Z
+release_at: 2026-12-26T19:53:21Z
 ---
 # One answer no longer releases a request that still has open questions
 ## What
@@ -145,3 +147,14 @@ All requirements met. The reviewer put the original `answer.go` back in a tempor
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:38:47Z: 1m 49s total, 1m 49s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 1m 47s | 1 |
+| handback-merge | 2s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 1m 47s, outcome success.
