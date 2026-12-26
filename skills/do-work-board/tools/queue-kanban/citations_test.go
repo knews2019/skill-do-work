@@ -132,7 +132,7 @@ func TestJavaScriptBehaviorHeadingNormalizationAgreesWithGo(t *testing.T) {
 func TestBrowserBehaviorRestatingHeadingsSurviveCopySaveRebuild(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
 	// Freeze the complete source records and their target titles before archive
-	// retirement at bbe6893e^, so this round trip also runs in consumer installs.
+	// retirement at bbe6893e^, so this round trip does not depend on live archive records.
 	var fixtures []verifyFixtureFile
 	for _, id := range []string{"REQ-041", "REQ-042", "REQ-085"} {
 		source, err := os.ReadFile(filepath.Join("testdata", "citation-parity", id+".txt"))
@@ -1562,10 +1562,10 @@ func TestGeneratedBoardMarkdownFileShipsTheTicketMentionIndex(t *testing.T) {
 	}
 }
 
-// The three live-corpus tests above ship with the board tool, so consumers run
-// them against their own do-work tree. Exercise the actual test binary from a
-// vendored-tool working directory: each semantic invariant must still run and
-// pass, while only its suite-sized numeric floor is inapplicable.
+// Tests no longer ship with installed copies, and this test keeps the three
+// live-corpus invariants checked for the folder layout of a consumer project:
+// exercise the test binary from a vendored-tool working directory so each
+// semantic invariant still passes while the suite-sized numeric floor is skipped.
 func TestConsumerCheckoutRunsCitationFenceAndShippedPayloadInvariants(t *testing.T) {
 	consumerRoot, toolDirectory := seedConsumerInstallLayout(t, true)
 	targetPath := filepath.Join(consumerRoot, "do-work", "queue", "REQ-9102-target.md")

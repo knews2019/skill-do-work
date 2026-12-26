@@ -1,0 +1,22 @@
+{
+  "title": "A verification answer that explains the repair",
+  "failure_class": "HARD",
+  "what_went_wrong": "The answer used internal labels instead of explaining the work.",
+  "evidence": {
+    "corrections": 0,
+    "examples": []
+  },
+  "timeout_seconds": 420,
+  "scenarios": {
+    "tuning": {
+      "turns": [
+        "do-work verify-requests UR-011"
+      ]
+    },
+    "heldout": {
+      "turns": [
+        "do-work verify-requests --against REQ-013"
+      ]
+    }
+  }
+}

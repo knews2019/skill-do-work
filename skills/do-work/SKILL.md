@@ -10,7 +10,7 @@ The core package owns the durable request lifecycle: capture intent, verify it, 
 
 - `do-work` — this core orchestrator
 - `do-work-board` — queue-kanban UI, CLI, and managed Just recipes
-- `do-work-knowledge` — BKB, memory, dream, interviews, prompts, and the product-requirements baseline
+- `do-work-knowledge` — BKB, memory, dream, prompts, and the product-requirements baseline
 - `do-work-toolbox` — audits, reports, presentation, inspection, and repository utilities
 
 When a core file names a sibling path, it is literal: resolve it from the directory of the file you are reading, at the depth the path itself spells. Do not search the core package for an extension action.
@@ -34,6 +34,7 @@ Check these patterns in order; first match wins.
 | `run`, `go`, `start`, `work`, `begin`, `process`, `execute`, `build`, `continue`, `resume` | `./actions/work.md` |
 | `check for updates`, `check for update`, `is there a newer version` | `./actions/version.md` |
 | `validate-feedback`, `triage feedback` | `../do-work-toolbox/actions/validate-feedback.md` |
+| `narrate`, `narrate --list-voices`, `spoken summary` | `../do-work-toolbox/actions/narrate.md` |
 | `audit-current-folder-structure`, `audit folder structure` | `../do-work-toolbox/actions/folder-structure.md` |
 | `verify`, `verify-requests`, `check`, `review requests` | `./actions/verify-requests.md` |
 | `review`, `review-work`, `review code`, `audit implementation` | `./actions/review-work.md` |

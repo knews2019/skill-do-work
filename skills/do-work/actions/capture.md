@@ -66,7 +66,7 @@ Files in `working/` and `archive/` are **immutable**. If someone wants to add to
 
 **Exception (report link repair):** `do-work-toolbox ai-report organize` may rewrite a path in an archived REQ or UR that points at a report it moved into, or renamed within, a month folder under `ai-reports/` — a mechanical link correction, not a content change. The user runs it deliberately, and its changes are committed through the normal flow. These exceptions do not authorize rewriting historical intent.
 
-**Exception (historical metadata repair):** `actions/cleanup.md` → **Historical metadata repair** permits supported missing-field inference and misplaced-member repair while preserving valid data and original text. Capture still never edits archives; installation and hooks never perform this archive repair.
+**Exception (historical metadata repair):** `actions/cleanup.md` → **Historical metadata repair** permits filling supported missing fields by hand, and cleanup moves misplaced members, while valid data and original text are preserved. Capture still never edits archives; installation and hooks never perform this archive repair.
 
 **Session-start stamp repair (queue/working, never archive):** the registered Go SessionStart hook owner mechanically corrects detectably wrong `*_at` stamps in `do-work/queue/` and `do-work/working/` at session start — the same metadata-correction class, not a content change. `scripts/repair-req-timestamps.sh` is only a compatibility launcher for the canonical command.
 
@@ -79,7 +79,7 @@ Files in `working/` and `archive/` are **immutable**. If someone wants to add to
 
 For the next REQ number, add 1 to the highest number across `REQ-*.md` files in `do-work/queue/`, `do-work/working/` and `do-work/archive/` (including `do-work/archive/UR-*/`), markers in `do-work/.req-reservations/`, and lines in `do-work/archive/retired.md` that start with `- REQ-N`. For the next UR number, add 1 to the highest number across `do-work/user-requests/UR-*/`, `do-work/archive/UR-*/` and lines in the same file that start with `- UR-N`. Skip `retired.md` if absent and stop allocation if it cannot be read as a regular file without following a symlink. Start each sequence at 1 when it has no records or markers.
 
-The scan proposes IDs but writes nothing. Put each proposed ID and exact marker path in the `capture-files` manifest. The transaction creates every marker with exclusive-create semantics before publishing its paired REQ; a concurrent winner makes the whole capture refuse and roll back instead of silently reissuing one ID halfway through the batch. Re-scan and rebuild the complete manifest after that refusal. The board allocator is not a capture fallback because it would create the marker outside this transaction.
+The scan proposes IDs but writes nothing. Put each proposed ID and exact marker path in the `capture-files` manifest. The transaction creates every marker with exclusive-create semantics before publishing its paired REQ; a concurrent winner makes the whole capture refuse and roll back instead of silently reissuing one ID halfway through the batch. Re-scan and rebuild the complete manifest after that refusal.
 
 ### Backward Compatibility
 

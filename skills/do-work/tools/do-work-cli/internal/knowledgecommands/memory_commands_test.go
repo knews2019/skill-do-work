@@ -36,7 +36,7 @@ func newMemoryRepository(t *testing.T) string {
 	runGitFixture(t, root, "init")
 	runGitFixture(t, root, "config", "user.email", "fixture@example.com")
 	runGitFixture(t, root, "config", "user.name", "Fixture")
-	writeInterviewFixture(t, root, "memory/working-memory.md", workingMemoryFixture)
+	writeRepositoryFixture(t, root, "memory/working-memory.md", workingMemoryFixture)
 	runGitFixture(t, root, "add", ".")
 	runGitFixture(t, root, "commit", "-m", "fixture")
 	if err := os.WriteFile(filepath.Join(root, ".git", "info", "exclude"), []byte("/memory/logs/\n/memory/usage-ledger.jsonl\n/memory/.bootstrap-imported\n"), 0o644); err != nil {
@@ -47,7 +47,7 @@ func newMemoryRepository(t *testing.T) string {
 
 func TestMemoryRecallScoringStatusAndBroadRecall(t *testing.T) {
 	root := newMemoryRepository(t)
-	writeInterviewFixture(t, root, "memory/logs/2026-08-31.md", "## 10:00 UTC note\ncommand platform uses Go\n\n## 11:00 UTC session capture deadbeef\n<!-- do-work:capture-body quoted -->\n> raw command platform transcript\n")
+	writeRepositoryFixture(t, root, "memory/logs/2026-08-31.md", "## 10:00 UTC note\ncommand platform uses Go\n\n## 11:00 UTC session capture deadbeef\n<!-- do-work:capture-body quoted -->\n> raw command platform transcript\n")
 	previous := nowUTC
 	nowUTC = func() time.Time { return time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC) }
 	t.Cleanup(func() { nowUTC = previous })
@@ -99,7 +99,7 @@ func TestMemoryRememberUsesExplicitSectionAndCommitsOnlyWorkingMemory(t *testing
 
 func TestMemoryForgetRequiresContentBoundConfirmationAndPreservesCaptureQuote(t *testing.T) {
 	root := newMemoryRepository(t)
-	writeInterviewFixture(t, root, "memory/logs/2026-08-31.md", "## 10:00 UTC session capture deadbeef\n<!-- do-work:capture-body quoted -->\n> Ship the command platform\n")
+	writeRepositoryFixture(t, root, "memory/logs/2026-08-31.md", "## 10:00 UTC session capture deadbeef\n<!-- do-work:capture-body quoted -->\n> Ship the command platform\n")
 	// Pin the clock: the redaction stamp below is asserted as a literal date.
 	previous := nowUTC
 	nowUTC = func() time.Time { return time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC) }
@@ -130,7 +130,7 @@ func TestMemoryForgetRequiresContentBoundConfirmationAndPreservesCaptureQuote(t 
 func TestMemoryBootstrapConsumesApprovedManifestOnceAndRefusesCommit(t *testing.T) {
 	root := newMemoryRepository(t)
 	manifest := filepath.Join(root, "imports.json")
-	writeInterviewFixture(t, root, "imports.json", `[{"date":"2026-08-30","time":"09:15","source":"session-a.jsonl","summary":"The user chose Go for deterministic commands."}]`)
+	writeRepositoryFixture(t, root, "imports.json", `[{"date":"2026-08-30","time":"09:15","source":"session-a.jsonl","summary":"The user chose Go for deterministic commands."}]`)
 	refused := handleMemoryBootstrap(commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--manifest", manifest, "--confirm", "--commit"})
 	if refused.Outcome != resultmodel.OutcomeRefused {
 		t.Fatalf("bootstrap commit = %#v", refused)
@@ -199,7 +199,7 @@ func TestLexicalRecallMatchesRetainedScriptAtRecencyBoundaries(t *testing.T) {
 			{31, "alpha beta thirty-one"},
 		} {
 			date := runNow.AddDate(0, 0, -fixture.daysAgo).Format("2006-01-02")
-			writeInterviewFixture(t, root, "memory/logs/"+date+".md", "## 10:00 UTC note\n"+fixture.text+"\n")
+			writeRepositoryFixture(t, root, "memory/logs/"+date+".md", "## 10:00 UTC note\n"+fixture.text+"\n")
 		}
 		hits, err := lexicalMemoryRecall(filepath.Join(root, "memory"), "memory", "ALPHA!!! beta alpha")
 		if err != nil {
@@ -337,8 +337,8 @@ func TestConfiguredMemoryReadersRefuseOutsideRepositoryRoot(t *testing.T) {
 	const canary = "configured-memory-outside-root-canary-475"
 	repositoryRoot := newMemoryRepository(t)
 	outsideRoot := t.TempDir()
-	writeInterviewFixture(t, outsideRoot, "working-memory.md", strings.Replace(workingMemoryFixture, "2026-08-01", canary, 1))
-	writeInterviewFixture(t, outsideRoot, "logs/2026-09-01.md", "## 10:00 UTC note\n"+canary+"\n")
+	writeRepositoryFixture(t, outsideRoot, "working-memory.md", strings.Replace(workingMemoryFixture, "2026-08-01", canary, 1))
+	writeRepositoryFixture(t, outsideRoot, "logs/2026-09-01.md", "## 10:00 UTC note\n"+canary+"\n")
 
 	for _, fixture := range []struct {
 		name   string
@@ -576,8 +576,8 @@ func TestConfiguredMemoryReadLimitsAreInclusiveAndDirectoryEnumerationIsBounded(
 
 func TestMemoryStatusAndAuditPreserveOrdinaryStoreBytes(t *testing.T) {
 	root := newMemoryRepository(t)
-	writeInterviewFixture(t, root, "memory/logs/2026-09-01.md", "## 10:00 UTC note\nordinary evidence\n")
-	writeInterviewFixture(t, root, "memory/usage-ledger.jsonl", "{\"ts\":\"2026-09-01T10:00:00Z\",\"event\":\"recall\",\"hits\":1}\n")
+	writeRepositoryFixture(t, root, "memory/logs/2026-09-01.md", "## 10:00 UTC note\nordinary evidence\n")
+	writeRepositoryFixture(t, root, "memory/usage-ledger.jsonl", "{\"ts\":\"2026-09-01T10:00:00Z\",\"event\":\"recall\",\"hits\":1}\n")
 	before := treeDigest(t, filepath.Join(root, "memory"))
 	for _, result := range []resultmodel.CommandResult{
 		handleMemoryStatus(commandruntime.ExecutionContext{RepositoryRoot: root}, nil),
@@ -720,9 +720,9 @@ func TestRememberForgetAndStatusNeverPersistOrRediscloseProtectedTextInLedger(t 
 
 func TestMemoryAuditReportsRequiredProbesAndOldCitationDoesNotMakeActive(t *testing.T) {
 	root := newMemoryRepository(t)
-	writeInterviewFixture(t, root, ".claude/settings.json", `{"hooks":{"SessionStart":"memory-session-start.sh","Stop":"memory-stop-capture.sh"}}`)
-	writeInterviewFixture(t, root, "memory/logs/2026-08-31.md", "## 09:00 UTC session capture abcdef01\n> captured\n\n## 10:00 UTC note\ncurated\n")
-	writeInterviewFixture(t, root, "memory/usage-ledger.jsonl", strings.Join([]string{
+	writeRepositoryFixture(t, root, ".claude/settings.json", `{"hooks":{"SessionStart":"memory-session-start.sh","Stop":"memory-stop-capture.sh"}}`)
+	writeRepositoryFixture(t, root, "memory/logs/2026-08-31.md", "## 09:00 UTC session capture abcdef01\n> captured\n\n## 10:00 UTC note\ncurated\n")
+	writeRepositoryFixture(t, root, "memory/usage-ledger.jsonl", strings.Join([]string{
 		`{"ts":"2026-08-31T09:00:00Z","engine":"memory","event":"recall","hits":1}`,
 		`{"ts":"2026-08-31T10:00:00Z","engine":"memory","event":"write","hits":1}`,
 		`{"ts":"2026-08-31T11:00:00Z","engine":"memory","event":"other-new-event","hits":0}`,
@@ -746,7 +746,7 @@ func TestMemoryAuditReportsRequiredProbesAndOldCitationDoesNotMakeActive(t *test
 func TestMemoryAuditUsesExactFourteenDayBoundary(t *testing.T) {
 	root := t.TempDir()
 	ledger := filepath.Join(root, "usage-ledger.jsonl")
-	writeInterviewFixture(t, root, "usage-ledger.jsonl", strings.Join([]string{
+	writeRepositoryFixture(t, root, "usage-ledger.jsonl", strings.Join([]string{
 		`{"ts":"2026-08-18T12:00:00Z","event":"write"}`,
 		`{"ts":"2026-08-18T12:00:00Z","event":"recall"}`,
 		`{"ts":"2026-08-18T12:00:00Z","event":"hit_cited"}`,
@@ -773,17 +773,17 @@ func TestBKBAuditEngineCoversDiscoveryHistoryInboundLedgerAndReadOnlyParity(t *t
 	runGitFixture(t, root, "init")
 	runGitFixture(t, root, "config", "user.email", "fixture@example.com")
 	runGitFixture(t, root, "config", "user.name", "BKB Fixture")
-	writeInterviewFixture(t, root, "kb/wiki/_master_index.md", "Total articles: 1 | Topic clusters: 0\n")
-	writeInterviewFixture(t, root, "kb/wiki/log.md", "2026-08-31 | garden | maintained\n")
-	writeInterviewFixture(t, root, "kb/wiki/concepts/alpha.md", "# Alpha\n")
-	writeInterviewFixture(t, root, "kb/raw/inbox/source.md", "raw\n")
-	writeInterviewFixture(t, root, "kb/usage-ledger.jsonl", strings.Join([]string{
+	writeRepositoryFixture(t, root, "kb/wiki/_master_index.md", "Total articles: 1 | Topic clusters: 0\n")
+	writeRepositoryFixture(t, root, "kb/wiki/log.md", "2026-08-31 | garden | maintained\n")
+	writeRepositoryFixture(t, root, "kb/wiki/concepts/alpha.md", "# Alpha\n")
+	writeRepositoryFixture(t, root, "kb/raw/inbox/source.md", "raw\n")
+	writeRepositoryFixture(t, root, "kb/usage-ledger.jsonl", strings.Join([]string{
 		`{"ts":"2026-08-31T09:00:00Z","event":"query"}`,
 		`{"ts":"2026-08-31T10:00:00Z","event":"query"}`,
 		`{"ts":"2026-08-31T11:00:00Z","event":"hit_cited"}`,
 		`not-json`,
 	}, "\n")+"\n")
-	writeInterviewFixture(t, root, "docs/reference.md", "See kb/wiki/concepts/alpha.md and [[alpha]].\n")
+	writeRepositoryFixture(t, root, "docs/reference.md", "See kb/wiki/concepts/alpha.md and [[alpha]].\n")
 	if err := os.MkdirAll(filepath.Join(root, "subdir"), 0o755); err != nil {
 		t.Fatal(err)
 	}

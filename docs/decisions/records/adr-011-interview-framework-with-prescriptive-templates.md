@@ -1,7 +1,7 @@
 ---
 title: "ADR-011: Interview Framework with Prescriptive Templates"
 type: architecture-decision-record
-status: accepted
+status: superseded
 topic_cluster: skill-architecture
 decided: 2026-04-16
 sources:
@@ -21,11 +21,13 @@ related:
   - page: adr-010-use-typed-relationships-retrieval-memory-and-agent-crew-in-bkb
     rel: complements
 created: 2026-04-16
-updated: 2026-04-16
+updated: 2026-12-26
 confidence: high
 ---
 
 # ADR-011: Interview Framework with Prescriptive Templates
+
+> **Superseded 2026-12-25.** The owner approved removing the interview tool, because no project ever started an interview (REQ-891). Version 0.365.0 still has it. This page remains the historical record of the former design.
 
 Topic cluster: [[_index_skill-architecture]] ([topic index](../topics/_index_skill-architecture.md))
 See also: [[adr-001-modular-action-prompts-and-companion-references]] (depends-on), [[adr-002-load-reusable-spec-templates-during-work]] (depends-on), [[adr-005-pipeline-is-stateful-and-resumable]] (depends-on), [[adr-010-use-typed-relationships-retrieval-memory-and-agent-crew-in-bkb]] (complements)

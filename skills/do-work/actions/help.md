@@ -41,14 +41,14 @@ do-work — core request and queue orchestration
 Extensions installed beside core — run <package> help for usage on any of these:
 
   do-work-board      board [serve|static|summary|cli|verify]
-  do-work-knowledge  bkb · memory · dream · interview · prompts · baseline · setup-memory
+  do-work-knowledge  bkb · memory · dream · prompts · baseline · setup-memory
   do-work-toolbox    validate-feedback · code-review · maintainability-audit
                      architecture-report · ui-review · ai-report · present-work
                      present-video · slop-check · source-audit · journey-qa · release-check
                      periodic-check
                      quick-wins · scan-ideas · deep-explore · prime · inspect
                      note · stray-check · folder-structure · tidy-repo
-                     tutorial · install
+                     narrate · agent-instructions · tutorial · install
 ```
 
 Deterministic operations also have flat, no-agent recipes. Run `just --list` for the live inventory and see `docs/command-line-guide.md`; examples include `just do-work-doctor`, `just do-work-next`, and canonical `just do-work-update`.

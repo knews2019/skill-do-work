@@ -490,7 +490,7 @@ for unsafe_case in malformed traversal; do
   if [ "$unsafe_case" = malformed ]; then
     assert_output_matches 'manifest header' "$unsafe_case manifest: trusted validator reports failure"
   else
-    assert_output_matches 'source traverses directories' \
+    assert_output_matches 'not a required suite module row' \
       "$unsafe_case manifest: trusted validator rejects traversal despite bundled override"
   fi
   assert_output_lacks 'Continue with this one' \

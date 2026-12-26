@@ -2,7 +2,6 @@
 """Heavy installed-consumer probe; historical decisions are explained in the walkthrough."""
 
 import argparse
-import hashlib
 import json
 import os
 import shlex
@@ -87,6 +86,26 @@ class ConsumerProbe:
         return (self.archive_snapshot(), (self.project_root / ".git/index").read_bytes(),
                 self.git_command("-c", "diff.autoRefreshIndex=false", "diff", "--no-ext-diff", "HEAD", "--").decode())
 
+    def capture_preview(self, number):
+        """Dry-run a one-request capture under this number; writes only in the evidence folder."""
+        request_id, user_request_id = f"REQ-{number}", "UR-900"
+        payload_root = self.evidence_root / f"capture-{number}"
+        write_file(payload_root, "ur.md", f"---\nid: {user_request_id}\ntitle: 'Next request'\n"
+                   f"created_at: 2026-01-01T12:00:00Z\nrequests: [{request_id}]\nword_count: 2\n---\n\n# Next request\n")
+        write_file(payload_root, "req.md", f"---\nid: {request_id}\ntitle: 'Next request'\nstatus: pending\n"
+                   f"created_at: 2026-01-01T12:00:00Z\nuser_request: {user_request_id}\ndomain: general\n"
+                   "prime_files: []\ntdd: false\ndepends_on: []\nmaintenance: false\n---\n\n# Next request\n")
+        write_file(payload_root, "manifest.json", json.dumps({"operation": "capture-files", "capture": {
+            "user_request_id": user_request_id,
+            "user_request": {"path": f"do-work/user-requests/{user_request_id}/input.md",
+                             "payload": {"source_path": str(payload_root / "ur.md")}},
+            "requests": [{"id": request_id, "user_request_id": user_request_id,
+                          "file": {"path": f"do-work/queue/{request_id}-next.md",
+                                   "payload": {"source_path": str(payload_root / "req.md")}},
+                          "reservation_path": f"do-work/.req-reservations/{request_id}"}]}}))
+        return self.cli_result(f"capture-{number}", "capture-files", "--manifest",
+                               payload_root / "manifest.json", "--dry-run")
+
     def prepare_fixture(self, installer_path, archive_path):
         self.project_root.mkdir()  # Refuse reuse; --verify-only deliberately resumes this fixture.
         self.git_command("init", "-q", "--initial-branch=main", "--template=")
@@ -165,45 +184,23 @@ class ConsumerProbe:
         facts = json.loads((self.evidence_root / "fixture-facts.json").read_text())
         original_member = (self.project_root / LEGACY_MEMBER).read_bytes()
         original_standalone = (self.project_root / STANDALONE_RECORD).read_bytes()
-        proposals = []
-        for path, fields, explanation in [
-            (LEGACY_MEMBER, {"id": "REQ-910", "status": "completed", "user_request": "UR-101", "completed_at": "2020-02-03"},
-             "Body names UR-101; its input names REQ-910 and matching CSV scope."),
-            (STANDALONE_RECORD, {"completed_at": "2020-02-03"},
-             "Body identifies independent banner maintenance, with no parent; valid fields omitted.")]:
-            proposals.append({"path": path, "expected_sha256": hashlib.sha256((self.project_root / path).read_bytes()).hexdigest(),
-                              "fields": fields, "evidence": [explanation + f" Completing commit {facts['completing_commit']} changes pending implementation to delivered behavior on 2020-02-03; day inferred, exact completion time unknown."]})
-        repair_path = self.evidence_root / "metadata-repairs.json"
-        write_file(self.evidence_root, repair_path.name, json.dumps(proposals, indent=2))
+        # Repair by hand, as cleanup.md says: add the settled fields, commit with the evidence, run cleanup.
+        repaired_member = (b"---\nid: REQ-910\nstatus: completed\nuser_request: UR-101\n"
+                           b"completed_at: 2020-02-03\n---\n") + original_member
+        repaired_standalone = original_standalone.replace(b"---\n#", b"completed_at: 2020-02-03\n---\n#", 1)
+        write_file(self.project_root, LEGACY_MEMBER, repaired_member)
+        write_file(self.project_root, STANDALONE_RECORD, repaired_standalone)
+        self.commit_files(f"Record missing metadata shown by completing commit {facts['completing_commit']}")
         before = self.preview_snapshot()
-        preview = self.cli_result("repair-preview", "cleanup", "--dry-run", "--metadata-repairs", repair_path)
-        assert self.preview_snapshot() == before, "repair preview mutated repository"
-        details = json.dumps(preview)
-        for value in (MOVED_MEMBER, "completed_at", "2020-02-03", facts["completing_commit"]):
-            assert value in details, f"repair preview omitted {value}"
-        # A stale digest must hold the repair, even though its historical interpretation is plausible.
-        bad_proposals = [dict(proposals[1], expected_sha256="0" * 64)]
-        stale_path = self.evidence_root / "stale-repair.json"
-        write_file(self.evidence_root, stale_path.name, json.dumps(bad_proposals))
-        refused = self.cli_result("stale-repair", "cleanup", "--commit", "--metadata-repairs", stale_path)
-        assert not refused.get("changes") and self.preview_snapshot() == before, "stale proposal changed files"
-        assert any(finding["code"] == "CLEANUP-RECORD-HELD" and STANDALONE_RECORD in finding["affected_paths"]
-                   for finding in refused["findings"]), refused
-        conflicting_path = self.evidence_root / "conflicting-repair.json"
-        write_file(self.evidence_root, conflicting_path.name,
-                   json.dumps([dict(proposals[1], fields={"status": "cancelled"})]))
-        refused = self.cli_result("valid-field-conflict", "cleanup", "--commit", "--metadata-repairs", conflicting_path)
-        assert not refused.get("changes") and self.preview_snapshot() == before, "repair overwrote valid status"
-        assert any(finding["code"] == "CLEANUP-RECORD-HELD" and STANDALONE_RECORD in finding["affected_paths"]
-                   for finding in refused["findings"]), refused
-        self.cli_result("repair-commit", "cleanup", "--commit", "--metadata-repairs", repair_path)
+        preview = self.cli_result("repair-preview", "cleanup", "--dry-run")
+        assert self.preview_snapshot() == before, "cleanup preview mutated repository"
+        assert MOVED_MEMBER in json.dumps(preview), "cleanup preview omitted the repaired member move"
+        self.cli_result("repair-commit", "cleanup", "--commit")
         assert not (self.project_root / LEGACY_MEMBER).exists()
         for path, content in before[0]["files"].items():
-            if path not in (LEGACY_MEMBER, STANDALONE_RECORD):
-                assert (self.project_root / path).read_bytes() == bytes.fromhex(content), f"repair changed {path}"
-        assert (self.project_root / MOVED_MEMBER).read_bytes().endswith(original_member)
-        expected_standalone = original_standalone.replace(b"---\n#", b"completed_at: 2020-02-03\n---\n#", 1)
-        assert (self.project_root / STANDALONE_RECORD).read_bytes() == expected_standalone
+            if path != LEGACY_MEMBER:
+                assert (self.project_root / path).read_bytes() == bytes.fromhex(content), f"cleanup changed {path}"
+        assert (self.project_root / MOVED_MEMBER).read_bytes() == repaired_member
         assert MOVED_MEMBER in (self.project_root / "docs/guide.md").read_text()
         assert self.git_command("status", "--porcelain", "--untracked-files=all") == b""
         before = self.preview_snapshot()
@@ -253,12 +250,12 @@ class ConsumerProbe:
             shown = self.run_command(["bash", self.launcher_path, "--repo-root", self.project_root,
                                       "--format", "text", "show", request_id], label="show-" + request_id)
             assert shown == retained_bytes[path], f"Git lookup lost bytes for {request_id}"
-        board_module = self.project_root / ".claude/skills/do-work-board/tools/queue-kanban"
-        next_number = self.run_command(["go", "-C", board_module, "run", ".", "next-req", "--repo-root", self.project_root], label="next-request")
-        assert next_number.strip() == b"991", next_number
-        reservation_path = self.project_root / "do-work/.req-reservations/REQ-991"
-        assert reservation_path.is_file(), "allocator did not reserve the next ID"
-        reservation_path.unlink()  # Remove only this probe's allocation, before checking revert cleanliness.
+        # Numbers continue after a retirement: 990 left the tree but stays taken, 991 is free.
+        refused = self.capture_preview(990)
+        assert refused["findings"][0]["code"] == "CAPTURE-COLLISION", refused
+        assert "do-work/archive/retired.md" in refused["findings"][0]["affected_paths"], refused
+        accepted = self.capture_preview(991)
+        assert accepted["outcome"] == "success", accepted
         assert "retired.md#req-990" in guide_path.read_text()
         self.git_command("revert", "--no-edit", retirement_commit, label="revert")
         assert self.git_command("rev-parse", "HEAD^{tree}") == tree_before, "revert failed exact tree restoration"

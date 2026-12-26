@@ -90,6 +90,14 @@ if [ "$valid_before" != "$valid_after" ]; then
   fail_count=$((fail_count + 1))
 fi
 
+case_root="$(clone_valid_fixture reordered-rows)"
+write_manifest "$case_root" \
+  skills/do-work-toolbox .claude/skills/do-work-toolbox \
+  skills/do-work-knowledge .claude/skills/do-work-knowledge \
+  skills/do-work-board .claude/skills/do-work-board \
+  skills/do-work .claude/skills/do-work
+expect_pass "$case_root" 'reordered four-module fixture'
+
 case_root="$(clone_valid_fixture unknown-columns)"
 printf 'source\tdestination\textra\n' > "$case_root/suite/modules.tsv"
 expect_fail "$case_root" 'unknown columns'

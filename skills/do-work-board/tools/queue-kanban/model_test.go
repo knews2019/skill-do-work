@@ -1087,8 +1087,7 @@ func TestParseRequestTicketPreservesAssignedToCaseAndTrimsOnlyPadding(t *testing
 }
 
 // TestNormalizeSchemaFieldCoversContractAliases exercises the Schema Read
-// Contract fields the shared table normalizes (the seven that had no normalizer
-// before REQ-111, plus later schema additions such as effort_estimate) — the
+// Contract fields the shared table normalizes that the board reads — the
 // contract table lives in actions/work-reference.md's Schema Read Contract and
 // is the source of truth for every row below.
 func TestNormalizeSchemaFieldCoversContractAliases(t *testing.T) {
@@ -1115,29 +1114,9 @@ func TestNormalizeSchemaFieldCoversContractAliases(t *testing.T) {
 		{"route", "a", "A"},
 		{"route", "B", "B"},
 		{"route", " c ", "C"},
-		// caveman — truthy strings plus the intensity alias.
-		{"caveman", "yes", "true"},
-		{"caveman", "on", "true"},
-		{"caveman", "light", "lite"},
-		{"caveman", "ultra", "ultra"},
-		{"caveman", "false", "false"},
-		// maintenance — YAML boolean plus truthy/falsey strings.
-		{"maintenance", "yes", "true"},
-		{"maintenance", "t", "true"},
-		{"maintenance", "off", "false"},
-		{"maintenance", "f", "false"},
-		// tdd — same, plus test_first.
-		{"tdd", "test_first", "true"},
-		{"tdd", "yes", "true"},
-		{"tdd", "no", "false"},
-		{"tdd", "TRUE", "true"},
 		// error_type — no aliases identified by the contract; canonical passthrough.
 		{"error_type", "environment", "environment"},
 		{"error_type", " Code ", "code"},
-		// kb_status — two aliases.
-		{"kb_status", "skip", "skipped"},
-		{"kb_status", "rejected", "declined"},
-		{"kb_status", "promoted", "promoted"},
 		// effort_estimate — closed two-value enum, case-folded, plus the two
 		// read-only legacy aliases that keep every REQ written before the
 		// impact/effort rename resolving unchanged.
@@ -1171,11 +1150,7 @@ func TestResolveSchemaFieldFallsBackWithoutSilentRemap(t *testing.T) {
 	}{
 		{"domain", "back-end", "backend", true},
 		{"domain", "quantum", "general", false},
-		{"caveman", "medium", "false", false},
-		{"maintenance", "maybe", "false", false},
-		{"tdd", "sometimes", "false", false},
 		{"error_type", "cosmic-ray", "code", false},
-		{"kb_status", "half-promoted", "pending", false},
 		{"effort_estimate", "huge", "effort-substantive", false},
 		{"effort_estimate", "", "effort-substantive", true},
 		{"impact", "sort-of-important", "impact-user-visible", false},
@@ -1185,7 +1160,6 @@ func TestResolveSchemaFieldFallsBackWithoutSilentRemap(t *testing.T) {
 		// default and must NOT warn, or every REQ omitting an optional field
 		// would emit noise.
 		{"domain", "", "general", true},
-		{"tdd", "", "false", true},
 	}
 	for _, testCase := range testCases {
 		gotValue, gotRecognized := resolveSchemaField(testCase.fieldName, testCase.raw)

@@ -13,11 +13,9 @@ import (
 // board subcommands — `summary` (column counts), `open-work` (a per-ticket
 // digest of what is in flight), `generate` (a self-contained static board), and
 // `serve` (a live local board that re-walks the tree per
-// request) — plus the read-only `frontmatter` field reader, the read-only
-// `request-commits` commit evidence for do-work trace, `now` (the Timestamp
-// rule's stamp), and three release-ritual subcommands: `next-req` atomically
-// reserves a number, `next-version` allocates a version, and `verify` checks
-// the cross-file invariants otherwise checked by hand.
+// request) — plus the read-only `request-commits` commit evidence for do-work
+// trace, and `verify`, which checks the cross-file invariants otherwise checked
+// by hand.
 //
 // Dispatch is a minimal hand-rolled subcommand switch over os.Args[1] — no
 // external CLI library — with each subcommand owning its own flag.FlagSet:
@@ -26,21 +24,13 @@ import (
 //	queue-kanban open-work    [--repo-root DIR] [--format text|json]
 //	queue-kanban generate     --out DIR [--repo-root DIR]
 //	queue-kanban serve        [--port PORT] [--repo-root DIR] [--open]
-//	queue-kanban next-req     [--repo-root DIR]
-//	queue-kanban next-version <patch|minor|major> [--repo-root DIR] [--version-file PATH]
 //	queue-kanban verify       [--repo-root DIR]
-//	queue-kanban frontmatter get FILE FIELD [--normalize] [--in-set SET]
 //	queue-kanban request-commits [--repo-root DIR] REQ-NNN [REQ-NNN ...]
-//	queue-kanban now
 //
 // Invoking the binary with no subcommand prints the model summary.
 //
-// next-version is the one subcommand mixing a positional with flags, and the
-// flags may appear on either side of it — the synopsis above is conventional
-// notation, not a required order (see parseNextVersionArguments for why that
-// needed saying). Every subcommand rejects leftover tokens rather than ignoring
-// them; silently discarding an argument is how next-version shipped bumping the
-// wrong repo.
+// Every subcommand rejects leftover tokens rather than ignoring them (see
+// rejectLeftoverArguments).
 //
 // Only summary exposes --recent-window: the HTML board picks its visible
 // Recently-done window client-side (the 24h/48h/7d toggle, default 24h), so a
@@ -49,15 +39,11 @@ import (
 // recently-done section for a window to size.
 //
 // Project-file writes, in full: the board's testing view (serve; see testing.go)
-// writes the testing-track frontmatter fields plus do-work/testers.md;
-// `next-version` writes one line in one version file; and `next-req` creates one
-// durable marker under do-work/.req-reservations/. `generate --out` writes the
-// static board the user asked for, which is build output, not a project write.
+// writes the testing-track frontmatter fields plus do-work/testers.md.
+// `generate --out` writes the static board the user asked for, which is build
+// output, not a project write.
 // Everything else here is read-only, and no subcommand ever writes CHANGELOG.md,
 // which stays an owner-only, human-authored file.
-//
-// `now` and `frontmatter get` take no --repo-root: `now` reads a clock and
-// `frontmatter get` reads the one file it is given, so both work outside a project.
 func main() {
 	subcommand := ""
 	subcommandArgs := os.Args[1:]
@@ -75,20 +61,12 @@ func main() {
 		runGenerateCommand(subcommandArgs)
 	case "serve":
 		runServeCommand(subcommandArgs)
-	case "next-req":
-		runNextRequestCommand(subcommandArgs)
-	case "next-version":
-		runNextVersionCommand(subcommandArgs)
 	case "verify":
 		runVerifyCommand(subcommandArgs)
-	case "now":
-		runNowCommand(subcommandArgs)
-	case "frontmatter":
-		os.Exit(runFrontmatterCommand(subcommandArgs, os.Stdout, os.Stderr))
 	case "request-commits":
 		os.Exit(runRequestCommitsCommand(subcommandArgs, os.Stdout, os.Stderr, runGitCommand))
 	default:
-		fmt.Fprintf(os.Stderr, "queue-kanban: unknown subcommand %q (want summary | generate | serve | next-req | next-version | verify | now | frontmatter | open-work | request-commits)\n", subcommand)
+		fmt.Fprintf(os.Stderr, "queue-kanban: unknown subcommand %q (want summary | generate | serve | verify | open-work | request-commits)\n", subcommand)
 		os.Exit(2)
 	}
 }
@@ -206,89 +184,13 @@ func loadBoardOrExit(repoRootOverride string, recentWindow time.Duration) *Board
 	return board
 }
 
-// runNextRequestCommand atomically reserves the next free REQ number, then
-// prints the number and nothing else so a caller can use it directly:
-// `REQ-$(queue-kanban next-req)`.
-func runNextRequestCommand(args []string) {
-	flagSet := flag.NewFlagSet("next-req", flag.ExitOnError)
-	repoRootOverride := flagSet.String("repo-root", "", "repo root containing do-work/ (default: walk up from the working directory)")
-	_ = flagSet.Parse(args)
-	exitOnLeftoverArguments("next-req", flagSet.Args())
-
-	allocatedNumber, allocateError := nextRequestNumber(*repoRootOverride)
-	if allocateError != nil {
-		fmt.Fprintln(os.Stderr, "queue-kanban:", allocateError)
-		os.Exit(1)
-	}
-	fmt.Printf("%d\n", allocatedNumber)
-}
-
-// nextVersionArguments is the fully-resolved argument set for `next-version`.
-// It exists so the parse can be asserted directly: runNextVersionCommand calls
-// os.Exit, so anything left inline in it is untestable — which is exactly how
-// the flags-after-positional defect shipped and stayed invisible.
-type nextVersionArguments struct {
-	BumpSize            string
-	RepoRootOverride    string
-	VersionFileOverride string
-}
-
-// parseNextVersionArguments accepts the bump size and the flags in ANY order.
-//
-// flag.FlagSet.Parse stops at the first non-flag argument, so a single Parse of
-// `["patch", "--repo-root", "X"]` consumes nothing and silently discards both
-// overrides — the command then writes whatever tree it was launched from and
-// exits 0. That is the shape the skill's own prescribed invocation had.
-//
-// The fix parses twice rather than lifting the positional out of the slice by
-// index. Two reasons: the positional is not always at index 0 (a flag may
-// precede it), so an index-based lift needs its own mini-parser to find it; and
-// double-parsing keeps flag.FlagSet the single authority on what a flag looks
-// like, including `--flag=value`, `-flag value`, and `--`. First Parse consumes
-// any leading flags and halts on the bump size; Args()[1:] is then everything
-// after it, which the second Parse consumes.
-//
-// Leftovers are an error, never silence. A stray second positional
-// (`next-version patch minor`) and an unknown flag both fail with a message
-// naming the offending token, because ignoring them is what let this defect
-// survive a release.
-func parseNextVersionArguments(args []string) (nextVersionArguments, error) {
-	parsed := nextVersionArguments{}
-
-	flagSet := flag.NewFlagSet("next-version", flag.ContinueOnError)
-	flagSet.SetOutput(io.Discard) // the caller renders errors and usage; tests must stay quiet
-	repoRootOverride := flagSet.String("repo-root", "", "repo root containing do-work/ (default: walk up from the working directory)")
-	versionFileOverride := flagSet.String("version-file", "", "file carrying the `**Current version**: X.Y.Z` line (default: <repo-root>/actions/version.md)")
-
-	if parseError := flagSet.Parse(args); parseError != nil {
-		return parsed, parseError
-	}
-	if flagSet.NArg() == 0 {
-		return parsed, fmt.Errorf("name the bump size — patch | minor | major")
-	}
-
-	parsed.BumpSize = flagSet.Arg(0)
-	if parseError := flagSet.Parse(flagSet.Args()[1:]); parseError != nil {
-		return parsed, parseError
-	}
-	if leftoverError := rejectLeftoverArguments("next-version", flagSet.Args()); leftoverError != nil {
-		return parsed, leftoverError
-	}
-
-	parsed.RepoRootOverride = *repoRootOverride
-	parsed.VersionFileOverride = *versionFileOverride
-	return parsed, nil
-}
-
 // rejectLeftoverArguments turns unconsumed tokens into an error.
 //
 // The condition, not a list of today's subcommands: ANY subcommand that finishes
-// parsing with tokens left over must fail rather than ignore them. Silence is
-// how `next-version` shipped writing the wrong repo — its discarded
-// `--repo-root` sat unread in Arg(1) and the command exited 0. The same shape is
-// reachable on a flags-only subcommand too: a stray token placed first halts
-// Parse, so every flag after it is discarded exactly the same way. Any
-// subcommand added later inherits the rule by calling this.
+// parsing with tokens left over must fail rather than ignore them. A stray token
+// placed first halts Parse, so every flag after it is discarded: a command whose
+// `--repo-root` was discarded that way once wrote to the wrong repo and exited 0.
+// Any subcommand added later inherits the rule by calling this.
 func rejectLeftoverArguments(subcommandName string, leftoverArguments []string) error {
 	if len(leftoverArguments) == 0 {
 		return nil
@@ -303,53 +205,6 @@ func exitOnLeftoverArguments(subcommandName string, leftoverArguments []string) 
 		fmt.Fprintln(os.Stderr, "queue-kanban:", leftoverError)
 		os.Exit(2)
 	}
-}
-
-// runNextVersionCommand bumps the version file by an explicitly named size and
-// prints the new version. The size is a positional argument on purpose: patch vs
-// minor vs major is a human judgment about what the change did to consumers, and
-// a default would quietly make it for them.
-//
-// It never writes CHANGELOG.md. Composing the entry — and deciding the bump size
-// this command is told — stays with the human running the release ritual.
-func runNextVersionCommand(args []string) {
-	parsedArguments, parseError := parseNextVersionArguments(args)
-	if parseError != nil {
-		fmt.Fprintln(os.Stderr, "queue-kanban next-version:", parseError)
-		fmt.Fprintln(os.Stderr, "usage: queue-kanban next-version <patch|minor|major> [--repo-root DIR] [--version-file PATH]")
-		os.Exit(2)
-	}
-
-	repoRoot, resolveError := resolveRepoRootOrDefault(parsedArguments.RepoRootOverride)
-	if resolveError != nil {
-		fmt.Fprintln(os.Stderr, "queue-kanban:", resolveError)
-		os.Exit(1)
-	}
-
-	bumpSize := parsedArguments.BumpSize
-	versionFilePath := resolveVersionFilePath(repoRoot, parsedArguments.VersionFileOverride)
-	allocatedVersion, allocateError := allocateNextVersion(versionFilePath, bumpSize)
-	if allocateError != nil {
-		// Exit 1 without writing. The caller falls back to its own version-source
-		// resolution (actions/work-reference.md → Changelog Entry Procedure) —
-		// this command only serves a repo that keeps a `**Current version**:` line.
-		fmt.Fprintln(os.Stderr, "queue-kanban:", allocateError)
-		os.Exit(1)
-	}
-	fmt.Printf("%s\n", allocatedVersion)
-}
-
-// runNowCommand prints the current UTC instant in the Timestamp rule's shape, so
-// a caller can use it directly: `STAMP=$(queue-kanban now)`. Read-only — it
-// reads a clock and touches no file. It parses a FlagSet purely so an
-// unrecognized flag is rejected rather than silently ignored; there are no flags
-// to accept, because there is no tree to point at.
-func runNowCommand(args []string) {
-	flagSet := flag.NewFlagSet("now", flag.ExitOnError)
-	_ = flagSet.Parse(args)
-	exitOnLeftoverArguments("now", flagSet.Args())
-
-	writeCanonicalTimestamp(os.Stdout, time.Now())
 }
 
 // runVerifyCommand prints the verify report and exits non-zero when it found

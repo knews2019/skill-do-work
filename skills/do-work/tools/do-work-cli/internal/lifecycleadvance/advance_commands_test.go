@@ -196,6 +196,12 @@ func TestAdvanceCommandPhaseMatrix(t *testing.T) {
 			wantMissing: advanceMissingEvidence{Kind: "file", Expected: "action-authored finalization manifest"},
 		},
 		{
+			name: "archived without timestamp", treeSection: "archive", status: "completed", frontmatter: "route: C\ncommit: abc1234\n",
+			body:      routeCBodyThrough("Orientation"),
+			wantPhase: "recover-finalization", wantPhaseKind: "mechanical", wantNextCommand: "recover-finalization",
+			wantMissing: advanceMissingEvidence{Kind: "field", Field: "completed_at", Expected: "canonical terminal timestamp"},
+		},
+		{
 			name: "archived without provenance", treeSection: "archive", status: "completed", frontmatter: "route: C\ncompleted_at: 2026-09-04T13:00:00Z\n",
 			body:      routeCBodyThrough("Orientation"),
 			wantPhase: "recover-finalization", wantPhaseKind: "mechanical", wantNextCommand: "recover-finalization",
@@ -508,7 +514,7 @@ func expectedAdvanceNextArgv(command, requestPath, route string) []string {
 	case "finalize":
 		return []string{"do-work-cli", "--format", "json", "advance", "REQ-703", "--request-path", requestPath, "--finalization-manifest", "<action-authored-finalization-manifest>"}
 	case "recover-finalization":
-		return []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"}
+		return []string{"do-work-cli", "--format", "json", "recover-finalization"}
 	default:
 		return []string{"unexpected command " + command}
 	}

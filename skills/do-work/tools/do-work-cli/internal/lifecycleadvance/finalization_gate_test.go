@@ -43,7 +43,6 @@ type advanceFinalizationEvidence struct {
 	Phase                 string   `json:"phase"`
 	TerminalStatus        string   `json:"terminal_status"`
 	Resumed               bool     `json:"resumed"`
-	Discovered            bool     `json:"discovered"`
 	CommitPaths           []string `json:"commit_paths"`
 	PrimaryCommit         string   `json:"primary_commit"`
 	MetadataCommit        string   `json:"metadata_commit"`

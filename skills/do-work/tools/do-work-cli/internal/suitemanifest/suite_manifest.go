@@ -1,7 +1,5 @@
 // Package suitemanifest validates an extracted do-work suite archive before any byte of it
-// reaches a consumer's project. It is a port of tools/validate-suite-manifest.sh and, like
-// that script, it stops at the first violation: the manifest describes what the installer is
-// about to copy, so the first thing wrong with it is the thing that must be fixed.
+// reaches a consumer's project, stopping at the first violation.
 package suitemanifest
 
 import (
@@ -13,13 +11,13 @@ import (
 	"strings"
 )
 
-// The four modules the suite ships, and the only destinations each may claim. The set is
-// closed by design: an archive that maps a module anywhere else is not a do-work suite.
-var requiredModuleDestinations = map[string]string{
-	"skills/do-work":           ".claude/skills/do-work",
-	"skills/do-work-board":     ".claude/skills/do-work-board",
-	"skills/do-work-knowledge": ".claude/skills/do-work-knowledge",
-	"skills/do-work-toolbox":   ".claude/skills/do-work-toolbox",
+// The four manifest rows the suite ships. The set is closed by design: an archive that maps
+// a module anywhere else is not a do-work suite.
+var requiredManifestRows = map[string]ModuleMapping{
+	"skills/do-work\t.claude/skills/do-work":                     {Source: "skills/do-work", Destination: ".claude/skills/do-work"},
+	"skills/do-work-board\t.claude/skills/do-work-board":         {Source: "skills/do-work-board", Destination: ".claude/skills/do-work-board"},
+	"skills/do-work-knowledge\t.claude/skills/do-work-knowledge": {Source: "skills/do-work-knowledge", Destination: ".claude/skills/do-work-knowledge"},
+	"skills/do-work-toolbox\t.claude/skills/do-work-toolbox":     {Source: "skills/do-work-toolbox", Destination: ".claude/skills/do-work-toolbox"},
 }
 
 var semanticVersionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -48,7 +46,6 @@ func (result ValidationResult) SummaryLine() string {
 }
 
 // ValidateSuite checks an extracted archive root and returns its version and module plan.
-// The error text carries the shell validator's phrasing verbatim.
 func ValidateSuite(archiveRoot string) (ValidationResult, error) {
 	if info, err := os.Stat(archiveRoot); err != nil || !info.IsDir() {
 		return ValidationResult{}, fmt.Errorf("root does not exist: %s", archiveRoot)
@@ -105,61 +102,24 @@ func readManifestRows(resolvedRoot, manifestPath string) ([]ModuleMapping, error
 		return nil, errors.New("manifest header must be exactly: source<TAB>destination")
 	}
 
-	modules := make([]ModuleMapping, 0, len(requiredModuleDestinations))
-	seenSources := map[string]struct{}{}
-	seenDestinations := map[string]struct{}{}
+	modules := make([]ModuleMapping, 0, len(requiredManifestRows))
+	seenRows := make(map[string]struct{}, len(requiredManifestRows))
 	for offset, manifestLine := range manifestLines[1:] {
 		lineNumber := offset + 2
-		if manifestLine == "" {
-			return nil, fmt.Errorf("line %d is blank", lineNumber)
-		}
-		if strings.Contains(manifestLine, "\r") {
-			return nil, fmt.Errorf("line %d contains a carriage return", lineNumber)
-		}
-		source, destination, hasTab := strings.Cut(manifestLine, "\t")
-		if !hasTab {
-			return nil, fmt.Errorf("line %d must contain one tab", lineNumber)
-		}
-		if strings.Contains(destination, "\t") {
-			return nil, fmt.Errorf("line %d has an unknown extra column", lineNumber)
-		}
-		if source == "" || destination == "" {
-			return nil, fmt.Errorf("line %d has an empty column", lineNumber)
-		}
-		if traversesDirectories(source) {
-			return nil, fmt.Errorf("line %d source traverses directories", lineNumber)
-		}
-		if traversesDirectories(destination) {
-			return nil, fmt.Errorf("line %d destination traverses directories", lineNumber)
-		}
-		if strings.HasPrefix(source, "/") {
-			return nil, fmt.Errorf("line %d source must be relative", lineNumber)
-		}
-		if strings.HasPrefix(destination, "/") {
-			return nil, fmt.Errorf("line %d destination must be relative", lineNumber)
-		}
-		if _, duplicate := seenSources[source]; duplicate {
-			return nil, fmt.Errorf("line %d duplicates source %s", lineNumber, source)
-		}
-		if _, duplicate := seenDestinations[destination]; duplicate {
-			return nil, fmt.Errorf("line %d duplicates destination %s", lineNumber, destination)
-		}
-		seenSources[source] = struct{}{}
-		seenDestinations[destination] = struct{}{}
-
-		expectedDestination, required := requiredModuleDestinations[source]
+		mapping, required := requiredManifestRows[manifestLine]
 		if !required {
-			return nil, fmt.Errorf("line %d declares unexpected source %s", lineNumber, source)
+			return nil, fmt.Errorf("line %d is not a required suite module row: %q", lineNumber, manifestLine)
 		}
-		if destination != expectedDestination {
-			return nil, fmt.Errorf("line %d maps %s outside its required destination", lineNumber, source)
+		if _, duplicate := seenRows[manifestLine]; duplicate {
+			return nil, fmt.Errorf("line %d duplicates module %s", lineNumber, mapping.Source)
 		}
-		if err := validateModuleTree(resolvedRoot, source); err != nil {
+		seenRows[manifestLine] = struct{}{}
+		if err := validateModuleTree(resolvedRoot, mapping.Source); err != nil {
 			return nil, err
 		}
-		modules = append(modules, ModuleMapping{Source: source, Destination: destination})
+		modules = append(modules, mapping)
 	}
-	if len(modules) != len(requiredModuleDestinations) {
+	if len(modules) != len(requiredManifestRows) {
 		return nil, fmt.Errorf("manifest must contain exactly four modules (found %d)", len(modules))
 	}
 	return modules, nil
@@ -283,17 +243,6 @@ func readSingleLineVersionFile(path, label, missingMessage string) (string, erro
 		return "", fmt.Errorf("%s must contain exactly one newline-terminated line", label)
 	}
 	return firstLine, nil
-}
-
-// traversesDirectories rejects `.` and `..` as whole path segments, matching the shell
-// validator's `/$path/` case patterns.
-func traversesDirectories(path string) bool {
-	for _, segment := range strings.Split(path, "/") {
-		if segment == "." || segment == ".." {
-			return true
-		}
-	}
-	return false
 }
 
 func isRegularNonSymlink(path string) bool {
