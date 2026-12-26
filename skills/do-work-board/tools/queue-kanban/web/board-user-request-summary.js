@@ -13,8 +13,7 @@
   // implementationSpanReason. Subtracting a completion stamp from a claim stamp
   // here would produce a plausible figure with no outlier rule and no origin
   // correction — for exactly the REQs whose bookkeeping was worst — and it would
-  // contradict the `took …` badge on the card directly below it. `completedAt`
-  // is not read anywhere in this file. The one piece of clock arithmetic here is
+  // contradict the `took …` badge on the card directly below it. The one piece of clock arithmetic here is
   // the elapsed time of a claim that is STILL RUNNING, which is the same
   // measurement the card's own stopwatch makes, from the same instant.
   //

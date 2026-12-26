@@ -992,9 +992,6 @@ Repair the repository-gate failure recorded below so dependency-gated requests c
 	if !ticket.Sweep || ticket.SweepInstancesOpen != 2 || ticket.SweepInstancesDone != 0 {
 		t.Fatalf("repository-gate sweep projection = sweep:%v open:%d done:%d", ticket.Sweep, ticket.SweepInstancesOpen, ticket.SweepInstancesDone)
 	}
-	if !reflect.DeepEqual(ticket.Related, []string{"REQ-101", "REQ-102"}) {
-		t.Fatalf("repository-gate related projection = %v", ticket.Related)
-	}
 }
 
 func TestParseRequestTicketNonCanonicalSweepMarkerReadsFalse(t *testing.T) {

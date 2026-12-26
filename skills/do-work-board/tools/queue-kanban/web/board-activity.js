@@ -31,16 +31,6 @@
     renderActivity();
   }
 
-  function activityWindowPhrase(windowHours) {
-    if (windowHours < 24) {
-      return "last " + windowHours + " hours";
-    }
-    if (windowHours === 24) {
-      return "last 24 hours";
-    }
-    return "last " + Math.round(windowHours / 24) + " days";
-  }
-
   function renderActivity() {
     var summaryNode = document.getElementById("activity-summary");
     var tableBody = document.getElementById("activity-table-body");
@@ -72,7 +62,7 @@
 
     var summaryText = rows.length + (rows.length === 1 ? " transition" : " transitions")
       + " across " + distinctRequestCount + (distinctRequestCount === 1 ? " REQ" : " REQs")
-      + " in the " + activityWindowPhrase(windowHours);
+      + " in " + recentWindowPhrase(windowHours);
     if (rows.length !== windowRows.length) {
       // Transitions before filtering, matching the leading count rather than
       // introducing a fourth unit no reader asked for.
@@ -137,7 +127,7 @@
     }
     emptyNode.hidden = false;
     emptyNode.textContent = windowRows.length === 0
-      ? "No lifecycle transition falls inside the " + activityWindowPhrase(windowHours) + "."
+      ? "No lifecycle transition falls inside " + recentWindowPhrase(windowHours) + "."
       : windowRows.length + (windowRows.length === 1 ? " transition" : " transitions")
         + " happened in this window, but the active filters hide "
         + (windowRows.length === 1 ? "it." : "all of them.");

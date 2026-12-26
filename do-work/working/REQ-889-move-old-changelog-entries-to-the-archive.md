@@ -14,6 +14,19 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [_dev/primes/lessons-releases.md]
 claimed_at: 2026-12-26T18:34:46Z
+route: A
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-26T18:36:01Z
+  basis:
+    - trivial short-circuit
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:38:47Z
+integration_at: 2026-12-26T18:38:48Z
+review_at: 2026-12-26T18:44:50Z
+remediation_at: 2026-12-26T18:44:50Z
+re_review_at: 2026-12-26T18:45:21Z
 ---
 # The installed changelog keeps only the newest 30 entries
 ## What
@@ -66,8 +79,43 @@ Firm on the move. The number 30 is approximate. File and line numbers come from 
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding C3 in `2026-12-25_do-work-upstream-suggestion-remove-unused-features.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `CHANGELOG.md` (modified)
+- `_dev/primes/prime-releases.md` (modified)
+- `docs/changelog/CHANGELOG-2026-12-18-up-to-v0.346.0.md` (new)
+- `skills/do-work/CHANGELOG.md` (modified)
+
+**What was done:** Both changelog copies keep the newest 30 entries. The older 318 entries stand byte for byte in a new archive file under `docs/changelog/`, which the header list links. `prime-releases.md` says when to cut again.
+
+## Decisions
+
+- **D-01:** The archive's date is the date of its newest entry (2026-12-18), not today's date (2026-12-26). The five existing archives follow this rule, so the name matches them. Value: a reader can match the name to the newest entry it holds. Risk: none; a later cut with the same newest date would need a different name, which the name rule already handles.
+- **D-02:** The cut point comes from the heading of the 31st entry (`## 0.346.0`), not the line numbers in the audit notes. The audit's line numbers are from v0.355.3 and are stale. Value: the cut stays right if the top of the file changes again. Risk: none.
+- **D-03:** No automatic rotation was added to the release command. The request asked for it, but both reviewers and the coordinator advised against it. Value: no new code inside the exact-bytes release transaction. Risk: the file grows back past 30 entries until someone does a manual cut, which the new prime sentence now describes.
+- **D-04:** The count in the request (341) is replaced by the live count (348). Value: the cut keeps exactly 30 entries. Risk: none.
+- **D-05:** The prime sentence names the condition (more than 30 release entries), the action (move older entries to a dated archive with a link at the top), and the commit rule (both copies in one commit). Value: the next cut needs no reading of this REQ. Risk: none.
+
+## Discovered Tasks
+
+- **Reused-title check sees only the live file.** The release duplicate check and the board's verify check read only `CHANGELOG.md`. An old title could be reused without a warning. This is the known small loss in the request. `impact-negligible` → report only.
+- **Automatic changelog rotation in the release command.** Proposed in the request, advised against by the reviewers, left out here. `impact-negligible` → report only.
+
+## Remediation
+
+Round 1, one blocking finding, repaired.
+
+- F1: the new "Changelog cut" section in `_dev/primes/prime-releases.md` named an example file as a full path. `audit-lockins.sh` reads such a path as a real file, so it failed. The sentence now names the file and its folder separately.
+- Found by the coordinator's own check, not by the reviewer. All nine builder places were in use, so the coordinator made this one-word repair on the builder's branch (`31d36d00a`) and merged it (`4163dfc8b`).
+- Check: `bash _dev/tests/audit-lockins.sh` on `main` exits 0. No second review, because only one sentence for maintainers changed.
+
+## Qualification
+
+Passed after one repair, see `## Remediation`. The typed check is satisfied on `248570f4c..98b82c2dd`. Own byte check: the 348 old entries are the 30 kept plus the 318 archived ones, in the same order and with the same text. Both changelog copies are identical.

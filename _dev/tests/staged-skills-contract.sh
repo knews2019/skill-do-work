@@ -45,6 +45,7 @@ core_files=(
   skills/do-work/crew-members/coding-guardrails.md
   skills/do-work/crew-members/clear-questions.md
   skills/do-work/crew-members/supply-chain.md
+  skills/do-work/crew-members/ui-design.md
   skills/do-work/specs/bug-fix.md
   skills/do-work/specs/refactor.md
   skills/do-work/hooks/hooks.json
@@ -132,8 +133,7 @@ knowledge_files=(
   skills/do-work-knowledge/actions/baseline.md
   skills/do-work-knowledge/actions/bkb.md
   skills/do-work-knowledge/actions/dream.md
-  skills/do-work-knowledge/actions/prompts.md
-  skills/do-work-knowledge/prompts/README.md
+  skills/do-work-knowledge/prompts/architecture-decisions-log_create-or-expand.md
 )
 
 toolbox_actions=(
@@ -176,8 +176,6 @@ toolbox_files=(
   skills/do-work-toolbox/docs/prime-periodic-check.example.md
   skills/do-work-toolbox/shortcuts/periodic-check.md
   skills/do-work-toolbox/docs/code-review-guide.md
-  skills/do-work-toolbox/crew-members/ui-design.md
-  skills/do-work-toolbox/crew-members/supply-chain.md
 )
 
 for core_file in "${core_files[@]}"; do
@@ -353,7 +351,6 @@ sibling_route_contracts=(
   'do-work-knowledge|baseline'
   'do-work-knowledge|bkb'
   'do-work-knowledge|dream'
-  'do-work-knowledge|prompts'
 )
 for toolbox_action in "${toolbox_actions[@]}"; do
   sibling_route_contracts+=("do-work-toolbox|$toolbox_action")
@@ -435,7 +432,6 @@ expected_direct_counts = {
     ("do-work-board", "board"): 6,
     ("do-work-knowledge", "bkb"): 4,
     ("do-work-knowledge", "dream"): 5,
-    ("do-work-knowledge", "prompts"): 2,
     ("do-work-toolbox", "validate-feedback"): 8,
     ("do-work-toolbox", "code-review"): 5,
     ("do-work-toolbox", "ui-review"): 6,

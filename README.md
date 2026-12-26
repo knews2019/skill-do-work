@@ -27,7 +27,7 @@ One reviewed archive installs four required sibling skills at one shared version
 
 - `.claude/skills/do-work/` — capture, queue execution, review, and maintenance
 - `.claude/skills/do-work-board/` — Kanban, Testing, summaries, and managed Just recipes
-- `.claude/skills/do-work-knowledge/` — BKB, dreams, prompts, and the product-requirements baseline
+- `.claude/skills/do-work-knowledge/` — BKB, dreams, the ADR log, and the product-requirements baseline
 - `.claude/skills/do-work-toolbox/` — audits, reports, presentation, and repository utilities
 
 The installer validates all four modules before the first managed write, asks once, verifies every installed byte before reporting success, and restores every changed managed module/configuration path after failure. It creates or refreshes the sentinel-owned Just section, links the always-on communication-style crew member from a managed section in the project's `CLAUDE.md`, or in `AGENTS.md` when `CLAUDE.md` imports it (creating the file when absent, touching nothing outside the markers), and enables core hooks. Project `do-work/`, the knowledge base (`docs/kb/`, or a root `kb/` in an older project), application files, and unrelated Just/settings bytes stay outside the managed plan.

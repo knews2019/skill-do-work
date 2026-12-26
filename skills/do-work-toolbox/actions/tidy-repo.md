@@ -53,7 +53,7 @@ Map references → design target → present plan → *(user approves)* → `git
 
 ### Step 3: Reference Mapping (before any move)
 
-For EVERY file/folder on the move list, find who references it. Be exhaustive — this is the phase that makes the tidy safe. For a large map, parallelize the search categories only when the environment and user instructions allow it, following `crew-members/background-agents.md`; otherwise run them sequentially.
+For EVERY file/folder on the move list, find who references it. Be exhaustive — this is the phase that makes the tidy safe. For a large map, parallelize the search categories only when the environment and user instructions allow it, following `../../do-work/crew-members/background-agents.md`; otherwise run them sequentially.
 
 1. **Invocations & configs**: package.json (`main`, `scripts`), Makefile/justfile, shell scripts, CI configs, Dockerfiles, editor/test configs.
 2. **Code imports**: `import`/`require` of moved files, including tests that import or spawn entry points by relative path.
@@ -69,7 +69,7 @@ For EVERY file/folder on the move list, find who references it. Be exhaustive �
 
 ### Step 4: Adversarial Gap Pass
 
-Run a "what did I miss" pass over the map before presenting it — fresh eyes or, when the environment and user instructions allow it, a second agent following `crew-members/background-agents.md`. Check the places the first sweep habitually skips: READMEs in subfolders, error-message strings, comments in code that cite paths, CI badge/status URLs, doc links written as bare code spans, generators, case-only renames, and symlinks.
+Run a "what did I miss" pass over the map before presenting it — fresh eyes or, when the environment and user instructions allow it, a second agent following `../../do-work/crew-members/background-agents.md`. Check the places the first sweep habitually skips: READMEs in subfolders, error-message strings, comments in code that cite paths, CI badge/status URLs, doc links written as bare code spans, generators, case-only renames, and symlinks.
 
 ### Step 5: Present the Plan (consent gate)
 
@@ -88,7 +88,7 @@ Present the tidy-repo plan in the Output Format below: move table, reference-rew
 
 1. Update README, CLAUDE.md, AGENTS.md, or contributing docs only when they describe the old layout or the approved reorganization establishes a durable placement rule.
 2. Express placement rules as conditions (where code, docs, reports, and generated output belong), with examples marked illustrative. Avoid a brittle closed allowlist unless an external tool truly mandates one.
-3. Load `crew-members/anti-slop.md` before writing human-facing documentation and keep the edit limited to layout facts.
+3. Load `../../do-work/crew-members/anti-slop.md` before writing human-facing documentation and keep the edit limited to layout facts.
 4. Treat hosting-provider boilerplate or broader documentation problems as follow-up work, not a mandatory side quest.
 
 ### Step 8: Verify (all of it, not a sample)

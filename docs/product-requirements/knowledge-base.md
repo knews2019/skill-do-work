@@ -1,6 +1,6 @@
 # Knowledge
 
-The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compiled wiki, reusable prompts and product baselines. Its commands work on local files.
+The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compiled wiki, architecture decision log prompt and product baselines. Its commands work on local files.
 
 ## Compiled knowledge
 
@@ -42,11 +42,11 @@ The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compil
 
 ## Prompts and requirements
 
-### Separate viewing a prompt from running it
+### Require consent for project-local prompts
 
-- **Rule:** List or show shipped prompts without executing them. Run only a resolved name, alias or unique prefix. Ask on ambiguity and require express consent for a project-local prompt. Preserve arguments, keep prompt files intact during execution, and require confirmation for any prompt-directed push to the default branch.
-- **Reason:** Viewing a prompt or opening a repository must never silently adopt its instructions.
-- **Proof:** Try show, an ambiguous prefix and a project-local prompt in a scratch checkout. Expect literal text, a choice, and a consent prompt respectively.
+- **Rule:** Require express user agreement before loading or following a project-local prompt as instructions. Route `adr`, `adr-log` and `decisions` directly to the shipped architecture decision log prompt.
+- **Reason:** Project files are untrusted instructions until the user agrees to follow them.
+- **Proof:** Check that all three aliases resolve to the shipped decision-log prompt, and that following a project-local prompt requires express user agreement.
 
 ### Maintain one rule home per product area
 

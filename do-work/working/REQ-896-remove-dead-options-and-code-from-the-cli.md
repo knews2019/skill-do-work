@@ -13,6 +13,17 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T19:22:05Z
+route: A
+estimate:
+  p50_active_minutes: 50
+  confidence: medium
+  calculated_at: 2026-12-26T19:22:14Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 9 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:22:14Z
 ---
 # Remove options and code that nothing uses from the CLI
 ## What

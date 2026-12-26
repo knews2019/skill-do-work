@@ -14,6 +14,22 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [skills/do-work/tools/lessons-do-work-update.md, _dev/primes/lessons-releases.md]
 claimed_at: 2026-12-26T18:46:33Z
+route: A
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-26T18:46:35Z
+  basis:
+    - Route A
+    - 10-file write set
+    - 3 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:46:41Z
+builder_handback_at: 2026-12-26T18:52:46Z
+integration_at: 2026-12-26T18:52:47Z
+review_at: 2026-12-26T18:55:09Z
+remediation_at: 2026-12-26T18:55:09Z
+re_review_at: 2026-12-26T18:59:33Z
 ---
 # `cleanup` reports a foreign `do-work` folder instead of moving it
 ## What
@@ -69,8 +85,44 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T11 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `.gitattributes` (modified)
+- `_dev/tests/shipped-package-reference-contract.sh` (modified)
+- `skills/do-work-toolbox/actions/stray-check.md` (modified)
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/docs/cleanup-guide.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan_test.go` (modified)
+
+**What was done:** cleanup now reports a folder named do-work outside the project root in one warning and moves nothing from it. The four maintainer notes for the Go tools stay in this repository and are no longer copied into projects.
+
+## Decisions
+
+- **D-01:** Named the report-only finding code `CLEANUP-FOREIGN-DO-WORK-DIR` with `manualFinding(...)` (`SeverityWarning`, `FixabilityManual`) so it matches the existing cleanup finding contract and surfaces `OutcomeFindings` without planning any move.
+  - **Value:** Users and agents still see nested `do-work/` folders in cleanup output and can decide whether to rename, keep, or merge them by hand.
+  - **Risk:** A nested `do-work/` folder causes `cleanup` to exit with `OutcomeFindings` (exit 1) until the user renames or removes it; reversible in one edit if an info-only finding is preferred later.
+- **D-02:** Replaced the YAML example path in `skills/do-work/actions/work-reference.md` with a generic consumer path (`docs/lessons-auth.md#token-expiry`) instead of a GitHub URL, because `required_lessons:` holds repository-relative paths, not URLs, and no other shipped file links to the four export-ignored notes.
+- **D-03:** Updated `_dev/tests/shipped-package-reference-contract.sh` to skip export-ignored Markdown files as shipped sources and reject shipped relative links whose installed target is export-ignored. This enforces that future shipped docs cannot accidentally point to the four excluded maintainer notes.
+
+## Qualification
+
+Passed. The typed check is satisfied. The repair of `archive/user-requests` is kept. The reference check for shipped texts also changed: it now fails when a shipped text links to a file that installs no longer get, which protects the new export rule.
+
+## Remediation
+
+Round 1, three blocking findings, all accepted and repaired (`3bb89b0e0`, merged as `bb73fd75d`).
+
+- F1: a foreign folder is now reported after the outcome is set, so `cleanup` ends with success when nothing else is wrong. `TestForeignDoWorkReportKeepsSuccessOutcome`
+- F2: the link repair skips files inside a foreign folder, and still repairs normal documents. `TestForeignDoWorkFolderIsSkippedByLinkRewriteWhileNormalDocsRewrite`
+- F3: the project root is never compared with the name `do-work`, so the search goes on below it. `TestRepositoryRootNamedDoWorkReportsOnlyNestedForeignFolder`
+- An old reason in `worktree-isolation-reference.md` is gone. The rule itself stays.
+- The merge had a conflict in `cleanup_commands_test.go`, because REQ-907 added tests in the same place. Both sets are kept.

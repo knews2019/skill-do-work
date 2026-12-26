@@ -33,8 +33,8 @@ var retiredHooks = []struct {
 	}},
 }
 
-// ComposeSettings removes the retired hooks, then appends every fragment hook entry
-// that is not already present, and re-encodes with two-space indent and a trailing newline.
+// ComposeSettings removes the retired hooks, appends every fragment hook entry that is not
+// already present, and re-encodes with two-space indent and a trailing newline.
 func ComposeSettings(settingsData, fragmentData []byte) ([]byte, error) {
 	settings, err := decodeOrderedJSON(settingsData)
 	if err != nil {
@@ -60,6 +60,13 @@ func ComposeSettings(settingsData, fragmentData []byte) ([]byte, error) {
 	}
 	if err := appendFragmentEvents(hooksObject, fragment); err != nil {
 		return nil, err
+	}
+	// Empty events are dropped only after the append. An event that gets a shipped hook back
+	// therefore keeps its place among the consumer's keys.
+	for _, retired := range retiredHooks {
+		if entries, isArray := mustValue(hooksObject, retired.eventName).([]any); isArray && len(entries) == 0 {
+			hooksObject.delete(retired.eventName)
+		}
 	}
 	return encodeOrderedJSON(settingsObject)
 }
@@ -121,10 +128,6 @@ func removeRetiredHooks(hooks *orderedObject, eventName string, retiredCommands 
 		}
 		wrapperObject.set("hooks", keptHooks)
 		retained = append(retained, wrapperObject)
-	}
-	if len(retained) == 0 {
-		hooks.delete(eventName)
-		return nil
 	}
 	hooks.set(eventName, retained)
 	return nil

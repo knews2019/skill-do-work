@@ -13,6 +13,21 @@ effort_estimate: effort-substantive
 related: [REQ-880, REQ-882]
 batch: open-tool-problems
 claimed_at: 2026-12-26T19:01:33Z
+route: A
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-26T19:01:35Z
+  basis:
+    - Route A
+    - 14-file write set
+    - 3 new files
+    - 5 acceptance criteria
+dispatch_at: 2026-12-26T19:01:36Z
+builder_handback_at: 2026-12-26T19:24:14Z
+integration_at: 2026-12-26T19:24:15Z
+review_at: 2026-12-26T19:26:07Z
+remediation_at: 2026-12-26T19:26:07Z
 ---
 # A Search Still Runs When a File Pattern Matches Nothing
 ## What
@@ -58,7 +73,38 @@ The failure comes and goes. Three green runs prove nothing, because the old vers
 ## Full Context
 See `do-work/user-requests/UR-252/input.md` for complete verbatim input.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work capture-request: the three open tool problems*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/evals/README.md` (modified)
+- `_dev/evals/cases/empty-folders-lose-no-command/case.json` (new)
+- `_dev/evals/cases/empty-folders-lose-no-command/check.py` (new)
+- `_dev/evals/cases/empty-folders-lose-no-command/setup.sh` (new)
+- `skills/do-work/actions/roadmap.md` (modified)
+- `skills/do-work/agent-instructions.template.md` (modified)
+
+**What was done:** Every agent that works in a project with do-work now reads one line about the unquoted star. Zsh does not run a command when such a pattern matches no file. A shipped text that showed the failing form is corrected. A new eval case with empty folders shows the failure in nearly every old run. The coordinator joined the branch with main: the memory action that the builder also corrected is deleted there, so it stays deleted. The coordinator also updated the open point in the evals guide.
+
+## Decisions
+
+- D-01: One line in the always-loaded template, no new CLI command. A command that lists requests would not help with other folders.
+  Value: every agent gets the rule before most of its work. Risk: one more line in every session. Undo by deleting the line.
+- D-02: The new case keeps the rules in `AGENTS.md`, with `@AGENTS.md` in `CLAUDE.md`. The installer supports this layout. In the normal eval layout `AGENTS.md` only says `READ CLAUDE.md`, and Gemini sent its first command in the same step as opening that file. In a pilot with that layout the new version still lost a command in 5 of 6 runs, in that first command.
+  Value: the case measures the rule itself. Risk: a project whose `AGENTS.md` is only a pointer is still exposed in Gemini's first command.
+- D-03: Removed the recursive-glob paragraph in `roadmap.md` instead of adding a warning. The `find` commands above it do the same job.
+- D-04: Did not tune the text further for the 1 in 20.
+
+## Discovered Tasks
+
+- When a project's `AGENTS.md` only points to `CLAUDE.md`, Gemini sends its first command before it has read any do-work rule. This affects every rule in the template. impact-rule-change → report only
+- `TestEveryShippedManagedDefinitionRejectsAnExteriorCollision` already fails on the base: it expects 43 recipes and finds 37. impact-negligible → report only
+- `_dev/evals/README.md` still lists this Gemini problem under "Still open". I left the shared file alone, as told. impact-negligible → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. The story of the request loses no command in 20 of 20 Gemini runs (17 of 20 before). The new story with empty folders loses one in 1 of 20 runs (18 of 20 before). The rule is one line in the template that the installer writes into every project, so it reaches Gemini. Two shipped texts no longer show the failing form. One of them was deleted by REQ-892 in the meantime.

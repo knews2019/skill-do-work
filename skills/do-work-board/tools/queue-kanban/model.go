@@ -89,90 +89,89 @@ const futureStampCauseClause = "local wall-clock time written with a Z suffix, "
 // later HTML rendering, where it was found in the tree, and how its completion
 // instant was resolved.
 type RequestTicket struct {
-	RequestId         string // canonical "REQ-NNNN" (frontmatter id, else derived from the filename)
-	Title             string
-	Status            string // normalized status (complete/done/finished/closed → completed)
-	OriginalStatus    string // verbatim frontmatter status before normalization
-	OriginalDomain    string // verbatim frontmatter domain before normalization ("" when absent)
-	OriginalRoute     string // verbatim frontmatter route before normalization ("" when absent)
-	Error             string // verbatim failure summary; display only
-	ErrorType         string // normalized error_type; display only
-	OriginalErrorType string // verbatim error_type before normalization ("" when absent)
+	RequestId         string `json:"id"` // canonical "REQ-NNNN" (frontmatter id, else derived from the filename)
+	Title             string `json:"title"`
+	Status            string `json:"status"`                      // normalized status (complete/done/finished/closed → completed)
+	OriginalStatus    string `json:"originalStatus"`              // verbatim frontmatter status before normalization
+	OriginalDomain    string `json:"originalDomain,omitempty"`    // verbatim frontmatter domain before normalization ("" when absent)
+	OriginalRoute     string `json:"originalRoute,omitempty"`     // verbatim frontmatter route before normalization ("" when absent)
+	Error             string `json:"error,omitempty"`             // verbatim failure summary; display only
+	ErrorType         string `json:"errorType,omitempty"`         // normalized error_type; display only
+	OriginalErrorType string `json:"originalErrorType,omitempty"` // verbatim error_type before normalization ("" when absent)
 	// Set when a PRESENT schema-backed display value is outside its canonical
 	// enum. Each ticket keeps rendering the field's documented read result while
 	// collectSchemaFieldWarnings raises the matching data warning. The value
 	// resolves; the footprint is not optional (Schema Read Contract item 3,
 	// "Never silently drop").
-	DomainUnrecognized    bool
-	RouteUnrecognized     bool
-	ErrorTypeUnrecognized bool
+	DomainUnrecognized    bool `json:"domainUnrecognized,omitempty"`
+	RouteUnrecognized     bool `json:"routeUnrecognized,omitempty"`
+	ErrorTypeUnrecognized bool `json:"errorTypeUnrecognized,omitempty"`
 
 	// Set by bucketColumns when the normalized status falls outside the Schema
 	// Read Contract vocabulary (actions/work-reference.md). The ticket is parked
 	// in Needs input / Blocked and the frontend highlights it as invalid with a
 	// fix prompt — never silently dropped.
-	StatusUnrecognized bool
+	StatusUnrecognized bool `json:"statusUnrecognized,omitempty"`
 
-	CreatedAt   string // raw frontmatter timestamp text, "" when absent
-	ClaimedAt   string
-	CompletedAt string // raw frontmatter completed_at text, "" when absent
+	CreatedAt   string `json:"createdAt"` // raw frontmatter timestamp text, "" when absent
+	ClaimedAt   string `json:"claimedAt"`
+	CompletedAt string `json:"-"` // raw frontmatter completed_at text, "" when absent
 
 	// Optional observed work-pipeline milestones. Missing or unparseable values
 	// are ignored by the phase-breakdown reader; they never fabricate a phase or
 	// alter the claimed_at -> completed_at calibration span.
-	PlanningAt        string
-	DispatchAt        string
-	BuilderHandbackAt string
-	IntegrationAt     string
-	ReviewAt          string
-	RemediationAt     string
-	ReReviewAt        string
-	ReleaseAt         string
+	PlanningAt        string `json:"-"`
+	DispatchAt        string `json:"-"`
+	BuilderHandbackAt string `json:"-"`
+	IntegrationAt     string `json:"-"`
+	ReviewAt          string `json:"-"`
+	RemediationAt     string `json:"-"`
+	ReReviewAt        string `json:"-"`
+	ReleaseAt         string `json:"-"`
 
 	// status_changed_at — stamped by actions on any status flip that has no
 	// dedicated *_at stamp of its own (answered → pending, unblock → pending,
 	// manual resets; see actions/work-reference.md).
 	// Display-only: the state timer prefers it over created_at/file-mtime for
 	// pending-tier cards; no column logic reads it.
-	StatusChangedAt string // raw frontmatter timestamp text, "" when absent
+	StatusChangedAt string `json:"statusChangedAt,omitempty"` // raw frontmatter timestamp text, "" when absent
 
-	CommitHash      string // resolved from commit / commit_hash / green_commit / commit_green / impl_commit
-	CommitHashField string // the frontmatter key CommitHash came from, "" when absent
-	UserRequestId   string // "UR-NNN" upward pointer (the reliable REQ→UR link), "" when absent
-	ReviewGenerated bool   // exact review_generated: true marker; verify-only, with no display or scheduling role
-	Sweep           bool   // exact sweep: true marker — a consolidation sweep carrying an ## Instances checklist (Fold-First Rule, actions/capture-reference.md); display-only card chip + drawer row, no column logic
+	CommitHash      string `json:"-"`               // resolved from commit / commit_hash / green_commit / commit_green / impl_commit
+	CommitHashField string `json:"-"`               // the frontmatter key CommitHash came from, "" when absent
+	UserRequestId   string `json:"userRequestId"`   // "UR-NNN" upward pointer (the reliable REQ→UR link), "" when absent
+	ReviewGenerated bool   `json:"-"`               // exact review_generated: true marker; verify-only, with no display or scheduling role
+	Sweep           bool   `json:"sweep,omitempty"` // exact sweep: true marker — a consolidation sweep carrying an ## Instances checklist (Fold-First Rule, actions/capture-reference.md); display-only card chip + drawer row, no column logic
 	// Instance counts parsed from the body's ## Instances checklist when Sweep
 	// is set: unticked `- [ ]` vs ticked `- [x]` lines up to the next ## heading.
 	// Display-only — the work pipeline reads the file itself, never these.
-	SweepInstancesOpen int
-	SweepInstancesDone int
-	Domain             string
+	SweepInstancesOpen int    `json:"sweepInstancesOpen,omitempty"`
+	SweepInstancesDone int    `json:"sweepInstancesDone,omitempty"`
+	Domain             string `json:"domain"`
 
 	// Testing-track placeholders written by the board's testing view (see
 	// testing.go). Orthogonal to Status: the work pipeline never reads them and
 	// the board never writes Status.
-	TestingStatus         string // normalized testing status ("" = not tested yet)
-	OriginalTestingStatus string // verbatim frontmatter testing_status before normalization
+	TestingStatus         string `json:"testingStatus,omitempty"`         // normalized testing status ("" = not tested yet)
+	OriginalTestingStatus string `json:"originalTestingStatus,omitempty"` // verbatim frontmatter testing_status before normalization
 	// Set when a non-empty testing_status normalizes to nothing in the canonical
 	// vocabulary — the ticket renders as not-yet-tested with an invalid flag and
 	// a data warning, never silently.
-	TestingStatusUnrecognized bool
-	TestedBy                  string // tester profile name, "" when absent
-	TestingUpdatedAt          string // raw frontmatter timestamp text, "" when absent
-	TestingFeedback           string // feedback text (present while testing_status is returned)
+	TestingStatusUnrecognized bool   `json:"testingStatusUnrecognized,omitempty"`
+	TestedBy                  string `json:"testedBy,omitempty"`         // tester profile name, "" when absent
+	TestingUpdatedAt          string `json:"testingUpdatedAt,omitempty"` // raw frontmatter timestamp text, "" when absent
+	TestingFeedback           string `json:"testingFeedback,omitempty"`  // feedback text (present while testing_status is returned)
 
-	DependsOn []string // canonical dependency REQ ids (depends_on wins over legacy dependencies)
+	DependsOn []string `json:"dependsOn"` // canonical dependency REQ ids (depends_on wins over legacy dependencies)
 	// blocked_by names the external condition a `status: blocked` REQ waits on
 	// (e.g. "LM Studio running locally"). Free text is the modern shape and
 	// parses as a one-element list; a legacy id-LIST value renders joined for
 	// display only — it is NOT a dependency edge (dependency gating is DependsOn).
-	BlockedBy    []string // external-condition text (or legacy ids), kept distinct from DependsOn
-	BlockedAt    string   // raw frontmatter timestamp text for the blocked flip, "" when absent
-	BlockedCheck string   // optional shell probe command (display only; the pipeline, not the board, runs it), "" when absent
-	Related      []string // soft relations (not dependency edges)
+	BlockedBy    []string `json:"blockedBy"`              // external-condition text (or legacy ids), kept distinct from DependsOn
+	BlockedAt    string   `json:"blockedAt,omitempty"`    // raw frontmatter timestamp text for the blocked flip, "" when absent
+	BlockedCheck string   `json:"blockedCheck,omitempty"` // optional shell probe command (display only; the pipeline, not the board, runs it), "" when absent
 	// write_set names the repo-relative paths/globs the REQ expects to write.
 	// Read verbatim for the display-only overlap annotation below.
-	WriteSet []string
+	WriteSet []string `json:"writeSet"`
 
 	// assigned_to names the session a pending REQ is earmarked for — the advisory
 	// cooperative claim marker. Read VERBATIM: no case folding and no alias map,
@@ -191,28 +190,27 @@ type RequestTicket struct {
 	// (actions/work.md Step 1). Keep this parser in lock-step with the
 	// Schema Read Contract in actions/work-reference.md — a change to either lands
 	// in the same commit as the other. "" when absent, which reads as unassigned.
-	AssignedTo string
+	AssignedTo string `json:"assignedTo,omitempty"`
 
 	// Derived by bucketColumns, in the same switch arm that picks the column, so
 	// the column and the sentence explaining it cannot drift apart. Plain words
 	// restating actions/board.md (Needs input · Blocked, Waiting on
 	// dependencies) and the Earmarked badge tooltip. Empty for terminal tickets.
 	// Read by `open-work --format json` (do-work-cli run-status quotes it).
-	PlacementReason string
+	PlacementReason string `json:"-"`
 
 	// Derived by annotateWriteSetOverlap after bucketing — never read from
 	// frontmatter. Other pending/claimed REQ ids whose write_set intersects this
 	// one's, in id order. Display only (badge + drawer row): it makes contention
 	// visible before a run, and nothing on the board branches on it.
-	WriteSetOverlaps []string
+	WriteSetOverlaps []string `json:"writeSetOverlaps,omitempty"`
 
 	// Derived by annotateDependencyState after every ticket is parsed — never
 	// read from frontmatter.
-	UnmetDependencies []string // DependsOn entries that are not source-ready (a dangling id counts as unmet)
-	Dependents        []string // REQ ids whose depends_on names this ticket, in id order — the reverse edge
+	UnmetDependencies []string `json:"unmetDependencies"` // DependsOn entries that are not source-ready (a dangling id counts as unmet)
+	Dependents        []string `json:"dependents"`        // REQ ids whose depends_on names this ticket, in id order — the reverse edge
 
-	Route string
-	Batch string
+	Route string `json:"route"`
 
 	// impact — whether anyone would ever notice the work (impact-critical |
 	// impact-user-visible | impact-rule-change | impact-negligible), judged by
@@ -225,15 +223,15 @@ type RequestTicket struct {
 	// the board never buckets, orders, or schedules on it. Keep this parser in
 	// lock-step with the Schema Read Contract in actions/work-reference.md — a
 	// change to either lands in the same commit as the other.
-	Impact             string
-	OriginalImpact     string // verbatim frontmatter impact before normalization ("" when absent)
-	ImpactUnrecognized bool
+	Impact             string `json:"impact,omitempty"`
+	OriginalImpact     string `json:"originalImpact,omitempty"` // verbatim frontmatter impact before normalization ("" when absent)
+	ImpactUnrecognized bool   `json:"impactUnrecognized,omitempty"`
 
 	// priority is the user's authored ordering inside each Pending group (Ready,
 	// Waiting, Earmarked). It never changes dependency readiness or status.
-	Priority             string
-	OriginalPriority     string
-	PriorityUnrecognized bool
+	Priority             string `json:"priority"`
+	OriginalPriority     string `json:"-"`
+	PriorityUnrecognized bool   `json:"-"`
 
 	// effort_estimate — the triage bit separating small mechanical fixes from
 	// real work (effort-mechanical | effort-substantive). A judgment about SIZE,
@@ -247,9 +245,9 @@ type RequestTicket struct {
 	// board never buckets, orders, or schedules on it. Keep this parser in
 	// lock-step with the Schema Read Contract in actions/work-reference.md — a
 	// change to either lands in the same commit as the other.
-	EffortEstimate             string
-	OriginalEffortEstimate     string // verbatim frontmatter effort_estimate before normalization ("" when absent)
-	EffortEstimateUnrecognized bool
+	EffortEstimate             string `json:"effortEstimate,omitempty"`
+	OriginalEffortEstimate     string `json:"originalEffortEstimate,omitempty"` // verbatim frontmatter effort_estimate before normalization ("" when absent)
+	EffortEstimateUnrecognized bool   `json:"effortEstimateUnrecognized,omitempty"`
 
 	// The informational forecast from the nested `estimate:` block —
 	// p50_active_minutes, roughly a 50% chance of finishing within that many
@@ -260,12 +258,14 @@ type RequestTicket struct {
 	// timelineChainStart) rather than this value. The block is nested, so it
 	// survives only the STRICT frontmatter parse; the salvage path is flat by
 	// design and drops it, which is why presence is a separate flag — absence
-	// there means "could not be read", never zero minutes.
+	// there means "could not be read", never zero minutes. The value is
+	// deliberately NOT omitempty, so no client is ever handed undefined to
+	// multiply.
 	// Keep this parser in lock-step with the `estimate:` block in
 	// actions/work-reference.md — a change to either lands in the same commit
 	// as the other.
-	HasEstimateP50ActiveMinutes bool
-	EstimateP50ActiveMinutes    float64
+	HasEstimateP50ActiveMinutes bool    `json:"hasEstimateP50ActiveMinutes,omitempty"`
+	EstimateP50ActiveMinutes    float64 `json:"estimateP50ActiveMinutes"`
 
 	// FrontmatterMarkdown is the ORIGINAL fence bytes — everything up to and
 	// including the closing `---` and its newline — sliced at the body offset
@@ -274,11 +274,11 @@ type RequestTicket struct {
 	// key order, comments, trailing spaces and CRLF endings, and the board's Copy
 	// payload has to round-trip back into a valid file on disk. Empty when the file
 	// has no frontmatter; never fabricated.
-	FrontmatterMarkdown string
-	BodyMarkdown        string // raw Markdown body after the closing frontmatter fence
+	FrontmatterMarkdown string `json:"-"`
+	BodyMarkdown        string `json:"-"` // raw Markdown body after the closing frontmatter fence
 
-	FilePath    string // absolute path on disk
-	TreeSection string // "queue" | "working" | "archive"
+	FilePath    string `json:"-"`           // absolute path on disk
+	TreeSection string `json:"treeSection"` // "queue" | "working" | "archive"
 
 	// The REQ file's mtime at parse time (zero when stat fails). ONLY a
 	// last-resort fallback for the live state timer of pending-tier cards —
@@ -286,10 +286,10 @@ type RequestTicket struct {
 	// clones/checkouts reset it), and it must never outrank a dedicated stamp
 	// like claimed_at (the pipeline appends sections to the file all through a
 	// claim, so mtime would reset the claim stopwatch on every write).
-	FileModifiedAt time.Time
+	FileModifiedAt time.Time `json:"-"`
 
-	CompletionTime       time.Time            // resolved completion instant (zero when unresolved)
-	CompletionTimeSource CompletionTimeSource // how CompletionTime was resolved
+	CompletionTime       time.Time            `json:"-"`                    // resolved completion instant (zero when unresolved)
+	CompletionTimeSource CompletionTimeSource `json:"completionTimeSource"` // how CompletionTime was resolved
 
 	// Set by buildBoard (via detectCompletionAnomaly) for terminal-resolved
 	// tickets whose completion bookkeeping is broken: no completion instant at
@@ -297,8 +297,8 @@ type RequestTicket struct {
 	// field git cannot resolve. Anomalous tickets surface in the dedicated
 	// CompletionAnomalies column — never sorted or counted as if completed
 	// "now" (no fabricated instant), and never silently dropped.
-	CompletionAnomaly       bool
-	CompletionAnomalyReason string // names the broken field(s); "" when no anomaly
+	CompletionAnomaly       bool   `json:"completionAnomaly,omitempty"`
+	CompletionAnomalyReason string `json:"completionAnomalyReason,omitempty"` // names the broken field(s); "" when no anomaly
 
 	// Derived by detectFutureTimestampFields against the board's `now` — never
 	// read from frontmatter. Each entry is "<field> <raw value>" for a stamp
@@ -306,7 +306,7 @@ type RequestTicket struct {
 	// signature of a stamp that was not read from the clock (see
 	// futureStampCauseClause). The frontend badges the card, and a board
 	// warning names the fix; nil when every stamp is sane.
-	FutureTimestampFields []string
+	FutureTimestampFields []string `json:"futureTimestampFields,omitempty"`
 }
 
 // UserRequestTicket is one parsed UR input.md plus the REQ ids grouped under it.
@@ -325,23 +325,6 @@ type UserRequestTicket struct {
 	FilePath            string
 	InputFilePresent    bool
 	RequestIds          []string // REQ ids that point here via user_request, in id order
-}
-
-// DependencyEdge is one resolved depends_on relationship: FromRequestId depends
-// on ToRequestId. Resolved reports whether ToRequestId matched a parsed ticket
-// (a dependency may point at an id not present in the current tree).
-type DependencyEdge struct {
-	FromRequestId string
-	ToRequestId   string
-	Resolved      bool
-}
-
-// DependencyGraph holds every depends_on edge plus forward and reverse adjacency
-// lookups keyed by REQ id.
-type DependencyGraph struct {
-	Edges      []DependencyEdge
-	DependsOn  map[string][]string // RequestId → ids it depends on
-	Dependents map[string][]string // RequestId → ids that depend on it
 }
 
 // CalendarEntryKind is why a CalendarEntry sits where it sits: which instant
@@ -378,7 +361,7 @@ type CalendarEntry struct {
 // QueueNote is one line of do-work/notes.md — a lightweight, dated next-step
 // hint written by `do-work-toolbox note`. A note is deliberately NOT a REQ: it has no
 // frontmatter, no status, and no id, so it never enters a column, the calendar,
-// or the dependency graph. The board surfaces notes the way `do-work roadmap`
+// or a dependency edge. The board surfaces notes the way `do-work roadmap`
 // does — verbatim, in append order, above the queue.
 type QueueNote struct {
 	NoteDate string // "YYYY-MM-DD" from the standard `- [date] text` prefix, "" when the line carries none
@@ -405,7 +388,7 @@ type BoardColumns struct {
 }
 
 // Board is the complete parsed model of the do-work queue: every ticket, the
-// active board columns, the UR grouping, the dependency graph, and the
+// active board columns, the UR grouping, and the
 // completion calendar. It is the stable contract the generate/serve stages
 // consume.
 type Board struct {
@@ -423,10 +406,9 @@ type Board struct {
 	Retired          retiredRecords
 	RetiredReadError string
 
-	Columns         BoardColumns
-	DependencyGraph DependencyGraph
-	Calendar        []CalendarEntry // terminally resolved REQs sorted most-recent-first (undated entries last)
-	Notes           []QueueNote     // do-work/notes.md lines in append order (nil when the file is absent or empty)
+	Columns  BoardColumns
+	Calendar []CalendarEntry // terminally resolved REQs sorted most-recent-first (undated entries last)
+	Notes    []QueueNote     // do-work/notes.md lines in append order (nil when the file is absent or empty)
 
 	TestingProfiles []string // do-work/testers.md bullet lines in file order (nil when the file is absent or empty)
 
@@ -556,8 +538,6 @@ retryRead:
 	for _, userRequestTicket := range board.UserRequests {
 		sortRequestIdList(userRequestTicket.RequestIds)
 	}
-
-	board.DependencyGraph = buildDependencyGraph(board.AllRequests, board.RequestsById)
 
 	// Dependency state must be annotated BEFORE bucketing: the Pending column is
 	// split into ready vs waiting by each ticket's UnmetDependencies.
@@ -820,13 +800,7 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 	// shipped. Discarding the flag made a typo'd domain *less* visible than it was
 	// before REQ-111, when the wrong value at least reached the card verbatim.
 	originalDomain := coerceScalarToString(fields["domain"])
-	normalizedDomain := ""
-	domainUnrecognized := false
-	if strings.TrimSpace(originalDomain) != "" {
-		var domainRecognized bool
-		normalizedDomain, domainRecognized = resolveSchemaField("domain", originalDomain)
-		domainUnrecognized = !domainRecognized
-	}
+	normalizedDomain, domainUnrecognized := readDeclaredSchemaField("domain", originalDomain)
 	// route was left reading verbatim by REQ-111, which wired only `domain` — so a
 	// lowercase letter reached the badge and the drawer row in a field the contract
 	// spells uppercase. Same present-value-only guard as domain: board-cards.js
@@ -843,52 +817,27 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 		normalizedRoute = normalizeSchemaField("route", originalRoute)
 		routeUnrecognized = !isKnownSchemaFieldValue("route", normalizedRoute)
 	}
-	// effort_estimate follows the domain pattern: present-value-only guard, so
-	// absence stays "" and board-cards.js's gates don't chip a card that never carried
-	// the field (absent reads as `effort-substantive` semantically, and
-	// `effort-substantive` renders no chip anyway). resolveSchemaField substitutes
-	// the contract default for an unrecognized PRESENT value; the flag raises the
-	// data warning — the value resolves, the footprint is not optional.
+	// effort_estimate follows the domain pattern: absent reads as
+	// `effort-substantive` semantically, and that renders no chip anyway.
 	originalEffortEstimate := coerceScalarToString(fields["effort_estimate"])
-	normalizedEffortEstimate := ""
-	effortEstimateUnrecognized := false
-	if strings.TrimSpace(originalEffortEstimate) != "" {
-		var effortEstimateRecognized bool
-		normalizedEffortEstimate, effortEstimateRecognized = resolveSchemaField("effort_estimate", originalEffortEstimate)
-		effortEstimateUnrecognized = !effortEstimateRecognized
-	}
+	normalizedEffortEstimate, effortEstimateUnrecognized := readDeclaredSchemaField("effort_estimate", originalEffortEstimate)
 	// The nested informational forecast, beside the effort bit it is deliberately
 	// NOT part of: effort_estimate is a two-value triage bit, this is the
 	// estimation system. Presence and value ship as a pair — see
 	// RequestTicket.EstimateP50ActiveMinutes on why absence cannot be a zero.
 	estimateP50ActiveMinutes, hasEstimateP50ActiveMinutes := coerceNestedScalarToFloat(fields["estimate"], "p50_active_minutes")
-	// impact carries the identical present-value-only shape. The absence branch
-	// is the load-bearing half: a REQ that never declared the field must leave ""
-	// here so the chip never fires on it, even though the contract default is
+	// impact has the same shape. A REQ that never declared the field must leave ""
+	// so the chip never fires on it, even though the contract default is
 	// impact-user-visible for every reader that asks what an absent field means.
 	originalImpact := coerceScalarToString(fields["impact"])
-	normalizedImpact := ""
-	impactUnrecognized := false
-	if strings.TrimSpace(originalImpact) != "" {
-		var impactRecognized bool
-		normalizedImpact, impactRecognized = resolveSchemaField("impact", originalImpact)
-		impactUnrecognized = !impactRecognized
-	}
+	normalizedImpact, impactUnrecognized := readDeclaredSchemaField("impact", originalImpact)
 	originalPriority := coerceScalarToString(fields["priority"])
 	normalizedPriority, priorityRecognized := resolveSchemaField("priority", originalPriority)
 	priorityUnrecognized := strings.TrimSpace(originalPriority) != "" && !priorityRecognized
 	// Failure details are display-only. `error` has no vocabulary and therefore
-	// stays verbatim. `error_type` follows the present-value-only schema rule:
-	// resolve a declared value (including the default for an invalid value), but
-	// never fabricate `code` when the field was absent.
+	// stays verbatim. `error_type` never fabricates `code` when the field was absent.
 	originalErrorType := coerceScalarToString(fields["error_type"])
-	normalizedErrorType := ""
-	errorTypeUnrecognized := false
-	if strings.TrimSpace(originalErrorType) != "" {
-		var errorTypeRecognized bool
-		normalizedErrorType, errorTypeRecognized = resolveSchemaField("error_type", originalErrorType)
-		errorTypeUnrecognized = !errorTypeRecognized
-	}
+	normalizedErrorType, errorTypeUnrecognized := readDeclaredSchemaField("error_type", originalErrorType)
 
 	ticket := &RequestTicket{
 		RequestId:                  requestId,
@@ -929,7 +878,6 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 		BlockedBy:                  coerceToStringList(fields["blocked_by"]),
 		BlockedAt:                  coerceScalarToString(fields["blocked_at"]),
 		BlockedCheck:               coerceScalarToString(fields["blocked_check"]),
-		Related:                    coerceToStringList(fields["related"]),
 		WriteSet:                   coerceToStringList(fields["write_set"]),
 		AssignedTo:                 coerceScalarToString(fields["assigned_to"]),
 		Route:                      normalizedRoute,
@@ -947,7 +895,6 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 
 		HasEstimateP50ActiveMinutes: hasEstimateP50ActiveMinutes,
 		EstimateP50ActiveMinutes:    estimateP50ActiveMinutes,
-		Batch:                       coerceScalarToString(fields["batch"]),
 		FrontmatterMarkdown:         frontmatterMarkdown,
 		BodyMarkdown:                bodyText,
 		FilePath:                    filePath,
@@ -960,6 +907,18 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 		ticket.FileModifiedAt = fileInfo.ModTime()
 	}
 	return ticket, nil
+}
+
+// readDeclaredSchemaField resolves a schema field only when the file declares it,
+// so an absent field stays "" and the card gets no badge or filter entry for it.
+// An unrecognized declared value resolves to the contract default and is flagged,
+// which raises the matching data warning.
+func readDeclaredSchemaField(fieldName string, rawValue string) (normalizedValue string, unrecognized bool) {
+	if strings.TrimSpace(rawValue) == "" {
+		return "", false
+	}
+	normalizedValue, recognized := resolveSchemaField(fieldName, rawValue)
+	return normalizedValue, !recognized
 }
 
 // countSweepInstances counts unticked and ticked checklist lines inside the
@@ -1812,28 +1771,6 @@ func isWithinRecentWindow(completionTime time.Time, now time.Time, recentWindow 
 		return false
 	}
 	return completionTime.After(now.Add(-recentWindow))
-}
-
-// buildDependencyGraph builds the depends_on edge list and forward/reverse
-// adjacency maps. An edge is Resolved when its target id is a parsed ticket.
-func buildDependencyGraph(tickets []*RequestTicket, requestsById map[string]*RequestTicket) DependencyGraph {
-	graph := DependencyGraph{
-		DependsOn:  map[string][]string{},
-		Dependents: map[string][]string{},
-	}
-	for _, ticket := range tickets {
-		for _, dependencyId := range ticket.DependsOn {
-			_, resolved := requestsById[dependencyId]
-			graph.Edges = append(graph.Edges, DependencyEdge{
-				FromRequestId: ticket.RequestId,
-				ToRequestId:   dependencyId,
-				Resolved:      resolved,
-			})
-			graph.DependsOn[ticket.RequestId] = append(graph.DependsOn[ticket.RequestId], dependencyId)
-			graph.Dependents[dependencyId] = append(graph.Dependents[dependencyId], ticket.RequestId)
-		}
-	}
-	return graph
 }
 
 // annotateDependencyState walks every depends_on edge once and fills in the two

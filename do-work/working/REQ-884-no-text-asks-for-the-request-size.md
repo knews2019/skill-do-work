@@ -15,6 +15,17 @@ related: [REQ-883, REQ-885]
 batch: fewer-stops-follow-ups
 write_set: [skills/do-work/actions/review-work.md, skills/do-work/actions/capture.md]
 claimed_at: 2026-12-26T18:34:23Z
+route: A
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-26T18:36:01Z
+  basis:
+    - trivial short-circuit
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:37:28Z
+integration_at: 2026-12-26T18:37:49Z
+review_at: 2026-12-26T18:40:02Z
 ---
 # Addendum: No Text Tells the Agent to Ask for the Size of a Request
 ## What
@@ -42,7 +53,23 @@ Remove only the words about asking. The `effort_estimate` field stays in the tem
 - `_dev/primes/lessons-action-files.md` — 10,000 tokens, over the 2,000 budget and only `slugged: partial`. It covers rules that are repeated in several action files.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work capture-request: 1) code-review without a scope must not resume a review that is active in another session. 2) Remove the two leftover lines about asking for the request size: review-work.md:371 and capture.md:268. 3) Make run_scope_capacity_test.go faster and give the updater test more than 2 seconds for its web server.*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/actions/capture.md` (modified)
+- `skills/do-work/actions/review-work.md` (modified)
+
+**What was done:** The follow-up template in `review-work.md` and the checklist in `capture.md` now say that the size is left out only when judging was not possible. The words about asking the user are gone.
+
+## Decisions
+
+D-01: Say judging was not possible when the field is omitted. This preserves the existing omission condition without asking the user.
+
+## Qualification
+
+Passed. The typed check is satisfied on `d039019f3..e17010216`. Two lines changed, both named by the request. The `effort_estimate` field and the check "never a copied default" are still there, and the line about `impact:` is unchanged.

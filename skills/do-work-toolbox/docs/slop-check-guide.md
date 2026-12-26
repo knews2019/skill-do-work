@@ -6,7 +6,7 @@ Validates a human-facing artifact against the anti-slop principles before it shi
 
 ## The principles checked
 
-The source of truth is `crew-members/anti-slop.md` — slop-check loads it and runs **every** principle in the file as an explicit check (eight as of this writing; the table below is illustrative, the crew file is canonical):
+The source of truth is `../../do-work/crew-members/anti-slop.md` — slop-check loads it and runs **every** principle in the file as an explicit check (eight as of this writing; the table below is illustrative, the crew file is canonical):
 
 | # | Principle | What it means |
 |---|-----------|---------------|
@@ -69,7 +69,7 @@ For "most recent", the action skips `.marp.html` (mechanical Marp-CLI exports) a
 ## Key rules
 
 - **Read-only by default.** The original artifact is never modified without explicit user consent.
-- **The principles come from `crew-members/anti-slop.md`** — don't paraphrase, don't skip any. The crew-member is the source of truth; if it grows a principle, the check grows with it.
+- **The principles come from `../../do-work/crew-members/anti-slop.md`** — don't paraphrase, don't skip any. The crew-member is the source of truth; if it grows a principle, the check grows with it.
 - **N/A is a real outcome.** Principles 2 (verify-yourself), 5 (disclose-AI), and 8 (decision-first) can be N/A when the action can't verify, the artifact wasn't AI-drafted, or no decision is surfaced. Document the N/A, don't silently skip.
 - **Don't run slop-check on the slop-check report itself.** Recursive self-check produces no signal.
 
@@ -78,5 +78,5 @@ For "most recent", the action skips `.marp.html` (mechanical Marp-CLI exports) a
 - Reviewing code → `do-work-toolbox code-review`.
 - Reviewing UI quality → `do-work-toolbox ui-review`.
 - REQ-scoped acceptance check → `do-work review-work` (auto-runs in `do-work run`).
-- Internal agent status updates — `caveman.md` governs that. Slop-check is for *human-facing* output.
+- Internal agent status updates — `../../do-work/crew-members/communication-style.md` governs that. Slop-check is for *human-facing* output.
 - Commit messages and PR titles — already short by convention. The principles apply implicitly, no check needed.

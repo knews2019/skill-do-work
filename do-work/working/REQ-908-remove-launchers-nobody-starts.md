@@ -14,6 +14,20 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [skills/do-work/tools/lessons-do-work-update.md]
 claimed_at: 2026-12-26T18:51:38Z
+route: A
+estimate:
+  p50_active_minutes: 60
+  confidence: medium
+  calculated_at: 2026-12-26T18:51:39Z
+  basis:
+    - Route A
+    - 40-file write set
+    - 9 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:51:39Z
+builder_handback_at: 2026-12-26T19:07:43Z
+integration_at: 2026-12-26T19:07:48Z
+review_at: 2026-12-26T19:14:40Z
 ---
 # Remove the shell launchers that nobody starts and the `fetch-archive` command
 ## What
@@ -77,8 +91,88 @@ Firm on the removal and on the order: tests, texts, files. Read the notes about 
 See `do-work/user-requests/UR-255/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: the answers of the user on 2026-12-25 to the findings that UR-254 held back, finding T2 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `.gitattributes` (modified)
+- `_dev/primes/lessons-action-files.md` (modified)
+- `_dev/primes/lessons-shell-commands.md` (modified)
+- `_dev/primes/prime-kanban-board.md` (modified)
+- `_dev/tests/audit-lockins.sh` (modified)
+- `_dev/tests/contracts/core-checks.sh` (modified)
+- `_dev/tests/contracts/replace-text-section.sh` (modified)
+- `_dev/tests/heavy-lanes.json` (modified)
+- `_dev/tests/install-suite-behavior.sh` (modified)
+- `_dev/tests/prescribed-shell-canonicalization.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/capture-screenshot.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/cleanup-req-reservations.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/run-blocked-check.sh` (modified)
+- `_dev/tests/select-simple-reqs-behavior.sh` (modified)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `_dev/tests/suite-manifest-contract.sh` (modified)
+- `_dev/tests/update-script-behavior.sh` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `docs/product-requirements/suite-update.md` (modified)
+- `skills/do-work/actions/capture.md` (modified)
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/actions/forensics.md` (modified)
+- `skills/do-work/actions/run-simple-reqs.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/worktree-isolation-reference.md` (modified)
+- `skills/do-work/docs/prescribed-shell-primitives.md` (modified)
+- `skills/do-work/scripts/capture-screenshot.sh` (deleted)
+- `skills/do-work/scripts/cleanup-req-reservations.sh` (deleted)
+- `skills/do-work/scripts/run-blocked-check.sh` (deleted)
+- `skills/do-work/tools/checks/archive-collision.sh` (deleted)
+- `skills/do-work/tools/checks/associate-files.sh` (deleted)
+- `skills/do-work/tools/checks/blanked-req-scan.sh` (deleted)
+- `skills/do-work/tools/checks/preflight.sh` (deleted)
+- `skills/do-work/tools/checks/record-commit-hash.sh` (deleted)
+- `skills/do-work/tools/checks/scope-drift.sh` (deleted)
+- `skills/do-work/tools/checks/uncommitted-inventory.sh` (deleted)
+- `skills/do-work/tools/do-work-cli-preamble.sh` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/archivefetch/archive_fetch.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/archivefetch/archive_fetch_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/checks_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/reservations.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/doctor/doctor_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_maintainer_tree_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/managedsection/managed_section.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/install_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/suite_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/update_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified)
+- `skills/do-work/tools/do-work-update.sh` (deleted)
+- `skills/do-work/tools/fetch-upstream-archive.sh` (deleted)
+- `skills/do-work/tools/install-do-work-suite.sh` (modified)
+- `skills/do-work/tools/prime-do-work-update.md` (modified)
+- `skills/do-work/tools/replace-text-section.sh` (deleted)
+- `skills/do-work/tools/select-simple-reqs.sh` (deleted)
+- `skills/do-work/tools/validate-suite-manifest.sh` (deleted)
+
+**What was done:** Removed 16 shell launchers that only started the CLI under an older name, the text output that existed only for them, and the fetch-archive command. All tests and texts use the direct commands. The installer finds the CLI itself.
+
+## Decisions
+
+- D-01. Kept the empty-input and missing-directory behavior only when protected inventory requests association. The standalone command always returns its normal findings.
+- D-02. Updated the two maintainer lessons and CLI lesson because they otherwise point to missing files or promise retired archive replacement checks. Historical records and fixture text stay unchanged.
+- D-03. Used the current base as the upgrade candidate with a disposable version bump outside the worktree. No branch release metadata changed.
+
+## Discovered Tasks
+
+- impact-rule-change The base has 37 Just definitions after REQ-891 removed interview recipes, but `internal/suiteinstall/install_transaction_test.go` expects 43. Reconcile this with the final merged template before the full gate → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. The 16 named launchers are gone, the ten that actions still call are there, and no living text names a deleted one. Own check after joining with `main`: `go vet ./...` passes, and so do `audit-lockins.sh`, `shipped-package-reference-contract.sh` and `prescribed-shell-canonicalization.sh`. The builder installed into a scratch project and updated it from 0.365.0, and both `just` update recipes work there. Known and not from this request: `TestEveryShippedManagedDefinitionRejectsAnExteriorCollision` still expects 43 recipes, but the removal of the interview tool (REQ-891) left 37.

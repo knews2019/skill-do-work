@@ -13,6 +13,22 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T18:34:47Z
+route: A
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-26T18:36:01Z
+  basis:
+    - Route A
+    - 12-file write set
+    - 5 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:42:52Z
+integration_at: 2026-12-26T18:42:53Z
+review_at: 2026-12-26T18:48:05Z
+remediation_at: 2026-12-26T18:48:05Z
+re_review_at: 2026-12-26T18:51:36Z
 ---
 # Remove the board copies of four CLI commands
 ## What
@@ -68,8 +84,67 @@ Firm. A trial deletion built and the remaining release, version and changelog te
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding C6 in `2026-12-25_do-work-upstream-suggestion-remove-unused-features.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/primes/prime-kanban-board.md` (modified)
+- `_dev/tests/archive-consumer-behavior.py` (modified)
+- `_dev/tests/archive-consumer-walkthrough.md` (modified)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `docs/product-requirements/kanban-board.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/allocate.go` (deleted)
+- `skills/do-work-board/tools/queue-kanban/allocate_test.go` (deleted)
+- `skills/do-work-board/tools/queue-kanban/atomic_write_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/frontmatter_cli.go` (deleted)
+- `skills/do-work-board/tools/queue-kanban/frontmatter_cli_test.go` (deleted)
+- `skills/do-work-board/tools/queue-kanban/main.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/model.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/model_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/release.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/release_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/retired_records.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/retired_records_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/timestamp.go` (deleted)
+- `skills/do-work-board/tools/queue-kanban/timestamp_test.go` (modified)
+- `skills/do-work/actions/capture.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/docs/prescribed-shell-primitives.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/capture_files_test.go` (modified)
+
+**What was done:** Removed next-req, next-version, now and frontmatter from the board program with their helpers and tests. The number and link protections are now proven on the capture command that is really used, and the product rules, primes and texts name the remaining commands.
+
+## Decisions
+
+- D-01: The CLI cannot print or reserve a number. The archive test now proves the same rule another way: `capture-files --dry-run` refuses the retired number 990 and accepts 991.
+- D-02: Moved proofs.
+  - Number race: `TestConcurrentCapturesOfOneNumberPublishExactlyOne`
+  - Linked marker folder: `TestCaptureRefusesSymlinkedReservationDirectory`
+  - `do-work/` linked outside the project: the existing `TestBuildCapturePlanRefusesUnsafeBootstrapTopology` already covers it
+  - Atomic replace and symlink refusal: two new tests in `atomic_write_test.go`, because the Testing view still uses that writer
+- D-03: Removed the `caveman`, `maintenance`, `tdd` and `kb_status` rows and `hasSchemaFieldContract` from `model.go`. Only `frontmatter get --normalize` reached them. The audit notes name them too.
+- D-04: The rule "writes project files in exactly three places" is now "Only the Testing view writes project files". Its heading link changed, and both primes point to the new one.
+- D-05: Dated lessons, decision records and the knowledge base still name the old commands. I left them as history.
+- D-06: `next-version` has no one-to-one CLI command. The CLI `release` command writes versions from a manifest.
+  - Value: one owner for version writes.
+  - Risk: a person who typed `next-version` by hand must now edit the version line or use `release`. A revert of this commit brings it back.
+
+## Qualification
+
+Passed. The typed check is satisfied on `f49b5ba72..a06200b18`. The four commands, their helpers and their tests are gone. The tests for the number race, the refused link and the atomic write moved to the code that stays. The rest of the board code did not change.
+
+## Remediation
+
+Round 1, one blocking finding, repaired.
+
+- F1: the proofs that a version file is replaced as a whole and that a linked file is refused had stayed with the board. `do-work-cli release` now has both: `TestReleaseReplacesVersionFileWhole` and `TestReleaseRefusesSymlinkedVersionFile` in `internal/publication/release_test.go`. The command already behaved correctly, so no program code changed.
+- The builder broke the behaviour in a private copy, and each test failed there.
+- Also removed: an old lesson that told the core to pass `--version-file` to the deleted board command.
+- Merged as `26c7514e8`. The coordinator read the change against the finding and ran both tests on `main`. No second reviewer, because only tests were added.

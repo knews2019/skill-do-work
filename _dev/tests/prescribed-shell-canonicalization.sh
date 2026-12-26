@@ -90,12 +90,10 @@ done
 
 for sibling_site in \
   skills/do-work-board/actions/board.md \
-  skills/do-work-knowledge/crew-members/background-agents.md \
   skills/do-work-toolbox/actions/ai-report.md \
   skills/do-work-toolbox/actions/inspect.md \
   skills/do-work-toolbox/actions/install.md \
-  skills/do-work-toolbox/actions/stray-check.md \
-  skills/do-work-toolbox/crew-members/background-agents.md
+  skills/do-work-toolbox/actions/stray-check.md
 do
   if ! grep -Fq "$sibling_pointer" "$repo_root/$sibling_site"; then
     printf 'FAIL: %s does not point at the core prescribed-shell guide.\n' "$sibling_site" >&2

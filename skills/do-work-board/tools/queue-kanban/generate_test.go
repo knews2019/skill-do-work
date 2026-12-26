@@ -1803,7 +1803,7 @@ func TestRenderMarkdownEscapesRawHtml(t *testing.T) {
 func TestEncodeBoardDataJsAssignmentPreservesRawHtml(t *testing.T) {
 	data := generatedBoardData{
 		Requests: map[string]generatedRequest{
-			"REQ-1": {RequestId: "REQ-1", BodyHtml: "<h2>Lessons & Notes</h2>"},
+			"REQ-1": {RequestTicket: RequestTicket{RequestId: "REQ-1"}, BodyHtml: "<h2>Lessons & Notes</h2>"},
 		},
 	}
 	encoded, encodeError := encodeBoardDataForJsAssignment(data)
@@ -1935,48 +1935,48 @@ func TestGenerateInlinesSemanticStatusCardStyles(t *testing.T) {
 	}{
 		{
 			name:           "pending",
-			selectorAnchor: `.req-card[data-status="pending"]`,
-			requiredAccent: `--card-accent: var(--accent-pending)`,
-			requiredTint:   `--card-tint: var(--tint-pending)`,
+			selectorAnchor: "\n[data-status=\"pending\"]",
+			requiredAccent: `--status-accent: var(--accent-pending)`,
+			requiredTint:   `--status-tint: var(--tint-pending)`,
 		},
 		{
 			name:           "claimed",
-			selectorAnchor: `.req-card[data-status="claimed"]`,
-			requiredAccent: `--card-accent: var(--accent-claimed)`,
-			requiredTint:   `--card-tint: var(--tint-claimed)`,
+			selectorAnchor: "\n[data-status=\"claimed\"]",
+			requiredAccent: `--status-accent: var(--accent-claimed)`,
+			requiredTint:   `--status-tint: var(--tint-claimed)`,
 		},
 		{
 			name:           "blocked and failed",
-			selectorAnchor: `.req-card[data-status="pending-answers"]`,
-			requiredAccent: `--card-accent: var(--accent-blocked)`,
-			requiredTint:   `--card-tint: var(--tint-blocked)`,
+			selectorAnchor: "\n[data-status=\"pending-answers\"]",
+			requiredAccent: `--status-accent: var(--accent-blocked)`,
+			requiredTint:   `--status-tint: var(--tint-blocked)`,
 			requiredSelectors: []string{
-				`.req-card[data-status="blocked"]`,
-				`.req-card[data-status="blocked-archive-collision"]`,
-				`.req-card[data-status="blocked-dependency-cycle"]`,
-				`.req-card[data-status="failed"]`,
+				`[data-status="blocked"]`,
+				`[data-status="blocked-archive-collision"]`,
+				`[data-status="blocked-dependency-cycle"]`,
+				`[data-status="failed"]`,
 			},
 		},
 		{
 			name:           "completed",
-			selectorAnchor: `.req-card[data-status="completed"]`,
-			requiredAccent: `--card-accent: var(--accent-done)`,
-			requiredTint:   `--card-tint: var(--tint-done)`,
+			selectorAnchor: "\n[data-status=\"completed\"]",
+			requiredAccent: `--status-accent: var(--accent-done)`,
+			requiredTint:   `--status-tint: var(--tint-done)`,
 			requiredSelectors: []string{
-				`.req-card[data-status="completed-with-issues"]`,
+				`[data-status="completed-with-issues"]`,
 			},
 		},
 		{
 			name:           "cancelled",
-			selectorAnchor: `.req-card[data-status="cancelled"]`,
-			requiredAccent: `--card-accent: var(--ink-faint)`,
-			requiredTint:   `--card-tint: var(--surface-3)`,
+			selectorAnchor: "\n[data-status=\"cancelled\"]",
+			requiredAccent: `--status-accent: var(--ink-faint)`,
+			requiredTint:   `--status-tint: var(--surface-3)`,
 		},
 		{
 			name:           "unrecognized",
-			selectorAnchor: `.req-card.is-status-unrecognized`,
-			requiredAccent: `--card-accent: var(--accent-blocked)`,
-			requiredTint:   `--card-tint: var(--tint-blocked)`,
+			selectorAnchor: `.is-status-unrecognized {`,
+			requiredAccent: `--status-accent: var(--accent-blocked)`,
+			requiredTint:   `--status-tint: var(--tint-blocked)`,
 		},
 	}
 	for _, styleCase := range statusStyleCases {
@@ -2639,6 +2639,23 @@ func formatOptionalFloat(value *float64) string {
 	return fmt.Sprintf("%v", *value)
 }
 
+// readRendererWithSharedHelpers returns a renderer fragment behind the
+// board-core.js declarations it draws with, read from the shipped file.
+func readRendererWithSharedHelpers(t *testing.T, assetPath string) ([]byte, error) {
+	t.Helper()
+	coreBytes, readError := embeddedWebAssets.ReadFile("web/board-core.js")
+	if readError != nil {
+		return nil, readError
+	}
+	sharedHelpers := rendererDeclarationLine(t, "web/board-core.js", "SVG_NAMESPACE") + "\n" +
+		rendererDeclarationLine(t, "web/board-core.js", "DAY_IN_MS") + "\n" +
+		rendererDeclarationLine(t, "web/board-core.js", "MONTH_SHORT_NAMES") + "\n" +
+		sliceBalancedBlockAfter(t, string(coreBytes), "function makeSvgNode(") + "\n" +
+		sliceBalancedBlockAfter(t, string(coreBytes), "function formatUtcStamp(") + "\n"
+	rendererBytes, readError := embeddedWebAssets.ReadFile(assetPath)
+	return append([]byte(sharedHelpers), rendererBytes...), readError
+}
+
 // timelineProbePreamble declares the renderer's own constants, read from the
 // fragment rather than copied, so a probe cannot pass against numbers the
 // shipped view does not use.
@@ -2646,8 +2663,12 @@ func timelineProbePreamble(t *testing.T, constantNames ...string) string {
 	t.Helper()
 	preamble := ""
 	for _, constantName := range constantNames {
+		assetPath := "web/board-timeline.js"
+		if constantName == "DAY_IN_MS" {
+			assetPath = "web/board-core.js"
+		}
 		preamble += fmt.Sprintf("var %s = %v;\n",
-			constantName, rendererNumericConstant(t, "web/board-timeline.js", constantName))
+			constantName, rendererNumericConstant(t, assetPath, constantName))
 	}
 	return preamble
 }
@@ -3064,14 +3085,12 @@ type spanRoundingCase struct {
 // group while an unrecognized status does NOT join them, and the fixed group
 // order the colours in board.css are written against.
 // REQ-284's second captured RED: the emitted payload must carry what verify sees,
-// minus the three categories the board already renders by other means. Forwarding
+// minus the categories the board already renders by other means. Forwarding
 // those would print the same prose a second or third time — anomalies reach the page
 // through their own column, a per-card badge, AND board.Warnings.
 func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows(t *testing.T) {
 	claimedAt := time.Date(2026, 8, 19, 9, 0, 0, 0, time.UTC)
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		// A stale claim: must appear in verifyFindings.
 		{"do-work/working/REQ-820-stale-claim.md",
 			"---\nid: REQ-820\ntitle: fixture\nstatus: claimed\n" +
@@ -3080,12 +3099,8 @@ func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadySho
 		{"do-work/archive/REQ-821-anomaly.md",
 			"---\nid: REQ-821\ntitle: fixture\nstatus: completed\n" +
 				"claimed_at: 2026-08-19T10:00:00Z\ncompleted_at: 2026-08-19T09:00:00Z\n---\n"},
-		// An unrecognized status reaches the verifier but already appears in the
-		// board's Needs input / Blocked strip, so its prose is suppressed.
-		{"do-work/queue/REQ-822-unrecognized-status.md",
-			"---\nid: REQ-822\ntitle: fixture\nstatus: pnding\nuser_request: UR-900\n---\n"},
 		// Structural damage has no separate board strip and must keep reaching the
-		// payload even as unrecognized status is suppressed.
+		// payload while completion anomalies are suppressed.
 		{"do-work/queue/REQ-823-missing-user-request.md",
 			"---\nid: REQ-823\ntitle: fixture\nstatus: pending\n---\n"},
 	})
@@ -3129,9 +3144,6 @@ func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadySho
 	if anomalies := findingsMentioning(report, verifyCategoryCompletionAnomaly); len(anomalies) == 0 {
 		t.Error("the fixture produced no completion anomaly, so the suppression assertion proves nothing")
 	}
-	if statuses := findingsMentioning(report, verifyCategoryUnrecognizedRequestStatus); len(statuses) == 0 {
-		t.Error("the fixture produced no unrecognized status, so its suppression assertion proves nothing")
-	}
 }
 
 // The no-absolute-paths capture decision, kept honest by assertion. The worktree
@@ -3140,8 +3152,6 @@ func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadySho
 // must not describe the filesystem of the machine that produced it.
 func TestGeneratedVerifyPayloadCarriesNoAbsolutePaths(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/working/REQ-830-stale-claim.md",
 			"---\nid: REQ-830\ntitle: fixture\nstatus: claimed\n" +
 				"claimed_at: 2026-08-19T09:00:00Z\n---\n"},
@@ -3211,8 +3221,7 @@ func TestGeneratedVerifyPayloadCarriesNoAbsolutePaths(t *testing.T) {
 
 	// REQ-627: the repo root's reading rides the payload too, reduced the same way.
 	wantDiskSpace := generatedDiskSpace{
-		FreeBytes: 2 << 30, TotalBytes: 500 << 30, FreeText: "2.0 GiB", TotalText: "500.0 GiB",
-		Level: "critical", Directory: ".",
+		FreeText: "2.0 GiB", TotalText: "500.0 GiB", Level: "critical",
 	}
 	if boardData.DiskSpace == nil || *boardData.DiskSpace != wantDiskSpace {
 		t.Errorf("payload DiskSpace = %+v, want %+v", boardData.DiskSpace, wantDiskSpace)
@@ -3222,10 +3231,7 @@ func TestGeneratedVerifyPayloadCarriesNoAbsolutePaths(t *testing.T) {
 // Pins a measurement error naming the absolute repo root reaching a shareable
 // static snapshot through the disk readout's skip reason.
 func TestGeneratedVerifyPayloadReducesTheDiskSpaceSkipReason(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
-	})
+	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{})
 	moment := time.Date(2026, 8, 19, 13, 0, 0, 0, time.UTC)
 	previousMeasurer := diskSpaceMeasurer
 	t.Cleanup(func() { diskSpaceMeasurer = previousMeasurer })
@@ -3240,7 +3246,7 @@ func TestGeneratedVerifyPayloadReducesTheDiskSpaceSkipReason(t *testing.T) {
 	boardData := generatedBoardData{}
 	attachVerifyReport(&boardData, board, collectVerifyFindings(board.RepoRoot, board, moment))
 
-	wantDiskSpace := generatedDiskSpace{Level: "neutral", Directory: ".", SkipReason: "not measured: statfs .: permission denied"}
+	wantDiskSpace := generatedDiskSpace{Level: "neutral", SkipReason: "not measured: statfs .: permission denied"}
 	if boardData.DiskSpace == nil || *boardData.DiskSpace != wantDiskSpace {
 		t.Errorf("payload DiskSpace = %+v, want %+v", boardData.DiskSpace, wantDiskSpace)
 	}
@@ -3426,6 +3432,8 @@ function makeStubNode(nodeName) {
     classList: { add: function () {}, remove: function () {}, toggle: function () {} },
     setAttribute: function (attributeName, attributeValue) { this.attributes[attributeName] = String(attributeValue); },
     appendChild: function (childNode) { this.children.push(childNode); return childNode; },
+    removeChild: function (childNode) { this.children.splice(this.children.indexOf(childNode), 1); return childNode; },
+    getComputedTextLength: function () { return 0; },
     addEventListener: function () {},
     removeEventListener: function () {},
     getBoundingClientRect: function () { return { width: 900, height: 400, left: 0, top: 0 }; }
@@ -3746,7 +3754,7 @@ func TestGeneratedRequestCarriesTheDoneCardImplementationSpan(t *testing.T) {
 	if gitDatedPayload.CompletionTime == "" {
 		t.Fatalf("REQ-906 resolved no completion instant, so it cannot witness the git-dated case")
 	}
-	if gitDatedPayload.CompletionTimeSource != string(CompletionFromGitLog) {
+	if gitDatedPayload.CompletionTimeSource != CompletionFromGitLog {
 		t.Fatalf("REQ-906 completionTimeSource = %q, want %q", gitDatedPayload.CompletionTimeSource, CompletionFromGitLog)
 	}
 
@@ -3823,8 +3831,6 @@ func clipboardProbeDocument(t *testing.T, documentText string, resolver *ticketM
 // verbatim a few fields above it.
 func TestGeneratedRequestCarriesTheNestedEstimateP50(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/queue/REQ-860-with-estimate.md",
 			"---\nid: REQ-860\ntitle: Carries a forecast\nstatus: pending\n" +
 				"estimate:\n  p50_active_minutes: 75\n  confidence: medium\n---\n\nBody.\n"},

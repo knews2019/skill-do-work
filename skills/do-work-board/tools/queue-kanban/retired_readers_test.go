@@ -79,8 +79,6 @@ func TestBuildBoardKeepsRetiredDependencyUnmetAndWarnsWhenRetiredFileUnreadable(
 // Verify must suppress the retired checkpoint and calibration rows while still reporting unknown IDs.
 func TestVerifyStaysSilentForRetiredCheckpointAndCalibrationIDs(t *testing.T) {
 	root := writeVerifyFixture(t, []verifyFixtureFile{
-		{"actions/version.md", cleanVersionFile},
-		{"CHANGELOG.md", cleanChangelog},
 		{"do-work/archive/retired.md", retiredBoardFixtureRecords},
 		{"do-work/CHECKPOINT.md", "# Session Checkpoint\n\n## In Progress (interrupted)\n- REQ-010: retired\n- REQ-030: unknown\n"},
 		{"do-work/calibration-log.tsv", "req_id\troute\testimated_p50_minutes\twall_minutes\tcompleted_at\n" +

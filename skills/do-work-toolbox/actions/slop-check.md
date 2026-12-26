@@ -2,7 +2,7 @@
 
 > **Part of the do-work-toolbox skill.** Validates a human-facing artifact against the anti-slop principles before it ships. Read-only — flags findings and writes a shorter copy only when the user asks for one. User-facing walkthrough: [`docs/slop-check-guide.md`](../docs/slop-check-guide.md).
 
-**Source-of-truth principles** live in `crew-members/anti-slop.md`. This action loads that file and runs each principle as an explicit check against the target artifact. The crew-member is *what* to enforce; this action is *how* to inspect a specific draft.
+**Source-of-truth principles** live in `../../do-work/crew-members/anti-slop.md`. This action loads that file and runs each principle as an explicit check against the target artifact. The crew-member is *what* to enforce; this action is *how* to inspect a specific draft.
 
 ## When to Use
 
@@ -15,7 +15,7 @@
 **Do NOT use when:**
 - Reviewing code — use `do-work-toolbox code-review` (or `do-work review-work` for REQ-scoped work)
 - Reviewing UI quality — use `do-work-toolbox ui-review`
-- Internal agent status updates — caveman.md handles that
+- Internal agent status updates — `../../do-work/crew-members/communication-style.md` handles that
 - Commit messages or PR titles — already short by convention; principles apply implicitly
 
 ## Input
@@ -33,7 +33,7 @@ If the target cannot be resolved, ask the user to specify a path or paste the dr
 
 ### Step 1: Load the Principles
 
-Read `crew-members/anti-slop.md`. The principles in that file are the checklist — **all of them, however many the file currently carries** (eight as of this writing); do not paraphrase, do not skip any. If the crew file has grown a principle this action's table doesn't list yet, add the row — the crew file is canonical, the table below is illustrative.
+Read `../../do-work/crew-members/anti-slop.md`. The principles in that file are the checklist — **all of them, however many the file currently carries** (eight as of this writing); do not paraphrase, do not skip any. If the crew file has grown a principle this action's table doesn't list yet, add the row — the crew file is canonical, the table below is illustrative.
 
 ### Step 2: Resolve the Artifact
 
@@ -160,7 +160,7 @@ Print the table from Step 3, the verdict block from Step 4, and the line from St
 
 ## Verification Checklist
 
-- [ ] Loaded `crew-members/anti-slop.md` and applied every principle in the file (no skips except documented N-A for #2, #5, and #8)
+- [ ] Loaded `../../do-work/crew-members/anti-slop.md` and applied every principle in the file (no skips except documented N-A for #2, #5, and #8)
 - [ ] Every row in the findings table has concrete evidence (quote or line ref), not generic prose
 - [ ] Verdict matches the threshold rules in Step 4 — no "Clean" with 3 FLAGs, no "Slop" with 0 FLAGs
 - [ ] Top fix is specific (`cut to 200 words, conclusion first`) — not generic (`be more concise`)

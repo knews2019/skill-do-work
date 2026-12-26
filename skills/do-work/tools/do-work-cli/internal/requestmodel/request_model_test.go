@@ -327,7 +327,6 @@ func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testi
 		recognized    bool
 	}{
 		{"builder_decided", "BuilderDecidedValue", "BuilderDecidedEvidence", "true", "true", true},
-		{"caveman", "CavemanValue", "CavemanEvidence", "light", "lite", true},
 		{"deferred_implementation_base", "DeferredImplementationBaseValue", "DeferredImplementationBaseEvidence", "abc123", "abc123", true},
 		{"deferred_implementation_merge", "DeferredImplementationMergeValue", "DeferredImplementationMergeEvidence", "def456", "def456", true},
 		{"domain", "DomainValue", "DomainEvidence", "back_end", "backend", true},
@@ -383,6 +382,11 @@ func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testi
 	unknownField, found := record.FieldEvidenceByName["unknown_field"]
 	if !found || unknownField.ScalarValue != "keep-me" {
 		t.Fatalf("generic unknown field evidence = %#v, found=%v", unknownField, found)
+	}
+	// The caveman field is retired. An old request that still carries it must stay readable.
+	retiredField, found := record.FieldEvidenceByName["caveman"]
+	if !found || retiredField.ScalarValue != "light" {
+		t.Fatalf("retired caveman field evidence = %#v, found=%v", retiredField, found)
 	}
 }
 
