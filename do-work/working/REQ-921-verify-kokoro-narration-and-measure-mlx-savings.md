@@ -30,6 +30,9 @@ integration_at: 2026-12-26T20:48:09Z
 review_at: 2026-12-26T20:49:29Z
 remediation_at: 2026-12-26T20:49:29Z
 re_review_at: 2026-12-26T21:01:28Z
+commit: 053a509a1a8fa875eecafffb96422e2be41e6b16
+heavy_verified_at: 2026-12-26T21:10:04Z
+heavy_verified_revision: 4407d15a0b1986cc833a97aa9e6241fda915de80
 ---
 # Verify Standalone and Report Narration and Measure MLX Savings
 
@@ -136,4 +139,62 @@ Open: nobody has listened to the recordings. Only a person can judge names, numb
 - C8, the report narration, was run again because the first round had no backend proof for it. With MLX the record shows `Kokoro backend mlx`. With the weights moved away it shows the retry on the CPU, then `Kokoro backend cpu`. Both runs made a working MP3 and a player.
 - C1 to C7 quote the first round and were not repeated.
 - The remarks that did not block are done too: two guesses removed, raw times added, one line about the user's own installation.
+- The coordinator read the whole change. It answers the finding.
 - Still open: nobody has listened to the recordings. Only the user can do that, so the request closes as `completed-with-issues`.
+
+## Testing
+
+**Tests run:**
+- `bash _dev/tests/maintainer-verify.sh` on `4407d15a0`, which holds this change: exit 0, 1165 command-line tests, 320 s
+- Real speech in scratch home folders: installation, reinstallation, upgrade, processor only, blocked graphics chip, missing model files; `do-work narrate` at 1×, 1.5× and 2×; `ai-report-narrate` with both ways of speaking. Every recording decoded completely, and every speech file equals its input.
+- Focused: `kokoro-install-behavior.sh` (13 of 13), `shipped-package-reference-contract.sh`, `audit-lockins.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** before this change nothing could force a way of speaking or measure processor time (`git grep KOKORO_BACKEND` found no test or experiment) → ✓ `compare_backends.py` ran to the end and wrote the results.
+
+**New tests added:** none. The comparison is a script for maintainers, not a part of the automatic tests.
+
+**Not tested:** how the recordings sound. Nobody has listened to them.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (medium). Verdict: request changes. One blocking finding, accepted.
+
+- F1: the commands in `results.md` repeat only the timing. For the other checks (report narration, the three output forms, the fallback) the commands, the input, the installer version and the proof of the backend are missing. The request asks for them.
+
+The numbers are right. The reviewer recomputed every median and percentage, and a stand-in program proved that the processor time of all child processes is counted, also for five at once.
+
+Not blocking: a guess about the length of the user's text, an explanation of the pauses that the table cannot prove, and three extra pairs without their raw wall times.
+
+Nobody has listened to the recordings. The report says so. Only the user can do that.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `e3fe7e418d11f1b31fb4548236e1ebcc2fdf6bc8`
+- Target revision: `053a509a1a8fa875eecafffb96422e2be41e6b16`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt, do-work/calibration-log.tsv
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt, do-work/calibration-log.tsv
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt, do-work/calibration-log.tsv
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt, do-work/calibration-log.tsv
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt, do-work/calibration-log.tsv
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt, do-work/calibration-log.tsv
+
+## Heavy Verification Result
+
+- **Target revision:** `053a509a1a8fa875eecafffb96422e2be41e6b16`
+- **Execution revision:** `4407d15a0b1986cc833a97aa9e6241fda915de80`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 76 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 291 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 41 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 52 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 55 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

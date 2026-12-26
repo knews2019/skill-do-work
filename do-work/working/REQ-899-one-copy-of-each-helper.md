@@ -29,6 +29,9 @@ integration_at: 2026-12-26T20:45:35Z
 review_at: 2026-12-26T20:54:26Z
 remediation_at: 2026-12-26T20:54:26Z
 re_review_at: 2026-12-26T20:58:10Z
+commit: 98fbbb831a384e85f45370a00a7add268b691cd8
+heavy_verified_at: 2026-12-26T21:09:51Z
+heavy_verified_revision: 4407d15a0b1986cc833a97aa9e6241fda915de80
 ---
 # Keep one copy of each small helper in the CLI
 ## What
@@ -202,3 +205,56 @@ Fix round 1 (claude-opus-5-6, high), merged as `98fbbb831`.
 - The fence around quoted text is found in one pass. 16,384 backticks need 0.19 MB instead of 142 MB.
 
 An empty option value stays refused in every converted command, because the request asks for that. The coordinator read the whole change. No recipe, hook or guide passes an empty value.
+
+## Testing
+
+**Tests run:**
+- `bash _dev/tests/maintainer-verify.sh` on `4407d15a0`, which holds this change: exit 0, 1165 command-line tests, 320 s
+- Focused: `go build` and `go vet` in both modules, `go test -p 2` for the 16 changed packages and the 11 packages that call them, again for `corehelpers`, `sharedprimitives` and `resultmodel` after the join with `main`; `audit-lockins.sh`, `shipped-package-reference-contract.sh` (exit 0)
+- `contract-regressions.sh` stopped twice only on the time limit of single files while the computer was busy. The repository gate above holds the green run.
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `TestLinkedParentFolderIsRefusedBeforeAnyWrite`: ✗ `GIT-ROLLBACK-INCOMPLETE` on the old code → ✓ `TARGET-INSPECTION-FAILED` before any write.
+
+**New tests added:** `TestLinkedParentFolderIsRefusedBeforeAnyWrite`, `TestUpdateTakesTheLastSkillRootAndRefusesAnEmptyOne`, `TestQualifyRefusesAnEmptyDiffRange`, `TestRetireIDsStayStrictAndSortByNumber`, a test that calls 14 commands with repeated options and also passes on the old code, and exact-byte tests for the quoted text with Windows line ends.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: request changes. One blocking finding, accepted.
+
+- F1: the shared option parser refuses an option that is given twice, also in about twelve commands that took the last value before, for example `show-commit-diff` and `validate-manifest`. The request does not ask for that, and the exit codes had to stay.
+
+Not blocking, given to the builder: the code fence around quoted text grows one character at a time, so 16,384 backticks in a text need 142 MB.
+
+Everything else is met. The reviewer ran the tests of all 16 changed packages and compared the old and the new program: file modes, the payload of an unfinished journal, publishing over an existing file, changes at the same time, linked folders and the strict numbers of `retire`.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `c3187d80942a62ada24023e79f2a116a8125a377`
+- Target revision: `98fbbb831a384e85f45370a00a7add268b691cd8`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: _dev/experiments/REQ-921/compare_backends.py, _dev/experiments/REQ-921/speech-text.txt
+
+## Heavy Verification Result
+
+- **Target revision:** `98fbbb831a384e85f45370a00a7add268b691cd8`
+- **Execution revision:** `4407d15a0b1986cc833a97aa9e6241fda915de80`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 76 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 291 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 41 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 52 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 55 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

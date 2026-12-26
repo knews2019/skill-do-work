@@ -64,3 +64,4 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 - full gate 3 on 8fdf301cf: no failing test, red only on time (two test files over 30 s, load 20 to 37). Repeated on a newer version
 - 22:33 the disk was full (230 MB free). Three groups of slow tests on 6d40e97ae failed for that reason. 22:38 the computer restarted, which freed 34 GB and removed the temporary folders. The helper scripts were rebuilt from the log of the conversation. The three running agents went on by themselves
 - full gate 5 on eda52821b: green, 345 s; it holds the nine requests 895, 896, 897, 903, 904, 909, 910, 919 and 920
+- full gate 6 on 4407d15a0: green, 320 s; the slow groups ran at the same time in the second checkout, the browser groups after it, all six exit 0
