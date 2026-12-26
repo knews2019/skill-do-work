@@ -1,7 +1,7 @@
 ---
 id: REQ-903
 title: '[impact-rule-change] Shorten core instructions that repeat themselves'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-893]
+claimed_at: 2026-12-26T19:31:45Z
 ---
 # Shorten core instructions that repeat themselves
 ## What
