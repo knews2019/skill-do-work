@@ -99,6 +99,26 @@ func validateNoLinkedAncestors(repositoryRoot, relative string, includeLeaf bool
 	return nil
 }
 
+func absoluteFromRoot(root, path string) string {
+	if filepath.IsAbs(path) {
+		return filepath.Clean(path)
+	}
+	return filepath.Join(root, path)
+}
+
+func repositoryPath(root, path string) (string, string, error) {
+	absolute := absoluteFromRoot(root, path)
+	relative, err := filepath.Rel(root, absolute)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return "", "", fmt.Errorf("path must stay inside repository root: %s", path)
+	}
+	relative = filepath.ToSlash(relative)
+	if err := validateNoLinkedAncestors(root, relative, false); err != nil {
+		return "", "", err
+	}
+	return relative, absolute, nil
+}
+
 func rootedMkdirAll(repositoryRoot, relative string, mode os.FileMode) error {
 	if err := validateNoLinkedAncestors(repositoryRoot, relative, false); err != nil {
 		return err
