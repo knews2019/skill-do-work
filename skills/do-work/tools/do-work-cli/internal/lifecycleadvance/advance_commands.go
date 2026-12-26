@@ -279,25 +279,25 @@ func classifyArchiveAdvance(target *repositorymodel.RequestFile, advance *result
 	default:
 		return advanceRefusal(advance.RequestID, []string{requestPath}, "ADVANCE-PHASE-UNKNOWN", "archive request is not terminal", advance)
 	}
-	if strings.TrimSpace(target.TypedRecord.CompletedAt) == "" {
-		return advancePhase(advance, "recover-finalization", resultmodel.AdvancePhaseMechanical,
-			advanceEvidence("field", requestPath, "completed_at", "", "canonical terminal timestamp"),
-			[]string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"})
+	var missing resultmodel.AdvanceMissingEvidence
+	switch {
+	case strings.TrimSpace(target.TypedRecord.CompletedAt) == "":
+		missing = advanceEvidence("field", requestPath, "completed_at", "", "canonical terminal timestamp")
+	case strings.TrimSpace(target.TypedRecord.ImplementationCommit) == "":
+		missing = advanceEvidence("field", requestPath, "commit", "", "recorded implementation or primary commit")
+	default:
+		return advancePhase(advance, "complete", resultmodel.AdvancePhaseComplete, resultmodel.AdvanceMissingEvidence{}, nil)
 	}
-	if strings.TrimSpace(target.TypedRecord.ImplementationCommit) == "" {
-		advance.Phase = "recover-finalization"
-		advance.PhaseKind = resultmodel.AdvancePhaseMechanical
-		advance.MissingEvidence = []resultmodel.AdvanceMissingEvidence{advanceEvidence("field", requestPath, "commit", "", "recorded implementation or primary commit")}
-		advance.NextArgv = []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"}
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Advance: advance, Findings: []resultmodel.CommandFinding{{
-			Code: "ADVANCE-EVIDENCE-MISSING", Severity: resultmodel.SeverityWarning,
-			AffectedIDs: []string{advance.RequestID}, AffectedPaths: []string{requestPath},
-			Evidence:   []string{"archived terminal request has no recorded commit provenance"},
-			Fixability: resultmodel.FixabilityManual, AutomationStopReason: "finalization provenance is incomplete",
-			NextArgv: append([]string(nil), advance.NextArgv...), VerificationArgv: append([]string(nil), advance.VerificationArgv...),
-		}}}
-	}
-	return advancePhase(advance, "complete", resultmodel.AdvancePhaseComplete, resultmodel.AdvanceMissingEvidence{}, nil)
+	result := advancePhase(advance, finalization.CommandRecoverFinalization, resultmodel.AdvancePhaseMechanical, missing,
+		[]string{"do-work-cli", "--format", "json", finalization.CommandRecoverFinalization})
+	result.Findings = []resultmodel.CommandFinding{{
+		Code: "ADVANCE-EVIDENCE-MISSING", Severity: resultmodel.SeverityWarning,
+		AffectedIDs: []string{advance.RequestID}, AffectedPaths: []string{requestPath},
+		Evidence:   []string{"Archive lacks " + missing.Field + ". If there is no journal, check Git history and manually record the verified value."},
+		Fixability: resultmodel.FixabilityManual, AutomationStopReason: "finalization provenance is incomplete",
+		NextArgv: advance.NextArgv, VerificationArgv: advance.VerificationArgv,
+	}}
+	return result
 }
 
 func advancePhase(advance *resultmodel.AdvanceLifecycleResult, phase string, phaseKind resultmodel.AdvancePhaseKind, missing resultmodel.AdvanceMissingEvidence, nextArgv []string) resultmodel.CommandResult {

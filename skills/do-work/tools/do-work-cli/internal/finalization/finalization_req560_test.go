@@ -76,41 +76,6 @@ func TestFinalizeIgnoresForeignTreeDirtOutsideTheManifest(t *testing.T) {
 	}
 }
 
-// REQ-560 narrowed the shared-remainder refusal to discovered recovery groups
-// and deliberately kept two refusals that nothing else pins: a discovered group
-// still refuses on shared dirt outside it, because there the group is inferred
-// from the tree and an unattributed shared path really can be a torn tail of
-// the same interrupted transaction. Without this, a later edit can widen
-// recovery silently — the one thing this REQ's Constraints forbid.
-func TestCommitSafetyStillRefusesSharedDirtForADiscoveredGroup(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	declared := "do-work/working/REQ-560.md"
-	foreign := "do-work/calibration-log.tsv"
-	writeFinalizationFile(t, repositoryRoot, declared, "declared\n")
-	writeFinalizationFile(t, repositoryRoot, foreign, "req\tminutes\n")
-	runFinalizationGit(t, repositoryRoot, "add", ".")
-	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "base")
-	writeFinalizationFile(t, repositoryRoot, declared, "declared, edited\n")
-	writeFinalizationFile(t, repositoryRoot, foreign, "req\tminutes\nREQ-2\t25\n")
-
-	journal := &Journal{EffectiveCommitPaths: []string{declared}, Discovered: true}
-	code, _, blocked, _ := commitSafety(repositoryRoot, journal)
-	if code != "FINALIZATION-AMBIGUOUS-SHARED-STATE" {
-		t.Fatalf("a discovered group must still refuse on shared dirt outside it; got code %q blocked %v", code, blocked)
-	}
-	if len(blocked) != 1 || blocked[0] != foreign {
-		t.Fatalf("the refusal must name the shared path outside the group; got %v", blocked)
-	}
-
-	// The same tree under a journaled (manifest-declared) group is the narrowing
-	// this REQ shipped: the foreign path is not this transaction's to judge.
-	journal.Discovered = false
-	code, _, blocked, _ = commitSafety(repositoryRoot, journal)
-	if code != "" || len(blocked) != 0 {
-		t.Fatalf("a journaled group must ignore foreign dirt outside its manifest; got code %q blocked %v", code, blocked)
-	}
-}
-
 // A protected-shaped path the journal DECLARES is the REQ's own work, so its
 // refusal must keep naming that REQ. Reported on PR #180: routing it through
 // the unowned shared-state refusal made one secret-shaped file the REQ changed
@@ -124,15 +89,12 @@ func TestCommitSafetyKeepsOwnershipForADeclaredProtectedPath(t *testing.T) {
 	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "base")
 	writeFinalizationFile(t, repositoryRoot, secretShaped, "TOKEN=abc\n")
 
-	journal := &Journal{EffectiveCommitPaths: []string{declared, secretShaped}, Discovered: false}
+	journal := &Journal{EffectiveCommitPaths: []string{declared, secretShaped}}
 	code, _, paths, requestOwned := commitSafety(repositoryRoot, journal)
-	if code == "" {
-		t.Skip("this repository fixture does not classify the fixture path as protected")
-	}
 	if !requestOwned {
 		t.Fatalf("a declared protected path is the REQ's own cause and must keep ownership; got code %q paths %v", code, paths)
 	}
-	if code == "FINALIZATION-AMBIGUOUS-SHARED-STATE" {
-		t.Fatalf("a declared protected path is not shared-target dirt; got %q", code)
+	if code != protectedDeclaredPathCode {
+		t.Fatalf("expected a declared protected path refusal, got %q", code)
 	}
 }

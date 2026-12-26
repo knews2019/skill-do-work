@@ -39,9 +39,9 @@ var CommandUsage = map[string]string{
        finalize --auto-manifest <REQ-NNN> --transition fail --failure-type <intent|spec|code|environment> --failure-error-file <file> --message-file <file> --provenance <primary_commit|supplied_commit> --emit <path> [--implementation-hash <hash>] [--writer <label>] [--extra-path <path>]... [--earlier-merge-hash <hash>]...
   --auto-manifest only writes the manifest file; pass that file to advance --finalization-manifest.
   --provenance supplied_commit needs --implementation-hash.`,
-	"recover-finalization": `usage: recover-finalization [--discover [--assume-sole-releaser]]
+	"recover-finalization": `usage: recover-finalization
        recover-finalization --discard-journal <REQ-NNN>
-  Without options it resumes the interrupted finalizations at once.`,
+  Without options it resumes unfinished finalization journals.`,
 	"retire": `usage: retire [--older-than <N>d] [--dry-run | --commit [--expected-plan <value>]]
   Shows the plan; only --commit removes old archived records. The default age is 30d.`,
 	"show": `usage: show <REQ-N|UR-N>

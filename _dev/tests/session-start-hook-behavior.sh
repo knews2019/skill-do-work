@@ -112,6 +112,8 @@ do-work: unfinished finalization for $request_id — 'do-work run' resumes it; '
   if [ "$tail_kind" = journal ]; then
     after="$(shasum -a 256 "$journal_root/$request_id.json" | cut -d' ' -f1)"
   else
+    expected="do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.
+do-work: $request_id has no recorded commit. Check Git history and verify the hash manually."
     after="$(shasum -a 256 "$case_root/project/do-work/archive/$request_id-tail.md" | cut -d' ' -f1)"
   fi
   if [ "$status" -ne 0 ] || [ "$output" != "$expected" ] || [ -s "$case_root/stderr" ] || [ "$before" != "$after" ]; then

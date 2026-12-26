@@ -66,8 +66,17 @@ func handleSessionStart(executionContext commandruntime.ExecutionContext, argume
 		finalizationTailFindings := doctor.FinalizationTailFindings(context.Background(), snapshot)
 		if len(finalizationTailFindings) > 0 {
 			operations = append(operations, resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: finalizationTailFindings})
-			if requestID := firstFinalizationTailRequestID(finalizationTailFindings); requestID != "" {
-				fmt.Fprintf(&output, "do-work: unfinished finalization for %s — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n", requestID)
+			for _, finding := range finalizationTailFindings {
+				if len(finding.AffectedIDs) == 0 {
+					continue
+				}
+				requestID := finding.AffectedIDs[0]
+				if finding.Code == "ARCHIVED-WITHOUT-COMMIT" {
+					fmt.Fprintf(&output, "do-work: %s has no recorded commit. Check Git history and verify the hash manually.\n", requestID)
+				} else {
+					fmt.Fprintf(&output, "do-work: unfinished finalization for %s — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n", requestID)
+				}
+				break
 			}
 		}
 		plans, planFindings := doctor.BuildTimestampPlanForScope(context.Background(), snapshot, hookClock(), doctor.TimestampScopeActive)
@@ -167,15 +176,6 @@ func countCompactionRecords(transcriptPath string) (int, error) {
 		}
 	}
 	return recordCount, scanner.Err()
-}
-
-func firstFinalizationTailRequestID(findings []resultmodel.CommandFinding) string {
-	for _, finding := range findings {
-		if len(finding.AffectedIDs) > 0 {
-			return finding.AffectedIDs[0]
-		}
-	}
-	return ""
 }
 
 func installedVersion(skillRoot string) string {

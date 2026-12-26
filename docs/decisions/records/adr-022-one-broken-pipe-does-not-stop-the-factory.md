@@ -36,9 +36,9 @@ The same pressure had already appeared in two solution families. REQ-468 through
 
 The boundary is shared targets. A dirty checkpoint cannot be set aside with one REQ because every claim writes it. The same is true of any lifecycle or release target the next unit must mutate. Shared-target dirt may stop the loop until it is resolved mechanically or the user explicitly asserts ownership; the stop must name the verb that resolves it.
 
-That explicit path is `do-work run-with-recovery`. It first invokes canonical finalization discovery with `--assume-sole-releaser`, then treats every `do-work/working/` claim as this checkout's interrupted work, and finally hands the original arguments to ordinary `run`. It is a separate verb, not a `run` flag, because the sole-writer assertion must be deliberate and must not leak into scripts or habits that rely on plain `run` preserving foreign claims.
+That explicit path is `do-work run-with-recovery`. It resumes journaled finalizations, resets eligible working claims with `recover --assume-sole-authority`, then hands the original arguments to ordinary `run`. It is a separate verb, not a `run` flag, because the sole-writer assertion must be deliberate and must not leak into scripts or habits that rely on plain `run` preserving foreign claims.
 
-The assertion does not weaken ADR-018's default. Plain `run` remains safe for a shared queue; `run-with-recovery` is correct only when the user knows this checkout is the sole writer and releaser for the invocation. Secret-classified and project paths remain outside the widened finalization authority.
+The assertion does not weaken ADR-018's default. Plain `run` remains safe for a shared queue; `run-with-recovery` is correct only when the user knows this checkout is the sole writer and releaser for the invocation. Sole authority applies only to claims. Recovery never infers which edits belong to a finished request.
 
 ## Alternatives
 
