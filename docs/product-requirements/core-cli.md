@@ -664,11 +664,6 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Reason:** Session start must never block on marker housekeeping.
 - **Proof:** `corehelpers` `TestReservationCleanupDryRunPreservesEligibleMarker`; `lifecycleadvance` `TestRecoverLeavesDeletedReservationAndRunNotesForCommit`; shell cases `cleanup-req-reservations missing-directory case`, `cleanup-req-reservations in-flight-marker case` and `cleanup-req-reservations symlinked-directory case`.
 
-### archive-collision lists archived copies of one REQ id
-- **Rule:** `archive-collision REQ-NNN` lists every Markdown file under `do-work/archive/`, at any depth, named exactly `REQ-NNN.md` or `REQ-NNN-…md` with the spelling given. It prints the paths sorted, one per line, and ends with findings (exit 1) when it found any. It prints nothing and succeeds when there is no match or no archive. It skips `assets/` folders and does not follow folder symlinks. An archive that exists but cannot be read, or is not a folder, is a failure. An argument that is not `REQ-` plus digits is a usage failure.
-- **Reason:** A queue REQ whose id is already archived must be held, not run a second time.
-- **Proof:** `corehelpers` `TestArchiveCollisionFindsNestedRequestsWithoutFollowingDirectoryLinks`, `TestArchiveCollisionDistinguishesMissingArchiveFromUnreadableArchive` and `TestArchiveCollisionSkipsAssetsFolders`.
-
 ## Exact-path Git helpers
 
 ### add-local-git-exclude writes only Git's private exclude file

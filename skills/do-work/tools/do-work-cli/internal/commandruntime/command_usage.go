@@ -102,10 +102,8 @@ var CommandUsage = map[string]string{
 	"uncommitted-inventory": `usage: uncommitted-inventory`,
 	"associate-files": `usage: associate-files --paths-file <file>
   The file holds one path per line. Finds the request that owns each path.`,
-	"protected-inventory": `usage: protected-inventory <start|associate> [--quarantine-name <name>] [--dry-run]`,
-	"record-commit-hash":  `usage: record-commit-hash --request-path <file> --implementation-hash <7-40 lowercase hex> [--verify | --dry-run]`,
-	"capture-screenshot": `usage: capture-screenshot --source <file> --destination <path> (--staged | --keep-source) [--dry-run]
-  --staged removes the source file after the copy.`,
+	"protected-inventory":   `usage: protected-inventory <start|associate> [--quarantine-name <name>] [--dry-run]`,
+	"record-commit-hash":    `usage: record-commit-hash --request-path <file> --implementation-hash <7-40 lowercase hex> [--verify | --dry-run]`,
 	"atomic-download":       `usage: atomic-download --source-url <http(s) URL> --target-path <path> [--dry-run]`,
 	"add-local-git-exclude": `usage: add-local-git-exclude --probe-path <path> [--pattern <pattern>] [--dry-run]`,
 	"run-blocked-check": `usage: run-blocked-check --probe-file <file> [--timeout-seconds <N>] [--baseline-json <file> --baseline-failures <file>]
@@ -118,8 +116,6 @@ var CommandUsage = map[string]string{
   Without --dry-run it changes the request files.`,
 	"audit-archive-timestamps": `usage: audit-archive-timestamps [--fix] [--dry-run]`,
 	"handoff-state-survey":     `usage: handoff-state-survey [--integration-branch <name>]`,
-	"archive-collision": `usage: archive-collision <REQ-NNN>
-  Exit code 1 means an archived record already has this id.`,
 	"now": `usage: now
   Prints the current UTC time in the form request files use.`,
 	"estimate-p50": `usage: estimate-p50 --route <A|B|C> [--write-set <N>] [--new-files <N>] [--subsystems <N>] [--acceptance <N>] [--deps-depth <N>] [--browser] [--persistence] [--async-behavior] [--performance] [--regression] [--full-suite]
