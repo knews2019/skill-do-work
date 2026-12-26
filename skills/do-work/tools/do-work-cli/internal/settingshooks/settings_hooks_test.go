@@ -159,6 +159,35 @@ func TestRetiredMemoryHooksAreRemovedByTheirShippedPaths(t *testing.T) {
 	}
 }
 
+// Removing the last SessionStart hook deleted the key, and adding the core hook then put it
+// back behind the consumer's other events.
+func TestSessionStartKeepsItsPlaceWhenRemovalLeavesItEmpty(t *testing.T) {
+	tests := []struct{ name, sessionStart string }{
+		{name: "only the retired memory hook", sessionStart: `[{"hooks": [{"type": "command", "command": "bash .claude/skills/do-work-knowledge/hooks/memory-session-start.sh"}]}]`},
+		{name: "an empty list", sessionStart: `[]`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			settings := `{"hooks": {"SessionStart": ` + test.sessionStart + `,
+  "Stop": [{"hooks": [{"type": "command", "command": "echo custom-stop"}]}],
+  "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "echo custom-prompt"}]}]}}`
+			composed, err := ComposeSettings([]byte(settings), []byte(coreHookFragment))
+			if err != nil {
+				t.Fatalf("ComposeSettings: %v", err)
+			}
+			output := string(composed)
+			sessionStart := strings.Index(output, `"SessionStart"`)
+			stop := strings.Index(output, `"Stop"`)
+			if sessionStart < 0 || sessionStart > stop || stop > strings.Index(output, `"UserPromptSubmit"`) {
+				t.Errorf("hook events changed their order:\n%s", output)
+			}
+			if strings.Count(output, "do-work/hooks/session-start.sh") != 1 || strings.Contains(output, "memory-session-start.sh") {
+				t.Errorf("SessionStart does not hold the core hook alone:\n%s", output)
+			}
+		})
+	}
+}
+
 // Reinstalling must be byte-idempotent, so a fragment entry already present is never
 // appended a second time.
 func TestFragmentEntriesAreAppendedOnlyOnce(t *testing.T) {

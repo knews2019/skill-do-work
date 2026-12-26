@@ -120,9 +120,9 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 - **Proof:** shell case `partial failure: preserves Justfile`.
 
 ### Settings composition keeps the project's settings
-- **Rule:** The install adds the core SessionStart hook to `.claude/settings.json` once, removes the retired pipeline-guard Stop hook, and keeps every other key and its order.
+- **Rule:** The install adds the core SessionStart hook to `.claude/settings.json` once, removes the retired pipeline-guard Stop hook and the two retired memory hooks (`memory-session-start.sh` on SessionStart, `memory-stop-capture.sh` on Stop), and keeps every other key and its order.
 - **Reason:** Settings hold the project's own configuration, and key order is part of what the owner wrote.
-- **Proof:** `settingshooks` `TestComposeSettingsPreservesEveryUnrelatedKeyInItsOriginalOrder`, `TestFragmentEntriesAreAppendedOnlyOnce` and `TestRetiredPipelineGuardRemovalKeepsEveryOtherEntry`.
+- **Proof:** `settingshooks` `TestComposeSettingsPreservesEveryUnrelatedKeyInItsOriginalOrder`, `TestFragmentEntriesAreAppendedOnlyOnce`, `TestRetiredPipelineGuardRemovalKeepsEveryOtherEntry`, `TestRetiredMemoryHooksAreRemovedByTheirShippedPaths` and `TestSessionStartKeepsItsPlaceWhenRemovalLeavesItEmpty`.
 
 ### No write through a symlink
 - **Rule:** The install refuses when a managed destination is a symlink, resolves outside the project, or when a module in the archive contains a symlink.
