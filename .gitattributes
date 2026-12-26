@@ -74,3 +74,9 @@
 # Tests stay in this repository. An installed copy must not be edited, so nothing there can fix a red test.
 /skills/**/*_test.go export-ignore
 /skills/**/testdata/** export-ignore
+
+# Maintainer notes for the Go tools stay in this repository. Consumer installs must not edit that code.
+/skills/do-work/tools/do-work-cli/prime-do-work-cli.md export-ignore
+/skills/do-work/tools/do-work-cli/lessons-do-work-cli.md export-ignore
+/skills/do-work/tools/prime-do-work-update.md export-ignore
+/skills/do-work/tools/lessons-do-work-update.md export-ignore

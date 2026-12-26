@@ -233,7 +233,6 @@ func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
 		}
 		plan.Groups = append(plan.Groups, OperationGroup{Code: "SWEEP-RUN-" + filepath.Base(manifest.RunDirectory), PassNumber: 4, Operations: operations})
 	}
-	planLegacyContexts(snapshot, &plan)
 	planMisplacedTrees(snapshot, &plan)
 	// A misplaced-tree pass must not move held records or move a member twice.
 	seenSources := map[string]bool{}
@@ -267,20 +266,6 @@ func requestIDExists(snapshot *repositorymodel.RepositorySnapshot, requestID str
 		}
 	}
 	return false
-}
-
-func planLegacyContexts(snapshot *repositorymodel.RepositorySnapshot, plan *CleanupPlan) {
-	entries, err := os.ReadDir(filepath.Join(snapshot.DoWorkRoot, "archive"))
-	if err != nil {
-		return
-	}
-	for _, entry := range entries {
-		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasPrefix(strings.ToUpper(entry.Name()), "CONTEXT-") || !strings.HasSuffix(strings.ToLower(entry.Name()), ".md") {
-			continue
-		}
-		plan.Groups = append(plan.Groups, OperationGroup{Code: "LEGACY-" + entry.Name(), PassNumber: 2, Operations: []CleanupOperation{{Kind: OperationMove,
-			SourcePath: filepath.ToSlash(filepath.Join("do-work", "archive", entry.Name())), DestinationPath: filepath.ToSlash(filepath.Join("do-work", "archive", "legacy", entry.Name()))}}})
-	}
 }
 
 func ownedCheckpointRemoval(repositoryRoot, requestID string) (CleanupOperation, bool) {
@@ -402,23 +387,13 @@ func planMisplacedTrees(snapshot *repositorymodel.RepositorySnapshot, plan *Clea
 		if _, err := os.Stat(filepath.Join(path, "SKILL.md")); err == nil {
 			return filepath.SkipDir
 		}
-		operations, finding := planDirectoryMove(snapshot.RepositoryRoot, path, snapshot.DoWorkRoot)
-		if finding != nil {
-			plan.Findings = append(plan.Findings, *finding)
-		} else {
-			groupedOperations := map[string][]CleanupOperation{}
-			for _, operation := range operations {
-				parts := strings.Split(strings.TrimPrefix(operation.SourcePath, repoRelative(snapshot.RepositoryRoot, path)+"/"), "/")
-				itemKey := operation.SourcePath
-				if len(parts) >= 2 && (parts[0] == "user-requests" || parts[0] == "archive") {
-					itemKey = parts[0] + "/" + parts[1]
-				}
-				groupedOperations[itemKey] = append(groupedOperations[itemKey], operation)
-			}
-			for itemKey, itemOperations := range groupedOperations {
-				plan.Groups = append(plan.Groups, OperationGroup{Code: "RELOCATE-" + strings.ReplaceAll(itemKey, "/", "-"), PassNumber: 3, Operations: itemOperations})
-			}
-		}
+		relativePath := repoRelative(snapshot.RepositoryRoot, path)
+		plan.Findings = append(plan.Findings, manualFinding(
+			"CLEANUP-FOREIGN-DO-WORK-DIR",
+			nil,
+			[]string{relativePath},
+			"nested do-work folder found outside the project root; cleanup never moves it because it may belong to another project or history",
+		))
 		return filepath.SkipDir
 	})
 }

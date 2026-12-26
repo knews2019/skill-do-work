@@ -79,20 +79,14 @@ For each archived REQ outside `archive/hold/`, use its explicit `user_request` t
 
 Parentless files loose in the archive root move to `archive/legacy/`; already stored standalone records remain where they are. Never invent a UR to make a move possible. Destination collisions and dirty paths refuse the affected operation group without stopping independent safe groups.
 
-### Pass 3a: Misplaced do-work Directories Elsewhere in the Repo
+### Pass 3a: Foreign `do-work` Directories Elsewhere in the Repo
 
-Scan for `do-work/` directories created inside utility subdirectories instead of the project root. This happens when an agent's working directory drifts into a subdirectory (e.g., during a refactor) and the next capture creates `do-work/` relative to that location. Once the misplaced directory exists, subsequent sessions keep writing there — silently diverging from the canonical queue.
+Scan for directories named `do-work/` anywhere in the repo EXCEPT the project root (skipping `.git/`, nested Git repositories, and installed skill directories that contain `SKILL.md`).
 
-1. **Detect directories, not file patterns.** Search for any directory named `do-work/` anywhere in the repo EXCEPT the project root. Look for the directory itself — don't rely on specific file patterns inside it, since a misplaced tree may contain only `user-requests/`, only `working/`, only assets, or any partial subset of the normal structure.
-2. For each misplaced `do-work/` found, inspect its known subtrees (`archive/`, `user-requests/`, `working/`, and `queue/` REQ files). Relocate preserving internal structure:
-   - **Queue REQ files** (`do-work/queue/REQ-*.md`): move to canonical `do-work/queue/REQ-*.md`. **Before moving**, check if a REQ with the same number already exists at the canonical location (Pass 0 sweeps terminal-status REQs, but a misplaced `do-work/` may have a REQ with a status Pass 0 doesn't touch, such as `pending`). Conflict = same REQ number exists at both locations — report and leave the misplaced copy in place for manual resolution.
-   - **`user-requests/UR-NNN/`**: move entire folder to canonical `do-work/user-requests/UR-NNN/`. Conflict = same UR number exists at both locations.
-   - **`archive/UR-NNN/`**: move entire folder to canonical `do-work/archive/UR-NNN/`. Conflict = same UR number exists at both locations.
-   - **`working/REQ-*.md`**: move to canonical `do-work/working/REQ-*.md`. Conflict = same REQ number exists at both locations.
-   - **Other files/dirs**: move to matching path under canonical `do-work/`. Conflict = same path already exists.
-   - **Conflict handling**: when the same item exists at both locations, do NOT overwrite — report the conflict with both paths and leave the misplaced copy in place for manual resolution.
-   - Report: `Found misplaced do-work/ at {path} — relocated {N} items to project root` (and list any conflicts separately)
-3. After relocating all non-conflicting contents, remove the misplaced `do-work/` directory if empty. If conflicts remain, leave it in place.
+A nested `do-work/` folder may belong to another project or an imported history, so moving its files into the main queue mixes two histories and can collide with retired request numbers.
+
+1. **Report each folder in one finding and move nothing.** Emit a manual `CLEANUP-FOREIGN-DO-WORK-DIR` finding naming the folder's repo-relative path.
+2. **Leave every file inside it untouched.** The user decides whether to keep, rename, or manually merge the folder.
 
 ### Pass 3b: Misplaced Folders Within the Archive
 
@@ -104,9 +98,6 @@ Check for UR folders that ended up in wrong locations within the archive.
    - If `do-work/archive/UR-NNN/` DOES already exist: merge contents (move files from the misplaced folder into the correct one)
    - Report: `Fixed misplaced UR-NNN (was in archive/user-requests/)`
 3. If `do-work/archive/user-requests/` is now empty, remove it
-
-Also check for and consolidate any loose CONTEXT-*.md files:
-- Move to `do-work/archive/legacy/` alongside legacy REQs
 
 ### Pass 4: Sweep Consumed and Stale Run Directories
 
@@ -193,7 +184,7 @@ Archive cleanup complete:
   - Archived: UR-011 (3 REQs), UR-004 (8 REQs)
   - Consolidated: 5 loose REQs into their UR folders
   - Legacy: 24 REQs moved to archive/legacy/
-  - Misplaced do-work/: relocated 7 REQs, 6 URs from exp/g3-segment-anything/do-work/
+  - Foreign do-work/ folder: reported exp/g3-segment-anything/do-work/ (not moved)
   - Fixed: 1 misplaced UR folder in archive
   - Swept runs: 2 consumed run directories
   - Stale runs: 1 listed (do-work/runs/work-2026-10-02-101500, 4.1 GB); swept only with --sweep-stale-runs
@@ -226,10 +217,9 @@ do-work/archive/
 ├── UR-002/
 │   ├── input.md
 │   └── REQ-024-feature.md
-├── legacy/                    # REQs and CONTEXT docs without UR references
+├── legacy/                    # Standalone REQs without UR references
 │   ├── REQ-001-old-task.md
-│   ├── REQ-002-old-task.md
-│   └── CONTEXT-001-batch.md
+│   └── REQ-002-old-task.md
 └── hold/                      # Items on hold (paused by user — cleanup skips these)
 ```
 
@@ -243,7 +233,7 @@ Use the canonical command's `--commit` option for one guarded commit of the exac
 
 - Delete work items — only run scratch is deleted outright (`Status: consumed`, or stale with the user's `--sweep-stale-runs`); URs, REQs, and other durable artifacts are moved. Pass 5 removes stale Git worktrees and branches under its checks above. Removing old finished work items is the separate `actions/retire.md` action.
 - Rewrite historical intent or valid metadata. Supported missing-field inference follows **Historical metadata repair** above. Other content changes are limited to: Pass 0 normalizes non-standard terminal statuses (`done` → `completed`, etc.) in frontmatter before moving; the Repoint Documentation Links step rewrites link targets in docs that reference moved files; and Pass 6, with the user's consent, rewrites a blanked file's whole content from git history and re-applies its `commit:` field through `tools/checks/record-commit-hash.sh`.
-- Touch **active** files in `do-work/queue/` (the queue) or `do-work/working/` — `pending`, `pending-answers`, `blocked`, and `claimed` REQs are actions/work.md's responsibility. Exceptions: Pass 0 sweeps REQs with terminal statuses (`completed`, `done`, `failed`, etc.) from `do-work/queue/` and working/ to archive — that's recovering stranded finished work, not queue processing. Pass 3a relocates queue and working items from **misplaced** `do-work/` trees (created in the wrong directory) back to the canonical root — that's error recovery. Pass 5 reads exact REQ identity and location as deletion evidence but never changes a REQ file; finding the REQ in `working/` forbids automatic removal.
+- Touch **active** files in `do-work/queue/` (the queue) or `do-work/working/` — `pending`, `pending-answers`, `blocked`, and `claimed` REQs are actions/work.md's responsibility. Exceptions: Pass 0 sweeps REQs with terminal statuses (`completed`, `done`, `failed`, etc.) from `do-work/queue/` and working/ to archive — that's recovering stranded finished work, not queue processing. Pass 3a reports nested `do-work/` folders outside the project root without moving them. Pass 5 reads exact REQ identity and location as deletion evidence but never changes a REQ file; finding the REQ in `working/` forbids automatic removal.
 - Archive UR folders that still have pending/in-progress REQs
 - Process any REQ files (use actions/work.md for that)
 
