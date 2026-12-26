@@ -1,7 +1,7 @@
 ---
 id: REQ-912
 title: 'Board: add a Split pane view with a list and an always-open detail pane'
-status: pending
+status: claimed
 created_at: 2026-12-26T10:37:22Z
 user_request: UR-256
 domain: frontend
@@ -14,6 +14,7 @@ suggested_spec: ui-component
 related: [REQ-911, REQ-913, REQ-914]
 batch: kanban-concept-views
 depends_on: [REQ-911]
+claimed_at: 2026-12-26T11:13:15Z
 ---
 # Board: add a Split pane view with a list and an always-open detail pane
 ## What
