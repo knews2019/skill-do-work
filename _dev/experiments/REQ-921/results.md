@@ -1,6 +1,6 @@
 # REQ-921 results: CPU against MLX (2026-12-26)
 
-**No person has listened to any recording.** A program checked decoding, length, silence, clipping and pauses. No speech-to-text run was made, because the tool that REQ-875 used was not installed.
+**The user listened to the CPU and the MLX recording at 1× on 2026-12-26 and found both good.** No person has reported on the other recordings. A program checked decoding, length, silence, clipping and pauses. No speech-to-text run was made, because the tool that REQ-875 used was not installed.
 
 ## Summary
 
@@ -177,7 +177,7 @@ Seen in both runs: outcome `success`; the player and the download link name the 
 
 ## Listening list
 
-Nobody has listened. The files are not in Git. A second run made them after a restart of the Mac, with the same text and voice.
+The user has checked the 1× pair. The files are not in Git. A second run made them after a restart of the Mac, with the same text and voice.
 
 | file | listen for |
 |---|---|

@@ -1,7 +1,7 @@
 ---
 id: REQ-921
 title: 'Verify standalone and report narration and measure MLX savings'
-status: completed-with-issues
+status: completed
 created_at: 2026-12-26T19:45:22Z
 user_request: UR-260
 domain: testing
@@ -141,7 +141,8 @@ Open: nobody has listened to the recordings. Only a person can judge names, numb
 - C1 to C7 quote the first round and were not repeated.
 - The remarks that did not block are done too: two guesses removed, raw times added, one line about the user's own installation.
 - The coordinator read the whole change. It answers the finding.
-- Still open: nobody has listened to the recordings. Only the user can do that, so the request closes as `completed-with-issues`.
+- Open at that time: nobody had listened to the recordings, so the request closed as `completed-with-issues`.
+- Closed on 2026-12-26 after the run: the user listened to the 1× pair and said "checked the voices, they are good". No issue is left, so the status is now `completed`.
 
 ## Testing
 

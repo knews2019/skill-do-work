@@ -43,7 +43,7 @@ One row for each request that a run closed. The coordinator writes it when the r
 | REQ-919 | Terra | medium | Opus | medium | yes | 1 / 1 | 1 | 2 + 2 |  |
 | REQ-920 | Opus | high | Astra | high | yes | 9 / 11 | 1 | 15 + 12 | three findings of the fix check stay open |
 | REQ-899 | Opus | high | Astra | high | yes | 1 / 1 | 1 | 41 + 4 |  |
-| REQ-921 | Sonnet | high | Astra | medium | yes | 1 / 1 | 1 | 46 + 12 | nobody has listened to the recordings |
+| REQ-921 | Sonnet | high | Astra | medium | yes | 1 / 1 | 1 | 46 + 12 | the user listened afterwards and found the voices good |
 
 ## Verdict per model
 

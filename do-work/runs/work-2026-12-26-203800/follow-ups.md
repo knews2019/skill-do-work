@@ -4,14 +4,11 @@ Seen during the run and not captured as requests. Nothing here stops the daily u
 
 ## Worth a request
 
-1. **Speech installer** (REQ-920, F8, F10, F11): it deletes any folder `~/.local/share/kokoro.install-*`; a `kokoro-say` link through a second link inside `node_modules` breaks with the update; an encoder named by `FFMPEG` is not seen when the old version is tested, so without uv a working MLX is replaced by the CPU version.
-2. **Board warning** (REQ-902, F4): `remainingAbsolutePath` in `skills/do-work-board/tools/queue-kanban/generate.go` takes a lone `/` for a path. One-line repair, proposed in the review of REQ-902.
-3. **Slow test groups:** `run-heavy-verification` exits 0 when a group is red. The caller must read `exit_status` of every group. In this run that hid three red groups for a while.
-4. **Test of plain answers** (REQ-880, F4): the check `request_number_without_description` fails replies that a reader can follow. The proposed sentence is in the review of REQ-880. The definition of `format_checks` is copied three times.
-5. **Suite update:** it deletes a user's own files inside managed folders such as `.claude/skills/do-work/scripts/`.
-6. **Taking over a run:** `background-agents.md` (recovery) and `deep-explore` (Continue Mode) take over a run without looking whether another session owns it.
-7. **Killed commit:** when `finalize` is killed inside the commit hook, files stay staged, and `recover` then refuses with an empty list of paths.
-8. **Speech:** `kokoro-say` prints about 80 KB of library source before an error message, `narrate.go` hides the cause of a `kokoro-say` failure, and the voice pauses after "Dr." because it takes it for a whole sentence.
+1. **Own files survive an update.** A second installation deletes a user's own files inside the managed folders, for example `.claude/skills/do-work/scripts/my-own.sh`. Tested on 0.385.1 with `install-suite`: the file appears only as a removed file in a long diff. `update-suite` did the same earlier in this run. Smallest repair: name such files in one plain line and stop before anything is written, or keep them.
+2. **A stopped commit does not block the queue.** When `finalize` is killed inside the commit hook, its files stay staged. `recover` then refuses and gives an empty list of paths, so nobody sees what to clear.
+3. **A fresh session does not take over a running one.** The recovery steps in `skills/do-work/crew-members/background-agents.md` pick the newest unfinished run and start its missing agents again, without a look whether another session is still working on it. The code review got a rule for this in REQ-883 (activity in the last 60 minutes). Reuse that rule. `deep-explore continue` is started by the user on purpose and needs no change.
+4. **The voice installer and its errors** (REQ-920, F8, F10, F11). It deletes any folder `~/.local/share/kokoro.install-*`. A `kokoro-say` link through a second link inside `node_modules` breaks with the update. An encoder named by `FFMPEG` is not seen when the old version is tested, so without uv a working MLX is replaced by the CPU version. An error of `kokoro-say` comes after about 80 KB of library source, and `narrate.go` hides the cause.
+5. **Three one-line repairs.** The board shows a wrong phrase for a lone `/` (`remainingAbsolutePath` in `skills/do-work-board/tools/queue-kanban/generate.go`, REQ-902, F4). The evaluation check `request_number_without_description` is too strict (REQ-880, F4). `run-heavy-verification` exits 0 when a group is red.
 
 ## Smaller points
 
@@ -42,3 +39,4 @@ Seen during the run and not captured as requests. Nothing here stops the daily u
 - `--regrade` on a round without `home` folders overwrites the saved results. The rounds `req-883-claude` and `req-883-claude-2` have no `home` folders any more, so do not regrade them.
 - No evaluation checks that a continued old review is mentioned (REQ-883). The shared zsh check misses suppressed errors. Session handoff: Gemini failed the long-session case 3 of 3 times on 0.365.0. In the case "captured is not built", Claude failed `ends_with_the_start_command` 1 of 3 times.
 - The reflection helper changes nested lists of its caller.
+- The voice pauses after "Dr.", because it takes it for a whole sentence. The user checked the voices and found them good. The definition of `format_checks` is copied three times.
