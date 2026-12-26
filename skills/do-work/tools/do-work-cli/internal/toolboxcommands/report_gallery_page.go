@@ -18,8 +18,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 type reportGalleryLink struct {
@@ -553,10 +551,10 @@ var reportGalleryPageTemplate = template.Must(template.New(reportGalleryTemplate
 func installedReportGalleryTemplate(repository *os.Root) (*template.Template, error) {
 	const skillFolder = ".claude/skills/do-work"
 	const filename = "tools/do-work-cli/internal/toolboxcommands/" + reportGalleryTemplateFile
-	if err := validateNoLinkedAncestors(repository.Name(), skillFolder, true); err != nil {
+	if err := validateRootAncestors(repository, skillFolder, true); err != nil {
 		return nil, err
 	}
-	skill, err := rootedfs.OpenRoot(repository, filepath.FromSlash(skillFolder))
+	skill, err := repository.OpenRoot(filepath.FromSlash(skillFolder))
 	if err != nil {
 		return nil, err
 	}

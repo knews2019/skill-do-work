@@ -26,8 +26,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 // DefaultUpstreamURL is the branch tarball the suite ships against. DO_WORK_UPSTREAM_URL
@@ -79,7 +77,7 @@ func FetchArchive(ctx context.Context, request Request) (Result, error) {
 	httpRouteOutcome := "not attempted"
 	httpStageName, transfer := prepareDownloadCandidate(ctx, request.UpstreamTarballURL, parentRoot, targetName, archiveStreamReadable)
 	if transfer.Err == nil {
-		if err := rootedfs.Rename(parentRoot, httpStageName, targetName); err == nil {
+		if err := parentRoot.Rename(httpStageName, targetName); err == nil {
 			return Result{RouteDescription: "upstream archive fetched over HTTP"}, nil
 		}
 		_ = parentRoot.Remove(httpStageName)
@@ -90,7 +88,7 @@ func FetchArchive(ctx context.Context, request Request) (Result, error) {
 
 	gitStageName, gitRouteOutcome := prepareGitArchiveCandidate(ctx, parentRoot, targetName, repositoryURL, upstreamBranch)
 	if gitRouteOutcome == "" {
-		if err := rootedfs.Rename(parentRoot, gitStageName, targetName); err == nil {
+		if err := parentRoot.Rename(gitStageName, targetName); err == nil {
 			return Result{RouteDescription: fmt.Sprintf("upstream archive fetched with git (HTTP route %s)", httpRouteOutcome)}, nil
 		}
 		_ = parentRoot.Remove(gitStageName)
@@ -174,7 +172,7 @@ func DownloadAtomic(ctx context.Context, sourceURL, targetPath string) DownloadR
 	}
 	defer func() { _ = parentRoot.Remove(stageName) }()
 	beforeAtomicDownloadPublish()
-	if err = rootedfs.Link(parentRoot, stageName, targetName); err != nil {
+	if err = parentRoot.Link(stageName, targetName); err != nil {
 		result.Err = err
 		return result
 	}

@@ -170,10 +170,10 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** Callers read the exact status and output. Relative paths and the default repository root must resolve against the caller's folder.
 - **Proof:** shell cases "Argv reaches the tool byte-for-byte, and the module directory is the one beside the launcher.", "The tool's exact exit status is the launcher's exit status, with nothing added to its output." and "The launcher writes nothing into the module tree" (its working-folder check only compares argv).
 
-### Go 1.24.0 or newer builds the program on demand
-- **Rule:** When `go` on PATH reports version 1.24.0 or newer, the launcher builds the program with `go tool` from the `tool` directive in `go.mod`, lets the Go build cache decide when to rebuild, and runs the cached executable. When Go 1.24 first prints a build path that does not exist yet, the launcher asks once more for the cached path.
+### Go 1.25.0 or newer builds the program on demand
+- **Rule:** When `go` on PATH reports version 1.25.0 or newer, the launcher builds the program with `go tool` from the `tool` directive in `go.mod`, lets the Go build cache decide when to rebuild, and runs the cached executable.
 - **Reason:** The toolchain knows exactly when sources changed. A timestamp check would rebuild too often or run stale code.
-- **Proof:** shell case "Go 1.24 prints a temporary build path from the first uncached `go tool -n`" and the `go.mod` tool directive check at the top of the script.
+- **Proof:** shell case "Go 1.25.0 builds the command on the first invocation." and the `go.mod` tool directive check at the top of the script.
 
 ### A failed build stops
 - **Rule:** When a usable Go toolchain cannot build the program, the launcher prints `do-work-cli: the Go toolchain could not build the command; nothing was run` to stderr, exits 2, and runs nothing. It does not fall back to a prebuilt binary.
@@ -181,7 +181,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** shell case "A toolchain that cannot build the command refuses actionably and runs nothing."
 
 ### Without usable Go, a checked prebuilt binary runs
-- **Rule:** When Go is missing, its version cannot be read, or it is older than 1.24.0, the launcher uses the prebuilt binary for the installed suite version (read from `actions/version.md` beside the launcher) and the host platform (Linux or macOS, amd64 or arm64). A cached copy under `$XDG_CACHE_HOME/do-work-cli/<version>/`, or `$HOME/.cache/do-work-cli/<version>/`, runs with no network and nothing on stderr. Otherwise the launcher downloads the binary and `SHA256SUMS` from `DO_WORK_CLI_RELEASE_BASE` (default: the GitHub releases of the suite) with bounded timeouts, checks the digest, moves the binary into the cache in one step, prints one line to stderr naming the reason and the cached path, and runs it.
+- **Rule:** When Go is missing, its version cannot be read, or it is older than 1.25.0, the launcher uses the prebuilt binary for the installed suite version (read from `actions/version.md` beside the launcher) and the host platform (Linux or macOS, amd64 or arm64). A cached copy under `$XDG_CACHE_HOME/do-work-cli/<version>/`, or `$HOME/.cache/do-work-cli/<version>/`, runs with no network and nothing on stderr. Otherwise the launcher downloads the binary and `SHA256SUMS` from `DO_WORK_CLI_RELEASE_BASE` (default: the GitHub releases of the suite) with bounded timeouts, checks the digest, moves the binary into the cache in one step, prints one line to stderr naming the reason and the cached path, and runs it.
 - **Reason:** A host without a recent Go must still run the commands, and only bytes that match the published digest may run.
 - **Proof:** shell cases "Prebuilt route: with a release staged for the installed version", "The cached copy serves later runs with no release reachable and nothing on stderr" and "A too-old toolchain takes the same prebuilt route."
 
@@ -440,19 +440,19 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Staying inside a folder
 
 ### Rooted operations never leave their root folder
-- **Rule:** A rename, hard link, folder creation, read or recursive removal that the program runs inside a root folder refuses an absolute path and any path whose parts lead outside the root, for example through a symlink. A root that cannot prove which directory it holds is refused. On the Go 1.24 floor, rename and link check the path first and then call the operating system, so a symlink swapped in between those two steps can still redirect them. Using that gap needs write access inside the root.
+- **Rule:** A rename, hard link, folder creation, read or recursive removal that the program runs inside a root folder refuses an absolute path and any path whose parts lead outside the root, for example through a symlink. Renames and hard links use the open folder even if its old name now points elsewhere.
 - **Reason:** Containment must hold even when a folder in the path is a symlink planted by someone else.
-- **Proof:** `rootedfs` `TestRenameStaysInsideTheRoot`, `TestNestedRootsRefuseUnresolvableNames` and `TestMkdirAllCreatesThroughTheRoot`.
+- **Proof:** `gittransaction` `TestRollbackCannotQuarantineThroughAnEscapingLink`, `archivefetch` `TestDownloadAtomicParentSwapCannotOverwriteOutsideTarget` and `TestArchiveFetchParentSwapCannotRedirectRegularReplacement`, plus `toolboxcommands` `TestPrivateCopyParentSwapCannotRedirectPublicationOrCleanup`, `TestRootedMkdirRefusesEscapingPaths` and `TestGalleryReadUsesOpenedSkillDirectoryForLinkChecks`.
 
 ### A rooted link never overwrites
 - **Rule:** A hard link inside a root fails when the destination name already exists.
 - **Reason:** A link is how the program publishes a file without replacing anything that stands there.
-- **Proof:** `rootedfs` `TestLinkPublishesExclusively`.
+- **Proof:** `archivefetch` `TestDownloadAtomicRefusesTargetCreatedDuringTransfer`.
 
 ### Recursive removal stays in the folder it listed
 - **Rule:** Recursive removal removes symlinks and never follows them. It checks that the folder it opened is the folder it inspected, lists the children through that open folder, and removes them through it. A folder swapped for a symlink after the listing cannot send the removal into another folder.
 - **Reason:** Repository containment alone still allows deleting unrelated files inside the repository.
-- **Proof:** `rootedfs` `TestRemoveAllKeepsEnumeratedDirectoryBound`.
+- **Proof:** `toolboxcommands` `TestSecondOpinionBundleRemovalLeavesLinkedSiblingIntact` checks the checkout. Go’s [recursive removal](https://github.com/golang/go/blob/go1.25.0/src/os/removeall_at.go#L84-L110) uses the same open folder to list and remove children.
 
 ## Git transactions
 

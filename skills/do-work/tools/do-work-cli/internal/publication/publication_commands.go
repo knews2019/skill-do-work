@@ -15,7 +15,6 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/gittransaction"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 type commandOptions struct {
@@ -257,7 +256,7 @@ func createFile(repositoryHandle *os.Root, path string, contents []byte, mode os
 }
 
 func replaceFile(repositoryHandle *os.Root, repositoryRoot, path string, expected, contents []byte) error {
-	current, readError := rootedfs.ReadFile(repositoryHandle, filepath.FromSlash(path))
+	current, readError := repositoryHandle.ReadFile(filepath.FromSlash(path))
 	if readError != nil || !bytes.Equal(current, expected) {
 		return fmt.Errorf("target preimage changed: %s", path)
 	}
@@ -270,7 +269,7 @@ func moveFile(repositoryHandle *os.Root, sourcePath, destinationPath string, exp
 	if statError != nil || !sourceInfo.Mode().IsRegular() {
 		return nil, fmt.Errorf("move source is not a regular file: %s", sourcePath)
 	}
-	contents, readError := rootedfs.ReadFile(repositoryHandle, source)
+	contents, readError := repositoryHandle.ReadFile(source)
 	if readError != nil || !bytes.Equal(contents, expected) {
 		return nil, fmt.Errorf("move source changed: %s", sourcePath)
 	}

@@ -349,6 +349,36 @@ func TestPrivateRollbackPreservesReplacementPublishedByAnotherWriter(t *testing.
 	}
 }
 
+func TestRollbackCannotQuarantineThroughAnEscapingLink(t *testing.T) {
+	repository := t.TempDir()
+	const target = "private/record"
+	writeFile(t, repository, target, "published")
+	root, err := os.OpenRoot(repository)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	published, err := capturePublishedState(root, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The bytes and inode still match, but the file is now outside the repository.
+	outside := filepath.Join(t.TempDir(), "moved")
+	parent := filepath.Join(repository, "private")
+	if err := os.Rename(parent, outside); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, parent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := quarantineAndRestore(root, targetState{path: target}, published); err == nil {
+		t.Fatal("rollback moved a file through an escaping link")
+	}
+	if got := readFile(t, outside, "record"); got != "published" {
+		t.Fatalf("outside file changed: %q", got)
+	}
+}
+
 func TestPrivateRollbackPreservesReplacementParentDirectory(t *testing.T) {
 	repositoryRoot := newRepository(t)
 	privatePath := "memory/logs/created.md"

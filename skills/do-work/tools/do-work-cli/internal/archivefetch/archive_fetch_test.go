@@ -1,7 +1,9 @@
 package archivefetch
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -171,6 +173,28 @@ func TestDownloadAtomicStillRefusesAnOccupiedTarget(t *testing.T) {
 	}
 }
 
+func TestDownloadAtomicRefusesTargetCreatedDuringTransfer(t *testing.T) {
+	directory := t.TempDir()
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		_, _ = response.Write([]byte("download"))
+	}))
+	defer server.Close()
+	originalHook := beforeAtomicDownloadPublish
+	defer func() { beforeAtomicDownloadPublish = originalHook }()
+	beforeAtomicDownloadPublish = func() {
+		writeRepositoryFile(t, directory, "target", "other writer")
+	}
+	target := filepath.Join(directory, "target")
+	result := DownloadAtomic(t.Context(), server.URL, target)
+	if !errors.Is(result.Err, os.ErrExist) {
+		t.Fatalf("publish error = %v, want existing target", result.Err)
+	}
+	if contents, err := os.ReadFile(target); err != nil || string(contents) != "other writer" {
+		t.Fatalf("competing target = %q, %v", contents, err)
+	}
+	assertNoArchiveScratch(t, directory)
+}
+
 func TestDownloadAtomicParentSwapCannotOverwriteOutsideTarget(t *testing.T) {
 	directory := t.TempDir()
 	parent := filepath.Join(directory, "parent")
@@ -192,21 +216,54 @@ func TestDownloadAtomicParentSwapCannotOverwriteOutsideTarget(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// The Go 1.24 backport of the rooted link (internal/rootedfs) cannot follow the held
-	// directory the way Root.Link did, so a parent swapped under the publish is refused
-	// outright: nothing lands outside, nothing lands in the held directory either, and
-	// the staged candidate is cleaned up through the root that still holds it open.
 	result := DownloadAtomic(context.Background(), server.URL, filepath.Join(parent, "target"))
-	if result.Err == nil {
-		t.Fatal("publish through a swapped parent succeeded")
+	if result.Err != nil {
+		t.Fatal(result.Err)
 	}
-	if contents, _ := os.ReadFile(protected); string(contents) != "protected" {
-		t.Fatalf("outside target changed: %q", contents)
+	if contents, err := os.ReadFile(protected); err != nil || string(contents) != "protected" {
+		t.Fatalf("outside target = %q, %v", contents, err)
 	}
-	if _, err := os.Lstat(filepath.Join(held, "target")); !os.IsNotExist(err) {
-		t.Fatalf("refused publish still created the held target: %v", err)
+	if contents, err := os.ReadFile(filepath.Join(held, "target")); err != nil || string(contents) != "download" {
+		t.Fatalf("held target = %q, %v", contents, err)
 	}
 	assertNoArchiveScratch(t, held)
+	assertNoArchiveScratch(t, outside)
+}
+
+func TestArchiveFetchParentSwapCannotRedirectRegularReplacement(t *testing.T) {
+	directory := t.TempDir()
+	parent := filepath.Join(directory, "parent")
+	held := filepath.Join(directory, "held")
+	outside := t.TempDir()
+	const name = "upstream.tar.gz"
+	writeRepositoryFile(t, parent, name, "old archive")
+	writeRepositoryFile(t, outside, name, "protected")
+	archive, err := os.ReadFile(newFixtureArchive(t, directory, "replacement.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		// FetchArchive has already opened the parent and staged the download.
+		if err := os.Rename(parent, held); err != nil {
+			t.Error(err)
+		} else if err := os.Symlink(outside, parent); err != nil {
+			t.Error(err)
+		}
+		_, _ = response.Write(archive)
+	}))
+	defer server.Close()
+	_, err = FetchArchive(t.Context(), Request{ArchiveTargetPath: filepath.Join(parent, name), UpstreamTarballURL: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if contents, err := os.ReadFile(filepath.Join(held, name)); err != nil || !bytes.Equal(contents, archive) {
+		t.Fatalf("held archive does not match download: %v", err)
+	}
+	if contents, err := os.ReadFile(filepath.Join(outside, name)); err != nil || string(contents) != "protected" {
+		t.Fatalf("outside archive = %q, %v", contents, err)
+	}
+	assertNoArchiveScratch(t, held)
+	assertNoArchiveScratch(t, outside)
 }
 
 func TestHttpRouteWinsWhenTheAtomicPrimitiveProducesAReadableArchive(t *testing.T) {

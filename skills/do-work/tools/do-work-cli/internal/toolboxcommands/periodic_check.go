@@ -18,7 +18,6 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 const CommandPeriodicCheck = "periodic-check-history"
@@ -732,5 +731,5 @@ func periodicPublishInitial(repositoryRoot string, run periodicRun) error {
 	if _, err := root.Lstat(run.RecordPath); !os.IsNotExist(err) {
 		return fmt.Errorf("run destination already exists or cannot be inspected")
 	}
-	return rootedfs.Rename(root, staging, run.RecordPath)
+	return root.Rename(staging, run.RecordPath)
 }
