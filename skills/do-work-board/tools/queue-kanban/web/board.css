@@ -446,6 +446,17 @@ body.is-resizing-detail {
     display: none;
   }
 }
+@media (max-width: 1159px) {
+  :is(#lens-group, #recent-window-group) {
+    gap: 1px;
+  }
+  :is(#lens-group, #recent-window-group) .control-button {
+    padding-inline: 5px;
+  }
+  #recent-window-group .control-label {
+    padding-inline: 4px;
+  }
+}
 
 /* Shared filter bar — search box + domain/status selects, styled like the
    surrounding pill groups. */
@@ -1695,7 +1706,26 @@ body.is-resizing-detail {
   --view-ur-tint: var(--tint-ur);
   --view-focus: var(--accent-claimed);
   --view-shadow: var(--shadow-card);
+  --view-ground: var(--bg-base);
+  /* The header of a track: a dark band in both themes. */
+  --view-band: var(--surface-3);
+  --view-band-hover: var(--surface-hover);
+  --view-band-ink: var(--ink-strong);
+  --view-band-quiet: var(--ink-base);
+  --view-band-line: var(--line-bright);
+  --view-band-done: var(--accent-done);
+  --view-on-needs: var(--surface-1);
   --view-heading-font: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+}
+@media (prefers-color-scheme: light) {
+  .reading-palette {
+    --view-band: color-mix(in srgb, var(--accent-claimed) 14%, var(--ink-strong));
+    --view-band-hover: color-mix(in srgb, var(--accent-claimed) 26%, var(--ink-strong));
+    --view-band-ink: var(--surface-1);
+    --view-band-quiet: color-mix(in srgb, var(--surface-1) 80%, var(--ink-strong));
+    --view-band-line: color-mix(in srgb, var(--surface-1) 26%, transparent);
+    --view-band-done: color-mix(in srgb, var(--accent-done) 78%, var(--surface-1));
+  }
 }
 
 .triage-view {
@@ -2853,6 +2883,679 @@ body.is-resizing-detail {
 }
 
 /* --------------------------------------------------------------------------
+   UR tracks reading
+   -------------------------------------------------------------------------- */
+
+.tracks-view {
+  color: var(--view-ink-body);
+}
+.tracks-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-left: auto;
+}
+.tracks-controls .split-button {
+  margin-left: 0;
+  padding-block: 8px;
+  border-radius: 9px;
+}
+.tracks-hint {
+  font-size: 12.5px;
+  color: var(--view-ink-quiet);
+}
+
+/* One accent for each stage, for the legend, the cards and the narrow layout. */
+[data-track-group] {
+  --stage-accent: var(--view-pending);
+  --stage-tint: var(--view-pending-tint);
+}
+[data-track-group="building"] {
+  --stage-accent: var(--view-claimed);
+  --stage-tint: var(--view-claimed-tint);
+}
+[data-track-group="needs"] {
+  --stage-accent: var(--view-needs);
+  --stage-tint: var(--view-needs-tint);
+}
+[data-track-group="done"] {
+  --stage-accent: var(--view-done);
+  --stage-tint: var(--view-done-tint);
+}
+
+.track-legend,
+.track-stages {
+  display: grid;
+  grid-template-columns: var(--track-columns);
+  gap: 10px;
+  padding-inline: 14px;
+  border-inline: 1px solid transparent; /* the border of a track */
+}
+.track-legend {
+  position: sticky;
+  top: -24px; /* over the board's own padding, or cards show above it */
+  z-index: 3;
+  padding-block: 14px 8px;
+  background-color: var(--view-ground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--view-ink-quiet);
+}
+.track-legend span {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding-left: 2px;
+}
+.track-legend span::before,
+.track-stage-heading::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--stage-accent);
+}
+
+.tracks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* No overflow: hidden here. It would stop the detail line from sticking to the
+   lower edge of the board. */
+.track {
+  min-width: 0;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 14px;
+  background-color: var(--view-surface);
+}
+
+/* ---- the header ---- */
+.track-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 13px 13px 0 0;
+  background-color: var(--view-band);
+  color: var(--view-band-quiet);
+}
+.track.is-folded .track-head {
+  border-radius: 13px;
+}
+.track-head:hover {
+  background-color: var(--view-band-hover);
+}
+.track-name {
+  flex: 1;
+  min-width: 0;
+}
+.track-heading {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.track-toggle {
+  appearance: none;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--view-band-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+/* The whole header is the button's hit area. */
+.track-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.track-toggle:focus-visible {
+  outline: none;
+}
+.track-toggle:focus-visible::after {
+  border-radius: 13px;
+  outline: 2px solid var(--view-focus);
+  outline-offset: 2px;
+}
+.track-fold-marker {
+  flex: none;
+  width: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--view-band-quiet);
+  transition: transform 120ms ease;
+}
+.track-toggle[aria-expanded="true"] .track-fold-marker {
+  transform: rotate(90deg);
+}
+.track-id {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--view-band-line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.track-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.track-goal {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  margin-top: 3px;
+  padding-left: 22px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.track-figures {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px 12px;
+  font-size: 12px;
+}
+.track-waiting {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--view-needs);
+  color: var(--view-on-needs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.track-shown {
+  white-space: nowrap;
+}
+.track-bar {
+  display: flex;
+  width: 110px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background-color: var(--view-band-line);
+}
+.track-bar-done {
+  background-color: var(--view-band-done);
+}
+.track-bar-cancelled {
+  background-color: color-mix(in srgb, var(--view-band-quiet) 60%, transparent);
+}
+.track-count {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--view-band-ink);
+}
+.track-details-button {
+  position: relative;
+  z-index: 1; /* above the hit area of the fold button */
+  appearance: none;
+  flex: none;
+  padding: 5px 11px;
+  border: 1px solid var(--view-band-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--view-band-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.track-details-button:hover {
+  border-color: var(--view-band-quiet);
+}
+.track-details-button:focus-visible {
+  outline: 2px solid var(--view-band-ink);
+  outline-offset: 2px;
+}
+
+/* ---- the stages ---- */
+.track-stages {
+  padding-block: 14px;
+}
+.track-stage,
+.track-done-row {
+  min-width: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background-color: var(--view-surface-quiet);
+}
+/* Said by the legend where the stages stand beside each other. */
+.track-stage-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.track-stage.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+}
+.track-dash {
+  color: var(--view-ink-quiet);
+}
+.track-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.track-done-row {
+  margin: 0 14px 14px;
+}
+.track-done-toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--view-line);
+  border-radius: 9px;
+  background-color: var(--view-done-tint);
+  color: var(--view-ink-body);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.track-done-toggle::before {
+  content: "✓";
+}
+.track-done-toggle::after {
+  content: "▸";
+  margin-left: auto;
+  font-size: 12px;
+  transition: transform 120ms ease;
+}
+.track-done-toggle[aria-expanded="true"]::after {
+  transform: rotate(90deg);
+}
+.track-done-toggle:hover {
+  border-color: var(--view-line-firm);
+  color: var(--view-ink);
+}
+.track-done-toggle:focus-visible {
+  outline: 2px solid var(--view-focus);
+  outline-offset: 2px;
+}
+.track-done-toggle + .track-cards:has(> .track-card:not([hidden])) {
+  margin-top: 8px;
+}
+
+/* ---- a card ---- */
+.track-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px 9px;
+  border: 1px solid var(--view-line);
+  border-top: 3px solid var(--stage-accent);
+  border-radius: 9px;
+  background-color: var(--view-surface);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--view-ink-quiet);
+  transition: transform 120ms ease;
+}
+.track-card[data-status="cancelled"] {
+  --stage-accent: var(--view-ink-quiet);
+}
+.track-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--view-shadow);
+}
+.track-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  font-size: 11px;
+}
+.track-card-id {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--view-ink);
+}
+.track-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  font-size: 11px;
+}
+.track-tag {
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background-color: var(--stage-tint);
+  font-weight: 600;
+  color: var(--view-ink-body);
+}
+.track-route {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.track-card-title {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--view-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.38;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* The whole card is the button's hit area. */
+.track-card-title::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0 0;
+  border-radius: 9px;
+}
+/* The focus never stands under the legend or under the open detail line. */
+.track-card-title {
+  scroll-margin: 60px 0 16px;
+}
+.track:has(.track-detail) .track-card-title {
+  scroll-margin-bottom: 46cqh;
+}
+.track-card-title:focus-visible {
+  outline: none;
+}
+.track-card-title:focus-visible::after {
+  outline: 2px solid var(--view-focus);
+  outline-offset: 3px;
+}
+.track-card[data-status="cancelled"] .track-card-title {
+  color: var(--view-ink-quiet);
+  text-decoration: line-through;
+}
+.track-card :is(.triage-wait, .triage-hold) {
+  margin: 0;
+  font-size: 12px;
+}
+.track-card .triage-wait {
+  gap: 3px;
+  padding: 6px 8px;
+}
+/* A card says why it waits. The detail line has the whole text and the answer. */
+.track-card .triage-recommended {
+  display: none;
+}
+.track-card :is(.triage-hold, .triage-question) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.track-dependency {
+  align-self: flex-start;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background-color: var(--view-ur-tint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--view-ink-body);
+}
+.track-dependency span {
+  white-space: nowrap;
+}
+.track-card .triage-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.tracks-view :is(.relative-time, .elapsed-duration)::before {
+  content: none;
+}
+
+/* The selected card, the cards it is linked to, and the open record. The words
+   on the card say the same as each ring. */
+.track-card.is-selected {
+  box-shadow: 0 0 0 2px var(--view-ur);
+}
+.track-card.is-linked {
+  background-color: color-mix(in srgb, var(--view-pending) 9%, var(--view-surface));
+  box-shadow: 0 0 0 2px var(--view-pending);
+}
+.track-card.is-open {
+  outline: 2px solid var(--stage-accent);
+  outline-offset: 3px;
+}
+.track-link {
+  order: -1;
+  margin: -8px -10px 2px;
+  padding: 2px 10px;
+  background-color: var(--view-pending);
+  color: var(--view-on-claimed);
+  font-weight: 700;
+}
+/* Paler without opacity, so the text can still be read. */
+.track-card.is-dimmed {
+  --stage-accent: var(--view-line-firm);
+  background-color: transparent;
+}
+.track-card.is-dimmed :is(.track-card-id, .track-card-title) {
+  font-weight: 450;
+  color: var(--view-ink-quiet);
+}
+.track-card.is-dimmed :is(.track-dependency, .track-tag, .triage-wait, .triage-hold) {
+  background-color: transparent;
+  color: var(--view-ink-quiet);
+}
+
+/* ---- the detail line ---- */
+
+/* It sticks to the lower edge of the board, so a click on the first card of a
+   long track shows it without a scroll. */
+.track-detail {
+  position: sticky;
+  bottom: -56px; /* over the board's own padding */
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 50%);
+  gap: 8px 28px;
+  max-height: 45cqh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 13px 16px 15px;
+  border-top: 2px solid var(--view-ur);
+  border-radius: 0 0 13px 13px;
+  background-color: var(--view-surface);
+  box-shadow: 0 -10px 20px -14px var(--view-ink-quiet);
+}
+.track-detail-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.track-detail-title {
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 680;
+  line-height: 1.4;
+  color: var(--view-ink);
+  overflow-wrap: anywhere;
+}
+.track-detail-title .track-card-id {
+  margin-right: 5px;
+  font-size: 13px;
+}
+.track-detail-buttons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.track-detail-buttons .split-button {
+  margin-left: 0;
+}
+.track-detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-width: 78ch;
+}
+.track-detail-text:last-child {
+  grid-column: 1 / -1;
+}
+.track-detail-text > * {
+  margin: 0;
+}
+.track-detail-summary {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.track-detail .triage-copy {
+  margin-left: 4px;
+}
+.track-detail-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 6px 24px;
+}
+.track-detail-heading {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--view-ink-quiet);
+}
+.track-detail-list {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.track-detail-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.track-detail-list .ticket-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track-detail-status {
+  flex: none;
+  color: var(--view-ink-quiet);
+}
+
+.track-empty,
+.tracks-note {
+  font-size: 13.5px;
+  color: var(--view-ink-quiet);
+}
+.track-empty {
+  padding: 26px 0;
+}
+.tracks-note {
+  margin-top: 16px;
+}
+
+/* Four stages do not fit beside each other, for example beside the open drawer.
+   Each stage gets a row with its name, and the empty ones share one. */
+@container board-main (max-width: 1000px) {
+  .track-legend {
+    display: none;
+  }
+  .tracks-list {
+    margin-top: 16px;
+  }
+  .track-head {
+    flex-wrap: wrap;
+  }
+  .track-name {
+    flex-basis: 260px;
+  }
+  .track-stages {
+    display: flex;
+    flex-wrap: wrap;
+    padding-inline: 10px;
+  }
+  .track-stage {
+    flex: 1 0 100%;
+  }
+  .track-stage-heading {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin-bottom: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--view-ink-quiet);
+  }
+  .track-stage.is-empty {
+    flex: 0 1 auto;
+    gap: 8px;
+    min-height: 0;
+    padding: 5px 10px;
+  }
+  .track-stage.is-empty .track-stage-heading {
+    margin: 0;
+    font-weight: 600;
+  }
+  .track-done-row {
+    margin-inline: 10px;
+  }
+  .track-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container board-main (max-width: 560px) {
+  .tracks-controls {
+    margin-left: 0;
+  }
+  .track-figures {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .track-goal {
+    -webkit-line-clamp: 2;
+    padding-left: 0;
+  }
+  .track-detail-head {
+    flex-direction: column;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Calendar
    -------------------------------------------------------------------------- */
 
@@ -3559,6 +4262,10 @@ body.is-resizing-detail .detail-resizer::before {
   }
   .board-main {
     padding: 18px 16px 48px;
+  }
+  /* The same as the lower padding of the board. */
+  .track-detail {
+    bottom: -48px;
   }
   /* Too narrow for a split view: the panel takes the whole screen and the
      divider disappears (the Close button and Escape still dismiss it). */

@@ -3,8 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
@@ -58,7 +56,7 @@ process.stdout.write(JSON.stringify(results));`)
 	if decodeError := json.Unmarshal(probeOutput, &results); decodeError != nil {
 		t.Fatalf("decode redraw results: %v (output %q)", decodeError, probeOutput)
 	}
-	for _, lensName := range []string{"user-request", "triage", "split-pane"} {
+	for _, lensName := range []string{"user-request", "triage", "split-pane", "ur-tracks"} {
 		got, present := results[lensName]
 		if !present || !reflect.DeepEqual(got.Hidden, []int{1}) || !reflect.DeepEqual(got.After, []int{2}) {
 			t.Errorf("%s: draws while hidden %v, after return %v; want one, then a second on return", lensName, got.Hidden, got.After)
@@ -125,9 +123,9 @@ func triageProbeSite(t *testing.T) (string, string) {
 	t.Helper()
 	moment := time.Now().UTC().Truncate(time.Second)
 	stamp := func(age time.Duration) string { return moment.Add(-age).Format(time.RFC3339) }
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"do-work/queue/REQ-801-question.md", "---\nid: REQ-801\ntitle: Choose the export format\nstatus: pending-answers\nuser_request: UR-80\nroute: B\ndomain: frontend\ncreated_at: " + stamp(5*time.Hour) + "\n---\n\n## What\n\nThe export needs one format.\n\n## Open Questions\n\n- [ ] Which format do you want?\n  Recommended: CSV, because every tool opens it\n"},
-		{"do-work/queue/REQ-802-blocked.md", "---\nid: REQ-802\ntitle: Publish the release\nstatus: blocked\nblocked_by: the mail server is up\nblocked_at: " + stamp(3*time.Hour) + "\nroute: A\ndomain: backend\n---\n"},
+	return probeSiteFromFiles(t, moment, []verifyFixtureFile{
+		{"do-work/queue/REQ-801-question.md", "---\nid: REQ-801\ntitle: Choose the export format\nstatus: pending-answers\nblocked_by: the list of formats\ndepends_on: [REQ-803]\nuser_request: UR-80\nroute: B\ndomain: frontend\ncreated_at: " + stamp(5*time.Hour) + "\n---\n\n## What\n\nThe export needs one format.\n\n## Open Questions\n\n- [ ] Which format do you want?\n  Recommended: CSV, because every tool opens it\n"},
+		{"do-work/queue/REQ-802-blocked.md", "---\nid: REQ-802\ntitle: Publish the release\nstatus: blocked\nblocked_by: the mail server is up\nassigned_to: green-session\nblocked_at: " + stamp(3*time.Hour) + "\nroute: A\ndomain: backend\n---\n"},
 		{"do-work/working/REQ-803-claimed.md", "---\nid: REQ-803\ntitle: Dock the details panel\nstatus: claimed\nuser_request: UR-80\nroute: C\ndomain: frontend\nclaimed_at: " + stamp(50*time.Minute) + "\ndispatch_at: " + stamp(40*time.Minute) + "\n---\n\n## What\n\nThe panel stays beside the cards.\n"},
 		{"do-work/queue/REQ-804-ready.md", "---\nid: REQ-804\ntitle: Add a keyboard hint\nstatus: pending\nuser_request: UR-80\nroute: A\ndomain: frontend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
 		{"do-work/queue/REQ-805-waiting.md", "---\nid: REQ-805\ntitle: Cache the status\nstatus: pending\ndepends_on: [REQ-803]\nassigned_to: red-session\ndomain: backend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
@@ -135,20 +133,6 @@ func triageProbeSite(t *testing.T) (string, string) {
 		{"do-work/queue/REQ-808-blocked-and-waiting.md", "---\nid: REQ-808\ntitle: Move the old mails\nstatus: blocked\nblocked_by: the disk is mounted\nblocked_at: " + stamp(3*time.Hour) + "\ndepends_on: [REQ-803]\ndomain: backend\ncreated_at: " + stamp(5*time.Hour) + "\n---\n"},
 		{"do-work/archive/REQ-807-done.md", "---\nid: REQ-807\ntitle: Speed up the tests\nstatus: completed\nuser_request: UR-80\nroute: B\ndomain: backend\nclaimed_at: " + stamp(4*time.Hour) + "\ncompleted_at: " + stamp(3*time.Hour) + "\n---\n\n## What\n\nHidden on finished cards.\n"},
 	})
-	board, buildError := buildBoard(repoRoot, moment, defaultRecentWindow,
-		func(string, string) (time.Time, bool) { return time.Time{}, false })
-	if buildError != nil {
-		t.Fatal(buildError)
-	}
-	siteDirectory := t.TempDir()
-	if generateError := generateStaticSite(siteDirectory, board); generateError != nil {
-		t.Fatal(generateError)
-	}
-	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
-	if readError != nil {
-		t.Fatal(readError)
-	}
-	return siteDirectory, string(indexBytes)
 }
 
 // Pins REQ-911's red case: #board/triage opened Columns, and no reading put the
@@ -228,6 +212,8 @@ func TestBrowserBehaviorTriageViewPutsWaitingWorkFirst(t *testing.T) {
 	for requestId, want := range map[string]string{
 		"REQ-805": "Waits for REQ-803 | Kept for red-session",
 		"REQ-808": "Blocked by: the disk is mounted | Waits for REQ-803",
+		"REQ-802": "Blocked by: the mail server is up | Kept for green-session",
+		"REQ-801": "Blocked by: the list of formats | Waits for REQ-803",
 	} {
 		holdLines := session.evaluateStringInPage(t, `Array.from(document.querySelector('.triage-card [data-detail-id="`+requestId+`"]').closest(".triage-card").querySelectorAll(".triage-hold")).map(function (node) { return node.textContent; }).join(" | ")`)
 		if holdLines != want {

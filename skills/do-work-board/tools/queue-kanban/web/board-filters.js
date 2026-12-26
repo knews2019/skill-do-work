@@ -13,15 +13,16 @@
   // doneWindow is a Testing-view filter, so it must not change empty-state
   // decisions in Columns, Calendar, or By UR after the user switches views.
   // It still counts for the visible Clear button while Testing is on screen.
-  // route is the same kind of filter for the Triage reading, and splitStatus and
-  // splitUserRequest are for the Split pane reading.
+  // route is the same kind of filter for the Triage reading, splitStatus and
+  // splitUserRequest are for the Split pane reading, trackScope is for UR tracks.
   function hasActiveVisibleFilters() {
     return (
       hasActiveFilters() ||
       (viewState.view === "testing" && filterState.doneWindow !== "") ||
       (viewState.view === "board" && viewState.lens === "triage" && filterState.route !== "") ||
       (viewState.view === "board" && viewState.lens === "split-pane" &&
-        (filterState.splitStatus !== "" || filterState.splitUserRequest !== ""))
+        (filterState.splitStatus !== "" || filterState.splitUserRequest !== "")) ||
+      (viewState.view === "board" && viewState.lens === "ur-tracks" && filterState.trackScope !== "")
     );
   }
 

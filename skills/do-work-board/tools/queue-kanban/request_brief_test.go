@@ -99,3 +99,33 @@ func TestRequestBriefLeavesMissingPartsOut(t *testing.T) {
 		}
 	}
 }
+
+// Pins: a track showed Markdown marks as the goal of a user request, or an empty
+// line for one without a summary.
+func TestUserRequestGoalIsTheFirstSummaryParagraph(t *testing.T) {
+	for caseName, goalCase := range map[string]struct{ body, want string }{
+		"first paragraph":     {"# Title\n\n## Summary\n\nKeep **both**\nin [view](https://x.test).\n\nMore.\n\n## Extracted Requests\n\nNo.\n", `"goalText":"Keep both in view."`},
+		"no Summary section":  {"# Title\n\n## What\n\nNot a goal.\n", ""},
+		"heading in a fence":  {"```\n## Summary\n\nExample.\n```\n", ""},
+		"no body":             {"", ""},
+		"cut like a card one": {"## Summary\n\n" + strings.Repeat("wording ", 60) + "\n", `wording…"`},
+	} {
+		boardData, buildError := buildGeneratedBoardData(&Board{
+			GeneratedAt:  time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC),
+			UserRequests: []*UserRequestTicket{{UserRequestId: "UR-1", Title: "Goal", BodyMarkdown: goalCase.body}},
+		})
+		if buildError != nil {
+			t.Fatal(buildError)
+		}
+		userRequestJson, encodeError := json.Marshal(boardData.UserRequests["UR-1"])
+		if encodeError != nil {
+			t.Fatal(encodeError)
+		}
+		if goalCase.want == "" && strings.Contains(string(userRequestJson), "goalText") {
+			t.Errorf("%s: payload carries a goal that the record does not have: %s", caseName, userRequestJson)
+		}
+		if !strings.Contains(string(userRequestJson), goalCase.want) {
+			t.Errorf("%s: payload lacks %s: %s", caseName, goalCase.want, userRequestJson)
+		}
+	}
+}

@@ -24,31 +24,37 @@ type generatedOpenQuestion struct {
 	OpenCount         int    `json:"openCount"`
 }
 
-// requestBrief is what a card can say about a REQ without its whole body.
-type requestBrief struct {
+// recordBrief is what a view can say about a REQ or a UR without its whole body.
+type recordBrief struct {
 	SummaryText  string
 	OpenQuestion *generatedOpenQuestion
 }
 
-// renderRequestBodyWithBrief is renderMarkdownBodyToHtml plus the brief, from one
-// parse: a queue holds hundreds of bodies and the live page reads them all again.
-func renderRequestBodyWithBrief(bodyMarkdown string) (string, requestBrief, error) {
+// The section, in lower case, whose first paragraph is the summary of a record.
+const (
+	requestSummarySection     = "what"
+	userRequestSummarySection = "summary"
+)
+
+// renderBodyWithBrief is renderMarkdownBodyToHtml plus the brief, from one parse:
+// a queue holds hundreds of bodies and the live page reads them all again.
+func renderBodyWithBrief(bodyMarkdown, summarySection string) (string, recordBrief, error) {
 	if bodyMarkdown == "" {
-		return "", requestBrief{}, nil
+		return "", recordBrief{}, nil
 	}
 	bodySource := []byte(insertQuestionOptionHardBreaks(bodyMarkdown))
 	bodyRoot := markdownToHtmlRenderer.Parser().Parse(text.NewReader(bodySource))
 	var htmlBuffer bytes.Buffer
 	if renderError := markdownToHtmlRenderer.Renderer().Render(&htmlBuffer, bodySource, bodyRoot); renderError != nil {
-		return "", requestBrief{}, renderError
+		return "", recordBrief{}, renderError
 	}
-	return htmlBuffer.String(), readRequestBrief(bodySource, bodyRoot), nil
+	return htmlBuffer.String(), readRecordBrief(bodySource, bodyRoot, summarySection), nil
 }
 
-// readRequestBrief walks the parsed Markdown, never the raw lines, so a heading
+// readRecordBrief walks the parsed Markdown, never the raw lines, so a heading
 // or a checkbox inside a code fence is not taken for the real one.
-func readRequestBrief(bodySource []byte, bodyRoot ast.Node) requestBrief {
-	var brief requestBrief
+func readRecordBrief(bodySource []byte, bodyRoot ast.Node, summarySection string) recordBrief {
+	var brief recordBrief
 	sectionTitle := ""
 	for block := bodyRoot.FirstChild(); block != nil; block = block.NextSibling() {
 		if heading, isHeading := block.(*ast.Heading); isHeading {
@@ -58,7 +64,7 @@ func readRequestBrief(bodySource []byte, bodyRoot ast.Node) requestBrief {
 			continue
 		}
 		switch sectionTitle {
-		case "what":
+		case summarySection:
 			if block.Kind() == ast.KindParagraph && brief.SummaryText == "" {
 				brief.SummaryText = cutAtWordEnd(strings.Join(plainTextLines(bodySource, block), " "))
 			}

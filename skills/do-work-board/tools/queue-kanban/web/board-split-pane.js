@@ -11,30 +11,29 @@
   // The card that was selected before the filters left no line at all.
   var splitPaneHiddenId = "";
   var splitPaneDrawnId = "";
-  var splitPaneQueueGroupById = {};
+  // The drawer opened, changed or closed while the list was not on screen.
+  var splitPaneLostItsPlace = false;
   var splitPaneWithoutUserRequest = "none";
 
   var splitPaneView = document.getElementById("split-pane-view");
   var splitPaneList = document.getElementById("split-list");
   var splitPaneDetail = document.getElementById("split-detail");
 
-  // A redraw draws the lines from this again. queueGroupById says which part of
-  // the queue a card is in, as Go decided it.
+  // Which part of the queue a card is in, as Go decided it, in queue order.
+  var queueGroupByRequestId = {};
+  [["ready", "pendingReady"], ["waiting", "pendingWaiting"], ["earmarked", "pendingEarmarked"]].forEach(function (queuePart) {
+    ((boardData.columns || {})[queuePart[1]] || []).forEach(function (requestId) {
+      queueGroupByRequestId[requestId] = queuePart[0];
+    });
+  });
+
+  // A redraw draws the lines from this again.
   function splitPaneGroups() {
     var columns = boardData.columns || {};
-    var queueIds = [];
-    splitPaneQueueGroupById = {};
-    [["ready", columns.pendingReady], ["waiting", columns.pendingWaiting], ["earmarked", columns.pendingEarmarked]]
-      .forEach(function (queuePart) {
-        (queuePart[1] || []).forEach(function (requestId) {
-          queueIds.push(requestId);
-          splitPaneQueueGroupById[requestId] = queuePart[0];
-        });
-      });
     return [
       { groupName: "needs", headingText: "Needs input / Blocked", requestIds: columns.needsInputOrBlocked || [] },
       { groupName: "building", headingText: "Building now", requestIds: columns.claimed || [] },
-      { groupName: "queued", headingText: "Queued next", requestIds: queueIds },
+      { groupName: "queued", headingText: "Queued next", requestIds: Object.keys(queueGroupByRequestId) },
       { groupName: "done", headingText: "Done in " + recentWindowPhrase(viewState.windowHours), requestIds: recentlyDoneIds(viewState.windowHours) }
     ];
   }
@@ -54,7 +53,11 @@
   function renderSplitPaneView() {
     var groups = splitPaneGroups();
     var listScrollTop = splitPaneList.scrollTop;
+    // A list that the reader scrolled away from the selected line stays there. In
+    // every other case the line must not get out of view.
+    var keepsLineInView = splitPaneLostItsPlace || currentDetailId !== "" || isSplitPaneSelectionInView();
     var visibleIds = [];
+    splitPaneLostItsPlace = false;
     groups.forEach(function (group) {
       group.matchingIds = filterRequestIds(group.requestIds);
       group.shownIds = matchesSplitPaneStatus(group.groupName) ? group.matchingIds.filter(matchesSplitPaneUserRequest) : [];
@@ -67,11 +70,10 @@
 
     // The record in the drawer is the selected line whenever it has a line.
     if (currentDetailKind === "req" && visibleIds.indexOf(currentDetailId) !== -1) {
-      var isOtherLine = currentDetailId !== splitPaneSelectedId;
       splitPaneList.scrollTop = listScrollTop;
       splitPaneHiddenId = "";
       showSplitPaneSelection(currentDetailId);
-      if (isOtherLine) {
+      if (!isSplitPaneSelectionInView()) {
         revealSplitPaneSelection();
       }
       return;
@@ -80,6 +82,9 @@
     splitPaneList.scrollTop = hiddenId ? 0 : listScrollTop;
     showSplitPaneSelection(hiddenId || !splitPaneSelectedId ? visibleIds[0] || "" : splitPaneSelectedId);
     splitPaneHiddenId = splitPaneSelectedId ? "" : hiddenId;
+    if (keepsLineInView && !isSplitPaneSelectionInView()) {
+      revealSplitPaneSelection();
+    }
     // The drawer stands in for the pane, so it follows the list here too. It
     // stays as it is when no card is left to show, or when it shows another record.
     if (hiddenId && splitPaneSelectedId && currentDetailKind === "req" && currentDetailId === hiddenId) {
@@ -237,8 +242,8 @@
     } else if (!isUsualStatus) {
       tags.push(request.status);
     }
-    if (splitPaneQueueGroupById[requestId] && splitPaneQueueGroupById[requestId] !== "ready") {
-      tags.push(splitPaneQueueGroupById[requestId]);
+    if (queueGroupByRequestId[requestId] && queueGroupByRequestId[requestId] !== "ready") {
+      tags.push(queueGroupByRequestId[requestId]);
     }
     if (filterState.searchText && !searchMatchesRequest(request, requestId, filterState.searchText, true)) {
       tags.push("cites " + citationMatchedTicketId(request, filterState.searchText));
@@ -293,6 +298,16 @@
     splitPaneSelectedId = requestId;
     markSplitPaneSelection();
     fillSplitPaneDetail();
+  }
+
+  function isSplitPaneSelectionInView() {
+    var line = document.getElementById("split-line-" + splitPaneSelectedId);
+    if (!line) {
+      return false;
+    }
+    var lineBox = line.getBoundingClientRect();
+    var listBox = splitPaneList.getBoundingClientRect();
+    return lineBox.top >= listBox.top + line.parentNode.firstChild.offsetHeight - 1 && lineBox.bottom <= listBox.bottom + 1;
   }
 
   // For a change that is not a step in the list, such as the drawer that opens. A
@@ -440,7 +455,7 @@
     } else {
       appendTriageHoldReason(body, request);
     }
-    var command = splitPaneCommandFor(requestId, request, splitPaneQueueGroupById[requestId]);
+    var command = splitPaneCommandFor(requestId, request, queueGroupByRequestId[requestId]);
     if (command) {
       body.appendChild(makeCommandRow(command.leadText, command.commandText));
     }
@@ -487,6 +502,7 @@
     if (splitPaneView.getClientRects().length === 0) {
       // Not on screen: the next draw selects the line of the open record.
       drawnReadings["split-pane"] = false;
+      splitPaneLostItsPlace = true;
       return;
     }
     if (!isDrawerOpen) {

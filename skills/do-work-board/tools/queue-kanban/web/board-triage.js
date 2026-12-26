@@ -208,22 +208,24 @@
     card.appendChild(box);
   }
 
-  function makeWaitReasonBox(request) {
+  function makeWaitReasonBox(request, withoutDependencies) {
     var box = createElement("div", "triage-wait");
     var openQuestion = request.openQuestion;
-    if (request.status !== "pending-answers") {
-      box.appendChild(makeTriageHoldLine(request));
-    }
+    var holdLines = makeHoldReasonLines(request, withoutDependencies);
+    var questionLines = [];
     if (openQuestion) {
-      box.appendChild(makeTriageLabelledText(
+      questionLines.push(makeTriageLabelledText(
         "triage-question",
         openQuestion.openCount > 1 ? "Question 1 of " + openQuestion.openCount + ":" : "Question:",
         openQuestion.questionText
       ));
       if (openQuestion.recommendedAnswer) {
-        box.appendChild(makeTriageLabelledText("triage-recommended", "Recommended:", openQuestion.recommendedAnswer));
+        questionLines.push(makeTriageLabelledText("triage-recommended", "Recommended:", openQuestion.recommendedAnswer));
       }
     }
+    // The question stands first where the card waits for its answer.
+    (request.status === "pending-answers" ? questionLines.concat(holdLines) : holdLines.concat(questionLines))
+      .forEach(function (line) { box.appendChild(line); });
     return box;
   }
 
@@ -253,6 +255,10 @@
     if (request.status === "blocked-dependency-cycle") {
       return makeTriageLabelledText("triage-hold", "Blocked:", "its dependencies wait for each other.");
     }
+    return makeTriageBlockedByLine(request);
+  }
+
+  function makeTriageBlockedByLine(request) {
     return makeTriageLabelledText(
       "triage-hold",
       "Blocked by:",
@@ -261,16 +267,29 @@
   }
 
   // One line for each reason in the record, because each of them must be solved.
-  function appendTriageHoldReason(card, request) {
-    if (request.status === "blocked" && request.blockedBy && request.blockedBy.length > 0) {
-      card.appendChild(makeTriageHoldLine(request));
+  // withoutDependencies: the caller names the requests it waits for by itself.
+  function makeHoldReasonLines(request, withoutDependencies) {
+    var lines = [];
+    var hasBlockedBy = Boolean(request.blockedBy && request.blockedBy.length > 0);
+    var waitsForRequests = Boolean(request.unmetDependencies && request.unmetDependencies.length > 0);
+    var statusSaysWhy = request.status !== "pending" && request.status !== "pending-answers";
+    if (statusSaysWhy && (request.status !== "blocked" || hasBlockedBy || !waitsForRequests)) {
+      lines.push(makeTriageHoldLine(request));
     }
-    if (request.unmetDependencies && request.unmetDependencies.length > 0) {
-      card.appendChild(makeTriageLabelledText("triage-hold", "Waits for", request.unmetDependencies.join(", ")));
+    if (hasBlockedBy && request.status !== "blocked" && request.status !== "pending") {
+      lines.push(makeTriageBlockedByLine(request));
+    }
+    if (waitsForRequests && !withoutDependencies) {
+      lines.push(makeTriageLabelledText("triage-hold", "Waits for", request.unmetDependencies.join(", ")));
     }
     if (request.assignedTo) {
-      card.appendChild(makeTriageLabelledText("triage-hold", "Kept for", request.assignedTo));
+      lines.push(makeTriageLabelledText("triage-hold", "Kept for", request.assignedTo));
     }
+    return lines;
+  }
+
+  function appendTriageHoldReason(card, request) {
+    makeHoldReasonLines(request).forEach(function (line) { card.appendChild(line); });
   }
 
   // ---- where the work on a claimed card is ----

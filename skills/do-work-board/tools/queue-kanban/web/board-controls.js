@@ -382,6 +382,7 @@
       filterState.route = "";
       filterState.splitStatus = "";
       filterState.splitUserRequest = "";
+      filterState.trackScope = "";
       setActiveButton("#triage-route-group", "data-route-filter", "");
       onFiltersChanged();
     });
