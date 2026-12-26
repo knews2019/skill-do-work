@@ -1,30 +1,25 @@
   // ---- user-request progress rollup ---------------------------------------
   //
-  // ONE function answers the whole-UR question, and both surfaces render what it
-  // returns. The By UR header and the UR drawer stating different numbers for
-  // the same user request is the failure this file exists to make impossible, so
-  // there is no second counting rule and no second formatter anywhere.
+  // ONE function answers the whole-UR question, and both the By UR header and the
+  // UR drawer render what it returns, so they cannot state different numbers. Add no
+  // second counting rule and no second formatter.
   //
   // TWO RULES THIS FILE DOES NOT GET TO BREAK.
   //
   // It never measures a finished span. The Go side owns the outlier verdict and
   // the origin rule (durations.go's measureImplementationSpan) and ships its
   // answer as hasImplementationSpan / implementationSpanMinutes /
-  // implementationSpanReason. Subtracting a completion stamp from a claim stamp
-  // here would produce a plausible figure with no outlier rule and no origin
-  // correction — for exactly the REQs whose bookkeeping was worst — and it would
-  // contradict the `took …` badge on the card directly below it. The one piece of clock arithmetic here is
-  // the elapsed time of a claim that is STILL RUNNING, which is the same
-  // measurement the card's own stopwatch makes, from the same instant.
+  // implementationSpanReason. Subtracting stamps here would skip both rules and
+  // contradict the `took …` badge on the card below. The one piece of clock
+  // arithmetic here is the elapsed time of a claim that is STILL RUNNING, the same
+  // measurement the card's own stopwatch makes.
   //
   // It never reads the wall clock. nowMs arrives as an argument, so one tick
   // states one instant across the header, the drawer, and every card below them.
   //
   // Everything here is also TOTAL by narrowing, never by try/catch: this runs
   // inside the board's only interval callback (see refreshTickingSurfaces), so a
-  // throw would kill every ticking surface on the page — and a swallowed
-  // exception would hide that bug instead of the freeze it causes, which is
-  // worse.
+  // throw would stop the tick, and a swallowed exception would hide the bug.
 
   // Elapsed minutes of a claim that is still running, or null when the stamp
   // cannot be used. Mirrors formatElapsedDuration's rule exactly: a stamp more
@@ -178,13 +173,13 @@
   //
   // Minutes and up, through timelineFormatSpanMinutes, never
   // formatElapsedDuration: a whole-UR budget stated to the second is false
-  // precision, and coarse labels make the 1 Hz tick nearly free because the text
-  // rarely changes. Disclosure is carried by WORDS and SYMBOLS only — "~" for a
-  // forecast, "at least" for a known-partial sum, the literal word "unavailable"
-  // for a percentage with no denominator, and explicit N-excluded / N-unmeasured
-  // / N-unknown / N-over-estimate / clock-skew qualifiers. A fainter ink tone is
-  // not a second channel on this board: --ink-faint against --ink-soft measures
-  // 1.29:1 in light and 1.82:1 in dark.
+  // precision, and coarse labels rarely change on the 1 Hz tick.
+  //
+  // Disclosure is carried by WORDS and SYMBOLS only: "~" for a forecast, "at least"
+  // for a known-partial sum, the literal word "unavailable" for a percentage with no
+  // denominator, and explicit N-excluded / N-unmeasured / N-unknown /
+  // N-over-estimate / clock-skew qualifiers. A fainter ink tone is not a second
+  // channel: --ink-faint and --ink-soft are too close to tell apart.
 
   function userRequestSummaryDurationText(minutes) {
     if (minutes > 0 && Math.round(minutes) < 1) {
