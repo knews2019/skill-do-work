@@ -16,14 +16,17 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 |---|---|---|---|---|---|
 | REQ-884 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-884-no-text-asks-for-the-request-size | 2026-12-26T18:36:58Z | merged d039019f3..e17010216, review by claude-opus-5-6 (medium) |
 | REQ-886 | A | gpt-6.3-astra (high) | worktree-agent-REQ-886-recover-commits-only-journaled-finalizations | 2026-12-26T18:36:58Z | building |
-| REQ-887 | A | gemini-4-neon (medium) | worktree-agent-REQ-887-answer-reads-open-questions-by-section | 2026-12-26T18:36:58Z | building |
-| REQ-889 | A | claude-haiku-5-5 (medium) | worktree-agent-REQ-889-move-old-changelog-entries-to-the-archive | 2026-12-26T18:36:58Z | building |
+| REQ-887 | A | gemini-4-neon (medium) | worktree-agent-REQ-887-answer-reads-open-questions-by-section | 2026-12-26T18:36:58Z | merged dcb28766d..248570f4c, review by gpt-6.3-astra (medium) |
+| REQ-889 | A | claude-haiku-5-5 (medium) | worktree-agent-REQ-889-move-old-changelog-entries-to-the-archive | 2026-12-26T18:36:58Z | merged 248570f4c..98b82c2dd, review by gpt-6.3-astra (medium) |
 | REQ-891 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-891-remove-the-interview-tool | 2026-12-26T18:36:58Z | building |
 | REQ-894 | A | claude-opus-5-6 (high) | worktree-agent-REQ-894-remove-board-copies-of-cli-commands | 2026-12-26T18:36:58Z | building |
 | REQ-915 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-915-core-narration-routing-and-help | 2026-12-26T18:36:58Z | building |
-| REQ-916 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-916-narration-playback-reminder | 2026-12-26T18:36:58Z | building |
+| REQ-916 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-916-narration-playback-reminder | 2026-12-26T18:36:58Z | merged 98b82c2dd..d933eafec, review by claude-opus-5-6 (medium) |
 | REQ-882 | A | gpt-6.3-astra (high) | worktree-agent-REQ-882-new-stories-for-the-failure-test | 2026-12-26T18:37:28Z | building |
 | REQ-888 | A | gemini-4-neon (high) | worktree-agent-REQ-888-test-files-stay-out-of-installs | 2026-12-26T18:38:27Z | building |
+| REQ-898 | A | claude-opus-5-6 (high) | worktree-agent-REQ-898-simpler-publishing-of-records | 2026-12-26T18:39:14Z | building |
+| REQ-907 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-907-replace-metadata-repairs-with-a-hand-edit | 2026-12-26T18:39:14Z | building |
+| REQ-917 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-917-narrate-read-only-git-evidence | 2026-12-26T18:39:14Z | building |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
