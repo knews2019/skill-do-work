@@ -1,7 +1,7 @@
 ---
 id: REQ-906
 title: 'Remove the portfolio and video tool'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: general
@@ -30,6 +30,8 @@ review_at: 2026-12-26T19:20:58Z
 commit: ba6adad840bf63efa544732f80bb2bd793fcd4bd
 heavy_verified_at: 2026-12-26T19:52:52Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:54:02Z
+release_at: 2026-12-26T19:54:02Z
 ---
 # Remove the portfolio and video tool
 ## What
@@ -202,3 +204,14 @@ Not blocking:
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:43:26Z to 2026-12-26T19:16:07Z: 32m 41s total, 32m 41s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 32m 39s | 1 |
+| handback-merge | 2s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 32m 39s, outcome success.

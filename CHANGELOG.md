@@ -11,6 +11,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.372.0 — The Portfolio and Video Tools Are Gone (2026-12-26)
+
+`do-work-toolbox present-work`, which wrote a portfolio of all finished work, and `present-video`, which made a Remotion video project, are removed. So are their guides, the command `publish-portfolio-summary` and its `just` recipe.
+
+- No other command replaces them. Version 0.365.0 still has both.
+- Portfolio files and video folders in your projects stay as they are.
+
 ## 0.371.3 — A Code Review Leaves Another Session's Review Alone (2026-12-26)
 
 Before, `do-work-toolbox code-review` without a scope could take over a review that another session was still working on, and delete its findings at the end.
