@@ -1413,7 +1413,7 @@ func TestJavaScriptBehaviorUserRequestSummaryPathCarriesNoCatchAndNoCompletedAt(
 // run of the scenario script below sees exactly what a browser tab would.
 const boardFragmentProbePrelude = `
 var viewState = { view: "board", lens: "flat" };
-var renderedOnce = { userRequestLens: true };
+var renderedOnce = {};
 var userRequestCardsFolded = false;
 var appliedViews = [];
 // applyView is the next thing board.js calls after wiring, and a hashchange
@@ -1458,7 +1458,6 @@ var window;
 // state, and a window whose address bar reads startingHash.
 function openTab(startingHash, replaceStateThrows) {
   viewState = { view: "board", lens: "flat" };
-  renderedOnce = { userRequestLens: true };
   userRequestCardsFolded = false;
   appliedViews = [];
   nodesById = {};
@@ -1468,7 +1467,8 @@ function openTab(startingHash, replaceStateThrows) {
   lensButtons = [
     makeControlNode({ "data-lens-target": "flat", "aria-pressed": "true" }),
     makeControlNode({ "data-lens-target": "user-request", "aria-pressed": "false" }),
-    makeControlNode({ "data-lens-target": "user-request", "data-ur-cards": "folded", "aria-pressed": "false" })
+    makeControlNode({ "data-lens-target": "user-request", "data-ur-cards": "folded", "aria-pressed": "false" }),
+    makeControlNode({ "data-lens-target": "triage", "aria-pressed": "false" })
   ];
   var fakeWindow = {
     addressWrites: [],
@@ -1530,10 +1530,12 @@ func runBoardFragmentProbe(t *testing.T, probeName string, scenarioScript string
 	t.Helper()
 	indexHtml := generateLiveSite(t)
 	functionBlocks := []string{
+		boardReadingsProbeSource(t, indexHtml),
 		sliceBalancedBlockAfter(t, indexHtml, "function setActiveButton("),
 		sliceBalancedBlockAfter(t, indexHtml, "function setActiveLensButton("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyLensSelection("),
 		sliceBalancedBlockAfter(t, indexHtml, "function boardStateFromFragment("),
+		sliceBalancedBlockAfter(t, indexHtml, "function boardReadingFragment("),
 		sliceBalancedBlockAfter(t, indexHtml, "function boardFragmentFromState("),
 		sliceBalancedBlockAfter(t, indexHtml, "function currentAddressHash("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyBoardStateSelection("),
@@ -1557,13 +1559,14 @@ process.stdout.write(JSON.stringify(results));`
 // both button groups the template hard-codes, and write nothing on load.
 func TestJavaScriptBehaviorBoardFragmentOpensItsPageAtBoot(t *testing.T) {
 	snapshots := runBoardFragmentProbe(t, "board fragment read at boot", `
-["#board", "#board/by-ur", "#board/urs-only", "#activity", "#calendar", "#timeline", "#durations", "#testing"].forEach(function (startingHash) {
+["#board", "#board/by-ur", "#board/urs-only", "#board/triage", "#activity", "#calendar", "#timeline", "#durations", "#testing"].forEach(function (startingHash) {
   results[startingHash] = tabSnapshot(openTab(startingHash, false));
 });`)
 	expectations := map[string]boardFragmentTabSnapshot{
 		"#board":          {View: "board", Lens: "flat", PressedView: "board", PressedLens: "flat"},
 		"#board/by-ur":    {View: "board", Lens: "user-request", PressedView: "board", PressedLens: "user-request"},
 		"#board/urs-only": {View: "board", Lens: "user-request", Folded: true, PressedView: "board", PressedLens: "user-request+folded"},
+		"#board/triage":   {View: "board", Lens: "triage", PressedView: "board", PressedLens: "triage"},
 		"#activity":       {View: "activity", Lens: "flat", PressedView: "activity", PressedLens: "flat"},
 		"#calendar":       {View: "calendar", Lens: "flat", PressedView: "calendar", PressedLens: "flat"},
 		"#timeline":       {View: "timeline", Lens: "flat", PressedView: "timeline", PressedLens: "flat"},
@@ -1589,7 +1592,7 @@ func TestJavaScriptBehaviorBoardFragmentOpensItsPageAtBoot(t *testing.T) {
 // board. Unknown and empty fragments keep Board/flat and write nothing.
 func TestJavaScriptBehaviorUnknownBoardFragmentKeepsTheBoard(t *testing.T) {
 	snapshots := runBoardFragmentProbe(t, "unknown board fragment", `
-["", "#", "#board-main", "#lessons-learned", "#nope", "#constructor", "#BOARD"].forEach(function (startingHash) {
+["", "#", "#board-main", "#lessons-learned", "#nope", "#constructor", "#BOARD", "#board/", "#board/flat", "#board/user-request"].forEach(function (startingHash) {
   results["hash:" + startingHash] = tabSnapshot(openTab(startingHash, false));
 });`)
 	for scenarioName, got := range snapshots {
@@ -1601,8 +1604,8 @@ func TestJavaScriptBehaviorUnknownBoardFragmentKeepsTheBoard(t *testing.T) {
 			t.Errorf("%s wrote %v on load; only a click may write the address", scenarioName, got.AddressWrites)
 		}
 	}
-	if len(snapshots) != 7 {
-		t.Fatalf("expected 7 scenarios, got %d", len(snapshots))
+	if len(snapshots) != 10 {
+		t.Fatalf("expected 10 scenarios, got %d", len(snapshots))
 	}
 }
 
@@ -1624,6 +1627,9 @@ lensButtons[1].click();
 results.byUserRequestClick = tabSnapshot(clickTab);
 viewButtons[1].click();
 results.activityAfterLens = tabSnapshot(clickTab);
+var triageTab = openTab("#board/urs-only", false);
+lensButtons[3].click();
+results.triageClick = tabSnapshot(triageTab);
 var refusingTab = openTab("", true);
 viewButtons[2].click();
 results.refusedReplaceState = tabSnapshot(refusingTab);`)
@@ -1633,6 +1639,7 @@ results.refusedReplaceState = tabSnapshot(refusingTab);`)
 		"ursOnlyClick":        {"history.replaceState #timeline", "history.replaceState #board", "history.replaceState #board/urs-only"},
 		"byUserRequestClick":  {"history.replaceState #timeline", "history.replaceState #board", "history.replaceState #board/urs-only", "history.replaceState #board/by-ur"},
 		"activityAfterLens":   {"history.replaceState #timeline", "history.replaceState #board", "history.replaceState #board/urs-only", "history.replaceState #board/by-ur", "history.replaceState #activity"},
+		"triageClick":         {"history.replaceState #board/triage"},
 		"refusedReplaceState": {"location.replace #calendar"},
 	}
 	for scenarioName, want := range wantWrites {

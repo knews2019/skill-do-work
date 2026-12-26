@@ -46,10 +46,11 @@ var boardJavaScriptFragmentPaths = [...]string{
 	"web/board-core.js",
 	"web/board-filters.js",
 	"web/board-cards.js",
+	"web/board-triage.js",
 	"web/board-calendar.js",
 	"web/board-durations.js",
 	"web/board-timeline.js",
-	// Position 7 on purpose: the UR rollup reads timelineFormatSpanMinutes from
+	// After the timeline on purpose: the UR rollup reads timelineFormatSpanMinutes from
 	// board-timeline.js above it, so nothing here calls forward.
 	"web/board-user-request-summary.js",
 	"web/board-activity.js",
@@ -282,6 +283,11 @@ type generatedRequest struct {
 	// "<field> <raw value>" per frontmatter stamp parsing past the board's
 	// generation time + skew allowance (see RequestTicket.FutureTimestampFields).
 	FutureTimestampFields []string `json:"futureTimestampFields,omitempty"`
+
+	// The short plain-text parts a card shows without the body (request_brief.go).
+	// Left out when the record has none, so no view draws an empty line.
+	SummaryText  string                 `json:"summaryText,omitempty"`
+	OpenQuestion *generatedOpenQuestion `json:"openQuestion,omitempty"`
 
 	BodyHtml string `json:"bodyHtml"`
 
@@ -795,7 +801,7 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 	}
 
 	for _, ticket := range board.AllRequests {
-		bodyHtml, renderError := renderMarkdownBodyToHtml(ticket.BodyMarkdown)
+		bodyHtml, brief, renderError := renderRequestBodyWithBrief(ticket.BodyMarkdown)
 		if renderError != nil {
 			return generatedBoardData{}, fmt.Errorf("queue-kanban: rendering %s body: %w", ticket.RequestId, renderError)
 		}
@@ -888,6 +894,9 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 			CompletionAnomalyReason: ticket.CompletionAnomalyReason,
 
 			FutureTimestampFields: ticket.FutureTimestampFields,
+
+			SummaryText:  brief.SummaryText,
+			OpenQuestion: brief.OpenQuestion,
 
 			BodyHtml: bodyHtml,
 

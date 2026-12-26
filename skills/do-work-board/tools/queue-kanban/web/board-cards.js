@@ -553,14 +553,8 @@
   function applyRecentWindowSelection(selectedWindowHours) {
     viewState.windowHours = selectedWindowHours || 24;
     setActiveButton("#recent-window-group", "data-window-hours", String(viewState.windowHours));
-    // The window scopes both lenses. Columns have no renderedOnce guard, while
-    // the by-UR lens must either re-render now or stay stale until selected.
     renderColumns();
-    renderedOnce.userRequestLens = false;
-    if (viewState.view === "board" && viewState.lens === "user-request") {
-      renderUserRequestLens();
-      renderedOnce.userRequestLens = true;
-    }
+    redrawActiveReading();
   }
 
   function filterRequestIds(requestIds) {

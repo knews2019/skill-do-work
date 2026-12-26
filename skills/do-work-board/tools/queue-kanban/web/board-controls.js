@@ -115,32 +115,42 @@
     });
   }
 
-  // One lens button click: the two readings render different DOM from the same
-  // renderer, so the cached lens is always dropped before applyLens re-renders.
+  // One lens button click: By UR and URs only draw different DOM from the same
+  // function, so what is drawn is always dropped before applyLens draws again.
   function applyLensSelection(lensName, userRequestCardsFold) {
     viewState.lens = lensName;
     userRequestCardsFolded = userRequestCardsFold === "folded";
     setActiveLensButton();
-    renderedOnce.userRequestLens = false;
+    drawnReadings = {};
     if (viewState.view === "board") {
       applyLens();
     }
   }
 
   function applyLens() {
-    var columns = document.getElementById("kanban-columns");
-    var lensHost = document.getElementById("user-request-lens");
-    var byUserRequest = viewState.lens === "user-request";
-
-    columns.hidden = byUserRequest;
-    lensHost.hidden = !byUserRequest;
-    lensHost.classList.toggle("is-folded", userRequestCardsFolded);
+    Object.keys(boardReadings).forEach(function (lensName) {
+      document.getElementById(boardReadings[lensName].hostId).hidden = lensName !== viewState.lens;
+    });
+    document.getElementById("user-request-lens").classList.toggle("is-folded", userRequestCardsFolded);
+    document.getElementById("filter-clear").hidden = !hasActiveVisibleFilters();
     updateUserRequestActivityVisibility();
+    drawActiveReading();
+  }
 
-    if (byUserRequest && !renderedOnce.userRequestLens) {
-      renderUserRequestLens();
-      renderedOnce.userRequestLens = true;
+  function drawActiveReading() {
+    var drawReading = boardReadings[viewState.lens].drawReading;
+    if (viewState.view === "board" && drawReading && !drawnReadings[viewState.lens]) {
+      drawReading();
+      drawnReadings[viewState.lens] = true;
     }
+  }
+
+  // Call this after any change to what the cards show: filters, the time window,
+  // the UR scope, a testing record. The reading on screen is drawn again now, the
+  // others when the reader opens them.
+  function redrawActiveReading() {
+    drawnReadings = {};
+    drawActiveReading();
   }
 
   // The Active/All toggle only means something on the by-UR lens — hide it
@@ -158,8 +168,6 @@
   // A page other than Board carries no lens: lens null leaves it as it is.
   function boardStateFromFragment(fragmentText) {
     var knownFragments = {
-      "board": { view: "board", lens: "flat", fold: false },
-      "board/by-ur": { view: "board", lens: "user-request", fold: false },
       "board/urs-only": { view: "board", lens: "user-request", fold: true },
       "activity": { view: "activity", lens: null, fold: false },
       "calendar": { view: "calendar", lens: null, fold: false },
@@ -167,20 +175,25 @@
       "durations": { view: "durations", lens: null, fold: false },
       "testing": { view: "testing", lens: null, fold: false }
     };
+    Object.keys(boardReadings).forEach(function (lensName) {
+      knownFragments[boardReadingFragment(lensName)] = { view: "board", lens: lensName, fold: false };
+    });
     var fragmentName = String(fragmentText || "").replace(/^#/, "");
     return Object.prototype.hasOwnProperty.call(knownFragments, fragmentName)
       ? knownFragments[fragmentName]
       : null;
   }
 
+  function boardReadingFragment(lensName) {
+    var linkName = boardReadings[lensName].linkName;
+    return linkName ? "board/" + linkName : "board";
+  }
+
   function boardFragmentFromState() {
     if (viewState.view !== "board") {
       return viewState.view;
     }
-    if (viewState.lens === "user-request") {
-      return userRequestCardsFolded ? "board/urs-only" : "board/by-ur";
-    }
-    return "board";
+    return userRequestCardsFolded ? "board/urs-only" : boardReadingFragment(viewState.lens);
   }
 
   // Guarded so the Node behaviour probes, which have no window, still run.
@@ -198,7 +211,7 @@
     if (boardState.lens) {
       viewState.lens = boardState.lens;
       userRequestCardsFolded = boardState.fold;
-      renderedOnce.userRequestLens = false;
+      drawnReadings = {};
     }
     setActiveButton("[aria-label='Board views and lenses']", "data-view-target", viewState.view);
     setActiveLensButton();
@@ -366,18 +379,22 @@
       domainSelect.value = "";
       statusSelect.value = "";
       doneWindowSelect.value = "";
+      filterState.route = "";
+      setActiveButton("#triage-route-group", "data-route-filter", "");
       onFiltersChanged();
+    });
+
+    document.querySelectorAll("[data-route-filter]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        applyTriageRouteSelection(button.getAttribute("data-route-filter"));
+      });
     });
 
     document.querySelectorAll("[data-ur-activity]").forEach(function (button) {
       button.addEventListener("click", function () {
         filterState.userRequestActivity = button.getAttribute("data-ur-activity");
         setActiveButton("#ur-activity-group", "data-ur-activity", filterState.userRequestActivity);
-        renderedOnce.userRequestLens = false;
-        if (viewState.view === "board" && viewState.lens === "user-request") {
-          renderUserRequestLens();
-          renderedOnce.userRequestLens = true;
-        }
+        redrawActiveReading();
       });
     });
   }

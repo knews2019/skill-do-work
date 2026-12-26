@@ -206,15 +206,13 @@ var requestsById = {
 };
 var feedbackFormRequestId = "REQ-1";
 var feedbackDraftText = "draft";
-var renderedOnce = { userRequestLens: true };
 var viewState = { view: "board", lens: "user-request" };
 var testingRenderCount = 0;
 var columnRenderCount = 0;
-var lensRenderCount = 0;
 function renderTestingView() { testingRenderCount += 1; }
 function renderColumns() { columnRenderCount += 1; }
-function renderUserRequestLens() { lensRenderCount += 1; }
-` + transitionFunction + `
+` + boardReadingsProbeSource(t, indexHtml) + transitionFunction + `
+drawnReadings["user-request"] = true;
 applyConfirmedTestingTransition("REQ-1", "returned", "needs revision", {
   testingStatus: "returned",
   testedBy: "Alex",
@@ -226,11 +224,10 @@ var visibleTransition = {
   feedbackDraftText: feedbackDraftText,
   testingRenderCount: testingRenderCount,
   columnRenderCount: columnRenderCount,
-  lensRenderCount: lensRenderCount,
-  lensFresh: renderedOnce.userRequestLens
+  lensRenderCount: readingDrawCounts.renderUserRequestLens,
+  lensFresh: drawnReadings["user-request"] === true
 };
-viewState.lens = "columns";
-renderedOnce.userRequestLens = true;
+viewState.lens = "flat";
 applyConfirmedTestingTransition("REQ-1", "tested", "", {
   testingStatus: "tested",
   testedBy: "Alex",
@@ -238,8 +235,8 @@ applyConfirmedTestingTransition("REQ-1", "tested", "", {
 });
 process.stdout.write(JSON.stringify({
   visibleTransition: visibleTransition,
-  hiddenLensFresh: renderedOnce.userRequestLens,
-  hiddenLensRenderCount: lensRenderCount,
+  hiddenLensFresh: drawnReadings["user-request"] === true,
+  hiddenLensRenderCount: readingDrawCounts.renderUserRequestLens,
   hiddenTestingRenderCount: testingRenderCount,
   hiddenColumnRenderCount: columnRenderCount
 }));`
