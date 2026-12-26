@@ -1,7 +1,7 @@
 ---
 id: REQ-916
 title: 'Addendum: Keep playback advice out of speech and say it once in the reply'
-status: claimed
+status: completed
 created_at: 2026-12-26T18:24:29Z
 user_request: UR-257
 addendum_to: REQ-874
@@ -30,6 +30,8 @@ review_at: 2026-12-26T18:40:37Z
 commit: d933eafec9e9a915ad4e807701312f3d34d3d48d
 heavy_verified_at: 2026-12-26T19:52:54Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:31Z
+release_at: 2026-12-26T19:53:31Z
 ---
 # Addendum: Keep playback advice out of speech and say it once in the reply
 ## What
@@ -122,3 +124,14 @@ All requirements met. The reviewer rendered both cases of the request with the r
 - `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:38:49Z: 1m 51s total, 1m 51s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 1m 51s | 1 |
+| handback-merge | 0s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 1m 51s, outcome success.

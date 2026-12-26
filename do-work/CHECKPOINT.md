@@ -17,7 +17,6 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-894: [impact-negligible] Remove the board copies of four CLI commands — claimed 2026-12-26T18:34:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 
-- REQ-916: Addendum: Keep playback advice out of speech and say it once in the reply — claimed 2026-12-26T18:34:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-882: New unseen stories so the failure test can be trusted again — claimed 2026-12-26T18:37:19Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
