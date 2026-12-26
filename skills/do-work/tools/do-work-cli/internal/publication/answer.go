@@ -854,16 +854,12 @@ func nonTerminalDispositionEvidence(status string, questionSection []byte) strin
 }
 
 func questionSectionBytes(body []byte) []byte {
-	heading := []byte("## Open Questions")
-	start := bytes.Index(body, heading)
-	if start < 0 {
-		return body
+	for _, section := range requestmodel.VisibleSections(body) {
+		if section.Name == "Open Questions" && section.HeadingIndent == 0 {
+			return body[section.Start:section.End]
+		}
 	}
-	section := body[start+len(heading):]
-	if next := bytes.Index(section, []byte("\n## ")); next >= 0 {
-		section = section[:next]
-	}
-	return section
+	return body
 }
 
 func appendAnswerNotes(document *requestmodel.RequestDocument, notes []byte, lineEnding string) error {
