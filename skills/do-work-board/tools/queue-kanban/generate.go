@@ -646,6 +646,9 @@ func reduceAbsolutePaths(text string, repoRoot string) string {
 	return remainingAbsolutePath.ReplaceAllString(reduced, "${1}<path outside this repository>")
 }
 
+// A slash between status labels is punctuation. A drive root is a path on its own.
+const pathCharacter = `[^\s"'` + "`" + `]`
+
 // Any surviving absolute path: a POSIX root-anchored run, or a Windows drive letter
 // followed by EITHER slash. Git on Windows emits both, and a pattern that accepts
 // only the backslash would ship `C:/Users/...` inside a static board, because the
@@ -654,7 +657,7 @@ func reduceAbsolutePaths(text string, repoRoot string) string {
 // Keep the leading group. RE2 has no lookbehind, so the boundary is captured and
 // put back; without it the pattern matches the `/` INSIDE an already-relative path
 // and mangles `do-work/calibration-log.tsv`.
-var remainingAbsolutePath = regexp.MustCompile(`(\A|[\s"'(\[])((?:[A-Za-z]:[\\/]|/)[^\s"'` + "`" + `]*)`)
+var remainingAbsolutePath = regexp.MustCompile(`(\A|[\s"'(\[])((?:[A-Za-z]:[\\/]|/` + pathCharacter + `)` + pathCharacter + `*)`)
 
 // buildGeneratedBoardData projects the parsed Board into the JSON data island,
 // pre-rendering every REQ and UR body to HTML along the way.

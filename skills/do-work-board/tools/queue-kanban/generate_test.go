@@ -3265,6 +3265,16 @@ func TestReduceAbsolutePathsLeavesRelativePathsIntact(t *testing.T) {
 		want  string
 	}{
 		{
+			"a slash separating status labels stays visible",
+			"Needs input / Blocked",
+			"Needs input / Blocked",
+		},
+		{
+			"a Windows drive root is still a path",
+			"worktree C:/ is unmerged",
+			"worktree <path outside this repository> is unmerged",
+		},
+		{
 			"repo-root path becomes relative and stays whole",
 			"calibration-log probe: " + filepath.Join(repoRoot, "do-work", "calibration-log.tsv") + " is absent",
 			"calibration-log probe: do-work/calibration-log.tsv is absent",
