@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -332,10 +331,6 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 	anchor := strings.TrimRight(anchorLine, "\r")
 	newChangelog := string(changelogPreimage[:anchorOffsets[0]]) + entryText + "\n\n" + string(changelogPreimage[anchorOffsets[0]:])
 
-	maintainerRoots, rootsError := publication.MaintainerReleaseRoots(repositoryRoot)
-	if rootsError != nil {
-		return refuse("FINALIZATION-AUTO-RELEASE-MIRRORS", "read the declared maintainer release roots: "+rootsError.Error())
-	}
 	mirrors, mirrorRefusal := publication.DiscoverReleaseMirrors(repositoryRoot, oldVersion, changelogPreimage)
 	if mirrorRefusal != nil {
 		return refuse("FINALIZATION-AUTO-RELEASE-MIRRORS", mirrorRefusal.Code+": "+mirrorRefusal.Reason, mirrorRefusal.Paths...)
@@ -427,16 +422,7 @@ func buildReleaseFromChangelogEntry(repositoryRoot, requestID, entryArgument, em
 			}
 			release.Targets = append(release.Targets, target)
 		}
-		// A path under a module root declared in suite/modules.tsv is a suite-maintainer
-		// mirror; every other discovered path is the project's own.
-		if slices.ContainsFunc(maintainerRoots, func(root string) bool { return strings.HasPrefix(path, root+"/") }) {
-			release.RequiredMirrors = append(release.RequiredMirrors, path)
-		} else {
-			release.ProjectOwnedTargets = append(release.ProjectOwnedTargets, path)
-		}
 	}
-	sort.Strings(release.RequiredMirrors)
-	release.MaintainerRelease = len(release.RequiredMirrors) > 0
 	var releaseBytes []byte
 	if err == nil {
 		releaseBytes, err = json.Marshal(publication.Manifest{Operation: publication.OperationRelease, Release: &release})

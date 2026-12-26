@@ -300,7 +300,7 @@ func seedAdvanceFinalization(t *testing.T, requestID, terminalStatus, provenance
 		writeAdvancePayload(t, changelogOldPath, "# Changelog\n\n## 1.0.0 — Seed\n")
 		writeAdvancePayload(t, changelogNewPath, "# Changelog\n\n## 1.0.1 — Advance Finalization\n\nThe terminal transaction now runs through advance.\n\n## 1.0.0 — Seed\n")
 		releaseManifest := publication.Manifest{Operation: publication.OperationRelease, Release: &publication.ReleaseManifest{
-			OldVersion: "1.0.0", NewVersion: "1.0.1", ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
+			OldVersion: "1.0.0", NewVersion: "1.0.1",
 			Targets:    []publication.ReleaseTarget{{Path: "VERSION", ExpectedPayload: publication.PayloadFile{SourcePath: versionOldPath}, NewPayload: publication.PayloadFile{SourcePath: versionNewPath}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
 			Changelogs: []publication.ChangelogTarget{{Path: "CHANGELOG.md", ExpectedPayload: publication.PayloadFile{SourcePath: changelogOldPath}, NewPayload: publication.PayloadFile{SourcePath: changelogNewPath}, InsertionAnchor: "## 1.0.0", EntryKey: "1.0.1", EntryTitle: "Advance Finalization"}},
 		}}

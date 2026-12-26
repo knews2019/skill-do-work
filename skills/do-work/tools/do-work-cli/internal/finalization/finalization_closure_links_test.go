@@ -117,9 +117,8 @@ func TestReleaseGuardIgnoresClosureLinkRewrites(t *testing.T) {
 	writeFinalizationFile(t, payloadRoot, "changelog-new", "# Changelog\n\n## 1.0.1 — Closing Member\n\nDelivered.\n\n## 1.0.0 — Seed\n")
 	releaseManifest := publication.Manifest{Operation: publication.OperationRelease, Release: &publication.ReleaseManifest{
 		OldVersion: "1.0.0", NewVersion: "1.0.1",
-		ProjectOwnedTargets: []string{"skills/do-work/VERSION", "skills/do-work/CHANGELOG.md"},
-		Targets:             []publication.ReleaseTarget{{Path: "skills/do-work/VERSION", ExpectedPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "version-old")}, NewPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "version-new")}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
-		Changelogs:          []publication.ChangelogTarget{{Path: "skills/do-work/CHANGELOG.md", ExpectedPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "changelog-old")}, NewPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "changelog-new")}, InsertionAnchor: "## 1.0.0", EntryKey: "1.0.1", EntryTitle: "Closing Member"}},
+		Targets:    []publication.ReleaseTarget{{Path: "skills/do-work/VERSION", ExpectedPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "version-old")}, NewPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "version-new")}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
+		Changelogs: []publication.ChangelogTarget{{Path: "skills/do-work/CHANGELOG.md", ExpectedPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "changelog-old")}, NewPayload: publication.PayloadFile{SourcePath: filepath.Join(payloadRoot, "changelog-new")}, InsertionAnchor: "## 1.0.0", EntryKey: "1.0.1", EntryTitle: "Closing Member"}},
 	}}
 	releaseBytes, err := json.Marshal(releaseManifest)
 	if err != nil {

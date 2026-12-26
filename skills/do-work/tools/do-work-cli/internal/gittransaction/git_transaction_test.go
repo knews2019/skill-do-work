@@ -1367,6 +1367,80 @@ func TestCreationIntentPreservesForeignIndexBeforeTransactionStaging(t *testing.
 	}
 }
 
+// Sharing one identity record between target kinds let a private file pass that the caller
+// never published, so nobody noticed whose bytes stood there.
+func TestPrivateTargetChangedWithoutRecordPublishedIsRefused(t *testing.T) {
+	repositoryRoot := newRepository(t)
+	writeFile(t, repositoryRoot, "memory/logs/existing.md", "old\n")
+	paths := []string{"memory/logs/existing.md", "memory/logs/created.md"}
+	for _, path := range paths {
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			result := ExecuteTransaction(t.Context(), TransactionOptions{RepositoryRoot: repositoryRoot, TargetPaths: []string{path}, PrivateUntrackedTargetPaths: []string{path}}, func(recorder *MutationRecorder) error {
+				writeFile(t, repositoryRoot, path, "new\n")
+				if path == paths[0] {
+					return recorder.RecordTouched(path)
+				}
+				return recorder.RecordCreated(path)
+			})
+			if result.Outcome != resultmodel.OutcomeRisk || result.Failure == nil || !strings.Contains(result.Failure.Reason, "was not identity-recorded") {
+				t.Fatalf("result = %#v", result)
+			}
+			if got := readFile(t, repositoryRoot, path); got != "new\n" {
+				t.Fatalf("unrecorded private bytes were not preserved: %q", got)
+			}
+		})
+	}
+}
+
+// requeststate, publication and the toolbox commands opt untracked files in. A changed file mode
+// alone is no change there; counting it would roll a harmless run back.
+func TestModeOnlyChangeOfUntrackedTargetIsNoChange(t *testing.T) {
+	repositoryRoot := newRepository(t)
+	writeFile(t, repositoryRoot, "do-work/queue/REQ-001.md", "request\n")
+	result := ExecuteTransaction(t.Context(), TransactionOptions{RepositoryRoot: repositoryRoot, TargetPaths: []string{"do-work/queue/REQ-001.md"}, ExistingUntrackedTargetPaths: []string{"do-work/queue/REQ-001.md"}}, func(*MutationRecorder) error {
+		return os.Chmod(filepath.Join(repositoryRoot, "do-work/queue/REQ-001.md"), 0o600)
+	})
+	if result.Outcome != resultmodel.OutcomeSuccess || len(result.ChangedPaths) != 0 {
+		t.Fatalf("result = %#v", result)
+	}
+}
+
+// A caller that reports a publication which is not on disk must hear it at once.
+func TestRecordPublishedFailsOnAMissingFile(t *testing.T) {
+	repositoryRoot := newRepository(t)
+	result := ExecuteTransaction(t.Context(), TransactionOptions{RepositoryRoot: repositoryRoot, TargetPaths: []string{"memory/logs/created.md"}, PrivateUntrackedTargetPaths: []string{"memory/logs/created.md"}}, func(recorder *MutationRecorder) error {
+		return recorder.RecordPublished("memory/logs/created.md")
+	})
+	if result.Outcome != resultmodel.OutcomeRolledBack || result.Failure == nil || !strings.Contains(result.Failure.Reason, "memory/logs/created.md") {
+		t.Fatalf("result = %#v", result)
+	}
+}
+
+// A path that is only announced belongs to nobody. Adopting whatever stood there at the end of
+// the mutation deleted another writer's file and reported a successful rollback.
+func TestFailedCommitPreservesForeignFileAtAnAnnouncedPath(t *testing.T) {
+	repositoryRoot := newRepository(t)
+	writeFile(t, repositoryRoot, "seed.txt", "seed\n")
+	commitAll(t, repositoryRoot, "seed")
+	writeFile(t, repositoryRoot, ".git/hooks/pre-commit", "#!/bin/sh\nexit 1\n")
+	if err := os.Chmod(filepath.Join(repositoryRoot, ".git/hooks/pre-commit"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	result := ExecuteTransaction(t.Context(), TransactionOptions{RepositoryRoot: repositoryRoot, TargetPaths: []string{"announced.txt"}, Commit: true, CommitMessage: "announced"}, func(recorder *MutationRecorder) error {
+		if err := recorder.RecordCreationIntent("announced.txt"); err != nil {
+			return err
+		}
+		writeFile(t, repositoryRoot, "announced.txt", "foreign\n")
+		return nil
+	})
+	if result.Outcome != resultmodel.OutcomeRisk || result.Rollback.Status != resultmodel.RollbackIncomplete {
+		t.Fatalf("result = %#v", result)
+	}
+	if got := readFile(t, repositoryRoot, "announced.txt"); got != "foreign\n" {
+		t.Fatalf("foreign bytes = %q", got)
+	}
+}
+
 func TestParseDirtyTargetsMatchesExactRenamedAndChildPaths(t *testing.T) {
 	statusOutput := strings.Join([]string{
 		" M do-work/queue/REQ-1.md",
