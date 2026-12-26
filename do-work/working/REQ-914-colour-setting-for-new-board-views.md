@@ -15,6 +15,20 @@ related: [REQ-911, REQ-912, REQ-913]
 batch: kanban-concept-views
 depends_on: [REQ-911, REQ-912, REQ-913]
 claimed_at: 2026-12-26T13:00:06Z
+route: B
+write_set: [docs/product-requirements/kanban-board.md, skills/do-work-board/docs/board-guide.md, skills/do-work-board/tools/queue-kanban/generate.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, skills/do-work-board/tools/queue-kanban/split_pane_view_test.go, skills/do-work-board/tools/queue-kanban/triage_view_test.go, skills/do-work-board/tools/queue-kanban/ur_tracks_view_test.go, skills/do-work-board/tools/queue-kanban/view_colours_test.go, skills/do-work-board/tools/queue-kanban/web/board-controls.js, skills/do-work-board/tools/queue-kanban/web/board-detail.js, skills/do-work-board/tools/queue-kanban/web/board-split-pane.js, skills/do-work-board/tools/queue-kanban/web/board-triage.js, skills/do-work-board/tools/queue-kanban/web/board-ur-tracks.js, skills/do-work-board/tools/queue-kanban/web/board-view-colours.js, skills/do-work-board/tools/queue-kanban/web/board.css, skills/do-work-board/tools/queue-kanban/web/board.js, skills/do-work-board/tools/queue-kanban/web/template.html]
+estimate:
+  p50_active_minutes: 60
+  confidence: medium
+  calculated_at: 2026-12-26T13:00:51Z
+  basis:
+    - Route B
+    - 18-file write set
+    - 2 new files
+    - 10 acceptance criteria
+    - browser evidence
+    - cross-route regression gates
+    - full-suite verification
 ---
 # Board: add a colour setting for the three new views
 ## What
@@ -78,3 +92,51 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "given the concept can you add it to the dashboard?", "do not replace the current view, just add new views", "experiment with colors use what you think it makes more sense, have it configurable"*
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is clear and the user left the choice of colours to the builder. The three views already take every colour from one block of variables. The open part is the experiment itself, so exploration ran and a separate plan did not.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+- **Where the colours are.** `.reading-palette` in `web/board.css` (line 1686) maps 32 `--view-*` variables to the board's own colours, with a second block for a light computer. The three hosts in `web/template.html` carry this class. A colour set is one more block of values.
+- **The ground behind a view.** Triage and UR tracks put text straight on the ground of the board, which belongs to the page and not to the palette. A light set on a dark computer would put dark text on a dark ground. `--view-ground` exists, so the set has to paint the ground of the view too.
+- **Other values inside the views.** `.reading-palette` also holds the heading font. Native parts such as scrollbars follow `color-scheme`, so a fixed light or dark set has to name it on its host.
+- **Parts that the views borrow.** Links to other requests, the "invalid" mark and the status words come from the drawer's styles (`.ticket-link-title`, `.detail-dep-status`, `.status-invalid-flag`) and use the board's colours directly.
+- **What stays outside.** The top bar, the Verify strip, the notes and the drawer belong to the whole board and keep today's colours.
+- **Storing a choice.** `web/board-detail.js:829` and `web/board-cards.js:876` show the pattern: `localStorage` in a try block, and a refusal loses only the memory.
+- **Where a control can stand.** The top bar must not get higher, and older views must not change. The three views have different frames, so the control needs one owner that all three show.
+- **Contrast.** `assertReadableContrast` in the view tests measures the text of a host at 4.5:1 and can run once for each set.
+- **Review points from REQ-913 that belong here.** N1: `makeHoldReasonLines` in `web/board-triage.js:281` shows "Blocked by" on a cancelled card with a left-over `blocked_by`. N2: the Copy button is missing in the scroll margin list at `web/board.css:3285`.
+
+*Explored by the orchestrator*
+
+## Scope
+
+**Files I will touch**:
+- `skills/do-work-board/tools/queue-kanban/web/board-view-colours.js` (new): the control, the stored choice and how it reaches the three views
+- `skills/do-work-board/tools/queue-kanban/web/board.css`, `skills/do-work-board/tools/queue-kanban/web/template.html` (modify): the colour sets and the control
+- `skills/do-work-board/tools/queue-kanban/web/board.js`, `skills/do-work-board/tools/queue-kanban/web/board-controls.js`, `skills/do-work-board/tools/queue-kanban/generate.go` (modify): start of the setting, when the control shows, the script list
+- `skills/do-work-board/tools/queue-kanban/web/board-triage.js`, `skills/do-work-board/tools/queue-kanban/web/board-split-pane.js`, `skills/do-work-board/tools/queue-kanban/web/board-ur-tracks.js`, `skills/do-work-board/tools/queue-kanban/web/board-detail.js` (modify): parts that still use a board colour directly, and the open review point N1
+- `skills/do-work-board/tools/queue-kanban/view_colours_test.go`, `skills/do-work-board/tools/queue-kanban/generate_test.go`, `skills/do-work-board/tools/queue-kanban/triage_view_test.go`, `skills/do-work-board/tools/queue-kanban/split_pane_view_test.go`, `skills/do-work-board/tools/queue-kanban/ur_tracks_view_test.go` (new and modify): tests for the setting, contrast in every set, and N1
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modify), `docs/product-requirements/kanban-board.md`, `skills/do-work-board/docs/board-guide.md` (modify): rules and guide
+
+**Files I will NOT touch:** `VERSION`, both changelogs and other release files (the orchestrator writes the release), the board's own colour tokens in `:root`, Columns, By UR, URs only, the Timeline, Durations, Activity, Calendar and Testing pages, and the concept pages.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] At least two sets were tried on each new view with the real queue: the board's own colours and the colours of its concept
+- [ ] The default is chosen by the builder, with the reason and screenshots in Decisions
+- [ ] A small control changes the colours at once, without a reload, and shows only in the three new views
+- [ ] At least the board's own colours and the colours of the concepts are offered
+- [ ] The browser remembers the choice, and the board works when the browser refuses to store it
+- [ ] The control works on the live board and in the static snapshot
+- [ ] Each set is readable with the computer in light and in dark mode, with text contrast of at least 4.5:1
+- [ ] A status keeps its meaning in every set, and colour is never the only sign
+- [ ] The current views and pages keep today's colours, whatever the setting says
+- [ ] The setting is stored in the browser only, never in a project file
