@@ -26,6 +26,8 @@ estimate:
 dispatch_at: 2026-12-26T19:40:32Z
 builder_handback_at: 2026-12-26T20:00:24Z
 integration_at: 2026-12-26T20:00:25Z
+review_at: 2026-12-26T20:07:20Z
+remediation_at: 2026-12-26T20:07:20Z
 ---
 # Fill empty result fields and next-command hints in one place
 ## What
