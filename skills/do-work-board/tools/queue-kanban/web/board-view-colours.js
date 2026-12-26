@@ -29,7 +29,8 @@
     });
   }
 
-  // Each of the three views holds the same control, so it shows only there.
+  // Each of the three views holds the same control, so it shows only there. It has
+  // autocomplete="off", because Back would put an old value into it after this ran.
   document.querySelectorAll("[data-view-colours-choice]").forEach(function (choice) {
     viewColourSets.forEach(function (set) {
       var option = createElement("option", null, set.labelText);

@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -92,6 +94,8 @@ func TestBrowserBehaviorOnlyWaitingCardsSayWhyTheyWait(t *testing.T) {
   document.querySelector(".track-done-toggle").click();
   document.querySelectorAll(".track-card").forEach(function (card) {
     note("tracks", card.dataset.trackRequest, card);
+    var dependencyLine = card.querySelector(".track-dependency");
+    reasons[window.queueKanbanBoardData.requests[card.dataset.trackRequest].status].dependency = dependencyLine ? dependencyLine.textContent : "";
     card.querySelector(".track-card-title").click();
     note("track detail", card.dataset.trackRequest, document.querySelector(".track-detail"));
   });
@@ -117,6 +121,13 @@ func TestBrowserBehaviorOnlyWaitingCardsSayWhyTheyWait(t *testing.T) {
 			if !drawn || got != wantHere {
 				t.Errorf("%s in %s: held by %q, want %q", status, viewName, got, wantHere)
 			}
+		}
+		wantDependency := "↳ waits for REQ-700"
+		if want == "" {
+			wantDependency = "↳ depends on REQ-700"
+		}
+		if got := reasons[status]["dependency"]; got != wantDependency {
+			t.Errorf("%s in UR tracks: dependency line %q, want %q", status, got, wantDependency)
 		}
 	}
 	for _, view := range []struct{ lens, id string }{{"triage", "triage-view"}, {"split-pane", "split-pane-view"}, {"ur-tracks", "ur-tracks-view"}} {
@@ -252,6 +263,25 @@ window.addEventListener("error", function (event) { window.pageErrors.push(event
 	chooseViewColours(t, session, "triage-view", otherChoice)
 	if choice := session.evaluateStringInPage(t, `document.getElementById("view-board").dataset.viewColours`); choice != otherChoice {
 		t.Errorf("without storage the choice is %q, want %q", choice, otherChoice)
+	}
+	// Back restores the old value of a form field after the script has run, so the
+	// list named a set that the view did not have.
+	otherPage := filepath.Join(t.TempDir(), browserProbePageFileName)
+	if writeError := os.WriteFile(otherPage, []byte("<!doctype html><title>Another page</title>"), 0o644); writeError != nil {
+		t.Fatal(writeError)
+	}
+	var history struct {
+		CurrentIndex int
+		Entries      []struct{ Id int }
+	}
+	session.decodeResult(t, "browser history", session.callDevToolsMethod(t, "Page.getNavigationHistory", map[string]any{}, true), &history)
+	session.callDevToolsMethod(t, "Page.navigate", map[string]any{"url": "file://" + otherPage}, true)
+	session.waitForPageCondition(t, "the other page", `document.title === "Another page" && document.readyState === "complete"`)
+	session.callDevToolsMethod(t, "Page.navigateToHistoryEntry", map[string]any{"entryId": history.Entries[history.CurrentIndex].Id}, true)
+	session.waitForPageCondition(t, "the board after Back", `document.getElementById("view-board") && `+viewIsDrawn)
+	const shownColours = `document.getElementById("view-board").dataset.viewColours`
+	if named, shown := session.evaluateStringInPage(t, shownChoices), session.evaluateStringInPage(t, shownColours); named != shown {
+		t.Errorf("after Back the list names %q, but the view has %q", named, shown)
 	}
 	if pageErrors := session.evaluateStringInPage(t, `window.pageErrors.join("; ")`); pageErrors != "" {
 		t.Errorf("page errors: %s", pageErrors)
