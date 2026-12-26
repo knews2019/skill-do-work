@@ -1,7 +1,7 @@
 ---
 id: REQ-888
 title: 'The suite stops installing its own test files into every project'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -33,6 +33,8 @@ re_review_at: 2026-12-26T18:52:03Z
 commit: c406d8a75478a39df08ef189dcf1284ea4659f1b
 heavy_verified_at: 2026-12-26T19:52:47Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:40Z
+release_at: 2026-12-26T19:53:40Z
 ---
 # The suite stops installing its own test files into every project
 ## What
@@ -174,3 +176,14 @@ Everything else met: 734 to 503 files in the archive, exactly the 231 expected o
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:38:27Z to 2026-12-26T18:46:04Z: 7m 37s total, 7m 37s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 7m 36s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 7m 36s, outcome success.

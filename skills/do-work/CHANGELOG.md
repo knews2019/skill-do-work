@@ -11,6 +11,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.369.1 — Suite Test Files Stay Out of Your Project (2026-12-26)
+
+Installs and updates no longer copy the 236 Go test files and test data files of the suite into `.claude/skills/`. An update also removes the ones that an older version installed.
+
+- If a check or recipe in your project runs `go test` inside `.claude/skills/`, remove that step. It would print "no test files", pass, and check nothing.
+- Version 0.365.0 still ships the test files.
+
 ## 0.369.0 — The Board Program Loses Four Duplicate Commands (2026-12-26)
 
 `next-req`, `next-version`, `now` and `frontmatter` are gone from the board program. No action or recipe used them.
