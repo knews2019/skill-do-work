@@ -28,10 +28,6 @@ func BuildReleasePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 	if !versionsParsed || versionOrdering >= 0 {
 		return refusedPlan(plan, "RELEASE-VERSION-NOT-INCREASING", "new version must be valid semver and strictly greater", nil)
 	}
-	if refusal := validateReleaseOwnership(release); refusal != nil {
-		plan.Refusal = refusal
-		return plan
-	}
 	for _, target := range release.Targets {
 		path, pathError := containedPath(target.Path)
 		if pathError != nil {
@@ -119,7 +115,7 @@ func BuildReleasePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 		return plan
 	}
 	if len(undeclared) > 0 {
-		return refusedPlan(plan, "RELEASE-MIRROR-UNDECLARED", "tracked release mirrors still carry the old version and are not declared targets; declare each as a version or changelog target (project_owned_targets, or required_mirrors for a maintainer release)", nil, undeclared...)
+		return refusedPlan(plan, "RELEASE-MIRROR-UNDECLARED", "tracked release mirrors still carry the old version and are not declared targets; declare each as a version or changelog target", nil, undeclared...)
 	}
 	plan = finalizePlan(plan)
 	if plan.Refusal != nil {
@@ -131,80 +127,4 @@ func BuildReleasePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 	}
 	plan.CreatedDirectoryPaths = directories
 	return plan
-}
-
-func validateReleaseOwnership(release *ReleaseManifest) *Refusal {
-	mutationPaths := map[string]bool{}
-	mutationOrder := []string{}
-	for _, target := range release.Targets {
-		path, err := containedPath(target.Path)
-		if err != nil {
-			return &Refusal{Code: "RELEASE-PATH-UNSAFE", Reason: err.Error(), Paths: []string{target.Path}}
-		}
-		if !mutationPaths[path] {
-			mutationOrder = append(mutationOrder, path)
-		}
-		mutationPaths[path] = true
-	}
-	for _, changelog := range release.Changelogs {
-		path, err := containedPath(changelog.Path)
-		if err != nil {
-			return &Refusal{Code: "RELEASE-PATH-UNSAFE", Reason: err.Error(), Paths: []string{changelog.Path}}
-		}
-		if !mutationPaths[path] {
-			mutationOrder = append(mutationOrder, path)
-		}
-		mutationPaths[path] = true
-	}
-
-	projectOwned := map[string]bool{}
-	projectOwnedOrder := []string{}
-	for _, declaredPath := range release.ProjectOwnedTargets {
-		path, err := containedPath(declaredPath)
-		if err != nil {
-			return &Refusal{Code: "RELEASE-PATH-UNSAFE", Reason: err.Error(), Paths: []string{declaredPath}}
-		}
-		if projectOwned[path] {
-			return &Refusal{Code: "RELEASE-OWNERSHIP-DUPLICATE", Reason: "project-owned release target is declared more than once; declare each normalized path exactly once", Paths: []string{path}}
-		}
-		projectOwned[path] = true
-		projectOwnedOrder = append(projectOwnedOrder, path)
-	}
-
-	mirrors := map[string]bool{}
-	mirrorOrder := []string{}
-	for _, declaredPath := range release.RequiredMirrors {
-		path, err := containedPath(declaredPath)
-		if err != nil {
-			return &Refusal{Code: "RELEASE-PATH-UNSAFE", Reason: err.Error(), Paths: []string{declaredPath}}
-		}
-		if !release.MaintainerRelease {
-			return &Refusal{Code: "RELEASE-MIRROR-ILLEGAL", Reason: "required_mirrors is maintainer-only; classify consumer release targets as project_owned_targets", Paths: []string{path}}
-		}
-		if mirrors[path] {
-			return &Refusal{Code: "RELEASE-OWNERSHIP-DUPLICATE", Reason: "maintainer mirror is declared more than once; declare each normalized path exactly once", Paths: []string{path}}
-		}
-		if projectOwned[path] {
-			return &Refusal{Code: "RELEASE-OWNERSHIP-OVERLAP", Reason: "release target cannot be both project-owned and a maintainer mirror", Paths: []string{path}}
-		}
-		mirrors[path] = true
-		mirrorOrder = append(mirrorOrder, path)
-	}
-
-	for _, path := range mutationOrder {
-		if !projectOwned[path] && !mirrors[path] {
-			return &Refusal{Code: "RELEASE-OWNERSHIP-MISSING", Reason: "release target lacks exact ownership evidence; declare it once in project_owned_targets or, for maintainer releases only, required_mirrors", Paths: []string{path}}
-		}
-	}
-	for _, path := range projectOwnedOrder {
-		if !mutationPaths[path] {
-			return &Refusal{Code: "RELEASE-OWNERSHIP-EXTRA", Reason: "project-owned declaration does not name a version or changelog target", Paths: []string{path}}
-		}
-	}
-	for _, path := range mirrorOrder {
-		if !mutationPaths[path] {
-			return &Refusal{Code: "RELEASE-OWNERSHIP-EXTRA", Reason: "maintainer-mirror declaration does not name a version or changelog target", Paths: []string{path}}
-		}
-	}
-	return nil
 }

@@ -14,6 +14,18 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-894]
 claimed_at: 2026-12-26T18:46:32Z
+route: A
+estimate:
+  p50_active_minutes: 50
+  confidence: medium
+  calculated_at: 2026-12-26T18:46:34Z
+  basis:
+    - Route A
+    - 24-file write set
+    - 9 acceptance criteria
+    - browser evidence
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:46:41Z
 ---
 # Remove unused fields, checks and page code from the board
 ## What

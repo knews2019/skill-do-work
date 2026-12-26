@@ -38,10 +38,9 @@ func TestBuildReleasePlanRefusesUndeclaredMirrorsLeftOnOldVersion(t *testing.T) 
 		return ChangelogTarget{Path: path, ExpectedPayload: PayloadFile{SourcePath: "payload/log-old"}, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.0.1", EntryTitle: "Title"}
 	}
 	partial := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-		MaintainerRelease: true, OldVersion: "1.0.0", NewVersion: "1.0.1",
-		ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
-		Targets:             []ReleaseTarget{versionTarget("VERSION", "payload/version-old", "payload/version-new")},
-		Changelogs:          []ChangelogTarget{changelogTarget("CHANGELOG.md")},
+		OldVersion: "1.0.0", NewVersion: "1.0.1",
+		Targets:    []ReleaseTarget{versionTarget("VERSION", "payload/version-old", "payload/version-new")},
+		Changelogs: []ChangelogTarget{changelogTarget("CHANGELOG.md")},
 	}}
 	plan := BuildReleasePlan(root, partial)
 	if plan.Refusal == nil || plan.Refusal.Code != "RELEASE-MIRROR-UNDECLARED" {
@@ -53,9 +52,7 @@ func TestBuildReleasePlanRefusesUndeclaredMirrorsLeftOnOldVersion(t *testing.T) 
 	}
 
 	complete := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-		MaintainerRelease: true, OldVersion: "1.0.0", NewVersion: "1.0.1",
-		ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
-		RequiredMirrors:     []string{"skills/do-work/VERSION", "skills/do-work/actions/version.md", "skills/do-work/CHANGELOG.md"},
+		OldVersion: "1.0.0", NewVersion: "1.0.1",
 		Targets: []ReleaseTarget{
 			versionTarget("VERSION", "payload/version-old", "payload/version-new"),
 			versionTarget("skills/do-work/VERSION", "payload/version-old", "payload/version-new"),
@@ -83,7 +80,7 @@ func TestBuildReleasePlanIgnoresIndependentComponentSharingTheOldVersion(t *test
 	writeFixture(t, root, "payload/log-new", []byte("History\nrelease-1.0.1 Title\n* old\n"), 0o644)
 	runGitFixture(t, root, "add", "-A")
 	manifest := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-		OldVersion: "1.0.0", NewVersion: "1.0.1", ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
+		OldVersion: "1.0.0", NewVersion: "1.0.1",
 		Targets:    []ReleaseTarget{{Path: "VERSION", ExpectedPayload: PayloadFile{SourcePath: "payload/version-old"}, NewPayload: PayloadFile{SourcePath: "payload/version-new"}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
 		Changelogs: []ChangelogTarget{{Path: "CHANGELOG.md", ExpectedPayload: PayloadFile{SourcePath: "payload/log-old"}, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.0.1", EntryTitle: "Title"}},
 	}}
@@ -123,7 +120,7 @@ func TestBuildReleasePlanRequiresOnlyOwnedProjectManifests(t *testing.T) {
 				t.Fatal(err)
 			}
 			manifest := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-				OldVersion: "1.0.0", NewVersion: "1.0.1", ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
+				OldVersion: "1.0.0", NewVersion: "1.0.1",
 				Targets:    []ReleaseTarget{{Path: "VERSION", ExpectedPayload: PayloadFile{SourcePath: "payload/version-old"}, NewPayload: PayloadFile{SourcePath: "payload/version-new"}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
 				Changelogs: []ChangelogTarget{{Path: "CHANGELOG.md", ExpectedPayload: PayloadFile{SourcePath: "payload/log-old"}, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.0.1", EntryTitle: "Title"}},
 			}}
@@ -154,7 +151,7 @@ func TestBuildReleasePlanRefusesUndeclaredWorkspaceMemberMirror(t *testing.T) {
 	writeFixture(t, root, "payload/log-new", []byte("History\nrelease-1.0.1 Title\n* old\n"), 0o644)
 	runGitFixture(t, root, "add", "-A")
 	manifest := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-		OldVersion: "1.0.0", NewVersion: "1.0.1", ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
+		OldVersion: "1.0.0", NewVersion: "1.0.1",
 		Targets:    []ReleaseTarget{{Path: "VERSION", ExpectedPayload: PayloadFile{SourcePath: "payload/version-old"}, NewPayload: PayloadFile{SourcePath: "payload/version-new"}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
 		Changelogs: []ChangelogTarget{{Path: "CHANGELOG.md", ExpectedPayload: PayloadFile{SourcePath: "payload/log-old"}, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.0.1", EntryTitle: "Title"}},
 	}}
@@ -188,7 +185,7 @@ func TestBuildReleasePlanRefusesOwnedMarkdownVersionMirrors(t *testing.T) {
 	writeFixture(t, root, "payload/log-new", []byte("History\nrelease-1.0.1 Markdown Mirrors\n* old\n"), 0o644)
 	runGitFixture(t, root, "add", "-A")
 	manifest := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-		OldVersion: "1.0.0", NewVersion: "1.0.1", ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
+		OldVersion: "1.0.0", NewVersion: "1.0.1",
 		Targets:    []ReleaseTarget{{Path: "VERSION", ExpectedPayload: PayloadFile{SourcePath: "payload/version-old"}, NewPayload: PayloadFile{SourcePath: "payload/version-new"}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
 		Changelogs: []ChangelogTarget{{Path: "CHANGELOG.md", ExpectedPayload: PayloadFile{SourcePath: "payload/log-old"}, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.0.1", EntryTitle: "Markdown Mirrors"}},
 	}}
@@ -197,7 +194,6 @@ func TestBuildReleasePlanRefusesOwnedMarkdownVersionMirrors(t *testing.T) {
 		t.Fatalf("omitted Markdown mirrors = %#v, want refusal naming %v", plan.Refusal, ownedMirrors)
 	}
 	for _, path := range ownedMirrors {
-		manifest.Release.ProjectOwnedTargets = append(manifest.Release.ProjectOwnedTargets, path)
 		manifest.Release.Targets = append(manifest.Release.Targets, ReleaseTarget{Path: path, ExpectedPayload: PayloadFile{SourcePath: "payload/markdown-old"}, NewPayload: PayloadFile{SourcePath: "payload/markdown-new"}, OldVersion: "1.0.0", NewVersion: "1.0.1"})
 	}
 	if plan := BuildReleasePlan(root, manifest); plan.Refusal != nil || len(plan.Mutations) != 4 {
@@ -221,7 +217,7 @@ func TestBuildReleasePlanIgnoresVersionFilesThatAreNotMirrors(t *testing.T) {
 	runGitFixture(t, root, "add", "-A")
 	writeFixture(t, root, "scratch/VERSION", []byte("1.0.0\n"), 0o644)
 	manifest := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-		OldVersion: "1.0.0", NewVersion: "1.0.1", ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
+		OldVersion: "1.0.0", NewVersion: "1.0.1",
 		Targets:    []ReleaseTarget{{Path: "VERSION", ExpectedPayload: PayloadFile{SourcePath: "payload/version-old"}, NewPayload: PayloadFile{SourcePath: "payload/version-new"}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
 		Changelogs: []ChangelogTarget{{Path: "CHANGELOG.md", ExpectedPayload: PayloadFile{SourcePath: "payload/log-old"}, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.0.1", EntryTitle: "Title"}},
 	}}
@@ -239,7 +235,7 @@ func TestBuildReleasePlanRefusesWhenMirrorEnumerationFails(t *testing.T) {
 	writeFixture(t, root, "payload/version-new", []byte("1.0.1\n"), 0o644)
 	writeFixture(t, root, "payload/log-new", []byte("History\nrelease-1.0.1 Title\n"), 0o644)
 	manifest := Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
-		OldVersion: "1.0.0", NewVersion: "1.0.1", ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.md"},
+		OldVersion: "1.0.0", NewVersion: "1.0.1",
 		Targets:    []ReleaseTarget{{Path: "VERSION", ExpectedPayload: PayloadFile{SourcePath: "payload/version-old"}, NewPayload: PayloadFile{SourcePath: "payload/version-new"}, OldVersion: "1.0.0", NewVersion: "1.0.1"}},
 		Changelogs: []ChangelogTarget{{Path: "CHANGELOG.md", Create: true, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.0.1", EntryTitle: "Title"}},
 	}}

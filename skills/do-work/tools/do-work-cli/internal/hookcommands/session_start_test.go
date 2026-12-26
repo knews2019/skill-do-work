@@ -135,11 +135,13 @@ func TestSessionStartProjectsOneUnfinishedFinalizationLineReadOnly(t *testing.T)
 	for _, testCase := range []struct {
 		name      string
 		requestID string
+		wantLine  string
 		setupTail func(t *testing.T, repository string) string
 	}{
 		{
 			name:      "journal",
 			requestID: "REQ-710",
+			wantLine:  "do-work: unfinished finalization for REQ-710 — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n",
 			setupTail: func(t *testing.T, repository string) string {
 				t.Helper()
 				command := exec.Command("git", "-C", repository, "rev-parse", "--git-path", "do-work-finalization")
@@ -164,6 +166,7 @@ func TestSessionStartProjectsOneUnfinishedFinalizationLineReadOnly(t *testing.T)
 		{
 			name:      "archived-without-commit",
 			requestID: "REQ-711",
+			wantLine:  "do-work: REQ-711 has no recorded commit. Check Git history and verify the hash manually.\n",
 			setupTail: func(t *testing.T, repository string) string {
 				t.Helper()
 				requestPath := filepath.Join(repository, "do-work", "archive", "REQ-711-tail.md")
@@ -198,8 +201,7 @@ func TestSessionStartProjectsOneUnfinishedFinalizationLineReadOnly(t *testing.T)
 			}
 
 			result := handleSessionStart(commandruntime.ExecutionContext{RepositoryRoot: repository}, []string{"--skill-root", skillRoot}, strings.NewReader(""))
-			want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" +
-				"do-work: unfinished finalization for " + testCase.requestID + " — 'do-work run' resumes it; 'do-work run-with-recovery' if this checkout is the only writer.\n"
+			want := "do-work v9.8.7 loaded. 0 pending REQ(s). Say 'do-work help' for commands.\n" + testCase.wantLine
 			if result.ProtocolOutput == nil || *result.ProtocolOutput != want {
 				t.Fatalf("output=%q, want %q", valueOrEmpty(result.ProtocolOutput), want)
 			}
@@ -474,4 +476,11 @@ func TestRetainedSessionStartDifferentialTimestampRefusalShape(t *testing.T) {
 	if !codes["TIMESTAMP-REPAIR-REFUSED"] || !codes["TIMESTAMP-FUTURE"] {
 		t.Fatalf("typed refusal findings missing: %+v", result.Findings)
 	}
+}
+
+func valueOrEmpty(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }

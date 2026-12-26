@@ -68,23 +68,35 @@ func FinalizeBound(executionContext commandruntime.ExecutionContext, manifestPat
 	return advanceJournal(context.Background(), executionContext.RepositoryRoot, journal, resumed)
 }
 
-func handleRecoverFinalization(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	options, err := parseRecoverArguments(arguments)
-	if err != nil {
-		return commandFailure(executionContext.RepositoryRoot, CommandRecoverFinalization, "FINALIZATION-USAGE", err.Error())
+// RecoverBeforeClaims runs journal recovery and checks the index for callers
+// of recover. The commit action may commit everything already staged.
+func RecoverBeforeClaims(executionContext commandruntime.ExecutionContext) resultmodel.CommandResult {
+	result := handleRecoverFinalization(executionContext, nil)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		return result
 	}
-	if options.DiscardJournalRequestID != "" {
-		return discardPreparedJournal(executionContext.RepositoryRoot, options.DiscardJournalRequestID)
+	if refusal := stagedRecoveryRefusal(executionContext.RepositoryRoot); refusal != nil {
+		if len(result.Finalizations) == 0 {
+			return *refusal
+		}
+		consumeRecoveryRecord(&result, "", *refusal)
+	}
+	return result
+}
+
+func handleRecoverFinalization(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
+	if len(arguments) != 0 {
+		if arguments[0] != "--discard-journal" {
+			return commandFailure(executionContext.RepositoryRoot, CommandRecoverFinalization, "FINALIZATION-USAGE", fmt.Sprintf("unknown recover-finalization option %q", arguments[0]))
+		}
+		if len(arguments) != 2 {
+			return commandFailure(executionContext.RepositoryRoot, CommandRecoverFinalization, "FINALIZATION-USAGE", "--discard-journal requires one REQ id and may be supplied only once")
+		}
+		return discardPreparedJournal(executionContext.RepositoryRoot, arguments[1])
 	}
 	paths, err := listJournals(executionContext.RepositoryRoot)
 	if err != nil {
 		return commandFailure(executionContext.RepositoryRoot, CommandRecoverFinalization, "FINALIZATION-JOURNAL-LIST", err.Error())
-	}
-	if len(paths) == 0 && !options.Discover {
-		return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: []resultmodel.CommandFinding{{
-			Code: "FINALIZATION-NONE", Severity: resultmodel.SeverityInfo, Evidence: []string{"no unfinished finalization journals"},
-			Fixability: resultmodel.FixabilityAutomatic, VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecoverFinalization},
-		}}}
 	}
 	aggregate := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Finalizations: []resultmodel.FinalizationResult{}}
 	for _, path := range paths {
@@ -97,28 +109,10 @@ func handleRecoverFinalization(executionContext commandruntime.ExecutionContext,
 			return aggregate
 		}
 	}
-	if options.Discover {
-		journals, discoveryResult := discoverFinalizationJournals(executionContext.RepositoryRoot, options.AssumeSoleReleaser)
-		if discoveryResult != nil {
-			for _, record := range aggregate.Finalizations {
-				discoveryResult.Finalizations = append([]resultmodel.FinalizationResult{record}, discoveryResult.Finalizations...)
-			}
-			if len(discoveryResult.Finalizations) == 1 {
-				discoveryResult.Finalization = &discoveryResult.Finalizations[0]
-			}
-			return *discoveryResult
-		}
-		for _, journal := range journals {
-			result := advanceJournal(context.Background(), executionContext.RepositoryRoot, journal, true)
-			if !consumeRecoveryRecord(&aggregate, journal.Manifest.RequestID, result) {
-				return aggregate
-			}
-		}
-	}
 	if len(aggregate.Finalizations) == 0 {
 		aggregate.Findings = append(aggregate.Findings, resultmodel.CommandFinding{Code: "FINALIZATION-NONE", Severity: resultmodel.SeverityInfo,
-			Evidence: []string{"no unfinished or safely discoverable finalizations"}, Fixability: resultmodel.FixabilityAutomatic,
-			VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecoverFinalization, "--discover"}})
+			Evidence: []string{"no unfinished finalization journals"}, Fixability: resultmodel.FixabilityAutomatic,
+			VerificationArgv: recoveryArgv()})
 	}
 	return aggregate
 }
@@ -185,39 +179,6 @@ func discardRefusal(repositoryRoot string, journal *Journal, reason string, path
 	return result
 }
 
-func parseRecoverArguments(arguments []string) (commandOptions, error) {
-	options := commandOptions{}
-	for index := 0; index < len(arguments); index++ {
-		switch arguments[index] {
-		case "--discover":
-			if options.Discover {
-				return commandOptions{}, fmt.Errorf("--discover may be supplied only once")
-			}
-			options.Discover = true
-		case "--assume-sole-releaser":
-			if options.AssumeSoleReleaser {
-				return commandOptions{}, fmt.Errorf("--assume-sole-releaser may be supplied only once")
-			}
-			options.AssumeSoleReleaser = true
-		case "--discard-journal":
-			index++
-			if index >= len(arguments) || options.DiscardJournalRequestID != "" {
-				return commandOptions{}, fmt.Errorf("--discard-journal requires one REQ id and may be supplied only once")
-			}
-			options.DiscardJournalRequestID = arguments[index]
-		default:
-			return commandOptions{}, fmt.Errorf("unknown recover-finalization option %q", arguments[index])
-		}
-	}
-	if options.AssumeSoleReleaser && !options.Discover {
-		return commandOptions{}, fmt.Errorf("--assume-sole-releaser requires --discover")
-	}
-	if options.DiscardJournalRequestID != "" && (options.Discover || options.AssumeSoleReleaser) {
-		return commandOptions{}, fmt.Errorf("--discard-journal removes one prepared journal and cannot run with --discover")
-	}
-	return options, nil
-}
-
 // consumeRecoveryRecord folds one journal's outcome into the aggregate and
 // reports whether recovery may keep draining the remaining records. A refusal
 // that belongs to a single REQ becomes that REQ's exclusion; anything else is
@@ -244,7 +205,7 @@ func consumeRecoveryRecord(aggregate *resultmodel.CommandResult, requestID strin
 // — plus proof that the attempt left nothing behind: an incomplete rollback is
 // residue on paths the next claim would write through, and a command-level
 // failure is not a per-record verdict at all. A refusal whose cause is shared
-// state is produced without ownership (sharedStateRefusal, discoveryRefusal),
+// state is produced without ownership (sharedStateRefusal, stagedRecoveryRefusal),
 // so this returns false for it and the whole run stops, which is the one stop
 // the maintainer's principle allows.
 func requestScopedRefusal(requestID string, result resultmodel.CommandResult) bool {

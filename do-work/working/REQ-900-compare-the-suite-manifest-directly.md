@@ -14,6 +14,20 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 required_lessons: [skills/do-work/tools/lessons-do-work-update.md]
 claimed_at: 2026-12-26T18:39:51Z
+route: A
+estimate:
+  p50_active_minutes: 15
+  confidence: medium
+  calculated_at: 2026-12-26T18:39:52Z
+  basis:
+    - Route A
+    - 5-file write set
+    - 3 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:39:52Z
+builder_handback_at: 2026-12-26T18:46:28Z
+integration_at: 2026-12-26T18:46:29Z
+review_at: 2026-12-26T18:48:36Z
 ---
 # Check the suite manifest by comparing its four rows
 ## What
@@ -67,8 +81,28 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T6 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/tests/suite-manifest-contract.sh` (modified)
+- `_dev/tests/update-script-behavior.sh` (modified)
+- `docs/product-requirements/suite-update.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suitemanifest/suite_manifest.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suitemanifest/suite_manifest_test.go` (modified)
+
+**What was done:** The suite manifest check now compares each row with the four allowed rows, in any order, instead of 13 separate checks. A missing, extra, repeated or changed row is still refused before any file is written.
+
+## Decisions
+
+- **D-01:** Kept the exact header diagnostic (`manifest header must be exactly: source<TAB>destination`) and empty-file diagnostic (`suite/modules.tsv is empty`) while replacing the per-row parser messages with `line %d is not a required suite module row: %q` and `line %d duplicates module %s`. This preserves existing header assertions in `internal/suiteinstall/suite_commands_test.go` and `_dev/tests/update-script-behavior.sh` without extra churn.
+- **D-02:** Renamed `TestMalformedSuitesAreRejectedWithTheirCurrentDiagnostic` to `TestMalformedSuitesAreRejected` and updated its reference in `docs/product-requirements/suite-update.md` so the test name no longer claims to pin the removed shell-ported diagnostics.
+
+## Qualification
+
+Passed. The typed check is satisfied. One Go file and its test changed, plus the two shell tests and the product rule that quote its messages. `validateModuleTree` is unchanged, and the message for a wrong header is the same as before.

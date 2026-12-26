@@ -7,7 +7,7 @@
 **Use when:**
 
 - A previous `do-work run` was interrupted and the user asserts that this checkout is now the queue's only writer and releaser.
-- Ordinary `run` refused ambiguous shared finalization metadata or left stale claims for a human ownership decision.
+- Ordinary `run` left stale claims for a human ownership decision.
 
 **Do NOT use when:**
 
@@ -30,7 +30,7 @@ Invoke one constant command from the project root:
 <skill-root>/tools/do-work-cli.sh --repo-root <project-root> --format json recover --assume-sole-authority
 ```
 
-Continue only on typed `success`, then read the returned `finalizations` one record at a time: a record carrying `FINALIZATION-SET-ASIDE` in its `reason_codes` is one REQ this run will not select — recovery keeps that REQ's existing claim instead of releasing it, so this verb's claim reset cannot hand the same REQ back to selection — and every other REQ still runs (`actions/work-reference.md` → **Commit & Metadata-Commit Procedure (Step 9)**). Report each set-aside with its reason codes and the verb that resolves it before handing off. The command settles finalization first, then atomically resets every recoverable working claim it did not set aside and removes all same-request checkpoint entries from structural evidence. It reports hostile, multiple, and unlabelled writer records as data; no observed writer text enters shell source. Clear a refusal through judgment and re-run its exact `verification_argv`; never reproduce the mutation by hand.
+Continue only on typed `success`, then read the returned `finalizations` one record at a time: a record carrying `FINALIZATION-SET-ASIDE` in its `reason_codes` is one REQ this run will not select — recovery keeps that REQ's existing claim instead of releasing it, so this verb's claim reset cannot hand the same REQ back to selection — and every other REQ still runs (`actions/work-reference.md` → **Commit & Metadata-Commit Procedure (Step 9)**). Report each set-aside with its reason codes and the verb that resolves it before handing off. The command resumes only journaled finalizations. Sole authority applies to claims. It never assigns uncommitted edits to an archived request. The command then atomically resets every recoverable working claim it did not set aside and removes all same-request checkpoint entries from structural evidence. It reports hostile, multiple, and unlabelled writer records as data; no observed writer text enters shell source. Clear a refusal through judgment and re-run its exact `verification_argv`; never reproduce the mutation by hand.
 
 ### Step 2: Hand off to the work pipeline
 

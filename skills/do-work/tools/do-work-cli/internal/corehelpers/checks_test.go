@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
 func TestAssociationParserRetainsEveryClosedToken(t *testing.T) {
@@ -301,7 +303,6 @@ func TestPreflightDoesNotRetryAnUnlaunchableCommand(t *testing.T) {
 func TestPreflightRerunsRedBaselineOnceAndRecordsOnlyTheRerun(t *testing.T) {
 	repository := t.TempDir()
 	scriptPath, counterPath := writeCountingBaselineScript(t, repository, 1, 3)
-	t.Setenv("DO_WORK_COMPATIBILITY_SHIM", "1")
 
 	result := handlePreflight(testContext(repository), []string{"bash", scriptPath})
 
@@ -325,16 +326,23 @@ func TestPreflightRerunsRedBaselineOnceAndRecordsOnlyTheRerun(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(repository, "do-work", "working", "baseline-failures.txt")); !os.IsNotExist(err) {
 		t.Fatalf("a green rerun must leave no failures file (stat err=%v)", err)
 	}
-	if result.ExactTextOutput == nil {
-		t.Fatal("compatibility text output missing")
-	}
-	for _, expected := range []string{"exited 3 on its first run", "the rerun exited 0", "OK: test baseline passing"} {
-		if !strings.Contains(*result.ExactTextOutput, expected) {
-			t.Fatalf("progress output %q is missing %q", *result.ExactTextOutput, expected)
+	assertBaselineRetry(t, result, 0)
+}
+
+func assertBaselineRetry(t *testing.T, result resultmodel.CommandResult, status int) {
+	t.Helper()
+	count := 0
+	for _, finding := range result.Findings {
+		if finding.Code == "PREFLIGHT-BASELINE-RETRIED" {
+			count++
+			message := strings.Join(finding.Evidence, " ")
+			if !strings.Contains(message, "exited 3 on its first run") || !strings.Contains(message, fmt.Sprintf("the rerun exited %d", status)) {
+				t.Fatalf("retry evidence = %q", message)
+			}
 		}
 	}
-	if strings.Count(*result.ExactTextOutput, "was rerun once") != 1 {
-		t.Fatalf("the retry must be reported on exactly one line: %q", *result.ExactTextOutput)
+	if count != 1 {
+		t.Fatalf("got %d retry findings, want one", count)
 	}
 }
 
@@ -343,7 +351,6 @@ func TestPreflightRerunsRedBaselineOnceAndRecordsOnlyTheRerun(t *testing.T) {
 func TestPreflightKeepsRedBaselineWhenTheSingleRetryAlsoFails(t *testing.T) {
 	repository := t.TempDir()
 	scriptPath, counterPath := writeCountingBaselineScript(t, repository, 2, 3)
-	t.Setenv("DO_WORK_COMPATIBILITY_SHIM", "1")
 
 	result := handlePreflight(testContext(repository), []string{"bash", scriptPath})
 
@@ -371,7 +378,5 @@ func TestPreflightKeepsRedBaselineWhenTheSingleRetryAlsoFails(t *testing.T) {
 	if !strings.Contains(string(failureBytes), "baseline run 2") {
 		t.Fatalf("failures file must hold the rerun's output, got %q", failureBytes)
 	}
-	if result.ExactTextOutput == nil || !strings.Contains(*result.ExactTextOutput, "the rerun exited 3") {
-		t.Fatalf("progress output=%v", result.ExactTextOutput)
-	}
+	assertBaselineRetry(t, result, 3)
 }

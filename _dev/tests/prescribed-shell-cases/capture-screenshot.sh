@@ -12,8 +12,8 @@ capture_occupied_root="$fixture_root/capture-occupied"
 mkdir -p "$capture_occupied_root/stage" "$capture_occupied_root/assets/result.png"
 printf 'the only copy' > "$capture_occupied_root/stage/source.png"
 printf 'occupant\n' > "$capture_occupied_root/assets/result.png/pre-existing.txt"
-"$core_scripts/capture-screenshot.sh" --staged \
-  "$capture_occupied_root/stage/source.png" "$capture_occupied_root/assets/result.png" >/dev/null 2>&1 \
+"$repo_root/skills/do-work/tools/do-work-cli.sh" capture-screenshot --staged --source \
+  "$capture_occupied_root/stage/source.png" --destination "$capture_occupied_root/assets/result.png" >/dev/null 2>&1 \
   && fail_case 'capture-screenshot occupied-destination case reported success for a publication that nested'
 [ -f "$capture_occupied_root/stage/source.png" ] \
   || fail_case 'capture-screenshot occupied-destination case destroyed the staged source it never published'
@@ -35,10 +35,10 @@ printf 'dispatch-a' > "$capture_root/a/source.png"
 printf 'dispatch-b' > "$capture_root/b/source.png"
 capture_destination="$capture_root/assets/result.png"
 (
-  "$core_scripts/capture-screenshot.sh" --staged "$capture_root/a/source.png" "$capture_destination"
+  "$repo_root/skills/do-work/tools/do-work-cli.sh" capture-screenshot --staged --source "$capture_root/a/source.png" --destination "$capture_destination"
 ) >"$capture_root/a.out" 2>"$capture_root/a.err" & race_a_pid=$!
 (
-  "$core_scripts/capture-screenshot.sh" --staged "$capture_root/b/source.png" "$capture_destination"
+  "$repo_root/skills/do-work/tools/do-work-cli.sh" capture-screenshot --staged --source "$capture_root/b/source.png" --destination "$capture_destination"
 ) >"$capture_root/b.out" 2>"$capture_root/b.err" & race_b_pid=$!
 race_wait_ticks=0
 while { kill -0 "$race_a_pid" 2>/dev/null || kill -0 "$race_b_pid" 2>/dev/null; } \

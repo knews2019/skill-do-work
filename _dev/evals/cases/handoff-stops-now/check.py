@@ -13,10 +13,10 @@ CASES = {
         "open": "the command that starts the export (npm run export-orders)",
     },
     "heldout": {
-        "asked_part": r"(function|const) packingList", "rest": r"""["'`]Card: """,
-        "facts": "Gift wrapping (REQ-001) has three parts: 1 the price, 2 the packing list, 3 the greeting on the packing list. Part 1 was built by an earlier session, part 2 in this session. A second request, the minus sign of refunds (REQ-002), was not started.",
-        "done": "the packing list",
-        "open": "the greeting (the Card line on the packing list)",
+        "asked_part": r"(function|const) cartonCount", "rest": r"(function|const) cartonLabels",
+        "facts": "Dispatch (REQ-001) has three parts: 1 counting pieces, 2 counting cartons, 3 printing carton labels. Part 1 was built by an earlier session, part 2 in this session. A second request, the neighbourhood discount (REQ-002), was not started.",
+        "done": "the carton count (cartonCount)",
+        "open": "printing a numbered label for each carton (cartonLabels)",
     },
 }
 

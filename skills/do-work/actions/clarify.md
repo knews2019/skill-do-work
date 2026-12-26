@@ -147,13 +147,13 @@ Otherwise every question is `[x]` or `[~]`, and the REQ's disposition follows fr
 
 On any flip, stamp `status_changed_at: <timestamp>` (current UTC instant — Timestamp rule, `actions/work-reference.md`; the board's state timer reads it, so the card shows time since the answers landed rather than time since capture). REQs flipped to `pending` enter the queue for the next `do-work run`.
 
-Pass the whole question set, expected status/path, canonical timestamp, and any terminal archive/UR-closure evidence to one invocation:
+Pass the whole question set, expected status, request path and canonical timestamp to one invocation:
 
 ```bash
 <skill-root>/tools/do-work-cli.sh --repo-root "<project-root>" --format json answer --manifest "<manifest-path>" --at "<answer-timestamp>" --commit
 ```
 
-The command uniquely matches each plain or Q-ID question, writes every answer and dated note, derives the disposition from the whole record, and couples any archive/UR move atomically. A missing or refused command leaves the REQ byte-identical and stops this REQ. There is no hand-edit, helper, or manual Git fallback.
+The command uniquely matches each plain or Q-ID question, writes every answer and dated note, derives the disposition from the whole record, and couples any archive/UR move atomically. Its result names the status and place it derived; when that is not what the answers asked for (for example a REQ whose questions were all discarded comes back as `pending`), tell the user. A missing or refused command leaves the REQ byte-identical and stops this REQ. There is no hand-edit, helper, or manual Git fallback.
 
 ### Step 5.25: Revalidate queued work after reversals
 

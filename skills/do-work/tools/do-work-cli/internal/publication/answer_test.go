@@ -20,8 +20,7 @@ func TestRemediationF3TerminalFollowUpUsesExistingArchivedUR(t *testing.T) {
 	writeFixture(t, root, "do-work/queue/REQ-2-follow-up.md", request, 0o644)
 	writeFixture(t, root, "do-work/archive/UR-1/input.md", []byte("already archived\n"), 0o644)
 	plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
-		RequestPath: "do-work/queue/REQ-2-follow-up.md", ExpectedStatus: "pending-answers", Mode: "clarify", CloseUserRequest: true,
-		ArchivePath: "do-work/archive/UR-1/REQ-2-follow-up.md", UserRequestPath: "do-work/user-requests/UR-1", ArchiveDirectory: "do-work/archive/UR-1",
+		RequestPath: "do-work/queue/REQ-2-follow-up.md", ExpectedStatus: "pending-answers", Mode: "clarify",
 		Answers: []QuestionAnswer{{ExpectedLine: "- [ ] Keep default?", Outcome: "confirmed", Summary: "keep default"}},
 	}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
 	if plan.Refusal != nil {
@@ -32,59 +31,136 @@ func TestRemediationF3TerminalFollowUpUsesExistingArchivedUR(t *testing.T) {
 	}
 }
 
-func TestRemediationF4StakeholderManifestExpressesCoupledEvidence(t *testing.T) {
-	fixture := `{"operation":"answer","answer":{"request_path":"do-work/queue/REQ-1.md","expected_status":"blocked","mode":"stakeholder","answers":[{"question_id":"Q-01","outcome":"answered","summary":"blue"}],"report":{"path":"ai-reports/REQ-1/report.md","payload":{"source_path":"payload/report"}},"stakeholder_report":{"blocked_by":"ai-reports/REQ-1/report.md","reports_history":{"source_path":"payload/reports-history"}},"stakeholder_terminal":{"blocked_history":{"source_path":"payload/blocked-history"},"implementation":{"source_path":"payload/implementation"}}}}`
-	if _, err := DecodeManifest(strings.NewReader(fixture), OperationAnswer); err != nil {
-		t.Fatalf("typed stakeholder evidence rejected: %v", err)
-	}
-}
-
+// The command writes the stakeholder history lines itself. Doctor accepts the archived REQ only
+// because of the words "No changes needed", and blocked_by leads later readers to the report.
 func TestRemediationF4StakeholderPartialAndTerminalPublishRequiredHistory(t *testing.T) {
-	t.Run("partial report linkage", func(t *testing.T) {
+	const requestHead = "---\nid: REQ-1\nstatus: blocked\nstakeholder: 'Dana (design)'\nblocked_by: old-report.md\nblocked_at: 2026-08-01T00:00:00Z\n---\n## Questions\n\n"
+	const requestTail = "\n## Reports\n- [2026-08-01] ai-reports/REQ-1/old.md — 2 open questions at generation\n\n## Blocked\n- [2026-08-01] blocked on \"answers from Dana (design)\" — minted by REQ-0's archive step\n"
+	buildRound := func(t *testing.T, request string, edit func(*AnswerManifest)) PublicationPlan {
+		t.Helper()
 		root := t.TempDir()
-		request := []byte("---\nid: REQ-1\nstatus: blocked\nblocked_by: old-report.md\nblocked_at: 2026-08-01T00:00:00Z\n---\n## Open Questions\n\n- [ ] **Q-01** — Color?\n- [ ] **Q-02** — Size?\n")
-		writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
+		writeFixture(t, root, "do-work/queue/REQ-1-test.md", []byte(request), 0o644)
 		writeFixture(t, root, "payload/report", []byte("fresh report\n"), 0o644)
-		writeFixture(t, root, "payload/reports-history", []byte("## Reports\n\n- ai-reports/REQ-1/fresh.md — partial stakeholder answers.\n"), 0o644)
-		plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
+		answer := &AnswerManifest{
 			RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder",
-			Answers:           []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "blue"}},
-			Report:            &PublishedFile{Path: "ai-reports/REQ-1/fresh.md", Payload: PayloadFile{SourcePath: "payload/report"}},
-			StakeholderReport: &StakeholderReportEvidence{BlockedBy: "ai-reports/REQ-1/fresh.md", ReportsHistory: PayloadFile{SourcePath: "payload/reports-history"}},
-		}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
-		if plan.Refusal != nil {
-			t.Fatal(plan.Refusal)
+			Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "blue"}},
 		}
-		var requestBytes []byte
+		if edit != nil {
+			edit(answer)
+		}
+		return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: answer}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
+	}
+	requestContents := func(t *testing.T, plan PublicationPlan) string {
+		t.Helper()
+		if plan.Refusal != nil {
+			t.Fatalf("refusal = %#v", plan.Refusal)
+		}
 		for _, mutation := range plan.Mutations {
 			if mutation.Path == "do-work/queue/REQ-1-test.md" {
-				requestBytes = mutation.Contents
+				return string(mutation.Contents)
 			}
 		}
-		if !bytes.Contains(requestBytes, []byte("blocked_by: ai-reports/REQ-1/fresh.md")) || !bytes.Contains(requestBytes, []byte("## Reports")) {
-			t.Fatalf("partial request bytes = %s", requestBytes)
+		t.Fatalf("request is not in the plan: %#v", plan.Mutations)
+		return ""
+	}
+	freshReport := func(answer *AnswerManifest) {
+		answer.Report = &PublishedFile{Path: "ai-reports/REQ-1/fresh.md", Payload: PayloadFile{SourcePath: "payload/report"}}
+	}
+	oneQuestion := requestHead + "- [ ] **Q-01** — Color?\n"
+	twoQuestions := oneQuestion + "- [ ] **Q-02** — Size?\n"
+
+	t.Run("partial answer links the fresh report", func(t *testing.T) {
+		contents := requestContents(t, buildRound(t, twoQuestions+requestTail, freshReport))
+		for _, want := range []string{
+			"status: blocked\n", "blocked_by: ai-reports/REQ-1/fresh.md\n",
+			"2 open questions at generation\n- [2026-09-01] ai-reports/REQ-1/fresh.md — 1 open question at generation\n\n## Blocked",
+		} {
+			if !strings.Contains(contents, want) {
+				t.Errorf("request lacks %q:\n%s", want, contents)
+			}
 		}
 	})
 
-	t.Run("terminal history", func(t *testing.T) {
-		root := t.TempDir()
-		request := []byte("---\nid: REQ-1\nstatus: blocked\nblocked_by: old-report.md\nblocked_at: 2026-08-01T00:00:00Z\n---\n## Open Questions\n\n- [ ] **Q-01** — Color?\n")
-		writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
-		writeFixture(t, root, "payload/blocked-history", []byte("## Blocked\n\n- Resolved 2026-09-01 after stakeholder answer.\n"), 0o644)
-		writeFixture(t, root, "payload/implementation", []byte("## Implementation\n\nNo code changes.\n"), 0o644)
-		plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
-			RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", ArchivePath: "do-work/archive/REQ-1-test.md",
-			Answers:             []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "blue"}},
-			StakeholderTerminal: &StakeholderTerminalEvidence{BlockedHistory: PayloadFile{SourcePath: "payload/blocked-history"}, Implementation: PayloadFile{SourcePath: "payload/implementation"}},
-		}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
-		if plan.Refusal != nil {
-			t.Fatal(plan.Refusal)
+	t.Run("terminal answer closes the request", func(t *testing.T) {
+		plan := buildRound(t, oneQuestion+requestTail, func(answer *AnswerManifest) { answer.StakeholderNote = "Dana confirmed by phone." })
+		contents := requestContents(t, plan)
+		if plan.Mutations[0].DestinationPath != "do-work/archive/REQ-1-test.md" {
+			t.Errorf("archive move missing: %#v", plan.Mutations)
 		}
-		contents := plan.Mutations[0].Contents
-		if !bytes.Contains(contents, []byte("## Blocked")) || !bytes.Contains(contents, []byte("## Implementation")) || bytes.Contains(contents, []byte("blocked_by:")) {
-			t.Fatalf("terminal request bytes = %s", contents)
+		for _, want := range []string{
+			"status: completed\n", "completed_at: 2026-09-01T01:02:03Z\n",
+			"\n- [2026-09-01] blocked on \"answers from Dana (design)\" — resolved: all questions answered. Dana confirmed by phone.\n",
+			"\n## Implementation\n\n**No changes needed.** Stakeholder answers collected and routed; overrides became change REQs.\n",
+		} {
+			if !strings.Contains(contents, want) {
+				t.Errorf("request lacks %q:\n%s", want, contents)
+			}
+		}
+		if strings.Contains(contents, "blocked_by:") || strings.Contains(contents, "blocked_at:") {
+			t.Errorf("blocked fields survive:\n%s", contents)
 		}
 	})
+
+	t.Run("a heading named inside the note is not a section", func(t *testing.T) {
+		contents := requestContents(t, buildRound(t, oneQuestion+requestTail, func(answer *AnswerManifest) {
+			answer.StakeholderNote = "Dana approved the ## Implementation section."
+		}))
+		for _, want := range []string{
+			"all questions answered. Dana approved the ## Implementation section.\n\n## ",
+			"\n## Implementation\n\n**No changes needed.** ",
+		} {
+			if !strings.Contains(contents, want) {
+				t.Errorf("request lacks %q:\n%s", want, contents)
+			}
+		}
+	})
+
+	// A manifest written for 0.365.0 carries the copied sentences as payload files. It must keep
+	// working for one release, and must not lose a remark in those files without a word.
+	t.Run("old evidence is ignored and the result says so", func(t *testing.T) {
+		manifest, decodeError := DecodeManifest(strings.NewReader(`{"operation":"answer","answer":{
+			"request_path":"do-work/queue/REQ-1-test.md","expected_status":"blocked","mode":"stakeholder",
+			"answers":[{"question_id":"Q-01","outcome":"answered","summary":"blue"}],
+			"stakeholder_terminal":{"blocked_history":{"source_path":"payload/gone"},"implementation":{"source_path":"payload/gone"}},
+			"archive_path":"do-work/archive/REQ-1-test.md"}}`), OperationAnswer)
+		if decodeError != nil {
+			t.Fatal(decodeError)
+		}
+		plan := buildRound(t, oneQuestion+requestTail, func(answer *AnswerManifest) { *answer = *manifest.Answer })
+		if !strings.Contains(requestContents(t, plan), "\n## Implementation\n\n**No changes needed.** ") {
+			t.Error("the command did not write the closing line itself")
+		}
+		if want := "was ignored, put a remark in stakeholder_note"; !strings.Contains(plan.AnswerDisposition, want) {
+			t.Errorf("disposition = %q, want %q", plan.AnswerDisposition, want)
+		}
+		if plain := buildRound(t, oneQuestion+requestTail, nil); strings.Contains(plain.AnswerDisposition, "ignored") {
+			t.Errorf("a new manifest is told about old evidence: %q", plain.AnswerDisposition)
+		}
+	})
+
+	t.Run("sections are created when absent", func(t *testing.T) {
+		contents := requestContents(t, buildRound(t, oneQuestion, nil))
+		if !strings.Contains(contents, "\n\n## Blocked\n\n- [2026-09-01] blocked on \"answers from Dana (design)\" — resolved: all questions answered\n") {
+			t.Errorf("Blocked section missing:\n%s", contents)
+		}
+	})
+
+	refusals := []struct {
+		name, request, wantCode string
+		edit                    func(*AnswerManifest)
+	}{
+		{"no stakeholder field", strings.Replace(oneQuestion, "stakeholder: 'Dana (design)'\n", "", 1), "ANSWER-STAKEHOLDER-MISSING", nil},
+		{"partial answer without a report", twoQuestions, "ANSWER-STAKEHOLDER-REPORT-MISSING", nil},
+		{"note of two lines", oneQuestion, "ANSWER-STAKEHOLDER-NOTE-INVALID", func(answer *AnswerManifest) { answer.StakeholderNote = "one\n## two" }},
+	}
+	for _, test := range refusals {
+		t.Run(test.name, func(t *testing.T) {
+			plan := buildRound(t, test.request, test.edit)
+			if plan.Refusal == nil || plan.Refusal.Code != test.wantCode || len(plan.Mutations) != 0 {
+				t.Fatalf("refusal = %#v, mutations = %#v", plan.Refusal, plan.Mutations)
+			}
+		})
+	}
 }
 
 func TestRemediationF5DelimiterSummaryRequiresMatchingRawPayload(t *testing.T) {
@@ -115,7 +191,7 @@ func TestRemediationF6OverrideUsesStructuredCaptureManifest(t *testing.T) {
 func TestRemediationF6StructuredOverridePlansAndRollsBackWithAnswer(t *testing.T) {
 	root := t.TempDir()
 	runGitFixture(t, root, "init", "-q")
-	request := []byte("---\nid: REQ-1\nstatus: blocked\n---\n## Open Questions\n\n- [ ] **Q-01** — Override?\n")
+	request := []byte("---\nid: REQ-1\nstatus: blocked\nstakeholder: Dana\n---\n## Open Questions\n\n- [ ] **Q-01** — Override?\n")
 	writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
 	writeFixture(t, root, "seed", []byte("seed\n"), 0o644)
 	runGitFixture(t, root, "add", ".")
@@ -126,10 +202,8 @@ func TestRemediationF6StructuredOverridePlansAndRollsBackWithAnswer(t *testing.T
 	urPayload = append(urPayload, '\n')
 	writeFixture(t, root, "payload/ur", urPayload, 0o644)
 	writeFixture(t, root, "payload/req", canonicalREQFixture("REQ-2", "UR-2"), 0o644)
-	writeFixture(t, root, "payload/blocked-history", []byte("## Blocked\n\n- Resolved after stakeholder override.\n"), 0o644)
-	writeFixture(t, root, "payload/implementation", []byte("## Implementation\n\nNo code changes.\n"), 0o644)
 	override := &CaptureManifest{UserRequestID: "UR-2", UserRequest: PublishedFile{Path: "do-work/user-requests/UR-2/input.md", Payload: PayloadFile{SourcePath: "payload/ur"}}, RawInput: &PayloadFile{SourcePath: "payload/raw"}, Requests: []CaptureRequest{{ID: "REQ-2", UserRequestID: "UR-2", File: PublishedFile{Path: "do-work/queue/REQ-2-change.md", Payload: PayloadFile{SourcePath: "payload/req"}}, ReservationPath: "do-work/.req-reservations/REQ-002"}}}
-	answer := &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", ArchivePath: "do-work/archive/REQ-1-test.md", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "override"}}, OverrideCapture: override, StakeholderTerminal: &StakeholderTerminalEvidence{BlockedHistory: PayloadFile{SourcePath: "payload/blocked-history"}, Implementation: PayloadFile{SourcePath: "payload/implementation"}}}
+	answer := &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "override"}}, OverrideCapture: override}
 	noncanonicalOverride := *override
 	noncanonicalOverride.Requests = append([]CaptureRequest(nil), override.Requests...)
 	noncanonicalOverride.Requests[0].ReservationPath = "do-work/.req-reservations/REQ-000002"
@@ -166,16 +240,6 @@ func TestRemediationF6StructuredOverridePlansAndRollsBackWithAnswer(t *testing.T
 	}
 }
 
-func TestRemediationF6GenericOverrideCreatesAreRefused(t *testing.T) {
-	root := t.TempDir()
-	writeFixture(t, root, "do-work/queue/REQ-1-test.md", []byte("---\nid: REQ-1\nstatus: pending-answers\n---\n- [ ] Choice?\n"), 0o644)
-	writeFixture(t, root, "payload/arbitrary", []byte("arbitrary"), 0o644)
-	plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "pending-answers", Mode: "clarify", Answers: []QuestionAnswer{{ExpectedLine: "- [ ] Choice?", Outcome: "answered", Summary: "yes"}}, OverrideCreates: []PublishedFile{{Path: "arbitrary/file", Payload: PayloadFile{SourcePath: "payload/arbitrary"}}}}}, time.Now())
-	if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-OVERRIDE-UNSTRUCTURED" {
-		t.Fatalf("generic override create accepted: %#v", plan.Refusal)
-	}
-}
-
 func TestBuildAnswerPlanUsesWholeRecordDispositionAndContainsRawBytes(t *testing.T) {
 	root := t.TempDir()
 	request := []byte("---\nid: REQ-1\nstatus: pending-answers\nbuilder_decided: true\n---\n## Open Questions\n\n- [ ] First choice?\n- [ ] Second choice?\n")
@@ -193,14 +257,11 @@ func TestBuildAnswerPlanUsesWholeRecordDispositionAndContainsRawBytes(t *testing
 
 func TestBuildAnswerPlanTerminalClosureInventoriesAssets(t *testing.T) {
 	root := t.TempDir()
-	request := []byte("---\nid: REQ-1\nstatus: blocked\nuser_request: UR-1\n---\n- [ ] **Q-01** — Color?\n")
+	request := []byte("---\nid: REQ-1\nstatus: blocked\nstakeholder: Dana\nuser_request: UR-1\n---\n- [ ] **Q-01** — Color?\n")
 	writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
 	writeFixture(t, root, "do-work/user-requests/UR-1/input.md", []byte("input"), 0o644)
 	writeFixture(t, root, "do-work/user-requests/UR-1/assets/pic.bin", []byte{1, 2, 3}, 0o600)
-	writeFixture(t, root, "payload/blocked-history", []byte("## Blocked\n\n- Resolved after stakeholder answer.\n"), 0o644)
-	writeFixture(t, root, "payload/implementation", []byte("## Implementation\n\nNo code changes.\n"), 0o644)
-	manifest := Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "blue"}}, ArchivePath: "do-work/archive/UR-1/REQ-1-test.md", CloseUserRequest: true, UserRequestPath: "do-work/user-requests/UR-1", ArchiveDirectory: "do-work/archive/UR-1"}}
-	manifest.Answer.StakeholderTerminal = &StakeholderTerminalEvidence{BlockedHistory: PayloadFile{SourcePath: "payload/blocked-history"}, Implementation: PayloadFile{SourcePath: "payload/implementation"}}
+	manifest := Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "blocked", Mode: "stakeholder", Answers: []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "blue"}}}}
 	plan := BuildAnswerPlan(root, manifest, time.Now())
 	if plan.Refusal != nil {
 		t.Fatalf("refusal = %#v", plan.Refusal)
@@ -233,8 +294,8 @@ func TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord(t *testing.T) {
 		{"all discarded", false, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "discarded", Summary: "not needed"}}, "cancelled", true},
 		{"builder confirmed", true, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "confirmed", Summary: "use default"}}, "completed", true},
 		{"ordinary answered", false, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending", false},
-		{"heading mentioned in earlier section", false, "## What\n\nStill to decide, see ## Open Questions.\n\n", "- [ ] First?\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending-answers", false},
-		{"heading mentioned in earlier section second answer releases", false, "## What\n\nStill to decide, see ## Open Questions.\n\n", "- [x] First? → choose blue\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] Second?", Outcome: "answered", Summary: "large"}}, "pending", false},
+		{"heading mentioned in earlier section", false, "## What\n\nStill to decide, see ## Open Questions and ## Answer Notes.\n\n", "- [ ] First?\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending-answers", false},
+		{"heading mentioned in earlier section second answer releases", false, "## What\n\nStill to decide, see ## Open Questions and ## Answer Notes.\n\n", "- [x] First? → choose blue\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] Second?", Outcome: "answered", Summary: "large"}}, "pending", false},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -246,19 +307,19 @@ func TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord(t *testing.T) {
 			request := []byte("---\nid: REQ-1\nstatus: pending-answers\n" + builder + "---\n" + test.prefix + "## Open Questions\n\n" + test.questions)
 			writeFixture(t, root, "do-work/queue/REQ-1-test.md", request, 0o644)
 			answer := &AnswerManifest{RequestPath: "do-work/queue/REQ-1-test.md", ExpectedStatus: "pending-answers", Mode: "clarify", Answers: test.answers}
-			if test.archive {
-				answer.ArchivePath = "do-work/archive/REQ-1-test.md"
-			}
 			plan := BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: answer}, time.Date(2026, 8, 31, 1, 2, 3, 0, time.UTC))
 			if plan.Refusal != nil {
 				t.Fatalf("refusal=%#v", plan.Refusal)
+			}
+			if archived := plan.Mutations[0].DestinationPath == "do-work/archive/REQ-1-test.md"; archived != test.archive {
+				t.Fatalf("mutation=%#v, want archived = %t", plan.Mutations[0], test.archive)
 			}
 			contents := plan.Mutations[0].Contents
 			if !bytes.Contains(contents, []byte("status: "+test.wantStatus)) {
 				t.Fatalf("contents=%s", contents)
 			}
-			if !bytes.Contains(contents, []byte("## Answer Notes")) {
-				t.Fatal("dated note missing")
+			if !bytes.Contains(contents, []byte("\n## Answer Notes\n")) {
+				t.Fatal("dated note section missing")
 			}
 		})
 	}
@@ -586,519 +647,23 @@ func TestBuildAnswerPlanRefusesAnAnsweredSummaryOpeningWithADispositionLabel(t *
 	})
 }
 
-// TestBuildAnswerPlanRefusesADeclaredArchivePathAgainstANonTerminalVerdict makes the blocked
-// terminal verdict visible. When a prior round's discard summary carries the project's own
-// "A → B" style, the resolved line holds two separators and no reader can attribute its
-// disposition, so a round that discards the last open question derives pending rather than
-// cancelled. That direction is deliberate, but silence about it is not: the caller declared the
-// archive path it had already computed, and publishing pending while ignoring that declaration
-// sends a REQ whose every question the user discarded back to the queue to be built.
-func TestBuildAnswerPlanRefusesADeclaredArchivePathAgainstANonTerminalVerdict(t *testing.T) {
-	const priorDiscardSummary = "superseded by A → B"
-	priorLine := "- [x] Keep the flag?" + resolvedQuestionSeparator + discardedLabelPrefix + priorDiscardSummary
-
-	buildDiscardingRound := func(t *testing.T, root string) PublicationPlan {
-		t.Helper()
-		return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
-			RequestPath: clarifyRequestFixturePath, ExpectedStatus: "pending-answers", Mode: "clarify",
-			ArchivePath: "do-work/archive/REQ-1-test.md",
-			Answers:     []QuestionAnswer{{ExpectedLine: "- [ ] Drop the table?", Outcome: "discarded", Summary: "not needed"}},
-		}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
-	}
-
-	t.Run("the refusal names the line that blocked the terminal verdict", func(t *testing.T) {
-		root := t.TempDir()
-		writeClarifyFixture(t, root, false, "- [ ] Keep the flag?\n- [ ] Drop the table?\n")
-		// Compose the prior line through the writer so the blocking line is exactly what
-		// production writes for a genuine discard whose summary carries the separator.
-		firstRound := buildClarifyRound(t, root, QuestionAnswer{ExpectedLine: "- [ ] Keep the flag?", Outcome: "discarded", Summary: priorDiscardSummary})
-		writeFixture(t, root, clarifyRequestFixturePath, firstRound.Mutations[0].Contents, 0o644)
-		if !bytes.Contains(firstRound.Mutations[0].Contents, []byte(priorLine)) {
-			t.Fatalf("prior round did not compose the expected blocking line: %s", firstRound.Mutations[0].Contents)
-		}
-		plan := buildDiscardingRound(t, root)
-		if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-ARCHIVE-PATH-MISMATCH" {
-			t.Fatalf("declared terminal archive path silently ignored: refusal=%#v", plan.Refusal)
-		}
-		if len(plan.Mutations) != 0 {
-			t.Fatalf("refused plan still carries mutations: %#v", plan.Mutations)
-		}
-		for _, want := range []string{"pending", strconv.Quote(priorLine)} {
-			if !strings.Contains(plan.Refusal.Reason, want) {
-				t.Fatalf("refusal reason %q does not carry %s", plan.Refusal.Reason, want)
-			}
-		}
-	})
-
-	// The evidence quotes the line, so a CRLF document is where a dropped carriage-return trim
-	// becomes observable: the same blocking line must read identically in both formats.
-	t.Run("CRLF evidence quotes the blocking line without its carriage return", func(t *testing.T) {
-		root := t.TempDir()
-		writeClarifyFixture(t, root, false, priorLine+"\n- [ ] Drop the table?\n")
-		rewriteFixtureWithCarriageReturns(t, root)
-		plan := buildDiscardingRound(t, root)
-		if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-ARCHIVE-PATH-MISMATCH" {
-			t.Fatalf("declared terminal archive path silently ignored: refusal=%#v", plan.Refusal)
-		}
-		if !strings.Contains(plan.Refusal.Reason, strconv.Quote(priorLine)) {
-			t.Fatalf("refusal reason %q does not quote the blocking line as written", plan.Refusal.Reason)
-		}
-	})
-
-	// The declaration is only refused where it disagrees: the same terminal path stays accepted
-	// when every resolved line does carry an attributable discard.
-	t.Run("a declared archive path matching a genuine cancellation is accepted", func(t *testing.T) {
-		root := t.TempDir()
-		writeClarifyFixture(t, root, false, "- [x] Keep the flag?"+resolvedQuestionSeparator+discardedLabelPrefix+"not needed\n- [ ] Drop the table?\n")
-		plan := buildDiscardingRound(t, root)
-		if plan.Refusal != nil {
-			t.Fatalf("genuine cancellation refused: %#v", plan.Refusal)
-		}
-		requireClarifyStatus(t, plan, "cancelled")
-	})
-}
-
-// The stakeholder fixtures below share one blocked REQ. Its question section is the only thing
-// that changes between the terminal and partial rounds, because the branch the plan takes is
-// decided by whether an open question survives the round.
-const stakeholderRequestFixturePath = "do-work/queue/REQ-1-stakeholder.md"
-
-func writeStakeholderFixture(t *testing.T, root, questionLines string) {
-	t.Helper()
-	request := "---\nid: REQ-1\nstatus: blocked\nstakeholder: Dana\nblocked_by: ai-reports/REQ-1/old.md\nblocked_at: 2026-08-01T00:00:00Z\n---\n## Open Questions\n\n" + questionLines
-	writeFixture(t, root, stakeholderRequestFixturePath, []byte(request), 0o644)
-}
-
-// buildStakeholderTerminalRound answers the fixture's only question and submits the two durable
-// evidence payloads a terminal stakeholder disposition requires. Both payloads reach the command
-// exactly as a caller writes them, which is what makes their contents the whole attack surface.
-func buildStakeholderTerminalRound(t *testing.T, root, blockedHistory, implementation string) PublicationPlan {
-	t.Helper()
-	writeFixture(t, root, "payload/blocked-history", []byte(blockedHistory), 0o644)
-	writeFixture(t, root, "payload/implementation", []byte(implementation), 0o644)
-	return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
-		RequestPath: stakeholderRequestFixturePath, ExpectedStatus: "blocked", Mode: "stakeholder",
-		ArchivePath: "do-work/archive/REQ-1-stakeholder.md",
-		Answers:     []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "the blue palette"}},
-		StakeholderTerminal: &StakeholderTerminalEvidence{
-			BlockedHistory: PayloadFile{SourcePath: "payload/blocked-history"},
-			Implementation: PayloadFile{SourcePath: "payload/implementation"},
-		},
-	}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
-}
-
-// Two genuine evidence pairs. The canonical pair is what `actions/stakeholder-answers.md`
-// Step 5 prescribes today; the compatibility pair is the earlier form this package's own
-// fixtures carry. Every forgery row below replaces exactly one half of the compatibility pair,
-// because that pair is accepted both before and after this change — pairing a forgery with the
-// canonical half instead would let the canonical half's own refusal mask a missing check.
-const (
-	canonicalBlockedResolutionEntry  = "## Blocked\n\n- [2026-09-01] blocked on \"answers from Dana\" — resolved: all questions answered\n"
-	canonicalNoCodeImplementation    = "## Implementation\n\n**No changes needed.** Stakeholder answers collected and routed; overrides became change REQs.\n"
-	compatibleBlockedResolutionEntry = "## Blocked\n\n- Resolved 2026-09-01 after stakeholder answer.\n"
-	compatibleNoCodeImplementation   = "## Implementation\n\nNo code changes.\n"
-)
-
-// TestStakeholderTerminalEvidenceRefusesMarkersForgedInCallerProse is the terminal half of
-// REQ-544. The stakeholder branch writes `status: completed`, stamps `completed_at`, deletes
-// `blocked_by`/`blocked_at` and moves the REQ into the archive on two markers read out of
-// payloads the caller composes. Matching them anywhere in that prose means the caller's own
-// narrative decides a terminal status: "still not resolved" carries the resolution marker and
-// "no code review yet" carries the no-code marker, and both are the opposite of what the gate
-// is asking. A marker must sit where the writer places one — opening a history entry, opening
-// the field after the entry's own separator, or opening the Implementation paragraph.
-func TestStakeholderTerminalEvidenceRefusesMarkersForgedInCallerProse(t *testing.T) {
-	type evidenceCase struct {
-		name           string
-		blockedHistory string
-		implementation string
-		// wantEvidence names the half this row forges. The refusal has to say which payload
-		// failed and where its marker belongs, or a caller reading it has to guess which of the
-		// two files to correct.
-		wantEvidence string
-	}
-	tests := []evidenceCase{
-		{
-			"blocked resolution negated in narrative prose",
-			"## Blocked\n\nThe stakeholder says this is still not resolved.\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked resolution negated inside a real history entry",
-			"## Blocked\n\n- [2026-09-01] blocked on \"answers from Dana\" — still not resolved\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker hidden in the quoted stakeholder name",
-			"## Blocked\n\n- [2026-09-01] blocked on \"answers from resolved: Dana\" — awaiting a reply\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker only inside a fenced example",
-			"## Blocked\n\nStill waiting on Dana. A finished entry reads:\n\n```\n- [2026-09-01] blocked on \"answers from Dana\" — resolved: all questions answered\n```\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker only under a later section heading",
-			"## Blocked\n\n- [2026-09-01] blocked on \"answers from Dana\" — awaiting a reply\n\n## Notes\n\n- resolved: this line is not Blocked history\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked entry carrying competing separators has no attributable field",
-			"## Blocked\n\n- [2026-09-01] blocked on \"palette — typography\" — resolved: all questions answered\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker opens a longer word rather than the marker itself",
-			"## Blocked\n\n- [2026-09-01] Resolvedness of the question set — still being judged\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker opens a paragraph that is not a history entry",
-			"## Blocked\n\nresolved is the word Dana used, but no answer has arrived.\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"implementation marker is a fragment of a different statement",
-			compatibleBlockedResolutionEntry,
-			"## Implementation\n\nno code review yet\n",
-			"no Implementation paragraph or list item opens with",
-		},
-		{
-			"implementation marker buried mid-sentence",
-			compatibleBlockedResolutionEntry,
-			"## Implementation\n\nWe shipped the parser rewrite and no code changes were needed in the CLI.\n",
-			"no Implementation paragraph or list item opens with",
-		},
-		{
-			"blocked marker only inside a tilde fence",
-			"## Blocked\n\nStill waiting on Dana. A finished entry reads:\n\n~~~\n- [2026-09-01] blocked on \"answers from Dana\" — resolved: all questions answered\n~~~\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker only inside an indented code block",
-			"## Blocked\n\nStill waiting on Dana. A finished entry reads:\n\n    - [2026-09-01] blocked on \"answers from Dana\" — resolved: all questions answered\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker only inside a tab-indented code block",
-			"## Blocked\n\nStill waiting on Dana. A finished entry reads:\n\n\t- [2026-09-01] blocked on \"answers from Dana\" — resolved: all questions answered\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"blocked marker only under a deeper subheading",
-			"## Blocked\n\n- [2026-09-01] blocked on \"answers from Dana\" — awaiting a reply\n\n### Resolution template\n\n- resolved: this line is not Blocked history\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"implementation marker only inside a tilde fence",
-			compatibleBlockedResolutionEntry,
-			"## Implementation\n\nThe work is still open. A no-change note reads:\n\n~~~\nNo code changes. Nothing was built.\n~~~\n",
-			"no Implementation paragraph or list item opens with",
-		},
-		{
-			"implementation marker only inside an indented code block",
-			compatibleBlockedResolutionEntry,
-			"## Implementation\n\nThe work is still open. A no-change note reads:\n\n    No code changes. Nothing was built.\n",
-			"no Implementation paragraph or list item opens with",
-		},
-		{
-			"implementation marker only under a deeper subheading",
-			compatibleBlockedResolutionEntry,
-			"## Implementation\n\nThe parser rewrite is still in flight.\n\n### Template\n\n**No changes needed.** Nothing was built.\n",
-			"no Implementation paragraph or list item opens with",
-		},
-		{
-			"implementation note rephrased outside every writer's spelling",
-			compatibleBlockedResolutionEntry,
-			"## Implementation\n\nNo changes were needed.\n",
-			"no Implementation paragraph or list item opens with",
-		},
-		{
-			"emphasis around the marker is not a list bullet",
-			"## Blocked\n\n*resolved* is the word Dana used, but no answer has arrived.\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"report-style link destination is not a marker position",
-			"## Blocked\n\n- [2026-09-01] [resolved: all questions answered](notes/dana.md) — awaiting a reply\n",
-			compatibleNoCodeImplementation,
-			"no Blocked history entry opens with",
-		},
-		{
-			"implementation marker only inside a fenced example",
-			compatibleBlockedResolutionEntry,
-			"## Implementation\n\nThe work is still open. A no-change note reads:\n\n```\nNo code changes. Nothing was built.\n```\n",
-			"no Implementation paragraph or list item opens with",
-		},
-	}
-	for _, commentPrefix := range []string{"<!--\n", "Work remains. <!--\n"} {
-		for _, commentSuffix := range []string{"\n-->\n", "\n"} {
-			tests = append(tests, evidenceCase{
-				"hidden blocked marker " + commentPrefix + commentSuffix,
-				"## Blocked\n\nStill waiting.\n" + commentPrefix + "- Resolved after stakeholder answer." + commentSuffix,
-				compatibleNoCodeImplementation,
-				"no Blocked history entry opens with",
-			}, evidenceCase{
-				"hidden implementation marker " + commentPrefix + commentSuffix,
-				compatibleBlockedResolutionEntry,
-				"## Implementation\n\nWork remains.\n" + commentPrefix + "No changes needed." + commentSuffix,
-				"no Implementation paragraph or list item opens with",
-			})
-		}
-	}
-	for _, test := range tests {
+// A user who discards every question expects a cancelled request. When an earlier answer holds
+// the "A → B" style, its line cannot be read as a discard and the request goes back to the queue.
+// The result must say so, or work nobody wants is built without notice.
+func TestAnswerReportsTheDerivedStatusAndPlace(t *testing.T) {
+	for _, test := range []struct{ name, priorSummary, want string }{
+		{"readable discard", "not needed", "REQ-1 is cancelled at do-work/archive/REQ-1-test.md"},
+		{"unreadable discard", "superseded by A → B", "REQ-1 is pending at do-work/queue/REQ-1-test.md"},
+	} {
 		t.Run(test.name, func(t *testing.T) {
-			root := t.TempDir()
-			writeStakeholderFixture(t, root, "- [ ] **Q-01** — Which palette?\n")
-			plan := buildStakeholderTerminalRound(t, root, test.blockedHistory, test.implementation)
-			if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-STAKEHOLDER-EVIDENCE-INVALID" {
-				t.Fatalf("forged terminal evidence accepted: refusal=%#v", plan.Refusal)
-			}
-			if !strings.Contains(plan.Refusal.Reason, test.wantEvidence) {
-				t.Fatalf("refusal reason %q does not name the forged half (%q)", plan.Refusal.Reason, test.wantEvidence)
-			}
-			if len(plan.Mutations) != 0 {
-				t.Fatalf("refused plan still carries mutations: %#v", plan.Mutations)
-			}
-		})
-	}
-}
-
-// TestStakeholderTerminalEvidenceKeepsGenuineWriterFormsTerminal is the control the anchoring
-// fix could plausibly break. Both the form the action prescribes today and the earlier form
-// this package's own fixtures use must still complete, stamp the timestamp, drop the blocked
-// fields and move the REQ into the archive — otherwise a stakeholder REQ whose questions are
-// all answered can never be closed by the command that owns closing it.
-func TestStakeholderTerminalEvidenceKeepsGenuineWriterFormsTerminal(t *testing.T) {
-	tests := []struct {
-		name           string
-		blockedHistory string
-		implementation string
-	}{
-		{
-			"the form actions/stakeholder-answers.md prescribes",
-			canonicalBlockedResolutionEntry,
-			canonicalNoCodeImplementation,
-		},
-		{
-			"the earlier form this package's fixtures carry",
-			compatibleBlockedResolutionEntry,
-			compatibleNoCodeImplementation,
-		},
-		{
-			"an asterisk bullet is the same list bullet",
-			"## Blocked\n\n* Resolved 2026-09-01 after stakeholder answer.\n",
-			compatibleNoCodeImplementation,
-		},
-		{
-			"a tab after the bullet is the same list bullet",
-			"## Blocked\n\n-\tResolved 2026-09-01 after stakeholder answer.\n",
-			compatibleNoCodeImplementation,
-		},
-		{
-			"a three-space indent still leaves a list item rather than code",
-			"## Blocked\n\n   - Resolved 2026-09-01 after stakeholder answer.\n",
-			compatibleNoCodeImplementation,
-		},
-		{
-			"the no-change note written as a list item",
-			canonicalBlockedResolutionEntry,
-			"## Implementation\n\n- **No changes needed.** Stakeholder answers collected and routed.\n",
-		},
-		{
-			"a no-change note qualified in the archived house style",
-			canonicalBlockedResolutionEntry,
-			"## Implementation\n\n**No changes needed in this REQ.** All four questions resolved by the stakeholder.\n",
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			root := t.TempDir()
-			writeStakeholderFixture(t, root, "- [ ] **Q-01** — Which palette?\n")
-			plan := buildStakeholderTerminalRound(t, root, test.blockedHistory, test.implementation)
-			if plan.Refusal != nil {
-				t.Fatalf("genuine terminal evidence refused: %#v", plan.Refusal)
-			}
-			if len(plan.Mutations) != 1 || plan.Mutations[0].Kind != MutationMove || plan.Mutations[0].DestinationPath != "do-work/archive/REQ-1-stakeholder.md" {
-				t.Fatalf("terminal archive move missing: %#v", plan.Mutations)
-			}
-			published := plan.Mutations[0].Contents
-			for _, want := range []string{"status: completed", "completed_at: 2026-09-01T01:02:03Z", "## Blocked", "## Implementation"} {
-				if !bytes.Contains(published, []byte(want)) {
-					t.Fatalf("published document is missing %q: %s", want, published)
-				}
-			}
-			for _, unwanted := range []string{"blocked_by:", "blocked_at:"} {
-				if bytes.Contains(published, []byte(unwanted)) {
-					t.Fatalf("published document retained %q: %s", unwanted, published)
-				}
-			}
-		})
-	}
-}
-
-// buildStakeholderPartialRound answers one of two questions, which leaves the REQ blocked and
-// routes it through the partial branch: a fresh report is published and `blocked_by` is
-// repointed at it, but only when the caller's own `## Reports` history names that same bundle.
-func buildStakeholderPartialRound(t *testing.T, root, reportsHistory string) PublicationPlan {
-	t.Helper()
-	writeFixture(t, root, "payload/report", []byte("fresh report\n"), 0o644)
-	writeFixture(t, root, "payload/reports-history", []byte(reportsHistory), 0o644)
-	return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, Answer: &AnswerManifest{
-		RequestPath: stakeholderRequestFixturePath, ExpectedStatus: "blocked", Mode: "stakeholder",
-		Answers:           []QuestionAnswer{{QuestionID: "Q-01", Outcome: "answered", Summary: "the blue palette"}},
-		Report:            &PublishedFile{Path: "ai-reports/REQ-1/fresh.md", Payload: PayloadFile{SourcePath: "payload/report"}},
-		StakeholderReport: &StakeholderReportEvidence{BlockedBy: "ai-reports/REQ-1/fresh.md", ReportsHistory: PayloadFile{SourcePath: "payload/reports-history"}},
-	}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
-}
-
-// TestStakeholderReportLinkageRefusesReportPathForgedInCallerProse is the non-terminal half of
-// REQ-544. `blocked_by` is the field every later reader follows to find the report a
-// stakeholder is answering, and it is written on the report path appearing anywhere in a
-// history payload the caller composes — so a sentence mentioning the bundle, or a neighbouring
-// path that merely starts with it, repoints the linkage at a bundle the history never recorded.
-// The path is a field of a history entry and must be matched as one.
-func TestStakeholderReportLinkageRefusesReportPathForgedInCallerProse(t *testing.T) {
-	tests := []struct {
-		name           string
-		reportsHistory string
-	}{
-		{
-			"path mentioned only in commentary",
-			"## Reports\n\nWe still owe Dana a regenerated bundle; the last one was ai-reports/REQ-1/fresh.md.\n",
-		},
-		{
-			"entry names a longer path that merely starts with it",
-			"## Reports\n\n- [2026-09-01] ai-reports/REQ-1/fresh.md.bak — 1 open question at generation\n",
-		},
-		{
-			"entry names a deeper path under the same prefix",
-			"## Reports\n\n- [2026-09-01] ai-reports/REQ-1/fresh.md/index.html — 1 open question at generation\n",
-		},
-		{
-			"path only appears under a later section heading",
-			"## Reports\n\n- [2026-08-01] ai-reports/REQ-1/old.md — 2 open questions at generation\n\n## Notes\n\n- ai-reports/REQ-1/fresh.md — not report history\n",
-		},
-		{
-			"path named by a paragraph that is not a history entry",
-			"## Reports\n\nai-reports/REQ-1/fresh.md — a bundle nobody has generated yet.\n",
-		},
-		{
-			"path only appears inside a tilde fence",
-			"## Reports\n\nNothing regenerated yet. An entry reads:\n\n~~~\n- [2026-09-01] ai-reports/REQ-1/fresh.md — 1 open question at generation\n~~~\n",
-		},
-		{
-			"path only appears inside an indented code block",
-			"## Reports\n\nNothing regenerated yet. An entry reads:\n\n    - [2026-09-01] ai-reports/REQ-1/fresh.md — 1 open question at generation\n",
-		},
-		{
-			"path only appears under a deeper subheading",
-			"## Reports\n\n- [2026-08-01] ai-reports/REQ-1/old.md — 2 open questions at generation\n\n### Template\n\n- [2026-09-01] ai-reports/REQ-1/fresh.md — 1 open question at generation\n",
-		},
-		{
-			"link destination names a longer path that merely starts with it",
-			"## Reports\n\n- [2026-09-01] [Stale bundle](ai-reports/REQ-1/fresh.md.bak) — 1 open question at generation\n",
-		},
-		{
-			"link title names the path while its destination points elsewhere",
-			"## Reports\n\n- [2026-09-01] [ai-reports/REQ-1/fresh.md](notes/dana.md) — 1 open question at generation\n",
-		},
-		{
-			"relative link escaping the repository root resolves to nothing",
-			"## Reports\n\n- [2026-09-01] [Fresh bundle](../../../../ai-reports/REQ-1/fresh.md) — 1 open question at generation\n",
-		},
-		{
-			"path only appears inside a fenced example",
-			"## Reports\n\nNothing regenerated yet. An entry reads:\n\n```\n- [2026-09-01] ai-reports/REQ-1/fresh.md — 1 open question at generation\n```\n",
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			root := t.TempDir()
-			writeStakeholderFixture(t, root, "- [ ] **Q-01** — Which palette?\n- [ ] **Q-02** — Which type scale?\n")
-			plan := buildStakeholderPartialRound(t, root, test.reportsHistory)
-			if plan.Refusal == nil || plan.Refusal.Code != "ANSWER-STAKEHOLDER-REPORT-EVIDENCE-INVALID" {
-				t.Fatalf("forged report linkage accepted: refusal=%#v", plan.Refusal)
-			}
-			if len(plan.Mutations) != 0 {
-				t.Fatalf("refused plan still carries mutations: %#v", plan.Mutations)
-			}
-		})
-	}
-}
-
-// TestStakeholderReportLinkageKeepsGenuineHistoryEntriesLinked is the partial-branch control:
-// both the dated writer form and this package's earlier undated fixture must still repoint
-// `blocked_by` and publish the fresh bundle in the same transaction.
-func TestStakeholderReportLinkageKeepsGenuineHistoryEntriesLinked(t *testing.T) {
-	tests := []struct {
-		name           string
-		reportsHistory string
-	}{
-		{
-			"the dated form the stakeholder report template writes",
-			"## Reports\n\n- [2026-09-01] ai-reports/REQ-1/fresh.md — 1 open question at generation\n",
-		},
-		{
-			"the earlier undated form this package's fixtures carry",
-			"## Reports\n\n- ai-reports/REQ-1/fresh.md — partial stakeholder answers.\n",
-		},
-		{
-			"the Markdown-link form this repository's own archive uses",
-			"## Reports\n\n- [2026-09-01] [Timeline panning, not card dragging — AI report for the decision](ai-reports/REQ-1/fresh.md). Presents the open questions and the verification limits.\n",
-		},
-		{
-			"a link written relative to the request document that carries it",
-			"## Reports\n\n- [2026-09-01] [Fresh bundle](../../ai-reports/REQ-1/fresh.md) — 1 open question at generation\n",
-		},
-		{
-			"a dateless link entry keeps its destination as the path field",
-			"## Reports\n\n- [Fresh bundle](ai-reports/REQ-1/fresh.md) — 1 open question at generation\n",
-		},
-		{
-			"a backticked path is the same path field",
-			"## Reports\n\n- [2026-09-01] `ai-reports/REQ-1/fresh.md` — 1 open question at generation\n",
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			root := t.TempDir()
-			writeStakeholderFixture(t, root, "- [ ] **Q-01** — Which palette?\n- [ ] **Q-02** — Which type scale?\n")
-			plan := buildStakeholderPartialRound(t, root, test.reportsHistory)
-			if plan.Refusal != nil {
-				t.Fatalf("genuine report history refused: %#v", plan.Refusal)
-			}
-			var published []byte
-			publishedReport := false
-			for _, mutation := range plan.Mutations {
-				if mutation.Path == stakeholderRequestFixturePath {
-					published = mutation.Contents
-				}
-				if mutation.Kind == MutationCreate && mutation.Path == "ai-reports/REQ-1/fresh.md" {
-					publishedReport = true
-				}
-			}
-			if !publishedReport {
-				t.Fatalf("fresh report was not published with the linkage: %#v", plan.Mutations)
-			}
-			for _, want := range []string{"blocked_by: ai-reports/REQ-1/fresh.md", "status: blocked", "## Reports"} {
-				if !bytes.Contains(published, []byte(want)) {
-					t.Fatalf("published document is missing %q: %s", want, published)
-				}
+			root := initializedGitRepository(t)
+			writeClarifyFixture(t, root, false, "- [x] Keep the flag?"+resolvedQuestionSeparator+discardedLabelPrefix+test.priorSummary+"\n- [ ] Drop the table?\n")
+			runGitFixture(t, root, "add", ".")
+			runGitFixture(t, root, "commit", "-qm", "request")
+			plan := buildClarifyRound(t, root, QuestionAnswer{ExpectedLine: "- [ ] Drop the table?", Outcome: "discarded", Summary: "not needed"})
+			result := ApplyPlan(t.Context(), plan, false, false)
+			if result.Outcome != resultmodel.OutcomeSuccess || !slices.Contains(result.Findings[0].Evidence, "publication transaction applied; "+test.want) {
+				t.Fatalf("result = %#v, want evidence %q", result.Findings, test.want)
 			}
 		})
 	}
@@ -1126,8 +691,7 @@ func seedClarifyClosureLinkFixture(t *testing.T) (string, string) {
 
 func clarifyClosureAnswerPlan(root string) PublicationPlan {
 	return BuildAnswerPlan(root, Manifest{Operation: OperationAnswer, CommitMessage: "answer REQ-2", Answer: &AnswerManifest{
-		RequestPath: clarifyClosureRequestPath, ExpectedStatus: "pending-answers", Mode: "clarify", CloseUserRequest: true,
-		ArchivePath: "do-work/archive/UR-1/REQ-2-follow-up.md", UserRequestPath: "do-work/user-requests/UR-1", ArchiveDirectory: "do-work/archive/UR-1",
+		RequestPath: clarifyClosureRequestPath, ExpectedStatus: "pending-answers", Mode: "clarify",
 		Answers: []QuestionAnswer{{ExpectedLine: "- [ ] Keep default?", Outcome: "confirmed", Summary: "keep default"}},
 	}}, time.Date(2026, 9, 1, 1, 2, 3, 0, time.UTC))
 }
@@ -1153,6 +717,9 @@ func TestClarifyAnswerClosingURRewritesLinksToMovedRecords(t *testing.T) {
 	result := ApplyPlan(t.Context(), plan, false, true)
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("apply result = %#v", result)
+	}
+	if want := "publication transaction applied; REQ-2 is completed at do-work/archive/UR-1/REQ-2-follow-up.md; UR-1 is closed"; !slices.Contains(result.Findings[0].Evidence, want) {
+		t.Errorf("evidence = %q, want %q", result.Findings[0].Evidence, want)
 	}
 	if parent := runGitOutputFixture(t, root, "rev-parse", "HEAD^"); parent != seedCommit {
 		t.Fatalf("answer made more than one commit: HEAD^ = %s, seed = %s", parent, seedCommit)

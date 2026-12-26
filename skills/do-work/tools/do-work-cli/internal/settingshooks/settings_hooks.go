@@ -14,17 +14,27 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 )
 
-// retiredPipelineGuardCommand identifies the Stop hook this suite no longer ships. Only hook
-// objects whose string command CONTAINS it are removed, and only they.
-const retiredPipelineGuardCommand = ".claude/skills/do-work/hooks/pipeline-guard.sh"
+// retiredHooks lists the hooks this suite no longer ships, by event. Only hook objects whose
+// string command CONTAINS one of these paths are removed, and only they.
+var retiredHooks = []struct {
+	eventName string
+	commands  []string
+}{
+	{"SessionStart", []string{".claude/skills/do-work-knowledge/hooks/memory-session-start.sh"}},
+	{"Stop", []string{
+		".claude/skills/do-work/hooks/pipeline-guard.sh",
+		".claude/skills/do-work-knowledge/hooks/memory-stop-capture.sh",
+	}},
+}
 
-// ComposeSettings removes the retired pipeline guard, then appends every fragment hook entry
-// that is not already present, and re-encodes with two-space indent and a trailing newline.
+// ComposeSettings removes the retired hooks, appends every fragment hook entry that is not
+// already present, and re-encodes with two-space indent and a trailing newline.
 func ComposeSettings(settingsData, fragmentData []byte) ([]byte, error) {
 	settings, err := decodeOrderedJSON(settingsData)
 	if err != nil {
@@ -43,11 +53,20 @@ func ComposeSettings(settingsData, fragmentData []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := removeRetiredPipelineGuard(hooksObject); err != nil {
-		return nil, err
+	for _, retired := range retiredHooks {
+		if err := removeRetiredHooks(hooksObject, retired.eventName, retired.commands); err != nil {
+			return nil, err
+		}
 	}
 	if err := appendFragmentEvents(hooksObject, fragment); err != nil {
 		return nil, err
+	}
+	// Empty events are dropped only after the append. An event that gets a shipped hook back
+	// therefore keeps its place among the consumer's keys.
+	for _, retired := range retiredHooks {
+		if entries, isArray := mustValue(hooksObject, retired.eventName).([]any); isArray && len(entries) == 0 {
+			hooksObject.delete(retired.eventName)
+		}
 	}
 	return encodeOrderedJSON(settingsObject)
 }
@@ -69,14 +88,14 @@ func hooksObjectOf(settings *orderedObject) (*orderedObject, error) {
 	return hooks, nil
 }
 
-func removeRetiredPipelineGuard(hooks *orderedObject) error {
-	stopEntries, present := hooks.value("Stop")
-	if !present || stopEntries == nil {
+func removeRetiredHooks(hooks *orderedObject, eventName string, retiredCommands []string) error {
+	eventEntries, present := hooks.value(eventName)
+	if !present || eventEntries == nil {
 		return nil
 	}
-	wrappers, isArray := stopEntries.([]any)
+	wrappers, isArray := eventEntries.([]any)
 	if !isArray {
-		return errors.New("settings Stop hook event must be an array")
+		return fmt.Errorf("settings %s hook event must be an array", eventName)
 	}
 
 	retained := make([]any, 0, len(wrappers))
@@ -94,7 +113,7 @@ func removeRetiredPipelineGuard(hooks *orderedObject) error {
 		}
 		keptHooks := make([]any, 0, len(hookEntries))
 		for _, hookEntry := range hookEntries {
-			if !isRetiredPipelineGuard(hookEntry) {
+			if !isRetiredHook(hookEntry, retiredCommands) {
 				keptHooks = append(keptHooks, hookEntry)
 			}
 		}
@@ -110,15 +129,11 @@ func removeRetiredPipelineGuard(hooks *orderedObject) error {
 		wrapperObject.set("hooks", keptHooks)
 		retained = append(retained, wrapperObject)
 	}
-	if len(retained) == 0 {
-		hooks.delete("Stop")
-		return nil
-	}
-	hooks.set("Stop", retained)
+	hooks.set(eventName, retained)
 	return nil
 }
 
-func isRetiredPipelineGuard(hookEntry any) bool {
+func isRetiredHook(hookEntry any, retiredCommands []string) bool {
 	hookObject, isObject := hookEntry.(*orderedObject)
 	if !isObject {
 		return false
@@ -128,7 +143,9 @@ func isRetiredPipelineGuard(hookEntry any) bool {
 		return false
 	}
 	commandText, isString := command.(string)
-	return isString && strings.Contains(commandText, retiredPipelineGuardCommand)
+	return isString && slices.ContainsFunc(retiredCommands, func(retiredCommand string) bool {
+		return strings.Contains(commandText, retiredCommand)
+	})
 }
 
 // appendFragmentEvents walks the fragment's events in sorted order, matching the jq program

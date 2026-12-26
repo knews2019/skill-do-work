@@ -25,6 +25,7 @@ func TestRemediationF1RootedParentsRefuseCreateAndMoveSwapsOutsideRepository(t *
 		outside    string
 	}{
 		{name: "create destination", mutation: PlannedMutation{Kind: MutationCreate, Path: "do-work/queue/REQ-1.md", Contents: []byte("new\n"), Mode: 0o644}, swapParent: "do-work/queue", outside: "REQ-1.md"},
+		{name: "replace target", mutation: PlannedMutation{Kind: MutationReplace, Path: "do-work/working/REQ-1.md", ExpectedBytes: []byte("protected outside\n"), Contents: []byte("new\n")}, swapParent: "do-work/working", outside: "REQ-1.md"},
 		{name: "move destination", mutation: PlannedMutation{Kind: MutationMove, Path: "do-work/working/REQ-1.md", DestinationPath: "do-work/archive/REQ-1.md", ExpectedBytes: []byte("old\n")}, swapParent: "do-work/archive", outside: "REQ-1.md"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -195,6 +196,39 @@ func TestRemediationF9ReplaceAndMoveRollbackRestoreBytesAndModes(t *testing.T) {
 				t.Fatalf("restored mode = %v, err=%v", info, err)
 			}
 		})
+	}
+}
+
+// A shorter move left the new copy behind when the source could not be removed, so one request
+// stood in two folders and the rollback was reported incomplete.
+func TestMoveRemovesItsCopyWhenTheSourceCannotBeRemoved(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can remove files from a read-only folder")
+	}
+	root := initializedGitRepository(t)
+	const sourcePath, destinationPath = "do-work/working/REQ-1.md", "do-work/archive/REQ-1.md"
+	contents := []byte("request\n")
+	writeFixture(t, root, sourcePath, contents, 0o644)
+	writeFixture(t, root, "do-work/archive/seed", nil, 0o644)
+	runGitFixture(t, root, "add", ".")
+	runGitFixture(t, root, "commit", "-qm", "request")
+	sourceFolder := filepath.Join(root, "do-work", "working")
+	if err := os.Chmod(sourceFolder, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(sourceFolder, 0o755) })
+	plan := finalizePlan(PublicationPlan{Operation: OperationAnswer, RepositoryRoot: root, Mutations: []PlannedMutation{
+		{Kind: MutationMove, Path: sourcePath, DestinationPath: destinationPath, ExpectedBytes: contents},
+	}})
+	result := ApplyPlan(t.Context(), plan, false, false)
+	if result.Outcome != resultmodel.OutcomeRolledBack || result.Rollback.Status != resultmodel.RollbackSucceeded {
+		t.Errorf("result = %#v", result)
+	}
+	if _, err := os.Lstat(filepath.Join(root, destinationPath)); !os.IsNotExist(err) {
+		t.Errorf("the new copy was left behind: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(root, sourcePath)); err != nil || !bytes.Equal(got, contents) {
+		t.Errorf("source = %q, err = %v", got, err)
 	}
 }
 

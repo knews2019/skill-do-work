@@ -102,13 +102,18 @@ func FinalizationTailFindings(ctx context.Context, snapshot *repositorymodel.Rep
 
 func buildFinalizationTailFindings(ctx context.Context, snapshot *repositorymodel.RepositorySnapshot) []resultmodel.CommandFinding {
 	findings := unfinishedJournalFindings(ctx, snapshot.RepositoryRoot)
+	journaled := map[string]bool{}
+	for _, finding := range findings {
+		for _, id := range finding.AffectedIDs {
+			journaled[id] = true
+		}
+	}
 	archiveCandidates := []*repositorymodel.RequestFile{}
 	for _, requestFile := range snapshot.RequestFiles {
 		if requestFile.TreeSection != "archive" || requestFile.ParsedDocument == nil || !schemanormalization.IsTerminalSuccess(requestFile.TypedRecord.RequestStatus) {
 			continue
 		}
-		commitField, found := requestFile.TypedRecord.FieldEvidenceByName["commit"]
-		if !found || strings.TrimSpace(commitField.ScalarValue) != "" {
+		if strings.TrimSpace(requestFile.TypedRecord.FieldEvidenceByName["commit"].ScalarValue) != "" {
 			continue
 		}
 		archiveCandidates = append(archiveCandidates, requestFile)
@@ -124,23 +129,30 @@ func buildFinalizationTailFindings(ctx context.Context, snapshot *repositorymode
 		if requestID == "" {
 			requestID = requestFile.FilenameID
 		}
+		if journaled[requestID] {
+			continue
+		}
 		if gitInventoryError != nil {
 			findings = append(findings, doctorFinding("FINALIZATION-TAIL-INSPECTION-FAILED", resultmodel.SeverityError,
 				nonEmptyString(requestID), []string{requestPath},
-				fmt.Sprintf("%s archived terminal-success REQ has blank commit; Git inventory failed: %s; finalization state is unknown", requestID, gitInventoryError),
+				fmt.Sprintf("%s archived request has no recorded commit; Git inventory failed: %s; finalization state is unknown", requestID, gitInventoryError),
 				resultmodel.FixabilityRefused, "finalization state cannot be excluded without repository-level Git evidence",
 				finalizationRecoveryArgv(), finalizationRecoveryArgv()))
 			continue
 		}
 		gitState, dirty := gitStates[requestPath]
 		if !dirty {
-			continue
+			// A committed, explicitly blank field is a known historical record.
+			if _, present := requestFile.TypedRecord.FieldEvidenceByName["commit"]; present {
+				continue
+			}
+			gitState = "committed"
 		}
 		findings = append(findings, doctorFinding("ARCHIVED-WITHOUT-COMMIT", resultmodel.SeverityError,
 			nonEmptyString(requestID), []string{requestPath},
-			fmt.Sprintf("%s archived terminal-success REQ has blank commit; Git state=%s; do-work run-with-recovery is the sole-writer recovery path", requestID, gitState),
-			resultmodel.FixabilityRefused, "archived finalization evidence must be recovered by the resumable finalization owner",
-			finalizationRecoveryArgv(), finalizationRecoveryArgv()))
+			fmt.Sprintf("%s has no recorded commit (%s). Check Git history and manually record only a verified implementation hash.", requestID, gitState),
+			resultmodel.FixabilityManual, "no finalization journal identifies the implementation commit",
+			[]string{"git", "log", "--oneline", "--fixed-strings", "--grep", requestID}, doctorJSONArgv()))
 	}
 	sortFindings(findings)
 	return findings
@@ -250,7 +262,7 @@ func archivedRequestGitStates(ctx context.Context, repositoryRoot string) (map[s
 }
 
 func finalizationRecoveryArgv() []string {
-	return []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"}
+	return []string{"do-work-cli", "--format", "json", "recover-finalization"}
 }
 
 func addCoreRequestFindings(result *resultmodel.CommandResult, snapshot *repositorymodel.RepositorySnapshot, now time.Time) {

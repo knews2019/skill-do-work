@@ -129,9 +129,6 @@ func TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor(t *testing.T) {
 			t.Fatalf("forensics action still delegates legacy mechanic %q", legacyMechanic)
 		}
 	}
-	if strings.Count(action, "blanked-req-scan.sh") != 1 || !strings.Contains(action, "forensics must not execute it") {
-		t.Fatal("blank scanner compatibility pointer must remain explicitly non-executable")
-	}
 	for _, fieldName := range []string{"code", "severity", "affected_ids", "affected_paths", "observed_evidence", "fixability", "automation_stop_reason", "next_argv", "verification_argv"} {
 		if !strings.Contains(action, "`"+fieldName+"`") {
 			t.Errorf("forensics report contract does not map typed field %q", fieldName)

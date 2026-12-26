@@ -1,0 +1,5 @@
+Reviewer: gpt-6.3-astra, effort high. VERDICT: REQUEST-CHANGES.
+BLOCKING:
+- F1 (impact-rule-change) the change deletes `TestConsumerCheckoutRunsCitationFenceAndShippedPayloadInvariants` in `queue-kanban/citations_test.go`. Coordinator: checked and accepted. The request says "No test is deleted in this repository" and "The gate of this repository runs every test that it runs today". Its line about this test only says "Check". Repair: put the function and its import back, with a comment that fits the new state.
+NOT BLOCKING: `prime-do-kanban.md:47` sends readers to `browser_probe_test.go`, which an install no longer has; `lessons-do-work-cli.md:264-278` lists test commands that run nothing in an install; stale comments at `citations_test.go:134` and `heavy_maintainer_tree_test.go:11-12`.
+Everything else met: 734 to 503 files in the archive, exactly the 231 expected ones gone. Both extracted modules build. A real update from 0.360.0 removes the old test files. RISK: Medium. ACCEPTANCE: Fail, because of F1.

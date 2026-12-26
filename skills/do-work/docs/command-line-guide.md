@@ -15,7 +15,6 @@ Recipes are flat. Invoke them directly and pass command arguments after the reci
 ```bash
 just do-work-doctor
 just do-work-next REQ-042
-just memory-recall "deployment decision"
 just audit-metrics inventory --exclude-path do-work/
 ```
 
@@ -24,8 +23,8 @@ Run `just do-work-retire-count` to print the number of distinct REQs eligible un
 The managed section currently publishes these command families:
 
 - Core lifecycle and maintenance: `do-work-cleanup`, `do-work-retire-count`, `do-work-doctor`, `do-work-next`, `do-work-claim`, `do-work-complete`, `do-work-fail`, `do-work-cancel`, `do-work-unblock`, `do-work-answer`, `do-work-capture-files`, `do-work-defer-gate`, `do-work-release`, and `do-work-update`.
-- Knowledge: `bkb-init`, `bkb-status`, `bkb-lint-structure`, `dream-scan`, and the `memory-*` recipes.
-- Toolbox: `do-work-note`, `architecture-report-preflight`, `generate-report-image`, `generate-report-image-batch`, `publish-portfolio-summary`, `install-last30days`, and `audit-metrics`. The `ai-report-*` toolbox CLI verbs have no recipe; actions call them through `do-work-cli.sh`.
+- Knowledge: `bkb-init`, `bkb-status`, `bkb-lint-structure`, `bkb-usage-audit`, and `dream-scan`.
+- Toolbox: `do-work-note`, `architecture-report-preflight`, `generate-report-image`, `generate-report-image-batch`, `install-last30days`, and `audit-metrics`. The `ai-report-*` toolbox CLI verbs have no recipe; actions call them through `do-work-cli.sh`.
 - Board and compatibility: `run-kanban`, `run-kanban-cli`, `kanban-static`, `kanban-summary`, and the update compatibility alias `run-do-work-update`.
 
 This grouped overview is orientation, not a second parser contract. `just --list` is the live inventory installed from the managed template.

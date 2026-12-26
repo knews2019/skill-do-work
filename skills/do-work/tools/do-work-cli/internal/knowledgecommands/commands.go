@@ -13,19 +13,12 @@ import (
 )
 
 const (
-	CommandBaselineAreas       = "baseline-areas"
-	CommandBKBInit             = "bkb-init"
-	CommandBKBStatus           = "bkb-status"
-	CommandBKBLintStructure    = "bkb-lint-structure"
-	CommandDreamScan           = "dream-scan"
-	CommandMemoryRemember      = "memory-remember"
-	CommandMemoryForget        = "memory-forget"
-	CommandMemoryRecall        = "memory-recall"
-	CommandMemoryStatus        = "memory-status"
-	CommandMemoryBootstrap     = "memory-bootstrap"
-	CommandMemoryAudit         = "memory-audit"
-	CommandInstallMemoryHooks  = "install-memory-hooks"
-	CommandLexicalMemoryRecall = "lexical-memory-recall"
+	CommandBaselineAreas    = "baseline-areas"
+	CommandBKBInit          = "bkb-init"
+	CommandBKBStatus        = "bkb-status"
+	CommandBKBLintStructure = "bkb-lint-structure"
+	CommandDreamScan        = "dream-scan"
+	CommandBKBUsageAudit    = "bkb-usage-audit"
 )
 
 var nowUTC = func() time.Time { return time.Now().UTC() }
@@ -39,19 +32,12 @@ type bkbOptions struct {
 
 func Handlers() map[string]commandruntime.CommandHandler {
 	return map[string]commandruntime.CommandHandler{
-		CommandBaselineAreas:       handleBaselineAreas,
-		CommandBKBInit:             handleBKBInit,
-		CommandBKBStatus:           handleBKBStatus,
-		CommandBKBLintStructure:    handleBKBLint,
-		CommandDreamScan:           handleDreamScan,
-		CommandMemoryRemember:      handleMemoryRemember,
-		CommandMemoryForget:        handleMemoryForget,
-		CommandMemoryRecall:        handleMemoryRecall,
-		CommandMemoryStatus:        handleMemoryStatus,
-		CommandMemoryBootstrap:     handleMemoryBootstrap,
-		CommandMemoryAudit:         handleMemoryAudit,
-		CommandInstallMemoryHooks:  handleInstallMemoryHooks,
-		CommandLexicalMemoryRecall: handleLexicalMemoryRecall,
+		CommandBaselineAreas:    handleBaselineAreas,
+		CommandBKBInit:          handleBKBInit,
+		CommandBKBStatus:        handleBKBStatus,
+		CommandBKBLintStructure: handleBKBLint,
+		CommandDreamScan:        handleDreamScan,
+		CommandBKBUsageAudit:    handleBKBUsageAudit,
 	}
 }
 

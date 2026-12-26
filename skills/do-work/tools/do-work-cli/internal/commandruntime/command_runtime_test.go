@@ -58,13 +58,13 @@ func TestRuntimeSetsAsideOwnedSelfReferentialRefusal(t *testing.T) {
 			return resultmodel.CommandResult{Outcome: resultmodel.OutcomeRefused, Findings: []resultmodel.CommandFinding{{
 				Code: "FINALIZATION-LIFECYCLE-APPLY", Fixability: resultmodel.FixabilityRefused,
 				AffectedIDs: []string{"REQ-456"}, AutomationStopReason: "lifecycle apply refused",
-				NextArgv:         []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"},
-				VerificationArgv: []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"},
+				NextArgv:         []string{"do-work-cli", "--format", "json", "recover-finalization"},
+				VerificationArgv: []string{"do-work-cli", "--format", "json", "recover-finalization"},
 			}}}
 		},
 	}
 	var stdout bytes.Buffer
-	exitCode := NewRuntime(&stdout, handlers).Run([]string{"--format", "json", "recover-finalization", "--discover"})
+	exitCode := NewRuntime(&stdout, handlers).Run([]string{"--format", "json", "recover-finalization"})
 	if exitCode != 1 {
 		t.Fatalf("exit code = %d, want findings exit 1", exitCode)
 	}

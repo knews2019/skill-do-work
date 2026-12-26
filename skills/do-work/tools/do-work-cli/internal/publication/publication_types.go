@@ -2,6 +2,7 @@
 package publication
 
 import (
+	"encoding/json"
 	"io/fs"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
@@ -68,33 +69,29 @@ type QuestionAnswer struct {
 	RawAnswer      *PayloadFile `json:"raw_answer,omitempty"`
 }
 
-type StakeholderReportEvidence struct {
-	BlockedBy      string      `json:"blocked_by"`
-	ReportsHistory PayloadFile `json:"reports_history"`
-}
-
-type StakeholderTerminalEvidence struct {
-	BlockedHistory PayloadFile `json:"blocked_history"`
-	Implementation PayloadFile `json:"implementation"`
+// retiredAnswerFields are values the command derives itself. They are still decoded, so a
+// manifest written for an older version is not refused as unknown, and nothing reads their
+// values. The two stakeholder fields could hold a remark, so the result says they were ignored.
+// Remove them, and retiredReleaseFields, one release after their retirement.
+type retiredAnswerFields struct {
+	CloseUserRequest    json.RawMessage `json:"close_user_request,omitempty"`
+	ArchivePath         json.RawMessage `json:"archive_path,omitempty"`
+	UserRequestPath     json.RawMessage `json:"user_request_path,omitempty"`
+	ArchiveDirectory    json.RawMessage `json:"archive_directory,omitempty"`
+	StakeholderReport   json.RawMessage `json:"stakeholder_report,omitempty"`
+	StakeholderTerminal json.RawMessage `json:"stakeholder_terminal,omitempty"`
 }
 
 type AnswerManifest struct {
-	RequestPath         string                       `json:"request_path"`
-	ExpectedStatus      string                       `json:"expected_status"`
-	Mode                string                       `json:"mode"`
-	Answers             []QuestionAnswer             `json:"answers"`
-	Report              *PublishedFile               `json:"report,omitempty"`
-	StakeholderReport   *StakeholderReportEvidence   `json:"stakeholder_report,omitempty"`
-	StakeholderTerminal *StakeholderTerminalEvidence `json:"stakeholder_terminal,omitempty"`
-	OverrideCapture     *CaptureManifest             `json:"override_capture,omitempty"`
-	// OverrideCreates and OverrideFolds are decoded only to produce a stable
-	// refusal for obsolete unstructured manifests. New callers use OverrideCapture.
-	OverrideCreates  []PublishedFile   `json:"override_creates,omitempty"`
-	OverrideFolds    []ReplacementFile `json:"override_folds,omitempty"`
-	CloseUserRequest bool              `json:"close_user_request,omitempty"`
-	ArchivePath      string            `json:"archive_path,omitempty"`
-	UserRequestPath  string            `json:"user_request_path,omitempty"`
-	ArchiveDirectory string            `json:"archive_directory,omitempty"`
+	RequestPath    string           `json:"request_path"`
+	ExpectedStatus string           `json:"expected_status"`
+	Mode           string           `json:"mode"`
+	Answers        []QuestionAnswer `json:"answers"`
+	Report         *PublishedFile   `json:"report,omitempty"`
+	// StakeholderNote is an optional remark the command adds to the history line it writes.
+	StakeholderNote string           `json:"stakeholder_note,omitempty"`
+	OverrideCapture *CaptureManifest `json:"override_capture,omitempty"`
+	retiredAnswerFields
 }
 
 type ReleaseTarget struct {
@@ -115,14 +112,19 @@ type ChangelogTarget struct {
 	EntryTitle      string      `json:"entry_title"`
 }
 
+// retiredReleaseFields only repeated the paths of targets and changelogs.
+type retiredReleaseFields struct {
+	MaintainerRelease   json.RawMessage `json:"maintainer_release,omitempty"`
+	ProjectOwnedTargets json.RawMessage `json:"project_owned_targets,omitempty"`
+	RequiredMirrors     json.RawMessage `json:"required_mirrors,omitempty"`
+}
+
 type ReleaseManifest struct {
-	MaintainerRelease   bool              `json:"maintainer_release,omitempty"`
-	OldVersion          string            `json:"old_version,omitempty"`
-	NewVersion          string            `json:"new_version,omitempty"`
-	ProjectOwnedTargets []string          `json:"project_owned_targets,omitempty"`
-	RequiredMirrors     []string          `json:"required_mirrors,omitempty"`
-	Targets             []ReleaseTarget   `json:"targets"`
-	Changelogs          []ChangelogTarget `json:"changelogs"`
+	OldVersion string            `json:"old_version,omitempty"`
+	NewVersion string            `json:"new_version,omitempty"`
+	Targets    []ReleaseTarget   `json:"targets"`
+	Changelogs []ChangelogTarget `json:"changelogs"`
+	retiredReleaseFields
 }
 
 type DeferGateManifest struct {
@@ -187,6 +189,8 @@ type PublicationPlan struct {
 	Changes                      []resultmodel.RecordedChange
 	Refusal                      *Refusal
 	GateDeferral                 *resultmodel.GateDeferralResult
+	// AnswerDisposition names the status and place an answer derived, for the command result.
+	AnswerDisposition string
 }
 
 func (plan PublicationPlan) Runnable() bool {

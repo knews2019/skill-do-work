@@ -17,9 +17,9 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 - **Proof:** `suiteinstall` `TestANonGitProjectRootIsRefused` and `TestASubdirectoryOfTheWorktreeIsRefused`.
 
 ### Every entry point runs one command
-- **Rule:** `just do-work-update`, `just run-do-work-update`, `tools/do-work-update.sh` and the version action all run the one `do-work-cli update-suite` command. No entry point downloads, compares, confirms or writes on its own.
+- **Rule:** `just do-work-update`, `just run-do-work-update` and the version action for `do-work update` all run the one `do-work-cli update-suite` command. No entry point downloads, compares, confirms or writes on its own.
 - **Reason:** One engine means one set of guards and one tested recovery path.
-- **Proof:** shell cases `entry-point parity` and `upstream fetcher: … no longer delegates to do-work-cli`.
+- **Proof:** `entry-point parity` in `_dev/tests/update-script-behavior.sh`.
 
 ## Choosing the version
 
@@ -46,9 +46,9 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 ## Getting the archive
 
 ### Two fetch routes and one override
-- **Rule:** The archive comes from the upstream tarball over HTTP. When that fails, it comes from a shallow git clone repacked with `git archive`. `DO_WORK_UPSTREAM_URL` or `--upstream-url` replaces the source URL for one run. When every route fails, nothing changes.
+- **Rule:** Install and update fetch the upstream tarball over HTTP into a new private folder. When that fails, it comes from a shallow git clone repacked with `git archive`. `DO_WORK_UPSTREAM_URL` or `--upstream-url` replaces the source URL for one run. When every route fails, nothing changes.
 - **Reason:** A rate limit or a proxy can block one route, and the override lets a blocked network use a mirror.
-- **Proof:** `archivefetch` `TestAnUnreadableHttpDownloadFallsThroughToTheGitRoute`, `TestGitRouteHonoursExportIgnore`, `TestTotalFailurePreservesTheTargetAndLeavesNoScratch` and `TestUpstreamUrlFromEnvironmentHonoursTheEscapeHatch`.
+- **Proof:** `archivefetch` `TestAnUnreadableHttpDownloadFallsThroughToTheGitRoute`, `TestGitRouteHonoursExportIgnoreAfterSustainedRateLimiting`, `TestTotalFailurePreservesTheTargetAndLeavesNoScratch` and `TestUpstreamUrlFromEnvironmentHonoursTheEscapeHatch`.
 
 ### One download per update
 - **Rule:** The update fetches and extracts the archive once and hands that extracted tree to the install transaction in the same process.
@@ -120,9 +120,9 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 - **Proof:** shell case `partial failure: preserves Justfile`.
 
 ### Settings composition keeps the project's settings
-- **Rule:** The install adds the core SessionStart hook to `.claude/settings.json` once, removes the retired pipeline-guard Stop hook, and keeps every other key and its order.
+- **Rule:** The install adds the core SessionStart hook to `.claude/settings.json` once, removes the retired pipeline-guard Stop hook and the two retired memory hooks (`memory-session-start.sh` on SessionStart, `memory-stop-capture.sh` on Stop), and keeps every other key and its order.
 - **Reason:** Settings hold the project's own configuration, and key order is part of what the owner wrote.
-- **Proof:** `settingshooks` `TestComposeSettingsPreservesEveryUnrelatedKeyInItsOriginalOrder`, `TestFragmentEntriesAreAppendedOnlyOnce` and `TestRetiredPipelineGuardRemovalKeepsEveryOtherEntry`.
+- **Proof:** `settingshooks` `TestComposeSettingsPreservesEveryUnrelatedKeyInItsOriginalOrder`, `TestFragmentEntriesAreAppendedOnlyOnce`, `TestRetiredPipelineGuardRemovalKeepsEveryOtherEntry`, `TestRetiredMemoryHooksAreRemovedByTheirShippedPaths` and `TestSessionStartKeepsItsPlaceWhenRemovalLeavesItEmpty`.
 
 ### No write through a symlink
 - **Rule:** The install refuses when a managed destination is a symlink, resolves outside the project, or when a module in the archive contains a symlink.

@@ -146,7 +146,7 @@ done
 # pipefail a find that prints a leftover path and then exits non-zero on an unreadable
 # subdirectory left this guard silent and the legacy runtime reported as retired. Read find's
 # status and the path it printed as two separate facts, because both are failures here.
-for retired_runtime_path in SKILL.md actions tools/do-work-update.sh tools/queue-kanban; do
+for retired_runtime_path in SKILL.md actions tools/queue-kanban; do
   if [ -f "$repo_root/$retired_runtime_path" ]; then
     fail "fresh-install source still carries legacy root runtime: $retired_runtime_path"
   elif [ -d "$repo_root/$retired_runtime_path" ]; then
@@ -272,9 +272,6 @@ else
   if grep -q 'do-work/hooks/pipeline-guard\.sh' "$fresh_project/.claude/settings.json"; then
     fail 'fresh settings must not enable the retired pipeline Stop hook'
   fi
-  if grep -q 'memory-' "$fresh_project/.claude/settings.json"; then
-    fail 'fresh install must not enable memory hooks'
-  fi
 fi
 assert_output_contains "$(cat "$bootstrap_output")" 'Installed do-work suite v[0-9]+\.[0-9]+\.[0-9]+' 'bootstrap must report the verified installed suite version'
 if [ "$(grep -c '^Install this complete four-skill suite?' "$bootstrap_output")" -ne 1 ]; then
@@ -286,7 +283,7 @@ fi
 assert_output_contains "$(cat "$bootstrap_output")" '--- managed configuration: CLAUDE\.md ---' \
   'install review must present the agent instructions surface'
 
-# Reinstall preserves custom Just bytes and composes current modular hooks.
+# Reinstall preserves custom Just bytes, composes current modular hooks and drops retired ones.
 cat > "$fresh_project/justfile" <<'JUST'
 set shell := ["bash", "-cu"]
 custom-before:
@@ -388,14 +385,6 @@ cat > "$workdir/expected-settings.json" <<'JSON'
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work-knowledge/hooks/memory-session-start.sh\""
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work/hooks/session-start.sh\""
           }
         ]
@@ -413,14 +402,6 @@ cat > "$workdir/expected-settings.json" <<'JSON'
       {
         "matcher": "preserve-empty",
         "hooks": []
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work-knowledge/hooks/memory-stop-capture.sh\""
-          }
-        ]
       }
     ]
   }

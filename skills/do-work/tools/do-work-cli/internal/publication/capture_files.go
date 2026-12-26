@@ -134,7 +134,7 @@ func BuildCapturePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 			return refusedPlan(plan, "CAPTURE-INSPECTION-FAILED", inspectionError.Error(), []string{request.ID}, publicationReservationDirectory)
 		}
 		if len(existingReservations) > 0 {
-			return refusedPlan(plan, "CAPTURE-COLLISION", "reservation number already exists under a canonical or legacy spelling", []string{request.ID}, reservationMarkerPaths(existingReservations)...)
+			return refusedPlan(plan, "CAPTURE-COLLISION", "reservation number already exists under a canonical or legacy spelling", []string{request.ID}, existingReservations...)
 		}
 		// A marker is reaped once its REQ is committed, so the records themselves
 		// must also block the number: a REQ file in any folder, or the retired list.

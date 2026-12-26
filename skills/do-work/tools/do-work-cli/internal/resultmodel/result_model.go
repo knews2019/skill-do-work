@@ -404,7 +404,6 @@ type FinalizationResult struct {
 	Phase                 string   `json:"phase"`
 	TerminalStatus        string   `json:"terminal_status"`
 	Resumed               bool     `json:"resumed"`
-	Discovered            bool     `json:"discovered"`
 	CommitPaths           []string `json:"commit_paths"`
 	PrimaryCommit         string   `json:"primary_commit"`
 	MetadataCommit        string   `json:"metadata_commit"`
@@ -1273,7 +1272,6 @@ func renderText(result CommandResult) []byte {
 		fmt.Fprintf(&output, "  archive: %s\n", record.ArchivePath)
 		fmt.Fprintf(&output, "  journal: %s\n", record.JournalPath)
 		fmt.Fprintf(&output, "  resumed: %t\n", record.Resumed)
-		fmt.Fprintf(&output, "  discovered: %t\n", record.Discovered)
 		fmt.Fprintf(&output, "  commit paths: %s\n", strings.Join(record.CommitPaths, ", "))
 		fmt.Fprintf(&output, "  primary commit: %s\n", record.PrimaryCommit)
 		fmt.Fprintf(&output, "  metadata commit: %s\n", record.MetadataCommit)

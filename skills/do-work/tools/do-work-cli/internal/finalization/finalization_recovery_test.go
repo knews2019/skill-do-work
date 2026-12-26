@@ -1,94 +1,18 @@
 package finalization
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/nextselection"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
-
-func TestRecoverFinalizationDiscoversLegacyNoJournalTail(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	workingPath := "do-work/working/REQ-700-legacy.md"
-	archivePath := "do-work/archive/REQ-700-legacy.md"
-	checkpointPath := "do-work/CHECKPOINT.md"
-	requestBefore := "---\nid: REQ-700\ntitle: Legacy fixture\nstatus: claimed\nclaimed_at: 2026-09-02T08:00:00Z\ncommit:\n---\n\n## Implementation Summary\n- `implementation.txt` (modified)\n"
-	requestAfter := "---\nid: REQ-700\ntitle: Legacy fixture\nstatus: completed\nclaimed_at: 2026-09-02T08:00:00Z\ncompleted_at: 2026-09-02T09:00:00Z\ncommit:\n---\n\n## Implementation Summary\n- `implementation.txt` (modified)\n"
-	writeFinalizationFile(t, repositoryRoot, workingPath, requestBefore)
-	writeFinalizationFile(t, repositoryRoot, checkpointPath, "# Session Checkpoint\n\n## In Progress (interrupted)\n\n- REQ-700: Legacy fixture — claimed now — writer: host:/repo\n")
-	writeFinalizationFile(t, repositoryRoot, "implementation.txt", "before\n")
-	writeFinalizationFile(t, repositoryRoot, "notes.txt", "before\n")
-	writeFinalizationFile(t, repositoryRoot, "do-work/queue/REQ-701-next.md", "---\nid: REQ-701\ntitle: Next fixture\nstatus: pending\n---\n")
-	runFinalizationGit(t, repositoryRoot, "add", ".")
-	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
-
-	if err := os.MkdirAll(filepath.Join(repositoryRoot, "do-work", "archive"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Rename(filepath.Join(repositoryRoot, filepath.FromSlash(workingPath)), filepath.Join(repositoryRoot, filepath.FromSlash(archivePath))); err != nil {
-		t.Fatal(err)
-	}
-	writeFinalizationFile(t, repositoryRoot, archivePath, requestAfter)
-	writeFinalizationFile(t, repositoryRoot, checkpointPath, "# Session Checkpoint\n\n## In Progress (interrupted)\n")
-	writeFinalizationFile(t, repositoryRoot, "implementation.txt", "after\n")
-	writeFinalizationFile(t, repositoryRoot, "notes.txt", "unrelated\n")
-
-	recovered := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	if recovered.Outcome != resultmodel.OutcomeSuccess || recovered.Finalization == nil || len(recovered.Finalizations) != 1 {
-		t.Fatalf("discovery result = %#v", recovered)
-	}
-	record := recovered.Finalizations[0]
-	if record.RequestID != "REQ-700" || !record.Discovered || !record.Resumed {
-		t.Fatalf("discovered record = %#v", record)
-	}
-	if record.PrimaryCommit == "" || record.MetadataCommit == "" || record.PrimaryCommit == record.MetadataCommit {
-		t.Fatalf("commit identities = %#v", record)
-	}
-	archived := readFinalizationFile(t, repositoryRoot, archivePath)
-	if !strings.Contains(archived, "commit: "+record.PrimaryCommit) {
-		t.Fatalf("canonical provenance missing:\n%s", archived)
-	}
-	if got := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "show", record.PrimaryCommit+":implementation.txt")); got != "after" {
-		t.Fatalf("primary implementation bytes = %q", got)
-	}
-	if got := readFinalizationFile(t, repositoryRoot, "notes.txt"); got != "unrelated\n" {
-		t.Fatalf("unrelated unstaged file changed: %q", got)
-	}
-	journalPath, _, err := journalLocations(repositoryRoot, "REQ-700")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(journalPath); !os.IsNotExist(err) {
-		t.Fatalf("journal remains after discovery: %v", err)
-	}
-
-	second := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	if second.Outcome != resultmodel.OutcomeSuccess || second.Finalization != nil || len(second.Finalizations) != 0 {
-		t.Fatalf("second discovery is not idempotent: %#v", second)
-	}
-	selected := nextselection.Handlers()[nextselection.CommandNext](commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, nil)
-	if selected.Outcome != resultmodel.OutcomeSuccess || len(selected.Selected) != 1 || selected.Selected[0].RequestID != "REQ-701" {
-		t.Fatalf("selection after recovery = %#v", selected)
-	}
-	claimed := requeststate.Handlers()["claim"](commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{
-		"REQ-701", "--request-path", selected.Selected[0].RequestPath, "--provenance", "default", "--writer", "host:/repo", "--at", "2026-09-02T10:00:00Z",
-	})
-	if claimed.Outcome != resultmodel.OutcomeSuccess {
-		t.Fatalf("claim after recovery = %#v", claimed)
-	}
-}
 
 func TestRecoverFinalizationAcceptsCoherentClaimOnlyTopology(t *testing.T) {
 	repositoryRoot := newFinalizationRepository(t)
@@ -103,7 +27,7 @@ func TestRecoverFinalizationAcceptsCoherentClaimOnlyTopology(t *testing.T) {
 		t.Fatalf("claim fixture = %#v", claim)
 	}
 
-	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
+	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, nil)
 	if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 0 {
 		t.Fatalf("claim-only topology was mistaken for finalization: %#v", result)
 	}
@@ -138,23 +62,6 @@ func TestValidateManifestRequiresExplicitProvenanceMode(t *testing.T) {
 	}
 }
 
-func TestRecoverFinalizationDiscoveryRefusesExistingIndex(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	writeFinalizationFile(t, repositoryRoot, "ordinary.txt", "before\n")
-	runFinalizationGit(t, repositoryRoot, "add", ".")
-	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
-	writeFinalizationFile(t, repositoryRoot, "ordinary.txt", "staged\n")
-	runFinalizationGit(t, repositoryRoot, "add", "ordinary.txt")
-
-	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-DISCOVERY-FOREIGN-STAGED" {
-		t.Fatalf("staged discovery result = %#v", result)
-	}
-	if got := readFinalizationFile(t, repositoryRoot, "ordinary.txt"); got != "staged\n" {
-		t.Fatalf("staged path changed: %q", got)
-	}
-}
-
 func TestMatchingHeadCommitUsesPreparedDiffIdentityAcrossLaterCommit(t *testing.T) {
 	repositoryRoot := newFinalizationRepository(t)
 	writeFinalizationFile(t, repositoryRoot, "owned.txt", "before\n")
@@ -179,143 +86,26 @@ func TestMatchingHeadCommitUsesPreparedDiffIdentityAcrossLaterCommit(t *testing.
 	}
 }
 
-func TestRecoverFinalizationDiscoversCompleteSemanticLegacyTail(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	fixture := seedSemanticLegacyTail(t, repositoryRoot)
-
-	recovered := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	if recovered.Outcome != resultmodel.OutcomeSuccess || len(recovered.Finalizations) != 1 {
-		t.Fatalf("semantic discovery result = %#v", recovered)
-	}
-	record := recovered.Finalizations[0]
-	if record.Phase != string(PhaseCleanupComplete) || record.PrimaryCommit == "" || record.MetadataCommit == "" || record.CreatedPrimaryCommit == "" || record.CreatedMetadataCommit == "" {
-		t.Fatalf("terminal commit evidence = %#v", record)
-	}
-	if record.PrimaryCommit != record.CreatedPrimaryCommit || record.MetadataCommit != record.CreatedMetadataCommit {
-		t.Fatalf("created and settled hashes diverged on first invocation: %#v", record)
-	}
-	if !reflect.DeepEqual(record.CommitPaths, fixture.ownedPaths) {
-		t.Fatalf("commit paths = %v, want %v", record.CommitPaths, fixture.ownedPaths)
-	}
-	encoded, err := json.Marshal(resultmodel.NormalizeResult(recovered))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, key := range []string{"\"primary_commit\"", "\"metadata_commit\"", "\"created_primary_commit\"", "\"created_metadata_commit\"", "\"blocked_paths\":[]", "\"reason_codes\":[]", "\"collection_argv\"", "\"next_argv\"", "\"verification_argv\""} {
-		if !bytes.Contains(encoded, []byte(key)) {
-			t.Fatalf("typed success JSON omits %s: %s", key, encoded)
-		}
-	}
-	for _, path := range fixture.ownedPaths {
-		if output := runFinalizationGit(t, repositoryRoot, "diff", "--name-only", record.PrimaryCommit+"^", record.PrimaryCommit, "--", path); strings.TrimSpace(output) == "" {
-			t.Fatalf("primary commit omitted owned path %s", path)
-		}
-	}
-	if got := readFinalizationFile(t, repositoryRoot, "notes.txt"); got != "unrelated\n" {
-		t.Fatalf("unrelated ordinary dirt changed: %q", got)
-	}
-	if got := strings.Count(readFinalizationFile(t, repositoryRoot, "CHANGELOG.md"), "REQ-700"); got != 1 {
-		t.Fatalf("release entry count = %d", got)
-	}
-	if got := strings.Count(readFinalizationFile(t, repositoryRoot, "do-work/calibration-log.tsv"), "REQ-700\t"); got != 1 {
-		t.Fatalf("calibration row count = %d", got)
-	}
-	if second := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"}); second.Outcome != resultmodel.OutcomeSuccess || len(second.Finalizations) != 0 {
-		t.Fatalf("semantic retry duplicated effects: %#v", second)
-	}
-}
-
-// Pins the real failure: a Finder .DS_Store under do-work/ made discovery refuse
-// FINALIZATION-DISCOVERY-AMBIGUOUS with no terminal request in sight, and again
-// blocked commit safety when a real legacy tail was there to recover.
-func TestRecoverFinalizationIgnoresFinderMetadataUnderDoWork(t *testing.T) {
-	t.Run("no terminal request", func(t *testing.T) {
-		repositoryRoot := newFinalizationRepository(t)
-		writeFinalizationFile(t, repositoryRoot, "do-work/CHECKPOINT.md", "# Session Checkpoint\n")
-		runFinalizationGit(t, repositoryRoot, "add", ".")
-		runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
-		writeFinalizationFile(t, repositoryRoot, "do-work/.DS_Store", "finder\n")
-
-		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 0 {
-			t.Fatalf("Finder metadata stopped discovery: %#v", result)
-		}
-	})
-	t.Run("legacy tail recovers around it", func(t *testing.T) {
-		repositoryRoot := newFinalizationRepository(t)
-		seedSemanticLegacyTail(t, repositoryRoot)
-		writeFinalizationFile(t, repositoryRoot, "do-work/.DS_Store", "finder\n")
-
-		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-		if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 1 || result.Finalizations[0].Phase != string(PhaseCleanupComplete) {
-			t.Fatalf("Finder metadata blocked legacy recovery: %#v", result)
-		}
-		if status := runFinalizationGit(t, repositoryRoot, "status", "--porcelain", "--untracked-files=all", "--", "do-work/.DS_Store"); strings.TrimSpace(status) != "?? do-work/.DS_Store" {
-			t.Fatalf("recovery touched or committed Finder metadata: %q", status)
-		}
-	})
-}
-
-func TestRecoverFinalizationRefusesForeignSharedHunkByteIdentically(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	seedSemanticLegacyTail(t, repositoryRoot)
-	writeFinalizationFile(t, repositoryRoot, "CHANGELOG.md", "# Changelog\n\n## 1.0.1 — REQ-700 semantic recovery\n\nOwned entry.\n\n## 1.0.0 — Seed plus FOREIGN-HUNK\n")
-	before := readFinalizationFile(t, repositoryRoot, "CHANGELOG.md")
-
-	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	if result.Outcome != resultmodel.OutcomeRefused || len(result.Finalizations) != 1 || result.Finalizations[0].ReasonCodes[0] != "FINALIZATION-DISCOVERY-AMBIGUOUS" {
-		t.Fatalf("foreign shared hunk result = %#v", result)
-	}
-	if got := readFinalizationFile(t, repositoryRoot, "CHANGELOG.md"); got != before {
-		t.Fatalf("refusal changed shared bytes:\n%s", got)
-	}
-}
-
-func TestRecoverFinalizationRefusesMultiHunkProjectPathByteIdentically(t *testing.T) {
+func TestRecoverFinalizationLeavesUnjournaledProjectAndReleaseEditsByteIdentical(t *testing.T) {
 	repositoryRoot := newFinalizationRepository(t)
 	archivePath := "do-work/archive/REQ-705-fixture.md"
 	writeFinalizationFile(t, repositoryRoot, archivePath, "---\nid: REQ-705\ntitle: Fixture\nstatus: completed\ncompleted_at: 2026-09-02T09:00:00Z\ncommit:\n---\n\n## Implementation Summary\n- `owned.txt` (modified)\n")
 	writeFinalizationFile(t, repositoryRoot, "owned.txt", "one\ntwo\nthree\nfour\nfive\n")
+	writeFinalizationFile(t, repositoryRoot, "CHANGELOG.md", "# Changelog\n\n## 1.0.0\n")
+	writeFinalizationFile(t, repositoryRoot, "package-lock.json", "{\"version\":\"1.0.0\"}\n")
 	runFinalizationGit(t, repositoryRoot, "add", ".")
 	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
 	writeFinalizationFile(t, repositoryRoot, "owned.txt", "ONE\ntwo\nthree\nfour\nFIVE\n")
-	before := readFinalizationFile(t, repositoryRoot, "owned.txt")
-	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	assertDiscoveryReason(t, result, "FINALIZATION-DISCOVERY-AMBIGUOUS", "owned.txt")
-	if got := readFinalizationFile(t, repositoryRoot, "owned.txt"); got != before {
-		t.Fatalf("multi-hunk refusal changed project bytes: %q", got)
+	writeFinalizationFile(t, repositoryRoot, "CHANGELOG.md", "# Changelog\n\n## 1.0.1\n\nUnrelated changes.\n")
+	writeFinalizationFile(t, repositoryRoot, "package-lock.json", "{\"version\":\"1.0.1\"}\n")
+	before := runFinalizationGit(t, repositoryRoot, "diff", "--binary")
+	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, nil)
+	if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 0 {
+		t.Fatalf("unexpected recovery: %#v", result)
 	}
-}
-
-func TestRecoverFinalizationPreservesUnstagedProtectedAndDistinguishesStagedRefusals(t *testing.T) {
-	t.Run("unstaged protected is preserved", func(t *testing.T) {
-		repositoryRoot := newFinalizationRepository(t)
-		seedSimpleDiscoveredTail(t, repositoryRoot, "REQ-710", "owned.txt")
-		writeFinalizationFile(t, repositoryRoot, ".env.local", "secret bytes\n")
-		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-		if result.Outcome != resultmodel.OutcomeSuccess {
-			t.Fatalf("unstaged protected result = %#v", result)
-		}
-		if got := readFinalizationFile(t, repositoryRoot, ".env.local"); got != "secret bytes\n" {
-			t.Fatalf("unstaged protected bytes changed: %q", got)
-		}
-	})
-
-	t.Run("staged protected refuses distinctly", func(t *testing.T) {
-		repositoryRoot := newFinalizationRepository(t)
-		writeFinalizationFile(t, repositoryRoot, ".env.local", "seed\n")
-		runFinalizationGit(t, repositoryRoot, "add", ".env.local")
-		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-		assertDiscoveryReason(t, result, "FINALIZATION-DISCOVERY-PROTECTED-STAGED", ".env.local")
-	})
-
-	t.Run("staged ordinary refuses distinctly", func(t *testing.T) {
-		repositoryRoot := newFinalizationRepository(t)
-		writeFinalizationFile(t, repositoryRoot, "ordinary.txt", "seed\n")
-		runFinalizationGit(t, repositoryRoot, "add", "ordinary.txt")
-		result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-		assertDiscoveryReason(t, result, "FINALIZATION-DISCOVERY-FOREIGN-STAGED", "ordinary.txt")
-	})
+	if got := runFinalizationGit(t, repositoryRoot, "diff", "--binary"); got != before {
+		t.Fatalf("recovery changed project or release edits:\n%s", got)
+	}
 }
 
 func TestMatchingHeadCommitSearchesPastEarlierIndependentGroup(t *testing.T) {
@@ -340,44 +130,6 @@ func TestMatchingHeadCommitSearchesPastEarlierIndependentGroup(t *testing.T) {
 	journal := &Journal{PreparedHead: preparedHead, PreparedDiffSHA256: preparedDiff, EffectiveCommitPaths: []string{"group-b.txt"}}
 	if matched, ok := matchingHeadCommit(repositoryRoot, journal); !ok || matched != targetCommit {
 		t.Fatalf("matched commit = %q, %t; want later target %q", matched, ok, targetCommit)
-	}
-}
-
-func TestDiscoveryRefusalRendersCompleteOrderedTypedEvidence(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	writeFinalizationFile(t, repositoryRoot, "ordinary.txt", "staged\n")
-	runFinalizationGit(t, repositoryRoot, "add", "ordinary.txt")
-	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	normalized := resultmodel.NormalizeResult(result)
-	encoded, err := json.Marshal(normalized)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if normalized.Outcome != resultmodel.OutcomeRefused || len(normalized.Finalizations) != 1 {
-		t.Fatalf("normalized refusal = %#v", normalized)
-	}
-	record := normalized.Finalizations[0]
-	if record.Phase != string(PhaseDiscoveryRefused) || len(record.BlockedPaths) != 1 || len(record.ReasonCodes) != 1 || record.NextArgv == nil || record.VerificationArgv == nil || record.CollectionArgv == nil {
-		t.Fatalf("typed refusal record = %#v; json=%s", record, encoded)
-	}
-}
-
-func TestDiscoveryRefusalNamesInventoryAsTheResolvingVerb(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	result := discoveryRefusal(repositoryRoot, "FINALIZATION-DISCOVERY-AMBIGUOUS", "shared state has no exact owner", []string{"do-work/CHECKPOINT.md"})
-	if result.Outcome != resultmodel.OutcomeRefused || len(result.Findings) != 1 {
-		t.Fatalf("discovery refusal = %#v", result)
-	}
-	want := []string{"do-work-cli", "--format", "json", "uncommitted-inventory"}
-	if !reflect.DeepEqual(result.Findings[0].NextArgv, want) {
-		t.Fatalf("next argv = %#v, want inventory resolver %#v", result.Findings[0].NextArgv, want)
-	}
-	if result.Finalization == nil || !reflect.DeepEqual(result.Finalization.NextArgv, want) || len(result.Finalizations) != 1 || !reflect.DeepEqual(result.Finalizations[0].NextArgv, want) {
-		t.Fatalf("typed finalization remedies = singular %#v ordered %#v, want %#v", result.Finalization, result.Finalizations, want)
-	}
-	verification := []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"}
-	if !reflect.DeepEqual(result.Findings[0].VerificationArgv, verification) {
-		t.Fatalf("verification argv = %#v, want %#v", result.Findings[0].VerificationArgv, verification)
 	}
 }
 
@@ -459,23 +211,6 @@ func TestFinalizeFailureReportsTerminalCleanupWithoutProvenanceMetadata(t *testi
 	}
 }
 
-func TestRecoverFinalizationProcessesTwoSafeGroupsInStableOrder(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	seedTwoSimpleDiscoveredTails(t, repositoryRoot)
-	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	if result.Outcome != resultmodel.OutcomeSuccess || len(result.Finalizations) != 2 {
-		t.Fatalf("two-group recovery = %#v", result)
-	}
-	if got := []string{result.Finalizations[0].RequestID, result.Finalizations[1].RequestID}; !reflect.DeepEqual(got, []string{"REQ-730", "REQ-731"}) {
-		t.Fatalf("group order = %v", got)
-	}
-	for _, record := range result.Finalizations {
-		if record.Phase != string(PhaseCleanupComplete) || record.PrimaryCommit == "" || record.MetadataCommit == "" {
-			t.Fatalf("incomplete group record = %#v", record)
-		}
-	}
-}
-
 func TestRecoverFinalizationRefusesCorruptJournalImage(t *testing.T) {
 	repositoryRoot, manifestPath := seedPlannedFinalization(t, ProvenancePrimaryCommit)
 	if _, _, err := prepareJournal(context.Background(), repositoryRoot, manifestPath); err != nil {
@@ -517,112 +252,6 @@ func TestVerifyFinalStateAllowsProvenanceAfterReleaseStamp(t *testing.T) {
 	}
 }
 
-type semanticLegacyFixture struct {
-	ownedPaths []string
-}
-
-func buildSemanticLegacyFixture(t testing.TB, repositoryRoot string) semanticLegacyFixture {
-	t.Helper()
-	workingPath := "do-work/working/REQ-700-semantic.md"
-	archivePath := "do-work/archive/UR-700/REQ-700-semantic.md"
-	requestBefore := "---\nid: REQ-700\ntitle: Semantic fixture\nstatus: claimed\nuser_request: UR-700\nroute: C\nclaimed_at: 2026-09-02T08:00:00Z\ncommit:\nestimate:\n  p50_active_minutes: 60\n---\n\n## Implementation Summary\n- `implementation.txt` (modified)\n"
-	requestAfter := "---\nid: REQ-700\ntitle: Semantic fixture\nstatus: completed\nuser_request: UR-700\nroute: C\nclaimed_at: 2026-09-02T08:00:00Z\ncompleted_at: 2026-09-02T09:00:00Z\ncommit:\nestimate:\n  p50_active_minutes: 60\nrelease_at: 2026-09-02T09:05:00Z\n---\n\n## Implementation Summary\n- `implementation.txt` (modified)\n"
-	checkpointBefore := "# Session Checkpoint\n\n## In Progress (interrupted)\n\n- REQ-700: Semantic fixture — claimed now — writer: host:/repo\n  - branch: worktree-agent-REQ-700\n  - note: enriched continuation\n\n## Decisions\n\n- keep\n"
-	checkpointAfter := "# Session Checkpoint\n\n## In Progress (interrupted)\n\n## Decisions\n\n- keep\n"
-	writeFinalizationFile(t, repositoryRoot, workingPath, requestBefore)
-	writeFinalizationFile(t, repositoryRoot, "do-work/CHECKPOINT.md", checkpointBefore)
-	writeFinalizationFile(t, repositoryRoot, "do-work/calibration-log.tsv", "req_id\troute\testimated_p50_minutes\twall_minutes\tcompleted_at\n")
-	writeFinalizationFile(t, repositoryRoot, "do-work/user-requests/UR-700/input.md", "---\nid: UR-700\nrequests: [REQ-700, REQ-699]\n---\nInput\n")
-	writeFinalizationFile(t, repositoryRoot, "do-work/archive/REQ-699-prior.md", "---\nid: REQ-699\ntitle: Prior\nstatus: completed\nuser_request: UR-700\ncommit: abcdef0\n---\n")
-	writeFinalizationFile(t, repositoryRoot, "implementation.txt", "before\n")
-	writeFinalizationFile(t, repositoryRoot, "VERSION", "1.0.0\n")
-	writeFinalizationFile(t, repositoryRoot, "skills/do-work/VERSION", "1.0.0\n")
-	writeFinalizationFile(t, repositoryRoot, "skills/do-work/actions/version.md", "**Current version**: 1.0.0\n")
-	writeFinalizationFile(t, repositoryRoot, "suite/modules.tsv", "source\tdestination\nskills/do-work\t.claude/skills/do-work\n")
-	writeFinalizationFile(t, repositoryRoot, "package.json", "{\"name\":\"fixture\",\"version\":\"1.0.0\"}\n")
-	writeFinalizationFile(t, repositoryRoot, "package-lock.json", "{\"name\":\"fixture\",\"version\":\"1.0.0\",\"lockfileVersion\":3,\"packages\":{\"\":{\"name\":\"fixture\",\"version\":\"1.0.0\"}}}\n")
-	writeFinalizationFile(t, repositoryRoot, "CHANGELOG.md", "# Changelog\n\n## 1.0.0 — Seed\n")
-	writeFinalizationFile(t, repositoryRoot, "skills/do-work/CHANGELOG.md", "# Changelog\n\n## 1.0.0 — Seed\n")
-	writeFinalizationFile(t, repositoryRoot, "notes.txt", "before\n")
-	runFinalizationGit(t, repositoryRoot, "add", ".")
-	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
-
-	if err := os.MkdirAll(filepath.Join(repositoryRoot, "do-work", "archive", "UR-700"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Rename(filepath.Join(repositoryRoot, filepath.FromSlash(workingPath)), filepath.Join(repositoryRoot, filepath.FromSlash(archivePath))); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Rename(filepath.Join(repositoryRoot, "do-work", "user-requests", "UR-700", "input.md"), filepath.Join(repositoryRoot, "do-work", "archive", "UR-700", "input.md")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Rename(filepath.Join(repositoryRoot, "do-work", "archive", "REQ-699-prior.md"), filepath.Join(repositoryRoot, "do-work", "archive", "UR-700", "REQ-699-prior.md")); err != nil {
-		t.Fatal(err)
-	}
-	writeFinalizationFile(t, repositoryRoot, archivePath, requestAfter)
-	writeFinalizationFile(t, repositoryRoot, "do-work/CHECKPOINT.md", checkpointAfter)
-	writeFinalizationFile(t, repositoryRoot, "do-work/calibration-log.tsv", "req_id\troute\testimated_p50_minutes\twall_minutes\tcompleted_at\nREQ-700\tC\t60\t60\t2026-09-02T09:00:00Z\n")
-	writeFinalizationFile(t, repositoryRoot, "do-work/queue/REQ-701-follow-up.md", "---\nid: REQ-701\ntitle: Follow-up\nstatus: pending\nuser_request: UR-700\naddendum_to: REQ-700\n---\n")
-	writeFinalizationFile(t, repositoryRoot, "implementation.txt", "after\n")
-	writeFinalizationFile(t, repositoryRoot, "VERSION", "1.0.1\n")
-	writeFinalizationFile(t, repositoryRoot, "skills/do-work/VERSION", "1.0.1\n")
-	writeFinalizationFile(t, repositoryRoot, "skills/do-work/actions/version.md", "**Current version**: 1.0.1\n")
-	writeFinalizationFile(t, repositoryRoot, "package.json", "{\"name\":\"fixture\",\"version\":\"1.0.1\"}\n")
-	writeFinalizationFile(t, repositoryRoot, "package-lock.json", "{\"name\":\"fixture\",\"version\":\"1.0.1\",\"lockfileVersion\":3,\"packages\":{\"\":{\"name\":\"fixture\",\"version\":\"1.0.1\"}}}\n")
-	changelog := "# Changelog\n\n## 1.0.1 — REQ-700 semantic recovery\n\nOwned entry.\n\n## 1.0.0 — Seed\n"
-	writeFinalizationFile(t, repositoryRoot, "CHANGELOG.md", changelog)
-	writeFinalizationFile(t, repositoryRoot, "skills/do-work/CHANGELOG.md", changelog)
-	writeFinalizationFile(t, repositoryRoot, "notes.txt", "unrelated\n")
-	return semanticLegacyFixture{ownedPaths: sharedprimitives.UniqueSortedStrings([]string{
-		"CHANGELOG.md", "VERSION", archivePath, "do-work/CHECKPOINT.md", "do-work/archive/REQ-699-prior.md",
-		"do-work/archive/UR-700/REQ-699-prior.md", "do-work/archive/UR-700/input.md", "do-work/calibration-log.tsv",
-		"do-work/queue/REQ-701-follow-up.md", "do-work/user-requests/UR-700/input.md", "implementation.txt",
-		"package-lock.json", "package.json", "skills/do-work/CHANGELOG.md", "skills/do-work/VERSION", "skills/do-work/actions/version.md", workingPath,
-	})}
-}
-
-func seedSemanticLegacyTail(t *testing.T, repositoryRoot string) semanticLegacyFixture {
-	t.Helper()
-	entries, err := os.ReadDir(repositoryRoot)
-	if err == nil && (len(entries) == 0 || (len(entries) == 1 && entries[0].Name() == ".git")) {
-		initSemanticLegacyTemplate(t)
-		if err := os.RemoveAll(filepath.Join(repositoryRoot, ".git")); err != nil {
-			t.Fatalf("clean repositoryRoot before copying template: %v", err)
-		}
-		if err := os.CopyFS(repositoryRoot, os.DirFS(semanticLegacyTemplateRoot)); err != nil {
-			t.Fatalf("copy semantic legacy template: %v", err)
-		}
-		return semanticLegacyFixture{
-			ownedPaths: append([]string(nil), semanticLegacyOwnedPaths...),
-		}
-	}
-	return buildSemanticLegacyFixture(t, repositoryRoot)
-}
-
-func seedSimpleDiscoveredTail(t *testing.T, repositoryRoot, requestID, ownedPath string) {
-	t.Helper()
-	archivePath := "do-work/archive/" + requestID + "-fixture.md"
-	writeFinalizationFile(t, repositoryRoot, archivePath, "---\nid: "+requestID+"\ntitle: Fixture\nstatus: completed\ncompleted_at: 2026-09-02T09:00:00Z\ncommit:\n---\n\n## Implementation Summary\n- `"+ownedPath+"` (modified)\n")
-	writeFinalizationFile(t, repositoryRoot, ownedPath, "before\n")
-	runFinalizationGit(t, repositoryRoot, "add", ".")
-	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
-	writeFinalizationFile(t, repositoryRoot, ownedPath, "after\n")
-}
-
-func seedTwoSimpleDiscoveredTails(t *testing.T, repositoryRoot string) {
-	t.Helper()
-	for index, requestID := range []string{"REQ-730", "REQ-731"} {
-		ownedPath := strings.ToLower(requestID) + ".txt"
-		completedAt := fmt.Sprintf("2026-09-02T09:0%d:00Z", index)
-		writeFinalizationFile(t, repositoryRoot, "do-work/archive/"+requestID+"-fixture.md", "---\nid: "+requestID+"\ntitle: Fixture\nstatus: completed\ncompleted_at: "+completedAt+"\ncommit:\n---\n\n## Implementation Summary\n- `"+ownedPath+"` (modified)\n")
-		writeFinalizationFile(t, repositoryRoot, ownedPath, "before\n")
-	}
-	runFinalizationGit(t, repositoryRoot, "add", ".")
-	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
-	writeFinalizationFile(t, repositoryRoot, "req-730.txt", "after 730\n")
-	writeFinalizationFile(t, repositoryRoot, "req-731.txt", "after 731\n")
-}
-
 func seedPlannedFinalization(t *testing.T, provenanceMode string) (string, string) {
 	t.Helper()
 	initPlannedFinalizationTemplate(t)
@@ -649,17 +278,6 @@ func seedPlannedFinalization(t *testing.T, provenanceMode string) (string, strin
 		t.Fatal(err)
 	}
 	return repositoryRoot, manifestPath
-}
-
-func assertDiscoveryReason(t *testing.T, result resultmodel.CommandResult, code, path string) {
-	t.Helper()
-	if result.Outcome != resultmodel.OutcomeRefused || len(result.Finalizations) != 1 {
-		t.Fatalf("discovery refusal = %#v", result)
-	}
-	record := result.Finalizations[0]
-	if !reflect.DeepEqual(record.ReasonCodes, []string{code}) || !reflect.DeepEqual(record.BlockedPaths, []string{path}) {
-		t.Fatalf("refusal record = %#v", record)
-	}
 }
 
 func TestRecoverFinalizationPreservesAndMatchesPrivateFileModeInLifecyclePostimages(t *testing.T) {
@@ -758,24 +376,6 @@ func TestRecoverFinalizationSetsAsideRefusedRecordAndFinishesTheRest(t *testing.
 	selected := nextselection.Handlers()[nextselection.CommandNext](commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, nil)
 	if selected.Outcome != resultmodel.OutcomeSuccess || len(selected.Selected) != 1 || selected.Selected[0].RequestID != "REQ-722" {
 		t.Fatalf("selection after a set-aside = %#v", selected)
-	}
-}
-
-// REQ-515: dirt that no REQ owns still stops the run, and its finding names a
-// verb other than the one that refused.
-func TestRecoverFinalizationStopsWhenTheRefusalOwnsNoRequest(t *testing.T) {
-	repositoryRoot := newFinalizationRepository(t)
-	seedSimpleDiscoveredTail(t, repositoryRoot, "REQ-740", "req-740.txt")
-	writeFinalizationFile(t, repositoryRoot, "do-work/CHECKPOINT.md", "# Session Checkpoint\n\n## In Progress (interrupted)\n\n- REQ-999: foreign — writer: other:/repo\n")
-
-	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: repositoryRoot}, []string{"--discover"})
-	if result.Outcome != resultmodel.OutcomeRefused {
-		t.Fatalf("unowned shared dirt must stop the run: %#v", result)
-	}
-	for _, finding := range result.Findings {
-		if len(finding.AffectedIDs) == 0 && len(finding.NextArgv) == 0 {
-			t.Fatalf("a global stop must name a resolving verb: %#v", finding)
-		}
 	}
 }
 
@@ -926,46 +526,6 @@ func seedTwoPlannedFinalizations(t *testing.T) string {
 }
 
 func TestPreparedRecoveryTemplateIsolation(t *testing.T) {
-	t.Run("semantic legacy template isolation", func(t *testing.T) {
-		repoA := newFinalizationRepository(t)
-		repoB := newFinalizationRepository(t)
-		fixtureA := seedSemanticLegacyTail(t, repoA)
-		fixtureB := seedSemanticLegacyTail(t, repoB)
-
-		if !reflect.DeepEqual(fixtureA.ownedPaths, fixtureB.ownedPaths) {
-			t.Fatalf("fixtures disagree on ownedPaths: %#v vs %#v", fixtureA.ownedPaths, fixtureB.ownedPaths)
-		}
-
-		// Mutate repoA: working file edits, new file, new commit, deletion
-		writeFinalizationFile(t, repoA, "implementation.txt", "mutated A\n")
-		writeFinalizationFile(t, repoA, "isolated-dirt.txt", "dirt A\n")
-		runFinalizationGit(t, repoA, "add", ".")
-		runFinalizationGit(t, repoA, "commit", "-qm", "mutated A commit")
-		_ = os.Remove(filepath.Join(repoA, "notes.txt"))
-
-		// Verify repoB is completely unaffected
-		if got := readFinalizationFile(t, repoB, "implementation.txt"); got != "after\n" {
-			t.Fatalf("repoB implementation.txt leaked mutation: %q", got)
-		}
-		if _, err := os.Stat(filepath.Join(repoB, "isolated-dirt.txt")); !os.IsNotExist(err) {
-			t.Fatalf("repoB contains repoA's new file: %v", err)
-		}
-		if got := readFinalizationFile(t, repoB, "notes.txt"); got != "unrelated\n" {
-			t.Fatalf("repoB notes.txt affected by repoA deletion: %q", got)
-		}
-		if headB := strings.TrimSpace(runFinalizationGit(t, repoB, "log", "-1", "--format=%s")); headB != "seed" {
-			t.Fatalf("repoB head commit changed: %q", headB)
-		}
-
-		// Verify underlying template root is also untouched
-		if got := readFinalizationFile(t, semanticLegacyTemplateRoot, "implementation.txt"); got != "after\n" {
-			t.Fatalf("template implementation.txt was mutated: %q", got)
-		}
-		if _, err := os.Stat(filepath.Join(semanticLegacyTemplateRoot, "isolated-dirt.txt")); !os.IsNotExist(err) {
-			t.Fatalf("template root contains repoA's new file: %v", err)
-		}
-	})
-
 	t.Run("planned finalization template isolation", func(t *testing.T) {
 		repo1, manifestPath1 := seedPlannedFinalization(t, ProvenancePrimaryCommit)
 		repo2, _ := seedPlannedFinalization(t, ProvenancePrimaryCommit)
@@ -1053,40 +613,5 @@ func TestDiscoverySessionMemoizationAndInvalidation(t *testing.T) {
 	img2, err := session2.headFileImage("version.txt")
 	if err != nil || !img2.Exists || string(img2.Bytes) != "2.0.0\n" {
 		t.Fatalf("session2 headFileImage version.txt = %#v, err = %v", img2, err)
-	}
-}
-
-// REQ-633: finalization's calibration proof is the third row builder. It must
-// accept the row the lifecycle appender writes under a six-column header (the
-// max_stamp_gap_minutes column) and keep accepting five-column rows under the
-// old header, deciding the shape from the same header read.
-func TestCalibrationAppendProofFollowsTheLogHeader(t *testing.T) {
-	const fiveColumnHeader = "req_id\troute\testimated_p50_minutes\twall_minutes\tcompleted_at\n"
-	const sixColumnHeader = "req_id\troute\testimated_p50_minutes\twall_minutes\tcompleted_at\tmax_stamp_gap_minutes\n"
-	document, parseError := requestmodel.ParseDocument([]byte("---\nid: REQ-741\ntitle: Fixture\nstatus: completed\nroute: C\nclaimed_at: 2026-09-02T08:00:00Z\ndispatch_at: 2026-09-02T08:10:00Z\nbuilder_handback_at: 2026-09-02T08:50:00Z\ncompleted_at: 2026-09-02T09:00:00Z\nrelease_at: 2026-09-02T12:00:00Z\nestimate:\n  p50_active_minutes: 60\n---\n"))
-	if parseError != nil {
-		t.Fatal(parseError)
-	}
-	record := document.TypedRecord()
-	for _, testCase := range []struct {
-		caseName   string
-		before     string
-		appended   string
-		wantProved bool
-	}{
-		{"six-column header, six-column row", sixColumnHeader, "REQ-741\tC\t60\t60\t2026-09-02T09:00:00Z\t40\n", true},
-		{"six-column header, five-column row", sixColumnHeader, "REQ-741\tC\t60\t60\t2026-09-02T09:00:00Z\n", false},
-		{"five-column header, five-column row", fiveColumnHeader, "REQ-741\tC\t60\t60\t2026-09-02T09:00:00Z\n", true},
-	} {
-		t.Run(testCase.caseName, func(t *testing.T) {
-			repositoryRoot := newFinalizationRepository(t)
-			writeFinalizationFile(t, repositoryRoot, "do-work/calibration-log.tsv", testCase.before)
-			runFinalizationGit(t, repositoryRoot, "add", ".")
-			runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed")
-			writeFinalizationFile(t, repositoryRoot, "do-work/calibration-log.tsv", testCase.before+testCase.appended)
-			if got := calibrationAppendProves(newDiscoverySession(repositoryRoot), "do-work/calibration-log.tsv", record); got != testCase.wantProved {
-				t.Fatalf("calibrationAppendProves = %t, want %t", got, testCase.wantProved)
-			}
-		})
 	}
 }

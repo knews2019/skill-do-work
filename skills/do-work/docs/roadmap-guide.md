@@ -20,7 +20,7 @@ Read-only queue survey — what's done, what's in progress, what's pending, and 
 
 ## Output
 
-Markdown report. When `do-work/notes.md` is non-empty, a **Notes** block renders first — even when the queue is empty — then **Ready to Pick Up** so the actionable section is the next thing the reader sees. Empty sections are omitted — if the queue is empty, the report says so explicitly. Caps each section at 20 entries by default.
+The answer explains the overall picture and what can be done next in plain words. Saved notes appear even when the queue is empty. Long groups are capped at 20 entries by default.
 
 ## Key rules
 

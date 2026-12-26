@@ -13,6 +13,20 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T18:43:14Z
+route: A
+estimate:
+  p50_active_minutes: 35
+  confidence: medium
+  calculated_at: 2026-12-26T18:43:26Z
+  basis:
+    - Route A
+    - 22-file write set
+    - 6 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:43:26Z
+builder_handback_at: 2026-12-26T19:16:04Z
+integration_at: 2026-12-26T19:16:05Z
+review_at: 2026-12-26T19:20:58Z
 ---
 # Remove the portfolio and video tool
 ## What
@@ -72,8 +86,65 @@ Firm. Git history keeps the code. File and line numbers come from v0.355.3 unles
 See `do-work/user-requests/UR-255/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: the answers of the user on 2026-12-25 to the findings that UR-254 held back, finding C8 in `2026-12-25_do-work-upstream-suggestion-remove-unused-features.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `README.md` (modified)
+- `_dev/primes/lessons-action-files.md` (modified)
+- `_dev/tests/fixtures/retired-core-moved-command-triggers.tsv` (modified)
+- `_dev/tests/prescribed-shell-canonicalization.sh` (modified)
+- `_dev/tests/prescribed-shell-cases/publish-portfolio-summary.sh` (deleted)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `justfile` (modified)
+- `skills/do-work-board/justfile.template` (modified)
+- `skills/do-work-knowledge/crew-members/anti-slop.md` (modified)
+- `skills/do-work-knowledge/crew-members/prompt-injection.md` (modified)
+- `skills/do-work-toolbox/SKILL.md` (modified)
+- `skills/do-work-toolbox/actions/ai-report.md` (modified)
+- `skills/do-work-toolbox/actions/completed-work-presentation-reference.md` (modified)
+- `skills/do-work-toolbox/actions/help.md` (modified)
+- `skills/do-work-toolbox/actions/present-video.md` (deleted)
+- `skills/do-work-toolbox/actions/present-work.md` (deleted)
+- `skills/do-work-toolbox/actions/tutorial.md` (modified)
+- `skills/do-work-toolbox/crew-members/anti-slop.md` (modified)
+- `skills/do-work-toolbox/crew-members/prompt-injection.md` (modified)
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modified)
+- `skills/do-work-toolbox/docs/present-video-guide.md` (deleted)
+- `skills/do-work-toolbox/docs/present-work-guide.md` (deleted)
+- `skills/do-work/actions/help.md` (modified)
+- `skills/do-work/crew-members/anti-slop.md` (modified)
+- `skills/do-work/crew-members/prompt-injection.md` (modified)
+- `skills/do-work/docs/command-line-guide.md` (modified)
+- `skills/do-work/docs/prescribed-shell-primitives.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/suiteinstall/install_transaction_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/mutation.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/portfolio.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/portfolio_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified)
+
+**What was done:** Removed the portfolio tool, the video tool, their guides and the publish-portfolio-summary command with its recipe. Every text that sent a reader there is updated, and the shared reference that the three report commands read stays.
+
+## Decisions
+
+- **D-01 (DECIDE & STATE):** Moved `absoluteFromRoot` and `repositoryPath` into `internal/toolboxcommands/mutation.go` right below `validateNoLinkedAncestors` (which `repositoryPath` calls and `mutation_test.go` already tests). Reversible by relocating to any other file in package `toolboxcommands`.
+- **D-02 (DECIDE & STATE):** Left `skills/do-work-toolbox/actions/slop-check.md` and `skills/do-work-toolbox/docs/slop-check-guide.md` mentions of skipping existing `*-video/` folders unchanged, because REQ-906 preserves existing video folders in consumer projects and neither file links to `present-video`.
+- **D-03 (DECIDE & STATE):** Left the synthetic anchor-slug unit-test string `"## Portfolio summary publication"` inside `_dev/tests/shipped-package-reference-contract.sh` line 923 unchanged; it tests markdown heading slugification in memory and references no file.
+- **D-04 (DECIDE & STATE):** Updated `_dev/primes/lessons-action-files.md` line 175 and `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` line 231 to drop the removed action/command from live routing examples while leaving historical REQ-199 entries untouched.
+- **D-05 (DECIDE & STATE):** Did not touch `docs/product-requirements/` because grep confirmed zero rules mention `present-work`, `present-video`, `portfolio`, `Remotion`, or `publish-portfolio-summary`.
+
+## Discovered Tasks
+
+- `_dev/tests/staged-skills-contract.sh` fails on an unrelated path from `main`: `skills/do-work/actions/work-reference.md:107: docs/lessons-auth.md` (placeholder example `required_lessons: [docs/lessons-auth.md#token-expiry]` is not in the staged-skills reference allowlist alongside `docs/prime-foo.md` / `docs/prime-bar.md`) — `impact-rule-change` → report only.
+
+## Qualification
+
+Passed. The typed check is satisfied. The search from the request finds nothing in `skills/` any more. Own check: the names are left only in old decision records, old notes and old release notes. The two helper functions moved first, in their own commit. The shipped recipes are now 36, and the test that counts them says 36, which also repairs the count that REQ-891 left behind.

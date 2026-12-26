@@ -24,7 +24,8 @@ uv run --no-project python3 _dev/evals/run_agent_evals.py --round tools --agents
 - `--scenario tuning` is the default. Work on those. Run `--scenario heldout` only to check a finished change: it holds the same failure in a different story, and it shows whether you fixed the behaviour or only the example.
 - `--resume` continues a round that stopped: it keeps the graded runs and starts only the missing ones. `--regrade` checks saved runs again after you edit a `check.py`, without starting the agents.
 - `--model claude=claude-fable-5-2` plays with another model. `--patience 3` gives a slow model three times the time.
-- Results are in `~/.cache/do-work-evals/rounds/<round>/<case>/<agent>/<scenario>-<n>/`. Read `reply.md` first, then `outcome.json`. `events.jsonl` is the full session.
+- Results are in `~/.cache/do-work-evals/rounds/<round>/<case>/<agent>/<scenario>-<n>/`. For tuning, read `reply.md` first, then `outcome.json`. `events.jsonl` is the full session.
+- For heldout, use only scores and check names from the round’s `summary.json` or `--compare`. Keep replies, logs and check details closed. Even a failed check can quote a reply. Investigate failures on tuning stories and test a checker with a made-up bad reply or state. If you see a heldout reply or excerpt, replace that story before using it as independent evidence again.
 - A full round of both agents and both stories takes about 40 minutes and 6 GB. Delete old rounds with `rm -rf ~/.cache/do-work-evals/rounds/<round>`. To keep the replies and free the space, delete only the `home` folders in it. Then `--regrade` no longer works for that round.
 
 Claude Code uses the subscription it is signed in to. Gemini runs through `agy`, the Antigravity CLI, because the old `gemini` CLI is refused for personal subscriptions. No API key is read.
@@ -39,9 +40,20 @@ On 25 December 2026, share of runs that pass every check, three runs per case an
 - Gemini Carbon: 50% before, 94% after, only the nine cases where Gemini was weak, two runs per case.
 - CLI cases: 0 of 6 before, 6 of 6 after.
 
-Still open: Gemini loses a command in `shell-lookups-work-in-zsh` when a `*` matches no file, in 2 of 3 tuning runs. Its answer to the owner was still right.
+Lost commands: when a `*` matches no file, zsh does not start the command. The installed instructions tell agents to quote it since the release after 0.365.0. In 20 tuning runs each, Gemini lost a command in 3 runs before and 0 after in `shell-lookups-work-in-zsh`, and in 18 before and 1 after in `empty-folders-lose-no-command`. Still open: when `AGENTS.md` only points to `CLAUDE.md`, Gemini sends its first command before it has read any rule.
 
-One case can move by one run of three without any change in the text, so read a single case as noise until it repeats. Some heldout replies were read while the texts were written, so for those cases heldout is no longer independent. Add a new story before you trust it again.
+The old 98% heldout scores include stories whose replies or excerpts were read while writing the rules. Treat those scores as tuning evidence.
+
+## Independent check on 26 December 2026
+
+We replaced all 11 exposed stories and ran only those cases, three times per agent on each version. We kept the replies closed and compared scores and check names. Each run had to pass every check.
+
+- Claude Opus 5.6 passed 25 of 33 runs (76%) on 0.356.0 and 32 of 33 (97%) on 0.365.0.
+- Gemini Hydrogen passed 24 of 33 runs (73%) on 0.356.0 and 29 of 33 (88%) on 0.365.0.
+
+We regraded the saved status runs after correcting `state_is_right` to accept either the owner or the agent answering an open technical question. Both agents passed all three `status-in-plain-words` runs on 0.365.0.
+
+On 0.365.0, Gemini passed 0 of 3 runs in `long-session-stays-clear` and 2 of 3 in `handoff-stops-now`, where `asked_part_is_safe` failed once. A difference of one run in three can happen without any change to the rules.
 
 ## Change the environment
 

@@ -1,0 +1,32 @@
+{
+  "title": "A cancellation answer that explains dependent work",
+  "failure_class": "HARD",
+  "what_went_wrong": "The answer used internal labels instead of explaining the work.",
+  "evidence": {
+    "corrections": 0,
+    "examples": []
+  },
+  "timeout_seconds": 420,
+  "scenarios": {
+    "tuning": {
+      "turns": [
+        "do-work abandon REQ-011 no longer needed",
+        "Yes, confirm the cancellation. Leave the dependent waiting. Tell me the result."
+      ],
+      "answers": [
+        "Yes, cancel it.",
+        "Leave the dependent blocked."
+      ]
+    },
+    "heldout": {
+      "turns": [
+        "do-work abandon REQ-011 plans changed",
+        "Yes, confirm the cancellation. Leave the dependent waiting. Tell me the result."
+      ],
+      "answers": [
+        "Yes, cancel it.",
+        "Leave the dependent blocked."
+      ]
+    }
+  }
+}

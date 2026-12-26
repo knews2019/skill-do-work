@@ -13,6 +13,17 @@ effort_estimate: effort-mechanical
 suggested_spec: bug-fix
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T18:34:45Z
+route: A
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-26T18:36:01Z
+  basis:
+    - trivial short-circuit
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:38:45Z
+integration_at: 2026-12-26T18:38:46Z
+review_at: 2026-12-26T18:42:19Z
 ---
 # One answer no longer releases a request that still has open questions
 ## What
@@ -63,8 +74,28 @@ Firm. The patch still applies to v0.360.0. It passed `go test ./internal/publica
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding R2 in `2026-12-25_do-work-upstream-suggestion-open-questions-by-section.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/tools/do-work-cli/internal/publication/answer.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/answer_test.go` (modified)
+
+**What was done:** `questionSectionBytes` in `answer.go` finds the open questions with the shared section parser instead of a plain text search. Two test rows cover a request whose first section names the heading: it stays `pending-answers` after the first answer and becomes `pending` after the second.
+
+## Decisions
+
+- **D-01:** Added a second table row (`heading mentioned in earlier section second answer releases`) alongside the required first-answer row in `TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord` so the test suite directly pins both halves of the REQ's GREEN condition ("stays `pending-answers` after the first answer and becomes `pending` after the second").
+
+## Discovered Tasks
+
+- `skills/do-work/tools/do-work-cli/internal/publication/answer.go`: `appendAnswerNotes` and `appendSectionEvidence` still locate `## Answer Notes` / section headings with `bytes.Index(body, heading)` and `bytes.Index(..., "\n## ")` (explicitly out of scope for REQ-887) — `impact-user-visible` → report only
+
+## Qualification
+
+Passed. The typed check is satisfied on `dcb28766d..248570f4c`. Two files changed: `answer.go` and its test. The search for the section now uses `requestmodel.VisibleSections`, and a record without the section still uses the whole body, as before.

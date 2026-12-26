@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -131,7 +132,7 @@ func TestJavaScriptBehaviorHeadingNormalizationAgreesWithGo(t *testing.T) {
 func TestBrowserBehaviorRestatingHeadingsSurviveCopySaveRebuild(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
 	// Freeze the complete source records and their target titles before archive
-	// retirement at bbe6893e^, so this round trip also runs in consumer installs.
+	// retirement at bbe6893e^, so this round trip does not depend on live archive records.
 	var fixtures []verifyFixtureFile
 	for _, id := range []string{"REQ-041", "REQ-042", "REQ-085"} {
 		source, err := os.ReadFile(filepath.Join("testdata", "citation-parity", id+".txt"))
@@ -1558,5 +1559,45 @@ func TestGeneratedBoardMarkdownFileShipsTheTicketMentionIndex(t *testing.T) {
 	}
 	if suiteCheckoutSkipReason(repoRoot) == "" && checkedDocumentCount < 500 {
 		t.Fatalf("only %d shipped mentions were checked — the live tree carries thousands", checkedDocumentCount)
+	}
+}
+
+// Tests no longer ship with installed copies, and this test keeps the three
+// live-corpus invariants checked for the folder layout of a consumer project:
+// exercise the test binary from a vendored-tool working directory so each
+// semantic invariant still passes while the suite-sized numeric floor is skipped.
+func TestConsumerCheckoutRunsCitationFenceAndShippedPayloadInvariants(t *testing.T) {
+	consumerRoot, toolDirectory := seedConsumerInstallLayout(t, true)
+	targetPath := filepath.Join(consumerRoot, "do-work", "queue", "REQ-9102-target.md")
+	if writeError := os.WriteFile(targetPath, []byte("---\nid: REQ-9102\ntitle: Consumer target\nstatus: pending\n---\n\nTarget.\n"), 0o644); writeError != nil {
+		t.Fatalf("write consumer target: %v", writeError)
+	}
+	sourcePath := filepath.Join(consumerRoot, "do-work", "queue", "REQ-9101-consumer.md")
+	if writeError := os.WriteFile(sourcePath, []byte("---\nid: REQ-9101\ntitle: Consumer source\nstatus: pending\n---\n\n```text\nREQ-9102\n```\n\nSee REQ-9102.\n"), 0o644); writeError != nil {
+		t.Fatalf("write consumer source: %v", writeError)
+	}
+
+	testNames := []string{
+		"TestBuildGeneratedBoardMarkdownDataLocatesEveryTicketMention",
+		"TestBuildGeneratedBoardMarkdownDataNeverOffersToAnnotateAFence",
+		"TestGeneratedBoardMarkdownFileShipsTheTicketMentionIndex",
+	}
+	consumerCommand := exec.Command(os.Args[0],
+		"-test.run=^("+strings.Join(testNames, "|")+")$",
+		"-test.count=1",
+		"-test.v",
+	)
+	consumerCommand.Dir = toolDirectory
+	// The gate's board run sets the strict JavaScript marker; this child runs no
+	// JavaScript probe, so it must not inherit the marker's zero-probe guard.
+	consumerCommand.Env = testEnvironmentWithOverrides(os.Environ(), strictJavaScriptBehaviorMarker+"=")
+	consumerOutput, consumerError := consumerCommand.CombinedOutput()
+	if consumerError != nil {
+		t.Fatalf("consumer corpus checks failed: %v\n%s", consumerError, consumerOutput)
+	}
+	for _, testName := range testNames {
+		if !strings.Contains(string(consumerOutput), "--- PASS: "+testName) {
+			t.Errorf("consumer run did not execute %s to PASS:\n%s", testName, consumerOutput)
+		}
 	}
 }

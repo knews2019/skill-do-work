@@ -39,26 +39,23 @@ var CommandUsage = map[string]string{
        finalize --auto-manifest <REQ-NNN> --transition fail --failure-type <intent|spec|code|environment> --failure-error-file <file> --message-file <file> --provenance <primary_commit|supplied_commit> --emit <path> [--implementation-hash <hash>] [--writer <label>] [--extra-path <path>]... [--earlier-merge-hash <hash>]...
   --auto-manifest only writes the manifest file; pass that file to advance --finalization-manifest.
   --provenance supplied_commit needs --implementation-hash.`,
-	"recover-finalization": `usage: recover-finalization [--discover [--assume-sole-releaser]]
+	"recover-finalization": `usage: recover-finalization
        recover-finalization --discard-journal <REQ-NNN>
-  Without options it resumes the interrupted finalizations at once.`,
+  Without options it resumes unfinished finalization journals.`,
 	"retire": `usage: retire [--older-than <N>d] [--dry-run | --commit [--expected-plan <value>]]
   Shows the plan; only --commit removes old archived records. The default age is 30d.`,
 	"show": `usage: show <REQ-N|UR-N>
   Prints one record, also after retire removed it from the archive.`,
-	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]... [--metadata-repairs <file.json>]
+	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]...
   Without --dry-run it repairs the files; only --commit commits them.`,
 	"worktree": `usage: worktree new <REQ-N> [--from <branch>]
        worktree status
        worktree merge <REQ-N> [--name <operative_name>]
        worktree cleanup <REQ-N> [--name <operative_name>]`,
-	"doctor":               `usage: doctor [--repair-timestamps [--dry-run | --commit]]`,
-	"blanked-req-scan":     `usage: blanked-req-scan [--repair-timestamps [--dry-run | --commit]]`,
-	"run-status":           `usage: run-status --board-facts <file> [--run <dir>] [--req <REQ-NNN>] [--watch]`,
-	"session-start":        `usage: session-start --skill-root <installed-core-root>`,
-	"memory-session-start": `usage: memory-session-start`,
-	"memory-stop-capture": `usage: memory-stop-capture
-  Reads the hook's JSON on stdin.`,
+	"doctor":           `usage: doctor [--repair-timestamps [--dry-run | --commit]]`,
+	"blanked-req-scan": `usage: blanked-req-scan [--repair-timestamps [--dry-run | --commit]]`,
+	"run-status":       `usage: run-status --board-facts <file> [--run <dir>] [--req <REQ-NNN>] [--watch]`,
+	"session-start":    `usage: session-start --skill-root <installed-core-root>`,
 
 	// Lifecycle timing.
 	"record-timing-event": `usage: record-timing-event --request <REQ-NNN> --category <recovery-selection|planning|exploration-preflight|builder-work|handback-merge|verification-gate|review|remediation|finalization|cleanup> --operation <text> [--run <run-id>] [--started-at <RFC3339>] [--outcome <success|failure|refused|skipped>] [--revision <revision>] [--agent <name>] [--exit-status <N>] [--command <text>]`,
@@ -75,10 +72,10 @@ var CommandUsage = map[string]string{
   --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.
   Manifest for do-work clarify:
   {"operation": "answer", "commit_message": "<text>", "answer": {
-    "request_path": "do-work/queue/REQ-NNN-name.md", "expected_status": "pending-answers", "mode": "clarify", "close_user_request": false,
+    "request_path": "do-work/queue/REQ-NNN-name.md", "expected_status": "pending-answers", "mode": "clarify",
     "answers": [{"expected_line": "- [ ] <the exact question line>", "outcome": "confirmed", "summary": "<one line>",
       "raw_answer": {"source_path": "<file with the reasoning>"}}]}}
-  outcome is answered, confirmed or discarded. raw_answer is optional. close_user_request is true only when this finishes the last open request of its UR.`,
+  outcome is answered, confirmed or discarded. raw_answer is optional. The result names the status and the place of the request, and says when its UR is closed.`,
 	"release": `usage: release --manifest <file.json> [--dry-run | --commit]
   --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.`,
 	"defer-gate": `usage: defer-gate --manifest <file.json> [--dry-run | --commit]
@@ -147,24 +144,14 @@ var CommandUsage = map[string]string{
   Updates the install in the global --repo-root folder.`,
 	"replace-section":   `usage: replace-section --target <file> --section-file <file> [--template-file <file>] [--begin-marker <line> --end-marker <line>] [--reject-recipe-collisions]`,
 	"validate-manifest": `usage: validate-manifest --root <archive-root>`,
-	"fetch-archive":     `usage: fetch-archive --target <path> --url <tarball-url> [--repo-url <url>]`,
 
 	// Knowledge base and memory.
 	"baseline-areas":     `usage: baseline-areas`,
 	"bkb-init":           `usage: bkb-init [<dir> | --kb <dir> | --path <dir>] [--fill-gaps] [--dry-run | --commit]`,
 	"bkb-status":         `usage: bkb-status [<dir> | --kb <dir> | --path <dir>]`,
 	"bkb-lint-structure": `usage: bkb-lint-structure [<dir> | --kb <dir> | --path <dir>]`,
+	"bkb-usage-audit":    `usage: bkb-usage-audit [<dir> | --kb <dir> | --path <dir>]`,
 	"dream-scan":         `usage: dream-scan [<dir> | --kb <dir> | --path <dir>]`,
-	"memory-remember":    `usage: memory-remember <text> --section <active-threads|notes|pending-decisions> [--replace <id>] [--demote <id>]... [--memory-root <dir>] [--dry-run | --commit]`,
-	"memory-forget": `usage: memory-forget <query> [--confirm --match <id> [--match <id>]...] [--memory-root <dir>] [--dry-run | --commit]
-  Without --confirm it only lists the matches.`,
-	"memory-recall":    `usage: memory-recall [<query>] [--memory-root <dir>]`,
-	"memory-status":    `usage: memory-status [--memory-root <dir>]`,
-	"memory-bootstrap": `usage: memory-bootstrap --manifest <file.json> --confirm [--memory-root <dir>] [--dry-run]`,
-	"memory-audit":     `usage: memory-audit [--engine <bkb|memory|both>] [--memory-root <dir>] [--kb <dir>]`,
-	"install-memory-hooks": `usage: install-memory-hooks <project-root> <memory-hooks-fragment>
-  Writes the hooks into the project settings at once.`,
-	"lexical-memory-recall": `usage: lexical-memory-recall <memory-directory> <query-text>`,
 
 	// Toolbox.
 	"do-work-note": `usage: do-work-note [--dry-run | --commit] <text>`,
@@ -195,10 +182,8 @@ var CommandUsage = map[string]string{
   Without options it moves the report folders.`,
 	"generate-report-image":       `usage: generate-report-image [--dry-run | --commit] <absolute-output-png> <style-brief> <sanitized-description>`,
 	"generate-report-image-batch": `usage: generate-report-image-batch [--dry-run | --commit] <report-directory> <style-brief> <target-name>:<prompt>...`,
-	"publish-portfolio-summary": `usage: publish-portfolio-summary [--dry-run | --commit] --canonical-only <source> <canonical>
-       publish-portfolio-summary [--dry-run | --commit] --with-snapshot <source> <canonical> <candidate>`,
-	"install-last30days":     `usage: install-last30days [--dry-run] <check|install> <project-root> [<source-repository>]`,
-	"folder-structure-check": `usage: folder-structure-check [--allow <root-entry>]...`,
+	"install-last30days":          `usage: install-last30days [--dry-run] <check|install> <project-root> [<source-repository>]`,
+	"folder-structure-check":      `usage: folder-structure-check [--allow <root-entry>]...`,
 	"audit-metrics": `usage: audit-metrics inventory [--repo-root <dir>] [--exclude-path <path>]... [--top-count <N>] [--watch-lines <N>] [--flag-lines <N>] [--watch-words <N>] [--flag-words <N>]
        audit-metrics folders [--repo-root <dir>] [--exclude-path <path>]... [--top-count <N>] [--watch-files <N>] [--flag-files <N>]
        audit-metrics churn [--repo-root <dir>] [--exclude-path <path>]... [--top-count <N>] [--since-window <window>]

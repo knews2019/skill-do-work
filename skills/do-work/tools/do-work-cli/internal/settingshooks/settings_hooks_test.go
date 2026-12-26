@@ -130,6 +130,64 @@ func TestStopEventIsDeletedWhenTheGuardWasItsOnlyContent(t *testing.T) {
 	}
 }
 
+// The memory hook scripts are no longer shipped, so an entry that setup once wrote would run a
+// missing file at every session start and stop. A consumer's own hook with the same file name
+// elsewhere is not ours and stays.
+func TestRetiredMemoryHooksAreRemovedByTheirShippedPaths(t *testing.T) {
+	settings := `{
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work-knowledge/hooks/memory-session-start.sh\""}]},
+      {"hooks": [{"type": "command", "command": "bash tools/memory-session-start.sh"}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/do-work-knowledge/hooks/memory-stop-capture.sh\""}]}
+    ]
+  }
+}
+`
+	composed, err := ComposeSettings([]byte(settings), []byte(coreHookFragment))
+	if err != nil {
+		t.Fatalf("ComposeSettings: %v", err)
+	}
+	output := string(composed)
+	if strings.Contains(output, "do-work-knowledge/hooks/") || strings.Contains(output, `"Stop"`) {
+		t.Errorf("a retired memory hook survived composition:\n%s", output)
+	}
+	if !strings.Contains(output, "bash tools/memory-session-start.sh") {
+		t.Errorf("a consumer's own hook was dropped:\n%s", output)
+	}
+}
+
+// Removing the last SessionStart hook deleted the key, and adding the core hook then put it
+// back behind the consumer's other events.
+func TestSessionStartKeepsItsPlaceWhenRemovalLeavesItEmpty(t *testing.T) {
+	tests := []struct{ name, sessionStart string }{
+		{name: "only the retired memory hook", sessionStart: `[{"hooks": [{"type": "command", "command": "bash .claude/skills/do-work-knowledge/hooks/memory-session-start.sh"}]}]`},
+		{name: "an empty list", sessionStart: `[]`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			settings := `{"hooks": {"SessionStart": ` + test.sessionStart + `,
+  "Stop": [{"hooks": [{"type": "command", "command": "echo custom-stop"}]}],
+  "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "echo custom-prompt"}]}]}}`
+			composed, err := ComposeSettings([]byte(settings), []byte(coreHookFragment))
+			if err != nil {
+				t.Fatalf("ComposeSettings: %v", err)
+			}
+			output := string(composed)
+			sessionStart := strings.Index(output, `"SessionStart"`)
+			stop := strings.Index(output, `"Stop"`)
+			if sessionStart < 0 || sessionStart > stop || stop > strings.Index(output, `"UserPromptSubmit"`) {
+				t.Errorf("hook events changed their order:\n%s", output)
+			}
+			if strings.Count(output, "do-work/hooks/session-start.sh") != 1 || strings.Contains(output, "memory-session-start.sh") {
+				t.Errorf("SessionStart does not hold the core hook alone:\n%s", output)
+			}
+		})
+	}
+}
+
 // Reinstalling must be byte-idempotent, so a fragment entry already present is never
 // appended a second time.
 func TestFragmentEntriesAreAppendedOnlyOnce(t *testing.T) {
@@ -218,7 +276,7 @@ func TestMalformedSettingsAreRefusedWithoutProducingOutput(t *testing.T) {
 		{name: "root is not an object", settings: `[1, 2, 3]`, expectedMessage: "settings root must be an object"},
 		{name: "hooks is not an object", settings: `{"hooks": []}`, expectedMessage: "settings hooks must be an object"},
 		{name: "Stop is not an array", settings: `{"hooks": {"Stop": {}}}`, expectedMessage: "settings Stop hook event must be an array"},
-		{name: "a hook event is not an array", settings: `{"hooks": {"SessionStart": {}}}`, expectedMessage: "settings hook event must be an array"},
+		{name: "a hook event is not an array", settings: `{"hooks": {"SessionStart": {}}}`, expectedMessage: "settings SessionStart hook event must be an array"},
 		// A byte-order mark is one mark at position zero. Two of them, or one anywhere else, is
 		// malformed input — stripping the leading one must not become lenient JSON parsing.
 		{name: "doubled byte-order mark", settings: "\uFEFF\uFEFF{}", expectedMessage: "settings are not valid JSON"},

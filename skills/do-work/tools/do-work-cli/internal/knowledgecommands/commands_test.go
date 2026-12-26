@@ -17,14 +17,13 @@ import (
 
 func TestHandlersRegisterKnowledgeCommands(t *testing.T) {
 	handlers := Handlers()
-	for _, name := range []string{CommandBaselineAreas, CommandBKBInit, CommandBKBStatus, CommandBKBLintStructure, CommandDreamScan,
-		CommandMemoryRemember, CommandMemoryForget, CommandMemoryRecall, CommandMemoryStatus, CommandMemoryBootstrap, CommandMemoryAudit, CommandInstallMemoryHooks, CommandLexicalMemoryRecall} {
+	for _, name := range []string{CommandBaselineAreas, CommandBKBInit, CommandBKBStatus, CommandBKBLintStructure, CommandDreamScan, CommandBKBUsageAudit} {
 		if handlers[name] == nil {
 			t.Fatalf("handler %q is not registered", name)
 		}
 	}
-	if len(handlers) != 13 {
-		t.Fatalf("registered %d handlers, want exactly 13", len(handlers))
+	if len(handlers) != 6 {
+		t.Fatalf("registered %d handlers, want exactly 6", len(handlers))
 	}
 }
 
@@ -92,27 +91,6 @@ func TestRealRuntimeTextAndJSONProjectSameDreamFindings(t *testing.T) {
 	for _, finding := range result.Findings {
 		if !strings.Contains(textOutput.String(), finding.Code) {
 			t.Errorf("text projection omitted %s", finding.Code)
-		}
-	}
-}
-
-func TestRealRuntimeTextAndJSONProjectSameMemoryFindings(t *testing.T) {
-	root := t.TempDir()
-	writeRepositoryFixture(t, root, "memory/working-memory.md", workingMemoryFixture)
-	var jsonOutput bytes.Buffer
-	jsonStatus := commandruntime.NewRuntime(&jsonOutput, Handlers()).Run([]string{"--repo-root", root, "--format", "json", CommandMemoryAudit, "--engine", "memory"})
-	var result resultmodel.CommandResult
-	if err := json.Unmarshal(jsonOutput.Bytes(), &result); err != nil {
-		t.Fatalf("JSON: %v\n%s", err, jsonOutput.String())
-	}
-	var textOutput bytes.Buffer
-	textStatus := commandruntime.NewRuntime(&textOutput, Handlers()).Run([]string{"--repo-root", root, CommandMemoryAudit, "--engine", "memory"})
-	if textStatus != jsonStatus {
-		t.Fatalf("text=%d JSON=%d", textStatus, jsonStatus)
-	}
-	for _, finding := range result.Findings {
-		if !strings.Contains(textOutput.String(), finding.Code) {
-			t.Fatalf("text omitted %s", finding.Code)
 		}
 	}
 }

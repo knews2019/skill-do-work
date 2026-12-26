@@ -99,8 +99,6 @@ For each REQ in `do-work/archive/`:
 
   Inbox is flat by design; `capture` recurses into `<type>/` subdirs; `processed` recurses into `YYYY-MM-DD/` subdirs. The `\( … -o … \)` parentheses plus explicit `-print` are required: without them, `find` binds `-o` lower than the implicit `-print` action and silently drops half the matches as soon as you append any extra predicate. The two `-name` patterns combined are the safe lookup; either alone is incomplete.
 
-  **Bash globstar alternative:** if you prefer recursive globs to `find`, the equivalents are `<kb>/raw/<branch>/**/<kb_entry>` and `<kb>/raw/<branch>/**/[0-9][0-9][0-9][0-9][0-9][0-9]-<kb_entry>`. Note that `**` is opt-in in bash (`shopt -s globstar`, off by default; available since 4.0) and on by default in zsh. If your environment is bash without globstar enabled, use the `find` form above — it recurses by default — or run `shopt -s globstar` first.
-
   Bucket each REQ by which branch returned a match. **Resolution rule when a match appears in multiple branches:** later in the pipeline wins — `processed` > `capture` > `inbox`. This handles the legitimate case (a file was triaged from inbox but the inbox copy wasn't deleted), the manual-recovery case (operator copied a processed file back into inbox to redo it), and the collision-prefix case (ingest left an `HHMMSS-` copy in processed alongside a same-named original elsewhere). Do **not** report the same REQ in multiple lesson sections.
 
   **Within-branch ties:** the same `kb_entry` may match multiple files inside one branch (e.g., the file was re-ingested on a later date and now exists in `raw/processed/2026-04-01/` and `raw/processed/2026-05-08/`, or a `HHMMSS-` collision-prefixed copy lives next to the original). Resolution: the **most recent** match wins. For `processed`, that's the latest `YYYY-MM-DD/` subdirectory by name (lexicographic sort works because the format is fixed-width). For `capture`, the latest `<type>/` subdirectory by file mtime. For `inbox`, the latest mtime. Report the location of the winning match in the section's render line — the older copies are not surfaced.
@@ -120,139 +118,16 @@ For each REQ in `do-work/archive/`:
 
 For each REQ in `do-work/working/`:
 
-- Report id, title, route, current phase (most recent `##` section), how long claimed, and `tdd` posture (on/off).
+- Collect id, title, route, current phase (most recent `##` section), how long claimed, and `tdd` posture (on/off) as evidence.
 - Do **not** flag stuck work here — that's forensics' job. Just report state.
 
 ### Step 5: Compose the Report
 
-Render the report per the Output Format below. Lead with the actionable section (what's Ready) so the reader can act on it without scrolling.
+Use the collected facts to answer as described in Output Format.
 
 ## Output Format
 
-The report's `<timestamp>` is the current UTC instant (Timestamp rule, `actions/work-reference.md`).
-
-```markdown
-# Roadmap
-
-**Scan date:** <timestamp>
-**Scope:** [full | pending | in-progress | done | REQ-NNN | UR-NNN | since <date>]
-**Totals:** [N ready] · [N needs clarification] · [N blocked] · [N in-progress] · [N completed] · [N failed] · [N cancelled]
-**TDD posture (pending):** [N on] · [N eligible] · [N not applicable]
-**Lessons:** [N awaiting triage] · [N awaiting ingest] · [N processed] · [N pending handoff] · [N file not found]
-
-## Notes
-
-*(Rendered only when `do-work/notes.md` is non-empty — lightweight next-step hints from `do-work-toolbox note`, in append order. Omit the whole section when there are no notes. These are user hints, not REQs — surface them, don't classify or act on them.)*
-
-- [2026-05-30] check the cache TTL before the next perf run
-- [2026-06-01] investigate prototype xyz.html
-
-## Ready to Pick Up
-
-- **REQ-NNN — <title>** (UR-NNN, route: <route or "untriaged">, tdd: on | eligible | n/a)
-  Brief one-line scope summary. Evidence: <why it's ready>. TDD: <on with proof | eligible — suggest enabling | n/a>.
-
-## Needs Clarification
-
-- **REQ-NNN — <title>** (status: pending-answers, age: 4d, tdd: on | eligible | n/a)
-  Open questions: <count or summary>. Suggested next step: `do-work clarify`.
-
-## Blocked
-
-- **REQ-NNN — <title>** (depends on REQ-MMM via `depends_on`, still pending)
-  Unblock when REQ-MMM lands.
-- **REQ-RRR — <title>** (status: blocked; blocked by: "<condition>", since 5d ago[, auto-probe set])
-  Re-run `do-work run` to re-probe (if a `blocked_check` is set), or `do-work clarify` to confirm the condition is met.
-- **REQ-PPP — <title>** (status: blocked-dependency-cycle; chain: REQ-PPP → REQ-QQQ → REQ-PPP)
-  Edit `depends_on` to break the cycle, then flip status back to `pending`.
-
-## Stale
-
-- **REQ-NNN — <title>** (created 47d ago, never claimed)
-  Re-confirm relevance with the user before working.
-
-## TDD Eligible (Could Turn On)
-
-REQs where `tdd: false` but the behavior is testable and a test-first approach would apply.
-
-- **REQ-NNN — <title>** (UR-NNN)
-  Signal: <Red-Green Proof present | input/output example in What | domain: backend>. To enable, set `tdd: true` and confirm `## Red-Green Proof`.
-
-## In Progress
-
-- **REQ-NNN — <title>** (route: <route>, claimed: 2h ago, phase: Implementation, tdd: on | off)
-
-## Recently Completed
-
-Grouped by UR or by week:
-
-- **UR-NNN — <ur title>** — 4/4 REQs complete (candidate for UR archival)
-  - REQ-NNN <title> (commit: abc1234, tdd: on | off)
-  - REQ-NNN <title> (commit: def5678, tdd: on | off)
-
-## Lessons Promoted (Awaiting Triage)
-
-REQs whose `kb_entry` was found under `<kb>/raw/inbox/` — staged but not yet sorted.
-
-- REQ-NNN — kb_status: promoted, kb_entry: <filename> (located in raw/inbox/)
-  Suggested next step: `do-work-knowledge bkb triage` to sort, then `do-work-knowledge bkb ingest` to compile into the wiki.
-
-## Lessons Promoted (Awaiting Ingest)
-
-REQs whose `kb_entry` was found under `<kb>/raw/capture/<type>/` — triage already sorted them; ingest hasn't compiled them yet.
-
-- REQ-NNN — kb_status: promoted, kb_entry: <filename> (located in raw/capture/<type>/)
-  Suggested next step: `do-work-knowledge bkb ingest` to compile into the wiki.
-
-## Lessons Processed (Terminal)
-
-REQs whose `kb_entry` was found under `<kb>/raw/processed/<date>/` — already compiled into the wiki. **Not actionable** — listed only so the reader can see the full lifecycle of each completed REQ's lesson.
-
-- REQ-NNN — kb_status: promoted, kb_entry: <filename> (located in raw/processed/<date>/)
-
-## Lessons File Not Found
-
-REQs with `kb_status: promoted` whose `kb_entry` filename matches no file under `<kb>/raw/inbox/`, `<kb>/raw/capture/`, or `<kb>/raw/processed/`. The stamp says a file was staged but the file is missing — likely deleted manually or `<kb>/` was moved. Surface for investigation; do **not** assume awaiting-triage.
-
-- REQ-NNN — kb_status: promoted, kb_entry: <filename> (not found in any raw/ branch)
-  Suggested next step: confirm whether the file was intentionally removed (e.g., user discarded it during triage) and clear `kb_status` on the REQ if so; otherwise restage from the REQ's Lessons Learned section.
-
-## Lessons Pending (Awaiting Handoff)
-
-REQs whose Lessons Learned were captured but never staged — either the user has not said to add them yet, or no knowledge base existed at handoff time. **Nothing is in the inbox**, so `bkb triage` has nothing to find.
-
-- REQ-NNN — kb_status: pending, kb_entry: none
-  Suggested next step: run `do-work review REQ-NNN` and say "drop now REQ-NNN" (run `do-work-knowledge bkb init` first if no knowledge base exists).
-
-## Suggested Next Steps
-
-1. Pick up REQ-NNN (top of Ready) — clearest scope, no blockers.
-2. Run `do-work clarify` to work through the N pending-answers REQs.
-3. Consider enabling `tdd: true` on the N TDD-eligible REQs before they're picked up.
-4. Confirm or discard the N stale REQs with the user.
-5. Run `do-work-knowledge bkb triage` then `do-work-knowledge bkb ingest` for the N lessons in Awaiting Triage.
-6. Run `do-work-knowledge bkb ingest` for the N lessons in Awaiting Ingest.
-7. Investigate the N File Not Found lessons — restage from the REQ or clear `kb_status` if the file was intentionally removed.
-8. For each of the N pending-handoff lessons, run `do-work review REQ-NNN` and say "drop now REQ-NNN" (run `do-work-knowledge bkb init` first if no knowledge base exists).
-```
-
-The Suggested Next Steps list is **filtered** — emit only the items whose corresponding section had at least one entry. The numbering in the rendered report stays compact (1, 2, 3 … without gaps); the template above shows the canonical line per category.
-
-Omit sections with no entries. If the queue is empty and nothing is in-progress, report — same `<timestamp>` stamping (Timestamp rule, `actions/work-reference.md`):
-
-```markdown
-# Roadmap
-
-**Scan date:** <timestamp>
-**Scope:** [scope]
-
-[If `do-work/notes.md` is non-empty: render the `## Notes` block here (per Step 0) — notes surface even when the queue is empty.]
-
-Queue is empty — no pending or in-progress work.
-
-[If archive non-empty: brief summary of recent completions.]
-[If archive empty: "No archived work yet — run `do-work capture` to add a request."]
-```
+The collected facts are evidence for you. Tell the user what they mean under `crew-members/communication-style.md`. Start with the overall picture and what can be done next. Describe each piece of work in plain words before its identifier; explain blockers and the action needed. Include relevant stale work, test-first recommendations and lesson handoffs with their next steps. Surface notes verbatim as Step 0 requires. If the queue is empty, say so and briefly describe recent completions when present. Do not print scan-date or scope headers, field names, or a mechanical table of facts. Give identifiers only with the work they identify.
 
 ## Rules
 
@@ -284,8 +159,8 @@ Queue is empty — no pending or in-progress work.
 
 - [ ] Zero changes to `do-work/` — read-only contract held.
 - [ ] Every feasibility classification cites concrete evidence (frontmatter field, section, or absence thereof).
-- [ ] Ready section appears first; user can act on it without scrolling.
+- [ ] The user can see what is ready to act on near the start.
 - [ ] Empty sections were omitted, not rendered with "(none)".
 - [ ] Suggested Next Steps lists do-work commands or human decisions, not code work.
 - [ ] If scope argument was unrecognized, the report notes it and falls back to full survey.
-- [ ] Every pending REQ has a TDD posture (on / eligible / n/a) with cited evidence; the totals line in the header reflects the same counts.
+- [ ] Every pending REQ has a TDD posture (on / eligible / n/a) with cited evidence; relevant recommendations are explained.

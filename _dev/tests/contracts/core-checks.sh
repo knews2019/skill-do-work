@@ -4,6 +4,14 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 core_root="$repo_root/skills/do-work"
 fail_count=0
+inventory_rows() {
+  "$core_root/tools/do-work-cli.sh" --repo-root "$1" --format json uncommitted-inventory | python3 -c '
+import json, sys
+for finding in json.load(sys.stdin)["findings"]:
+    print(finding["code"].split("-", 1)[1], finding["affected_paths"][0], sep="\t")
+'
+}
+
 # The secret-shaped exclusion is a behavior probe, not a grep, because the bug it
 # guards was a glob that LOOKED right. `.env|.env.*` reads as covering ".env*" but
 # matches neither `.envrc` (direnv — routinely full of exported secrets) nor
@@ -43,28 +51,28 @@ if ! (
   fail_count=$((fail_count + 1))
 else
   inventory_probe_output="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
-    "$core_root/tools/checks/uncommitted-inventory.sh" "$inventory_probe_dir" 2>/dev/null || true)"
+    inventory_rows "$inventory_probe_dir" 2>/dev/null || true)"
   for must_be_excluded in .env .envrc .environment production.env credentials.json server.pem \
                           .ENV.PRODUCTION AuthCredentials.json private.PEM UPPER-SECRET.txt; do
     if ! grep -qxF "$(printf 'X\tnested/%s' "$must_be_excluded")" <<<"$inventory_probe_output"; then
-      printf 'FAIL: tools/checks/uncommitted-inventory.sh must tag nested/%s as X (secret-shaped) — it is reachable by the advertised exclusion globs.\n' "$must_be_excluded" >&2
+      printf 'FAIL: uncommitted-inventory must tag nested/%s as X (secret-shaped) — it is reachable by the advertised exclusion globs.\n' "$must_be_excluded" >&2
       fail_count=$((fail_count + 1))
     fi
   done
   if ! grep -qxF "$(printf 'X\tuppercase/.ENV')" <<<"$inventory_probe_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must tag uppercase/.ENV as X (case-insensitive secret-shaped basename).\n' >&2
+    printf 'FAIL: uncommitted-inventory must tag uppercase/.ENV as X (case-insensitive secret-shaped basename).\n' >&2
     fail_count=$((fail_count + 1))
   fi
   if ! grep -qxF "$(printf 'XD\tnested/.env.local')" <<<"$inventory_probe_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must tag a deleted secret-shaped path as XD so its deletion can be associated and committed without reading its former contents.\n' >&2
+    printf 'FAIL: uncommitted-inventory must tag a deleted secret-shaped path as XD so its deletion can be associated and committed without reading its former contents.\n' >&2
     fail_count=$((fail_count + 1))
   fi
   if ! grep -qxF "$(printf 'XD\t.env')" <<<"$inventory_probe_output" || ! grep -qxF "$(printf 'X\tvisible-config.txt')" <<<"$inventory_probe_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must fail closed when a secret-shaped rename origin moves to an ordinary-looking destination: XD for the source and X for the destination.\n' >&2
+    printf 'FAIL: uncommitted-inventory must fail closed when a secret-shaped rename origin moves to an ordinary-looking destination: XD for the source and X for the destination.\n' >&2
     fail_count=$((fail_count + 1))
   fi
   if ! grep -qxF "$(printf 'X\tnested/ordinary.js')" <<<"$inventory_probe_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must quarantine every A as X when an excluded path makes addition provenance ambiguous.\n' >&2
+    printf 'FAIL: uncommitted-inventory must quarantine every A as X when an excluded path makes addition provenance ambiguous.\n' >&2
     fail_count=$((fail_count + 1))
   fi
 
@@ -74,10 +82,10 @@ else
   # to retain.
   git -C "$inventory_probe_dir" config status.renames false
   inventory_renames_disabled_output="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
-    "$core_root/tools/checks/uncommitted-inventory.sh" "$inventory_probe_dir" 2>/dev/null || true)"
+    inventory_rows "$inventory_probe_dir" 2>/dev/null || true)"
   if ! grep -qxF "$(printf 'XD\t.env')" <<<"$inventory_renames_disabled_output" || \
       ! grep -qxF "$(printf 'X\tvisible-config.txt')" <<<"$inventory_renames_disabled_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must force rename detection even when status.renames=false: XD for .env and X for visible-config.txt.\n' >&2
+    printf 'FAIL: uncommitted-inventory must force rename detection even when status.renames=false: XD for .env and X for visible-config.txt.\n' >&2
     fail_count=$((fail_count + 1))
   fi
 
@@ -89,7 +97,7 @@ else
     fail_count=$((fail_count + 1))
   else
     inventory_after_reset_output="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
-      "$core_root/tools/checks/uncommitted-inventory.sh" "$inventory_probe_dir" 2>/dev/null || true)"
+      inventory_rows "$inventory_probe_dir" 2>/dev/null || true)"
     if ! grep -qxF "$(printf 'XD\t.env')" <<<"$inventory_after_reset_output" || \
         ! grep -qxF "$(printf 'X\tvisible-config.txt')" <<<"$inventory_after_reset_output"; then
       printf 'FAIL: reset-and-reinventory must fail closed: XD for .env and X, never A, for visible-config.txt.\n' >&2
@@ -135,9 +143,9 @@ if ! (
   fail_count=$((fail_count + 1))
 else
   ordinary_addition_output="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
-    "$core_root/tools/checks/uncommitted-inventory.sh" "$ordinary_addition_probe_dir" 2>/dev/null || true)"
+    inventory_rows "$ordinary_addition_probe_dir" 2>/dev/null || true)"
   if ! grep -qxF "$(printf 'A\tordinary.js')" <<<"$ordinary_addition_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must leave an ordinary addition as A when no XD exists.\n' >&2
+    printf 'FAIL: uncommitted-inventory must leave an ordinary addition as A when no XD exists.\n' >&2
     fail_count=$((fail_count + 1))
   fi
 fi
@@ -215,10 +223,10 @@ if ! (
   fail_count=$((fail_count + 1))
 else
   untracked_secret_copy_output="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
-    "$core_root/tools/checks/uncommitted-inventory.sh" "$untracked_secret_copy_probe_dir" 2>/dev/null || true)"
+    inventory_rows "$untracked_secret_copy_probe_dir" 2>/dev/null || true)"
   if ! grep -qxF "$(printf 'X\t.env')" <<<"$untracked_secret_copy_output" || \
       ! grep -qxF "$(printf 'X\tapplication-config.txt')" <<<"$untracked_secret_copy_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must quarantine an ordinary-looking untracked copy beside an untracked secret-shaped source.\n' >&2
+    printf 'FAIL: uncommitted-inventory must quarantine an ordinary-looking untracked copy beside an untracked secret-shaped source.\n' >&2
     fail_count=$((fail_count + 1))
   fi
 fi
@@ -255,13 +263,13 @@ if ! (
   fail_count=$((fail_count + 1))
 else
   copy_inventory_output="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
-    "$core_root/tools/checks/uncommitted-inventory.sh" "$copy_inventory_probe_dir" 2>/dev/null || true)"
+    inventory_rows "$copy_inventory_probe_dir" 2>/dev/null || true)"
   if ! grep -qxF "$(printf 'X\tcopied-config.txt')" <<<"$copy_inventory_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must tag a secret-derived copy destination as X, never A, even when status.renames=false.\n' >&2
+    printf 'FAIL: uncommitted-inventory must tag a secret-derived copy destination as X, never A, even when status.renames=false.\n' >&2
     fail_count=$((fail_count + 1))
   fi
   if ! grep -qxF "$(printf 'M\tordinary-destination.txt')" <<<"$copy_inventory_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must retain M for an ordinary rename while copy-aware detection is active.\n' >&2
+    printf 'FAIL: uncommitted-inventory must retain M for an ordinary rename while copy-aware detection is active.\n' >&2
     fail_count=$((fail_count + 1))
   fi
 fi
@@ -301,14 +309,9 @@ else
 fi
 rm -rf -- "$unstaged_deletion_probe_dir"
 
-# Argument parsing must fail fast. The watchdog keeps a regression from hanging
-# the entire suite forever: the original `shift 2` with one argument left made
-# the loop reread --repo-root indefinitely on Bash 3.2 and newer alike.
-# The current launcher execs the Go argument parser, which returns on this missing
-# value before doing work or waiting. No deliberately persistent child is started;
-# the existing two-second timer is a regression diagnostic and itself exits after signalling.
+# A missing option value must fail promptly, without waiting on stdin.
 associate_missing_value_output="$(mktemp)"
-"$core_root/tools/checks/associate-files.sh" --repo-root </dev/null \
+"$core_root/tools/do-work-cli.sh" associate-files --paths-file </dev/null \
   >"$associate_missing_value_output" 2>&1 &
 associate_missing_value_pid=$!
 (
@@ -326,7 +329,7 @@ fi
 kill "$associate_missing_value_watchdog_pid" 2>/dev/null || true
 wait "$associate_missing_value_watchdog_pid" 2>/dev/null || true
 if [ "$associate_missing_value_exit" -ne 2 ]; then
-  printf 'FAIL: tools/checks/associate-files.sh --repo-root with no value must fail promptly with exit 2, got %s.\n' \
+  printf 'FAIL: associate-files --paths-file with no value must fail promptly with exit 2, got %s.\n' \
     "$associate_missing_value_exit" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -350,13 +353,18 @@ completed_at: 2026-08-07T12:00:00Z
 - `legacy-file.txt`, `second-file.txt` (modified)
 - Notes mention `phantom-file.txt`, but this prose bullet claims no file.
 EOF
-if ! associate_complete_output="$(printf 'legacy-file.txt\nsecond-file.txt\nphantom-file.txt\n' | "$core_root/tools/checks/associate-files.sh" --repo-root "$associate_complete_probe_dir")"; then
-  printf 'FAIL: tools/checks/associate-files.sh must exit 0 on a multi-path Implementation Summary bullet.\n' >&2
+if ! associate_complete_output="$(printf 'legacy-file.txt\nsecond-file.txt\nphantom-file.txt\n' | "$core_root/tools/do-work-cli.sh" --repo-root "$associate_complete_probe_dir" --format json associate-files --paths-file /dev/stdin)"; then
+  printf 'FAIL: associate-files must exit 0 on a multi-path Implementation Summary bullet.\n' >&2
   fail_count=$((fail_count + 1))
-elif ! grep -qxF "$(printf 'REQ-501\tlegacy-file.txt')" <<<"$associate_complete_output" \
-    || ! grep -qxF "$(printf 'REQ-501\tsecond-file.txt')" <<<"$associate_complete_output" \
-    || ! grep -qxF -- "$(printf -- '-\tphantom-file.txt')" <<<"$associate_complete_output"; then
-  printf 'FAIL: tools/checks/associate-files.sh must associate every path on a multi-path bullet, preserve root-level filenames, ignore prose-only backticks, and normalize the documented terminal-success alias.\n' >&2
+elif ! python3 -c '
+import json, sys
+claims = {row["affected_paths"][0]: row for row in json.load(sys.stdin)["findings"]}
+for path in ("legacy-file.txt", "second-file.txt"):
+    if claims[path]["observed_evidence"] != ["owned by REQ-501"]:
+        sys.exit(1)
+sys.exit(claims["phantom-file.txt"]["code"] != "ASSOCIATION-UNOWNED")
+' <<<"$associate_complete_output"; then
+  printf 'FAIL: associate-files must associate every path on a multi-path bullet, preserve root-level filenames, ignore prose-only backticks, and normalize the documented terminal-success alias.\n' >&2
   fail_count=$((fail_count + 1))
 fi
 rm -rf -- "$associate_complete_probe_dir"
@@ -364,7 +372,7 @@ rm -rf -- "$associate_complete_probe_dir"
 # One archived REQ with an unmatched backtick must not stop association for
 # every other REQ: archive records are immutable, so a walk-level failure here
 # made every do-work commit exit 2 forever. The unparseable file claims nothing
-# and is named on stderr; the good claim still prints on stdout.
+# and has its own warning alongside the good claim.
 associate_unmatched_probe_dir="$(mktemp -d)"
 mkdir -p "$associate_unmatched_probe_dir/do-work/archive/UR-301"
 cat > "$associate_unmatched_probe_dir/do-work/archive/UR-301/REQ-502-unmatched-summary.md" <<'EOF'
@@ -391,22 +399,25 @@ completed_at: 2026-08-06T12:00:00Z
 **Files changed:**
 - `legacy-file.txt` (modified)
 EOF
-associate_unmatched_stderr="$(mktemp)"
-if associate_unmatched_output="$(printf 'legacy-file.txt\n' | "$core_root/tools/checks/associate-files.sh" --repo-root "$associate_unmatched_probe_dir" 2>"$associate_unmatched_stderr")"; then
+if associate_unmatched_output="$(printf 'legacy-file.txt\n' | "$core_root/tools/do-work-cli.sh" --repo-root "$associate_unmatched_probe_dir" --format json associate-files --paths-file /dev/stdin)"; then
   associate_unmatched_exit=0
 else
   associate_unmatched_exit=$?
 fi
-associate_unmatched_errors="$(cat "$associate_unmatched_stderr")"
-if [ "$associate_unmatched_exit" -ne 0 ] \
-    || ! grep -qxF "$(printf 'REQ-503\tlegacy-file.txt')" <<<"$associate_unmatched_output" \
-    || grep -qF 'PARSE-FAILED' <<<"$associate_unmatched_output$associate_unmatched_errors" \
-    || ! grep -qF 'do-work/archive/UR-301/REQ-502-unmatched-summary.md' <<<"$associate_unmatched_errors"; then
-  printf 'FAIL: tools/checks/associate-files.sh must skip a REQ file whose Implementation Summary has an unmatched backtick: exit 0, the other REQ claim on stdout, the skipped REQ file named on stderr, no PARSE-FAILED; got exit %s, stdout: %s, stderr: %s\n' \
-    "$associate_unmatched_exit" "$associate_unmatched_output" "$associate_unmatched_errors" >&2
+if [ "$associate_unmatched_exit" -ne 0 ] || ! python3 -c '
+import json, sys
+owner, warning = json.load(sys.stdin)["findings"]
+sys.exit(not (
+    owner["affected_paths"] == ["legacy-file.txt"]
+    and owner["observed_evidence"] == ["owned by REQ-503"]
+    and warning["code"] == "ASSOCIATION-SUMMARY-UNPARSED"
+    and warning["affected_paths"] == ["do-work/archive/UR-301/REQ-502-unmatched-summary.md"]
+))
+' <<<"$associate_unmatched_output"; then
+  printf 'FAIL: associate-files must report the good owner and warn about the malformed summary, got exit %s: %s\n' \
+    "$associate_unmatched_exit" "$associate_unmatched_output" >&2
   fail_count=$((fail_count + 1))
 fi
-rm -f -- "$associate_unmatched_stderr"
 rm -rf -- "$associate_unmatched_probe_dir"
 
 # A git-status failure is not a clean tree. Process substitution used to hide
@@ -418,29 +429,26 @@ if ! GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
   fail_count=$((fail_count + 1))
 else
   if inventory_failure_output="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
-    "$core_root/tools/checks/uncommitted-inventory.sh" "$inventory_failure_probe_dir" 2>&1)"; then
+    "$core_root/tools/do-work-cli.sh" --repo-root "$inventory_failure_probe_dir" uncommitted-inventory 2>&1)"; then
     inventory_failure_exit=0
   else
     inventory_failure_exit=$?
   fi
   if [ "$inventory_failure_exit" -ne 2 ]; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must return exit 2 when git status fails, got %s.\n' \
+    printf 'FAIL: uncommitted-inventory must return exit 2 when git status fails, got %s.\n' \
       "$inventory_failure_exit" >&2
     fail_count=$((fail_count + 1))
   fi
-  if ! grep -qF 'STATUS-FAILED:' <<<"$inventory_failure_output"; then
-    printf 'FAIL: tools/checks/uncommitted-inventory.sh must diagnose a git-status failure instead of reporting a clean tree.\n' >&2
+  if ! grep -qF 'status --porcelain' <<<"$inventory_failure_output"; then
+    printf 'FAIL: uncommitted-inventory must diagnose a git-status failure instead of reporting a clean tree.\n' >&2
     fail_count=$((fail_count + 1))
   fi
 fi
 rm -rf -- "$inventory_failure_probe_dir"
-# Behavioral probes for tools/checks/scope-drift.sh. The Scope header may carry
-# trailing annotations before the colon (REQ-178 wrote "**Files I will touch
-# (all new, …):**"); both match sites — path extraction and the unparseable-header
-# guard — must recognize it, so an annotated header either parses into a real
-# comparison or FAILs loudly. It must never degrade to the Route A "no Scope
-# list" SKIP, which silently disables the check.
+# REQ-178 used an annotated Scope header. Compare the paths even with annotations.
 scope_drift_probe_dir="$(mktemp -d)"
+touch "$scope_drift_probe_dir/justfile"
+scope_drift_command=("$core_root/tools/do-work-cli.sh" --repo-root "$scope_drift_probe_dir" scope-drift --request-path)
 cat > "$scope_drift_probe_dir/annotated-header.md" <<'EOF'
 ---
 id: REQ-900
@@ -463,14 +471,14 @@ status: working
 
 - `tools/example-check.sh` (created)
 EOF
-if scope_drift_annotated_output="$("$core_root/tools/checks/scope-drift.sh" \
+if scope_drift_annotated_output="$("${scope_drift_command[@]}" \
     "$scope_drift_probe_dir/annotated-header.md" 2>&1)"; then
   scope_drift_annotated_exit=0
 else
   scope_drift_annotated_exit=$?
 fi
-if [ "$scope_drift_annotated_exit" -ne 0 ] || ! grep -qF 'OK:' <<<"$scope_drift_annotated_output"; then
-  printf 'FAIL: tools/checks/scope-drift.sh must run a real comparison on an annotated touch-list header (exit 0 on matching sets, never SKIP); got exit %s: %s\n' \
+if [ "$scope_drift_annotated_exit" -ne 0 ] || ! grep -qF 'scope-drift: success' <<<"$scope_drift_annotated_output"; then
+  printf 'FAIL: scope-drift must run a real comparison on an annotated touch-list header (exit 0 on matching sets); got exit %s: %s\n' \
     "$scope_drift_annotated_exit" "$scope_drift_annotated_output" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -491,14 +499,14 @@ status: working
 
 - `tools/example-check.sh` (created)
 EOF
-if scope_drift_unparseable_output="$("$core_root/tools/checks/scope-drift.sh" \
+if scope_drift_unparseable_output="$("${scope_drift_command[@]}" \
     "$scope_drift_probe_dir/annotated-unparseable.md" 2>&1)"; then
   scope_drift_unparseable_exit=0
 else
   scope_drift_unparseable_exit=$?
 fi
-if [ "$scope_drift_unparseable_exit" -ne 1 ] || ! grep -qF 'FAIL:' <<<"$scope_drift_unparseable_output"; then
-  printf 'FAIL: tools/checks/scope-drift.sh must FAIL (exit 1) when an annotated touch-list header yields zero parseable paths, never SKIP; got exit %s: %s\n' \
+if [ "$scope_drift_unparseable_exit" -ne 1 ] || ! grep -qF 'SCOPE-UNDECLARED-TOUCH' <<<"$scope_drift_unparseable_output"; then
+  printf 'FAIL: scope-drift must FAIL (exit 1) when an annotated touch-list header yields zero parseable paths; got exit %s: %s\n' \
     "$scope_drift_unparseable_exit" "$scope_drift_unparseable_output" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -515,14 +523,14 @@ status: working
 
 - `tools/example-check.sh` (created)
 EOF
-if scope_drift_absent_output="$("$core_root/tools/checks/scope-drift.sh" \
+if scope_drift_absent_output="$("${scope_drift_command[@]}" \
     "$scope_drift_probe_dir/no-scope-section.md" 2>&1)"; then
   scope_drift_absent_exit=0
 else
   scope_drift_absent_exit=$?
 fi
-if [ "$scope_drift_absent_exit" -ne 2 ] || ! grep -qF 'SKIP:' <<<"$scope_drift_absent_output"; then
-  printf 'FAIL: tools/checks/scope-drift.sh must keep the SKIP exit 2 contract when no Scope touch-list exists (Route A REQs rely on it); got exit %s: %s\n' \
+if [ "$scope_drift_absent_exit" -ne 2 ] || ! grep -qF 'both ## Scope and ## Implementation Summary are required' <<<"$scope_drift_absent_output"; then
+  printf 'FAIL: scope-drift must return a usage error when Scope is absent; got exit %s: %s\n' \
     "$scope_drift_absent_exit" "$scope_drift_absent_output" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -548,7 +556,7 @@ status: working
 - `skills/do-work-toolbox/actions/code-review.md`, `skills/do-work/actions/capture-reference.md`, `skills/do-work/actions/capture.md`, `skills/do-work/actions/clarify.md`, `skills/do-work-board/tools/queue-kanban/frontmatter.go` (modified)
 - `skills/do-work/actions/work-reference.md`, `skills/do-work/actions/work.md`, `skills/do-work/docs/capture-guide.md`, `skills/do-work-board/tools/queue-kanban/frontmatter_test.go` (modified)
 EOF
-if scope_drift_req344_output="$("$core_root/tools/checks/scope-drift.sh" \
+if scope_drift_req344_output="$("${scope_drift_command[@]}" \
     "$scope_drift_probe_dir/req-344-multi-path.md" 2>&1)"; then
   scope_drift_req344_exit=0
 else
@@ -565,15 +573,15 @@ scope_drift_req344_expected_paths=(
 )
 scope_drift_req344_missing=0
 for scope_drift_req344_path in "${scope_drift_req344_expected_paths[@]}"; do
-  if ! grep -qxF "  $scope_drift_req344_path" <<<"$scope_drift_req344_output"; then
+  if ! grep -qxF "  paths: $scope_drift_req344_path" <<<"$scope_drift_req344_output"; then
     scope_drift_req344_missing=1
   fi
 done
 if [ "$scope_drift_req344_exit" -ne 1 ] \
     || [ "$scope_drift_req344_missing" -ne 0 ] \
-    || ! grep -qF 'DRIFT: touched but never declared in ## Scope:' <<<"$scope_drift_req344_output" \
-    || grep -qF 'DRIFT: declared in ## Scope but never touched:' <<<"$scope_drift_req344_output"; then
-  printf 'FAIL: tools/checks/scope-drift.sh must report REQ-344\047s exact seven undeclared paths from multi-path bullets and no false unused declarations; got exit %s: %s\n' \
+    || [ "$(grep -c '^finding SCOPE-UNDECLARED-TOUCH' <<<"$scope_drift_req344_output")" -ne 7 ] \
+    || grep -qF 'SCOPE-DECLARED-NOT-TOUCHED' <<<"$scope_drift_req344_output"; then
+  printf 'FAIL: scope-drift must report REQ-344\047s exact seven undeclared paths from multi-path bullets and no false unused declarations; got exit %s: %s\n' \
     "$scope_drift_req344_exit" "$scope_drift_req344_output" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -597,17 +605,17 @@ status: working
 **Files changed:**
 - `src/shared.sh`, `summary-only.txt`, `README.md` (modified)
 EOF
-if scope_drift_symmetric_output="$("$core_root/tools/checks/scope-drift.sh" \
+if scope_drift_symmetric_output="$("${scope_drift_command[@]}" \
     "$scope_drift_probe_dir/symmetric-multi-path.md" 2>&1)"; then
   scope_drift_symmetric_exit=0
 else
   scope_drift_symmetric_exit=$?
 fi
 scope_drift_symmetric_expected=(
-  '  README.md'
-  '  summary-only.txt'
-  '  justfile'
-  '  scope-only.txt'
+  '  paths: README.md'
+  '  paths: summary-only.txt'
+  '  paths: justfile'
+  '  paths: scope-only.txt'
 )
 scope_drift_symmetric_missing=0
 for scope_drift_symmetric_path in "${scope_drift_symmetric_expected[@]}"; do
@@ -617,9 +625,9 @@ for scope_drift_symmetric_path in "${scope_drift_symmetric_expected[@]}"; do
 done
 if [ "$scope_drift_symmetric_exit" -ne 1 ] \
     || [ "$scope_drift_symmetric_missing" -ne 0 ] \
-    || ! grep -qF 'DRIFT: touched but never declared in ## Scope:' <<<"$scope_drift_symmetric_output" \
-    || ! grep -qF 'DRIFT: declared in ## Scope but never touched:' <<<"$scope_drift_symmetric_output"; then
-  printf 'FAIL: tools/checks/scope-drift.sh must compare every later path on both multi-path bullets, including filename-only paths; got exit %s: %s\n' \
+    || ! grep -qF 'SCOPE-UNDECLARED-TOUCH' <<<"$scope_drift_symmetric_output" \
+    || ! grep -qF 'SCOPE-DECLARED-NOT-TOUCHED' <<<"$scope_drift_symmetric_output"; then
+  printf 'FAIL: scope-drift must compare every later path on both multi-path bullets, including filename-only paths; got exit %s: %s\n' \
     "$scope_drift_symmetric_exit" "$scope_drift_symmetric_output" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -640,14 +648,14 @@ status: working
 **Files changed:**
 - `src/shared.sh`, `.gitignore`, `justfile` (modified)
 EOF
-if scope_drift_matching_output="$("$core_root/tools/checks/scope-drift.sh" \
+if scope_drift_matching_output="$("${scope_drift_command[@]}" \
     "$scope_drift_probe_dir/matching-multi-path.md" 2>&1)"; then
   scope_drift_matching_exit=0
 else
   scope_drift_matching_exit=$?
 fi
-if [ "$scope_drift_matching_exit" -ne 0 ] || ! grep -qF 'OK:' <<<"$scope_drift_matching_output"; then
-  printf 'FAIL: tools/checks/scope-drift.sh must accept identical multi-path lists containing root-level filenames; got exit %s: %s\n' \
+if [ "$scope_drift_matching_exit" -ne 0 ] || ! grep -qF 'scope-drift: success' <<<"$scope_drift_matching_output"; then
+  printf 'FAIL: scope-drift must accept identical multi-path lists containing root-level filenames; got exit %s: %s\n' \
     "$scope_drift_matching_exit" "$scope_drift_matching_output" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -669,14 +677,14 @@ status: working
 - `src/shared.sh` (modified)
 - Notes mention `README.md` and `sort -u`, but this prose bullet claims no file.
 EOF
-if scope_drift_prose_output="$("$core_root/tools/checks/scope-drift.sh" \
+if scope_drift_prose_output="$("${scope_drift_command[@]}" \
     "$scope_drift_probe_dir/prose-backticks.md" 2>&1)"; then
   scope_drift_prose_exit=0
 else
   scope_drift_prose_exit=$?
 fi
-if [ "$scope_drift_prose_exit" -ne 0 ] || ! grep -qF 'OK:' <<<"$scope_drift_prose_output"; then
-  printf 'FAIL: tools/checks/scope-drift.sh must ignore backticked spans on prose-only bullets; got exit %s: %s\n' \
+if [ "$scope_drift_prose_exit" -ne 0 ] || ! grep -qF 'scope-drift: success' <<<"$scope_drift_prose_output"; then
+  printf 'FAIL: scope-drift must ignore backticked spans on prose-only bullets; got exit %s: %s\n' \
     "$scope_drift_prose_exit" "$scope_drift_prose_output" >&2
   fail_count=$((fail_count + 1))
 fi
@@ -698,15 +706,15 @@ $(if [ "$scope_drift_unmatched_side" = scope ]; then printf '%s\n' '- `src/share
 **Files changed:**
 $(if [ "$scope_drift_unmatched_side" = summary ]; then printf '%s\n' '- `src/shared.sh`, `unclosed.txt'; else printf '%s\n' '- `src/shared.sh` (modified)'; fi)
 EOF
-  if scope_drift_unmatched_output="$("$core_root/tools/checks/scope-drift.sh" \
+  if scope_drift_unmatched_output="$("${scope_drift_command[@]}" \
       "$scope_drift_probe_dir/unmatched-$scope_drift_unmatched_side.md" 2>&1)"; then
     scope_drift_unmatched_exit=0
   else
     scope_drift_unmatched_exit=$?
   fi
-  if [ "$scope_drift_unmatched_exit" -ne 1 ] || ! grep -qF 'FAIL:' <<<"$scope_drift_unmatched_output" \
+  if [ "$scope_drift_unmatched_exit" -ne 1 ] || ! grep -qF 'SCOPE-PATH-LIST-MALFORMED' <<<"$scope_drift_unmatched_output" \
       || ! grep -qF 'unmatched backtick' <<<"$scope_drift_unmatched_output"; then
-    printf 'FAIL: tools/checks/scope-drift.sh must fail loudly when the %s path list has an unmatched backtick; got exit %s: %s\n' \
+    printf 'FAIL: scope-drift must fail loudly when the %s path list has an unmatched backtick; got exit %s: %s\n' \
       "$scope_drift_unmatched_side" "$scope_drift_unmatched_exit" "$scope_drift_unmatched_output" >&2
     fail_count=$((fail_count + 1))
   fi
@@ -734,7 +742,7 @@ for retired_heading in \
   fi
 done
 for retired_recipe in \
-  'tools/checks/preflight.sh' \
+  'do-work-cli.sh preflight' \
   'tools/checks/qualify.sh' \
   'check-green-gate --' \
   'record-green-gate --gate-exit-status'; do

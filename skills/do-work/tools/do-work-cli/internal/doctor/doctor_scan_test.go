@@ -298,6 +298,7 @@ func TestScanRepositoryReportsFinalizationTailsWithoutCommittedBlankCommitFalseP
 	modifiedPath := "do-work/archive/REQ-701-modified.md"
 	writeDoctorFixture(t, repositoryRoot, cleanPath, doctorRequest("REQ-700", "completed", "created_at: 2026-08-30T19:00:00Z\ncommit:\n", requestBody))
 	writeDoctorFixture(t, repositoryRoot, modifiedPath, doctorRequest("REQ-701", "completed-with-issues", "created_at: 2026-08-30T19:00:00Z\ncommit:\n", requestBody))
+	writeDoctorFixture(t, repositoryRoot, "do-work/archive/REQ-704-no-key.md", doctorRequest("REQ-704", "completed", "completed_at: 2026-08-30T19:00:00Z\n", requestBody))
 	commitDoctorFixture(t, repositoryRoot, "archive blank-commit controls")
 	modifiedAbsolutePath := filepath.Join(repositoryRoot, filepath.FromSlash(modifiedPath))
 	modifiedBytes, err := os.ReadFile(modifiedAbsolutePath)
@@ -342,12 +343,12 @@ func TestScanRepositoryReportsFinalizationTailsWithoutCommittedBlankCommitFalseP
 	if _, found := findings["REQ-700/ARCHIVED-WITHOUT-COMMIT"]; found {
 		t.Fatalf("committed blank commit produced false positive: %#v", result.Findings)
 	}
-	for _, requestID := range []string{"REQ-701", "REQ-702"} {
+	for _, requestID := range []string{"REQ-701", "REQ-702", "REQ-704"} {
 		finding, found := findings[requestID+"/ARCHIVED-WITHOUT-COMMIT"]
-		if !found || finding.Fixability != resultmodel.FixabilityRefused {
+		if !found || finding.Fixability != resultmodel.FixabilityManual {
 			t.Fatalf("%s archived tail finding = %#v", requestID, finding)
 		}
-		if !strings.Contains(strings.Join(finding.Evidence, " "), requestID) || !strings.Contains(strings.Join(finding.Evidence, " "), "do-work run-with-recovery") {
+		if !strings.Contains(strings.Join(finding.Evidence, " "), requestID) || !reflect.DeepEqual(finding.NextArgv, []string{"git", "log", "--oneline", "--fixed-strings", "--grep", requestID}) {
 			t.Fatalf("%s archived tail lost recovery evidence: %#v", requestID, finding)
 		}
 	}
@@ -358,9 +359,9 @@ func TestScanRepositoryReportsFinalizationTailsWithoutCommittedBlankCommitFalseP
 	if evidence := strings.Join(journalFinding.Evidence, " "); !strings.Contains(evidence, "REQ-703") || !strings.Contains(evidence, "release_applied") {
 		t.Fatalf("journal tail lost request or phase evidence: %#v", journalFinding)
 	}
-	wantRecoveryArgv := []string{"do-work-cli", "--format", "json", "recover-finalization", "--discover"}
-	if !reflect.DeepEqual(journalFinding.NextArgv, wantRecoveryArgv) || !reflect.DeepEqual(findings["REQ-701/ARCHIVED-WITHOUT-COMMIT"].NextArgv, wantRecoveryArgv) {
-		t.Fatalf("tail recovery argv drifted: journal=%v archive=%v", journalFinding.NextArgv, findings["REQ-701/ARCHIVED-WITHOUT-COMMIT"].NextArgv)
+	wantRecoveryArgv := []string{"do-work-cli", "--format", "json", "recover-finalization"}
+	if !reflect.DeepEqual(journalFinding.NextArgv, wantRecoveryArgv) {
+		t.Fatalf("journal recovery argv = %v", journalFinding.NextArgv)
 	}
 	journalAfter, err := os.ReadFile(journalPath)
 	if err != nil || !reflect.DeepEqual(journalAfter, journalBytes) {

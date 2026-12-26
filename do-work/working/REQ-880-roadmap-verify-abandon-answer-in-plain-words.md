@@ -13,6 +13,22 @@ effort_estimate: effort-substantive
 related: [REQ-881, REQ-882]
 batch: open-tool-problems
 claimed_at: 2026-12-26T18:44:20Z
+route: A
+estimate:
+  p50_active_minutes: 35
+  confidence: medium
+  calculated_at: 2026-12-26T18:44:22Z
+  basis:
+    - Route A
+    - 12-file write set
+    - 6 new files
+    - 5 acceptance criteria
+dispatch_at: 2026-12-26T18:44:22Z
+builder_handback_at: 2026-12-26T19:01:05Z
+integration_at: 2026-12-26T19:01:06Z
+remediation_at: 2026-12-26T19:04:24Z
+review_at: 2026-12-26T19:16:31Z
+re_review_at: 2026-12-26T19:16:31Z
 ---
 # Roadmap, Verify-Requests and Abandon Answer in Plain Words
 ## What
@@ -57,7 +73,57 @@ Nobody has measured these three answers yet. They were judged by reading the tem
 ## Full Context
 See `do-work/user-requests/UR-252/input.md` for complete verbatim input.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work capture-request: the three open tool problems*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/evals/cases/abandon-in-plain-words/case.json` (new)
+- `_dev/evals/cases/abandon-in-plain-words/check.py` (new)
+- `_dev/evals/cases/abandon-in-plain-words/setup.sh` (new)
+- `_dev/evals/cases/roadmap-in-plain-words/case.json` (new)
+- `_dev/evals/cases/roadmap-in-plain-words/check.py` (new)
+- `_dev/evals/cases/roadmap-in-plain-words/setup.sh` (new)
+- `_dev/evals/cases/verify-in-plain-words/case.json` (new)
+- `_dev/evals/cases/verify-in-plain-words/check.py` (new)
+- `_dev/evals/cases/verify-in-plain-words/setup.sh` (new)
+
+**What was done:** Added one answer check each for roadmap, verify-requests and abandon, with two made-up stories per check. The version of 25 December already answers all of them in plain words with both agents, so the texts of the three commands stay as they are, as the request says for that case.
+
+## Decisions
+
+- D-01: Keep all three existing action texts and their guides. The request explicitly says not to change a command that passes its old-version case. This avoids claiming an improvement that the measurements do not show.
+- D-02: Use empty-queue and decision-revalidation heldout stories to cover the alternate paths explicitly named in the request.
+
+## Discovered Tasks
+
+- `impact-negligible` The existing release prime's example changelog path is treated as a literal missing file by `audit-lockins.sh`, causing the repository contract suite to fail → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. Only new files under `_dev/evals/cases/` were added, so nothing shipped changed. Own check: the 72 stored results of the old and the current version all pass, and the sample replies are easy to follow. The captured RED case did not happen: the general style rule already covers these three commands. The request allows this ("leave its text alone and say so in the report").
+
+## Remediation
+
+Round 1, three blocking findings, all accepted and repaired (`497a37d7c`, merged as `cc608a204`).
+
+- F1: the templates of `roadmap` are replaced by a short rule. No reply has a scan date or scope line any more.
+- F2: the revalidation template of `verify-requests` is replaced too. No reply counts words or tokens.
+- F3: `abandon` says in words what each number is. No reply leaves `UR-011` without words.
+
+Measured with round `req-880-fix`: `roadmap` and `verify-requests` pass 12 of 12 each, `abandon` passes 6 of 6 with Claude and 0 of 6 with Gemini (see Review, F4).
+
+## Review
+
+**Overall:** the three answers are repaired. One finding is left after the one fix round that this run allows, so the request closes with an open issue.
+
+- **F4, left open, `impact-negligible`:** the check `request_number_without_description` in the three new eval cases is too strict. It fails all six Gemini `abandon` replies, although a reader can follow them. It rejects the second mention of a number that is already described, and "the parent request (`UR-011`)". The coordinator had asked for a check this strict. Proposed statement: "Read the whole reply. Every REQ or UR number in it is put into words at least once, anywhere in the reply. For a REQ, the words say what the work is. For a UR, the words say what it is about, or that it is the parent, overall or larger request the work belongs to. A status alone, such as 'UR-011 stays open' or 'UR-011 is not finished yet', does not count as words for that number. Later repeats of a number already put into words are fine. Numbers that appear only inside a command, file name or path are exempt."
+
+Not blocking:
+- `roadmap.md` no longer names the remedy for a dependency cycle (edit `depends_on`, then set the status back to `pending`).
+- `verify-requests.md` no longer asks the agent to say when a conflict is only possible.
+- `roadmap.md` Step 0 and Output Format disagree on whether notes or the whole picture come first, and two removed section names are still in the text.
+- The helper `format_checks` is copied into three `check.py` files and belongs in `eval_checks.py`.

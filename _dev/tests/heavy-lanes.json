@@ -47,7 +47,6 @@
       "id": "updater",
       "argv": ["env", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "bash", "_dev/tests/maintainer-verify.sh", "--heavy-lane", "updater"],
       "coverage": [
-        {"kind": "exact", "path": "skills/do-work/tools/do-work-update.sh"},
         {"kind": "exact", "path": "skills/do-work/tools/do-work-cli.sh"},
         {"kind": "subtree", "path": "skills/do-work/tools/do-work-cli"},
         {"kind": "exact", "path": "skills/do-work/hooks/hooks.json"},
@@ -55,11 +54,7 @@
         {"kind": "exact", "path": "skills/do-work-board/justfile.template"},
         {"kind": "exact", "path": "skills/do-work/actions/version.md"},
         {"kind": "exact", "path": "suite/modules.tsv"},
-        {"kind": "exact", "path": "skills/do-work/tools/do-work-cli-preamble.sh"},
-        {"kind": "exact", "path": "skills/do-work/tools/validate-suite-manifest.sh"},
         {"kind": "exact", "path": "skills/do-work/tools/install-do-work-suite.sh"},
-        {"kind": "exact", "path": "skills/do-work/tools/replace-text-section.sh"},
-        {"kind": "exact", "path": "skills/do-work/tools/fetch-upstream-archive.sh"},
         {"kind": "subtree", "path": "_dev/tests"}
       ],
       "fingerprint": {
@@ -75,9 +70,6 @@
         {"kind": "subtree", "path": "skills/do-work/tools/do-work-cli"},
         {"kind": "exact", "path": "skills/do-work/agent-instructions.template.md"},
         {"kind": "exact", "path": "skills/do-work-board/justfile.template"},
-        {"kind": "exact", "path": "skills/do-work/tools/do-work-cli-preamble.sh"},
-        {"kind": "exact", "path": "skills/do-work/tools/validate-suite-manifest.sh"},
-        {"kind": "exact", "path": "skills/do-work/tools/replace-text-section.sh"},
         {"kind": "exact", "path": "skills/do-work/tools/install-do-work-suite.sh"},
         {"kind": "exact", "path": "suite/modules.tsv"},
         {"kind": "subtree", "path": "_dev/tests"}
