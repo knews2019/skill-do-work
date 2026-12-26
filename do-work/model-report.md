@@ -42,3 +42,26 @@ One row for each request that a run closed. The coordinator writes it when the r
 | REQ-910 | Astra | high | Opus | high | yes | 0 / 0 | 0 | 13 |  |
 | REQ-919 | Terra | medium | Opus | medium | yes | 1 / 1 | 1 | 2 + 2 |  |
 | REQ-920 | Opus | high | Astra | high | yes | 9 / 11 | 1 | 15 + 12 | three findings of the fix check stay open |
+| REQ-899 | Opus | high | Astra | high | yes | 1 / 1 | 1 | 41 + 4 |  |
+| REQ-921 | Sonnet | high | Astra | medium | yes | 1 / 1 | 1 | 46 + 12 | nobody has listened to the recordings |
+
+## Verdict per model
+
+Based on the 36 rows above, on 2026-12-26. "Finding" means an accepted blocking finding. Every number is small, so read a verdict as a first impression.
+
+One limit applies to all of them: Astra reviewed the work of Opus, Sonnet and Gemini Neon, and Opus reviewed the work of Astra, Terra and Luna. Astra raised more (44 findings in 21 reviews, 35 accepted) than Opus (10 in 15 reviews, all accepted). A builder that Opus reviewed therefore looks a little better than it may be.
+
+### Builders
+
+- **Astra:** the most reliable builder here. 6 requests, all passed the tests on the first try, 4 without any finding. It also finished one request that Terra had left. Good for hard code changes.
+- **Opus:** good, but no request came through its review without a finding: 6 requests, 5 passed on the first try, 16 findings. Nine of them belong to one request, the installer for the local voice, which was the hardest of the run. It repaired what was found in one round, except for three points of that installer. Good for hard work when a review follows.
+- **Sonnet:** good and steady. 7 requests, 6 passed on the first try, 10 findings, 2 requests without any. Its problems were missed cases, not broken code. Good for middle-size code changes with a review.
+- **Gemini Neon:** fast and uneven. 6 requests, 4 passed on the first try, 7 findings, all in 3 requests. One request stood still for 22 minutes on a paused background test. Good for clear, limited changes.
+- **Terra:** good for short text work: 5 requests at medium effort, all passed on the first try, 1 finding. Weak on long ones: it stopped early on two long requests, and other models had to finish them. The two long ones it finished had 5 findings.
+- **Haiku:** too few to judge (1 request).
+- **Luna:** too few to judge (1 request).
+
+### Reviewers
+
+- **Astra:** 21 reviews, 35 of 44 findings accepted. It finds the most, and about one finding in five is too strict or does not apply. The coordinator has to check each one.
+- **Opus:** 15 reviews, 10 of 10 findings accepted. It raises fewer findings, and each was right. Whether it missed something is not known.
