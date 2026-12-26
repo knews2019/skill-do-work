@@ -2,7 +2,7 @@
 
 Read-only answer to "where is my in-flight work, when will it finish, and what do I do about the stuck one?" The agent reads one row per claimed, blocked, waiting or earmarked REQ and tells you in plain words what is finished, how far the open work is, when it should be ready, and what waits for you. Never modifies anything.
 
-> **Sister actions:** `do-work roadmap` surveys the whole queue, including ready work (see `docs/roadmap-guide.md`). `do-work forensics` looks for *broken* state such as damaged records or hollow completions (see `docs/forensics-guide.md`). Status covers only work that is in flight now.
+> **Sister actions:** `do-work roadmap` surveys the whole queue, including ready work. `do-work forensics` looks for *broken* state such as damaged records or hollow completions. Status covers only work that is in flight now.
 
 Status reports ages, never verdicts. A claim carries no lock and no heartbeat, so it never says a run or a builder is dead. It says how long ago something last happened and lets you decide.
 

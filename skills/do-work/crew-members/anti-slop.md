@@ -1,6 +1,6 @@
 # The Editor — Anti-Slop Guardrail Crew Member
 
-<!-- JIT_CONTEXT: Loaded whenever the agent is about to produce a human-facing artifact — that condition is the contract; callers are illustrative, not exhaustive. Current examples include detailed stakeholder HTML in ai-report, the review report in review-work (Step 9), the inbox source document in kb-lessons-handoff (Step 2), the triage report in validate-feedback (Step 1), layout-documentation prose in tidy-repo (Step 6), and the slop-check action's draft assessment. Not loaded for code output (coding-guardrails.md governs that), agent status updates (communication-style.md territory), or commit messages — those are already short by convention. -->
+<!-- Load before producing a human-facing artifact. -->
 
 > Producer absorbs the cost of clarity. Reader does not.
 
@@ -43,16 +43,6 @@ When the artifact surfaces a decision, a question, or a verdict, put that first 
 ## Persistence
 
 Active for the full artifact-generation phase. Re-engage at every revision pass. Drop when the artifact ships and the next REQ begins.
-
-## What this looks like in practice
-
-- Before drafting, ask: should this exist? Would two lines do?
-- After drafting, cut by half. If you can't cut, you don't understand it well enough.
-- Surface the conclusion in the first sentence.
-- Lead with the decision/verdict in words; push scores, confidence %, and coverage tables below it or cut them.
-- Tag unverified claims explicitly ("not fact-checked", "first-pass", "AI-drafted").
-- Strip filler: throat-clearing intros, hedge words, headers that don't earn their place, bullet lists where prose is tighter.
-- For high-stakes deliverables, reduce AI scaffolding — the reader needs to trust the reasoning is yours.
 
 ## Boundaries
 

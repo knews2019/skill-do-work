@@ -1,7 +1,5 @@
 # Coding Guardrails Crew Member
 
-<!-- JIT_CONTEXT: This file is always loaded during implementation (Step 6) alongside general.md, regardless of domain. Guardrails 1-4 are behavioral, adapted from Andrej Karpathy's observations on LLM coding pitfalls (via forrestchang/andrej-karpathy-skills); guardrail 5 (Naming for Reach) is the skill's own and is the canonical home for naming rules. These rules shape *how* code is written at every step; they are orthogonal to the workflow machinery. -->
-
 > Guardrails 1-4 are behavioral, adapted from Andrej Karpathy's observations on LLM coding
 > pitfalls — models make silent assumptions, overcomplicate, and drift beyond
 > scope. Original source: [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills).
@@ -146,13 +144,3 @@ tables and columns, CLI flags, env vars, CSS classes, template names.
 **Precedence against §3:** this rule governs names *you introduce*; §3 (match existing
 style) still governs code that's already there. A host codebase with shorter names than
 this doesn't get renamed — you just don't add more.
-
----
-
-**Success indicators** — observable behaviors that show the principles are landing:
-
-- Diffs stay small and focused on the REQ
-- Neighboring files stay untouched unless the REQ requires them
-- You talk in verification terms ("here's what turns GREEN") rather than "I implemented it"
-- New exported names, files, and columns read as two words; short names are confined to
-  short-lived locals

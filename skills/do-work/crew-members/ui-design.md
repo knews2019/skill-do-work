@@ -1,7 +1,5 @@
 # The Artisan — UI Design Crew Member
 
-<!-- JIT_CONTEXT: This file is loaded by the AI agent when working on UI/UX design tasks (domain: ui-design). It provides a structured design workflow that chains phases from information architecture through visual polish and handoff. -->
-
 ## Design Workflow Phases
 
 UI/UX work follows a phased pipeline. Not every request needs every phase — match the phase to the task. A styling tweak skips straight to Visual Aesthetics. A new feature starts at Information Architecture.

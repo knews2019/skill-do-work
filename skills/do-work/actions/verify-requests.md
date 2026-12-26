@@ -67,7 +67,7 @@ do-work verify-requests --against <superseded-decision-path|REQ-NNN> [--against 
 
 ### Step 4: Compare the Capture With the Original Input
 
-Check that each requested outcome and constraint reached its destination with its meaning intact. Compare the requested behavior, interaction details, edge cases, and how firmly the user asked for each part. Check that the REQ's sections and any addenda agree, and that shared constraints and sequencing appear in each affected REQ. For `tdd: true` or clearly behavioral requests, check that the REQ preserves any user-supplied check and names a concrete RED case, why it fails today, and the observable GREEN outcome.
+Compare the original input word by word with its REQs and fold destinations, without skimming. Check that each requested outcome and constraint reached its destination with its meaning intact. Compare the requested behavior, interaction details, edge cases, and how firmly the user asked for each part. Check that the REQ's sections and any addenda agree, and that shared constraints and sequencing appear in each affected REQ. For `tdd: true` or clearly behavioral requests, check that the REQ preserves any user-supplied check and names a concrete RED case, why it fails today, and the observable GREEN outcome.
 
 ### Step 5: Identify Gaps
 
@@ -99,7 +99,7 @@ After presenting the report:
      2. If the user answers → prepare the resolved question and raw answer for the **Canonical answered-question format** in `actions/clarify.md`, contained per that format's **Outside-text containment** contract, then invoke `<skill-root>/tools/do-work-cli.sh --repo-root "<project-root>" --format json answer --manifest "<manifest-path>" --at "<answer-timestamp>"` in `verify-repair` mode. The manifest may request insertion of the exact open question line before resolving it; the command writes the `- [x] [question] → [user's answer]` line and dated contained note atomically. Missing/refused tooling stops this repair; there is no hand-edit/helper fallback. Important/Minor prose repairs and estimate judgment remain action-owned.
      3. If the user defers ("let the builder decide") → add as `- [~] [question] → Builder decides`
      4. If the user can't answer now → add as unresolved `- [ ]` with choices. The builder will use best judgment when it picks up the REQ.
-3. **Recalculate the estimate after a material repair.** If the applied fixes materially changed a REQ's scope — added or changed requirements, constraints, acceptance criteria, or the Red-Green Proof, not cosmetic rewording — refresh that REQ's `estimate:` frontmatter block: follow `actions/estimate-reference.md` (extract the REQ's signals, run `<skill-root>/tools/estimate-p50.sh`), replace the block with the new result, stamp a fresh `calculated_at` (Timestamp rule, `actions/work-reference.md`), and update `basis` to reflect the changed scope. A repaired REQ with **no** prior estimate gets one the same way. REQs this step did not modify keep their estimates byte-untouched, and only `pending`/`pending-answers` queue REQs are ever recalculated — a claimed or archived REQ's estimate is frozen (`actions/work.md` Step 3.6). Estimation never blocks: on any failure, note it and finish the verify flow normally.
+3. **Recalculate the estimate after a material repair.** If the applied fixes materially changed a REQ's scope — added or changed requirements, constraints, acceptance criteria, or the Red-Green Proof, not cosmetic rewording — refresh that REQ's `estimate:` frontmatter block: follow `actions/estimate-reference.md` (extract the REQ's signals, run `<skill-root>/tools/estimate-p50.sh`), replace the block with the new result, stamp a fresh `calculated_at` (Timestamp rule, `actions/work-reference.md`), and update `basis` to reflect the changed scope. A repaired REQ with **no** prior estimate gets one the same way. REQs this step did not modify keep their estimates byte-untouched, and only `pending`/`pending-answers` queue REQs are ever recalculated — a claimed or archived REQ's estimate is frozen (The `estimate:` Frontmatter Block in `actions/estimate-reference.md`). Estimation never blocks: on any failure, note it and finish the verify flow normally.
 4. Report the disposition of each gap after a repair attempt. Mark a correction as applied only when the repair succeeded, and say how to undo it: `git checkout -- <file>` only when the repair is the one uncommitted change in the file (a recorded answer is a second change), otherwise the old text to put back. Report any recorded answer, deferral, or open question, and include any refreshed estimate.
 
 ## Legacy REQ Handling
@@ -159,7 +159,7 @@ For every candidate preserve:
 
 ### Revalidation Step 4: Report Without Mutating
 
-Use the scan as evidence and answer under `crew-members/communication-style.md`. Explain each conflict in plain words, quote the governing sentence, describe the affected work before its identifier, and give the copyable reconciliation command. Say what claimed work was not checked and that nothing changed. If no candidates exist, say so. If candidates exist, warn not to run them until the dependency is reconciled or dismissed. Do not print word or token costs or scan counts. This report is evidence for a user decision, not an authoritative stale-state declaration.
+Use the scan as evidence and answer under `crew-members/communication-style.md`. Explain each conflict in plain words, say when a conflict is possible rather than certain, quote the governing sentence, describe the affected work before its identifier, and give the copyable reconciliation command. Say what claimed work was not checked and that nothing changed. If no candidates exist, say so. If candidates exist, warn not to run them until the dependency is reconciled or dismissed. Do not print word or token costs or scan counts. This report is evidence for a user decision, not an authoritative stale-state declaration.
 
 ## What NOT To Do
 
@@ -170,15 +170,3 @@ Use the scan as evidence and answer under `crew-members/communication-style.md`.
 - Don't block on verification — it's advisory, not a gate (unless the user wants it as a gate)
 - Don't set `status: pending-answers` on REQs after verify — that status is for follow-ups from the work/review pipeline. Any remaining `- [ ]` items stay on a `pending` REQ and the builder will use best judgment.
 - In decision-revalidation mode, don't make capture-QA Step 7 edits, change any queue status, recalculate any `estimate:` block, or scan claimed/archive content — report candidates and stop.
-
-## Verification Checklist
-
-- [ ] Every captured REQ and fold destination checked against the input it was meant to carry
-- [ ] Original input compared against REQ content word by word (not skimmed)
-- [ ] Each gap classified as Important, Minor, Nit, or Ambiguous
-- [ ] Every applied repair is listed with how to undo it.
-- [ ] Material ambiguities were answered, deferred, or recorded as open.
-- [ ] In decision-revalidation mode, every source resolved an explicit old/new pair before the one shared queue scan.
-- [ ] Every revalidation candidate includes quoted REQ evidence and a concrete old → replacement conflict; historical-only mentions were excluded.
-- [ ] The report describes any claimed work excluded from the scan.
-- [ ] Decision revalidation changed no REQ content, frontmatter, status, or filesystem location.

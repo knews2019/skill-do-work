@@ -1,7 +1,5 @@
 # Shared Principles Crew Member
 
-<!-- JIT_CONTEXT: Load during implementation and review, regardless of domain or review mode. These conditions consolidate portable guidance from the work and review Common Rationalizations tables (REQ-509). Action-specific lifecycle and authority boundaries remain in the invoked action. -->
-
 ## Principles
 
 | When... | Apply this principle |

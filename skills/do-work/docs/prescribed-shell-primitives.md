@@ -1,31 +1,10 @@
 # Prescribed Shell Primitives
 
-This is the canonical shipped rationale and executable-home contract for deterministic mechanics used across do-work actions. New command-platform mechanics live behind `tools/do-work-cli.sh`; retained scripts remain compatibility/parity surfaces only where stated. Callers keep one line of local intent plus an invocation. A caller-specific gate always wins; this guide owns the shared primitive, not the action's policy.
-
-## Shipped executable homes
-
-| Canonical executable route | Mechanics owned |
-|---|---|
-| `tools/do-work-cli.sh … show-commit-diff` | Ordinary versus first-parent merge display |
-| `tools/do-work-cli.sh … add-local-git-exclude` | Worktree-safe local exclude resolution and idempotent append |
-| `tools/do-work-cli.sh … atomic-download` | Private adjacent download and rename-on-success publication |
-| `tools/do-work-cli.sh … run-blocked-check` | Owned probe process-group timeout and kill escalation, first-hand launch and timeout evidence, bounded diagnostic identity, and focused-test baseline comparison |
-| `tools/do-work-cli.sh … protected-inventory` | Run-level secret quarantine around the existing inventory/association checks |
-| `tools/do-work-cli.sh … stage-exact-deletion` | Cached-metadata-only exact deletion staging |
-| `tools/do-work-cli.sh … record-timing-event` | Lifecycle timing: UTC stamping, elapsed derivation or chaining, command redaction, and the append-only per-request stream |
-| `tools/do-work-cli.sh … generate-report-image` | Backend selection, launched-process-tree ownership, verified exact invocation-private publication, and exact opt-in agentic scratch |
-| `tools/do-work-cli.sh … generate-report-image-batch` | Parallel batch launch, retained per-image statuses, launched-process-tree ownership, and verified all-or-nothing directory publication |
-| `tools/do-work-cli.sh … install-last30days` | Complete-payload validation and verified exact transactional project-local publication/repair |
-
-Use the flags shown by `tools/do-work-cli.sh help <command>` for direct calls. Actions that parse tab-separated inventory rows use `scripts/protected-inventory.sh`. It accepts `--repo-root <root>` or `--repo-root=<root>` before or after `start` or `associate` and forwards the root before the command. It selects the text format with `DO_WORK_COMPATIBILITY_SHIM=1`. Keep the row format in sync with `actions/commit.md` and `../../do-work-toolbox/actions/inspect.md`.
-
-`tools/install-do-work-suite.sh` is a compatibility launcher over the `do-work-cli` `install-suite` command, which owns the install transaction. It stays self-contained in one respect only: `--print-bootstrap-command` prints a literal heredoc and needs no Go toolchain, because that snippet has to run before anything is installed. Everything else the installer does requires Go 1.24.0 or newer. A new REQ number is reserved only inside the `do-work-cli` `capture-files` transaction (and `defer-gate` for a repair REQ), which writes each marker together with its REQ; it has no shell twin. Capture refuses a number that already has a marker.
+Use `tools/do-work-cli.sh help <command>` for flags. Stop on missing, failed or malformed tooling. Never replace a failed operation with hand-written commands.
 
 ## Lifecycle timing
 
-A step that needs a lifecycle stage or a material external command timed calls `tools/do-work-cli.sh … record-timing-event` for a completed interval, or `tools/do-work-cli.sh … run-timed-command` for a command the suite launches and measures itself. Neither accepts a duration — elapsed seconds are always derived by the command — so no caller invents a second duration format. `run-timed-command` owns both ends of its interval. `record-timing-event` stamps the end itself and, given no start, chains the start to the previous event's end (or to its own end on an empty stream); `--started-at <RFC3339>` pins the start to an instant the caller already held, which is how `actions/work.md` records a delegated builder wait, and the instant it holds comes from the Timestamp rule in `actions/work-reference.md`, whose POSIX floor is `date -u`. The wrapper hands the child the CLI's own stderr handle for both its stdout and its stderr — a file descriptor, not a pipe — which keeps the CLI's stdout free for the rendered result: redirect the CLI's stdout and you capture the result and none of the child's output, which follows the CLI's stderr. It exits with the child's status: the child's own code, 128 plus the signal number when a signal killed it, and 127 when the command never launched. That fidelity is what lets it wrap a gate whose exit status is the caller's evidence.
-
-A command reaches the stream as its executable's base name plus an argv token count, never as arguments, so no argument value lands in durable evidence. That redaction covers the command and nothing else. `--operation` is free caller text: it reaches the stream as written, and the slowest stage's and the slowest command's operation is printed verbatim into the folded `## Timing` section, which stays in the request file after the stream is gone — so keep tokens, secrets and user-controlled paths out of an operation name. `--agent` and `--revision` are free text too and reach the stream, but not the folded section. All three are only stripped of control characters and `|`, collapsed to one line, and cut to 120 characters; that is bounding, not redaction. `tools/do-work-cli.sh … fold-timing-summary` turns one request's stream — a run holds one per REQ — into a single `## Timing` section and deletes that stream, leaving a sibling request's stream in place; per-test durations stay with the project's own test-duration log rather than being re-derived here.
+Use `record-timing-event` for a completed interval or `run-timed-command` to time a child. Keep tokens, secrets and user-controlled paths out of `--operation`, `--agent` and `--revision`. These fields are stored unredacted. The REQ's Timing section prints `--operation` verbatim.
 
 ## Per-file untracked inventory
 
@@ -36,11 +15,9 @@ Any step that inspects untracked paths individually must receive individual file
 - When filenames may contain spaces, quotes, newlines, or rename/copy provenance, consume `git ... -z`; never store NUL-delimited output in command substitution, and consume the second path carried by rename/copy records.
 - A check for tracked files that should be ignored is separate: feed tracked paths to `git check-ignore --no-index`. Do not apply an untracked skip list before a tracked-artifact check.
 
-The complete secret-aware inventory and REQ association ship behind `scripts/protected-inventory.sh`. `actions/commit.md` and `../../do-work-toolbox/actions/inspect.md` invoke the wrapper; [Protected inventory fallbacks](#protected-inventory-fallbacks) below is the single home for its tag legend, its per-tag reading rules, its association semantics, and the by-hand procedure each mode falls back to.
+## Protected inventory
 
-## Protected inventory fallbacks
-
-`scripts/protected-inventory.sh start` prints one `<tag>\t<path>` row per uncommitted file. It drops untracked hidden files under `do-work/` as editor or operating-system metadata, unless their names are secret-shaped and are not an editor's hidden copy of a request record. Its `associate` mode prints one `<owner>\t<path>` row for each candidate a REQ claims that the quarantine does not hold, and no row at all for the rest — so a missing row means either that no REQ claims the path or that an earlier inventory quarantined it, and those are different states. Both modes resolve the run-level quarantine file with `git rev-parse --git-path <quarantine name>` and exit 2 when that resolution fails, which is what happens outside a Git repository. This section owns what a tag means, how each tag class is read, what association settles, and the by-hand procedure for each mode. It does not own what a caller then does with an `X` or `XD` row: a writing action may stage an `XD` deletion where a read-only action may not, so each caller states its own handling and its own exit-status responses.
+Use `scripts/protected-inventory.sh start` for `<tag>\t<path>` rows and `associate` for `<owner>\t<path>` matches. If either cannot run, stop and report the failure. Never inventory or associate by hand. Keep each run's quarantine across both calls. A missing match never clears a quarantined path.
 
 Tag legend:
 
@@ -59,25 +36,10 @@ Read each tag class this way, and no other way:
 - **Modified files**: Read the `git diff` for each file. Understand what changed and why.
 - **New/untracked files**: Read the file contents. Skip binary files (detect by extension: images, compiled assets, archives). For large files (>500 lines), read the first 100 lines and last 50 lines to understand purpose.
 - **Deleted files (`D`)**: Note the path and what the file likely was (infer from path and name).
-- **Excluded files (`X`)**: Note the path and the tag only. Do not read, diff, stage, or commit the file, and do not relax that because the name looks ordinary — an addition promoted by the ambiguity rule below carries the same prohibition as a secret-shaped one.
+- **Excluded files (`X`)**: Note the path and the tag only. Do not read, diff, stage, or commit the file, and do not relax that because the name looks ordinary — an addition promoted by the ambiguity rule carries the same prohibition as a secret-shaped one.
 - **Deleted excluded files (`XD`)**: Note only the path and that it is deleted. Do not run `git diff`, `git show`, `git log -p`, or any equivalent that reads, reconstructs, or displays former contents.
 
-If the script is missing or will not run, build the inventory by hand from the NUL-delimited output of `git -c status.renames=copies status --porcelain=v1 --untracked-files=all -z`. Keep the command-line copy setting even when repository configuration disables rename detection. For every path, first check the strict request-record exception above. For all other paths, lowercase the basename with `tr '[:upper:]' '[:lower:]'` and apply the secret-shaped patterns. Then drop an untracked path whose basename begins with `.` beneath `do-work/` when it is not secret-shaped, or when it is an editor's hidden copy of a request record: a dot followed by a record filename, such as `.REQ-123-rotate-the-api-credential.md.swp`. A hidden `.env` stays in the inventory.
-
-Assign D if either status column reports `D`, A for `??` or an index-column `A`, and M otherwise. For each rename or copy, apply the same path check to the second NUL-delimited path (the origin). Give a secret-shaped rename origin its own XD row. If the destination or origin is secret-shaped, change D to XD and either other tag to X. A copy origin takes no row of its own from the copy entry.
-
-Buffer the complete classification before using it. If it contains any X or XD, change all remaining A rows to X because Git cannot establish copy provenance when both files are untracked. Write all X paths to the run-level quarantine, replacing the earlier set. Apply the quarantine before consuming any rows. `start` writes the file, and `associate` unions it with a later inventory's X paths. Keep the [Per-file untracked inventory](#per-file-untracked-inventory) contract so files beneath a new directory enter the exclusion scan.
-
-What `associate` settles, so no caller's prose has to:
-
-- **Terminal-success matching honors the Schema Read Contract's aliases**, so `completed`, `completed-with-issues`, and `complete`/`done`/`finished`/`closed` all qualify. Testing only for the literal `completed` drops every remediated-with-issues REQ, and its files then never get associated.
-- **In-flight `working/` REQs are included** regardless of status, since a claimed REQ is never terminal.
-- **Conflict resolution:** a path claimed by two REQs goes to the one with the latest `completed_at`. A REQ with a parseable `completed_at` beats one without, whichever root is read first; when both parse equal, or neither parses, the first claim found stands (`working/` before `archive/`, name order within a root).
-- **`do-work/` metadata paths are excluded** from association, matching `tools/do-work-cli.sh scope-drift`.
-- **An unparseable Implementation Summary claims nothing.** A REQ file whose `## Implementation Summary` cannot be parsed, such as one with an unmatched backtick, claims no paths; association still completes with exit 0 and names that file on stderr in an `ASSOCIATION-SUMMARY-UNPARSED` warning, which the caller reports.
-- **Partial matches count.** If 3 out of 5 files in a REQ's Implementation Summary are among the uncommitted files, group all 3 under that REQ.
-
-If the script is missing or will not run, associate by hand: collect every `REQ-*.md` under `do-work/working/` and `do-work/archive/` at any depth with `find do-work/working do-work/archive -type f -name 'REQ-*.md' 2>/dev/null | LC_ALL=C sort` — `-type f` skips the symlinks the walk skips, the redirect survives a project that has not archived anything yet, and the sort makes the tie-break below reproducible, because `find` returns raw directory order where the walk reads each directory name-sorted; without `shopt -s globstar` a `**` glob degrades to a single `*`, so it requires exactly one intervening directory and misses the files sitting directly in `do-work/archive/` — read each REQ's `status`, counting a `working/` REQ whatever its status says and an `archive/` REQ only on a terminal-success alias listed above, read its `## Implementation Summary` list, path-match, and tie-break on the latest `completed_at`.
+With any X or XD, remaining additions are ambiguous and count as X. Only a writing action may stage a verified XD deletion. Association includes in-flight work and normalized terminal successes, excludes queue metadata and keeps partial matches. Report unparseable summaries.
 
 ## Merge-aware commit diff
 
@@ -107,9 +69,7 @@ Use `git rev-parse --git-path`; constructing `<repo>/.git/info/exclude` breaks l
 
 ## Verified exact publication
 
-Whenever a publication's destination could already be occupied, the publishing step must be able to say what actually landed there; a rename's or link's exit status alone is not that answer, and shell and syscall disagree about what it means. In hand-written shell, `ln` and `mv` treat a directory standing in the destination's place as a container rather than a collision, so the payload lands inside it under the private staging name, the command exits zero, and the destination is still the directory it was; a block that reads only the status records a publication that never happened, over a private file abandoned in someone else's directory. None of the shipped publications below runs `ln` or `mv`. Each publishes through Go's `Rename` or `Link`, which cannot nest anything: `link(2)` refuses every existing destination, and `rename(2)` refuses a directory — but silently replaces an occupying regular file, so a rename is only as safe as the check made on the occupant before it. The publications below make a misplaced write impossible in advance — an exclusive `mkdir` onto a name already checked free, or a rename guarded by a check of what stands in the destination — and each one's section says which.
-
-The trigger is that condition and not the identity of any one helper: it holds for a single file and for a whole staged directory, for every publication described below, and for any publication added later. What a helper does *about* an occupied destination is its own policy and stays in its own section — advancing to the next candidate, failing closed, and discarding only its own stage are each correct answers to the same check.
+Verify the exact destination and its contents before claiming success or removing a staged source. Check for collisions first. Both `ln` and `mv` can succeed by placing the payload inside an existing directory. Never overwrite another owner’s files or remove their staging area.
 
 ## Atomic download publication
 
@@ -125,17 +85,11 @@ When `GH_TOKEN` or `GITHUB_TOKEN` is non-empty, automatic bearer authentication 
 
 Cleanup never converts a failed download into success. When review occurs between download and publication, later command blocks must re-derive the deterministic reviewed path and verify it exists; they must not silently download again.
 
-The two publications answer the [Verified exact publication](#verified-exact-publication) check differently, and only one of them verifies. The screenshot install byte-compares its private copy against the source, publishes it with a link that will not clobber, and then confirms the published name is the same file it staged; that ordering is what protects the staged source, since a staged capture is removed only after a publication that verifiably happened. The download verifies nothing afterwards — it reads the byte count it reports from its private file before the rename, so nothing is published if that read fails — it refuses an occupied target before it fetches (leaving an occupying directory untouched and preserving a non-empty regular file; a zero-byte regular file is an interrupted download and is replaced, which is what the installer's `test -s` re-run repair relies on), and then trusts the rename, which cannot nest inside an occupying directory because a rename over one fails. Both remove their own private file on any failure, and both leave an occupying destination untouched and exit nonzero.
+The downloader refuses occupied destinations except interrupted zero-byte regular files.
 
 ## Report image batch publication
 
-Generate a report's images through `tools/do-work-cli.sh --repo-root <project-root> generate-report-image-batch <report-directory> <style-brief> <target-name>:<prompt> …` — there is no shipped script for this publication to orchestrate by hand. Each pair splits on its first colon, and a target name must be a bare filename because the canonical command joins it to its own invocation-private staging directory, which it creates under the system temporary directory rather than beside `generated/`. Missing, failed, or malformed canonical tooling stops the caller; there is no script to fall back to.
-
-The batch launches one helper per image concurrently, keeps each helper's own outcome in its own slot, and joins every one of them even after an earlier failure — a single combined status would discard the per-image outcomes that decide which images are current. An image is current only when its own helper status is zero and its staged target is non-empty; failed targets are removed. Publication is all-or-nothing but it is not a rename. The batch claims `generated/` with an exclusive `mkdir`, which is what makes the [Verified exact publication](#verified-exact-publication) check — the directory must be absent both before staging and at that moment, and a directory that already exists means someone else owns it, so the batch discards only its own stage, leaves `generated/` untouched, and exits nonzero. Having claimed it, the batch writes each verified image into it one at a time, and removes the whole claimed directory if any one of those writes fails, so a partly published `generated/` never survives. It publishes only when at least one image is current.
-
-An all-failed batch is not an error. It removes its exact private directory and returns a typed successful fallback outcome so the caller uses hand-authored diagrams. A publication success returns the verified directory in the canonical result; callers never infer freshness from stdout emptiness or target presence.
-
-The batch owns the process tree it starts. Each helper is launched as the leader of its own process group, and that group is signalled only when it verifies as the helper's own and not the batch's — an unverified group degrades to bare-PID signalling, because the only group it could otherwise hit is its own. An interrupted batch terminates, escalates, and reaps everything it launched *before* staging is removed; nothing it started may keep writing into a directory it is about to delete.
+Use `tools/do-work-cli.sh --repo-root <project-root> generate-report-image-batch <report-directory> <style-brief> <target-name>:<prompt> …` with bare filenames and an absent `generated/` directory. Use the verified directory from the typed result. Only the explicit all-failed fallback calls for hand-authored diagrams. Never infer freshness from file presence or run a replacement batch by hand.
 
 ## Raw text before shell quoting
 
