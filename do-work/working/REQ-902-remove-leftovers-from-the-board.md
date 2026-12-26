@@ -1,7 +1,7 @@
 ---
 id: REQ-902
 title: '[impact-negligible] Remove unused fields, checks and page code from the board'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-894]
+claimed_at: 2026-12-26T18:46:32Z
 ---
 # Remove unused fields, checks and page code from the board
 ## What
