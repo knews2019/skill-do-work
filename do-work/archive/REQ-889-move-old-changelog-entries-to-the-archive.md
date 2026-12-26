@@ -1,7 +1,7 @@
 ---
 id: REQ-889
 title: '[impact-negligible] The installed changelog keeps only the newest 30 entries'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -30,6 +30,7 @@ re_review_at: 2026-12-26T18:45:21Z
 commit: 4163dfc8b1139e3d9f908e081f0c389f7da08bf7
 heavy_verified_at: 2026-12-26T19:52:48Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:23Z
 ---
 # The installed changelog keeps only the newest 30 entries
 ## What
@@ -172,3 +173,14 @@ Coordinator, after the review, one blocking finding:
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:38:48Z: 1m 50s total, 1m 50s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 1m 49s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 1m 49s, outcome success.
