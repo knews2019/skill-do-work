@@ -1,7 +1,7 @@
 ---
 id: REQ-890
 title: 'Remove the prompt library and keep only the decision-log prompt'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-mechanical
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T19:22:03Z
 ---
 # Remove the prompt library and keep only the decision-log prompt
 ## What
