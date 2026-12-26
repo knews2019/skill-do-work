@@ -847,7 +847,7 @@ func requestIdFromWorktreeName(leftoverName string) string {
 // requestPipelineState is what the board can honestly say about the REQ a
 // worktree name carries. Three answers, not a boolean, which would fold "the board
 // has never seen this id" into "this REQ has moved on". A missing REQ file can be
-// deleted, renamed, or a stray (appendStrayRequestFileFindings); none of that is
+// deleted, renamed, or parked where the walk reports a stray; none of that is
 // evidence that the run which created the worktree finished.
 type requestPipelineState int
 
