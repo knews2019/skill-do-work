@@ -15,6 +15,21 @@ related: [REQ-911, REQ-912, REQ-914]
 batch: kanban-concept-views
 depends_on: [REQ-911]
 claimed_at: 2026-12-26T12:07:55Z
+route: B
+write_set: [docs/product-requirements/kanban-board.md, skills/do-work-board/docs/board-guide.md, skills/do-work-board/tools/queue-kanban/generate.go, skills/do-work-board/tools/queue-kanban/generate_test.go, skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go, skills/do-work-board/tools/queue-kanban/prime-do-kanban.md, skills/do-work-board/tools/queue-kanban/request_brief.go, skills/do-work-board/tools/queue-kanban/request_brief_test.go, skills/do-work-board/tools/queue-kanban/split_pane_view_test.go, skills/do-work-board/tools/queue-kanban/triage_view_test.go, skills/do-work-board/tools/queue-kanban/ur_tracks_view_test.go, skills/do-work-board/tools/queue-kanban/web/board-controls.js, skills/do-work-board/tools/queue-kanban/web/board-detail.js, skills/do-work-board/tools/queue-kanban/web/board-filters.js, skills/do-work-board/tools/queue-kanban/web/board-split-pane.js, skills/do-work-board/tools/queue-kanban/web/board-triage.js, skills/do-work-board/tools/queue-kanban/web/board-ur-tracks.js, skills/do-work-board/tools/queue-kanban/web/board.css, skills/do-work-board/tools/queue-kanban/web/board.js, skills/do-work-board/tools/queue-kanban/web/template.html]
+estimate:
+  p50_active_minutes: 65
+  confidence: medium
+  calculated_at: 2026-12-26T12:07:56Z
+  basis:
+    - Route B
+    - 20-file write set
+    - 2 new files
+    - 2 subsystems involved
+    - 12 acceptance criteria
+    - browser evidence
+    - cross-route regression gates
+    - full-suite verification
 ---
 # Board: add a UR tracks view with one progress row per user request
 ## What
@@ -79,3 +94,53 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "given the concept can you add it to the dashboard?", "do not replace the current view, just add new views", "experiment with colors use what you think it makes more sense, have it configurable"*
+
+## Triage
+
+**Route: B** - Medium
+
+**Reasoning:** The outcome is clear and has a clickable concept. The place where a view plugs in exists since REQ-911. The open part is how a user request with 20 or more cards stays readable, so exploration ran and a separate plan did not.
+
+## Plan
+
+**Planning not required** - Route B: Exploration-guided implementation
+
+## Exploration
+
+- **Where the view plugs in.** One entry in `boardReadings` (`web/board.js`), one button and one host with the class `reading-palette` (`web/template.html`), one script file in `boardJavaScriptFragmentPaths` (`generate.go`) and in the two literal lists in `generate_test.go`. The link, filters, window and testing redraw then work by themselves.
+- **Which user requests.** `userRequestHasOpenOrRecentWork` in `web/board-filters.js` is the one statement of "active". `boardData.userRequestOrder` gives the order. By UR uses both.
+- **Progress.** `summarizeUserRequestProgress` in `web/board-user-request-summary.js` counts all cards of a user request and ignores every filter. Its "Successful" and "Resolved" differ when a card was cancelled. A second counting rule is forbidden in that file.
+- **Stage of a card.** `boardData.columns` holds the open cards. A finished card is one with `isTerminalResolvedStatus`. The Done stage holds all finished cards of the user request, not only the time window, because the progress counts them all.
+- **Links between cards.** `request.dependsOn`, `request.unmetDependencies` and `activeDependentIds(request)` in `web/board-detail.js`.
+- **Goal line.** The page has no short text for a user request. `request_brief.go` reads one for a REQ from its `## What`. `input.md` has `## Summary` instead, so the same reader needs that section, from the parse that already renders the body.
+- **Shared parts.** The card parts in `web/board-triage.js`, the drawer through `data-detail-kind`, and `syncBoardReadingsToDrawer` for a view that reacts to the drawer.
+- **Review points from REQ-912 that belong here.** N1: `renderSplitPaneView` restores the old scroll offset, which is 0 after a short list. N3: `makeWaitReasonBox` names one hold reason only. N4: one sentence in the board guide promises too much. N5: a record closed on another page can leave the selected line out of view.
+
+*Explored by the orchestrator*
+
+## Scope
+
+**Files I will touch**:
+- `skills/do-work-board/tools/queue-kanban/web/board-ur-tracks.js` (new): draws the UR tracks view
+- `skills/do-work-board/tools/queue-kanban/web/board.js`, `skills/do-work-board/tools/queue-kanban/web/board-controls.js`, `skills/do-work-board/tools/queue-kanban/web/board-filters.js`, `skills/do-work-board/tools/queue-kanban/web/template.html`, `skills/do-work-board/tools/queue-kanban/web/board.css` (modify): the entry, the button, the view's own filter and Clear, the frame, the styles
+- `skills/do-work-board/tools/queue-kanban/web/board-split-pane.js`, `skills/do-work-board/tools/queue-kanban/split_pane_view_test.go`, `skills/do-work-board/tools/queue-kanban/triage_view_test.go` (modify): the open review points of Split pane (N1, N3 to N5)
+- `skills/do-work-board/tools/queue-kanban/web/board-detail.js`, `skills/do-work-board/tools/queue-kanban/web/board-triage.js` (modify): the mark on the open card and card parts that the views share
+- `skills/do-work-board/tools/queue-kanban/request_brief.go`, `skills/do-work-board/tools/queue-kanban/generate.go` (modify): the goal line of a user request for the page, and the script list
+- `skills/do-work-board/tools/queue-kanban/request_brief_test.go`, `skills/do-work-board/tools/queue-kanban/generate_test.go`, `skills/do-work-board/tools/queue-kanban/ur_tracks_view_test.go`, `skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go` (new and modify): tests for the goal line, the view, its link, its logic and its layout
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modify), `docs/product-requirements/kanban-board.md`, `skills/do-work-board/docs/board-guide.md` (modify): rules and guide
+
+**Files I will NOT touch:** `VERSION`, both changelogs and other release files (the orchestrator writes the release), `web/board-user-request-summary.js` (its figures are used as they are), the Timeline, Durations, Activity, Calendar and Testing pages, and the concept pages.
+
+**Acceptance criteria (restated from REQ):**
+- [ ] UR tracks is offered in the view switch, and `#board/ur-tracks` opens it
+- [ ] Track header: UR id, title, goal line when `input.md` has a summary, number of waiting cards, progress bar, done / total
+- [ ] Four stages: Queued, Building, Needs attention, Done, with a quiet dash in an empty one
+- [ ] A card shows id, route, title and the ids it depends on, also when that card is in another UR or not visible
+- [ ] A click on a card opens a short detail line in its track with a way to the drawer, and a second click or Close detail closes it
+- [ ] The cards that the selected card depends on, and those that depend on it, are highlighted, and Highlight dependencies dims the rest
+- [ ] Three controls: all active URs, with blockers only, highlight dependencies
+- [ ] A click on the track header folds and unfolds the track
+- [ ] Progress comes from the shared figures, equals By UR, and does not change with a filter
+- [ ] A user request with 20 or more cards stays readable
+- [ ] Current views, links and the first view are unchanged
+- [ ] Works live and static, with filters, time window and timers, empty and full, light and dark, wide and narrow
