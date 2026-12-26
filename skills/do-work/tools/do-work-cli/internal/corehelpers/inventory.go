@@ -162,9 +162,7 @@ func parseInventoryBytes(output []byte) ([]inventoryRow, error) {
 // untrackedDoWorkMetadata drops an untracked hidden file under do-work/ from
 // the inventory. do-work writes no hidden files there, so such a path is
 // operating-system or editor metadata (Finder's .DS_Store, an editor swapfile),
-// never pipeline state. Dropping it at this one chokepoint keeps every
-// consumer — finalization discovery, commit safety, the inventory command —
-// from reading a stray as interrupted finalization and stopping the run.
+// never pipeline state. Commit safety and the inventory command share this filter.
 // A secret-shaped hidden file such as .env is kept, so it is still excluded
 // and still makes new additions ambiguous. An editor's hidden copy of a
 // credential-named REQ is dropped anyway, because its name is the record's.

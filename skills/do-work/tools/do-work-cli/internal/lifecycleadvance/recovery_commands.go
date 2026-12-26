@@ -39,14 +39,12 @@ func handleRecover(executionContext commandruntime.ExecutionContext, arguments [
 		NextArgv:         []string{"do-work-cli", "--format", "json", "next"},
 		VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecover},
 	}
-	finalizationArguments := []string{"--discover"}
 	if options.assumeSoleAuthority {
-		finalizationArguments = append(finalizationArguments, "--assume-sole-releaser")
 		recovery.VerificationArgv = append(recovery.VerificationArgv, "--assume-sole-authority")
 	} else if options.takeOverRequestID != "" {
 		recovery.VerificationArgv = append(recovery.VerificationArgv, "--take-over", options.takeOverRequestID)
 	}
-	finalizationResult := finalization.Handlers()[finalization.CommandRecoverFinalization](executionContext, finalizationArguments)
+	finalizationResult := finalization.RecoverBeforeClaims(executionContext)
 	aggregate := resultmodel.CommandResult{
 		Command: CommandRecover, Outcome: finalizationResult.Outcome, RepositoryRoot: executionContext.RepositoryRoot,
 		Findings:      append([]resultmodel.CommandFinding(nil), finalizationResult.Findings...),
