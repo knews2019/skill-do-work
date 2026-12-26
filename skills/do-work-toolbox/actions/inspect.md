@@ -36,26 +36,6 @@ Unlike `../../do-work/actions/commit.md` (which stages and commits), this action
 
 ## Steps
 
-```
-inspect action
-  │
-  ├── Preflight ── not a git repo? → exit
-  │                 clean tree + no REQ/UR scope? → "No uncommitted changes" → exit
-  │
-  ├── Read Changes ── diffs for modified, contents for new, paths for deleted
-  │                    REQ/UR scope? → also read committed files from Implementation Summary
-  │
-  ├── Associate with REQs ── match files to REQ Implementation Summaries
-  │                           REQ/UR scope? → pre-associate, skip matching
-  │
-  ├── Group Unassociated ── semantic clustering (1-5 files per group)
-  │
-  ├── Assess Readiness ── uncommitted: completeness, tests, traceability, coherence, safety, hints
-  │                        committed: informational only (labelled "Committed")
-  │
-  └── Report ── structured output with per-file and overall verdicts
-```
-
 ### Step 1: Preflight
 
 Start the core protected-inventory wrapper, with inspect's own worktree-safe quarantine named by `--quarantine-name`. The wrapper defaults to the current directory and accepts `--repo-root <root>` (placed before or after the mode) when running from a subdirectory. Without `--quarantine-name` the wrapper writes `commit`'s file, `do-work-commit-secret-quarantine`:
@@ -223,95 +203,7 @@ Print the structured report. See Output Format below.
 
 The report uses a **hybrid format**: narrative explanations per group (like a colleague walking you through the code), followed by a compact readiness summary table at the end for quick scanning. The report's `<timestamp>` is the current UTC instant (Timestamp rule, `../../do-work/actions/work-reference.md`).
 
-```markdown
-# Inspect Report
-
-**Date:** <timestamp>
-**Scope:** {All changes / REQ-NNN / UR-NNN}
-**Uncommitted files:** {N} ({M modified}, {A added}, {D deleted}, {XD secret-shaped deletions}, {X excluded})
-**Committed files:** {N} (from Implementation Summary — REQ/UR scope only)
-
-## REQ-Associated Changes
-
-### REQ-NNN — {REQ title} ({status})
-
-#### Uncommitted
-
-**What:** Two files in `src/auth/` implement token refresh. `login.ts` adds the refresh logic with a 5-minute expiry window and `login.test.ts` covers the new flow with 3 test cases.
-
-**Why:** Part of the token refresh requirement from REQ-NNN. 2 of 3 files from the Implementation Summary are still uncommitted.
-
-**Hints:** `login.ts` is at 280 lines — still fine, but approaching the point where the refresh logic could be its own module.
-
-#### Committed Files
-
-**What:** `src/auth/types.ts` defines the `RefreshToken` interface used by the refresh logic.
-
-**Why:** Already committed as part of REQ-NNN. Shown here for completeness — no action needed.
-
----
-
-### REQ-MMM — {REQ title} ({status})
-
-#### Uncommitted
-
-**What:** `src/api/client.ts` adds retry logic with exponential backoff.
-
-**Why:** Part of REQ-MMM's error handling requirements, but the Implementation Summary lists 3 files and only 1 is uncommitted.
-
-**Contradictions:** The retry uses a fixed 3-attempt limit, but `src/config/defaults.ts` (already committed) defines `MAX_RETRIES = 5`. These should match.
-
-#### Committed Files
-
-**What:** `src/api/errors.ts` and `src/config/defaults.ts` provide error types and retry config.
-
-**Why:** Already committed as part of REQ-MMM.
-
----
-
-## Unassociated Changes
-
-### Config updates
-
-**What:** `package.json` bumps axios from 1.6.0 to 1.7.2.
-
-**Why:** No matching REQ — likely manual dependency maintenance.
-
----
-
-### Debug utility
-
-**What:** `src/utils/debug-helper.ts` is a new 45-line file for logging request/response pairs.
-
-**Why:** No matching REQ. Filename suggests a debugging aid, not production code.
-
-**Hints:** Contains 3 `console.log` statements and a `// TODO: remove before commit` on line 12. Probably not meant to ship.
-
----
-
-## Excluded Files
-
-- `.env.local` — environment variables (skipped)
-
-## Secret-Shaped Deletions
-
-- `.env.production` — deletion detected; former contents not inspected; eligible for deletion-only commit
-
-## Readiness Summary
-
-| File | REQ | Status | Verdict |
-|------|-----|--------|---------|
-| `src/auth/login.ts` | REQ-NNN | uncommitted | Ready |
-| `src/auth/login.test.ts` | REQ-NNN | uncommitted | Ready |
-| `src/auth/types.ts` | REQ-NNN | committed | Already Committed |
-| `src/api/client.ts` | REQ-MMM | uncommitted | Needs attention |
-| `src/api/errors.ts` | REQ-MMM | committed | Already Committed |
-| `src/config/defaults.ts` | REQ-MMM | committed | Already Committed |
-| `package.json` | — | uncommitted | Ready |
-| `src/utils/debug-helper.ts` | — | uncommitted | Not ready |
-
-**Overall: Needs attention** — 3 of 5 uncommitted files ready to commit. 1 has a contradicting config value. 1 is a debug file with TODOs. 3 committed files shown for context.
-```
+For each REQ-associated or unassociated group, explain **What** changed and **Why**. Show hints and contradictions only when relevant. Report excluded X paths and XD deletions separately. Include counts by inventory tag, scope, UTC timestamp, and a readiness summary table with File, REQ, Status and Verdict columns.
 
 Whenever XD appears, add this warning: committing the deletion removes the path from the new tree only; it does not erase the secret from Git history or rotate/revoke the credential.
 
@@ -361,48 +253,6 @@ No uncommitted changes.
 - Stage changes — it never touches the git index
 - Push to remote
 
-## Checklist
-
-```
-□ Step 1: Check for git repo
-□ Step 1: Run git status, categorize files (M/A/D/X/XD)
-□ Step 1: Identify X exclusions and XD deletion-only paths (.env, credentials, keys)
-□ Step 1: If clean tree + REQ/UR scope, continue (don't exit)
-□ Step 2: Read diffs for modified files
-□ Step 2: Read contents for new files (skip binaries)
-□ Step 2: Note deleted file paths; never read/diff/reconstruct XD contents
-□ Step 2: (REQ/UR scope) Collect committed files from Implementation Summary via git show
-□ Step 3: Scan archive/working for REQs with Implementation Summaries (skip if no do-work/)
-□ Step 3: (Scoped) Pre-associate all Implementation Summary files, skip matching
-□ Step 3: (Unscoped) Match uncommitted files to REQ file lists
-□ Step 4: Semantically group unassociated files (1-5 per group)
-□ Step 4: Assign descriptive labels to each group
-□ Step 5: Assess completeness (TODOs, debug code, placeholders)
-□ Step 5: Check test coverage (corresponding test files)
-□ Step 5: Note REQ traceability status
-□ Step 5: Check coherence across changed files (flag contradictions)
-□ Step 5: Scan permitted diffs for safety issues; exclude X/XD from diff scans
-□ Step 5: Note improvement hints (length, duplication, missing types, naming)
-□ Step 5: Assign per-file and per-group readiness verdicts (Already Committed for committed files)
-□ Step 6: Write narrative What/Why per group
-□ Step 6: Separate Uncommitted and Committed Files subsections in REQ groups
-□ Step 6: Include Hints and Contradictions where applicable
-□ Step 6: Report X exclusions and XD deletions separately
-□ Step 6: Print readiness summary table with Status column
-```
-
-**Common mistakes to avoid:**
-- Modifying files or staging changes (this action is read-only)
-- Skipping the safety scan for sensitive data patterns
-- Giving a "Ready" verdict to files with TODO/FIXME comments in added lines
-- Reporting "Untested" for non-code files (config, docs, assets) — use N/A instead
-- Omitting the "Why" explanation for each group
-- Turning improvement hints into a full code review — keep them light (1-2 sentences)
-- Flagging style preferences as contradictions — only flag logical conflicts
-- Exiting early when no uncommitted files match a scoped REQ/UR — committed files should still be inspected
-- Giving a committed file a "Ready"/"Needs attention"/"Not ready" verdict — use "Already Committed" instead
-- Reading a secret-shaped deletion from Git history to explain it — XD is path/deletion-state only
-
 ## Rules
 
 - **Read-only.** This action never modifies files, creates commits, stages changes, or writes to the do-work queue. It only reads and reports.
@@ -410,15 +260,3 @@ No uncommitted changes.
 - **Safe to run anytime.** No side effects. Can be run mid-work, between sessions, or before deciding whether to commit.
 - **Explain, don't act.** The report tells the user what changed, why, and whether it's ready. The user decides what to do next.
 
-## Red Flags
-
-- "Ready" verdict given to an X path, or an XD verdict based on anything beyond its path, association, and deletion state
-- Committed files inspected under REQ/UR scope but given readiness verdicts instead of "Already Committed"
-
-## Verification Checklist
-
-- [ ] Every uncommitted file analyzed and categorized
-- [ ] REQ association attempted for each file (matched, unmatched, or ambiguous)
-- [ ] Readiness verdict provided for each logical group of changes
-- [ ] Debug artifacts, TODO comments, and temporary files flagged explicitly
-- [ ] Report covers both staged and unstaged changes
