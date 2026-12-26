@@ -26,7 +26,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 const (
@@ -266,7 +265,7 @@ func readReportGalleryFeedback(repositoryRoot string, repository *os.Root) (repo
 	if !info.Mode().IsRegular() {
 		return empty, nil, errors.New("feedback record must be a regular file")
 	}
-	original, err := rootedfs.ReadFile(repository, reportGalleryFeedbackFile)
+	original, err := repository.ReadFile(reportGalleryFeedbackFile)
 	if err != nil {
 		return empty, nil, err
 	}

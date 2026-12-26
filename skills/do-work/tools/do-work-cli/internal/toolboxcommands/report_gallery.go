@@ -17,7 +17,6 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 const (
@@ -271,7 +270,7 @@ func readReportGalleryRecord(repository *os.Root, filename string) (*requestmode
 	if !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("%s must be a regular file", filepath.Base(filename))
 	}
-	content, err := rootedfs.ReadFile(repository, filename)
+	content, err := repository.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}

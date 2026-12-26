@@ -169,8 +169,8 @@ run_launcher_failure_case() {
   fi
   assert_shared_skill_root_unchanged "$case_name"
 }
-run_launcher_failure_case go-too-old '**Current version**: 9.8.7\n' '#!/usr/bin/env bash\nprintf "go version go1.23.0 fixture\\n"\n' 'Go 1.24.0 or newer is required'
-run_launcher_failure_case go-build-failure '**Current version**: 9.8.7\n' '#!/usr/bin/env bash\nif [ "${1:-}" = version ]; then printf "go version go1.24.0 fixture\\n"; exit 0; fi\nexit 1\n' 'could not build the command; nothing was run'
+run_launcher_failure_case go-too-old '**Current version**: 9.8.7\n' '#!/usr/bin/env bash\nprintf "go version go1.24.0 fixture\\n"\n' 'Go 1.25.0 or newer is required'
+run_launcher_failure_case go-build-failure '**Current version**: 9.8.7\n' '#!/usr/bin/env bash\nif [ "${1:-}" = version ]; then printf "go version go1.25.0 fixture\\n"; exit 0; fi\nexit 1\n' 'could not build the command; nothing was run'
 
 missing_root="$fixture_root/missing-launcher"
 mkdir -p "$missing_root/skill/hooks" "$missing_root/project"

@@ -30,7 +30,7 @@ cat > "$fixture_root/fake-bin/go" <<'FAKE_GO'
 #!/usr/bin/env bash
 set -euo pipefail
 if [ "${1:-}" = version ]; then
-  printf 'go version %s darwin/arm64\n' "${FAKE_GO_VERSION:-go1.24.0}"
+  printf 'go version %s darwin/arm64\n' "${FAKE_GO_VERSION:-go1.25.0}"
   exit 0
 fi
 if [ "${1:-}" = tool ] && [ "${2:-}" = -C ] && [ "${4:-}" = -n ] && [ "$#" -eq 5 ]; then
@@ -38,12 +38,6 @@ if [ "${1:-}" = tool ] && [ "${2:-}" = -C ] && [ "${4:-}" = -n ] && [ "$#" -eq 5
   if [ "${FAKE_GO_BUILD_FAIL:-0}" = 1 ]; then
     echo "fake compile error" >&2
     exit 1
-  fi
-  # Go 1.24 shape: the first uncached -n prints a temporary build path that no longer exists.
-  if [ -n "${FAKE_GO_STALE_MARKER:-}" ] && [ ! -e "$FAKE_GO_STALE_MARKER" ]; then
-    : > "$FAKE_GO_STALE_MARKER"
-    printf '/tmp/go-build000000/b001/exe/%s\n' "$5"
-    exit 0
   fi
   mkdir -p "$FAKE_GO_CACHE"
   cat > "$FAKE_GO_CACHE/$5" <<'CACHED_TOOL'
@@ -83,6 +77,7 @@ run_launcher_without_go() {
   PATH="$fixture_root/no-go-bin" "$fixture_root/tools/do-work-cli.sh" "$@"
 }
 
+# Go 1.25.0 builds the command on the first invocation.
 # Argv reaches the tool byte-for-byte, and the module directory is the one beside the launcher.
 output="$(run_launcher --format json inspect 'two words')"
 if [ "$output" != 'ran <--format> <json> <inspect> <two words>' ]; then
@@ -93,16 +88,6 @@ if [ "$(cat "$fake_log")" != "tool $(cd "$fixture_root/tools/do-work-cli" && pwd
   echo "FAIL: launcher did not run the module's do-work-cli tool: $(cat "$fake_log")" >&2
   exit 1
 fi
-
-# Go 1.24 prints a temporary build path from the first uncached `go tool -n`; the launcher
-# asks once more instead of exec'ing a path that is not there.
-stale_output="$(FAKE_GO_STALE_MARKER="$fixture_root/stale-once" run_launcher inspect 2>&1)"
-if [ "$stale_output" != 'ran <inspect>' ] || [ "$(wc -l < "$fake_log" | tr -d ' ')" != 3 ]; then
-  echo "FAIL: launcher did not re-ask for the cached path after a stale first -n: $stale_output ($(cat "$fake_log"))" >&2
-  exit 1
-fi
-: > "$fake_log"
-printf 'tool %s do-work-cli\n' "$(cd "$fixture_root/tools/do-work-cli" && pwd -P)" > "$fake_log"
 
 # The tool's exact exit status is the launcher's exit status, with nothing added to its output.
 set +e
@@ -117,10 +102,10 @@ fi
 # The Go floor refusal is actionable and never reaches the tool; with no release staged
 # the prebuilt route refuses too, and both reasons are named.
 set +e
-old_output="$(FAKE_GO_VERSION=go1.23.99 run_launcher inspect 2>&1)"
+old_output="$(FAKE_GO_VERSION=go1.24.99 run_launcher inspect 2>&1)"
 old_status=$?
 set -e
-if [ "$old_status" -ne 2 ] || [[ "$old_output" != *'Go 1.24.0 or newer'* ]] || [[ "$old_output" != *'no prebuilt binary could be used'* ]] || [ "$(wc -l < "$fake_log" | tr -d ' ')" != 2 ]; then
+if [ "$old_status" -ne 2 ] || [[ "$old_output" != *'Go 1.25.0 or newer'* ]] || [[ "$old_output" != *'no prebuilt binary could be used'* ]] || [ "$(wc -l < "$fake_log" | tr -d ' ')" != 2 ]; then
   echo "FAIL: old Go refusal was not actionable (status $old_status): $old_output" >&2
   exit 1
 fi
@@ -140,7 +125,7 @@ set +e
 missing_output="$(run_launcher_without_go inspect 2>&1)"
 missing_status=$?
 set -e
-if [ "$missing_status" -ne 2 ] || [[ "$missing_output" != *'Go 1.24.0 or newer'* ]] || [[ "$missing_output" != *'could not fetch'* ]]; then
+if [ "$missing_status" -ne 2 ] || [[ "$missing_output" != *'Go 1.25.0 or newer'* ]] || [[ "$missing_output" != *'could not fetch'* ]]; then
   echo "FAIL: missing Go refusal was not actionable (status $missing_status): $missing_output" >&2
   exit 1
 fi
@@ -196,7 +181,7 @@ fi
 
 # A too-old toolchain takes the same prebuilt route.
 set +e
-old_fallback_output="$(FAKE_GO_VERSION=go1.23.99 run_launcher inspect 2>/dev/null)"
+old_fallback_output="$(FAKE_GO_VERSION=go1.24.99 run_launcher inspect 2>/dev/null)"
 old_fallback_status=$?
 set -e
 if [ "$old_fallback_status" -ne 0 ] || [ "$old_fallback_output" != 'prebuilt <inspect>' ]; then

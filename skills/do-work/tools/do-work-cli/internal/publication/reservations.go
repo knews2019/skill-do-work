@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
-
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 const publicationReservationDirectory = "do-work/.req-reservations"
@@ -77,5 +75,5 @@ func readReservationMarker(repositoryRoot, markerPath string) ([]byte, error) {
 	if !markerInfo.Mode().IsRegular() {
 		return nil, fmt.Errorf("reservation marker is not a regular non-symlink file")
 	}
-	return rootedfs.ReadFile(repositoryHandle, filepath.FromSlash(markerPath))
+	return repositoryHandle.ReadFile(filepath.FromSlash(markerPath))
 }

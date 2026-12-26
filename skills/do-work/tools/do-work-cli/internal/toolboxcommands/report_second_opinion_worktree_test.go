@@ -406,3 +406,33 @@ exec "$SECOND_OPINION_REAL_GIT" "$@"
 	secondOpinionAssertProcessGone(t, os.Getenv("SECOND_OPINION_PID"))
 	secondOpinionAssertNoWorktree(t, repo, scratch)
 }
+
+func TestSecondOpinionBundleRemovalLeavesLinkedSiblingIntact(t *testing.T) {
+	repo, bundle := secondOpinionFixture(t)
+	sibling := filepath.Join(filepath.Dir(bundle), "unrelated")
+	if err := os.Mkdir(sibling, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	secondOpinionWriteTestFile(t, filepath.Join(sibling, "index.html"), "foreign")
+	if err := os.Symlink("../unrelated", filepath.Join(bundle, "assets")); err != nil {
+		t.Fatal(err)
+	}
+	toolboxTestGit(t, repo, "add", ".")
+	toolboxTestGit(t, repo, "commit", "-qm", "link to sibling in checkout")
+	worktree := secondOpinionWorktree{repositoryPath: repo}
+	defer func() {
+		if err := worktree.cleanupWorktree(); err != nil {
+			t.Error(err)
+		}
+	}()
+	if err := worktree.prepareBundle(t.Context(), bundle, nil); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := os.ReadDir(worktree.bundlePath); err != nil || len(entries) != 0 {
+		t.Fatalf("old bundle survived: %v, %v", entries, err)
+	}
+	other := filepath.Join(filepath.Dir(worktree.bundlePath), "unrelated", "index.html")
+	if data, err := os.ReadFile(other); err != nil || string(data) != "foreign" {
+		t.Fatalf("sibling file = %q, %v", data, err)
+	}
+}

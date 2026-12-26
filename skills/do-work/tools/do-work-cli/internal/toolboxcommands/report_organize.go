@@ -12,7 +12,6 @@ import (
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 // ai-report-organize files every report of a finished month into ai-reports/YYYY-MM_N-reports/
@@ -408,7 +407,7 @@ func planReportOrganizeLinks(repositoryRoot string, plan *reportOrganizePlan) er
 		if err != nil || !info.Mode().IsRegular() {
 			continue
 		}
-		content, err := rootedfs.ReadFile(root, filepath.FromSlash(relative))
+		content, err := root.ReadFile(filepath.FromSlash(relative))
 		if err != nil {
 			return err
 		}
@@ -654,5 +653,5 @@ func applyReportOrganizeStep(repositoryRoot string, root *os.Root, step reportOr
 	if _, err := root.Lstat(filepath.FromSlash(step.To)); !os.IsNotExist(err) {
 		return fmt.Errorf("%s already exists", step.To)
 	}
-	return rootedfs.Rename(root, filepath.FromSlash(step.From), filepath.FromSlash(step.To))
+	return root.Rename(filepath.FromSlash(step.From), filepath.FromSlash(step.To))
 }

@@ -151,3 +151,26 @@ func TestAIReportGalleryGenerationLineage(t *testing.T) {
 		t.Fatalf("factually disqualified candidate lost its reusable design: %s", resolved)
 	}
 }
+
+func TestGalleryReadUsesOpenedSkillDirectoryForLinkChecks(t *testing.T) {
+	// Go 1.25 can give a nested root a name relative to its parent.
+	repo := t.TempDir()
+	writeGalleryFixture(t, repo, "skill/tools/layout", "installed")
+	t.Chdir(repo)
+	skill, err := os.OpenRoot("skill")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer skill.Close()
+	t.Chdir(t.TempDir())
+	data, err := readReportGenerationFile(skill, "tools/layout")
+	if err != nil || string(data) != "installed" {
+		t.Fatalf("installed layout = %q, %v", data, err)
+	}
+	if err := os.Symlink("tools", filepath.Join(repo, "skill", "linked")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readReportGenerationFile(skill, "linked/layout"); err == nil {
+		t.Fatal("accepted a link inside the installed skill")
+	}
+}

@@ -17,7 +17,6 @@ import (
 	"unicode"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 const (
@@ -502,7 +501,7 @@ func reportGenerationDigest(repository *os.Root, report string) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	bundle, err := rootedfs.OpenRoot(repository, filepath.FromSlash(path.Dir(report)))
+	bundle, err := repository.OpenRoot(filepath.FromSlash(path.Dir(report)))
 	if err != nil {
 		return "", err
 	}
@@ -562,7 +561,7 @@ func validateReportGenerationFile(repository *os.Root, name string) error {
 	if !fs.ValidPath(name) || name == "." || strings.Contains(name, `\`) || !reportGenerationText(name) {
 		return fmt.Errorf("%q must be a project-relative file", name)
 	}
-	if err := validateNoLinkedAncestors(repository.Name(), name, true); err != nil {
+	if err := validateRootAncestors(repository, name, true); err != nil {
 		return err
 	}
 	info, err := repository.Lstat(filepath.FromSlash(name))
@@ -579,7 +578,7 @@ func readReportGenerationFile(repository *os.Root, name string) ([]byte, error) 
 	if err := validateReportGenerationFile(repository, name); err != nil {
 		return nil, err
 	}
-	return rootedfs.ReadFile(repository, filepath.FromSlash(name))
+	return repository.ReadFile(filepath.FromSlash(name))
 }
 
 func readReportGenerationInput(repository *os.Root, name string, target any) error {

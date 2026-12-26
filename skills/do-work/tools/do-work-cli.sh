@@ -8,7 +8,7 @@ script_dir="$(cd "$script_dir" && pwd -P)"
 module_dir="$script_dir/do-work-cli"
 # The cache executable is relocatable; templates belong to the installed suite.
 export DO_WORK_AI_REPORT_SECOND_OPINION_PROMPT="$script_dir/../../do-work-toolbox/docs/ai-report-second-opinion-prompt.md"
-minimum_go_version="1.24.0"
+minimum_go_version="1.25.0"
 # Where prebuilt binaries live when no usable Go toolchain is on PATH. Point it at a
 # mirror (any URL curl reads, file:// included) on hosts that cannot reach GitHub.
 release_base_url="${DO_WORK_CLI_RELEASE_BASE:-https://github.com/knews2019/skill-do-work/releases/download}"
@@ -59,15 +59,6 @@ if [ -z "$toolchain_refusal" ]; then
     echo "do-work-cli: the Go toolchain could not build the command; nothing was run" >&2
     exit 2
   }
-  # Go 1.24's first, uncached `go tool -n` builds into the cache but prints the temporary
-  # build path instead of the cached one (1.25 prints the cached path straight away), so
-  # a path that is not there means "built, ask again", never a failure.
-  if [ ! -x "$tool_binary" ]; then
-    tool_binary="$(go tool -C "$module_dir" -n do-work-cli)" || {
-      echo "do-work-cli: the Go toolchain could not build the command; nothing was run" >&2
-      exit 2
-    }
-  fi
   exec "$tool_binary" "$@"
 fi
 
