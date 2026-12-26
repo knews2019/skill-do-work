@@ -236,7 +236,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ### Unknown fields are kept and readable
 - **Rule:** A field the schema does not name is kept byte for byte on every edit, and any command can still read its value.
 - **Reason:** New fields arrive before every reader knows them, and a reader must not drop data it does not understand.
-- **Proof:** `requestmodel` `TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence` and `TestSetScalarChangesOnlyAuthorizedBytes`.
+- **Proof:** `requestmodel` `TestTypedRecordNormalizesReadFieldsAndKeepsRawEvidence` and `TestSetScalarChangesOnlyAuthorizedBytes`.
 
 ## Field names and values
 
@@ -272,10 +272,10 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** A session name, a person's name or a path has no canonical form. Folding case would make two different sessions or files look like one.
 - **Proof:** `schemanormalization` `TestNormalizeFieldAppliesAliasesDefaultsAndExactWarnings` (case "verbatim field"), `corehelpers` `TestFrontmatterUsesSchemaNormalizationAndDecodedValues` (cases "assignment case" and "path case").
 
-### Every reader gets every contract field normalized
-- **Rule:** The typed request record that every core command reads carries, for each field in the contract, the normalized value and the evidence behind it (the stored text, whether it was recognized, defaulted or warned). It also carries the raw value of every other field. `assigned_to`, `commit` and `heavy_verified_revision` are trimmed.
-- **Reason:** A field added to the contract but missing from the record would be read raw by some commands and normalized by others.
-- **Proof:** `requestmodel` `TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence`, which fails when the contract gains a field the record does not carry.
+### The record normalizes the fields a program reads
+- **Rule:** The typed request record that every core command reads carries a normalized value for each contract field that a program reads. Where a program also reads how that value came about, the record carries the evidence (the stored text, whether it was recognized, defaulted or warned). Every other field, in the contract or not, is there as raw evidence. Such a contract field is normalized when somebody asks, with `frontmatter get --normalize`. `assigned_to` and `commit` are trimmed.
+- **Reason:** A typed field that no program reads is code with no effect. The contract still gives each field one normalized reading.
+- **Proof:** `requestmodel` `TestTypedRecordNormalizesReadFieldsAndKeepsRawEvidence` and `corehelpers` `TestFrontmatterUsesSchemaNormalizationAndDecodedValues`.
 
 ## Status sets
 
