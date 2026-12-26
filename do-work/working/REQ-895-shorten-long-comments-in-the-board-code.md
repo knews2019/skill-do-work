@@ -1,7 +1,7 @@
 ---
 id: REQ-895
 title: '[impact-negligible] Shorten comments in the board code that retell old bugs'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -12,6 +12,7 @@ impact: impact-negligible
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T19:28:26Z
 ---
 # Shorten comments in the board code that retell old bugs
 ## What
