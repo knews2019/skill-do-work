@@ -55,7 +55,7 @@ Map references → design target → present plan → *(user approves)* → `git
 
 For unfinished `do-work/runs/tidy-repo-*` maps, first apply the ownership check in `../../do-work/crew-members/background-agents.md` → **Recovery procedure** step 3. Within the same scope, reuse saved findings for matching moves and finish missing checks without asking. Keep recovery read-only by working in context without claiming, updating or deleting the run. If no run qualifies, map from scratch.
 
-For EVERY file/folder on the move list, find who references it. Be exhaustive — this is the phase that makes the tidy safe. For a large map, parallelize the search categories only when the environment and user instructions allow it. Otherwise run them sequentially. For parallel searches, follow `../../do-work/crew-members/background-agents.md` and include the scope and planned moves in the run manifest.
+For every planned move, find all references. Keep this search and the gap check in Step 4 read-only. Use parallel help only when permitted and when it can return findings without writing project files. Otherwise do the checks in context. Never create a run directory during planning.
 
 1. **Invocations & configs**: package.json (`main`, `scripts`), Makefile/justfile, shell scripts, CI configs, Dockerfiles, editor/test configs.
 2. **Code imports**: `import`/`require` of moved files, including tests that import or spawn entry points by relative path.
@@ -71,7 +71,7 @@ For EVERY file/folder on the move list, find who references it. Be exhaustive �
 
 ### Step 4: Adversarial Gap Pass
 
-Run a "what did I miss" pass over the map before presenting it — fresh eyes or, when the environment and user instructions allow it, a second agent following `../../do-work/crew-members/background-agents.md`. Check the places the first sweep habitually skips: READMEs in subfolders, error-message strings, comments in code that cite paths, CI badge/status URLs, doc links written as bare code spans, generators, case-only renames, and symlinks.
+Review the map once more before presenting it. Check the places the first sweep habitually skips: READMEs in subfolders, error-message strings, comments in code that cite paths, CI badge/status URLs, doc links written as bare code spans, generators, case-only renames, and symlinks.
 
 ### Step 5: Present the Plan (consent gate)
 
