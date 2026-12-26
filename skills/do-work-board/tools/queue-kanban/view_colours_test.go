@@ -212,10 +212,11 @@ func TestBrowserBehaviorViewColoursChangeOnlyTheNewViewsAndStay(t *testing.T) {
 		}
 		for _, setName := range []string{"warm-paper", "dark-blue", "cool-light"} {
 			chooseViewColours(t, session, viewId, setName)
+			const ground = `getComputedStyle(document.getElementById("view-board")).backgroundColor`
 			setTheme("light")
-			onLight := paintedColours("#view-board, #" + viewId + ", #" + viewId + " *")
+			onLight := session.evaluateStringInPage(t, ground) + paintedColours("#"+viewId+", #"+viewId+" *")
 			setTheme("dark")
-			if onLight != paintedColours("#view-board, #"+viewId+", #"+viewId+" *") {
+			if onLight != session.evaluateStringInPage(t, ground)+paintedColours("#"+viewId+", #"+viewId+" *") {
 				t.Errorf("%s looks different in %s on a light and on a dark computer", setName, lensName)
 			}
 		}

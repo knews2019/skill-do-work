@@ -1682,8 +1682,11 @@ body.is-resizing-detail {
    -------------------------------------------------------------------------- */
 
 /* The colours of the newer Board readings, all in one place and under their own
-   names, so a colour choice for these readings changes this block only. */
-.reading-palette {
+   names. The first block is the board's own colours. Each colour set after it is
+   one block of values for the same names, and holds no other rule. */
+#view-board {
+  --view-scheme: light dark;
+  --view-ground: var(--bg-base);
   --view-rail: var(--bg-rail);
   --view-surface: var(--surface-1);
   --view-surface-quiet: var(--surface-2);
@@ -1693,20 +1696,16 @@ body.is-resizing-detail {
   --view-ink-body: var(--ink-base);
   --view-ink-quiet: var(--ink-soft);
   --view-needs: var(--accent-blocked);
-  --view-needs-text: color-mix(in srgb, var(--accent-blocked) 85%, var(--ink-strong));
   --view-needs-tint: var(--tint-blocked);
   --view-claimed: var(--accent-claimed);
   --view-claimed-tint: var(--tint-claimed);
-  --view-on-claimed: var(--surface-1);
   --view-pending: var(--accent-pending);
   --view-pending-tint: var(--tint-pending);
   --view-done: var(--accent-done);
   --view-done-tint: var(--tint-done);
   --view-ur: var(--accent-ur);
   --view-ur-tint: var(--tint-ur);
-  --view-focus: var(--accent-claimed);
   --view-shadow: var(--shadow-card);
-  --view-ground: var(--bg-base);
   /* The header of a track: a dark band in both themes. */
   --view-band: var(--surface-3);
   --view-band-hover: var(--surface-hover);
@@ -1714,11 +1713,14 @@ body.is-resizing-detail {
   --view-band-quiet: var(--ink-base);
   --view-band-line: var(--line-bright);
   --view-band-done: var(--accent-done);
-  --view-on-needs: var(--surface-1);
-  --view-heading-font: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  /* These follow from the values above in every set. */
+  --view-needs-text: color-mix(in srgb, var(--view-needs) 85%, var(--view-ink));
+  --view-on-needs: var(--view-surface);
+  --view-on-claimed: var(--view-surface);
+  --view-focus: var(--view-claimed);
 }
 @media (prefers-color-scheme: light) {
-  .reading-palette {
+  #view-board {
     --view-band: color-mix(in srgb, var(--accent-claimed) 14%, var(--ink-strong));
     --view-band-hover: color-mix(in srgb, var(--accent-claimed) 26%, var(--ink-strong));
     --view-band-ink: var(--surface-1);
@@ -1726,6 +1728,151 @@ body.is-resizing-detail {
     --view-band-line: color-mix(in srgb, var(--surface-1) 26%, transparent);
     --view-band-done: color-mix(in srgb, var(--accent-done) 78%, var(--surface-1));
   }
+}
+#view-board[data-view-colours="warm-paper"] {
+  --view-scheme: light;
+  --view-ground: #f5f2ea;
+  --view-rail: #ece7db;
+  --view-surface: #ffffff;
+  --view-surface-quiet: #f6f2e8;
+  --view-line: rgba(58, 46, 25, 0.13);
+  --view-line-firm: rgba(58, 46, 25, 0.24);
+  --view-ink: #191c22;
+  --view-ink-body: #40444c;
+  --view-ink-quiet: #5c5f66;
+  --view-needs: #c24b2d;
+  --view-needs-tint: rgba(194, 75, 45, 0.12);
+  --view-claimed: #1e5aa8;
+  --view-claimed-tint: rgba(30, 90, 168, 0.11);
+  --view-pending: #996712;
+  --view-pending-tint: rgba(153, 103, 18, 0.14);
+  --view-done: #23744b;
+  --view-done-tint: rgba(35, 116, 75, 0.12);
+  --view-ur: #6b46a8;
+  --view-ur-tint: rgba(107, 70, 168, 0.13);
+  --view-shadow: 0 6px 18px rgba(58, 46, 25, 0.12);
+  --view-band: #3a342b;
+  --view-band-hover: #4a4338;
+  --view-band-ink: #ffffff;
+  --view-band-quiet: #ddd5c6;
+  --view-band-line: rgba(255, 255, 255, 0.26);
+  --view-band-done: #7cc79c;
+}
+#view-board[data-view-colours="cool-light"] {
+  --view-scheme: light;
+  --view-ground: #e6ecf5;
+  --view-rail: #dde5f0;
+  --view-surface: #ffffff;
+  --view-surface-quiet: #f1f5fa;
+  --view-line: #d7e0ec;
+  --view-line-firm: #b9c7da;
+  --view-ink: #111827;
+  --view-ink-body: #334155;
+  --view-ink-quiet: #475569;
+  --view-needs: #d02424;
+  --view-needs-tint: rgba(208, 36, 36, 0.09);
+  --view-claimed: #2563eb;
+  --view-claimed-tint: rgba(37, 99, 235, 0.11);
+  --view-pending: #a16207;
+  --view-pending-tint: rgba(161, 98, 7, 0.14);
+  --view-done: #047857;
+  --view-done-tint: rgba(4, 120, 87, 0.12);
+  --view-ur: #4338ca;
+  --view-ur-tint: rgba(67, 56, 202, 0.11);
+  --view-shadow: 0 6px 18px rgba(29, 41, 61, 0.13);
+  --view-band: #1d293d;
+  --view-band-hover: #2b3b55;
+  --view-band-ink: #ffffff;
+  --view-band-quiet: #c6d1e1;
+  --view-band-line: rgba(255, 255, 255, 0.26);
+  --view-band-done: #34d399;
+}
+#view-board[data-view-colours="dark-blue"] {
+  --view-scheme: dark;
+  --view-ground: #090d14;
+  --view-rail: #0c111b;
+  --view-surface: #111827;
+  --view-surface-quiet: #17202f;
+  --view-line: rgba(148, 163, 184, 0.16);
+  --view-line-firm: rgba(148, 163, 184, 0.3);
+  --view-ink: #eef2f8;
+  --view-ink-body: #c5cfde;
+  --view-ink-quiet: #9aa8bf;
+  --view-needs: #fb7185;
+  --view-needs-tint: rgba(251, 113, 133, 0.15);
+  --view-claimed: #4db5ee;
+  --view-claimed-tint: rgba(77, 181, 238, 0.15);
+  --view-pending: #edb440;
+  --view-pending-tint: rgba(237, 180, 64, 0.14);
+  --view-done: #34d399;
+  --view-done-tint: rgba(52, 211, 153, 0.13);
+  --view-ur: #a78bfa;
+  --view-ur-tint: rgba(167, 139, 250, 0.17);
+  --view-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --view-band: #1f2b41;
+  --view-band-hover: #283752;
+  --view-band-ink: #eef2f8;
+  --view-band-quiet: #c5cfde;
+  --view-band-line: rgba(148, 163, 184, 0.36);
+  --view-band-done: #34d399;
+}
+
+/* A set with its own colours paints its own ground, from the strips above the
+   view to the edges of the board. The image reaches over the board's padding and
+   makes nothing scroll. */
+#view-board:not([data-view-colours="board"]):has(> .reading-palette:not([hidden])) {
+  --ground-above: 24px;
+  background-color: var(--view-ground);
+  border-image: conic-gradient(var(--view-ground) 0 0) fill 0 / 0 / var(--ground-above) 100vmax 100vmax;
+}
+.board-main > :not([hidden]) ~ #view-board:not([data-view-colours="board"]):has(> .reading-palette:not([hidden])) {
+  --ground-above: 0px;
+  padding-top: 18px;
+}
+
+.reading-palette {
+  --view-heading-font: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  color-scheme: var(--view-scheme);
+  /* Links, dependencies and the "invalid" mark come from the drawer's styles and
+     ask for the board's names, so those names lead to the colours of the view. */
+  --accent-claimed: var(--view-claimed);
+  --accent-blocked: var(--view-needs-text);
+  --tint-blocked: var(--view-needs-tint);
+  --ink-soft: var(--view-ink-quiet);
+  --ink-faint: var(--view-ink-quiet);
+}
+.reading-palette :is(.ticket-link, .repo-file-link):not(:hover) {
+  text-decoration-color: color-mix(in srgb, var(--view-claimed) 45%, transparent);
+}
+.reading-palette :is(.status-invalid-flag, .detail-status-invalid) {
+  color: var(--view-ink);
+}
+
+.view-colours {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--view-ink-quiet);
+}
+.view-colours select {
+  padding: 5px 6px;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 7px;
+  background-color: var(--view-surface);
+  color: var(--view-ink-body);
+  font: inherit;
+  cursor: pointer;
+}
+.view-colours select:hover {
+  color: var(--view-ink);
+  background-color: var(--view-surface-quiet);
+}
+.view-colours select:focus-visible {
+  outline: 2px solid var(--view-focus);
+  outline-offset: 2px;
 }
 
 .triage-view {
@@ -1768,10 +1915,17 @@ body.is-resizing-detail {
   color: var(--view-needs-text);
 }
 
+/* The controls of a reading, at the right end of its summary line. */
+.reading-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-left: auto;
+}
 .triage-routes {
   display: inline-flex;
   gap: 2px;
-  margin-left: auto;
   padding: 3px;
   border: 1px solid var(--view-line);
   border-radius: 9px;
@@ -2217,7 +2371,7 @@ body.is-resizing-detail {
       "active"
       "done";
   }
-  .triage-routes {
+  .reading-controls {
     margin-left: 0;
   }
 }
@@ -2402,6 +2556,12 @@ body.is-resizing-detail {
   font-weight: 650;
   white-space: nowrap;
   color: var(--view-ink-body);
+}
+.split-list-bar .view-colours {
+  margin-left: auto;
+}
+.split-list-bar .split-button {
+  margin-left: 0;
 }
 .split-list-narrowing {
   display: none;
@@ -2598,8 +2758,17 @@ body.is-resizing-detail {
   white-space: nowrap;
 }
 
+@container split-middle (max-width: 730px) {
+  .split-list-hint-end {
+    display: none;
+  }
+}
 /* Too narrow for one row of cells: the title gets a row of its own. */
 @container split-middle (max-width: 600px) {
+  .split-list-bar {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
   .split-list-hint {
     display: none;
   }
@@ -2680,10 +2849,6 @@ body.is-resizing-detail {
 .split-detail-ur {
   margin-top: -5px;
   font-size: 12.5px;
-}
-/* The drawer's pale ink is too weak on this ground. */
-.split-detail :is(.ticket-link-title.is-fallback, .detail-dep-status, .detail-dep.is-met .detail-dep-id) {
-  color: var(--view-ink-quiet);
 }
 .split-detail-summary {
   font-size: 13.5px;
@@ -2869,10 +3034,6 @@ body.is-resizing-detail {
   .split-view.is-drawer-open .split-nav {
     display: none;
   }
-  .split-view.is-drawer-open .split-list-bar {
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
   .split-view.is-drawer-open .split-list-narrowing:not(:empty) {
     display: block;
     flex: 1 0 100%;
@@ -2889,14 +3050,7 @@ body.is-resizing-detail {
 .tracks-view {
   color: var(--view-ink-body);
 }
-.tracks-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-left: auto;
-}
-.tracks-controls .split-button {
+.reading-controls .split-button {
   margin-left: 0;
   padding-block: 8px;
   border-radius: 9px;
@@ -3285,7 +3439,8 @@ body.is-resizing-detail {
 .track-card-title,
 .track-toggle,
 .track-details-button,
-.track-done-toggle {
+.track-done-toggle,
+.track-detail :is(a, button) {
   scroll-margin: 60px 0 16px;
 }
 .track:has(.track-detail) .track-card-title {
@@ -3541,9 +3696,6 @@ body.is-resizing-detail {
   }
 }
 @container board-main (max-width: 560px) {
-  .tracks-controls {
-    margin-left: 0;
-  }
   .track-figures {
     flex: 1;
     flex-wrap: wrap;

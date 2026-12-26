@@ -266,19 +266,31 @@
     );
   }
 
+  // Every status but claimed, completed, completed-with-issues and cancelled. A
+  // card with one of those can still have the reasons of an earlier wait.
+  function isWaitingStatus(status) {
+    return status !== "claimed" && !isTerminalResolvedStatus(status);
+  }
+
+  // A pending card is not held by a left-over blocked_by: the run takes it.
+  function isHeldByBlockedBy(request) {
+    return isWaitingStatus(request.status) && request.status !== "pending" && Boolean(request.blockedBy && request.blockedBy.length > 0);
+  }
+
   // One line for each reason in the record, because each of them must be solved.
   // withoutDependencies: the caller names the requests it waits for by itself.
   function makeHoldReasonLines(request, withoutDependencies) {
     var lines = [];
-    var hasBlockedBy = Boolean(request.blockedBy && request.blockedBy.length > 0);
+    if (!isWaitingStatus(request.status)) {
+      return lines;
+    }
     var waitsForRequests = Boolean(request.unmetDependencies && request.unmetDependencies.length > 0);
-    // The statuses that makeTriageHoldLine explains. A claimed or finished card
-    // holds for nothing.
+    // The statuses that makeTriageHoldLine explains.
     var statusSaysWhy = request.statusUnrecognized || request.status === "failed" || request.status.indexOf("blocked") === 0;
-    if (statusSaysWhy && (request.status !== "blocked" || hasBlockedBy || !waitsForRequests)) {
+    if (statusSaysWhy && (request.status !== "blocked" || isHeldByBlockedBy(request) || !waitsForRequests)) {
       lines.push(makeTriageHoldLine(request));
     }
-    if (hasBlockedBy && request.status !== "blocked" && request.status !== "pending") {
+    if (isHeldByBlockedBy(request) && request.status !== "blocked") {
       lines.push(makeTriageBlockedByLine(request));
     }
     if (waitsForRequests && !withoutDependencies) {

@@ -462,7 +462,7 @@
 
     var facts = createElement("dl", "split-facts");
     ["Route", "Domain", "Depends on", "Created", "Claimed", "Blocked since", "Completed"].forEach(function (factLabel) {
-      if (factValues[factLabel]) {
+      if (factValues[factLabel] && (factLabel !== "Blocked since" || isHeldByBlockedBy(request))) {
         facts.appendChild(createElement("dt", null, factLabel));
         facts.appendChild(factValues[factLabel]);
       }
