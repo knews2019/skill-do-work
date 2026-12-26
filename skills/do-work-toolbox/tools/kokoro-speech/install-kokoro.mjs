@@ -80,12 +80,23 @@ function claimWorkspace() {
   workspace = fs.mkdtempSync(`${root}.install-${process.pid}-`);
   fs.mkdirSync(workspaceMarker(workspace));
   const others = fs.readdirSync(parent).filter((name) => name !== basename(workspace) &&
-    isWorkspace(join(parent, name)));
+    /^kokoro\.install-[1-9]\d*-[a-zA-Z0-9]{6}$/.test(name) && workspaceMarker(join(parent, name)));
   for (const name of others) {
     const processId = name.split('-')[1];
     if (isInstaller(processId)) throw Error(`Another installation is running (process ${processId}). Wait until it ends and try again.`);
   }
-  for (const name of others) cleanWorkspace(join(parent, name));
+  // Older installers had no marker. Their PID still matters, but we
+  // cannot distinguish an abandoned switch from a copy made by the user.
+  const folders = others.map((name) => join(parent, name));
+  for (const folder of folders) cleanWorkspace(folder);
+  if (!pathExists(root)) {
+    for (const folder of folders) {
+      const previous = join(folder, 'previous');
+      if (workspaceMarker(folder) && pathExists(previous)) {
+        throw Error(`Check the backup in ${previous}. If it is your old installation, move it back to ${root} and try again.`);
+      }
+    }
+  }
 }
 
 // A backup can copy the name and contents, but has a different directory inode.
@@ -95,7 +106,6 @@ function workspaceMarker(folder) {
 }
 
 function isWorkspace(folder) {
-  if (!/^kokoro\.install-[1-9]\d*-[a-zA-Z0-9]{6}$/.test(basename(folder))) return false;
   const marker = workspaceMarker(folder);
   return marker && fs.lstatSync(marker, { throwIfNoEntry: false })?.isDirectory();
 }

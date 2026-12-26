@@ -360,6 +360,19 @@ describe('shared Kokoro installer', { concurrency: 6 }, () => {
     }
   });
 
+  test('an interrupted upgrade from an unmarked installer reports the backup and leaves it alone', async () => {
+    const machine = makeAcceleratedMachine('old-killed');
+    const folder = machine.root + '.install-123456-Abc123';
+    const previous = join(folder, 'previous');
+    fs.mkdirSync(join(folder, 'kokoro'), { recursive: true });
+    fs.renameSync(machine.root, previous);
+    const result = await machine.install();
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.includes(previous));
+    assert.ok(!fs.existsSync(machine.root));
+    checkOwnFiles({ root: previous });
+  });
+
   test('a run after a killed installer keeps the files of the user', async () => {
     await Promise.all(['/previous', '/share/kokoro'].map(async (place, index) => {
       const machine = makeAcceleratedMachine('killed-' + index);
@@ -372,19 +385,30 @@ describe('shared Kokoro installer', { concurrency: 6 }, () => {
     }));
   });
 
-  test('a second installer stops while the first one is paused in the middle of the switch', async () => {
-    const machine = makeAcceleratedMachine('two-installers');
-    const first = machine.install({ SIGNAL_AFTER_MOVE_TO: '/previous', SIGNAL_NAME: 'SIGSTOP' });
-    const deadline = Date.now() + 20000;
-    while (fs.existsSync(machine.root) && Date.now() < deadline) await new Promise((next) => setTimeout(next, 20));
-    const second = await machine.install();
-    first.child.kill('SIGCONT');
-    assert.notEqual(second.status, 0);
-    assert.match(second.stderr, /Another installation is running/);
-    installed(await first);
-    checkOwnFiles(machine);
-    assert.deepEqual(fs.readdirSync(dirname(machine.root)), ['kokoro']);
-  });
+  for (const legacy of [false, true]) {
+    test('a second installer stops during the switch ' + (legacy ? 'without a marker' : 'with a marker'), async () => {
+      const machine = makeAcceleratedMachine('two-installers-' + legacy);
+      const first = machine.install({ SIGNAL_AFTER_MOVE_TO: '/previous', SIGNAL_NAME: 'SIGSTOP' });
+      let second;
+      try {
+        const deadline = Date.now() + 20000;
+        while (fs.existsSync(machine.root) && Date.now() < deadline) await new Promise((next) => setTimeout(next, 20));
+        const parent = dirname(machine.root);
+        const folder = join(parent, fs.readdirSync(parent).find((name) => name.startsWith('kokoro.install-')));
+        const marker = join(folder, fs.readdirSync(folder).find((name) => name.startsWith('.kokoro-installer-')));
+        if (legacy) fs.rmdirSync(marker);
+        second = await machine.install();
+        if (legacy) fs.mkdirSync(marker);
+      } finally {
+        first.child.kill('SIGCONT');
+      }
+      installed(await first);
+      assert.notEqual(second.status, 0);
+      assert.match(second.stderr, /Another installation is running/);
+      checkOwnFiles(machine);
+      assert.deepEqual(fs.readdirSync(dirname(machine.root)), ['kokoro']);
+    });
+  }
 
   test('added files stay at any depth, with their modes and links, with MLX and on a CPU-only computer', async () => {
     await Promise.all([{}, { platform: 'linux', arch: 'x64', cpu: 'Intel' }].map(async (options, index) => {
