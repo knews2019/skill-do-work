@@ -23,10 +23,14 @@ do-work-toolbox code-review src/api/ src/utils/    # multiple directories
 do-work-toolbox code-review prime-auth src/utils/  # prime file scope + directory
 ```
 
-### Interactive (no arguments)
+### No arguments
 ```
-do-work-toolbox code-review                        # lists available prime files, asks
+do-work-toolbox code-review
 ```
+
+If another session is reviewing code, the agent says so and leaves that review alone, even if you name the same scope. It resumes your own unfinished review or an abandoned one without asking. Say "start fresh" to start over.
+
+For a fresh review without a scope, the agent lists the available prime files and asks which to review. If there are none, it reviews the current directory.
 
 ## Review dimensions
 
