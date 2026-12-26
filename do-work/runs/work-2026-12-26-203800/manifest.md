@@ -41,7 +41,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-896 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-896-remove-dead-options-and-code-from-the-cli | 2026-12-26T19:22:14Z | repair merged 42f7f6d07, fix check by the coordinator, waits for gate |
 | REQ-901 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-901-smaller-knowledge-base-setup | 2026-12-26T19:22:14Z | merged 597141987..380ae2bd5, a97f0d031..d55dd7964, reviewed, 1 fix round, waits for gate |
 | REQ-895 | A | gpt-6.1-terra (medium), then claude-opus-5-6 (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | repair of one comment merged by the coordinator, waits for gate |
-| REQ-903 | A | gpt-6.1-terra (high), then gpt-6.3-astra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | building |
+| REQ-903 | A | gpt-6.1-terra (high), then gpt-6.3-astra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | merged 3fc92ecef, review running (claude-opus-5-6 high) |
 | REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | repair merged, fix check by the coordinator, waits for gate |
 | REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | merged 83c6d83a3..3cce7244b, bd1bd49b4..4aa2d679f, reviewed, 1 fix round, waits for gate |
 | REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | building |

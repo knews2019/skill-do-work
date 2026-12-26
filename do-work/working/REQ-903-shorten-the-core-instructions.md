@@ -25,6 +25,8 @@ estimate:
     - 13 acceptance criteria
     - cross-route regression gates
 dispatch_at: 2026-12-26T19:31:46Z
+builder_handback_at: 2026-12-26T19:59:43Z
+integration_at: 2026-12-26T19:59:44Z
 ---
 # Shorten core instructions that repeat themselves
 ## What
@@ -93,8 +95,124 @@ Firm on the list. The line counts are only for orientation. File and line number
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding T9 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `README.md` (modified)
+- `_dev/primes/lessons-action-files.md` (modified)
+- `_dev/tests/audit-lockins.sh` (modified)
+- `_dev/tests/prescribed-shell-canonicalization.sh` (modified)
+- `docs/product-requirements/work-pipeline.md` (modified)
+- `skills/do-work-toolbox/actions/inspect.md` (modified)
+- `skills/do-work/actions/abandon.md` (modified)
+- `skills/do-work/actions/ai-evaluation-loop-reference.md` (modified)
+- `skills/do-work/actions/capture-reference.md` (modified)
+- `skills/do-work/actions/capture.md` (modified)
+- `skills/do-work/actions/clarify.md` (modified)
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/actions/commit.md` (modified)
+- `skills/do-work/actions/forensics.md` (modified)
+- `skills/do-work/actions/kb-lessons-handoff.md` (modified)
+- `skills/do-work/actions/review-work.md` (modified)
+- `skills/do-work/actions/roadmap.md` (modified)
+- `skills/do-work/actions/run-simple-reqs.md` (modified)
+- `skills/do-work/actions/run-with-recovery.md` (modified)
+- `skills/do-work/actions/sample-archived-req.md` (deleted)
+- `skills/do-work/actions/session-handoff.md` (modified)
+- `skills/do-work/actions/stakeholder-answers.md` (modified)
+- `skills/do-work/actions/verify-requests.md` (modified)
+- `skills/do-work/actions/version.md` (modified)
+- `skills/do-work/actions/work-implementation-reference.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/actions/work-review-reference.md` (modified)
+- `skills/do-work/actions/work.md` (modified)
+- `skills/do-work/actions/worktree-isolation-reference.md` (modified)
+- `skills/do-work/crew-members/anti-slop.md` (modified)
+- `skills/do-work/crew-members/backend.md` (modified)
+- `skills/do-work/crew-members/background-agents.md` (modified)
+- `skills/do-work/crew-members/clear-questions.md` (modified)
+- `skills/do-work/crew-members/cms.md` (modified)
+- `skills/do-work/crew-members/coding-guardrails.md` (modified)
+- `skills/do-work/crew-members/communication-style.md` (modified)
+- `skills/do-work/crew-members/debugging.md` (modified)
+- `skills/do-work/crew-members/frontend.md` (modified)
+- `skills/do-work/crew-members/general.md` (modified)
+- `skills/do-work/crew-members/go-style.md` (modified)
+- `skills/do-work/crew-members/maintenance.md` (modified)
+- `skills/do-work/crew-members/prompt-injection.md` (modified)
+- `skills/do-work/crew-members/security.md` (modified)
+- `skills/do-work/crew-members/shared-principles.md` (modified)
+- `skills/do-work/crew-members/supply-chain.md` (modified)
+- `skills/do-work/crew-members/testing.md` (modified)
+- `skills/do-work/crew-members/ui-design.md` (modified)
+- `skills/do-work/docs/cleanup-guide.md` (modified)
+- `skills/do-work/docs/command-line-guide.md` (modified)
+- `skills/do-work/docs/forensics-guide.md` (deleted)
+- `skills/do-work/docs/prescribed-shell-primitives.md` (modified)
+- `skills/do-work/docs/review-work-guide.md` (modified)
+- `skills/do-work/docs/roadmap-guide.md` (deleted)
+- `skills/do-work/docs/standing-preferences.md` (deleted)
+- `skills/do-work/docs/status-guide.md` (modified)
+- `skills/do-work/docs/work-guide.md` (modified)
+
+**What was done:** The core instructions say each rule once: shorter roadmap, forensics and cleanup, no closing tables, no archived example, no percentages in a review, and the lesson hand-off is loaded only on request.
+
+## Decisions
+
+D-01. Kept both diagnostic commands separate. Roadmap can still read files without Go. Forensics uses doctor evidence and keeps the board’s numbered checks, including Check 14. Removed duplicate guides and repaired callers.
+
+Value: Readers have one place to find each procedure and can still see skipped checks.
+
+Risk: Old external bookmarks to the removed guides will need the action paths.
+
+D-02. Preserved incident safeguards at the following destinations. Rules already present at the destination needed no second copy.
+
+- Roadmap closing checks → Step 2 for untriaged work, grouping and overlaps, Step 3 for missing completion proof, and Output Format for empty sections and no ready work.
+- Forensics Red Flags → Canonical Mechanical Coverage for recent mtimes and hollow results, Recurring Corrections for theme grouping, and Output Format for identification, coverage and the narrow all-clear.
+- Capture checklist → Prepare files for explaining absent proof. Kept the actual capture commit format in Step 7.
+- Run-simple-reqs rationalizations → Step 1 for explicit dependency bypass, maintenance exclusion and TDD eligibility.
+- Run-with-recovery rationalizations → Step 1 for stray-file refusal, including .DS_Store, and accounting for checkpoint entries including foreign claims before proceeding.
+- Session-handoff closing rows → already covered by Step 3 for zero commits ahead and naming uncommitted files. Foreign work, no removal, rewrite and ordering rules remain in the steps.
+- Stakeholder-answers closing reminder → Step 4 for leaving implementation to the queue.
+- Verify-requests checklist → Step 4 for word-by-word comparison.
+- Abandon closing warning → Step 1 for classifying failure before cancellation.
+- Clarify closing rules → Check for pending questions for absent questions, prior answers and stale discard confirmation, Present questions for the one-time summary, Step 5.5 for blocked context, and Report for per-ID results.
+- Commit closing rules → Step 3 for terminal aliases, separating unrelated requests and citing the associated request.
+- Review-work closing rules → Read REQ for unchecked P-A-U items as Minor, Calibrating Review Depth for escalation on any route, and the requirements comparison for checking the diff.
+- Version closing warnings → version response for rereading disk and update handling for unsafe, refused, global and non-Git cases.
+- Work closing rules → selection for recovery refusal and collision holds, mechanical evidence for the baseline, summary for hollow results and scope, Step 9 for operative branch name and no forced deletion, and Loop or Exit for holds and pause checkpoints. Removed the contradictory hour warning.
+- Cleanup closing rules → Steps for running every pass, Pass 0 for terminal leftovers, Pass 1 for duplicates, failures and membership, Pass 2 for empty URs, Pass 4 for stale eligibility, retired IDs, deliverables and explicit sweeping, Passes 5 and 6 for consent, Pass 6 for avoiding hand-picked hashes, and Repoint Documentation Links for old paths.
+
+Value: Safeguards are visible when the decision is made.
+
+Risk: Readers who previously skipped straight to closing checklists must use the relevant step.
+
+D-03. A failed acceptance check or a blocking finding requests changes. Passing acceptance with no blocker approves. Partial or untested acceptance without a blocker gets “Approve with follow-ups”. Kept the separate AI evaluation loop decision.
+
+Value: The verdict states what was verified and what remains uncertain.
+
+Risk: An untested result with no blocker can receive qualified approval. Its acceptance state stays visible in the report.
+
+D-04. Kept short crew reminders where other callers depend on them, the normalization outcome table that the board references and the manual worktree safeguards that commands do not cover. Adjusted the toolbox inspect links only where removing the inventory section broke them. Updated tests for the retired executable table and heading while retaining the orchestration and secret checks. No race, link refusal or byte-exact test was removed.
+
+Value: Readers retain safety rules on paths outside the main loader.
+
+Risk: The remaining short cross-references need to track their source headings.
+
+## Discovered Tasks
+
+- impact-negligible — Board comments in `skills/do-work-board/tools/queue-kanban/verify.go` and `verify_test.go` still refer to the estimate as Step 3.6. The timestamp comparison is unaffected → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. All 13 rows are addressed, the row about `approach-directives` was already done by REQ-893. The GREEN command prints 91 and 103 lines, and the archived example is gone.
+
+The Terra builder stopped after 2 of the 13 rows, and an Astra builder continued on the same branch. It checked the inherited cuts against the original text too.
+
+The coordinator read the whole change in the work loop, cleanup, worktree rules, crew files and product rules. The rules about consent, secrets, forced deletion, foreign claims and stale runs are still there, now in the step that they protect. The branch merged without a conflict.
