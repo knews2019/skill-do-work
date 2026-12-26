@@ -32,6 +32,8 @@ estimate:
     - full-suite verification
 dispatch_at: 2026-12-26T11:15:26Z
 builder_handback_at: 2026-12-26T11:37:59Z
+integration_at: 2026-12-26T11:38:03Z
+review_at: 2026-12-26T11:47:09Z
 ---
 # Board: add a Split pane view with a list and an always-open detail pane
 ## What
@@ -91,9 +93,9 @@ Firm: a new view beside the current ones, with list and details side by side. Fr
 See `do-work/user-requests/UR-256/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** One table entry, one button, one host and one script file, as the prime describes. The frame is static HTML, so the focus and the scroll place belong to a node that no redraw replaces. The drawer's row builder gets a target node, and the pane uses its rows.
+- [x] **[APPLY]:** Done as planned, only in the 15 scope files.
+- [x] **[UNIFY]:** `git diff --stat cf6e4bce5..HEAD`: 15 files, 1770 insertions, 80 deletions, all in scope. `git status --short` is clean. Checks on `56b44a415`: - `go test -count=1 ./...` in the module: ok, 21.9 s - Node lane `queue-kanban-javascript`: exit 0, 86 tests - Browser lane `queue-kanban-browser`: exit 0, 43 tests, 47 s - `gofmt -l`: no output. `go vet ./...`: exit 0 - `shipped-package-reference-contract.sh`: PASS. `audit-lockins.sh`: passed - The full repository gate was not run, as ordered.
 
 *Source: "given the concept can you add it to the dashboard?", "do not replace the current view, just add new views", "experiment with colors use what you think it makes more sense, have it configurable"*
 
@@ -147,3 +149,52 @@ See `do-work/user-requests/UR-256/input.md` for the complete input.
 - [ ] The list works from the keyboard
 - [ ] Current views, links and the first view are unchanged
 - [ ] Works live and static, with filters, time window and timers, empty and full, light and dark
+
+## Implementation Summary
+
+**Files changed:**
+- `docs/product-requirements/kanban-board.md` (modified)
+- `skills/do-work-board/docs/board-guide.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/generate_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/javascript_behavior_d_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/prime-do-kanban.md` (modified)
+- `skills/do-work-board/tools/queue-kanban/split_pane_view_test.go` (new)
+- `skills/do-work-board/tools/queue-kanban/triage_view_test.go` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-controls.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-detail.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-filters.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board-split-pane.js` (new)
+- `skills/do-work-board/tools/queue-kanban/web/board-triage.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board.css` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/board.js` (modified)
+- `skills/do-work-board/tools/queue-kanban/web/template.html` (modified)
+
+**What was done:** The Board page has a new lens, Split pane, at `#board/split-pane`: counts, statuses and URs on the left, one line per card in the middle, and the details of the selected card on the right. The drawer takes the place of the pane when the full record is open. The review points from the Triage view are fixed too.
+
+## Decisions
+
+- D-01: A card that waits for another request gets no command.
+  - Value: the user does not start work before the work it needs.
+  - Risk: a user who wants to start it anyway has to type the command. `do-work run REQ-NNN` does not wait for dependencies.
+- D-02: An earmarked card (kept for another session) offers `do-work run REQ-NNN` with the words "To take it over here".
+  - Value: the user can take the card over with one copy.
+  - Risk: two sessions could want the same card. The words and the "Kept for" line say so.
+- D-03: A blocked card without a recorded check offers `do-work clarify`. With a recorded check it offers nothing, because the run repeats that check itself.
+- D-04: Failed and finished cards offer no command. The page data has no commit hash, so `git show` is not possible.
+  - Value: no command that does not fit.
+  - Risk: a failed card shows its reason but not the next step.
+- D-05: A number in the status or UR list is the number of lines a click gives. The tiles count the whole reading.
+- D-06: All items resets the status and the UR. When a filter hides the selected card while the drawer shows it, the drawer moves to the new selected card and does not take the focus.
+- D-07: Below 1320px the lens and time buttons have less side padding and the word "Lens" is hidden.
+  - Value: the top bar is never higher than before, also with the next button (UR tracks).
+  - Risk: the buttons stand closer together on small screens.
+- D-08: The sync to the drawer runs in `showDrawer` and `closeDrawer`, not in `setDetailTarget` as the brief proposed. The control that had the focus must be remembered before the pane is hidden.
+- D-09: The Estimate row is only in the pane. The drawer has no such row, and it had to stay as it was.
+- D-10: The rule for the Clear button stays in one place, `hasActiveVisibleFilters` in `web/board-filters.js`. The builder asked for this file and had put the condition into `web/board-controls.js` meanwhile. The orchestrator allowed the file and moved the rule (`5894c1770`, no behaviour change).
+- D-11: The compact choice is not stored, so it resets on a reload.
+
+## Discovered Tasks
+
+- At 420px the page buttons and the Verify strip run past the right edge. It is in the base too (`impact-user-visible`). → report only
+- In the drawer, the status in the Depends on row breaks inside the word ("claim" / "ed"). It is in the base too. The pane does not have this. `white-space: nowrap` on the status fixes it (`impact-user-visible`). → report only
