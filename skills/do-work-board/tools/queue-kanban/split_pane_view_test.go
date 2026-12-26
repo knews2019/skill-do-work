@@ -3,8 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -71,20 +69,7 @@ func splitPaneProbeSite(t *testing.T) (string, string) {
 			fmt.Sprintf("---\nid: REQ-%d\ntitle: Queued work %d\nstatus: pending\nuser_request: UR-81\ndomain: backend\ncreated_at: %s\n---\n", requestNumber, requestNumber, stamp(2*time.Hour)),
 		})
 	}
-	board, buildError := buildBoard(writeVerifyFixture(t, files), moment, defaultRecentWindow,
-		func(string, string) (time.Time, bool) { return time.Time{}, false })
-	if buildError != nil {
-		t.Fatal(buildError)
-	}
-	siteDirectory := t.TempDir()
-	if generateError := generateStaticSite(siteDirectory, board); generateError != nil {
-		t.Fatal(generateError)
-	}
-	indexBytes, readError := os.ReadFile(filepath.Join(siteDirectory, "index.html"))
-	if readError != nil {
-		t.Fatal(readError)
-	}
-	return siteDirectory, string(indexBytes)
+	return probeSiteFromFiles(t, moment, files)
 }
 
 // Pins REQ-912's red case: #board/split-pane opened Columns. A click must fill
@@ -395,7 +380,28 @@ func TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer(t *testing.T) {
 	inStep("opened in Columns", "REQ-826")
 	run(`document.querySelector('[data-view-target="activity"]').click(); document.querySelector('#view-activity [data-detail-id="REQ-803"]').click(); document.querySelector('[data-view-target="board"]').click()`)
 	inStep("opened on another page", "REQ-803")
-	run(`document.querySelector('[data-split-request="REQ-840"]').click(); document.querySelector('.detail-drawer [data-detail-id="REQ-803"]').click()`)
+	// A search that keeps only the open card, then its end.
+	run(`document.querySelector('[data-split-request="REQ-828"]').click()`)
+	search("req-828")
+	search("")
+	inStep("only the open card, then cleared", "REQ-828")
+	run(`document.getElementById("split-list").scrollTop = 0; document.querySelector('[data-window-hours="48"]').click()`)
+	inStep("redrawn beside the drawer", "REQ-828")
+	run(`document.getElementById("detail-close").click()`)
+	search("req-828")
+	search("")
+	if reading := measure("the same without the drawer"); reading.Selected != "REQ-828" || !reading.SelectedInView {
+		t.Errorf("a filter that ended left the selected line out of view: %+v", reading)
+	}
+	// The lines are higher beside the drawer, so the same scroll place is another
+	// part of the list when the record is closed on another page.
+	run(`document.documentElement.style.setProperty("--detail-panel-width", "2000px"); document.querySelector('[data-split-request="REQ-816"]').click(); document.getElementById("split-full-record").click()`)
+	inStep("a record in the middle of the list", "REQ-816")
+	run(`document.querySelector('[data-view-target="activity"]').click(); document.getElementById("detail-close").click(); document.querySelector('[data-view-target="board"]').click()`)
+	if reading := measure("the record closed on another page"); reading.Selected != "REQ-816" || !reading.SelectedInView {
+		t.Errorf("a record closed on another page left the selected line out of view: %+v", reading)
+	}
+	run(`document.documentElement.style.removeProperty("--detail-panel-width"); document.querySelector('[data-split-request="REQ-840"]').click(); document.getElementById("split-full-record").click(); document.querySelector('.detail-drawer [data-detail-id="REQ-803"]').click()`)
 	inStep("a link inside the drawer", "REQ-803")
 }
 

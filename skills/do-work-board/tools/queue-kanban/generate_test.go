@@ -55,6 +55,7 @@ func TestEmbeddedAuthoredJavaScriptInventory(t *testing.T) {
 		"web/board-testing.js",
 		"web/board-timeline.js",
 		"web/board-triage.js",
+		"web/board-ur-tracks.js",
 		"web/board-user-request-summary.js",
 		"web/board.js",
 	}
@@ -71,6 +72,7 @@ func TestBoardJavaScriptAssemblyStructure(t *testing.T) {
 		"web/board-cards.js",
 		"web/board-triage.js",
 		"web/board-split-pane.js",
+		"web/board-ur-tracks.js",
 		"web/board-calendar.js",
 		"web/board-durations.js",
 		"web/board-timeline.js",
@@ -2794,6 +2796,7 @@ func TestGenerateOffersEveryBoardReading(t *testing.T) {
 		"URs&nbsp;only",
 		`data-lens-target="triage"`,
 		`data-lens-target="split-pane"`,
+		`data-lens-target="ur-tracks"`,
 		`applyLensSelection(button.getAttribute("data-lens-target"), button.getAttribute("data-ur-cards"))`,
 	} {
 		if !strings.Contains(indexHtml, requiredToken) {
