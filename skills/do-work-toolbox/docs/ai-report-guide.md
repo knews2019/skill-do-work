@@ -37,7 +37,27 @@ For a separate MP3 of an existing report, run `do-work-toolbox narrate ai-report
 
 ### Set up local speech generation
 
-On the computer that writes reports, put an executable named `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`. This is a local wrapper around Kokoro. The tested setup uses Node 22 or newer, `kokoro-js` 1.2.1, the quantized `onnx-community/Kokoro-82M-v1.0-ONNX` model (q8 on CPU), English voice presets and FFmpeg. The suite does not install a voice, download a model or require an API key.
+Speech comes from a local command named `kokoro-say`. One installer sets it up for your user account, and all your projects share it. You need Node 22 or newer with npm, an internet connection and about 1.3 GB of disk space. No API key is needed. Run this from the root of a project that has the suite:
+
+```bash
+node .claude/skills/do-work-toolbox/tools/kokoro-speech/install-kokoro.mjs
+```
+
+Run the same command to update or to repair. An ordinary suite update never runs it. The installer builds and tries the new version in a separate folder, then switches over. If a download or the CPU check fails, the old version stays in use. Your recordings in `~/Music/Kokoro`, the `session-audio` folder, a working `bin/ffmpeg` and files you added stay. Hand edits to the installed scripts are replaced.
+
+The installer supports macOS and Linux (glibc) on arm64 and x64. Everywhere, speech runs on the CPU without Python. On a Mac with Apple Silicon and macOS 15 or newer, including a virtual Mac with working Metal (Apple's access to the graphics chip), it also sets up MLX, Apple's machine learning library, which uses less CPU. This part needs [uv](https://docs.astral.sh/uv/getting-started/installation/), which also brings Python 3.12. If the MLX setup fails on a new installation, you get the CPU version and the reason. If MLX already worked before, the installer stops and keeps the old version, so you never lose the faster speech without notice.
+
+By default `kokoro-say` uses MLX when it is installed. If MLX fails, the command records the whole script again on the CPU. Set `KOKORO_BACKEND=mlx` to see the MLX error instead, or `KOKORO_BACKEND=cpu` to skip MLX. Set `KOKORO_DEBUG=1` to print the backend that made the recording:
+
+```bash
+echo "Which backend is this?" | KOKORO_DEBUG=1 "$HOME/.local/bin/kokoro-say"
+```
+
+- **It says `cpu` on Apple Silicon:** set `KOKORO_BACKEND=mlx` and run it again. The message names the cause. Then install `uv` if it is missing, and run the installer again.
+- **A model, voice or FFmpeg is missing:** run the installer again. It downloads only the models and the FFmpeg that are missing or damaged.
+- **The installer says that `kokoro-say` belongs to another tool:** move that file away first.
+
+The [sources and licenses](../tools/kokoro-speech/README.md) list what is downloaded. You can also use your own `kokoro-say` on `PATH` or at `$HOME/.local/bin/kokoro-say`, within the limits below.
 
 To test 1× speech without FFmpeg and see which voice was selected, run `do-work-toolbox narrate --speed 1 "This is a test of report narration."`. To check the wrapper directly with a specific voice, use the same request the suite sends for a 1× recording.
 
