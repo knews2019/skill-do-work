@@ -53,6 +53,7 @@ func TestEmbeddedAuthoredJavaScriptInventory(t *testing.T) {
 		"web/board-filters.js",
 		"web/board-testing.js",
 		"web/board-timeline.js",
+		"web/board-triage.js",
 		"web/board-user-request-summary.js",
 		"web/board.js",
 	}

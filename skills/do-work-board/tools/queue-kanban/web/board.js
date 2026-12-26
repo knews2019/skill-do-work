@@ -26,7 +26,7 @@
 
   var viewState = {
     view: "board", // "board" | "calendar" | "durations" | "timeline" | "activity" | "testing"
-    lens: "flat", // "flat" | "user-request"
+    lens: "flat", // a key of boardReadings below
     windowHours: 24,
     // The Activity view's own window, deliberately separate from windowHours:
     // "recently done" and "recently touched" answer different questions, so one
@@ -44,11 +44,25 @@
     domain: "",
     status: "",
     doneWindow: "",
+    route: "", // Triage only: "" | "A" | "B" | "C"
     userRequestActivity: "active" // "active" | "all"
   };
 
+  // The readings of the Board page, one entry each: the name after "#board/" in
+  // its link, its host element, and the function that fills the host. To add one:
+  // an entry here, a button with data-lens-target, a host element, a script file.
+  // Columns has no draw function because renderColumns keeps it drawn even while
+  // it is hidden.
+  var boardReadings = {
+    "flat": { linkName: "", hostId: "kanban-columns", drawReading: null },
+    "user-request": { linkName: "by-ur", hostId: "user-request-lens", drawReading: renderUserRequestLens },
+    "triage": { linkName: "triage", hostId: "triage-view", drawReading: renderTriageView }
+  };
+  // Which readings show the current data and filters. After a change to either,
+  // redrawActiveReading (board-controls.js) empties it.
+  var drawnReadings = {};
+
   var renderedOnce = {
-    userRequestLens: false,
     calendar: false,
     durations: false,
     timeline: false,

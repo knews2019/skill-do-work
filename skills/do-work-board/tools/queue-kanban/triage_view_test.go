@@ -175,11 +175,12 @@ func TestBrowserBehaviorTriageViewPutsWaitingWorkFirst(t *testing.T) {
     groups: Array.from(document.querySelectorAll('[data-triage-list="queued"] .triage-group-name')).map(function (node) { return node.textContent; }),
     needsText: document.querySelector('[data-triage-list="needs"]').textContent,
     doneText: document.querySelector('[data-triage-list="done"]').textContent,
+    queuedNote: (document.querySelector('[data-triage-list="queued"] .triage-note') || { textContent: "" }).textContent,
     doneHeading: document.querySelector('[data-triage-section="done"] h2').textContent.trim(),
     needsLeft: box("needs").left, activeLeft: box("active").left, doneLeft: box("done").left, doneRight: box("done").right,
     needsTop: box("needs").top, activeTop: box("active").top, doneTop: box("done").top,
     drawerOpen: !document.querySelector(".detail-drawer").hidden, boardRight: document.getElementById("board-main").getBoundingClientRect().right,
-    overflow: document.getElementById("board-main").scrollWidth - document.getElementById("board-main").clientWidth
+    overflow: document.getElementById("triage-view").scrollWidth - document.getElementById("triage-view").clientWidth
   };
 })()`
 	type triageReading struct {
@@ -188,6 +189,7 @@ func TestBrowserBehaviorTriageViewPutsWaitingWorkFirst(t *testing.T) {
 		Groups                        []string
 		Counts                        map[string]string
 		NeedsText, DoneText           string
+		QueuedNote                    string
 		DoneHeading                   string
 		NeedsLeft, ActiveLeft         float64
 		DoneLeft, DoneRight           float64
@@ -235,6 +237,9 @@ func TestBrowserBehaviorTriageViewPutsWaitingWorkFirst(t *testing.T) {
 	filtered := measure("route A")
 	if want := map[string]string{"needs": "1 / 2", "building": "0 / 1", "queued": "1 / 3", "done": "0 / 1"}; !reflect.DeepEqual(filtered.Counts, want) {
 		t.Errorf("route A counts = %v, want %v", filtered.Counts, want)
+	}
+	if opened.QueuedNote != "" || !strings.HasPrefix(filtered.QueuedNote, "2 queued requests have no route yet.") {
+		t.Errorf("note about queued cards without a route: %q before the filter, %q under route A", opened.QueuedNote, filtered.QueuedNote)
 	}
 	session.evaluateInPage(t, `(document.getElementById("filter-clear").click(), true)`)
 	if cleared := measure("cleared"); !reflect.DeepEqual(cleared.Counts, opened.Counts) {
@@ -313,7 +318,7 @@ func TestBrowserBehaviorTriageTextKeepsReadableContrast(t *testing.T) {
     var back = luminance(paint(layers));
     var front = luminance(paint(layers.concat([getComputedStyle(node).color])));
     var ratio = (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
-    if (ratio < 4.5) { weak.push(node.className + " " + ratio.toFixed(2)); }
+    if (ratio < 4.5) { weak.push(walker.currentNode.textContent.trim().slice(0, 30) + " " + ratio.toFixed(2)); }
   }
   return { scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", count: count, weak: weak };
 })()`), &measured)

@@ -1535,6 +1535,7 @@ func runBoardFragmentProbe(t *testing.T, probeName string, scenarioScript string
 		sliceBalancedBlockAfter(t, indexHtml, "function setActiveLensButton("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyLensSelection("),
 		sliceBalancedBlockAfter(t, indexHtml, "function boardStateFromFragment("),
+		sliceBalancedBlockAfter(t, indexHtml, "function boardReadingFragment("),
 		sliceBalancedBlockAfter(t, indexHtml, "function boardFragmentFromState("),
 		sliceBalancedBlockAfter(t, indexHtml, "function currentAddressHash("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyBoardStateSelection("),

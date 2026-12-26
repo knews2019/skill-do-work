@@ -487,3 +487,21 @@
         );
     });
   });
+
+  // Any button with data-copy-command copies that one command. Delegated, because
+  // the cards that carry it are drawn again on every filter change.
+  document.addEventListener("click", function (clickEvent) {
+    var copyButton = clickEvent.target.closest("[data-copy-command]");
+    if (!copyButton) {
+      return;
+    }
+    beginCopyFeedback(copyButton);
+    writeTextToClipboard(copyButton.dataset.copyCommand).then(
+      function () {
+        showCopyFeedback(copyButton, "Copied ✓", "is-copied");
+      },
+      function () {
+        showCopyFeedback(copyButton, "Copy failed", "is-copy-failed");
+      }
+    );
+  });

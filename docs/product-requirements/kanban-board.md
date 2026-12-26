@@ -62,7 +62,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Recently done and its window
 
 ### The Recently done window is chosen in the browser
-- **Rule:** The toolbar offers 24h, 48h and 7d, and 24h is the default. The browser counts the window back from the viewer's clock at render time, not from the time the board was generated. Only `completed`, `completed-with-issues` and `cancelled` REQs with a known resolution instant can appear. Cards run newest first. A done card says `done` or `cancelled` with its instant. Changing the window re-renders the columns and the By UR lens.
+- **Rule:** The toolbar offers 24h, 48h and 7d, and 24h is the default. The browser counts the window back from the viewer's clock at render time, not from the time the board was generated. Only `completed`, `completed-with-issues` and `cancelled` REQs with a known resolution instant can appear. Cards run newest first. A done card says `done` or `cancelled` with its instant. Changing the window draws the columns and the open reading again.
 - **Reason:** A tab left open must keep meaning "the last 24 hours". A failed or claimed REQ is not done work.
 - **Proof:** `TestRecentlyDoneWindowDefaultsTo24h` (generate_test.go), `TestJavaScriptBehaviorRecentlyDoneWindowRefreshesVisibleLens` (javascript_behavior_c_test.go), `TestDatedButOldTicketIsNeitherAnomalyNorRecentlyDone` (completion_anomaly_test.go).
 
@@ -159,10 +159,10 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ## Lenses
 
-### Three readings of the board
-- **Rule:** The Lens control offers Columns, By UR and URs only. Columns is the four-column board. By UR groups every REQ under its user request, with each group's cards open. URs only is the same grouping with every group folded. The Lens and Recently done controls show only on the Board page.
-- **Reason:** Columns answers "what state is the work in", By UR answers "how is each request going", and URs only lets the reader scan many requests at once.
-- **Proof:** `TestGenerateOffersThreeLensButtons` (generate_test.go), `TestJavaScriptBehaviorUserRequestsOnlyLensFoldsCardsUntilARowIsOpened` (javascript_behavior_a_test.go).
+### Four readings of the board
+- **Rule:** The Lens control offers Columns, By UR, URs only and Triage. Columns is the four-column board and opens first. By UR groups every REQ under its user request, with each group's cards open. URs only is the same grouping with every group folded. Triage sorts the same cards by who has to act. A change of a filter, the window or a testing record draws the open reading again, and the others when the reader opens them. The Lens and Recently done controls show only on the Board page.
+- **Reason:** Columns answers "what state is the work in", By UR answers "how is each request going", URs only lets the reader scan many requests at once, and Triage answers "what waits on me".
+- **Proof:** `TestGenerateOffersEveryBoardReading` (generate_test.go), `TestJavaScriptBehaviorSharedRedrawReachesEveryBoardReading` (triage_view_test.go), `TestJavaScriptBehaviorUserRequestsOnlyLensFoldsCardsUntilARowIsOpened` (javascript_behavior_a_test.go).
 
 ### UR groups come from each REQ's `user_request`
 - **Rule:** A REQ belongs to the UR named in its own `user_request` field. Groups run in numeric UR order. When a REQ names a UR with no `input.md`, the board makes a group for it marked `no input.md`.
@@ -216,10 +216,32 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** One tick must state one "now" everywhere. A frozen board looks like a queue full of fresh claims.
 - **Proof:** `TestJavaScriptBehaviorTickRefreshesExistingSurfacesBeforeTheSummaryPass` and `TestJavaScriptBehaviorTickSurvivesAnIncompleteUserRequestPayload` (javascript_behavior_d_test.go), `TestGeneratedBoardTicksThroughTheSharedFanOut` (generate_test.go).
 
+## The Triage reading
+
+### Triage puts what waits on the user first
+- **Rule:** Triage has three parts. Needs you holds every card of the Needs input · Blocked column. Active & up next holds Building now (the Claimed column), then Queued next with the Ready, Waiting and Earmarked groups of Pending. The last part is named after the chosen window, such as "Done in the last 24 hours", and holds the Recently done cards without their summary. The groups come from the same data as the four columns. A summary line shows the four counts, and a count reads `shown / total` when a filter hides cards.
+- **Reason:** One open question can stop the work, so it must be the first thing the reader sees. Two readings of one board must never disagree about a card.
+- **Proof:** `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` and `TestBrowserBehaviorTriageTextKeepsReadableContrast` (triage_view_test.go).
+
+### A waiting card says what it waits for
+- **Rule:** A `pending-answers` card shows its first open question, the recommended answer, how many questions are open, and `do-work clarify` with a Copy button. The board never writes an answer. Any other card in Needs you shows what blocks it or why it failed, and says so when the record gives no reason. A question is an unticked checkbox under `## Open Questions`. A checkbox inside a code fence is not a question. The card summary is the first paragraph under `## What`, as plain text cut at a word end. A part the record lacks is left out.
+- **Reason:** The reader can decide from the card, without opening the drawer. An invented or half-read value would send the reader the wrong way.
+- **Proof:** `TestRequestBriefSummaryIsTheFirstWhatParagraphAsPlainText`, `TestRequestBriefQuestionIsTheFirstOpenOne` and `TestRequestBriefLeavesMissingPartsOut` (request_brief_test.go), `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go).
+
+### A claimed card shows the step the work is in
+- **Rule:** A claimed card shows four steps: Prepare, Build, Merge and Review. The recorded phase stamps decide which step is now, and a live timer counts from the stamp that opened it. An earlier step reads as done only when a stamp of its own says so, otherwise as not recorded. A card without any stamp shows no steps. There is no Test step, because no stamp records one.
+- **Reason:** The reader wants to know where the work is, and a guessed step would look like a fact.
+- **Proof:** `TestJavaScriptBehaviorTriageStepsComeFromTheRecord` (triage_view_test.go).
+
+### The route filter belongs to Triage
+- **Rule:** Triage offers All routes, A, B and C. The filter works together with the text, domain and status filters, changes no other reading, and Clear resets it. While it is set, a note counts the queued cards that have no route yet.
+- **Reason:** A route is chosen when the work starts, so most queued cards have none. Without the note, an empty queue under a route filter looks like an error.
+- **Proof:** `TestBrowserBehaviorTriageViewPutsWaitingWorkFirst` (triage_view_test.go).
+
 ## Page and lens links
 
 ### Each page and lens has a link
-- **Rule:** The links are `#board`, `#board/by-ur`, `#board/urs-only`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Opening the board with one of them shows that page. A click on a page or lens writes its fragment without adding a Back step. When the browser refuses that on a `file://` page, the board falls back to replacing the location. Editing the fragment by hand switches the page. An unknown fragment, such as `#board-main` or a heading id, is ignored. This works on a static snapshot too.
+- **Rule:** The links are `#board`, `#board/by-ur`, `#board/urs-only`, `#board/triage`, `#activity`, `#calendar`, `#timeline`, `#durations` and `#testing`. Opening the board with one of them shows that page. A click on a page or lens writes its fragment without adding a Back step. When the browser refuses that on a `file://` page, the board falls back to replacing the location. Editing the fragment by hand switches the page. An unknown fragment, such as `#board-main` or a heading id, is ignored. This works on a static snapshot too.
 - **Reason:** The reader can share or bookmark the exact page, and Back still leaves the board.
 - **Proof:** `TestJavaScriptBehaviorBoardFragmentOpensItsPageAtBoot`, `TestJavaScriptBehaviorUnknownBoardFragmentKeepsTheBoard`, `TestJavaScriptBehaviorBoardClickWritesItsFragment` and `TestJavaScriptBehaviorBoardHashChangeSwitchesKnownPagesOnly` (javascript_behavior_d_test.go), `TestBrowserBehaviorPageFragmentOpensAndFollowsThePage` (page_fragment_browser_probe_test.go).
 
@@ -751,7 +773,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestTestingApiValidation`.
 
 ### The page updates without a reload
-- **Rule:** After the server confirms a change, the page applies it to its own data and redraws the Testing view, the Board's testing badge and the by-UR lens. The page does not reload, so the view and filters stay. On failure the page shows the error for a few seconds and keeps the feedback the tester typed.
+- **Rule:** After the server confirms a change, the page applies it to its own data and redraws the Testing view, the Board's testing badge and the open reading of the Board. The page does not reload, so the view and filters stay. On failure the page shows the error for a few seconds and keeps the feedback the tester typed.
 - **Reason:** A tester works through many cards, and a failed request must not lose typed feedback.
 - **Proof:** `TestJavaScriptBehaviorTestingStatusUpdateInvalidatesUserRequestLens`. The error and draft handling: none yet.
 

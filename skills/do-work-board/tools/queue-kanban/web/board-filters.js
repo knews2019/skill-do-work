@@ -13,8 +13,13 @@
   // doneWindow is a Testing-view filter, so it must not change empty-state
   // decisions in Columns, Calendar, or By UR after the user switches views.
   // It still counts for the visible Clear button while Testing is on screen.
+  // route is the same kind of filter for the Triage reading.
   function hasActiveVisibleFilters() {
-    return hasActiveFilters() || (viewState.view === "testing" && filterState.doneWindow !== "");
+    return (
+      hasActiveFilters() ||
+      (viewState.view === "testing" && filterState.doneWindow !== "") ||
+      (viewState.view === "board" && viewState.lens === "triage" && filterState.route !== "")
+    );
   }
 
   // The producer resolves body/frontmatter mentions once. Here only a whole
@@ -172,7 +177,7 @@
     // them unconditionally; the lazily-rendered views refresh if visible and
     // go stale otherwise, re-rendering on their next activation.
     renderColumns();
-    renderedOnce.userRequestLens = false;
+    redrawActiveReading();
     renderedOnce.calendar = false;
     // Timeline filters, unlike Durations: a Gantt narrowed to one domain is a
     // straightforward question about a queue, where a durations distribution
@@ -192,8 +197,5 @@
     } else if (viewState.view === "testing") {
       renderTestingView();
       renderedOnce.testing = true;
-    } else if (viewState.lens === "user-request") {
-      renderUserRequestLens();
-      renderedOnce.userRequestLens = true;
     }
   }

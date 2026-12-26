@@ -341,11 +341,7 @@
     }
     renderTestingView();
     renderColumns(); // the main board's testing badge tracks the same record
-    renderedOnce.userRequestLens = false;
-    if (viewState.view === "board" && viewState.lens === "user-request") {
-      renderUserRequestLens();
-      renderedOnce.userRequestLens = true;
-    }
+    redrawActiveReading();
   }
 
   // On success the server's confirmed transition is applied to the local data

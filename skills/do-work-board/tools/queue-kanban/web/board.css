@@ -1649,6 +1649,527 @@ body.is-resizing-detail {
 }
 
 /* --------------------------------------------------------------------------
+   Triage reading
+   -------------------------------------------------------------------------- */
+
+/* The colours of the newer Board readings, all in one place and under their own
+   names, so a colour choice for these readings changes this block only. */
+.reading-palette {
+  --view-rail: var(--bg-rail);
+  --view-surface: var(--surface-1);
+  --view-surface-quiet: var(--surface-2);
+  --view-line: var(--line-soft);
+  --view-line-firm: var(--line-firm);
+  --view-ink: var(--ink-strong);
+  --view-ink-body: var(--ink-base);
+  --view-ink-quiet: var(--ink-soft);
+  --view-needs: var(--accent-blocked);
+  --view-needs-text: color-mix(in srgb, var(--accent-blocked) 85%, var(--ink-strong));
+  --view-needs-tint: var(--tint-blocked);
+  --view-claimed: var(--accent-claimed);
+  --view-claimed-tint: var(--tint-claimed);
+  --view-on-claimed: var(--surface-1);
+  --view-pending: var(--accent-pending);
+  --view-pending-tint: var(--tint-pending);
+  --view-done: var(--accent-done);
+  --view-done-tint: var(--tint-done);
+  --view-ur: var(--accent-ur);
+  --view-ur-tint: var(--tint-ur);
+  --view-focus: var(--accent-claimed);
+  --view-shadow: var(--shadow-card);
+  --view-heading-font: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+}
+
+.triage-view {
+  display: grid;
+  grid-template-columns: 336px minmax(0, 1fr) 270px;
+  grid-template-areas:
+    "summary summary summary"
+    "needs active done";
+  gap: 22px 24px;
+  align-items: start;
+  color: var(--view-ink-body);
+}
+:where(.triage-view) :is(p, h2, h3, h4) {
+  margin: 0;
+}
+
+.triage-summary {
+  grid-area: summary;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--view-line-firm);
+}
+.triage-metric {
+  font-size: 13.5px;
+  color: var(--view-ink-quiet);
+}
+.triage-metric strong {
+  margin-right: 3px;
+  font-size: 21px;
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--view-ink);
+  font-variant-numeric: tabular-nums;
+}
+.triage-metric-needs strong:not(.is-zero) {
+  color: var(--view-needs-text);
+}
+
+.triage-routes {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--view-line);
+  border-radius: 9px;
+  background-color: var(--view-surface);
+}
+.triage-route-button {
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 11px;
+  background: transparent;
+  color: var(--view-ink-quiet);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.triage-route-button:hover {
+  color: var(--view-ink);
+}
+.triage-route-button.is-active {
+  background-color: var(--view-surface-quiet);
+  color: var(--view-ink);
+  box-shadow: inset 0 0 0 1px var(--view-line-firm);
+}
+.triage-route-button:focus-visible,
+.triage-copy:focus-visible {
+  outline: 2px solid var(--view-focus);
+  outline-offset: 2px;
+}
+
+.triage-section {
+  min-width: 0;
+}
+/* What waits on the user stays in view while the long queue scrolls past. */
+.triage-needs {
+  grid-area: needs;
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 170px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 16px;
+  border: 1px solid var(--view-line);
+  border-radius: 14px;
+  background-color: var(--view-rail);
+}
+.triage-active {
+  grid-area: active;
+}
+.triage-done {
+  grid-area: done;
+}
+.triage-needs,
+.triage-done {
+  --card-columns: minmax(0, 1fr);
+}
+.triage-queue {
+  --card-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+}
+/* The narrow parts say only the letter, so the status fits on the same line. */
+:is(.triage-needs, .triage-done) .triage-route-word {
+  display: none;
+}
+
+.triage-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.triage-section-head h2 {
+  font-family: var(--view-heading-font);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--view-ink);
+}
+.triage-done .triage-section-head h2 {
+  font-size: 15.5px;
+}
+.triage-count,
+.triage-group-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--view-ink-quiet);
+}
+.triage-section-hint {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--view-ink-quiet);
+}
+.triage-needs:has(.triage-empty) .triage-section-hint {
+  display: none;
+}
+.triage-section > [data-triage-list] {
+  margin-top: 12px;
+}
+
+.triage-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--view-ink-body);
+}
+[data-triage-list="building"] + .triage-divider {
+  margin-top: 28px;
+}
+.triage-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--view-line-firm);
+}
+
+.triage-group + .triage-group {
+  margin-top: 24px;
+}
+.triage-group-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 9px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--view-ink-body);
+}
+.triage-group-hint {
+  font-weight: 400;
+  color: var(--view-ink-quiet);
+}
+
+.triage-cards {
+  display: grid;
+  grid-template-columns: var(--card-columns, repeat(auto-fit, minmax(min(100%, 330px), 1fr)));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.triage-card {
+  --card-accent: var(--view-pending);
+  --card-tint: var(--view-pending-tint);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 13px 15px 11px;
+  border: 1px solid var(--view-line);
+  border-left: 4px solid var(--card-accent);
+  border-radius: 12px;
+  background-color: var(--view-surface);
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+.triage-needs .triage-card,
+.triage-card[data-status^="blocked"] {
+  --card-accent: var(--view-needs);
+  --card-tint: var(--view-needs-tint);
+}
+[data-triage-list="building"] .triage-card {
+  --card-accent: var(--view-claimed);
+  --card-tint: var(--view-claimed-tint);
+}
+.triage-done .triage-card {
+  --card-accent: var(--view-done);
+  --card-tint: var(--view-done-tint);
+  padding: 10px 12px 9px;
+}
+.triage-done .triage-card[data-status="cancelled"] {
+  --card-accent: var(--view-ink-quiet);
+  --card-tint: var(--view-surface-quiet);
+}
+.triage-card:hover {
+  border-color: var(--view-line-firm);
+  border-left-color: var(--card-accent);
+  transform: translateY(-1px);
+  box-shadow: var(--view-shadow);
+}
+
+.triage-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  margin-bottom: 7px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.triage-id {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--view-ink);
+}
+.triage-ur {
+  padding: 0 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--view-ink-body);
+  background-color: var(--view-ur-tint);
+}
+.triage-route {
+  padding: 0 6px;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 5px;
+  color: var(--view-ink-quiet);
+}
+.triage-status {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  color: var(--view-ink-body);
+  background-color: var(--card-tint);
+}
+
+.triage-title {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--view-ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 620;
+  line-height: 1.38;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* The whole card is the button's hit area. */
+.triage-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+}
+.triage-title:focus-visible {
+  outline: none;
+}
+.triage-title:focus-visible::after {
+  outline: 2px solid var(--view-focus);
+  outline-offset: 2px;
+}
+.triage-done .triage-title {
+  font-size: 13px;
+  font-weight: 540;
+}
+.triage-card[data-status="cancelled"] .triage-title {
+  color: var(--view-ink-quiet);
+  text-decoration: line-through;
+}
+
+.triage-text {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--view-ink-quiet);
+  overflow-wrap: anywhere;
+}
+/* A queue card answers "what is next", so two lines are enough there. */
+.triage-queue .triage-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.triage-hold {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--view-ink-body);
+  overflow-wrap: anywhere;
+}
+
+.triage-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  background-color: var(--view-needs-tint);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--view-ink);
+  overflow-wrap: anywhere;
+}
+.triage-wait .triage-hold {
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+.triage-recommended {
+  color: var(--view-ink-body);
+}
+.triage-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  font-size: 12px;
+}
+.triage-command-label {
+  color: var(--view-ink-body);
+}
+.triage-command code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.triage-copy {
+  position: relative;
+  z-index: 1; /* above the title's hit area */
+  appearance: none;
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1px solid var(--view-line-firm);
+  border-radius: 6px;
+  background-color: var(--view-surface);
+  color: var(--view-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.triage-copy:hover {
+  border-color: var(--view-needs);
+}
+
+.triage-steps {
+  display: flex;
+  gap: 5px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.triage-step {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 6px;
+  white-space: nowrap;
+  border-radius: 6px;
+  background-color: var(--view-surface-quiet);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--view-ink-quiet);
+}
+.triage-step.is-now {
+  flex-grow: 2;
+  background-color: var(--view-claimed);
+  color: var(--view-on-claimed);
+}
+.triage-step.is-done {
+  background-color: var(--view-done-tint);
+  color: var(--view-ink-body);
+}
+.triage-step.is-done .triage-step-name::before {
+  content: "✓ ";
+}
+.triage-step.is-unrecorded {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--view-line-firm);
+}
+/* Said in words for a screen reader. The eye has the tick and the fill. */
+.triage-step-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.triage-step .elapsed-duration {
+  margin-left: 4px;
+  font-weight: 500;
+}
+
+.triage-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: auto;
+  padding-top: 9px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--view-ink-quiet);
+}
+.triage-view :is(.relative-time, .elapsed-duration) {
+  color: inherit;
+  opacity: 1;
+}
+.triage-view :is(.relative-time, .elapsed-duration)::before {
+  content: none;
+}
+
+.triage-empty,
+.triage-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--view-ink-quiet);
+}
+.triage-note {
+  margin-top: 14px;
+}
+
+/* The open drawer or a smaller window: the finished work moves under what waits
+   on the user, so all three parts stay on screen beside each other. */
+@container (max-width: 1080px) {
+  .triage-view {
+    grid-template-columns: minmax(230px, 5fr) minmax(0, 8fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "summary summary"
+      "needs active"
+      "done active";
+  }
+  .triage-needs {
+    position: static;
+    max-height: none;
+  }
+}
+@container (max-width: 620px) {
+  .triage-view {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "summary"
+      "needs"
+      "active"
+      "done";
+  }
+  .triage-routes {
+    margin-left: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Calendar
    -------------------------------------------------------------------------- */
 

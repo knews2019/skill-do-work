@@ -134,6 +134,9 @@
           >
             URs&nbsp;only
           </button>
+          <button type="button" class="control-button" data-lens-target="triage" aria-pressed="false">
+            Triage
+          </button>
         </div>
 
         <div class="control-group" role="group" aria-label="Recently-done window" id="recent-window-group">
@@ -313,6 +316,50 @@
 
         <!-- By-UR lens (rendered client-side, shown only when the lens is active) -->
         <div class="user-request-lens" id="user-request-lens" hidden></div>
+
+        <!-- Triage: what waits on the user first. board-triage.js fills the
+             counts and the lists; the frame and the route filter are static. -->
+        <div class="triage-view reading-palette" id="triage-view" hidden>
+          <div class="triage-summary">
+            <p class="triage-metric triage-metric-needs"><strong data-triage-count="needs">0</strong> waiting on you</p>
+            <p class="triage-metric"><strong data-triage-count="building">0</strong> building now</p>
+            <p class="triage-metric"><strong data-triage-count="queued">0</strong> queued next</p>
+            <p class="triage-metric"><strong data-triage-count="done">0</strong> done in <span data-triage-window>the last 24 hours</span></p>
+            <div class="triage-routes" role="group" aria-label="Route filter" id="triage-route-group">
+              <button type="button" class="triage-route-button is-active" data-route-filter="" aria-pressed="true">All routes</button>
+              <button type="button" class="triage-route-button" data-route-filter="A" aria-pressed="false" aria-label="Route A">A</button>
+              <button type="button" class="triage-route-button" data-route-filter="B" aria-pressed="false" aria-label="Route B">B</button>
+              <button type="button" class="triage-route-button" data-route-filter="C" aria-pressed="false" aria-label="Route C">C</button>
+            </div>
+          </div>
+
+          <section class="triage-section triage-needs" data-triage-section="needs" aria-labelledby="triage-needs-heading">
+            <header class="triage-section-head">
+              <h2 id="triage-needs-heading">Needs you</h2>
+              <span class="triage-count" data-triage-count="needs">0</span>
+            </header>
+            <p class="triage-section-hint">Answer or unblock these first.</p>
+            <div data-triage-list="needs"></div>
+          </section>
+
+          <section class="triage-section triage-active" data-triage-section="active" aria-labelledby="triage-active-heading">
+            <header class="triage-section-head">
+              <h2 id="triage-active-heading">Active &amp; up next</h2>
+            </header>
+            <h3 class="triage-divider">Building now <span class="triage-count" data-triage-count="building">0</span></h3>
+            <div data-triage-list="building"></div>
+            <h3 class="triage-divider">Queued next <span class="triage-count" data-triage-count="queued">0</span></h3>
+            <div class="triage-queue" data-triage-list="queued"></div>
+          </section>
+
+          <section class="triage-section triage-done" data-triage-section="done" aria-labelledby="triage-done-heading">
+            <header class="triage-section-head">
+              <h2 id="triage-done-heading">Done in <span data-triage-window>the last 24 hours</span></h2>
+              <span class="triage-count" data-triage-count="done">0</span>
+            </header>
+            <div data-triage-list="done"></div>
+          </section>
+        </div>
       </section>
 
       <!-- Work calendar — the queue up top, then claimed and resolved work by day -->
