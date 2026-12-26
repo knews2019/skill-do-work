@@ -30,6 +30,7 @@ estimate:
     - browser evidence
     - cross-route regression gates
     - full-suite verification
+dispatch_at: 2026-12-26T11:15:26Z
 ---
 # Board: add a Split pane view with a list and an always-open detail pane
 ## What
