@@ -11,6 +11,15 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.378.0 — Commands And Fields Nobody Used Leave The CLI (2026-12-26)
+
+The command line tool loses about 670 lines that nothing called. What you type every day works as before.
+
+- The commands `capture-screenshot` and `archive-collision` are gone. Capture stores screenshots through `capture-files`, and a run still holds a request whose number is already archived.
+- `complete --commit` makes one commit. It writes a commit hash into the request only with `--implementation-hash`. To add the hash later, use `record-commit-hash`; the command line guide shows how.
+- A saved green test run no longer stays valid after a commit that holds only gate logs.
+- Version 0.365.0 still has all of this.
+
 ## 0.377.1 — Shorter Comments in the Board Code (2026-12-26)
 
 The comments in the board code and in the installer code now say the current rule and the mistake it prevents. The stories of old bugs, one-day measurements and earlier versions are gone.

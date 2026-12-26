@@ -1,7 +1,7 @@
 ---
 id: REQ-896
 title: '[impact-negligible] Remove options and code that nothing uses from the CLI'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T19:50:37Z
 commit: 42f7f6d07795ccb78b9ec8119458f523d3c243d0
 heavy_verified_at: 2026-12-26T20:59:04Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:29Z
+release_at: 2026-12-26T20:59:29Z
 ---
 # Remove options and code that nothing uses from the CLI
 ## What
@@ -251,3 +253,14 @@ All eight cuts are right. The reviewer ran the tests of all 17 touched packages 
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:22:14Z to 2026-12-26T19:39:52Z: 17m 38s total, 17m 38s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 17m 35s | 1 |
+| handback-merge | 3s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 17m 35s, outcome success.
