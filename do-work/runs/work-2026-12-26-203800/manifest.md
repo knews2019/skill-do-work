@@ -48,7 +48,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | checked, three small findings stay open, waits for the next full test run |
 | REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | approved, waits for the next full test run |
 | REQ-921 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-921-verify-kokoro-narration-and-measure-mlx-savings | 2026-12-26T20:01:50Z | fix round 1 running (commands and proof for the other checks) |
-| REQ-899 | A | claude-opus-5-6 (high) | worktree-agent-REQ-899-one-copy-of-each-helper | 2026-12-26T20:04:30Z | merged, review running (Astra, high) |
+| REQ-899 | A | claude-opus-5-6 (high) | worktree-agent-REQ-899-one-copy-of-each-helper | 2026-12-26T20:04:30Z | fix round 1 running (an option given twice) |
 | REQ-909 | A | gpt-6.3-astra (high) | worktree-agent-REQ-909-call-the-cli-directly-instead-of-ten-launchers | 2026-12-26T20:04:31Z | approved, waits for the next full test run |
 
 ## Log
