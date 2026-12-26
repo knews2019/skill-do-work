@@ -127,21 +127,12 @@
     }
   }
 
-  // hasActiveVisibleFilters knows the filters of every page. Split pane narrows
-  // its list by a status or a UR as well, and Clear resets that too.
-  function showClearButton() {
-    var isSplitPaneNarrowed =
-      viewState.view === "board" && viewState.lens === "split-pane" &&
-      (filterState.splitStatus !== "" || filterState.splitUserRequest !== "");
-    document.getElementById("filter-clear").hidden = !hasActiveVisibleFilters() && !isSplitPaneNarrowed;
-  }
-
   function applyLens() {
     Object.keys(boardReadings).forEach(function (lensName) {
       document.getElementById(boardReadings[lensName].hostId).hidden = lensName !== viewState.lens;
     });
     document.getElementById("user-request-lens").classList.toggle("is-folded", userRequestCardsFolded);
-    showClearButton();
+    document.getElementById("filter-clear").hidden = !hasActiveVisibleFilters();
     updateUserRequestActivityVisibility();
     drawActiveReading();
   }

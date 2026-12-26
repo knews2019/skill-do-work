@@ -53,7 +53,6 @@
     var groups = splitPaneGroups();
     var listScrollTop = splitPaneList.scrollTop;
     var visibleIds = [];
-    showClearButton();
     groups.forEach(function (group) {
       group.matchingIds = filterRequestIds(group.requestIds);
       group.shownIds = matchesSplitPaneStatus(group.groupName) ? group.matchingIds.filter(matchesSplitPaneUserRequest) : [];
@@ -462,6 +461,7 @@
   function applySplitPaneNarrowing(groupName, userRequestId) {
     filterState.splitStatus = groupName;
     filterState.splitUserRequest = userRequestId;
+    document.getElementById("filter-clear").hidden = !hasActiveVisibleFilters();
     redrawActiveReading();
   }
 
