@@ -407,7 +407,9 @@
         titleButton.removeAttribute("aria-current");
       }
     });
-    tracksList.querySelectorAll('[data-track-stage="done"]').forEach(showTrackDoneCards);
+    // Not the row of open finished cards, which has the same stage name and goes
+    // away while this runs.
+    tracksList.querySelectorAll('.track-stage[data-track-stage="done"]').forEach(showTrackDoneCards);
     document.getElementById("ur-tracks-highlight").setAttribute("aria-pressed", trackHighlightOn ? "true" : "false");
     document.getElementById("ur-tracks-hint").hidden = !trackHighlightOn || selectedId !== "";
     fillTrackDetail(selectedId);
