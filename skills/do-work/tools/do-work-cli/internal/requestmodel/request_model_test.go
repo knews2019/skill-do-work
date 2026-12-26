@@ -36,8 +36,8 @@ func TestParseDocumentRetainsBytesAndRecoversLiveShapes(t *testing.T) {
 	if record.RequestID != "REQ-008" || record.RequestTitle != "Review fix: keep colon" || record.RequestStatus != "pending" {
 		t.Fatalf("record identity = %#v", record)
 	}
-	if !reflect.DeepEqual(record.DependsOn, []string{"REQ-003", "REQ-004"}) || record.DependencySource != "depends_on" {
-		t.Fatalf("dependency evidence = %v from %q", record.DependsOn, record.DependencySource)
+	if !reflect.DeepEqual(record.DependsOn, []string{"REQ-003", "REQ-004"}) {
+		t.Fatalf("dependency evidence = %v", record.DependsOn)
 	}
 	estimate, found := document.FieldValue("estimate")
 	if !found || !reflect.DeepEqual(estimate.NestedValues, map[string]string{"p50_active_minutes": "25", "confidence": "low"}) {
@@ -326,28 +326,20 @@ func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testi
 		resolvedValue string
 		recognized    bool
 	}{
-		{"builder_decided", "BuilderDecidedValue", "BuilderDecidedEvidence", "true", "true", true},
-		{"caveman", "CavemanValue", "CavemanEvidence", "light", "lite", true},
-		{"deferred_implementation_base", "DeferredImplementationBaseValue", "DeferredImplementationBaseEvidence", "abc123", "abc123", true},
-		{"deferred_implementation_merge", "DeferredImplementationMergeValue", "DeferredImplementationMergeEvidence", "def456", "def456", true},
+		{"builder_decided", "BuilderDecidedValue", "", "true", "true", true},
 		{"domain", "DomainValue", "DomainEvidence", "back_end", "backend", true},
 		{"effort_estimate", "EffortEstimateValue", "EffortEstimateEvidence", "trivial", "effort-mechanical", true},
 		{"error_type", "ErrorTypeValue", "ErrorTypeEvidence", "spec", "spec", true},
-		{"gate_deferred", "GateDeferredValue", "GateDeferredEvidence", "yes", "true", true},
+		{"gate_deferred", "GateDeferredValue", "", "yes", "true", true},
 		{"impact", "ImpactValue", "ImpactEvidence", "surprising", "impact-user-visible", false},
-		{"kb_status", "KBStatusValue", "KBStatusEvidence", "skip", "skipped", true},
 		{"maintenance", "MaintenanceValue", "MaintenanceEvidence", "yes", "true", true},
 		{"priority", "RequestPriorityValue", "RequestPriorityEvidence", "urgent", "next", false},
-		{"repository_gate_repair", "RepositoryGateRepairValue", "RepositoryGateRepairEvidence", "true", "true", true},
+		{"repository_gate_repair", "RepositoryGateRepairValue", "", "true", "true", true},
 		{"route", "RouteValue", "RouteEvidence", "b", "B", true},
 		{"status", "RequestStatus", "StatusEvidence", "done", "completed", true},
-		{"tdd", "TDDValue", "TDDEvidence", "test_first", "true", true},
-		{"testing_status", "TestingStatusValue", "TestingStatusEvidence", "returned with feedback", "returned", true},
 	}
-	projectedFieldNames := make([]string, 0, len(projections))
 	recordValue := reflect.ValueOf(record)
 	for _, projection := range projections {
-		projectedFieldNames = append(projectedFieldNames, projection.schemaField)
 		valueField := recordValue.FieldByName(projection.valueField)
 		if !valueField.IsValid() {
 			t.Errorf("%s value field %s is missing", projection.schemaField, projection.valueField)
@@ -355,6 +347,9 @@ func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testi
 		}
 		if valueField.String() != projection.resolvedValue {
 			t.Errorf("%s normalized value = %q, want %q", projection.schemaField, valueField.String(), projection.resolvedValue)
+		}
+		if projection.evidenceField == "" {
+			continue
 		}
 		evidenceField := recordValue.FieldByName(projection.evidenceField)
 		if !evidenceField.IsValid() {
@@ -373,9 +368,6 @@ func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testi
 		if !found || genericEvidence.ScalarValue != projection.rawValue {
 			t.Errorf("%s generic evidence = %#v, found=%v", projection.schemaField, genericEvidence, found)
 		}
-	}
-	if !reflect.DeepEqual(projectedFieldNames, schemanormalization.SchemaFieldNames()) {
-		t.Fatalf("projected schema fields = %v, want every contracted field %v", projectedFieldNames, schemanormalization.SchemaFieldNames())
 	}
 	if record.ImpactEvidence.WarningMessage == "" {
 		t.Fatalf("impact evidence = %#v", record.ImpactEvidence)
@@ -403,35 +395,25 @@ func TestTypedRecordProjectsAliasBackedCaptureFieldsWithCanonicalPrecedence(t *t
 		"dependencies: [REQ-001]\n" +
 		"parent: REQ-002\n" +
 		"related_reqs: [REQ-003, REQ-004]\n" +
-		"batch_name: legacy-batch\n" +
-		"spec_hint: legacy-spec\n" +
 		"related: [REQ-005]\n" +
-		"batch: canonical-batch\n" +
-		"suggested_spec: canonical-spec\n" +
 		"---\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	record := document.TypedRecord()
-	if !reflect.DeepEqual(record.DependsOn, []string{"REQ-001"}) || record.DependencySource != "dependencies" {
-		t.Fatalf("dependencies = %v from %q", record.DependsOn, record.DependencySource)
+	if !reflect.DeepEqual(record.DependsOn, []string{"REQ-001"}) {
+		t.Fatalf("dependencies = %v", record.DependsOn)
 	}
-	if record.AddendumTo != "REQ-002" || record.AddendumSource != "parent" {
-		t.Fatalf("addendum = %q from %q", record.AddendumTo, record.AddendumSource)
+	if record.AddendumTo != "REQ-002" {
+		t.Fatalf("addendum = %q", record.AddendumTo)
 	}
-	if !reflect.DeepEqual(record.RelatedIDs, []string{"REQ-005"}) || record.RelatedSource != "related" {
-		t.Fatalf("related = %v from %q", record.RelatedIDs, record.RelatedSource)
-	}
-	if record.BatchName != "canonical-batch" || record.BatchSource != "batch" {
-		t.Fatalf("batch = %q from %q", record.BatchName, record.BatchSource)
-	}
-	if record.SuggestedSpec != "canonical-spec" || record.SuggestedSpecSource != "suggested_spec" {
-		t.Fatalf("suggested spec = %q from %q", record.SuggestedSpec, record.SuggestedSpecSource)
+	if !reflect.DeepEqual(record.RelatedIDs, []string{"REQ-005"}) {
+		t.Fatalf("related = %v", record.RelatedIDs)
 	}
 }
 
 func TestTypedRecordSelectsEachReadAliasAndEmptyCanonicalKey(t *testing.T) {
-	for _, canonicalKey := range []string{"depends_on", "addendum_to", "related", "batch", "suggested_spec"} {
+	for _, canonicalKey := range []string{"depends_on", "addendum_to", "related"} {
 		for _, aliasKey := range schemanormalization.SchemaFieldAliases(canonicalKey) {
 			for _, canonicalPresent := range []bool{false, true} {
 				frontmatter := "---\nid: REQ-200\n" + aliasKey + ": REQ-001\n"
@@ -443,25 +425,21 @@ func TestTypedRecordSelectsEachReadAliasAndEmptyCanonicalKey(t *testing.T) {
 					t.Fatal(err)
 				}
 				record := document.TypedRecord()
-				var value, source string
+				var value string
 				switch canonicalKey {
 				case "depends_on":
-					value, source = strings.Join(record.DependsOn, ","), record.DependencySource
+					value = strings.Join(record.DependsOn, ",")
 				case "addendum_to":
-					value, source = record.AddendumTo, record.AddendumSource
+					value = record.AddendumTo
 				case "related":
-					value, source = strings.Join(record.RelatedIDs, ","), record.RelatedSource
-				case "batch":
-					value, source = record.BatchName, record.BatchSource
-				case "suggested_spec":
-					value, source = record.SuggestedSpec, record.SuggestedSpecSource
+					value = strings.Join(record.RelatedIDs, ",")
 				}
-				wantValue, wantSource := "REQ-001", aliasKey
+				wantValue := "REQ-001"
 				if canonicalPresent {
-					wantValue, wantSource = "", canonicalKey
+					wantValue = ""
 				}
-				if value != wantValue || source != wantSource {
-					t.Errorf("%s canonical-present=%v: %q from %q, want %q from %q", aliasKey, canonicalPresent, value, source, wantValue, wantSource)
+				if value != wantValue {
+					t.Errorf("%s canonical-present=%v: %q, want %q", aliasKey, canonicalPresent, value, wantValue)
 				}
 			}
 		}

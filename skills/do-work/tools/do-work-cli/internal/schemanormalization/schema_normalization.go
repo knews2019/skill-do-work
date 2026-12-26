@@ -208,20 +208,6 @@ func NormalizeField(fieldName string, rawValue string) FieldResult {
 	}
 }
 
-// PreferredField returns the canonical key when present, otherwise the first
-// present alias. Presence wins even when the selected value is empty.
-func PreferredField(fields map[string][]string, canonicalKey string, aliasKeys ...string) (values []string, sourceKey string, found bool) {
-	if values, found := fields[canonicalKey]; found {
-		return append([]string(nil), values...), canonicalKey, true
-	}
-	for _, aliasKey := range aliasKeys {
-		if values, found := fields[aliasKey]; found {
-			return append([]string(nil), values...), aliasKey, true
-		}
-	}
-	return nil, "", false
-}
-
 // IsTerminalSuccess reports completed work that satisfies dependencies.
 func IsTerminalSuccess(status string) bool {
 	normalizedStatus := NormalizeField("status", status).ResolvedValue
@@ -239,9 +225,6 @@ func IsStopped(status string) bool {
 	normalizedStatus := NormalizeField("status", status).ResolvedValue
 	return IsTerminalResolved(normalizedStatus) || normalizedStatus == "failed"
 }
-
-// DependencySatisfied reports whether a dependency status unblocks a dependent.
-func DependencySatisfied(status string) bool { return IsTerminalSuccess(status) }
 
 // DependencySourceReady reports whether downstream work may build against a
 // dependency's durable source. A claimed request is source-ready only once its

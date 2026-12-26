@@ -241,9 +241,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Field names and values
 
 ### Old field names are read, and the current name wins
-- **Rule:** Five fields have old names that are still read: `depends_on` (old `dependencies`), `addendum_to` (old `amends`, `parent`, `amendment_to`), `batch` (old `batch_name`), `related` (old `related_reqs`) and `suggested_spec` (old `spec_hint`, `suggested-spec`). When the current name is present, it wins, even when its value is empty. Otherwise the first old name present in that order is used, and the reader records which name it used.
+- **Rule:** Five fields have old names that are still read: `depends_on` (old `dependencies`), `addendum_to` (old `amends`, `parent`, `amendment_to`), `batch` (old `batch_name`), `related` (old `related_reqs`) and `suggested_spec` (old `spec_hint`, `suggested-spec`). When the current name is present, it wins, even when its value is empty. Otherwise the first old name present in that order is used. The program reads `depends_on`, `addendum_to` and `related` this way. The actions read `batch` and `suggested_spec` from the request file under the same rule.
 - **Reason:** Old REQs stay valid without a rewrite, and a REQ that carries both names has one clear answer.
-- **Proof:** `requestmodel` `TestTypedRecordProjectsAliasBackedCaptureFieldsWithCanonicalPrecedence` and `TestTypedRecordSelectsEachReadAliasAndEmptyCanonicalKey`, `schemanormalization` `TestSchemaAliasesAreCentralizedAndDefensivelyCopied` and `TestPreferredFieldGivesCanonicalKeyPrecedence`. Writers never store an old name: see [set writes one scalar and prints it](#set-writes-one-scalar-and-prints-it).
+- **Proof:** `requestmodel` `TestTypedRecordProjectsAliasBackedCaptureFieldsWithCanonicalPrecedence` and `TestTypedRecordSelectsEachReadAliasAndEmptyCanonicalKey`, and `schemanormalization` `TestSchemaAliasesAreCentralizedAndDefensivelyCopied`. Writers never store an old name: see [set writes one scalar and prints it](#set-writes-one-scalar-and-prints-it).
 
 ### The Schema Read Contract lists the allowed values
 - **Rule:** These fields have a fixed set of values. Read aliases are in brackets. The default is used for an empty or missing value.
