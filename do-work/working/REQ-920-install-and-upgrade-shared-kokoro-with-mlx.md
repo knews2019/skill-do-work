@@ -26,6 +26,8 @@ estimate:
     - 9 acceptance criteria
     - persistence changes
 dispatch_at: 2026-12-26T19:46:56Z
+builder_handback_at: 2026-12-26T20:01:28Z
+integration_at: 2026-12-26T20:01:29Z
 ---
 # Install and Upgrade Shared Kokoro With Apple MLX and CPU Fallback
 
@@ -85,7 +87,60 @@ The installer and integration belong here. Choose the simplest distribution meth
 See UR-260 (shared Kokoro narration) in `do-work/user-requests/UR-260/input.md` for the user’s words and repository clarification.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work capture-request: Make the shared Kokoro installation reproducible with Apple MLX acceleration and automatic CPU fallback, preserving the existing local implementation and CLI contract. Add a repeatable installer, upgrade support, documentation and performance verification.*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/tests/contracts/probe-lanes.sh` (modified)
+- `_dev/tests/kokoro-install-behavior.mjs` (new)
+- `_dev/tests/kokoro-install-behavior.sh` (new)
+- `docs/product-requirements/ai-reports.md` (modified)
+- `skills/do-work-toolbox/actions/narrate.md` (modified)
+- `skills/do-work-toolbox/docs/ai-report-guide.md` (modified)
+- `skills/do-work-toolbox/docs/narration-voices.md` (modified)
+- `skills/do-work-toolbox/tools/kokoro-speech/README.md` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/bin/mlx.mjs` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/bin/narrate.mjs` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/bin/narrator.mjs` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/downloads.json` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/install-kokoro.mjs` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/mlx/render.py` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/mlx/requirements.txt` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/package-lock.json` (new)
+- `skills/do-work-toolbox/tools/kokoro-speech/package.json` (new)
+
+**What was done:** One command installs, updates and repairs the shared speech program. On a Mac with Apple Silicon it uses Apple MLX, everywhere else and after an MLX error it uses the normal processor.
+
+## Decisions
+
+- **D-01** Installer in Node, not shell. Node 22 is needed for the command anyway.
+- **D-02** An upgrade stops when MLX worked before and its new setup fails.
+  - Value: the user never loses the faster speech without notice.
+  - Risk: without uv, an update is refused until uv is back or `~/.local/share/kokoro/mlx` is deleted. The message says so.
+- **D-03** MLX setup needs uv. It brings the right Python and checks the hashes. Without uv, a new installation uses the CPU.
+- **D-04** A `kokoro-say` of another tool is never replaced. The installer stops and says so.
+- **D-05** FFmpeg that works is kept, even when it is not the pinned build.
+- **D-06** Hand edits in the installed scripts are replaced without a backup.
+  - Value: every installation is the same and can be repeated.
+  - Risk: local experiments in `bin/*.mjs` or `mlx/render.py` are lost.
+- **D-07** `kokoro-js` is now a link to the npm copy at the old path, so the scripts and other projects still find it.
+- **D-08** MLX needs macOS 15 or newer, because the pinned `mlx` 0.33.0 has no build for older versions.
+
+## Discovered Tasks
+
+- An invalid voice or another CPU error in `kokoro-say` prints about 80 KB of library source before the message. The same happens in the user's current version. impact-negligible → report only
+- `narrate.go` replaces the error of the voice tool with "kokoro-say failed or was interrupted", so the user does not see the cause. impact-negligible → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. A new checkout can install, update and repair the shared `kokoro-say` with one command. The repository holds only scripts, pinned versions and checksums. Models, voices and FFmpeg are downloaded and checked.
+
+The builder tested with fixtures (7 of 7, about 7 seconds, no network) and for real in isolated home folders: an installation from nothing (53 seconds, Metal works in this virtual Mac), an upgrade of a copy of the working installation, both backends, and one complete recording on the CPU after the MLX model was removed. It broke the installer in six ways, and each one made a test fail.
+
+The coordinator read the installer and the speech scripts and compared them, read-only, with the working installation of the user: `render.py` is identical, and the differences in the two other scripts are the removed paths of the other project and clearer MLX errors. The real installation was not changed. That step belongs to the user.
+
+Not proved: real installations on Linux and on Intel Macs. Nobody has listened to the recordings yet, that is REQ-921.
