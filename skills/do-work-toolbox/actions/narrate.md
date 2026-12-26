@@ -37,7 +37,7 @@ If the source is missing, ambiguous, unreadable or empty, say what is needed and
 
 ### Step 2. Prepare the speech
 
-Follow the [editing guide](../../do-work/crew-members/anti-slop.md). Keep short, speakable text intact, and keep an explanation prepared by the user or another action intact with its context unless asked to shorten it. For long raw material, default to a short spoken summary that stands on its own. Lead with the main point and keep the facts, dates, exceptions, uncertainty, next action, and the context needed to understand the concept. Explain unfamiliar terms in plain words on first use, and cut filler or unrelated history instead of essential setup. Check every claim against the source, including constraints near the end.
+Follow the [editing guide](../../do-work/crew-members/anti-slop.md). Keep short, speakable text intact, and keep an explanation prepared by the user or another action intact with its context unless asked to shorten it. For long raw material, default to a short spoken summary that stands on its own. Lead with the main point and keep the facts, dates, exceptions, uncertainty, follow-up actions from the source, and the context needed to understand the concept. Explain unfamiliar terms in plain words on first use, and cut filler or unrelated history instead of essential setup. Check every claim against the source, including constraints near the end. Never put player or playback-speed instructions in the script.
 
 Use plain English with one short sentence per line, each under 240 characters. Omit markup, raw links, internal logs and secrets. Never pipe a raw document into speech generation. Stop if there is no suitable speech.
 
@@ -69,6 +69,6 @@ The command accepts a number from 1 to 2. It refuses any other value before it g
 
 On exit zero with `outcome` equal to `success`, link both local files from `changes`. The MP3 is `changes[0].path`. Its matching `.speech.txt` at `changes[1].path` preserves the exact text sent to Kokoro, including punctuation and line breaks. Keep both local, even when the input is a report. Never offer publishing or stage either file in Git.
 
-Identify the source and say whether it is a reading or summary. Report the voice name, its exact ID from `changes[0].voice`, and the duration and actual speed in `changes[0].detail`. If the command recorded at 1× after a faster request, include the requested speed and the reason given in that detail. The speed is built into the MP3, so leave the player at 1×.
+Identify the source and say whether it is a reading or summary. Report the voice name, its exact ID from `changes[0].voice`, and the duration and actual speed in `changes[0].detail`. If the command recorded at 1× after a faster request, include the requested speed and the reason given in that detail. The speed is built into the MP3, so remind the listener once with these details to leave the player at 1×. If there is no real follow-up decision, end the reply there; do not repeat the reminder as a closing command.
 
 On failure explain which output could not be verified using `findings[].observed_evidence` or the launch error. For missing Kokoro or missing bundled FFmpeg, point to [local speech setup](../docs/ai-report-guide.md#set-up-local-speech-generation). Never link a previous file, install software or send the text to an external service.
