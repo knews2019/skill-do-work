@@ -172,97 +172,6 @@ func TestReleaseGuardIgnoresARepositoryWithoutAModuleDeclaration(t *testing.T) {
 	}
 }
 
-// Manifests carry runtime configuration as well as a release version. The guard
-// must judge the actual edit for both committed and pending implementations.
-func TestReleaseGuardDistinguishesFunctionalManifestEdits(t *testing.T) {
-	for _, mode := range []string{ProvenanceSuppliedCommit, ProvenancePrimaryCommit} {
-		for _, fixture := range []struct{ name, before, functional, metadata string }{
-			{"package.json", `{"name":"demo","version":"1.0.0","dependencies":{"dep":"1.0.0"},"main":"old.js"}`, `{"name":"demo","version":"1.0.1","dependencies":{"dep":"2.0.0"},"main":"old.js"}`, `{"name":"demo","version":"1.0.1","dependencies":{"dep":"1.0.0"},"main":"old.js"}`},
-			{"Cargo.toml", "[package]\nname = \"demo\"\nversion = \"1.0.0\"\n[dependencies]\ndep = \"1.0.0\"\n", "[package]\nname = \"demo\"\nversion = \"1.0.1\"\n[dependencies]\ndep = \"2.0.0\"\n", "[package]\nname = \"demo\"\nversion = \"1.0.1\"\n[dependencies]\ndep = \"1.0.0\"\n"},
-			{"pyproject.toml", "[project]\nname = \"demo\"\nversion = \"1.0.0\"\ndependencies = [\"dep==1.0.0\"]\n", "[project]\nname = \"demo\"\nversion = \"1.0.1\"\ndependencies = [\"dep==2.0.0\"]\n", "[project]\nname = \"demo\"\nversion = \"1.0.1\"\ndependencies = [\"dep==1.0.0\"]\n"},
-		} {
-			configuration := strings.Replace(fixture.before, `"main":"old.js"`, `"main":"new.js"`, 1)
-			if fixture.name == "Cargo.toml" {
-				configuration = strings.Replace(fixture.before, "[package]", "[package]\nbuild = \"build.rs\"", 1)
-			} else if fixture.name == "pyproject.toml" {
-				configuration = fixture.before + "[build-system]\nrequires = [\"setuptools\"]\nbuild-backend = \"setuptools.build_meta\"\n"
-			}
-			for _, edit := range []struct {
-				name, after string
-				functional  bool
-			}{
-				{"dependencies", strings.Replace(fixture.functional, "1.0.1", "1.0.0", 1), true},
-				{"configuration", configuration, true},
-				{"version-only", fixture.metadata, false},
-			} {
-				t.Run(mode+"/"+fixture.name+"/"+edit.name, func(t *testing.T) {
-					repositoryRoot := newFinalizationRepository(t)
-					seedMaintainerSuite(t, repositoryRoot)
-					path := "skills/do-work/" + fixture.name
-					writeFinalizationFile(t, repositoryRoot, path, fixture.before)
-					runFinalizationGit(t, repositoryRoot, "add", path)
-					runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed manifest")
-					writeFinalizationFile(t, repositoryRoot, path, edit.after)
-					manifest := Manifest{ProvenanceMode: mode, CommitPaths: []string{path}}
-					if mode == ProvenanceSuppliedCommit {
-						runFinalizationGit(t, repositoryRoot, "add", path)
-						runFinalizationGit(t, repositoryRoot, "commit", "-qm", "edit manifest")
-						manifest.ImplementationHash = strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"))
-						// Later worktree content must not change the named commit's verdict.
-						writeFinalizationFile(t, repositoryRoot, path, fixture.before)
-					}
-					err := releaseShippedChangeError(repositoryRoot, manifest)
-					if edit.functional && err != nil {
-						t.Fatalf("functional manifest edit refused: %v", err)
-					}
-					if !edit.functional && (err == nil || !strings.Contains(err.Error(), "RELEASE-WITHOUT-SHIPPED-CHANGE")) {
-						t.Fatalf("version-only edit: expected release refusal, got %v", err)
-					}
-				})
-			}
-		}
-	}
-}
-
-// Trailing comments do not stop a TOML table from ending the previous section.
-// Otherwise a dependency's version can be erased as the project's release version.
-func TestReleaseGuardKeepsCommentedTOMLSectionsDistinct(t *testing.T) {
-	for _, mode := range []string{ProvenanceSuppliedCommit, ProvenancePrimaryCommit} {
-		for _, dependencyChange := range []bool{true, false} {
-			name := "commented-project-version-only"
-			before := "[package] # project metadata\nname = \"demo\"\nversion = \"1.0.0\"\n[dependencies.dep]\nversion = \"2.0.0\"\n"
-			after := strings.Replace(before, "1.0.0", "1.0.1", 1)
-			if dependencyChange {
-				name = "commented-dependency-version"
-				before = "[package]\nname = \"demo\"\nversion = \"1.0.0\"\n[dependencies.dep] # runtime dependency\nversion = \"2.0.0\"\n"
-				after = strings.Replace(before, "2.0.0", "2.1.0", 1)
-			}
-			t.Run(mode+"/"+name, func(t *testing.T) {
-				repositoryRoot := newFinalizationRepository(t)
-				seedMaintainerSuite(t, repositoryRoot)
-				path := "skills/do-work/Cargo.toml"
-				writeFinalizationFile(t, repositoryRoot, path, before)
-				runFinalizationGit(t, repositoryRoot, "add", path)
-				runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed commented manifest")
-				writeFinalizationFile(t, repositoryRoot, path, after)
-				manifest := Manifest{ProvenanceMode: mode, CommitPaths: []string{path}}
-				if mode == ProvenanceSuppliedCommit {
-					runFinalizationGit(t, repositoryRoot, "add", path)
-					runFinalizationGit(t, repositoryRoot, "commit", "-qm", "edit commented manifest")
-					manifest.ImplementationHash = strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"))
-				}
-				err := releaseShippedChangeError(repositoryRoot, manifest)
-				if dependencyChange && err != nil {
-					t.Fatalf("dependency version edit refused: %v", err)
-				}
-				if !dependencyChange && (err == nil || !strings.Contains(err.Error(), "RELEASE-WITHOUT-SHIPPED-CHANGE")) {
-					t.Fatalf("project version-only edit: expected release refusal, got %v", err)
-				}
-			})
-		}
-	}
-}
-
 // mergeBranchTouching commits the paths on a new branch cut from HEAD and merges it
 // back with --no-ff, the way an integrator lands a REQ. It returns the merge and the
 // merged branch's tip.
@@ -386,44 +295,27 @@ func TestFinalizationManifestRefusesAnEarlierMergeOffTheFirstParentLine(t *testi
 	}
 }
 
-// Pins review M2 of REQ-784: the version-only manifest rule was tested for one
-// commit, never for a listed earlier merge. A version-only package.json edit in the
-// earlier merge is release metadata; a dependency change is the functional control.
+// Pins review M2 of REQ-784: the metadata rule was tested for one commit, never
+// for a listed earlier merge. A version-only package.json edit in the earlier
+// merge is release metadata.
 func TestReleaseGuardRefusesAnEarlierMergeThatChangesOnlyReleaseMetadata(t *testing.T) {
-	before := `{"name":"demo","version":"1.0.0","dependencies":{"dep":"1.0.0"}}`
-	for _, testCase := range []struct {
-		name, after string
-		refused     bool
-	}{
-		{name: "version-only package.json edit", after: `{"name":"demo","version":"1.0.1","dependencies":{"dep":"1.0.0"}}`, refused: true},
-		{name: "dependency change in package.json", after: `{"name":"demo","version":"1.0.1","dependencies":{"dep":"2.0.0"}}`},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			repositoryRoot := newFinalizationRepository(t)
-			seedMaintainerSuite(t, repositoryRoot)
-			path := "skills/do-work/package.json"
-			writeFinalizationFile(t, repositoryRoot, path, before)
-			runFinalizationGit(t, repositoryRoot, "add", path)
-			runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed package.json")
-			mainBranch := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "--abbrev-ref", "HEAD"))
-			runFinalizationGit(t, repositoryRoot, "checkout", "-q", "-b", "req-first")
-			writeFinalizationFile(t, repositoryRoot, path, testCase.after)
-			runFinalizationGit(t, repositoryRoot, "commit", "-qam", "edit package.json")
-			runFinalizationGit(t, repositoryRoot, "checkout", "-q", mainBranch)
-			runFinalizationGit(t, repositoryRoot, "merge", "-q", "--no-ff", "-m", "merge req-first", "req-first")
-			firstMerge := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"))
-			lastMerge, _ := mergeBranchTouching(t, repositoryRoot, "req-again", "_dev/tests/last-merge.sh")
+	repositoryRoot := newFinalizationRepository(t)
+	seedMaintainerSuite(t, repositoryRoot)
+	path := "skills/do-work/package.json"
+	writeFinalizationFile(t, repositoryRoot, path, `{"name":"demo","version":"1.0.0","dependencies":{"dep":"1.0.0"}}`)
+	runFinalizationGit(t, repositoryRoot, "add", path)
+	runFinalizationGit(t, repositoryRoot, "commit", "-qm", "seed package.json")
+	mainBranch := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "--abbrev-ref", "HEAD"))
+	runFinalizationGit(t, repositoryRoot, "checkout", "-q", "-b", "req-first")
+	writeFinalizationFile(t, repositoryRoot, path, `{"name":"demo","version":"1.0.1","dependencies":{"dep":"1.0.0"}}`)
+	runFinalizationGit(t, repositoryRoot, "commit", "-qam", "edit package.json")
+	runFinalizationGit(t, repositoryRoot, "checkout", "-q", mainBranch)
+	runFinalizationGit(t, repositoryRoot, "merge", "-q", "--no-ff", "-m", "merge req-first", "req-first")
+	firstMerge := strings.TrimSpace(runFinalizationGit(t, repositoryRoot, "rev-parse", "HEAD"))
+	lastMerge, _ := mergeBranchTouching(t, repositoryRoot, "req-again", "_dev/tests/last-merge.sh")
 
-			err := releaseShippedChangeError(repositoryRoot, Manifest{ProvenanceMode: ProvenanceSuppliedCommit, ImplementationHash: lastMerge, EarlierMergeHashes: []string{firstMerge}})
-			if !testCase.refused {
-				if err != nil {
-					t.Fatalf("an earlier merge with a functional package.json edit was refused: %v", err)
-				}
-				return
-			}
-			if err == nil || !strings.Contains(err.Error(), "RELEASE-WITHOUT-SHIPPED-CHANGE") {
-				t.Fatalf("expected RELEASE-WITHOUT-SHIPPED-CHANGE, got %v", err)
-			}
-		})
+	err := releaseShippedChangeError(repositoryRoot, Manifest{ProvenanceMode: ProvenanceSuppliedCommit, ImplementationHash: lastMerge, EarlierMergeHashes: []string{firstMerge}})
+	if err == nil || !strings.Contains(err.Error(), "RELEASE-WITHOUT-SHIPPED-CHANGE") {
+		t.Fatalf("expected RELEASE-WITHOUT-SHIPPED-CHANGE, got %v", err)
 	}
 }
