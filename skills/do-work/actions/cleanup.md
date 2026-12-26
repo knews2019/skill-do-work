@@ -2,23 +2,7 @@
 
 > **Part of the do-work skill.** Invoked when routing determines the user wants to tidy the archive, or automatically at the end of the work loop. Consolidates loose files and ensures the archive is well-organized. User-facing walkthrough: [`docs/cleanup-guide.md`](../docs/cleanup-guide.md).
 
-The archive holds self-contained UR folders and standalone legacy records. Each UR folder contains its original input and related REQs; standalone work does not need an invented parent. Over time, REQ files can end up loose in the archive root — either from intermediate archival (when not all REQs were done yet) or from legacy requests predating the UR system. This action fixes that.
-
-## When to Use
-
-**Use when:**
-- User wants to tidy the archive — organize loose REQs into UR folders
-- User says "cleanup", "clean up", "tidy", or "consolidate"
-- Automatically at the end of the work loop
-
-**Do NOT use when:**
-- User wants *diagnostics* on pipeline health — route to actions/forensics.md instead
-- User wants to *delete* or discard work — cleanup only reorganizes work items (URs, REQs), never deletes them. Three narrow exceptions: Pass 4 sweeps *consumed* run scratch (a `Status: consumed` directory under `do-work/runs/`) after its findings have been promoted, and *stale* run scratch only when the user passes `--sweep-stale-runs` — spent scratch, not work; Pass 5 removes stale linked Git worktrees and builder branches using the file-merge proof below; and Pass 6 *restores* content to archived REQs that were blanked by an unguarded write-back — it writes work back in rather than reorganizing it, which is why it asks first. To remove old finished work items from the working tree, route to `actions/retire.md`; it is the one action that removes work items.
-
-## When This Runs
-
-- **Automatically** at the end of every work loop (after all pending REQs are processed)
-- **Manually** when the user invokes it (e.g., `do-work cleanup`, `do-work tidy`)
+Use `actions/forensics.md` for diagnostics and `actions/retire.md` to remove old finished work. Cleanup never deletes work items, processes requests or rewrites valid history. Under `do-work/` it deletes only eligible run scratch.
 
 ## Steps
 
@@ -36,94 +20,42 @@ An agent repairs missing details in an archived record by hand, during deliberat
 
 A record with intact old prose but no frontmatter is an old record: add the header above the text. An empty, truncated or malformed record needs restoration (Pass 6), not guessed text. Installation, hooks and the automatic end-of-loop run never repair metadata.
 
-Seven passes, in order:
+Check every pass even when the archive looks tidy.
 
 ### Pass 0: Sweep Finished Queue Items
 
-Scan `do-work/queue/` and the working directory for REQs with terminal statuses that should have been archived but weren't — typically from manual work, different agents, or legacy sessions that completed outside the standard work pipeline.
-
-**Safe because it sweeps only terminal statuses.** A REQ carrying `completed`, `failed`, `cancelled` or any of their variants is finished by definition, so moving it out of `working/` takes nothing away from anyone. **Do not argue this pass's safety from the Execution Model's ownership rule**: that rule is about who *releases* (`actions/work-reference.md` → **Execution Model — Claim Anywhere, One Releaser**), and it does not say a claimed `working/` file is this session's — any checkout may have claimed it — `actions/work-reference.md` → **Crash Recovery (Step 1)** exists precisely because it may not be. Pass 0 never touches a `claimed` REQ (step 4 below), which is what keeps the two rules from colliding. When cleanup runs at the end of a work loop (`actions/work.md` Step 10), Step 8 has already moved out every REQ that run finished, so no in-flight REQ sits terminal-in-`working/` for Pass 0 to sweep out from under a builder.
-
-1. **Glob `do-work/queue/REQ-*.md`**
-2. **Read each REQ's frontmatter** `status` field
-3. **If status is a canonical terminal value or a documented status alias** — normalize the alias under the Schema Read Contract before moving, then treat its canonical terminal value as the archival decision:
-   - **Normalize non-standard statuses** before moving according to the Schema Read Contract's `status` row; do not maintain a second alias list here
-   - Move the REQ to `do-work/archive/` root (Pass 1 and Pass 2 will then consolidate it into the correct UR folder)
-   - Report: `Swept REQ-NNN from do-work/queue/ (was status: {original}) → archive`
-4. **Leave `pending`, `pending-answers`, `blocked`, and `claimed` REQs untouched** — those are active queue items (`blocked` waits on an external condition)
-5. **Also check `do-work/working/`** — if any REQ there has a canonical terminal status or a documented status alias, it was finished but never moved out (a crashed prior run). Apply the same Schema Read Contract normalization, move it to `do-work/archive/` root, and report it. Moving it out of `working/` also drops its `## In Progress (interrupted)` entry from `do-work/CHECKPOINT.md` — **this checkout's own-label entry only; one carrying another checkout's `writer:` label records a claim held elsewhere and is left alone.** `actions/work-reference.md` → **In-Progress Record (Step 1)** states when that removal is owed, how the label is derived, and why the removal is part of the move rather than a later sweep.
+The command normalizes status aliases under the **Schema Read Contract** in `actions/work-reference.md` and archives only stopped REQs from `queue/` and `working/`. Never touch active or claimed work. A move from `working/` removes only this checkout's own checkpoint entry, preserving foreign claims. Report any terminal records left behind.
 
 ### Pass 1: Close Completed User Requests
 
-Check `do-work/user-requests/` for UR folders that are ready to archive.
+Membership comes from `user_request:` across queue, working and the recursive archive outside `archive/hold/`. Never decide closure from the capture-time `requests:` array. Report missing non-retired IDs from that array without blocking closure.
 
-**The closure condition, stated — not a stored list.** A UR is ready to archive only when **every REQ carrying `user_request: UR-NNN` in its frontmatter, wherever it currently sits, is terminally resolved.** Membership is derived by scanning that field; it is never read off the UR's `requests:` array. That array is the capture-time record of the REQs capture itself created (`actions/capture.md` Step 5) and nothing maintains it afterward — review-spawned follow-ups, addendum REQs, and clarify-derived REQs all carry `user_request:` without ever being appended to it. Keying on the array archives a UR whose follow-ups are still queued and strands their UR reference. This is the same predicate `actions/work.md` Step 8 evaluates on its archive path; the two readers must not drift apart.
-
-For each UR folder in `do-work/user-requests/`:
-
-1. **Collect the UR's REQs** by scanning `user_request` throughout `do-work/queue/`, `do-work/working/` and `do-work/archive/`, including misplaced and legacy members. Exclude `archive/hold/`.
-2. **Normalize each collected REQ's status, then check the terminal-resolved set** (see `actions/work-reference.md`'s Schema Read Contract → Terminal-resolved status set; don't restate or fork either list here). Any status outside it holds the UR open, **`failed` included** (how a `failed` REQ is resolved so it leaves this held-open state is defined at that canonical statement — do not re-derive it here).
-   If the same REQ-ID is found in **both** `do-work/archive/` root and `do-work/archive/UR-NNN/`, flag it and leave the UR in `user-requests/` untouched: `⚠ Duplicate: REQ-NNN found in both archive/ root and archive/UR-NNN/. Resolve manually, then re-run cleanup.`
-3. If **ALL** collected REQs are terminally resolved (and no duplicates flagged):
-   - Gather any loose completed/cancelled REQ files from their archived locations into the UR folder
-   - Move the entire UR folder to `do-work/archive/UR-NNN/`
-   - Report: `Archived UR-NNN (all N REQs resolved)` — when any were cancelled, say so: `(N-K complete, K cancelled)`
-4. If **NOT all** collected REQs are terminally resolved:
-   - Leave the UR folder in `user-requests/` — it's not ready yet
-   - Report: `UR-NNN still open (X/Y REQs complete)`. When the only unresolved members are `failed` REQs, also name them and the exit: cancel each with `do-work abandon REQ-NNN` (`actions/abandon.md`), which flips it to `cancelled` in place so the UR closes on the next cleanup. This is the one transition out of `failed` — a completed follow-up REQ does the recovery work but never resolves the original, so the failed REQ must be cancelled either way. Without this line a UR held open by a failure looks stuck with no stated way out.
-5. **Report-only cross-check against the array.** Any REQ id listed in the UR's `requests:` array that the scan in step 1 found in nowhere in those trees is a missing file, not an open REQ: report `⚠ REQ-NNN listed in UR-NNN's requests: array but found nowhere`. Skip ids with a `- REQ-N` record line in `do-work/archive/retired.md`. It must never hold the UR open — a stale array entry that wedges closure is the failure this pass was rewritten to avoid.
+Only completed, completed-with-issues and cancelled members count as resolved. Duplicates hold the UR open. Report both paths for manual resolution. When only failures remain, name each and suggest `do-work abandon REQ-NNN`. A successful follow-up leaves the original failure unresolved.
 
 ### Pass 2: Consolidate Archived Members
 
-For each archived REQ outside `archive/hold/`, use its explicit `user_request` to consolidate a misplaced member into its existing parent's `archive/UR-NNN/` folder, including members under `legacy/` or another archive folder. A missing, held or ambiguous parent is reported; an active parent waits until its members resolve and Pass 1 can close it. A reference to an already retired parent stays in place. Matching numeric REQ/UR aliases do not make duplicate records safe: ambiguous identity and filename/header disagreement are held.
-
-Parentless files loose in the archive root move to `archive/legacy/`; already stored standalone records remain where they are. Never invent a UR to make a move possible. Destination collisions and dirty paths refuse the affected operation group without stopping independent safe groups.
+Members join their explicit parent's archive folder. Parentless root records go to `archive/legacy/`. Never invent a parent or touch `archive/hold/`. Report holds, including ambiguous identities, missing or active parents, collisions and dirty targets. Leave retired references in place. Check unexpected empty UR folders against membership, never delete them.
 
 ### Pass 3a: Foreign `do-work` Directories Elsewhere in the Repo
 
-Scan for directories named `do-work/` anywhere in the repo EXCEPT the project root (skipping `.git/`, nested Git repositories, and installed skill directories that contain `SKILL.md`).
-
-A nested `do-work/` folder may belong to another project or an imported history, so moving its files into the main queue mixes two histories and can collide with retired request numbers.
-
-1. **Report each folder in one finding and move nothing.** Emit a manual `CLEANUP-FOREIGN-DO-WORK-DIR` finding naming the folder's repo-relative path.
-2. **Leave every file inside it untouched.** The user decides whether to keep, rename, or manually merge the folder.
+Report each `CLEANUP-FOREIGN-DO-WORK-DIR` path. Leave the entire nested tree untouched.
 
 ### Pass 3b: Misplaced Folders Within the Archive
 
-Check for UR folders that ended up in wrong locations within the archive.
-
-1. Check if `do-work/archive/user-requests/` exists (this is a common mistake — the entire `user-requests/` dir got moved instead of individual UR folders)
-2. If it exists, for each `UR-NNN/` folder inside it:
-   - If `do-work/archive/UR-NNN/` does NOT already exist: move it up to `do-work/archive/UR-NNN/`
-   - If `do-work/archive/UR-NNN/` DOES already exist: merge contents (move files from the misplaced folder into the correct one)
-   - Report: `Fixed misplaced UR-NNN (was in archive/user-requests/)`
-3. If `do-work/archive/user-requests/` is now empty, remove it
+The command moves misplaced `archive/user-requests/UR-NNN/` contents into `archive/UR-NNN/` subject to collision checks.
 
 ### Pass 4: Sweep Consumed and Stale Run Directories
 
-Actions using the durable background-agent pattern (for example code-review and deep-explore — see `crew-members/background-agents.md`) each delete their own `do-work/runs/<action>-<ts>/` directory once its findings are consumed. This pass is the **safety net** for the narrow case where an owner recorded `Status: consumed` after delivery/promotion but the session ended before the following deletion. Synthesis alone never qualifies.
+Only a root `manifest.md` marked `Status: consumed` permits automatic deletion of run scratch. Synthesis or legacy `complete` does not prove delivery. Other runs qualify as stale only when all four checks pass:
 
-1. **Glob `do-work/runs/*/`** (each is one run directory).
-2. **Read each run's `manifest.md`** and check its `Status:` line.
-3. **If `Status: consumed`** — the run's findings were delivered/promoted and the directory is spent scratch. **Delete it.** Record the exact deleted path for the Commit section and report: `Swept run dir do-work/runs/{name} (Status: consumed)`.
-4. **If the manifest is missing, or `Status:` is anything other than `consumed`** (`in-progress`, `synthesized`, or the legacy `complete`) — **leave it untouched** and report its actual status. An in-progress run may need missing work; a synthesized/legacy-complete run may contain an assembled output the user never received. See `crew-members/background-agents.md` for the recovery branches; never infer consumption from synthesis.
-5. **Check every other run for staleness.** A run whose status is not exactly `consumed` is *stale* when all four conditions hold:
-   - Every REQ id written in its root `manifest.md` (each whole `REQ-<digits>`, in a table, a list or prose) resolves to exactly one archived REQ with a stopped status (`completed`, `completed-with-issues`, `cancelled` or `failed`) outside `archive/hold/`. An id with no request file anywhere also counts when a readable `do-work/archive/retired.md` lists it.
-   - No REQ in `do-work/queue/` or `do-work/working/` names the run directory, and none of the manifest's REQ ids is in either folder.
-   - No claim in `do-work/CHECKPOINT.md` holds one of those REQ ids. The checkpoint is the suite's recorded live-session evidence. A session that recorded no claim shows only through its writes, which the next condition covers.
-   - Nothing in the run tree (files and directories, nested and hidden) changed for 14 days.
+1. The root manifest names at least one REQ. Each ID identifies one stopped archived record outside hold, or a retired ID with no remaining file.
+2. No queued or working REQ names the run or has one of those IDs.
+3. No checkpoint claim holds any of the IDs.
+4. The entire tree, including hidden files and directories, has been unchanged for 14 days.
 
-   Time alone never qualifies a run. A run with no root `manifest.md`, or a manifest that names no REQ id, is never stale, because cleanup cannot tell which requests it served; it stays until its owner or the user removes it. Any input that cannot be read (the manifest, the checkpoint, a queue or working REQ, or a symlink or special file in the tree) holds the run.
+Report stale and held runs with paths, sizes and reasons. Only the user may supply `--sweep-stale-runs`. Never add it yourself. Missing evidence, unsafe entries, dirty tracked files or changed claims or inventory prevent deletion. Report non-rollback untracked deletions and any recovery command for tracked files.
 
-   Every cleanup call, including the automatic end-of-loop run and `--dry-run`, lists each stale run as `CLEANUP-STALE-RUN` with its path, its total file bytes and the reason it qualifies. When at least one stale run exists, old runs that stay are listed as `CLEANUP-STALE-RUN-HELD` with the reason. These reports never change the exit status, and with no stale run this step stays silent. **Delete a stale run only when the user passes `--sweep-stale-runs`;** the report names the flag only in its stop reason, never in `next_argv`, so an agent never adds it on its own. `--dry-run --sweep-stale-runs` previews the deletion. Before the deletion starts, the command reruns the four conditions on a fresh read and compares the planned file and directory inventory and which files are tracked. A run that changed, gained a claim or changed what is tracked stays whole and is reported refused; other stale runs are still swept. A run with a dirty tracked file is listed as `CLEANUP-STALE-RUN-HELD`, never offered.
-
-6. **List old deliverables after the run reports.** Report each `CLEANUP-OLD-DELIVERABLE` with its path, total bytes and reason. Only the name of a file or folder directly under `do-work/deliverables/` supplies its whole `REQ-<digits>` IDs. It must name at least one. Each must resolve to one archived or retired request with status `completed`, `cancelled` or `failed`. Older retirement records without a status also count. Skip held requests, checkpoint claims and IDs mentioned anywhere in a queued or working request. Require 14 days without changes, including nested and hidden files and directories. Skip unsafe or unreadable entries and `periodic-check/`.
-
-   These findings leave the exit status unchanged and offer no deleting command. An old entry can be a finished product such as a video. Cleanup never deletes deliverables, even with `--sweep-stale-runs`.
-
-This is the only pass that deletes anything **under `do-work/`** rather than reorganizing it, and it is scoped strictly to **run scratch** — a `Status: consumed` directory under `do-work/runs/`, or a stale run the user swept with `--sweep-stale-runs`. URs, REQs, and every other `do-work/` artifact are still only ever moved, never deleted. (Pass 5 also deletes, but its objects are git worktrees and branches outside `do-work/`, and it only discards unmerged work with the user's explicit consent.)
-
-Tracked run files use the normal Git transaction and rollback. An entirely untracked consumed run cannot be restored from Git, so the command revalidates the exact file inventory and `Status: consumed` immediately before deleting it and labels those changes `non-rollback spent-scratch deletion`. Stale runs follow the same split: a stale run's tracked files use the Git transaction, and its untracked files (a wholly untracked run, or the untracked part of a mixed run) are removed after it and labeled `non-rollback stale-run deletion`. Immediately before that removal the command checks that the run's remaining files still match the plan; if they do not, the untracked files stay and the refusal names the `git restore` command that brings back the tracked files the transaction already deleted. This narrow exception follows the spent-scratch invariant above and does not weaken the dirty-target rule for any durable group or any mixed tracked/untracked consumed run.
+Report `CLEANUP-OLD-DELIVERABLE` with path, bytes and reason. A safe top-level entry under `do-work/deliverables/` outside `periodic-check/` must be unchanged throughout for 14 days. Its name must contain REQ IDs, each uniquely archived or retired as completed, cancelled or failed (older retirement records may lack status). Holds, checkpoint claims and mentions in queued or working requests exclude it. Never delete deliverables, even with `--sweep-stale-runs`.
 
 ### Pass 5: Orphaned Worktrees (consent-gated)
 
@@ -137,7 +69,7 @@ Inspect every registered secondary Git worktree, including detached checkouts. A
 
 ### Pass 6: Restore Blanked Archived REQs (consent-gated)
 
-Recovers archived REQ and UR files whose content was destroyed by an unguarded `commit:` write-back — the file survives as 0 bytes or with its frontmatter gone, so the decision trail it held is only in git history. (Origin incident: six archived REQs, 8 KB to 26 KB each, were truncated to nothing in a consumer repo; each blanking commit reported `1 file changed, N deletions(-)` and nothing read that number.) `tools/do-work-cli.sh record-commit-hash` guards new writes. This pass repairs earlier damage.
+Check archived REQs and URs for lost content even when correctly filed. Never repair a blanked file or its `commit:` by hand.
 
 **Runs last, after the passes above have moved files.** A blanked REQ that Pass 1 or Pass 2 just consolidated into a UR folder is scanned at its final path, so the restore writes where the file now lives and the Commit section stages one path per file rather than a move plus an edit.
 
@@ -153,30 +85,13 @@ Recovers archived REQ and UR files whose content was destroyed by an unguarded `
 
 4. **A file with no recovery source is reported, not restored.** Git may hold no earlier content for a file (never committed non-empty, or history rewritten past it). The result then reports a `BLANKED-RECORD-UNRECOVERABLE` finding. For a genuinely truncated record, say that Git has no recovery source and the user should check backups. Missing frontmatter alone does not prove content loss.
 
-Restoration replaces historical content, which is why it asks: the recovered blob is the pre-blanking commit's version, so it silently discards anything written to the file afterward.
-
 ### Repoint Documentation Links
 
-Durable docs outside `do-work/` may link to files the passes above just moved (e.g. a prime doc's `## Lessons` section linking `[REQ-987](../do-work/archive/REQ-987-slug.md)`). The move is the only moment both the old and new path are known, so repointing is part of cleanup — not a separate "find broken links" sweep afterward.
-
-1. **As any pass moves a file, record its old → new repo-relative path.** This applies to every move cleanup makes, whichever pass makes it — the passes above are the current set, not a closed list.
-2. **After all passes**, for each moved file, search the repo's tracked markdown outside `do-work/` for references to it. Match on the **filename** — REQ filenames are unique, and referrers use relative paths, so matching the full old path would miss them:
-
-   ```bash
-   git grep -l -F 'REQ-987-slug.md' -- '*.md' ':(exclude)do-work'
-   ```
-
-   `-F` because filenames contain dots; `git grep` searches tracked files only, so untracked noise and `do-work/` internals are excluded by construction.
-3. **For each hit, rewrite the link target** to the correct relative path from the linking file's directory to the file's new location, using the old → new mapping from step 1. A link written as this repository's own GitHub blob URL (`https://github.com/<owner>/<repo>/blob/main/<path>`, owner and repo from the `origin` remote) stays a blob URL and gets the new path. Three guards:
-   - **Preserve anchors.** A link like `REQ-987-slug.md#lessons-learned` keeps its `#fragment` suffix — rewrite only the path portion of the target.
-   - **Rewrite path occurrences, not bare mentions.** The filename grep also hits prose that mentions `REQ-987-slug.md` with no path component. Rewrite occurrences of the old path (any relative spelling of it); leave a bare filename with no path component alone — never graft a path onto a prose mention.
-   - **Tracked files only, by design.** `git grep` won't see an untracked, not-yet-committed doc that links to a moved file. That scope is deliberate (link-checking tests validate tracked files); the repoint does not guarantee zero broken links in untracked drafts.
-
-Risk note: a bad rewrite could mangle a doc, but it's git-reversible, the change is reviewable in the cleanup commit diff, and any link-checking test the repo runs doubles as the regression detector.
+The command updates relative and repository blob links for every move. Verify that tracked Markdown outside `do-work/` has no stale paths, anchors are intact and bare filename mentions are unchanged.
 
 ## Reporting
 
-Print a summary at the end:
+Summarize moves, cancellations, remaining holds with reasons, and the exact paths of run deletions. For example:
 
 ```
 Archive cleanup complete:
@@ -205,70 +120,6 @@ For each checkout or branch that Pass 5 removed or kept, say what work it held a
 
 Print the "Archive is clean" line only when Passes 5 and 6 also came back empty. A clean archive says nothing about worktrees or blanked content — a well-organized archive full of 0-byte REQs satisfies every other pass. When Pass 5 found leftovers, or Pass 6 found damage, each reports it even if every other pass was a no-op.
 
-## Archive Structure After Cleanup
-
-```
-do-work/archive/
-├── UR-001/                    # Self-contained: input + all REQs
-│   ├── input.md
-│   ├── assets/
-│   ├── REQ-018-feature.md
-│   └── REQ-019-feature.md
-├── UR-002/
-│   ├── input.md
-│   └── REQ-024-feature.md
-├── legacy/                    # Standalone REQs without UR references
-│   ├── REQ-001-old-task.md
-│   └── REQ-002-old-task.md
-└── hold/                      # Items on hold (paused by user — cleanup skips these)
-```
-
-**Every safe loose record is consolidated; records with unresolved holds stay in place and are reported.** Structure is not the only property worth checking: a correctly-placed REQ can still be a 0-byte file, which is what Pass 6 looks for.
-
 ## Commit (Git repos only)
 
 Use the canonical command's `--commit` option for one guarded commit of the exact eligible move, repair and link paths. It refuses overlapping dirty targets, leaves unrelated staged changes in the index, and rolls back a failure before the commit. Do not reproduce its staging or commit with a broad directory command. Non-rollback scratch/worktree operations retain the separate-run restrictions stated above.
-
-## What This Action Does NOT Do
-
-- Delete work items — only run scratch is deleted outright (`Status: consumed`, or stale with the user's `--sweep-stale-runs`); URs, REQs, and other durable artifacts are moved. Pass 5 removes stale Git worktrees and branches under its checks above. Removing old finished work items is the separate `actions/retire.md` action.
-- Rewrite historical intent or valid metadata. Supported missing-field inference follows **Historical metadata repair** above. Other content changes are limited to: Pass 0 normalizes non-standard terminal statuses (`done` → `completed`, etc.) in frontmatter before moving; the Repoint Documentation Links step rewrites link targets in docs that reference moved files; and Pass 6, with the user's consent, rewrites a blanked file's whole content from git history and re-applies its `commit:` field in the same `cleanup --restore-blanked` transaction.
-- Touch **active** files in `do-work/queue/` (the queue) or `do-work/working/` — `pending`, `pending-answers`, `blocked`, and `claimed` REQs are actions/work.md's responsibility. Exceptions: Pass 0 sweeps REQs with terminal statuses (`completed`, `done`, `failed`, etc.) from `do-work/queue/` and working/ to archive — that's recovering stranded finished work, not queue processing. Pass 3a reports nested `do-work/` folders outside the project root without moving them. Pass 5 reads exact REQ identity and location as deletion evidence but never changes a REQ file; finding the REQ in `working/` forbids automatic removal.
-- Archive UR folders that still have pending/in-progress REQs
-- Process any REQ files (use actions/work.md for that)
-
-## Common Rationalizations
-
-Guard against these during cleanup:
-
-| If you're thinking... | STOP. Instead... | Because... |
-|---|---|---|
-| "This REQ is probably done" | Check the actual status in frontmatter and verify against git history | Premature archival loses in-progress work |
-| "Close enough to completed — archive it" | Only archive REQs with terminal status (completed, failed, cancelled) | Non-terminal REQs belong in the queue, not the archive |
-| "This UR folder looks empty, delete it" | Check if REQs reference it via `user_request` field | Empty UR folders may have REQs still in the queue or working/ |
-| "The archive structure is fine, skip reorganization" | Run all 7 passes even if the archive looks clean | Loose files, consumed run scratch, orphaned worktrees, and blanked REQ content accumulate independently — any of them can need cleanup, and a tidy archive of 0-byte files looks clean to every pass but Pass 6 |
-| "That archived REQ is empty, so it must have been an empty REQ" | Run Pass 6's scanner before believing it | A 0-byte archived REQ is the signature of an unguarded `commit:` write-back, not of an empty request — six real REQs of 8–26 KB were lost that way, and their content is recoverable only until `git gc` runs |
-
-## Red Flags
-
-- REQ with terminal status (completed/failed/cancelled) still in `do-work/queue/` or `do-work/working/`
-- UR archived but some of its REQs still pending in the queue — Pass 1 keyed on the UR's `requests:` array (a capture-time record) instead of scanning `user_request:` frontmatter, so review-spawned and addendum follow-ups were invisible to it
-- Duplicate REQs found in multiple locations (queue + archive, or working + archive)
-- UR folder in archive with no REQ files inside
-- A UR whose REQs are all `completed-with-issues` never closes (stays in `user-requests/`) — Pass 1 is filtering on the literal `completed` instead of the terminal-resolved set (`completed`, `completed-with-issues`, or `cancelled`; see `actions/work-reference.md`)
-- A UR held open forever by a `cancelled` REQ — same bug class: `cancelled` is terminally resolved and must count toward UR closure
-- A moved file still referenced by its old path in tracked markdown after cleanup — the repoint step was skipped or missed a referrer
-- A 0-byte or frontmatter-less REQ in `do-work/archive/` after cleanup reported a clean archive — Pass 6 was skipped, or it ran non-interactively and its report was not read
-- A restored REQ whose `commit:` field was hand-edited outside `cleanup --restore-blanked` — the repair bypassed the very guard that exists because free-form edits at this step caused the damage
-
-## Verification Checklist
-
-- [ ] All 7 cleanup passes attempted (Passes 0–6; Pass 3 includes 3a and 3b)
-- [ ] No terminal-status REQs remain in `do-work/queue/` or `do-work/working/`
-- [ ] Every safely movable archived member is inside its explicit UR folder; remaining holds name their reason
-- [ ] No empty UR folders remain in archive (unless REQs are still pending elsewhere)
-- [ ] Every UR Pass 1 closed had its membership derived from the `user_request:` frontmatter scan across `do-work/queue/`, `do-work/working/`, `do-work/archive/` recursively outside hold — never from `input.md`'s `requests:` array
-- [ ] Every moved file's old path greps to zero hits in tracked markdown outside `do-work/`
-- [ ] Every `do-work/runs/` directory deleted by Pass 4 had `Status: consumed`, or was listed stale and swept with the user's `--sweep-stale-runs`; every other run, including missing-manifest runs, remains
-- [ ] Every tracked run deletion is staged by its exact path
-- [ ] Pass 6's scanner was run, and every file it restored was approved by the user first, written by `--restore` (not by hand), and staged by its exact path; every unrecoverable file was reported as a permanent loss
