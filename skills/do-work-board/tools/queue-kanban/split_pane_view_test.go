@@ -63,7 +63,7 @@ func splitPaneProbeSite(t *testing.T) (string, string) {
 		{"do-work/queue/REQ-801-question.md", "---\nid: REQ-801\ntitle: Choose the export format\nstatus: pending-answers\nuser_request: UR-80\nroute: B\ndomain: frontend\ncreated_at: " + stamp(5*time.Hour) + "\n---\n\n## What\n\nThe export needs one format.\n\n## Open Questions\n\n- [ ] Which format do you want?\n  Recommended: CSV, because every tool opens it\n"},
 		{"do-work/working/REQ-803-claimed.md", "---\nid: REQ-803\ntitle: Dock the details panel\nstatus: claimed\nuser_request: UR-80\nroute: C\ndomain: frontend\nclaimed_at: " + stamp(50*time.Minute) + "\nwrite_set: [web/panel.js, web/panel.css]\nestimate:\n  p50_active_minutes: 90\n---\n\n## What\n\nThe panel stays beside the cards.\n\n## Scope\n\n- [x] The panel **opens**\n- [ ] The panel closes\n\n## AI Execution State (P-A-U Loop)\n\n- [ ] **[PLAN]:** builder bookkeeping\n"},
 		{"do-work/archive/REQ-807-done.md", "---\nid: REQ-807\ntitle: Speed up the tests\nstatus: completed\nuser_request: UR-81\nroute: B\ndomain: backend\nclaimed_at: " + stamp(4*time.Hour) + "\ncompleted_at: " + stamp(3*time.Hour) + "\n---\n"},
-		{"do-work/queue/REQ-840-waiting.md", "---\nid: REQ-840\ntitle: Cache the status\nstatus: pending\nuser_request: UR-81\ndepends_on: [REQ-803]\ndomain: backend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
+		{"do-work/queue/REQ-840-waiting.md", "---\nid: REQ-840\ntitle: Cache the status\nstatus: pending\nuser_request: UR-81\ndepends_on: [REQ-803]\nassigned_to: blue-session\ndomain: backend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
 	}
 	for requestNumber := 810; requestNumber < 830; requestNumber++ {
 		files = append(files, verifyFixtureFile{
@@ -186,12 +186,12 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 	if clicked.PaneId != "REQ-803" || clicked.Selected != "REQ-803" || clicked.DrawerOpen {
 		t.Errorf("a click must fill the pane and leave the drawer closed: %+v", clicked)
 	}
-	for _, wantText := range []string{"UR-80", "claimed", "Dock the details panel", "The panel stays beside the cards.", "do-work catch-up REQ-803", "frontend", "1 of 2"} {
+	for _, wantText := range []string{"UR-80", "claimed", "Dock the details panel", "The panel stays beside the cards.", "do-work catch-up REQ-803", "frontend", "1 of 2 ticked"} {
 		if !strings.Contains(clicked.PaneText, wantText) {
 			t.Errorf("the pane does not show %q: %q", wantText, clicked.PaneText)
 		}
 	}
-	if want := []string{"done: The panel opens", "open: The panel closes"}; !reflect.DeepEqual(clicked.Checklist, want) {
+	if want := []string{"ticked: The panel opens", "not ticked: The panel closes"}; !reflect.DeepEqual(clicked.Checklist, want) {
 		t.Errorf("checklist = %q, want %q", clicked.Checklist, want)
 	}
 	if want := []string{"web/panel.js", "web/panel.css"}; !reflect.DeepEqual(clicked.Files, want) {
@@ -208,7 +208,7 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 	if moved.Selected != "REQ-840" || moved.PaneId != "REQ-840" || moved.ListScroll <= 0 {
 		t.Errorf("End and up must select REQ-840 and scroll to it: %+v", moved)
 	}
-	if !strings.Contains(moved.PaneText, "Waits for REQ-803") || strings.Contains(moved.PaneText, "do-work run") || len(moved.Files)+len(moved.Checklist) > 0 || strings.Contains(moved.PaneText, "Checklist") {
+	if !strings.Contains(moved.PaneText, "Waits for REQ-803") || !strings.Contains(moved.PaneText, "Kept for blue-session") || strings.Contains(moved.PaneText, "do-work run") || len(moved.Files)+len(moved.Checklist) > 0 || strings.Contains(moved.PaneText, "Checklist") {
 		t.Errorf("a waiting card must say so and leave out what it does not have: %q", moved.PaneText)
 	}
 	session.evaluateInPage(t, `(document.querySelector('[data-window-hours="48"]').click(), true)`)
@@ -289,13 +289,123 @@ func TestBrowserBehaviorSplitPaneKeepsListAndDetailsTogether(t *testing.T) {
 	}
 }
 
+// Pins two ways to lose the place beside the open drawer. The drawer takes 620px,
+// so a common laptop window got the phone layout, with the list below the fold.
+// And the highlighted line could be another card than the one in the drawer.
+func TestBrowserBehaviorSplitPaneListStaysInStepWithTheDrawer(t *testing.T) {
+	lookupBrowserForBehaviorProbe(t)
+	siteDirectory, indexHTML := splitPaneProbeSite(t)
+	session := startTrustedInputBrowserSessionAtFragment(
+		t, "split pane beside the drawer", siteDirectory, indexHTML, "#board/split-pane", "--window-size=1440,900")
+	defer session.closeBrowserSession()
+	session.waitForPageCondition(t, "the lines", `document.querySelectorAll('#split-list [role="option"]').length === 24`)
+
+	type placeReading struct {
+		Selected, DrawerId, Narrowing     string
+		SelectedInView, NavShown          bool
+		LinesInView, LinesBelow           int
+		ListWidth, ListOverflow, Overflow float64
+		TopBarTop                         float64
+	}
+	measure := func(label string) placeReading {
+		t.Helper()
+		var reading placeReading
+		session.decodeResult(t, label, session.evaluateInPage(t, `(async function () {
+  // Two frames: the list follows a change of its size in the first one.
+  await new Promise(function (resolve) { requestAnimationFrame(function () { requestAnimationFrame(resolve); }); });
+  var list = document.getElementById("split-list"), listBox = list.getBoundingClientRect();
+  var boardBox = document.getElementById("board-main").getBoundingClientRect();
+  function isInView(line) {
+    var box = line.getBoundingClientRect();
+    var heading = line.parentNode.querySelector(".split-group-heading").getBoundingClientRect();
+    return box.height > 0 && box.top >= Math.max(listBox.top, boardBox.top, heading.bottom) - 1 && box.bottom <= Math.min(listBox.bottom, boardBox.bottom, innerHeight) + 1;
+  }
+  var selected = list.querySelector('[aria-selected="true"]');
+  var narrowing = document.getElementById("split-list-narrowing");
+  return {
+    selected: selected ? selected.dataset.splitRequest : "", selectedInView: !!selected && isInView(selected),
+    drawerId: document.querySelector(".detail-drawer").hidden ? "" : document.getElementById("detail-id").textContent,
+    narrowing: narrowing && narrowing.getClientRects().length ? narrowing.textContent : "",
+    navShown: document.getElementById("split-nav").getClientRects().length > 0,
+    linesBelow: selected ? Array.from(list.querySelectorAll('[role="option"]')).filter(function (line) { return isInView(line) && line.getBoundingClientRect().top > selected.getBoundingClientRect().top; }).length : 0,
+    linesInView: Array.from(list.querySelectorAll('[role="option"]')).filter(isInView).length,
+    topBarTop: document.querySelector(".board-topbar").getBoundingClientRect().top,
+    listWidth: listBox.width, listOverflow: list.scrollWidth - list.clientWidth,
+    overflow: document.getElementById("split-pane-view").scrollWidth - document.getElementById("split-pane-view").clientWidth
+  };
+})()`), &reading)
+		return reading
+	}
+	run := func(script string) {
+		t.Helper()
+		session.evaluateInPage(t, `(function () { `+script+`; return true; })()`)
+	}
+	search := func(text string) {
+		t.Helper()
+		run(`var box = document.getElementById("filter-search"); box.value = "` + text + `"; box.dispatchEvent(new Event("input"))`)
+	}
+
+	for _, width := range []int{1024, 1100, 1280, 1366} {
+		session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
+			"width": width, "height": 800, "deviceScaleFactor": 1, "mobile": false}, true)
+		// From the top of the list, so the line stands at the lower edge when the
+		// drawer opens and the lines get higher.
+		run(`document.getElementById("split-list").scrollTop = 0; document.querySelector('[data-split-request="REQ-820"]').click(); document.getElementById("split-full-record").click()`)
+		for _, drawerWidth := range []string{"620px", "2000px"} {
+			run(`document.documentElement.style.setProperty("--detail-panel-width", "` + drawerWidth + `")`)
+			beside := measure("beside the drawer")
+			if beside.Selected != "REQ-820" || beside.DrawerId != "REQ-820" || !beside.SelectedInView || beside.LinesInView < 4 || beside.LinesBelow < 1 || beside.ListOverflow > 0 || beside.Overflow > 0 || beside.TopBarTop != 0 {
+				t.Errorf("%dpx window, drawer %s: the list must show the selected line and lines around it, and the top bar must stay: %+v", width, drawerWidth, beside)
+			}
+		}
+		run(`document.documentElement.style.removeProperty("--detail-panel-width"); document.getElementById("detail-close").click()`)
+		if closed := measure("drawer closed"); !closed.SelectedInView || !closed.NavShown {
+			t.Errorf("%dpx window: closing the drawer lost the place: %+v", width, closed)
+		}
+	}
+
+	// Where the lists on the left have no room, the reader still sees what they chose.
+	session.callDevToolsMethod(t, "Emulation.setDeviceMetricsOverride", map[string]any{
+		"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false}, true)
+	run(`document.querySelector('[data-split-status="queued"]').click(); document.querySelector('[data-split-user-request="UR-81"]').click(); document.getElementById("split-full-record").click()`)
+	if narrowed := measure("narrowed list"); !narrowed.NavShown && narrowed.Narrowing != "Only Queued next, UR-81" {
+		t.Errorf("nothing says that the list is narrowed: %+v", narrowed)
+	}
+	run(`document.getElementById("filter-clear").click()`)
+	if cleared := measure("cleared list"); cleared.Narrowing != "" {
+		t.Errorf("the list still says it is narrowed: %+v", cleared)
+	}
+
+	// A filter without a match, then other ways to the open record.
+	inStep := func(label, wantId string) {
+		t.Helper()
+		if reading := measure(label); reading.Selected != wantId || reading.DrawerId != wantId || !reading.SelectedInView {
+			t.Errorf("%s: line %q, drawer %q, in view %v; want %s in both", label, reading.Selected, reading.DrawerId, reading.SelectedInView, wantId)
+		}
+	}
+	run(`document.querySelector('[data-split-request="REQ-825"]').click()`)
+	search("no card has this text")
+	search("")
+	inStep("no match, then cleared", "REQ-825")
+	search("no card has this text")
+	search("export")
+	inStep("no match, then a filter that hides the open card", "REQ-801")
+	search("")
+	run(`document.getElementById("detail-close").click(); document.querySelector('[data-lens-target="flat"]').click(); document.querySelector('#kanban-columns [data-detail-id="REQ-826"]').click(); document.querySelector('[data-lens-target="split-pane"]').click()`)
+	inStep("opened in Columns", "REQ-826")
+	run(`document.querySelector('[data-view-target="activity"]').click(); document.querySelector('#view-activity [data-detail-id="REQ-803"]').click(); document.querySelector('[data-view-target="board"]').click()`)
+	inStep("opened on another page", "REQ-803")
+	run(`document.querySelector('[data-split-request="REQ-840"]').click(); document.querySelector('.detail-drawer [data-detail-id="REQ-803"]').click()`)
+	inStep("a link inside the drawer", "REQ-803")
+}
+
 func TestBrowserBehaviorSplitPaneTextKeepsReadableContrast(t *testing.T) {
 	lookupBrowserForBehaviorProbe(t)
 	siteDirectory, indexHTML := triageProbeSite(t)
 	session := startTrustedInputBrowserSessionAtFragment(t, "split pane contrast", siteDirectory, indexHTML, "#board/split-pane")
 	defer session.closeBrowserSession()
-	session.waitForPageCondition(t, "the lines", `document.querySelectorAll('#split-list [role="option"]').length === 7`)
-	for _, requestId := range []string{"REQ-801", "REQ-802", "REQ-803", "REQ-805", "REQ-806", "REQ-807"} {
+	session.waitForPageCondition(t, "the lines", `document.querySelectorAll('#split-list [role="option"]').length === 8`)
+	for _, requestId := range []string{"REQ-801", "REQ-802", "REQ-803", "REQ-805", "REQ-806", "REQ-807", "REQ-808"} {
 		session.evaluateInPage(t, `(document.querySelector('[data-split-request="`+requestId+`"]').click(), true)`)
 		assertReadableContrast(t, session, "split-pane-view")
 	}

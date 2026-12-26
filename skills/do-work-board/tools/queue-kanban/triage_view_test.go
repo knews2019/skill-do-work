@@ -130,8 +130,9 @@ func triageProbeSite(t *testing.T) (string, string) {
 		{"do-work/queue/REQ-802-blocked.md", "---\nid: REQ-802\ntitle: Publish the release\nstatus: blocked\nblocked_by: the mail server is up\nblocked_at: " + stamp(3*time.Hour) + "\nroute: A\ndomain: backend\n---\n"},
 		{"do-work/working/REQ-803-claimed.md", "---\nid: REQ-803\ntitle: Dock the details panel\nstatus: claimed\nuser_request: UR-80\nroute: C\ndomain: frontend\nclaimed_at: " + stamp(50*time.Minute) + "\ndispatch_at: " + stamp(40*time.Minute) + "\n---\n\n## What\n\nThe panel stays beside the cards.\n"},
 		{"do-work/queue/REQ-804-ready.md", "---\nid: REQ-804\ntitle: Add a keyboard hint\nstatus: pending\nuser_request: UR-80\nroute: A\ndomain: frontend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
-		{"do-work/queue/REQ-805-waiting.md", "---\nid: REQ-805\ntitle: Cache the status\nstatus: pending\ndepends_on: [REQ-803]\ndomain: backend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
+		{"do-work/queue/REQ-805-waiting.md", "---\nid: REQ-805\ntitle: Cache the status\nstatus: pending\ndepends_on: [REQ-803]\nassigned_to: red-session\ndomain: backend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
 		{"do-work/queue/REQ-806-earmarked.md", "---\nid: REQ-806\ntitle: Rename the tabs\nstatus: pending\nassigned_to: blue-session\ndomain: backend\ncreated_at: " + stamp(2*time.Hour) + "\n---\n"},
+		{"do-work/queue/REQ-808-blocked-and-waiting.md", "---\nid: REQ-808\ntitle: Move the old mails\nstatus: blocked\nblocked_by: the disk is mounted\nblocked_at: " + stamp(3*time.Hour) + "\ndepends_on: [REQ-803]\ndomain: backend\ncreated_at: " + stamp(5*time.Hour) + "\n---\n"},
 		{"do-work/archive/REQ-807-done.md", "---\nid: REQ-807\ntitle: Speed up the tests\nstatus: completed\nuser_request: UR-80\nroute: B\ndomain: backend\nclaimed_at: " + stamp(4*time.Hour) + "\ncompleted_at: " + stamp(3*time.Hour) + "\n---\n\n## What\n\nHidden on finished cards.\n"},
 	})
 	board, buildError := buildBoard(repoRoot, moment, defaultRecentWindow,
@@ -209,18 +210,28 @@ func TestBrowserBehaviorTriageViewPutsWaitingWorkFirst(t *testing.T) {
 		t.Fatalf("#board/triage did not open Triage: %+v", opened)
 	}
 	if !reflect.DeepEqual(opened.Needs, []string{"REQ-801", "REQ-802"}) || !reflect.DeepEqual(opened.Building, []string{"REQ-803"}) ||
-		!reflect.DeepEqual(opened.Queued, []string{"REQ-804", "REQ-805", "REQ-806"}) || !reflect.DeepEqual(opened.Done, []string{"REQ-807"}) {
+		!reflect.DeepEqual(opened.Queued, []string{"REQ-804", "REQ-805", "REQ-808", "REQ-806"}) || !reflect.DeepEqual(opened.Done, []string{"REQ-807"}) {
 		t.Errorf("cards are in the wrong part: %+v", opened)
 	}
 	if want := []string{"Ready", "Waiting", "Earmarked"}; !reflect.DeepEqual(opened.Groups, want) {
 		t.Errorf("queued groups = %v, want %v", opened.Groups, want)
 	}
-	if want := map[string]string{"needs": "2", "building": "1", "queued": "3", "done": "1"}; !reflect.DeepEqual(opened.Counts, want) {
+	if want := map[string]string{"needs": "2", "building": "1", "queued": "4", "done": "1"}; !reflect.DeepEqual(opened.Counts, want) {
 		t.Errorf("counts = %v, want %v", opened.Counts, want)
 	}
 	for _, wantText := range []string{"Which format do you want?", "CSV, because every tool opens it", "do-work clarify", "the mail server is up"} {
 		if !strings.Contains(opened.NeedsText, wantText) {
 			t.Errorf("Needs you does not show %q: %q", wantText, opened.NeedsText)
+		}
+	}
+	// A card can be held by more than one thing, and each of them must be solved.
+	for requestId, want := range map[string]string{
+		"REQ-805": "Waits for REQ-803 | Kept for red-session",
+		"REQ-808": "Blocked by: the disk is mounted | Waits for REQ-803",
+	} {
+		holdLines := session.evaluateStringInPage(t, `Array.from(document.querySelector('.triage-card [data-detail-id="`+requestId+`"]').closest(".triage-card").querySelectorAll(".triage-hold")).map(function (node) { return node.textContent; }).join(" | ")`)
+		if holdLines != want {
+			t.Errorf("%s is held by %q, want %q", requestId, holdLines, want)
 		}
 	}
 	if strings.Count(opened.NeedsText, "do-work clarify") != 1 {
@@ -235,10 +246,10 @@ func TestBrowserBehaviorTriageViewPutsWaitingWorkFirst(t *testing.T) {
 
 	session.evaluateInPage(t, `(document.querySelector('[data-route-filter="A"]').click(), true)`)
 	filtered := measure("route A")
-	if want := map[string]string{"needs": "1 / 2", "building": "0 / 1", "queued": "1 / 3", "done": "0 / 1"}; !reflect.DeepEqual(filtered.Counts, want) {
+	if want := map[string]string{"needs": "1 / 2", "building": "0 / 1", "queued": "1 / 4", "done": "0 / 1"}; !reflect.DeepEqual(filtered.Counts, want) {
 		t.Errorf("route A counts = %v, want %v", filtered.Counts, want)
 	}
-	if opened.QueuedNote != "" || !strings.HasPrefix(filtered.QueuedNote, "2 queued requests have no route yet.") {
+	if opened.QueuedNote != "" || !strings.HasPrefix(filtered.QueuedNote, "3 queued requests have no route yet.") {
 		t.Errorf("note about queued cards without a route: %q before the filter, %q under route A", opened.QueuedNote, filtered.QueuedNote)
 	}
 	session.evaluateInPage(t, `(document.getElementById("filter-clear").click(), true)`)
@@ -310,7 +321,7 @@ func TestBrowserBehaviorTriageTextKeepsReadableContrast(t *testing.T) {
 	siteDirectory, indexHTML := triageProbeSite(t)
 	session := startTrustedInputBrowserSessionAtFragment(t, "triage contrast", siteDirectory, indexHTML, "#board/triage")
 	defer session.closeBrowserSession()
-	session.waitForPageCondition(t, "the triage cards", `document.querySelectorAll('.triage-card').length === 7`)
+	session.waitForPageCondition(t, "the triage cards", `document.querySelectorAll('.triage-card').length === 8`)
 	assertReadableContrast(t, session, "triage-view")
 }
 
