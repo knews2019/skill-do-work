@@ -1,7 +1,7 @@
 ---
 id: REQ-923
 title: 'Addendum: crash recovery leaves a run alone that another session works on'
-status: pending
+status: claimed
 created_at: 2026-12-26T21:31:09Z
 user_request: UR-261
 addendum_to: REQ-883
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-922, REQ-924, REQ-925, REQ-926, REQ-927]
 batch: run-follow-ups-2026-12-26
+claimed_at: 2026-12-26T23:41:34Z
 ---
 # Addendum: Crash Recovery Leaves a Run Alone That Another Session Works On
 
