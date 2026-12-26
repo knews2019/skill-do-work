@@ -1,7 +1,7 @@
 ---
 id: REQ-921
 title: 'Verify standalone and report narration and measure MLX savings'
-status: pending
+status: claimed
 created_at: 2026-12-26T19:45:22Z
 user_request: UR-260
 domain: testing
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 related: [REQ-920]
 batch: shared-kokoro-mlx
 depends_on: [REQ-920]
+claimed_at: 2026-12-26T20:01:49Z
 ---
 # Verify Standalone and Report Narration and Measure MLX Savings
 
