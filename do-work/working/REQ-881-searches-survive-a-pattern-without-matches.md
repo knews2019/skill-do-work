@@ -1,7 +1,7 @@
 ---
 id: REQ-881
 title: '[impact-rule-change] A search still runs when a file pattern matches nothing'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:09:38Z
 user_request: UR-252
 domain: general
@@ -12,6 +12,7 @@ impact: impact-rule-change
 effort_estimate: effort-substantive
 related: [REQ-880, REQ-882]
 batch: open-tool-problems
+claimed_at: 2026-12-26T19:01:33Z
 ---
 # A Search Still Runs When a File Pattern Matches Nothing
 ## What
