@@ -1,0 +1,76 @@
+---
+id: REQ-921
+title: 'Verify standalone and report narration and measure MLX savings'
+status: pending
+created_at: 2026-12-26T19:45:22Z
+user_request: UR-260
+domain: testing
+prime_files: [skills/do-work/tools/do-work-cli/prime-do-work-cli.md, _dev/primes/prime-shell-commands.md]
+tdd: false
+maintenance: false
+impact: impact-user-visible
+effort_estimate: effort-substantive
+related: [REQ-920]
+batch: shared-kokoro-mlx
+depends_on: [REQ-920]
+---
+# Verify Standalone and Report Narration and Measure MLX Savings
+
+## What
+
+Verify the installed Kokoro command through real standalone and report narration. Make the CPU and wall-time comparison repeatable so future upgrades can be checked against the working local implementation.
+
+## Why
+
+The user reported that five concurrent narrations consumed nearly two CPU cores on an eight-core machine. With identical speech, voice and playback speed through `do-work narrate`, CPU time fell from 12.86 s to 1.69 s (87%) and wall time from 11.03 s to 5.96 s (46%). The user also reported successful GPU generation in virtualized macOS and successful automatic fallback. These are reference measurements from the user. Reproduce the comparison and report any material regression.
+
+## Context
+
+The Go tests in `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_narration_test.go` use a fake wrapper and encoder. The earlier speed experiment for REQ-875 (standalone speed control) in `_dev/experiments/REQ-875/` measures speech quality and recording length. Neither establishes backend performance. No candidate in any open UR covers the real comparison.
+
+## Detailed Requirements
+
+- Exercise the actual installed command on compatible Apple Silicon after a clean install and after upgrade or reinstall. Confirm which backend ran. Check automatic selection and a real unavailable or failing MLX case. Verify CPU compatibility without Apple dependencies.
+- Use identical reviewed speech, a fixed eligible voice such as `DO_WORK_NARRATION_VOICES=af_heart`, and the same playback speed for each CPU/MLX pair. Force each backend for the timed runs to prevent a silent fallback from counting as a GPU result.
+- Exercise `do-work narrate` at 1×, an intermediate speed such as 1.5× and the default 2×. Check playable MP3s, the voice and speed, and exact matching speech files. Verify the direct wrapper's WAV, MP3 and JSON contract. Compare pronunciation, sentence openings, names, numbers, pauses and audio quality by listening.
+- Exercise `ai-report-narrate` on a fresh local report. Verify that the player and download address the new recording, speech matches the page and the file plays. Preserve the existing 2× path, with 1× synthesis and FFmpeg doubling the tempo. Check that automatic CPU fallback still supplies usable report audio.
+- Record elapsed wall time and total user plus system CPU time including child processes. Compare repeated single narrations and separately repeat the workload with five narrations running at once. Keep the machine, cache conditions and background test load comparable. Record commands, inputs, backend evidence, environment, results and any checks that could not run. Distinguish processing time from the recording's duration.
+
+## Constraints
+
+Keep the checks in `skill-do-work` and exercise one shared installation. Keep hardware measurements independent of the test-runner changes. Coordinate by using comparable CPU accounting and stating the test load. No service or queue is needed to run the comparison. Keep recordings and report fixtures local. Preserve the user's working installation.
+
+## Dependencies
+
+Requires REQ-920 (install and upgrade shared Kokoro with MLX and CPU fallback) so the checks exercise the reproducible installation.
+
+## Builder Guidance
+
+See `narrate.go`, `narration_voices.go` and `report_narration.go` in the toolbox commands package. Use the existing CPU measurement approach in `_dev/tests/test-duration-log.sh` where useful. Use the reported percentages as a baseline and explain differences between machines. Record enough detail for a maintainer to repeat the measurement.
+
+**Surface-cost:** N/A. These are verification and measurement steps.
+
+## Red-Green Proof
+
+**RED prompt/case:** Try to confirm both end-to-end paths and the reported CPU savings from a new checkout using the current narration tests and speed experiment.
+
+**Why RED now:** The tests simulate audio generation and the timing experiment measures audio length. They cannot establish that the installed MLX path ran, played correctly or saved CPU.
+
+**GREEN when:** Repeat the paired CPU/MLX benchmark with identical inputs. Provide measured CPU and wall times for the single and concurrent cases, verify the backend, and show that standalone playback, report playback, speech correspondence, quality and automatic fallback pass on the installed version. Investigate any loss of the measured advantage.
+
+**Validation:** User confirmed
+
+## Required Lessons — Dropped for Budget
+
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (10,000 tokens) covers backend identity and checking real behavior across command entry points.
+- `_dev/primes/lessons-shell-commands.md` (10,000 tokens) covers measurement commands and parity between fixtures and real execution. Both entries have partial family coverage, so targeted excerpts are unavailable.
+
+## Full Context
+
+See UR-260 (shared Kokoro narration) in `do-work/user-requests/UR-260/input.md` for the user’s words and repository clarification.
+
+## AI Execution State (P-A-U Loop)
+- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+*Source: do-work capture-request: Make the shared Kokoro installation reproducible with Apple MLX acceleration and automatic CPU fallback, preserving the existing local implementation and CLI contract. Add a repeatable installer, upgrade support, documentation and performance verification.*
