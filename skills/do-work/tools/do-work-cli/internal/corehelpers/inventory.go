@@ -203,7 +203,7 @@ func handleAssociate(executionContext commandruntime.ExecutionContext, arguments
 	return associatePathsFile(executionContext.RepositoryRoot, pathsFile, false)
 }
 
-func associatePathsFile(repositoryRoot, pathsFile string, protectedShim bool) resultmodel.CommandResult {
+func associatePathsFile(repositoryRoot, pathsFile string, outputRows bool) resultmodel.CommandResult {
 	file, err := os.Open(absoluteFromRoot(repositoryRoot, pathsFile))
 	if err != nil {
 		return usageResult(CommandAssociate, err.Error())
@@ -221,13 +221,13 @@ func associatePathsFile(repositoryRoot, pathsFile string, protectedShim bool) re
 	}
 	if len(candidates) == 0 {
 		result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("ASSOCIATION-NO-CANDIDATES", resultmodel.SeverityInfo, nil, "candidate input contains no nonblank paths", resultmodel.FixabilityAutomatic, "", nil, []string{"test", "-s", pathsFile})}}
-		if protectedShim {
+		if outputRows {
 			exact := ""
 			result.ExactTextOutput = &exact
 		}
 		return result
 	}
-	if protectedShim {
+	if outputRows {
 		if info, statErr := os.Stat(filepath.Join(repositoryRoot, "do-work")); statErr != nil || !info.IsDir() {
 			exact := "NO-DO-WORK-DIR: nothing to associate against\n"
 			return resultmodel.CommandResult{Outcome: resultmodel.OutcomeFailure, ExactTextOutput: &exact, ExitCodeOverride: 2}
@@ -253,7 +253,7 @@ func associatePathsFile(repositoryRoot, pathsFile string, protectedShim bool) re
 		}
 		findings = append(findings, helperFinding(code, severity, []string{candidate}, evidence, resultmodel.FixabilityManual, map[bool]string{true: "assign or quarantine the path", false: ""}[id == ""], next, verify))
 	}
-	// A skipped REQ file is a warning, never a failure: in shim text mode the
+	// A skipped REQ file is a warning, never a failure: in row mode the
 	// runtime prints it to stderr after the owner rows, so the skip is announced.
 	for _, unparsed := range unparsedSummaries {
 		findings = append(findings, helperFinding("ASSOCIATION-SUMMARY-UNPARSED", resultmodel.SeverityWarning, []string{unparsed.RequestPath}, unparsed.ParseMessage+"; this REQ file claims no paths", resultmodel.FixabilityManual, "report the skipped REQ file", nil, nil))
@@ -377,11 +377,14 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 		return usageResult(CommandProtectedInventory, "start or associate is required")
 	}
 	mode := arguments[0]
+	outputRows := os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1"
 	quarantineName := "do-work-commit-secret-quarantine"
 	dryRun := false
 	for index := 1; index < len(arguments); index++ {
 		if arguments[index] == "--dry-run" {
 			dryRun = true
+		} else if arguments[index] == "--output-rows" {
+			outputRows = true
 		} else if arguments[index] == "--quarantine-name" || strings.HasPrefix(arguments[index], "--quarantine-name=") {
 			value, err := optionValue(arguments, &index, "--quarantine-name")
 			if err != nil {
@@ -442,7 +445,7 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 			detail = fmt.Sprintf("would record %d X-classified protected paths", len(protected))
 		}
 		result := resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Changes: []resultmodel.RecordedChange{{Path: quarantinePath, Kind: "git-private", Detail: detail}}, Findings: inventoryFindings(rows)}
-		if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
+		if outputRows {
 			var output strings.Builder
 			for _, row := range rows {
 				fmt.Fprintf(&output, "%s\t%s\n", row.Classification, row.Path)
@@ -479,14 +482,13 @@ func handleProtectedInventory(executionContext commandruntime.ExecutionContext, 
 		}
 	}
 	_ = candidateFile.Close()
-	protectedShim := os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1"
-	result := associatePathsFile(executionContext.RepositoryRoot, candidatePath, protectedShim)
+	result := associatePathsFile(executionContext.RepositoryRoot, candidatePath, outputRows)
 	detail := fmt.Sprintf("persisted %d protected paths before association", len(union))
 	if dryRun {
 		detail = fmt.Sprintf("would persist %d protected paths before association", len(union))
 	}
 	result.Changes = append([]resultmodel.RecordedChange{{Path: quarantinePath, Kind: "git-private", Detail: detail}}, result.Changes...)
-	if protectedShim && result.Outcome == resultmodel.OutcomeSuccess {
+	if outputRows && result.Outcome == resultmodel.OutcomeSuccess {
 		var output strings.Builder
 		for _, finding := range result.Findings {
 			if finding.Code != "ASSOCIATION-FOUND" || len(finding.AffectedPaths) == 0 || len(finding.Evidence) == 0 {
