@@ -6,9 +6,9 @@ The canonical implementation is `<skill-root>/tools/do-work-cli.sh --repo-root <
 
 ## Missing historical metadata
 
-Follow [Historical metadata repair](../actions/cleanup.md#historical-metadata-repair) for the inference procedure and JSON example. Contents, related records and a completing commit can support missing values without an exact historical time. Preview with `cleanup --dry-run --metadata-repairs <file>`; apply with `cleanup --metadata-repairs <file> --commit`. Both outputs identify proposed/applied values and evidence. Existing values and original body bytes survive; a required move and repair succeed together or remain unchanged.
+An agent repairs an old record with missing details by hand, following [Historical metadata repair](../actions/cleanup.md#historical-metadata-repair). It shows the proposed repairs and the open cases, changes only what the request, related records or Git history settle, and names that evidence in the commit message. A day without a time is enough for a date.
 
-Conflicting or unavailable evidence is reported as a hold when it prevents a supported inference. Ask only about uncertainty that materially affects ownership, completion or retirement eligibility. An intact old request without frontmatter differs from a truncated record requiring restoration. Installation and hooks never modify archives through this procedure.
+It asks only about an open case that changes ownership, completion or retirement eligibility. An intact old request without frontmatter differs from a truncated record requiring restoration. Installation and hooks never modify archives this way.
 
 ## What it does
 

@@ -46,7 +46,7 @@ var CommandUsage = map[string]string{
   Shows the plan; only --commit removes old archived records. The default age is 30d.`,
 	"show": `usage: show <REQ-N|UR-N>
   Prints one record, also after retire removed it from the archive.`,
-	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]... [--metadata-repairs <file.json>]
+	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]...
   Without --dry-run it repairs the files; only --commit commits them.`,
 	"worktree": `usage: worktree new <REQ-N> [--from <branch>]
        worktree status

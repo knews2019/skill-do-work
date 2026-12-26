@@ -709,17 +709,15 @@ The rule for choosing the next number, and the board's `next-req` reservation, l
 
 ## Cleanup historical metadata
 
-### The agent supplies supported inferences; cleanup owns the repair
+### Missing historical metadata is repaired by hand
+- **Rule:** No command writes inferred metadata. An agent may derive missing details of an archived record from the request, related records and Git history. A day without a time is enough for a date. It shows the proposed repairs and the open cases, changes only what the evidence settles, keeps existing values and the original text, and names the evidence in the commit message. Malformed, unclosed and blanked records need inspection or restoration, not inference. Installation and hooks never perform archive inference.
+- **Reason:** Older records can contain sufficient history without modern frontmatter. Such a repair is rare, so a hand edit with the evidence in the commit is enough.
+- **Proof:** none yet. The shipped [cleanup procedure](../../skills/do-work/actions/cleanup.md#historical-metadata-repair) holds the rule.
 
-- **Rule:** `cleanup --metadata-repairs <file>` takes a transient JSON array of exact archive paths, original SHA256 digests, proposed historical scalar fields and evidence. The agent may infer missing identity, ownership, stopped status, creation/completion dates or commit provenance from contents, related records and Git. A supported completion day is sufficient; the code never guesses a Git timestamp. Existing values and every original body byte are preserved. Only genuinely missing frontmatter is initialized; malformed, unclosed and blanked records remain held for inspection/restoration. Preview and apply output retain the fields and evidence. Material unresolved ownership, completion or eligibility choices remain agent-held and are explained to the user.
-- **Reason:** Older records can contain sufficient history without modern frontmatter. Requiring exact timestamps strands them; replacing valid history with guesses destroys evidence.
-- **Proof:** `cleanup` `TestMetadataRepairLegacyCommandPreservesBodyAndPreviewsEvidence`, `TestMetadataRepairPreservesValidFieldsAndRejectsDamage` and `TestMetadataRepairArchivedInputPreservesVerbatimRequest`. The shipped [cleanup procedure](../../skills/do-work/actions/cleanup.md#historical-metadata-repair) supplies the judgment workflow and input example.
-
-### A repaired member moves with its guarded metadata
-
-- **Rule:** Cleanup consolidates explicitly parented misplaced archived members, including legacy storage, into their existing UR folder. Standalone records get no invented parent. Hold paths, ambiguous canonical REQ/UR identity, missing or active parents, collisions and dirty-path protections remain effective. Repair bytes are attached to the existing move group and link-repoint operation; original preimages are verified at apply. Refused moves leave the original record unchanged, and failed transactions roll back repairs and moves together. Installation and hooks never perform archive inference. Retirement requires preview, approval and Git recovery; needed linked evidence is preserved in existing repository documentation before removal.
-- **Reason:** Editing the record before moving it can leave an inferred ownership change behind when the destination refuses the move.
-- **Proof:** `cleanup` `TestBuildPlanConsolidatesExplicitLegacyMember`, `TestMetadataRepairOwnershipHoldsLeaveOriginalBytes` and `TestMetadataRepairMoveStaleDestinationAndRollback`.
+### A misplaced member moves only when its ownership is proven
+- **Rule:** Cleanup consolidates explicitly parented misplaced archived members, including legacy storage, into their existing UR folder. Standalone records get no invented parent. Hold paths, ambiguous canonical REQ/UR identity, missing or active parents, collisions and dirty paths leave the record unchanged, and a failed move rolls back with its link repointing. Retirement requires preview, approval and Git recovery; needed linked evidence is preserved in existing repository documentation before removal.
+- **Reason:** A wrong or partial move breaks the ownership history of a record.
+- **Proof:** `cleanup` `TestBuildPlanConsolidatesExplicitLegacyMember`, `TestCleanupOwnershipHoldsLeaveOriginalBytes` and `TestCleanupMoveDestinationAndRollbackKeepLinkedBytes`.
 
 ## Record health checks
 

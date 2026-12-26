@@ -62,7 +62,7 @@ This tree exists in the **main working tree only**. Worktree dispatch mode's bui
 
 ## Request File Schema — Full Frontmatter
 
-**Timestamp rule — every `*_at` field in this schema, and any timestamp a future field adds:** write the **current UTC instant** as ISO-8601 `YYYY-MM-DDTHH:MM:SSZ`. Write sites that say `<timestamp>` or `<now>` mean exactly this rule. Historical missing-metadata inference is a separate operation governed by `actions/cleanup.md` → **Historical metadata repair**; it may retain a supported date-only value without pretending an exact instant was observed.
+**Timestamp rule — every `*_at` field in this schema, and any timestamp a future field adds:** write the **current UTC instant** as ISO-8601 `YYYY-MM-DDTHH:MM:SSZ`. Write sites that say `<timestamp>` or `<now>` mean exactly this rule. Filling missing historical metadata is a separate repair by hand, governed by `actions/cleanup.md` → **Historical metadata repair**; it may retain a supported date-only value without pretending an exact instant was observed.
 
 **This paragraph is the only place in `actions/` that spells a command for obtaining one to hold.** (The stamp writer under **Stamps are append-only** obtains one only while writing it.) Every other site cites the rule and stops. That is deliberate — while eleven sites each carried their own copy of `date -u`, no agent following one of them ever reached the order below, so a Windows agent kept getting a command that does not exist on its box no matter how the rule was fixed. The cost of the arrangement is that this is now a single point of failure for the whole skill's stamping: an error here reaches every stamp in the pipeline, so change it deliberately and re-read the three sources as a set.
 

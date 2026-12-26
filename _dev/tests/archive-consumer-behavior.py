@@ -2,7 +2,6 @@
 """Heavy installed-consumer probe; historical decisions are explained in the walkthrough."""
 
 import argparse
-import hashlib
 import json
 import os
 import shlex
@@ -165,45 +164,23 @@ class ConsumerProbe:
         facts = json.loads((self.evidence_root / "fixture-facts.json").read_text())
         original_member = (self.project_root / LEGACY_MEMBER).read_bytes()
         original_standalone = (self.project_root / STANDALONE_RECORD).read_bytes()
-        proposals = []
-        for path, fields, explanation in [
-            (LEGACY_MEMBER, {"id": "REQ-910", "status": "completed", "user_request": "UR-101", "completed_at": "2020-02-03"},
-             "Body names UR-101; its input names REQ-910 and matching CSV scope."),
-            (STANDALONE_RECORD, {"completed_at": "2020-02-03"},
-             "Body identifies independent banner maintenance, with no parent; valid fields omitted.")]:
-            proposals.append({"path": path, "expected_sha256": hashlib.sha256((self.project_root / path).read_bytes()).hexdigest(),
-                              "fields": fields, "evidence": [explanation + f" Completing commit {facts['completing_commit']} changes pending implementation to delivered behavior on 2020-02-03; day inferred, exact completion time unknown."]})
-        repair_path = self.evidence_root / "metadata-repairs.json"
-        write_file(self.evidence_root, repair_path.name, json.dumps(proposals, indent=2))
+        # Repair by hand, as cleanup.md says: add the settled fields, commit with the evidence, run cleanup.
+        repaired_member = (b"---\nid: REQ-910\nstatus: completed\nuser_request: UR-101\n"
+                           b"completed_at: 2020-02-03\n---\n") + original_member
+        repaired_standalone = original_standalone.replace(b"---\n#", b"completed_at: 2020-02-03\n---\n#", 1)
+        write_file(self.project_root, LEGACY_MEMBER, repaired_member)
+        write_file(self.project_root, STANDALONE_RECORD, repaired_standalone)
+        self.commit_files(f"Record missing metadata shown by completing commit {facts['completing_commit']}")
         before = self.preview_snapshot()
-        preview = self.cli_result("repair-preview", "cleanup", "--dry-run", "--metadata-repairs", repair_path)
-        assert self.preview_snapshot() == before, "repair preview mutated repository"
-        details = json.dumps(preview)
-        for value in (MOVED_MEMBER, "completed_at", "2020-02-03", facts["completing_commit"]):
-            assert value in details, f"repair preview omitted {value}"
-        # A stale digest must hold the repair, even though its historical interpretation is plausible.
-        bad_proposals = [dict(proposals[1], expected_sha256="0" * 64)]
-        stale_path = self.evidence_root / "stale-repair.json"
-        write_file(self.evidence_root, stale_path.name, json.dumps(bad_proposals))
-        refused = self.cli_result("stale-repair", "cleanup", "--commit", "--metadata-repairs", stale_path)
-        assert not refused.get("changes") and self.preview_snapshot() == before, "stale proposal changed files"
-        assert any(finding["code"] == "CLEANUP-RECORD-HELD" and STANDALONE_RECORD in finding["affected_paths"]
-                   for finding in refused["findings"]), refused
-        conflicting_path = self.evidence_root / "conflicting-repair.json"
-        write_file(self.evidence_root, conflicting_path.name,
-                   json.dumps([dict(proposals[1], fields={"status": "cancelled"})]))
-        refused = self.cli_result("valid-field-conflict", "cleanup", "--commit", "--metadata-repairs", conflicting_path)
-        assert not refused.get("changes") and self.preview_snapshot() == before, "repair overwrote valid status"
-        assert any(finding["code"] == "CLEANUP-RECORD-HELD" and STANDALONE_RECORD in finding["affected_paths"]
-                   for finding in refused["findings"]), refused
-        self.cli_result("repair-commit", "cleanup", "--commit", "--metadata-repairs", repair_path)
+        preview = self.cli_result("repair-preview", "cleanup", "--dry-run")
+        assert self.preview_snapshot() == before, "cleanup preview mutated repository"
+        assert MOVED_MEMBER in json.dumps(preview), "cleanup preview omitted the repaired member move"
+        self.cli_result("repair-commit", "cleanup", "--commit")
         assert not (self.project_root / LEGACY_MEMBER).exists()
         for path, content in before[0]["files"].items():
-            if path not in (LEGACY_MEMBER, STANDALONE_RECORD):
-                assert (self.project_root / path).read_bytes() == bytes.fromhex(content), f"repair changed {path}"
-        assert (self.project_root / MOVED_MEMBER).read_bytes().endswith(original_member)
-        expected_standalone = original_standalone.replace(b"---\n#", b"completed_at: 2020-02-03\n---\n#", 1)
-        assert (self.project_root / STANDALONE_RECORD).read_bytes() == expected_standalone
+            if path != LEGACY_MEMBER:
+                assert (self.project_root / path).read_bytes() == bytes.fromhex(content), f"cleanup changed {path}"
+        assert (self.project_root / MOVED_MEMBER).read_bytes() == repaired_member
         assert MOVED_MEMBER in (self.project_root / "docs/guide.md").read_text()
         assert self.git_command("status", "--porcelain", "--untracked-files=all") == b""
         before = self.preview_snapshot()

@@ -66,7 +66,7 @@ Files in `working/` and `archive/` are **immutable**. If someone wants to add to
 
 **Exception (report link repair):** `do-work-toolbox ai-report organize` may rewrite a path in an archived REQ or UR that points at a report it moved into, or renamed within, a month folder under `ai-reports/` — a mechanical link correction, not a content change. The user runs it deliberately, and its changes are committed through the normal flow. These exceptions do not authorize rewriting historical intent.
 
-**Exception (historical metadata repair):** `actions/cleanup.md` → **Historical metadata repair** permits supported missing-field inference and misplaced-member repair while preserving valid data and original text. Capture still never edits archives; installation and hooks never perform this archive repair.
+**Exception (historical metadata repair):** `actions/cleanup.md` → **Historical metadata repair** permits filling supported missing fields by hand, and cleanup moves misplaced members, while valid data and original text are preserved. Capture still never edits archives; installation and hooks never perform this archive repair.
 
 **Session-start stamp repair (queue/working, never archive):** the registered Go SessionStart hook owner mechanically corrects detectably wrong `*_at` stamps in `do-work/queue/` and `do-work/working/` at session start — the same metadata-correction class, not a content change. `scripts/repair-req-timestamps.sh` is only a compatibility launcher for the canonical command.
 
