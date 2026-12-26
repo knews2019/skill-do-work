@@ -1,7 +1,7 @@
 ---
 id: REQ-908
 title: 'Remove the shell launchers that nobody starts and the `fetch-archive` command'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -31,6 +31,8 @@ review_at: 2026-12-26T19:14:40Z
 commit: 98b51528d71a2de42e6b02168ceee36198a2b075
 heavy_verified_at: 2026-12-26T19:52:53Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:50Z
+release_at: 2026-12-26T19:53:50Z
 ---
 # Remove the shell launchers that nobody starts and the `fetch-archive` command
 ## What
@@ -233,3 +235,14 @@ Not blocking:
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:51:39Z to 2026-12-26T19:08:11Z: 16m 32s total, 16m 32s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 16m 08s | 1 |
+| handback-merge | 24s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 16m 08s, outcome success.
