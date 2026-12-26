@@ -165,95 +165,19 @@ type generatedColumns struct {
 	CompletionAnomalies []string `json:"completionAnomalies"`
 }
 
-// generatedRequest is one REQ card's full payload, including its pre-rendered
-// Markdown body so the detail drawer opens with zero network.
+// generatedRequest is one REQ card's full payload: the ticket's own fields under
+// the json tags on RequestTicket, plus what is computed for the page. A new
+// ticket field needs a tag there, `json:"-"` if it must not reach a page.
 type generatedRequest struct {
-	RequestId             string   `json:"id"`
-	Title                 string   `json:"title"`
-	CitedTicketIds        []string `json:"citedTicketIds"`
-	Status                string   `json:"status"`
-	OriginalStatus        string   `json:"originalStatus"`
-	StatusUnrecognized    bool     `json:"statusUnrecognized,omitempty"`
-	Error                 string   `json:"error,omitempty"`
-	ErrorType             string   `json:"errorType,omitempty"`
-	OriginalErrorType     string   `json:"originalErrorType,omitempty"`
-	ErrorTypeUnrecognized bool     `json:"errorTypeUnrecognized,omitempty"`
-	Domain                string   `json:"domain"`
-	OriginalDomain        string   `json:"originalDomain,omitempty"`
-	DomainUnrecognized    bool     `json:"domainUnrecognized,omitempty"`
-	UserRequestId         string   `json:"userRequestId"`
-	DependsOn             []string `json:"dependsOn"`
-	UnmetDependencies     []string `json:"unmetDependencies"`
-	Dependents            []string `json:"dependents"`
-	BlockedBy             []string `json:"blockedBy"`
-	BlockedAt             string   `json:"blockedAt,omitempty"`
-	BlockedCheck          string   `json:"blockedCheck,omitempty"`
-	Related               []string `json:"related"`
-	WriteSet              []string `json:"writeSet"`
-	// The session a pending REQ is earmarked for (see RequestTicket.AssignedTo).
-	// Verbatim — a card badge and a drawer row. Its one placement effect travels
-	// in Columns.PendingEarmarked; it never carries dispatch meaning.
-	AssignedTo string `json:"assignedTo,omitempty"`
-	// Other pending/claimed REQ ids whose write_set could touch the same files
-	// (see RequestTicket.WriteSetOverlaps). Display only — the card badge and a
-	// drawer row; no column or dispatch meaning.
-	WriteSetOverlaps  []string `json:"writeSetOverlaps,omitempty"`
-	Route             string   `json:"route"`
-	OriginalRoute     string   `json:"originalRoute,omitempty"`
-	RouteUnrecognized bool     `json:"routeUnrecognized,omitempty"`
-	// Whether anyone would ever notice the work (see RequestTicket.Impact).
-	// Display only — a card chip rendered for every value except the
-	// impact-user-visible default, plus a drawer row; never column or scheduling
-	// meaning. Same raw provenance as domain/route so the chip can say what was
-	// declared, not just what it normalized to.
-	Impact               string `json:"impact,omitempty"`
-	OriginalImpact       string `json:"originalImpact,omitempty"`
-	ImpactUnrecognized   bool   `json:"impactUnrecognized,omitempty"`
-	Priority             string `json:"priority"`
-	OriginalPriority     string `json:"originalPriority,omitempty"`
-	PriorityUnrecognized bool   `json:"priorityUnrecognized,omitempty"`
-	// Triage bit separating small mechanical fixes from real work (see
-	// RequestTicket.EffortEstimate). Display only — a card chip rendered only
-	// when effort-mechanical, plus a drawer row; never column or scheduling
-	// meaning. Carries the same raw provenance as domain/route so the chip can
-	// say what was declared, not just what it normalized to.
-	EffortEstimate             string `json:"effortEstimate,omitempty"`
-	OriginalEffortEstimate     string `json:"originalEffortEstimate,omitempty"`
-	EffortEstimateUnrecognized bool   `json:"effortEstimateUnrecognized,omitempty"`
+	RequestTicket
 
-	// The saved informational forecast from the nested `estimate:` block (see
-	// RequestTicket.EstimateP50ActiveMinutes). Its one client consumer is the UR
-	// progress summary's remaining-time arm; nothing on the board schedules or
-	// orders on it. The flag/value split copies implementationSpanMinutes above
-	// for the same reason: the block survives only the strict frontmatter parse,
-	// so a false flag is a real "could not read it" and the value must still
-	// serialise (NOT omitempty) so no client is ever handed undefined to
-	// multiply.
-	HasEstimateP50ActiveMinutes bool    `json:"hasEstimateP50ActiveMinutes,omitempty"`
-	EstimateP50ActiveMinutes    float64 `json:"estimateP50ActiveMinutes"`
-	// Sweep marker + instance counts (see RequestTicket.Sweep).
-	// Display only — a card chip and a drawer row; no column or scheduling
-	// meaning.
-	Sweep                bool   `json:"sweep,omitempty"`
-	SweepInstancesOpen   int    `json:"sweepInstancesOpen,omitempty"`
-	SweepInstancesDone   int    `json:"sweepInstancesDone,omitempty"`
-	Batch                string `json:"batch"`
-	TreeSection          string `json:"treeSection"`
-	CreatedAt            string `json:"createdAt"`
-	ClaimedAt            string `json:"claimedAt"`
-	CompletedAt          string `json:"completedAt"`
-	PlanningAt           string `json:"planningAt,omitempty"`
-	DispatchAt           string `json:"dispatchAt,omitempty"`
-	BuilderHandbackAt    string `json:"builderHandbackAt,omitempty"`
-	IntegrationAt        string `json:"integrationAt,omitempty"`
-	ReviewAt             string `json:"reviewAt,omitempty"`
-	RemediationAt        string `json:"remediationAt,omitempty"`
-	ReReviewAt           string `json:"reReviewAt,omitempty"`
-	ReleaseAt            string `json:"releaseAt,omitempty"`
-	StatusChangedAt      string `json:"statusChangedAt,omitempty"` // last no-dedicated-stamp status flip (see RequestTicket.StatusChangedAt)
-	FileModifiedAt       string `json:"fileModifiedAt,omitempty"`  // file mtime at generation, RFC3339 — state-timer fallback only, never completion dating
-	CompletionTime       string `json:"completionTime"`
-	CompletionTimeSource string `json:"completionTimeSource"`
+	CitedTicketIds []string `json:"citedTicketIds"`
+
+	// These two shadow the ticket's time.Time fields with formatted text.
+	// FileModifiedAt is the file mtime at generation, RFC3339 — state-timer
+	// fallback only, never completion dating.
+	FileModifiedAt string `json:"fileModifiedAt,omitempty"`
+	CompletionTime string `json:"completionTime"`
 
 	// The implementation span the Recently-Done card states: completed_at minus
 	// the EARLIEST origin-eligible lifecycle stamp the REQ carries, in minutes,
@@ -280,26 +204,12 @@ type generatedRequest struct {
 	// order. Historical REQs with no phase observations omit this field.
 	PhaseBreakdown []generatedPhaseBreakdownEntry `json:"phaseBreakdown,omitempty"`
 
-	CompletionAnomaly       bool   `json:"completionAnomaly,omitempty"`
-	CompletionAnomalyReason string `json:"completionAnomalyReason,omitempty"`
-
-	// "<field> <raw value>" per frontmatter stamp parsing past the board's
-	// generation time + skew allowance (see RequestTicket.FutureTimestampFields).
-	FutureTimestampFields []string `json:"futureTimestampFields,omitempty"`
-
 	// The short plain-text parts a card shows without the body (request_brief.go).
 	// Left out when the record has none, so no view draws an empty line.
 	SummaryText  string                 `json:"summaryText,omitempty"`
 	OpenQuestion *generatedOpenQuestion `json:"openQuestion,omitempty"`
 
 	BodyHtml string `json:"bodyHtml"`
-
-	TestingStatus             string `json:"testingStatus,omitempty"`
-	OriginalTestingStatus     string `json:"originalTestingStatus,omitempty"`
-	TestingStatusUnrecognized bool   `json:"testingStatusUnrecognized,omitempty"`
-	TestedBy                  string `json:"testedBy,omitempty"`
-	TestingUpdatedAt          string `json:"testingUpdatedAt,omitempty"`
-	TestingFeedback           string `json:"testingFeedback,omitempty"`
 }
 
 type generatedPhaseBreakdownEntry struct {
@@ -829,87 +739,20 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 			})
 		}
 		data.Requests[ticket.RequestId] = generatedRequest{
-			RequestId:                  ticket.RequestId,
-			Title:                      ticket.Title,
-			CitedTicketIds:             mentionAnalysis.RequestCitations[ticket.RequestId],
-			Status:                     ticket.Status,
-			OriginalStatus:             ticket.OriginalStatus,
-			StatusUnrecognized:         ticket.StatusUnrecognized,
-			Error:                      ticket.Error,
-			ErrorType:                  ticket.ErrorType,
-			OriginalErrorType:          ticket.OriginalErrorType,
-			ErrorTypeUnrecognized:      ticket.ErrorTypeUnrecognized,
-			Domain:                     ticket.Domain,
-			OriginalDomain:             ticket.OriginalDomain,
-			DomainUnrecognized:         ticket.DomainUnrecognized,
-			UserRequestId:              ticket.UserRequestId,
-			DependsOn:                  ticket.DependsOn,
-			UnmetDependencies:          ticket.UnmetDependencies,
-			Dependents:                 ticket.Dependents,
-			BlockedBy:                  ticket.BlockedBy,
-			BlockedAt:                  ticket.BlockedAt,
-			BlockedCheck:               ticket.BlockedCheck,
-			Related:                    ticket.Related,
-			WriteSet:                   ticket.WriteSet,
-			WriteSetOverlaps:           ticket.WriteSetOverlaps,
-			AssignedTo:                 ticket.AssignedTo,
-			Route:                      ticket.Route,
-			OriginalRoute:              ticket.OriginalRoute,
-			RouteUnrecognized:          ticket.RouteUnrecognized,
-			Impact:                     ticket.Impact,
-			OriginalImpact:             ticket.OriginalImpact,
-			ImpactUnrecognized:         ticket.ImpactUnrecognized,
-			Priority:                   ticket.Priority,
-			OriginalPriority:           ticket.OriginalPriority,
-			PriorityUnrecognized:       ticket.PriorityUnrecognized,
-			EffortEstimate:             ticket.EffortEstimate,
-			OriginalEffortEstimate:     ticket.OriginalEffortEstimate,
-			EffortEstimateUnrecognized: ticket.EffortEstimateUnrecognized,
-
-			HasEstimateP50ActiveMinutes: ticket.HasEstimateP50ActiveMinutes,
-			EstimateP50ActiveMinutes:    ticket.EstimateP50ActiveMinutes,
-			Sweep:                       ticket.Sweep,
-			SweepInstancesOpen:          ticket.SweepInstancesOpen,
-			SweepInstancesDone:          ticket.SweepInstancesDone,
-			Batch:                       ticket.Batch,
-			TreeSection:                 ticket.TreeSection,
-			CreatedAt:                   ticket.CreatedAt,
-			ClaimedAt:                   ticket.ClaimedAt,
-			CompletedAt:                 ticket.CompletedAt,
-			PlanningAt:                  ticket.PlanningAt,
-			DispatchAt:                  ticket.DispatchAt,
-			BuilderHandbackAt:           ticket.BuilderHandbackAt,
-			IntegrationAt:               ticket.IntegrationAt,
-			ReviewAt:                    ticket.ReviewAt,
-			RemediationAt:               ticket.RemediationAt,
-			ReReviewAt:                  ticket.ReReviewAt,
-			ReleaseAt:                   ticket.ReleaseAt,
-			StatusChangedAt:             ticket.StatusChangedAt,
-			FileModifiedAt:              formatTimestamp(ticket.FileModifiedAt),
-			CompletionTime:              formatTimestamp(ticket.CompletionTime),
-			CompletionTimeSource:        string(ticket.CompletionTimeSource),
+			RequestTicket:  *ticket,
+			CitedTicketIds: mentionAnalysis.RequestCitations[ticket.RequestId],
+			FileModifiedAt: formatTimestamp(ticket.FileModifiedAt),
+			CompletionTime: formatTimestamp(ticket.CompletionTime),
 
 			HasImplementationSpan:     implementationSpan.StampsParsed,
 			ImplementationSpanMinutes: implementationSpan.WallMinutes,
 			ImplementationSpanReason:  implementationSpan.ExclusionReason,
 			PhaseBreakdown:            generatedPhaseBreakdown,
 
-			CompletionAnomaly:       ticket.CompletionAnomaly,
-			CompletionAnomalyReason: ticket.CompletionAnomalyReason,
-
-			FutureTimestampFields: ticket.FutureTimestampFields,
-
 			SummaryText:  brief.SummaryText,
 			OpenQuestion: brief.OpenQuestion,
 
 			BodyHtml: bodyHtml,
-
-			TestingStatus:             ticket.TestingStatus,
-			OriginalTestingStatus:     ticket.OriginalTestingStatus,
-			TestingStatusUnrecognized: ticket.TestingStatusUnrecognized,
-			TestedBy:                  ticket.TestedBy,
-			TestingUpdatedAt:          ticket.TestingUpdatedAt,
-			TestingFeedback:           ticket.TestingFeedback,
 		}
 	}
 
@@ -931,10 +774,7 @@ func buildGeneratedBoardDataWithMentions(board *Board, mentionAnalysis boardTick
 	}
 
 	for _, note := range board.Notes {
-		data.Notes = append(data.Notes, generatedNote{
-			NoteDate: note.NoteDate,
-			NoteText: note.NoteText,
-		})
+		data.Notes = append(data.Notes, generatedNote(note))
 	}
 
 	for _, entry := range board.Calendar {
@@ -1022,10 +862,7 @@ func buildGeneratedTimeline(tickets []*RequestTicket, durationHistory DurationAg
 		})
 	}
 	for _, exclusion := range timelineProjection.Excluded {
-		generated.Projection.Excluded = append(generated.Projection.Excluded, generatedTimelineExclusion{
-			RequestId: exclusion.RequestId,
-			Reason:    exclusion.Reason,
-		})
+		generated.Projection.Excluded = append(generated.Projection.Excluded, generatedTimelineExclusion(exclusion))
 	}
 	generated.Projection.QueueEnd = formatTimestamp(timelineProjection.QueueEnd)
 	generated.Projection.ChainStart = formatTimestamp(timelineProjection.ChainStart)

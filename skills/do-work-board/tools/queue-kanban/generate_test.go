@@ -1803,7 +1803,7 @@ func TestRenderMarkdownEscapesRawHtml(t *testing.T) {
 func TestEncodeBoardDataJsAssignmentPreservesRawHtml(t *testing.T) {
 	data := generatedBoardData{
 		Requests: map[string]generatedRequest{
-			"REQ-1": {RequestId: "REQ-1", BodyHtml: "<h2>Lessons & Notes</h2>"},
+			"REQ-1": {RequestTicket: RequestTicket{RequestId: "REQ-1"}, BodyHtml: "<h2>Lessons & Notes</h2>"},
 		},
 	}
 	encoded, encodeError := encodeBoardDataForJsAssignment(data)
@@ -3739,7 +3739,7 @@ func TestGeneratedRequestCarriesTheDoneCardImplementationSpan(t *testing.T) {
 	if gitDatedPayload.CompletionTime == "" {
 		t.Fatalf("REQ-906 resolved no completion instant, so it cannot witness the git-dated case")
 	}
-	if gitDatedPayload.CompletionTimeSource != string(CompletionFromGitLog) {
+	if gitDatedPayload.CompletionTimeSource != CompletionFromGitLog {
 		t.Fatalf("REQ-906 completionTimeSource = %q, want %q", gitDatedPayload.CompletionTimeSource, CompletionFromGitLog)
 	}
 
