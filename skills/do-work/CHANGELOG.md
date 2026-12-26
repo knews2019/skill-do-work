@@ -11,6 +11,16 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.382.0 — Honest Next Steps in the Command Output (2026-12-26)
+
+Commands no longer invent a next step. A finding names the next command only when that command really helps.
+
+- An error in how you typed a toolbox command no longer points to the same command, which would give the same error.
+- The JSON output has no `next_just_recipe` any more. The text output still shows the `just` command.
+- `audit-metrics` prints its tables as text only, and it says so when you ask for JSON.
+- An empty list is always `[]` and never `null`.
+- Version 0.365.0 still has the old output.
+
 ## 0.381.0 — Finished Texts Are Read in Full (2026-12-26)
 
 When you ask for audio of a finished explanation, `do-work-toolbox narrate` now reads all of it, with its examples and reasons. "Read your last answer aloud" works the same way.

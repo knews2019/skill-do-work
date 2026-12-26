@@ -1,7 +1,7 @@
 ---
 id: REQ-897
 title: '[impact-negligible] Fill empty result fields and next-command hints in one place'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T20:12:33Z
 commit: 835645ed48272ad8a44f1646a1a0be1a5c06558d
 heavy_verified_at: 2026-12-26T20:59:04Z
 heavy_verified_revision: eda52821bc394c0e1979649fecb869757d1cb60f
+completed_at: 2026-12-26T20:59:36Z
+release_at: 2026-12-26T20:59:36Z
 ---
 # Fill empty result fields and next-command hints in one place
 ## What
@@ -238,3 +240,14 @@ The reviewer compared 33 cases in text and JSON between the old and the new prog
 - `installer` — exit 0, not skipped, 43 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:40:32Z to 2026-12-26T20:00:28Z: 19m 56s total, 19m 56s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 19m 53s | 1 |
+| handback-merge | 3s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 19m 53s, outcome success.
