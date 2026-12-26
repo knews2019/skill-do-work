@@ -13,6 +13,17 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T19:22:05Z
+route: A
+estimate:
+  p50_active_minutes: 70
+  confidence: medium
+  calculated_at: 2026-12-26T19:22:13Z
+  basis:
+    - Route A
+    - 55-file write set
+    - 6 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:22:14Z
 ---
 # Keep one copy of each crew rule file
 ## What

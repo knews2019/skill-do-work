@@ -16,6 +16,17 @@ related: [REQ-915, REQ-916]
 batch: standalone-narration-follow-ups
 write_set: [skills/do-work-toolbox/actions/narrate.md]
 claimed_at: 2026-12-26T18:39:12Z
+route: A
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-26T18:39:14Z
+  basis:
+    - trivial short-circuit
+dispatch_at: 2026-12-26T18:39:14Z
+builder_handback_at: 2026-12-26T18:43:58Z
+integration_at: 2026-12-26T18:43:59Z
+review_at: 2026-12-26T18:46:28Z
 ---
 # Addendum: Narrate verified commits and repository answers
 ## What
@@ -52,7 +63,26 @@ No queued candidate in any UR shares this root cause.
 - `_dev/primes/lessons-action-files.md` (10,000 tokens) covers read-only action side effects. Partial coverage prevents selecting individual entries.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: F3, pasted text, validate-feedback verdict Accept, severity unspecified. do-work capture-request: Capture all three accepted findings F1–F3 from the preceding validate-feedback report.*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work-toolbox/actions/narrate.md` (modified)
+
+**What was done:** Added one source rule to Step 1 of the narrate action: a Git commit or a read-only question about the repository is answered from Git history and diffs before it is spoken. The text: prefix still reads the words as they are.
+
+## Decisions
+
+- D-01: Treated the explicit `text:` prefix as higher priority than Git source selection, consistent with the existing override.
+
+## Discovered Tasks
+
+- `impact-negligible` The audit lock-in treats the illustrative changelog path in `_dev/primes/prime-releases.md` as a required tracked file, failing the contract run → report only.
+
+## Qualification
+
+Passed. The typed check is satisfied on `864aa69bb..aeda7ea7f`. One text file changed: Step 1 of the narrate action has one new source rule, and the `text:` rule names commits too.

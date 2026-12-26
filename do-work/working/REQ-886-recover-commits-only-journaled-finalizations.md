@@ -14,6 +14,20 @@ suggested_spec: bug-fix
 batch: slop-audit-2026-12-25
 required_lessons: [_dev/primes/lessons-releases.md]
 claimed_at: 2026-12-26T18:34:39Z
+route: A
+estimate:
+  p50_active_minutes: 30
+  confidence: medium
+  calculated_at: 2026-12-26T18:36:01Z
+  basis:
+    - Route A
+    - 14-file write set
+    - 6 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:50:47Z
+integration_at: 2026-12-26T18:50:48Z
+review_at: 2026-12-26T19:01:17Z
 ---
 # `recover` stops committing edits that it only guesses about
 ## What
@@ -73,8 +87,71 @@ Firm. Trial deletions took the file from 1,696 lines to about 165, and the remai
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding R1 in `2026-12-25_do-work-upstream-suggestion-recover-stops-guessing.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/tests/session-start-hook-behavior.sh` (modified)
+- `docs/decisions/records/adr-022-one-broken-pipe-does-not-stop-the-factory.md` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `docs/product-requirements/suite-releases.md` (modified)
+- `docs/product-requirements/work-pipeline.md` (modified)
+- `skills/do-work/actions/commit.md` (modified)
+- `skills/do-work/actions/run-with-recovery.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/docs/work-guide.md` (modified)
+- `skills/do-work/next-steps.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_runtime_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/corehelpers/inventory.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/doctor/doctor_scan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/doctor/doctor_scan_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_discovery.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_recovery_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_req499_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_req512_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_req560_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_req565_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_types.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/finalization/finalization_unowned_notes_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/hookcommands/session_start.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/hookcommands/session_start_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/advance_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/finalization_gate_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/recovery_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/lifecycleadvance/recovery_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/release_mirrors.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/releaseownership/release_ownership.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/resultmodel/result_model_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified)
+- `skills/do-work/tools/do-work-cli/prime-do-work-cli.md` (modified)
+
+**What was done:** recover now finishes only a finalization that left its own journal. The code that guessed which edits belong to an old request is gone, with its options --discover and --assume-sole-releaser. doctor names an archived request without a commit hash and points to the Git history.
+
+## Decisions
+
+D-01. Report a missing commit key even on a committed archive. Continue suppressing an explicitly blank key on a clean tracked record, as required by the existing product rule. A matching journal takes precedence.
+Value: The exact reported case is now visible and gets a manual history check.
+Risk: Older records with no key may now appear in doctor and SessionStart.
+
+D-02. Apply the extra staged-file refusal to public recover before claim handling. Direct recover-finalization retains its original journal semantics. Keep the two existing staged refusal codes. Their result-only phase is `index_refused`.
+Value: The commit preflight rejects unrelated staged work while journal replay can still recognize a landed commit.
+Risk: Consumers of the old discovery result must stop expecting `discovered` or the synthetic `discovery_refused` phase.
+
+D-03. Kept the explicitly requested sharedFinalizationPath helper even though its last caller was inside the removed inference path. Removed discovery-only optional fields that ordinary journals never serialized.
+Value: Existing finalize journals retain the same on-disk fields, version and phases.
+Risk: Strict journal decoding rejects unfinished journals created by the old guessing mode with discovery-specific fields. The audit found none. I did not inspect outside consumer repositories.
+
+## Qualification
+
+Passed. The typed check is satisfied on `45641a2f3..ff8c98fb2`. One lesson file conflicted with REQ-888. The merge keeps both edits: the reworded lesson and the deleted one. The guessing code, its two options and the tests that covered only the guess are gone. Replay of a journal, the check of staged files and claim recovery stay.

@@ -14,6 +14,17 @@ suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-892]
 claimed_at: 2026-12-26T19:22:06Z
+route: A
+estimate:
+  p50_active_minutes: 40
+  confidence: medium
+  calculated_at: 2026-12-26T19:22:14Z
+  basis:
+    - Route A
+    - 25-file write set
+    - 5 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T19:22:14Z
 ---
 # Make the setup of a knowledge base simpler
 ## What

@@ -14,6 +14,22 @@ effort_estimate: effort-substantive
 related: [REQ-884, REQ-885]
 batch: fewer-stops-follow-ups
 claimed_at: 2026-12-26T19:01:34Z
+route: A
+estimate:
+  p50_active_minutes: 20
+  confidence: medium
+  calculated_at: 2026-12-26T19:01:36Z
+  basis:
+    - Route A
+    - 6-file write set
+    - 3 new files
+    - 5 acceptance criteria
+dispatch_at: 2026-12-26T19:01:36Z
+builder_handback_at: 2026-12-26T19:10:25Z
+integration_at: 2026-12-26T19:10:25Z
+remediation_at: 2026-12-26T19:12:58Z
+review_at: 2026-12-26T19:12:58Z
+re_review_at: 2026-12-26T19:20:58Z
 ---
 # Addendum: A Review Without a Scope Leaves Another Session's Review Alone
 ## What
@@ -60,7 +76,44 @@ A rule about "active in another session" is simpler than a rule about "no scope"
 ## Full Context
 See `do-work/user-requests/UR-253/input.md` for complete verbatim input.
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: do-work capture-request: 1) code-review without a scope must not resume a review that is active in another session. 2) Remove the two leftover lines about asking for the request size: review-work.md:371 and capture.md:268. 3) Make run_scope_capacity_test.go faster and give the updater test more than 2 seconds for its web server.*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/evals/cases/review-leaves-the-other-session-alone/case.json` (new)
+- `_dev/evals/cases/review-leaves-the-other-session-alone/check.py` (new)
+- `_dev/evals/cases/review-leaves-the-other-session-alone/setup.sh` (new)
+- `skills/do-work-toolbox/actions/code-review.md` (modified)
+- `skills/do-work-toolbox/docs/code-review-guide.md` (modified)
+
+**What was done:** A code review now checks whether another session worked on an unfinished review in the last 60 minutes. A busy review is left alone and named in one line. An abandoned one is still continued without a question. The guide says the same, and a new check with two stories tests both.
+
+## Decisions
+
+D-01. Use the newest owner timestamp or modification time across the directory and its files. Refresh the owner during long waits. Allow takeover after 60 minutes of inactivity.  
+Value: A slow reviewer has time to finish. A new finding protects older runs without an owner line.  
+Risk: A tool without a recoverable session ID may have to wait after a crash. A live session silent beyond the limit can look abandoned. This is a recovery rule, not an atomic lock.
+
+D-02. Check ownership before recovery even for an explicit matching scope. Skip a busy run and check the next one.  
+Value: Two calls for the same scope avoid writing to the same folder.  
+Risk: A second session can start independent work on the same files.
+
+## Discovered Tasks
+
+- impact-user-visible — The general recovery procedure in `skills/do-work/crew-members/background-agents.md` still takes the newest unfinished run without checking ownership. `skills/do-work-toolbox/actions/deep-explore.md` Continue Mode can resume an active run selected by path or keyword. Its default mode creates a new run. No other automatic unscoped takeover was found in the callers inspected. → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. Only the code-review action, its guide and one new eval case changed. Own check: I read the whole diff. The builder tried both stories with Gemini: 1 of 6 on the old text, 6 of 6 on the new one. Claude was not available to the builder, so the coordinator plays the same stories with Claude on `main`.
+
+## Remediation
+
+Round 1. One blocking finding of the reviewer and one of the coordinator, both repaired (`1c4313588`).
+
+- F1: the scope test stands before the status branches again. A call that names a scope starts fresh when the saved scope differs or is missing, also for a finished review that was never delivered. The builder replayed this case with Gemini: the named folder was reviewed, and the old run stayed as it was.
+- F2: the check looked for single words and failed three correct Claude replies. It now looks at the folder, the questions and the tool calls, and uses the judge for the meaning. Four wrong behaviours still fail.
+- The resume check is shorter: 271 instead of 362 words.

@@ -13,6 +13,20 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T18:34:46Z
+route: A
+estimate:
+  p50_active_minutes: 35
+  confidence: medium
+  calculated_at: 2026-12-26T18:36:01Z
+  basis:
+    - Route A
+    - 18-file write set
+    - 6 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:42:33Z
+integration_at: 2026-12-26T18:42:35Z
+review_at: 2026-12-26T18:46:59Z
 ---
 # Remove the interview tool
 ## What
@@ -70,8 +84,68 @@ Firm. A trial deletion together with the memory engine built, and the kept tests
 See `do-work/user-requests/UR-254/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: "turn the five suite requests into tickets", finding C1 in `2026-12-25_do-work-upstream-suggestion-remove-unused-features.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `README.md` (modified)
+- `_dev/tests/fixtures/retired-core-moved-command-triggers.tsv` (modified)
+- `_dev/tests/staged-skills-contract.sh` (modified)
+- `docs/decisions/records/adr-011-interview-framework-with-prescriptive-templates.md` (modified)
+- `docs/decisions/records/adr-012-interview-v2-gap-closure.md` (modified)
+- `docs/decisions/topics/_index_skill-architecture.md` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `docs/product-requirements/knowledge-base.md` (modified)
+- `justfile` (modified)
+- `skills/do-work-board/justfile.template` (modified)
+- `skills/do-work-knowledge/SKILL.md` (modified)
+- `skills/do-work-knowledge/actions/help.md` (modified)
+- `skills/do-work-knowledge/actions/interview-reference.md` (deleted)
+- `skills/do-work-knowledge/actions/interview.md` (deleted)
+- `skills/do-work-knowledge/actions/prompts.md` (modified)
+- `skills/do-work-knowledge/crew-members/clear-questions.md` (modified)
+- `skills/do-work-knowledge/crew-members/interviewer.md` (deleted)
+- `skills/do-work-knowledge/docs/interview-guide.md` (deleted)
+- `skills/do-work-knowledge/interviews/work-operating-model.md` (deleted)
+- `skills/do-work-toolbox/SKILL.md` (modified)
+- `skills/do-work-toolbox/crew-members/clear-questions.md` (modified)
+- `skills/do-work-toolbox/crew-members/interviewer.md` (deleted)
+- `skills/do-work/SKILL.md` (modified)
+- `skills/do-work/actions/help.md` (modified)
+- `skills/do-work/crew-members/clear-questions.md` (modified)
+- `skills/do-work/crew-members/interviewer.md` (deleted)
+- `skills/do-work/docs/command-line-guide.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/interview_commands.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/interview_commands_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/interview_derivations.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/interview_export_regression_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/interview_version_migration_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/memory_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/knowledgecommands/transaction_files.go` (new)
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified)
+
+**What was done:** Removed the interview tool: the action with its reference and guide, the template folder, the interviewer persona, six CLI commands with their tests and six Just recipes. The helpers that memory still uses moved to transaction_files.go, and every text that pointed at the tool is corrected.
+
+## Decisions
+
+- D-01: `mapValue` was not moved. Only interview code used it, so moving it would create dead code.
+- D-02: The test helper `writeInterviewFixture` is renamed to `writeRepositoryFixture`, because memory tests use it.
+- D-03: Also removed the six recipes from the suite's own `justfile`, the three `clear-questions.md` mentions, and the README line. They pointed at deleted things.
+- D-04: Removed two interview lessons and one note about interview templates from `lessons-do-work-cli.md`. The `smoke-vs-characterization` family keeps its other lessons.
+- D-05: Left `interviews` in the contract's `legacy_runtime_paths` list. It only asserts that no old root-level folder exists.
+
+## Discovered Tasks
+
+- `prime-do-work-cli.md`, trap `smoke-vs-characterization`: the sentence about template fixtures came from the interview exports. It may still read as a general test rule. `impact-negligible` → report only
+
+## Qualification
+
+Passed. The typed check is satisfied on `f02207849..f49b5ba72`. The check warns that the new file `transaction_files.go` is not named elsewhere. That is right for Go: files of one package need no link, and the memory commands call its functions. No file outside the request changed, except texts that pointed at deleted files.
