@@ -34,7 +34,7 @@ do-work-next *args:
 [positional-arguments]
 do-work-claim *args:
     project_root="{{justfile_directory()}}"; bash "$project_root/.claude/skills/do-work/tools/do-work-cli.sh" --repo-root "$project_root" claim "$@"
-# Records a commit hash only with --implementation-hash. To add one later: do-work-cli record-commit-hash
+# Records a commit hash only with --implementation-hash. To add one later, see .claude/skills/do-work/docs/command-line-guide.md
 [positional-arguments]
 do-work-complete *args:
     project_root="{{justfile_directory()}}"; bash "$project_root/.claude/skills/do-work/tools/do-work-cli.sh" --repo-root "$project_root" complete "$@"

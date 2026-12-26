@@ -48,6 +48,8 @@ func TestConcurrentCapturesOfOneNumberPublishExactlyOne(t *testing.T) {
 		manifest.Capture.Requests[0].File.Payload.SourcePath = payloadDirectory + "/req.md"
 		// Distinct file names leave the marker as the only path they share.
 		manifest.Capture.Requests[0].File.Path = "do-work/queue/REQ-482-for-" + strings.ToLower(userRequestID) + ".md"
+		writeFixture(t, root, payloadDirectory+"/shot.png", []byte("screenshot of "+userRequestID), 0o644)
+		manifest.Capture.Assets = []PublishedFile{{Path: "do-work/user-requests/" + userRequestID + "/assets/shot.png", Payload: PayloadFile{SourcePath: payloadDirectory + "/shot.png"}}}
 		if plans[index] = BuildCapturePlan(root, manifest); plans[index].Refusal != nil {
 			t.Fatalf("capture %s refused before the race: %#v", userRequestID, plans[index].Refusal)
 		}
@@ -81,6 +83,19 @@ func TestConcurrentCapturesOfOneNumberPublishExactlyOne(t *testing.T) {
 			if exists := statError == nil; exists != succeeded {
 				t.Errorf("capture %d succeeded = %t but %s exists = %t", index+1, succeeded, targetPath, exists)
 			}
+		}
+		userRequestID := fmt.Sprintf("UR-%d", index+1)
+		wantBytes := "screenshot of " + userRequestID
+		source, sourceError := os.ReadFile(filepath.Join(root, "payload", userRequestID, "shot.png"))
+		if sourceError != nil || string(source) != wantBytes {
+			t.Errorf("capture %d source = %q, error = %v", index+1, source, sourceError)
+		}
+		if !succeeded {
+			continue
+		}
+		published, publishedError := os.ReadFile(filepath.Join(root, "do-work", "user-requests", userRequestID, "assets", "shot.png"))
+		if publishedError != nil || string(published) != wantBytes {
+			t.Errorf("winner's asset = %q, want %q, error = %v", published, wantBytes, publishedError)
 		}
 	}
 	if winnerCount != 1 {

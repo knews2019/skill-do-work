@@ -287,7 +287,7 @@ func TestReplaceBodySpanPreservesEveryOutsideByte(t *testing.T) {
 	}
 }
 
-func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testing.T) {
+func TestTypedRecordNormalizesReadFieldsAndKeepsRawEvidence(t *testing.T) {
 	fixture := []byte("---\n" +
 		"id: REQ-42\n" +
 		"status: done\n" +
@@ -375,6 +375,11 @@ func TestTypedRecordCarriesEveryNormalizedSchemaFieldAndGenericEvidence(t *testi
 	unknownField, found := record.FieldEvidenceByName["unknown_field"]
 	if !found || unknownField.ScalarValue != "keep-me" {
 		t.Fatalf("generic unknown field evidence = %#v, found=%v", unknownField, found)
+	}
+	for fieldName, rawValue := range map[string]string{"kb_status": "skip", "tdd": "test_first", "testing_status": "returned with feedback"} {
+		if rawField, found := record.FieldEvidenceByName[fieldName]; !found || rawField.ScalarValue != rawValue {
+			t.Errorf("%s raw evidence = %#v, found=%v", fieldName, rawField, found)
+		}
 	}
 	// The caveman field is retired. An old request that still carries it must stay readable.
 	retiredField, found := record.FieldEvidenceByName["caveman"]
