@@ -1,18 +1,8 @@
 # Roadmap Action
 
-> **Part of the do-work skill.** Invoked when the user wants a survey of the queue: what's done, what's in progress, what's pending, and a feasibility read on what's actionable next. Read-only — never modifies REQs, frontmatter, or files. User-facing walkthrough: [`docs/roadmap-guide.md`](../docs/roadmap-guide.md).
+> **Part of the do-work skill.** Invoked when the user wants a survey of the queue: what's done, what's in progress, what's pending, and a feasibility read on what's actionable next. Read-only — never modifies REQs, frontmatter, or files.
 
-A planning aid, not a diagnostic. Where `forensics` looks for *broken* state (stuck, hollow, orphaned), `roadmap` looks at *intended* state — the shape of remaining work and whether it's ready to be picked up. Run it when you want to know "where are we, and what's worth doing next?"
-
-## When to Use
-
-**Use when:**
-- User asks "what's left?", "what's done?", "where are we?", "queue-status", "roadmap", "what's feasible?", "what should I work on next?"
-- Planning a session and wanting to scope what's actionable
-- Onboarding to a project with existing `do-work/` history and wanting a lay of the land
-
-**Do NOT use when:**
-- See `SKILL.md` routing table for sibling action selection.
+This planning aid surveys remaining work and readiness. Use `forensics` for broken state.
 
 ## Core Rules
 
@@ -45,7 +35,7 @@ Before inventorying the queue, check for lightweight notes (written by `do-work-
 2. A bullet is what marks a line as a note. Skip everything else the file carries: a `#` heading, prose preamble lines, horizontal rules, and — before testing for bullets — the contents of any `<!-- ... -->` HTML comment block, which is where pruned entries get parked and whose own bullets must not resurface.
 3. If `do-work/notes.md` is absent, or holds no bullet lines once comments are stripped, skip the Notes section **silently** — render nothing for it.
 
-These lines render as a `## Notes` block at the very top of the report body (see Output Format), independent of queue state — Notes appear even when the queue is empty. Reading `notes.md` is read-only; the roadmap never writes, prunes, or reorders it (the user curates it by hand, and `do-work-toolbox note` is the only writer).
+Render these lines verbatim in a `## Notes` block after the overall picture, even when the queue is empty. Reading `notes.md` is read-only; the roadmap never writes, prunes, or reorders it (the user curates it by hand, and `do-work-toolbox note` is the only writer).
 
 ### Step 1: Inventory
 
@@ -66,7 +56,7 @@ For each REQ in `do-work/queue/`, assign a feasibility bucket using only what's 
 
 - **Ready** — normalized `status` is `pending`, has a clear `## What`, no unresolved `addendum_to` chain (also recognizes the `amends`/`parent`/`amendment_to` aliases when `addendum_to` is absent, per the Schema Read Contract in `actions/work-reference.md`), no unmet `depends_on` references (every ID in `depends_on` — or in the legacy `dependencies:` alias if `depends_on` is absent, same back-compat rule as actions/work.md's dependency-aware selection — resolves to a REQ with `status: completed` or `completed-with-issues`).
 - **Needs clarification** — `status: pending-answers`, OR the request body contains explicit open questions, OR scope is too vague to triage (one-line title with no `## What` body).
-- **Blocked** — references a REQ in `addendum_to` (or its `amends`/`parent`/`amendment_to` aliases) or `depends_on` (or its `dependencies:` alias) that is still pending or in-progress; OR has `status: blocked` (waiting on an external condition, with the condition named in `blocked_by` — cite that text as the evidence); OR has `status: blocked-dependency-cycle` (a cycle in its dependency graph, set by actions/work.md's dependency-aware selection); OR names an external dependency in prose (waiting on an API, a decision, a third-party).
+- **Blocked** — references a REQ in `addendum_to` (or its `amends`/`parent`/`amendment_to` aliases) or `depends_on` (or its `dependencies:` alias) that is still pending or in-progress; OR has `status: blocked` (waiting on an external condition, with the condition named in `blocked_by` — cite that text as the evidence); OR has `status: blocked-dependency-cycle` (to resolve it, edit `depends_on` in one request in the cycle, then set its status back to `pending`); OR names an external dependency in prose (waiting on an API, a decision, a third-party).
 - **Stale** — `created_at` more than 30 days old AND not yet claimed. Flag for re-confirmation; the user may no longer want it.
 
 Each classification must cite the specific evidence that drove it (e.g., "status: pending-answers", "addendum_to: REQ-031 (still pending)", "no `## What` section").
@@ -139,9 +129,9 @@ The collected facts are evidence for you. Tell the user what they mean under `cr
 
 | If you're thinking... | STOP. Instead... | Because... |
 |---|---|---|
-| "I'll quickly fix this REQ's stale `pending-answers` status while I'm here." | Report it under Needs Clarification and stop. | Roadmap is read-only; mutations belong to clarify/cleanup. |
+| "I'll quickly fix this REQ's stale `pending-answers` status while I'm here." | Report that it needs clarification and stop. | Roadmap is read-only; mutations belong to clarify/cleanup. |
 | "Let me re-triage this untriaged REQ since I'm reading it anyway." | Note it as Ready (untriaged) and let `do-work work` handle triage. | Triage is part of actions/work.md's contract; doing it here splits responsibility. |
-| "These three REQs look like duplicates — I'll consolidate them." | Surface the overlap under Suggested Next Steps and let the user decide. | Consolidation requires user judgment; roadmap is a survey, not an editor. |
+| "These three REQs look like duplicates — I'll consolidate them." | Surface the overlap and let the user decide. | Consolidation requires user judgment; roadmap is a survey, not an editor. |
 | "Nothing is Ready, so I'll suggest new ideas." | Say "no ready work" and stop. | Ideation is `scan-ideas`. Roadmap surveys what exists. |
 | "This REQ looks testable — I'll set `tdd: true` myself." | Surface it under TDD Eligible and let the user decide. | Roadmap is read-only; `tdd` is an authoring decision. |
 
@@ -149,7 +139,7 @@ The collected facts are evidence for you. Tell the user what they mean under `cr
 
 - Report classified a REQ as Blocked but cited no specific dependency — feasibility judgment without evidence.
 - Roadmap modified any file under `do-work/` — read-only contract violated.
-- Suggested Next Steps recommends writing code rather than running a do-work action or making a human decision.
+- A suggested next step recommends writing code rather than running a do-work action or making a human decision.
 - Report duplicated forensics findings (stuck work, hollow completions) — wrong action; redirect to forensics.
 - Every pending REQ landed in the same bucket — classifier is degenerate; review the rubric.
 - A REQ shipped with `tdd: true` but no `## Red-Green Proof` section, and the report missed it.
@@ -161,6 +151,6 @@ The collected facts are evidence for you. Tell the user what they mean under `cr
 - [ ] Every feasibility classification cites concrete evidence (frontmatter field, section, or absence thereof).
 - [ ] The user can see what is ready to act on near the start.
 - [ ] Empty sections were omitted, not rendered with "(none)".
-- [ ] Suggested Next Steps lists do-work commands or human decisions, not code work.
+- [ ] Suggested next steps are do-work commands or human decisions, not code work.
 - [ ] If scope argument was unrecognized, the report notes it and falls back to full survey.
 - [ ] Every pending REQ has a TDD posture (on / eligible / n/a) with cited evidence; relevant recommendations are explained.

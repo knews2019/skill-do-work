@@ -1,18 +1,8 @@
 # Forensics Action
 
-> **Part of the do-work skill.** Invoked when routing determines the user wants pipeline diagnostics. Read-only — examines the state of the do-work system without modifying anything. User-facing walkthrough: [`docs/forensics-guide.md`](../docs/forensics-guide.md).
+> **Part of the do-work skill.** Invoked when routing determines the user wants pipeline diagnostics. Read-only — examines the state of the do-work system without modifying anything.
 
 A diagnostic tool for when the work pipeline feels broken, stuck, or produces confusing results. Reads git history, file system state, and archived REQs to detect problems and report findings.
-
-## When to Use
-
-**Use when:**
-- User suspects something is broken or producing confusing results (for how long in-flight work has been quiet, see `actions/status.md`)
-- User says "forensics", "diagnose", "health check", or "health"
-- Pipeline feels broken or work output seems hollow
-
-**Do NOT use when:**
-- See `SKILL.md` routing table for sibling action selection. Forensics looks for *broken* state; roadmap looks at *intended* state.
 
 ## Core Rules
 
@@ -98,28 +88,14 @@ The report's `<timestamp>` is the current UTC instant (Timestamp rule, `actions/
 - **[STUCK-WORK]** REQ-042 at `do-work/working/REQ-042-example.md`: claimed age=72h; title=Example; route=B; last_phase=Implementation Summary. Fixability: manual. Automation stopped: claimed work needs an ownership decision before reset. Next: [doctor-emitted command]. Verify: [doctor-emitted command].
   **Suggested fix:** Run `do-work run`; follow `actions/work-reference.md` -> **Crash Recovery (Step 1)** to judge takeover and perform any reset.
 
-- **[Hollow Completion]** REQ-015 is `status: completed` but has no Implementation Summary. No files were changed.
-  **Suggested fix:** Review the archived REQ — was this a legitimate no-op, or was it incorrectly marked complete?
-
-- **[Blanked File]** `do-work/archive/UR-002/REQ-042-dark-mode.md` is 0 bytes — the body is gone. Recoverable: 9078 bytes at commit `9617040`; the commit that emptied it recorded implementation hash `9617040`.
-  **Suggested fix:** `do-work cleanup` (Pass 6) restores it and re-applies the `commit:` field, after asking. Do this first — the git objects holding the content are unreferenced and a `git gc` makes the loss permanent.
-
 ## Warnings
-
-- **[Failed Without Follow-Up]** REQ-031 failed with no `error_type` and no follow-up REQ. Failure reason: "Tests fail repeatedly."
-  **Suggested fix:** If the work is worth recovering, classify the failure and create a follow-up REQ with context from the original. Either way, resolve REQ-031 itself with `do-work abandon REQ-031` — a follow-up recovers the work but never flips REQ-031 out of `failed`, so cancelling it is what lets its UR close (when REQ-031 sits at `do-work/archive/` root and was holding one open).
-
-- **[Stale Pending-Answers]** REQ-025 has been pending-answers for 12 days. Questions may no longer be relevant.
-  **Suggested fix:** Run `do-work clarify` to review, or discard if the questions are stale.
 
 - **[claim-needs-attention]** [board-emitted detail]. Preserve the emitted `[fixable]` marker when present.
   **Suggested fix:** [board-emitted remedy]
 
 ## Info
 
-- **[Scope Contamination]** `src/utils/auth.ts` was modified by REQ-003, REQ-015, and REQ-031 (3 different URs). This file is a hotspot.
-- **[Git Divergence]** `src/components/Header.tsx` (from REQ-020) was modified by 2 later commits.
-- **[Recurring Correction]** "author one canonical source, point all callers at it" recurs across REQ-009 and REQ-011 (2 REQs, watch). This correction has recurred — consider a harness fix, not another per-run patch.
+- **[Recurring Correction]** A correction recurs in two REQs; name them and the theme.
 
 ## Skipped or Unverified Coverage
 

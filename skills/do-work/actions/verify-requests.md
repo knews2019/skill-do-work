@@ -159,7 +159,7 @@ For every candidate preserve:
 
 ### Revalidation Step 4: Report Without Mutating
 
-Use the scan as evidence and answer under `crew-members/communication-style.md`. Explain each conflict in plain words, quote the governing sentence, describe the affected work before its identifier, and give the copyable reconciliation command. Say what claimed work was not checked and that nothing changed. If no candidates exist, say so. If candidates exist, warn not to run them until the dependency is reconciled or dismissed. Do not print word or token costs or scan counts. This report is evidence for a user decision, not an authoritative stale-state declaration.
+Use the scan as evidence and answer under `crew-members/communication-style.md`. Explain each conflict in plain words, say when a conflict is possible rather than certain, quote the governing sentence, describe the affected work before its identifier, and give the copyable reconciliation command. Say what claimed work was not checked and that nothing changed. If no candidates exist, say so. If candidates exist, warn not to run them until the dependency is reconciled or dismissed. Do not print word or token costs or scan counts. This report is evidence for a user decision, not an authoritative stale-state declaration.
 
 ## What NOT To Do
 
