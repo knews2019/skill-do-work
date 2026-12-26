@@ -317,16 +317,3 @@ A fresh self-contained folder at `ai-reports/yyyy-mm-dd_hhmm_<slug>/` containing
 - Browser and image generation tooling are optional. Missing optional tooling changes the evidence presentation, not whether a valid report can be produced.
 - Mermaid.js is the only allowed CDN dependency; everything else is inline or co-located.
 
-## Verification Checklist
-
-- [ ] Shared completed-work reference loaded before archive content; target, evidence ledger, and **Collision-Safe Publication** contracts satisfy it (a `--kind` report inherits only its **Safety Load Order** and **Collision-Safe Publication**).
-- [ ] Visual evidence uses authentic captures, SVG annotations, responsive before/after where available, and distinct synthetic provenance.
-- [ ] Non-visual evidence states UI captures were not expected and uses commit, current-code, architecture/data-flow, test, and operational receipts without fabricated screenshots.
-- [ ] Stakeholder narrative includes verdict, shipped change, problem/change, operation, qualitative value, files/commits, verification, and available lessons/questions (a revise of a report that is not a completed-work report keeps the prior report's section order instead, and a `--kind` report uses its own template).
-- [ ] After collecting evidence and before building visuals, the writer used the resolved design when supplied and ranked the gallery listing for automatic selection or alternatives. The head's `ai-report-gallery-sample` matches Step 8's choice, including `none` when no sample was selected. With `--design`, the page applies the named moves to the target evidence and the head's `ai-report-gallery-reason` matches Step 8. Step 8 reports any listing failure.
-- [ ] The new bundle has a `gallery-design.md` describing the design the page actually uses.
-- [ ] `#another-layout` and Step 8 show the same one or two fitting runners-up, or one content-specific fallback layout, plus one teaching suggestion. Each has a rationale and a pasteable line targeting the current bundle. Each runner-up line has one single-quoted direction without internal single quotes, and any named preset resolves. None of the lines were run by the writer.
-- [ ] Report is built from the kit (three depths, role colors, a receipt on every claim, glossary words, reader-driven motion, no `FILL:` marker), responsive, self-contained at the folder level, and render-judged with `ai-report-judge` at wide and phone widths in light and dark (verdict `pass`, or `skipped` or `error` and disclosed in the footer, or for a revise `fail` with only the expected prior-bundle link findings).
-- [ ] A `--kind` report follows **Proposal and Root-Cause Kinds**: decision first, smallest-change option priced, `<kind>` slug and meta tag, labelled mockups, capture lines printed and never run.
-- [ ] The gallery preview is outside the bundle, or the capture diagnostic is reported. No brief, separate explainer, video, unapproved publication or search artifact was created (the catalog forms' and the revise form's `catalog.json` and `index.html` excepted).
-- [ ] A revise wrote a new `-rev<N>` bundle with the rev block and supersedes meta, regenerated the catalog, left the prior bundle byte-identical, and committed the bundle and the catalog pair or printed the commit command, as the project's rules say.
