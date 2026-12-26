@@ -22,7 +22,8 @@ Save findings on disk so a lost conversation does not erase the run.
    of truth for the entire run. Derive the timestamp from the shell (e.g.
    `date +%Y-%m-%d-%H%M%S`); seconds resolution keeps two runs of the same action
    from colliding on one directory (if it somehow already exists, append a short
-   numeric suffix). Nothing should be spawned before this directory exists.
+   numeric suffix). Record the owner as in **Recovery procedure** step 3 before
+   spawning anything.
 
    The run directory is an ordinary **committable** path under `do-work/` (the
    Trail of Intent) — not gitignored, not added to `.git/info/exclude`. Keeping it
@@ -106,9 +107,31 @@ by keeping the assembly turn small, but that is mitigation, not prevention.
 1. **Do NOT resume the poisoned conversation.** Resuming replays the corrupt turn
    and re-throws the error every time.
 2. Start a **fresh session** and re-invoke the same action.
-3. Let the action **detect the most recent unfinished run directory** (glob
-   `do-work/runs/<action>-*`; if several match, take the newest by timestamp) and
-   read its manifest. Resume by run status:
+3. **Check ownership before automatic recovery.** For a run the user chose,
+   follow the action's explicit continuation instead. Otherwise inspect
+   `do-work/runs/<action>-*` newest first by timestamp. Read each manifest
+   without writing. Leave consumed runs for cleanup.
+
+   Use the tool's stable, non-secret session ID or generate a unique ID and keep
+   it in session-private storage if available. After a crash or compaction recover
+   it only from there or the tool, never from the run.
+
+   A matching `Owner:` ID in `manifest.md` allows immediate recovery. Otherwise
+   take the latest of the owner timestamp (if present) and the modification times
+   of the directory and everything under it. If active within **60 minutes**,
+   start no agents for that run, write or delete nothing there and say in one line
+   `Another session is working on <run name>. I left it alone.` Check the next run.
+
+   Apply the action's scope and fresh-start rules before any write. Resume the
+   first eligible unfinished run without asking. If none remains, start fresh.
+
+   **Record ownership** on creation or resume. Write
+   `Owner: <session ID> | <UTC timestamp>` in the root manifest
+   before dispatch or delivery. Refresh on manifest updates and before the hour
+   expires during waits. After waiting, recheck ownership before writing or
+   deleting anything. If it changed, leave the run alone.
+
+   Resume by run status:
    - `in-progress` — continue the fan-out using step 4 below.
    - `synthesized` — do not re-spawn; read the saved assembled output and resume its
      delivery/promotion step.
@@ -194,6 +217,7 @@ Keep it small and append-friendly. A minimal `manifest.md` (this example uses th
 # Run Manifest — code-review-2026-05-28-143012
 
 Run dir: do-work/runs/code-review-2026-05-28-143012/
+Owner: session-maple | 2026-05-28T14:30:12Z
 Concurrency: 4 (wave size)
 Status: in-progress   # then `synthesized` after report.md lands; `consumed` only after delivery/promotion
 

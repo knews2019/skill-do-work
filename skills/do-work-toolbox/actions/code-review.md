@@ -84,21 +84,13 @@ This action fans its six review dimensions out to sub-agents rather than running
 
 ### Step 1: Resolve Scope
 
-> This action fans its review dimensions out to sub-agents. Read `../../do-work/crew-members/background-agents.md` first — it defines the disk-durable run-directory pattern this action follows so an interrupted, compacted, or corrupted orchestrator session is recoverable.
+**Resume check before scope selection.** Inspect `do-work/runs/code-review-*/` newest first, read-only. Stop at a consumed run and start fresh, leaving it for cleanup. For unfinished runs apply the ownership check in `../../do-work/crew-members/background-agents.md` → **Recovery procedure** step 3, even for matching scopes.
 
-**Resume check before scope selection or general recovery.** Use your tool’s stable, non-secret session ID or generate a unique ID and save it in session-private storage if available. After a crash or compaction recover it there or from the tool, never from the run.
-
-Inspect `do-work/runs/code-review-*/` newest first, read-only. For `Status: consumed`, start fresh and leave the directory for cleanup.
-
-Check `Owner: <session ID> | <UTC timestamp>` in `manifest.md`. A matching ID allows immediate recovery. Otherwise use the latest modification time across the directory and every file, including the owner timestamp if present. If active within **60 minutes**, skip that run even for matching scopes. Never dispatch there, write or delete anything. Say once, `Another review is running. I left it alone.` Check the next run.
-
-**Start fresh** if requested, no run remains, or the call names a scope and the saved `Scope:` differs or is missing. Leave that run untouched. Otherwise follow `Status:`:
+**Start fresh** if requested, no run remains, or the call names a scope and the saved `Scope:` differs or is missing. Leave that run untouched. Otherwise record ownership per the shared procedure and follow `Status:`:
 
 - `in-progress` — Resume without asking. Say `Resuming the unfinished review from <timestamp>. Say "start fresh" for a new one.` Re-spawn only dimensions missing files on disk regardless of row labels, then synthesize.
 - `synthesized` or legacy `complete` — Deliver `report.md` without re-spawning, then continue at Step 10. Reconstruct missing legacy reports from findings first.
 - Missing or unknown — Rebuild as `synthesized` if `report.md` exists, otherwise `in-progress`. Follow that branch.
-
-On creation or resume, write `Owner:` with current UTC time before dispatch or delivery. Refresh on manifest updates and before inactivity expires while waiting. After waiting, recheck ownership before writes or deletion. If ownership changed, leave the run alone.
 
 For a fresh review, apply the input rules above.
 
@@ -122,7 +114,7 @@ For a fresh review, apply the input rules above.
 - Check for linter configs (`.eslintrc*`, `.prettierrc*`, `biome.json`, `rustfmt.toml`, `.rubocop.yml`, `ruff.toml`, etc.) — note what the project already enforces automatically
 - Check for CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Makefile`, etc.) — understand what's already validated in the pipeline
 
-**Then create the run directory and dispatch.** Make `do-work/runs/code-review-<YYYY-MM-DD-HHMMSS>/` (timestamp from the shell, e.g. `date +%Y-%m-%d-%H%M%S`) and write an initial `manifest.md` with the Step 1 `Owner:` line, a `Status: in-progress` line, a `Scope:` line naming the prime files and directories under review, and the six dimensions listed as `pending`. Steps 3–8 below each define one review dimension; by default, dispatch each as its own sub-agent (see **Parallel & Background Execution**) carrying the resolved scope, the loaded prime/crew context, and that step's checklist as its brief. Each sub-agent writes its findings to `do-work/runs/code-review-<ts>/<dimension>.md` and returns a one-line status; update the manifest as files land. In sequential graceful-degradation mode, work the dimensions in order but still write each findings file.
+**Then create the run directory and dispatch.** Make `do-work/runs/code-review-<YYYY-MM-DD-HHMMSS>/` (timestamp from the shell, e.g. `date +%Y-%m-%d-%H%M%S`) and write an initial `manifest.md` with the shared `Owner:` line, a `Status: in-progress` line, a `Scope:` line naming the prime files and directories under review, and the six dimensions listed as `pending`. Steps 3–8 below each define one review dimension; by default, dispatch each as its own sub-agent (see **Parallel & Background Execution**) carrying the resolved scope, the loaded prime/crew context, and that step's checklist as its brief. Each sub-agent writes its findings to `do-work/runs/code-review-<ts>/<dimension>.md` and returns a one-line status; update the manifest as files land. In sequential graceful-degradation mode, work the dimensions in order but still write each findings file.
 
 ### Step 3: Consistency Review
 
