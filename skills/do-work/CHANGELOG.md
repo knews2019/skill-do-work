@@ -11,6 +11,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.368.0 — The Interview Tool Is Gone (2026-12-26)
+
+The knowledge package no longer has the `interview` request, its template, its interviewer persona and the six `interview-*` commands and Just recipes. No project had ever started an interview.
+
+- Files you already have under `do-work/interview/` stay as they are.
+- Version 0.365.0 still has the tool.
+
 ## 0.367.0 — Narrate a Commit or a Question About the Repository (2026-12-26)
 
 Ask for a narration of "the last commit", a commit hash or "Which files changed in the last commit?". The agent reads the Git history first and speaks a checked summary.
