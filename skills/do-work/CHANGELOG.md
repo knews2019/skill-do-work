@@ -10,6 +10,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.364.0 — UR Tracks Shows How Far Each Request Is (2026-12-26)
+
+A user request with many cards was hard to follow across the columns. The new UR tracks button draws one row for each active user request, with its goal, its progress and how many cards wait on you.
+
+- Cards stand in stages from left to right. Selecting a card marks the cards it depends on and the cards that wait for it.
+- Finished cards are folded behind their count, and one click opens them.
+- Split pane no longer says that a claimed or finished card is blocked.
+
 ## 0.363.0 — Split Pane Reads Cards Beside the List (2026-12-26)
 
 Going through many cards meant opening and closing the drawer each time. The new Split pane button keeps the list in place and shows the selected card next to it.
