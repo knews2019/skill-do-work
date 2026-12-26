@@ -205,7 +205,7 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		}
 	}
 	if len(answerNotes) > 0 {
-		if replaceError := appendAnswerNotes(document, answerNotes, lineEnding); replaceError != nil {
+		if replaceError := appendToSection(document, "Answer Notes", string(answerNotes), lineEnding); replaceError != nil {
 			return refusedPlan(plan, "ANSWER-EDIT-FAILED", replaceError.Error(), []string{record.RequestID}, requestPath)
 		}
 	}
@@ -264,10 +264,10 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 		resultStatus = status
 		if status == "completed" {
 			blockedLine := fmt.Sprintf("- [%s] blocked on \"answers from %s\" — resolved: all questions answered%s", date, stakeholderName, historyNote)
-			if appendError := appendSectionLine(document, "## Blocked", blockedLine, lineEnding); appendError != nil {
+			if appendError := appendToSection(document, "Blocked", blockedLine+lineEnding, lineEnding); appendError != nil {
 				return refusedPlan(plan, "ANSWER-EDIT-FAILED", appendError.Error(), []string{record.RequestID}, requestPath)
 			}
-			if appendError := appendSectionLine(document, "## Implementation", stakeholderImplementationNote, lineEnding); appendError != nil {
+			if appendError := appendToSection(document, "Implementation", stakeholderImplementationNote+lineEnding, lineEnding); appendError != nil {
 				return refusedPlan(plan, "ANSWER-EDIT-FAILED", appendError.Error(), []string{record.RequestID}, requestPath)
 			}
 			if timestampError := document.SetScalar("completed_at", canonicalTimestamp); timestampError != nil {
@@ -292,7 +292,7 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 				questionNoun = "question"
 			}
 			reportLine := fmt.Sprintf("- [%s] %s — %d open %s at generation%s", date, reportPath, openCount, questionNoun, historyNote)
-			if appendError := appendSectionLine(document, "## Reports", reportLine, lineEnding); appendError != nil {
+			if appendError := appendToSection(document, "Reports", reportLine+lineEnding, lineEnding); appendError != nil {
 				return refusedPlan(plan, "ANSWER-EDIT-FAILED", appendError.Error(), []string{record.RequestID}, requestPath)
 			}
 		}
@@ -334,6 +334,9 @@ func BuildAnswerPlan(repositoryRoot string, manifest Manifest, answerTime time.T
 	plan.AnswerDisposition = fmt.Sprintf("%s is %s at %s", record.RequestID, resultStatus, destinationPath)
 	if projectedURClosure {
 		plan.AnswerDisposition += "; " + record.UserRequestID + " is closed"
+	}
+	if len(answer.StakeholderReport)+len(answer.StakeholderTerminal) > 0 {
+		plan.AnswerDisposition += "; the old stakeholder_report or stakeholder_terminal evidence was ignored, put a remark in stakeholder_note"
 	}
 	updatedBytes := document.DocumentBytes()
 	if destinationPath == requestPath {
@@ -486,47 +489,23 @@ func questionSectionBytes(body []byte) []byte {
 	return body
 }
 
-func appendAnswerNotes(document *requestmodel.RequestDocument, notes []byte, lineEnding string) error {
+// appendToSection adds whole lines at the end of a visible section, or adds the section when
+// the document has none. It leaves the blank line before the next heading in place.
+func appendToSection(document *requestmodel.RequestDocument, sectionName, lines, lineEnding string) error {
 	body := document.BodyBytes()
-	heading := []byte("## Answer Notes")
-	headingStart := bytes.Index(body, heading)
-	if headingStart < 0 {
-		block := []byte(lineEnding + lineEnding + "## Answer Notes" + lineEnding + lineEnding)
-		block = append(block, notes...)
-		return document.ReplaceBodySpan(len(body), len(body), block)
-	}
 	sectionEnd := len(body)
-	afterHeading := headingStart + len(heading)
-	if nextHeading := bytes.Index(body[afterHeading:], []byte("\n## ")); nextHeading >= 0 {
-		sectionEnd = afterHeading + nextHeading
-	}
-	prefix := []byte{}
-	if sectionEnd > 0 && body[sectionEnd-1] != '\n' {
-		prefix = []byte(lineEnding)
-	}
-	insertion := append(prefix, notes...)
-	return document.ReplaceBodySpan(sectionEnd, sectionEnd, insertion)
-}
-
-// appendSectionLine adds one line at the end of a section, or adds the section when the
-// document has none.
-func appendSectionLine(document *requestmodel.RequestDocument, heading, line, lineEnding string) error {
-	body := document.BodyBytes()
-	insertion := line + lineEnding
-	headingStart := bytes.Index(body, []byte(heading))
-	if headingStart < 0 {
-		insertion = lineEnding + heading + lineEnding + lineEnding + insertion
-		if len(body) > 0 && !bytes.HasSuffix(body, []byte("\n")) {
-			insertion = lineEnding + insertion
+	insertion := lineEnding + "## " + sectionName + lineEnding + lineEnding + lines
+	for _, section := range requestmodel.VisibleSections(body) {
+		if section.Name == sectionName && section.HeadingIndent == 0 {
+			sectionEnd = section.End
+			if sectionEnd < len(body) {
+				sectionEnd = len(bytes.TrimSuffix(body[:sectionEnd], []byte(lineEnding)))
+			}
+			insertion = lines
+			break
 		}
-		return document.ReplaceBodySpan(len(body), len(body), []byte(insertion))
 	}
-	sectionEnd := len(body)
-	afterHeading := headingStart + len(heading)
-	if nextHeading := bytes.Index(body[afterHeading:], []byte("\n## ")); nextHeading >= 0 {
-		sectionEnd = afterHeading + nextHeading
-	}
-	if body[sectionEnd-1] != '\n' {
+	if sectionEnd > 0 && body[sectionEnd-1] != '\n' {
 		insertion = lineEnding + insertion
 	}
 	return document.ReplaceBodySpan(sectionEnd, sectionEnd, []byte(insertion))

@@ -101,6 +101,43 @@ func TestRemediationF4StakeholderPartialAndTerminalPublishRequiredHistory(t *tes
 		}
 	})
 
+	t.Run("a heading named inside the note is not a section", func(t *testing.T) {
+		contents := requestContents(t, buildRound(t, oneQuestion+requestTail, func(answer *AnswerManifest) {
+			answer.StakeholderNote = "Dana approved the ## Implementation section."
+		}))
+		for _, want := range []string{
+			"all questions answered. Dana approved the ## Implementation section.\n\n## ",
+			"\n## Implementation\n\n**No changes needed.** ",
+		} {
+			if !strings.Contains(contents, want) {
+				t.Errorf("request lacks %q:\n%s", want, contents)
+			}
+		}
+	})
+
+	// A manifest written for 0.365.0 carries the copied sentences as payload files. It must keep
+	// working for one release, and must not lose a remark in those files without a word.
+	t.Run("old evidence is ignored and the result says so", func(t *testing.T) {
+		manifest, decodeError := DecodeManifest(strings.NewReader(`{"operation":"answer","answer":{
+			"request_path":"do-work/queue/REQ-1-test.md","expected_status":"blocked","mode":"stakeholder",
+			"answers":[{"question_id":"Q-01","outcome":"answered","summary":"blue"}],
+			"stakeholder_terminal":{"blocked_history":{"source_path":"payload/gone"},"implementation":{"source_path":"payload/gone"}},
+			"archive_path":"do-work/archive/REQ-1-test.md"}}`), OperationAnswer)
+		if decodeError != nil {
+			t.Fatal(decodeError)
+		}
+		plan := buildRound(t, oneQuestion+requestTail, func(answer *AnswerManifest) { *answer = *manifest.Answer })
+		if !strings.Contains(requestContents(t, plan), "\n## Implementation\n\n**No changes needed.** ") {
+			t.Error("the command did not write the closing line itself")
+		}
+		if want := "was ignored, put a remark in stakeholder_note"; !strings.Contains(plan.AnswerDisposition, want) {
+			t.Errorf("disposition = %q, want %q", plan.AnswerDisposition, want)
+		}
+		if plain := buildRound(t, oneQuestion+requestTail, nil); strings.Contains(plain.AnswerDisposition, "ignored") {
+			t.Errorf("a new manifest is told about old evidence: %q", plain.AnswerDisposition)
+		}
+	})
+
 	t.Run("sections are created when absent", func(t *testing.T) {
 		contents := requestContents(t, buildRound(t, oneQuestion, nil))
 		if !strings.Contains(contents, "\n\n## Blocked\n\n- [2026-09-01] blocked on \"answers from Dana (design)\" — resolved: all questions answered\n") {
@@ -257,8 +294,8 @@ func TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord(t *testing.T) {
 		{"all discarded", false, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "discarded", Summary: "not needed"}}, "cancelled", true},
 		{"builder confirmed", true, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "confirmed", Summary: "use default"}}, "completed", true},
 		{"ordinary answered", false, "", "- [ ] First?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending", false},
-		{"heading mentioned in earlier section", false, "## What\n\nStill to decide, see ## Open Questions.\n\n", "- [ ] First?\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending-answers", false},
-		{"heading mentioned in earlier section second answer releases", false, "## What\n\nStill to decide, see ## Open Questions.\n\n", "- [x] First? → choose blue\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] Second?", Outcome: "answered", Summary: "large"}}, "pending", false},
+		{"heading mentioned in earlier section", false, "## What\n\nStill to decide, see ## Open Questions and ## Answer Notes.\n\n", "- [ ] First?\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] First?", Outcome: "answered", Summary: "choose blue"}}, "pending-answers", false},
+		{"heading mentioned in earlier section second answer releases", false, "## What\n\nStill to decide, see ## Open Questions and ## Answer Notes.\n\n", "- [x] First? → choose blue\n- [ ] Second?\n", []QuestionAnswer{{ExpectedLine: "- [ ] Second?", Outcome: "answered", Summary: "large"}}, "pending", false},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -281,8 +318,8 @@ func TestBuildAnswerPlanDerivesClarifyDispositionFromWholeRecord(t *testing.T) {
 			if !bytes.Contains(contents, []byte("status: "+test.wantStatus)) {
 				t.Fatalf("contents=%s", contents)
 			}
-			if !bytes.Contains(contents, []byte("## Answer Notes")) {
-				t.Fatal("dated note missing")
+			if !bytes.Contains(contents, []byte("\n## Answer Notes\n")) {
+				t.Fatal("dated note section missing")
 			}
 		})
 	}

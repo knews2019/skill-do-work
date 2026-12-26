@@ -70,13 +70,16 @@ type QuestionAnswer struct {
 }
 
 // retiredAnswerFields are values the command derives itself. They are still decoded, so a
-// manifest written for an older version is not refused as unknown, and nothing reads them.
+// manifest written for an older version is not refused as unknown, and nothing reads their
+// values. The two stakeholder fields could hold a remark, so the result says they were ignored.
 // Remove them, and retiredReleaseFields, one release after their retirement.
 type retiredAnswerFields struct {
-	CloseUserRequest json.RawMessage `json:"close_user_request,omitempty"`
-	ArchivePath      json.RawMessage `json:"archive_path,omitempty"`
-	UserRequestPath  json.RawMessage `json:"user_request_path,omitempty"`
-	ArchiveDirectory json.RawMessage `json:"archive_directory,omitempty"`
+	CloseUserRequest    json.RawMessage `json:"close_user_request,omitempty"`
+	ArchivePath         json.RawMessage `json:"archive_path,omitempty"`
+	UserRequestPath     json.RawMessage `json:"user_request_path,omitempty"`
+	ArchiveDirectory    json.RawMessage `json:"archive_directory,omitempty"`
+	StakeholderReport   json.RawMessage `json:"stakeholder_report,omitempty"`
+	StakeholderTerminal json.RawMessage `json:"stakeholder_terminal,omitempty"`
 }
 
 type AnswerManifest struct {

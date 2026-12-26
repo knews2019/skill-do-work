@@ -80,7 +80,9 @@ func TestDecodeManifestIgnoresOnlyTheRetiredDerivedFields(t *testing.T) {
 	}{
 		{OperationAnswer, `{"operation":"answer","answer":{"close_user_request":true,"archive_path":"wrong","user_request_path":"wrong","archive_directory":"wrong"}}`, true},
 		{OperationRelease, `{"operation":"release","release":{"maintainer_release":true,"project_owned_targets":["unused"],"required_mirrors":["unused"]}}`, true},
+		{OperationAnswer, `{"operation":"answer","answer":{"stakeholder_report":{"blocked_by":"old.md","reports_history":{"source_path":"old"}}}}`, true},
 		{OperationAnswer, `{"operation":"answer","answer":{"override_creates":[{"path":"file"}]}}`, false},
+		{OperationAnswer, `{"operation":"answer","answer":{"override_folds":[{"path":"file"}]}}`, false},
 	} {
 		if _, err := DecodeManifest(strings.NewReader(test.manifest), test.operation); (err == nil) != test.accepted {
 			t.Errorf("%s: err = %v, want accepted = %t", test.manifest, err, test.accepted)
