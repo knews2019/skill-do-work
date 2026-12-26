@@ -14,7 +14,6 @@ package archivefetch
 
 import (
 	"archive/tar"
-	"bytes"
 	"compress/gzip"
 	"context"
 	"crypto/rand"
@@ -305,10 +304,6 @@ func retryAfterDelay(header string, now time.Time) time.Duration {
 	return atomicRetryDelay
 }
 
-func archiveBytesReadable(contents []byte) error {
-	return archiveStreamReadable(bytes.NewReader(contents))
-}
-
 func archiveStreamReadable(contents io.Reader) error {
 	reader, err := gzip.NewReader(contents)
 	if err != nil {
@@ -427,10 +422,4 @@ func prepareGitArchiveCandidate(ctx context.Context, parentRoot *os.Root, target
 	}
 	keepCandidate = true
 	return stageName, ""
-}
-
-// archiveIsReadable confirms a candidate really is a readable gzipped tar before it is
-// published, so a rate-limit HTML body never lands where a suite archive should be.
-func archiveIsReadable(ctx context.Context, archivePath string) bool {
-	return exec.CommandContext(ctx, "tar", "tzf", archivePath).Run() == nil
 }

@@ -17,7 +17,7 @@ import (
 
 // newUpstreamArchiveServer stages a suite tree as a tarball and serves it over an in-process
 // HTTP endpoint, exercising the same Go transport used by production without a network.
-func newUpstreamArchiveServer(t *testing.T, suiteVersion string) (toolDirectory string, upstreamURL string) {
+func newUpstreamArchiveServer(t *testing.T, suiteVersion string) string {
 	t.Helper()
 	sourceRoot := newSuiteSourceTree(t, suiteVersion)
 	stagingParent := t.TempDir()
@@ -30,17 +30,13 @@ func newUpstreamArchiveServer(t *testing.T, suiteVersion string) (toolDirectory 
 		t.Fatalf("build upstream archive: %v: %s", err, output)
 	}
 
-	toolDirectory = filepath.Join(t.TempDir(), "tools")
-	if err := os.MkdirAll(toolDirectory, 0o755); err != nil {
-		t.Fatal(err)
-	}
 	archiveBytes, err := os.ReadFile(archivePath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { _, _ = response.Write(archiveBytes) }))
 	t.Cleanup(server.Close)
-	return toolDirectory, server.URL
+	return server.URL
 }
 
 // installSuiteForUpdate seeds a project with an installed suite so the updater has something
@@ -52,14 +48,13 @@ func installSuiteForUpdate(t *testing.T, projectRoot, installedVersion string) s
 	return filepath.Join(projectRoot, ".claude", "skills", "do-work")
 }
 
-func runUpdateFixture(t *testing.T, projectRoot, skillRoot, toolDirectory, upstreamURL, confirmation string) (UpdateResult, string) {
+func runUpdateFixture(t *testing.T, projectRoot, skillRoot, upstreamURL, confirmation string) (UpdateResult, string) {
 	t.Helper()
 	var narration bytes.Buffer
 	result := RunUpdate(context.Background(), UpdateOptions{
 		ProjectRoot:        projectRoot,
 		InstalledSkillRoot: skillRoot,
 		UpstreamURL:        upstreamURL,
-		ToolDirectory:      toolDirectory,
 		Narration:          &narration,
 		ConfirmationInput:  strings.NewReader(confirmation),
 	})
@@ -69,10 +64,10 @@ func runUpdateFixture(t *testing.T, projectRoot, skillRoot, toolDirectory, upstr
 func TestAnUpToDateSuiteReportsSkippedWorkWithoutInstalling(t *testing.T) {
 	projectRoot := newProjectRepository(t)
 	skillRoot := installSuiteForUpdate(t, projectRoot, fixtureSuiteVersion)
-	toolDirectory, upstreamURL := newUpstreamArchiveServer(t, fixtureSuiteVersion)
+	upstreamURL := newUpstreamArchiveServer(t, fixtureSuiteVersion)
 	settingsBefore := readTestFile(t, filepath.Join(projectRoot, ".claude", "settings.json"))
 
-	result, narration := runUpdateFixture(t, projectRoot, skillRoot, toolDirectory, upstreamURL, "y\n")
+	result, narration := runUpdateFixture(t, projectRoot, skillRoot, upstreamURL, "y\n")
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("outcome = %q, reason = %q\n%s", result.Outcome, result.FailureReason, narration)
 	}
@@ -93,9 +88,9 @@ func TestAnUpToDateSuiteReportsSkippedWorkWithoutInstalling(t *testing.T) {
 func TestAnOlderUpstreamIsRefused(t *testing.T) {
 	projectRoot := newProjectRepository(t)
 	skillRoot := installSuiteForUpdate(t, projectRoot, "0.300.0")
-	toolDirectory, upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
+	upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
 
-	result, _ := runUpdateFixture(t, projectRoot, skillRoot, toolDirectory, upstreamURL, "y\n")
+	result, _ := runUpdateFixture(t, projectRoot, skillRoot, upstreamURL, "y\n")
 	if result.Outcome != resultmodel.OutcomeFailure {
 		t.Fatalf("outcome = %q, want failure", result.Outcome)
 	}
@@ -110,10 +105,10 @@ func TestAnOlderUpstreamIsRefused(t *testing.T) {
 func TestACancelledUpdateIsSuccessWithSkippedWorkAndNoEnvironmentVariable(t *testing.T) {
 	projectRoot := newProjectRepository(t)
 	skillRoot := installSuiteForUpdate(t, projectRoot, "0.100.0")
-	toolDirectory, upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
+	upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
 	installedVersionBefore := readTestFile(t, filepath.Join(skillRoot, "VERSION"))
 
-	result, narration := runUpdateFixture(t, projectRoot, skillRoot, toolDirectory, upstreamURL, "n\n")
+	result, narration := runUpdateFixture(t, projectRoot, skillRoot, upstreamURL, "n\n")
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("outcome = %q, reason = %q\n%s", result.Outcome, result.FailureReason, narration)
 	}
@@ -134,7 +129,7 @@ func TestACancelledUpdateIsSuccessWithSkippedWorkAndNoEnvironmentVariable(t *tes
 func TestUpdateCancellationReturnsWhileConfirmationReaderRemainsBlocked(t *testing.T) {
 	projectRoot := newProjectRepository(t)
 	skillRoot := installSuiteForUpdate(t, projectRoot, "0.100.0")
-	toolDirectory, upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
+	upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
 	installedVersionBefore := readTestFile(t, filepath.Join(skillRoot, "VERSION"))
 	confirmationReader := newBlockingConfirmationReader("yes\n")
 	promptObserver := newConfirmationPromptObserver()
@@ -147,7 +142,6 @@ func TestUpdateCancellationReturnsWhileConfirmationReaderRemainsBlocked(t *testi
 			ProjectRoot:        projectRoot,
 			InstalledSkillRoot: skillRoot,
 			UpstreamURL:        upstreamURL,
-			ToolDirectory:      toolDirectory,
 			Narration:          promptObserver,
 			ConfirmationInput:  confirmationReader,
 		})
@@ -183,9 +177,9 @@ func TestUpdateCancellationReturnsWhileConfirmationReaderRemainsBlocked(t *testi
 func TestAnAvailableUpdateInstallsAndVerifiesTheNewVersion(t *testing.T) {
 	projectRoot := newProjectRepository(t)
 	skillRoot := installSuiteForUpdate(t, projectRoot, "0.100.0")
-	toolDirectory, upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
+	upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
 
-	result, narration := runUpdateFixture(t, projectRoot, skillRoot, toolDirectory, upstreamURL, "y\n")
+	result, narration := runUpdateFixture(t, projectRoot, skillRoot, upstreamURL, "y\n")
 	if result.Outcome != resultmodel.OutcomeSuccess {
 		t.Fatalf("outcome = %q, reason = %q\n%s", result.Outcome, result.FailureReason, narration)
 	}
@@ -207,9 +201,9 @@ func TestASkillOutsideTheProjectIsRefused(t *testing.T) {
 	sharedSkillRoot := filepath.Join(t.TempDir(), "shared", "do-work")
 	writeTestFile(t, filepath.Join(sharedSkillRoot, "SKILL.md"), "# do-work\n")
 	writeTestFile(t, filepath.Join(sharedSkillRoot, "actions", "version.md"), "**Current version**: 0.100.0\n")
-	toolDirectory, upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
+	upstreamURL := newUpstreamArchiveServer(t, "0.200.0")
 
-	result, _ := runUpdateFixture(t, projectRoot, sharedSkillRoot, toolDirectory, upstreamURL, "y\n")
+	result, _ := runUpdateFixture(t, projectRoot, sharedSkillRoot, upstreamURL, "y\n")
 	if result.Outcome != resultmodel.OutcomeFailure {
 		t.Fatalf("outcome = %q, want failure", result.Outcome)
 	}

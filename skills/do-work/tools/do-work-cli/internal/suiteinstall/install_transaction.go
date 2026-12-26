@@ -57,7 +57,6 @@ type InstallOptions struct {
 	ProjectRoot         string
 	SuppliedArchivePath string
 	UpstreamURL         string
-	ToolDirectory       string
 	ExtractedSourceRoot string
 	Narration           io.Writer
 	ConfirmationInput   io.Reader
