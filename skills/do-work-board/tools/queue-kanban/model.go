@@ -56,31 +56,16 @@ const queuedCalendarDayKey = "queued"
 const futureTimestampSkewAllowance = 2 * time.Minute
 
 // futureStampCauseClause is the shared diagnosis for a stamp that cannot be
-// real, spliced into every message that reports one. Both causes are observed,
-// and naming only the timezone one tells a reader who guessed the stamp that
-// their clock is misconfigured — a bug they will not find, because an
-// extrapolated stamp is not a timezone problem. The remedy is the same either
-// way — rewrite with the current UTC instant — so each call site keeps its own
-// fix instruction and shares only the diagnosis.
+// real. It names both causes before the parenthetical: a reader told only about
+// the timezone looks for a clock problem that a guessed stamp does not have. Each
+// call site keeps its own fix instruction.
 //
-// Both causes are named before the parenthetical, deliberately: an elaboration
-// placed between them lets a skimmer stop early and read a one-cause sentence,
-// which is a milder form of the defect this constant exists to fix.
-//
-// One constant because three renderers say it — the generate-time data warning,
-// the reversed-span completion-anomaly reason, and verify's future-`claimed_at`
-// finding — and three hand-maintained copies is how a fourth cause gets added to
-// one of them and not the others. Mirrored verbatim by futureStampCauseText in
-// web/board-core.js, which the client's two tooltips render — keep the two in
-// lock-step; nothing in the build compares them, so
+// Three renderers say it: the generate-time data warning, the reversed-span
+// completion-anomaly reason, and verify's future-`claimed_at` finding.
+// futureStampCauseText in web/board-core.js must stay byte-identical;
 // TestFutureStampCauseClauseMatchesTheShippedClient and the badge/stopwatch
-// behavior probes are the guard. That copy is why this REQ existed: the Go half
-// gained a cause and the JS half did not.
-//
-// Doctor's TIMESTAMP-FUTURE finding owns command-side timestamp diagnosis and
-// consumes typed timestamp evidence independently. It does not copy this board
-// explanation into an action file, so the two renderer constants above are the
-// only wording pair that must remain byte-identical.
+// behavior probes guard that. Doctor's TIMESTAMP-FUTURE finding words its own
+// diagnosis and is not part of this pair.
 const futureStampCauseClause = "local wall-clock time written with a Z suffix, " +
 	"or a fabricated value (guessed or extrapolated instead of read from the clock)"
 
@@ -173,23 +158,17 @@ type RequestTicket struct {
 	// Read verbatim for the display-only overlap annotation below.
 	WriteSet []string `json:"writeSet"`
 
-	// assigned_to names the session a pending REQ is earmarked for — the advisory
-	// cooperative claim marker. Read VERBATIM: no case folding and no alias map,
-	// because there is no canonical vocabulary of session names to normalize
-	// against. coerceScalarToString does trim surrounding whitespace, which is the
-	// same treatment every field in this class gets (write_set and prime_files go
-	// through it per element) and is deliberate — padding survives only explicit
-	// YAML quoting, means nothing in a name, and preserving it would make
-	// " cloud-alpha " a different session from "cloud-alpha". On the board it is
-	// a badge, a drawer row, and one placement rule: a pending REQ with no unmet
-	// dependency and a non-empty value sits in Pending → Earmarked instead of
-	// Ready, so Ready keeps meaning "the run takes it next". The board never
-	// orders across groups, schedules, or gates on it; the one reader that acts
-	// on it is the work pipeline's default scan, which skips and reports an
-	// assigned REQ as a courtesy and is overridden by explicit targeting
-	// (actions/work.md Step 1). Keep this parser in lock-step with the
-	// Schema Read Contract in actions/work-reference.md — a change to either lands
-	// in the same commit as the other. "" when absent, which reads as unassigned.
+	// assigned_to names the session a pending REQ is earmarked for, an advisory
+	// claim marker. Read without case folding or aliases, because session names
+	// have no vocabulary; coerceScalarToString trims the surrounding whitespace.
+	//
+	// On the board it is a badge, a drawer row, and one placement rule: a pending
+	// REQ with no unmet dependency and a non-empty value sits in Pending →
+	// Earmarked instead of Ready, so Ready keeps meaning "the run takes it next".
+	// The work pipeline's default scan skips and reports an assigned REQ; explicit
+	// targeting overrides that (actions/work.md Step 1). Keep this parser in
+	// lock-step with the Schema Read Contract in actions/work-reference.md, in the
+	// same commit. "" when absent, which reads as unassigned.
 	AssignedTo string `json:"assignedTo,omitempty"`
 
 	// Derived by bucketColumns, in the same switch arm that picks the column, so
@@ -214,15 +193,12 @@ type RequestTicket struct {
 
 	// impact — whether anyone would ever notice the work (impact-critical |
 	// impact-user-visible | impact-rule-change | impact-negligible), judged by
-	// the two questions in actions/review-work.md Step 10. Written by capture
-	// and by automatic follow-up creation from the finding's recorded token —
-	// the token IS the field value. Absent or unrecognized reads as the contract
-	// default impact-user-visible, deliberately never impact-negligible, so
-	// absence is not mistakable for the user's stop signal. DISPLAY ONLY — a
-	// card chip (rendered for every value except the default) and a drawer row;
-	// the board never buckets, orders, or schedules on it. Keep this parser in
-	// lock-step with the Schema Read Contract in actions/work-reference.md — a
-	// change to either lands in the same commit as the other.
+	// the two questions in actions/review-work.md Step 10. Absent or unrecognized
+	// reads as impact-user-visible, never impact-negligible, so absence is not
+	// mistakable for the user's stop signal. DISPLAY ONLY: a card chip (for every
+	// value except the default) and a drawer row; the board never buckets,
+	// orders, or schedules on it. Keep this parser in lock-step with the Schema
+	// Read Contract in actions/work-reference.md, in the same commit.
 	Impact             string `json:"impact,omitempty"`
 	OriginalImpact     string `json:"originalImpact,omitempty"` // verbatim frontmatter impact before normalization ("" when absent)
 	ImpactUnrecognized bool   `json:"impactUnrecognized,omitempty"`
@@ -235,35 +211,26 @@ type RequestTicket struct {
 
 	// effort_estimate — the triage bit separating small mechanical fixes from
 	// real work (effort-mechanical | effort-substantive). A judgment about SIZE,
-	// made by whoever writes the REQ and never derived from the impact verdict;
-	// capture, review follow-up creation, and Discovered Tasks creation judge it
-	// on every new REQ by the same three-way standard. Absent or unrecognized
-	// reads as the contract default effort-substantive, and the read-only
-	// `trivial`/`normal` aliases carry
-	// every REQ written before the rename. DISPLAY ONLY at any builder count —
-	// a card chip (rendered only when effort-mechanical) and a drawer row; the
-	// board never buckets, orders, or schedules on it. Keep this parser in
-	// lock-step with the Schema Read Contract in actions/work-reference.md — a
-	// change to either lands in the same commit as the other.
+	// never derived from the impact verdict. Absent or unrecognized reads as
+	// effort-substantive, and the read-only `trivial`/`normal` aliases cover older
+	// REQs. DISPLAY ONLY: a card chip (only when effort-mechanical) and a drawer
+	// row; the board never buckets, orders, or schedules on it. Keep this parser
+	// in lock-step with the Schema Read Contract in actions/work-reference.md, in
+	// the same commit.
 	EffortEstimate             string `json:"effortEstimate,omitempty"`
 	OriginalEffortEstimate     string `json:"originalEffortEstimate,omitempty"` // verbatim frontmatter effort_estimate before normalization ("" when absent)
 	EffortEstimateUnrecognized bool   `json:"effortEstimateUnrecognized,omitempty"`
 
-	// The informational forecast from the nested `estimate:` block —
-	// p50_active_minutes, roughly a 50% chance of finishing within that many
-	// ACTIVE agent minutes. READ ONLY, and read by exactly one consumer: the
-	// board's UR progress summary states each unfinished member's remaining
-	// active time from it. Nothing schedules, gates, orders, or buckets on it,
-	// and the Timeline deliberately keeps using its own projection median (see
-	// timelineChainStart) rather than this value. The block is nested, so it
-	// survives only the STRICT frontmatter parse; the salvage path is flat by
-	// design and drops it, which is why presence is a separate flag — absence
-	// there means "could not be read", never zero minutes. The value is
-	// deliberately NOT omitempty, so no client is ever handed undefined to
-	// multiply.
-	// Keep this parser in lock-step with the `estimate:` block in
-	// actions/work-reference.md — a change to either lands in the same commit
-	// as the other.
+	// p50_active_minutes from the nested `estimate:` block: roughly a 50% chance
+	// of finishing within that many ACTIVE agent minutes. READ ONLY, for the
+	// board's UR progress summary. Nothing schedules, gates, orders, or buckets on
+	// it, and the Timeline keeps its own projection median (timelineChainStart).
+	//
+	// The block survives only the STRICT frontmatter parse, so presence is a
+	// separate flag: absence means "could not be read", never zero minutes. The
+	// value is NOT omitempty, so no client is handed undefined to multiply. Keep
+	// this parser in lock-step with the `estimate:` block in
+	// actions/work-reference.md, in the same commit.
 	HasEstimateP50ActiveMinutes bool    `json:"hasEstimateP50ActiveMinutes,omitempty"`
 	EstimateP50ActiveMinutes    float64 `json:"estimateP50ActiveMinutes"`
 
@@ -570,17 +537,13 @@ retryRead:
 	return board, nil
 }
 
-// loadQueueNotes reads do-work/notes.md into one QueueNote per note BULLET,
-// preserving append order (the user curates the file by hand; `do-work-toolbox note` only
-// appends, so file order IS chronological order). It is best-effort: an absent or
-// unreadable file yields no notes rather than failing the board build.
+// loadQueueNotes reads do-work/notes.md into one QueueNote per note BULLET, in
+// file order, which is chronological (`do-work-toolbox note` only appends). An
+// absent or unreadable file yields no notes rather than failing the board build.
 //
-// Only bullet lines are notes. Real notes.md files in the wild carry a `#`
-// heading, a wrapped prose preamble, and HTML-comment blocks recording pruned
-// entries — an earlier "every non-blank line is a note" read rendered all of
-// that as boilerplate notes. HTML comments are stripped BEFORE the bullet test,
-// because a pruned-entries comment block is itself full of bullets that must
-// not resurface on the board.
+// Only bullet lines are notes: real files also carry a heading and a prose
+// preamble. HTML comments are stripped BEFORE the bullet test, because a comment
+// block of pruned entries is itself full of bullets that must not resurface.
 func loadQueueNotes(notesFilePath string) []QueueNote {
 	if notesFilePath == "" {
 		return nil
@@ -785,31 +748,20 @@ func parseRequestTicket(filePath string, treeSection string) (*RequestTicket, er
 		normalizedTestingStatus = ""
 		testingStatusUnrecognized = true
 	}
-	// domain was read verbatim until REQ-111, so `domain: back-end` reached the
-	// card unchanged. Normalize only a PRESENT value: resolveSchemaField maps an
-	// absent field to the contract's default, which is correct for a reader that
-	// must pick a crew file (work.md Step 6) and wrong here — board-cards.js and
-	// board-filters.js gate on `if (request.domain)`, so
-	// defaulting absence to "general" would give every domain-less card a badge
-	// and a filter entry it never had. An absent field is not a contract
-	// violation either, so it is never flagged.
-	//
-	// The recognized flag is KEPT (REQ-117). REQ-111 discarded it, reasoning that
-	// the board had no warning channel for domain — which was wrong: board.Warnings
-	// is that channel, and the sibling field testing_status has used it since it
-	// shipped. Discarding the flag made a typo'd domain *less* visible than it was
-	// before REQ-111, when the wrong value at least reached the card verbatim.
+	// Normalize only a PRESENT value. resolveSchemaField maps an absent field to
+	// the contract's default, which is wrong here: board-cards.js and
+	// board-filters.js gate on `if (request.domain)`, so every domain-less card
+	// would gain a badge and a filter entry. Absence is not a contract violation,
+	// so it is never flagged. An unrecognized value is, through board.Warnings, or
+	// a typo would show as "general" with no sign of it.
 	originalDomain := coerceScalarToString(fields["domain"])
 	normalizedDomain, domainUnrecognized := readDeclaredSchemaField("domain", originalDomain)
-	// route was left reading verbatim by REQ-111, which wired only `domain` — so a
-	// lowercase letter reached the badge and the drawer row in a field the contract
-	// spells uppercase. Same present-value-only guard as domain: board-cards.js
-	// and board-detail.js both gate on `if (request.route)`.
+	// Same present-value-only guard as domain: board-cards.js and board-detail.js
+	// both gate on `if (request.route)`.
 	//
 	// normalizeSchemaField, NOT resolveSchemaField: route's documented default is
 	// the empty string ("treat as needing re-triage"), so resolving would turn an
 	// unrecognized letter into absence and destroy the evidence re-triage reads.
-	// Case-folding without substituting is exactly what this function does.
 	originalRoute := coerceScalarToString(fields["route"])
 	normalizedRoute := ""
 	routeUnrecognized := false
@@ -1042,11 +994,9 @@ func isCompletedStatus(normalizedStatus string) bool {
 // holding the implementation commit it recorded before a heavy-lane hold. It is
 // the board's half of the Dependency-source-ready status set in
 // actions/work-reference.md, kept in lock-step with DependencySourceReady in
-// the core CLI's schemanormalization package. Scheduling authority only — the
-// held request stays claimed, and completed-work readers keep using
-// isCompletedStatus. A withdrawn commit leaves the `commit:` key with no
-// value, so the re-claimed request loses source readiness again until
-// remediation records a new one.
+// the core CLI's schemanormalization package. Scheduling authority only: the
+// held request stays claimed, and completed-work readers use isCompletedStatus.
+// A withdrawn commit leaves `commit:` empty, which removes source readiness.
 func isDependencySourceReadyStatus(normalizedStatus, commitHash string) bool {
 	return isCompletedStatus(normalizedStatus) || (normalizedStatus == "claimed" && strings.TrimSpace(commitHash) != "")
 }
@@ -1068,21 +1018,14 @@ func isTerminalResolvedStatus(normalizedStatus string) bool {
 	return isCompletedStatus(normalizedStatus) || isCancelledStatus(normalizedStatus)
 }
 
-// isStoppedStatus reports whether a REQ's work has ENDED, for any reason.
+// isStoppedStatus reports whether a REQ's work has ENDED, for any reason: "is
+// this REQ still running". It is isTerminalResolvedStatus plus `failed`, which
+// stopped but did not COMPLETE. Do not swap the two: isTerminalResolvedStatus
+// answers "is there a completion instant to show", and reading it here draws every
+// failed REQ as an open bar to the Timeline's now-line.
 //
-// Wider than isTerminalResolvedStatus by exactly one status: `failed`. A failure
-// stopped, but it did not COMPLETE — which is why buildBoard deliberately leaves
-// its CompletionTime unresolved and buildCalendar dates it from completed_at
-// itself.
-//
-// The two predicates answer two different questions and conflating them cost the
-// Timeline a regression: "does this REQ have a completion instant to show" is
-// isTerminalResolvedStatus, and "is this REQ still running" is this one. Reading
-// the first for the second made every failed REQ draw an open bar to the now-line
-// even though its completed_at was sitting right there.
-//
-// The blocked and needs-input statuses are deliberately NOT here. They are
-// unfinished work still in the queue, and their spans are genuinely open.
+// The blocked and needs-input statuses are NOT here. They are unfinished work
+// still in the queue, and their spans are open.
 func isStoppedStatus(normalizedStatus string) bool {
 	return isTerminalResolvedStatus(normalizedStatus) || normalizedStatus == "failed"
 }
@@ -1192,18 +1135,13 @@ var schemaReadContractFields = map[string]schemaFieldContract{
 	},
 	// status and testing_status carry a canonical VOCABULARY here but no alias
 	// map: their aliases live in normalizeStatus / normalizeTestingStatus, which
-	// normalizeSchemaField dispatches to, and duplicating them here would create
-	// the second definition this table exists to prevent. The rows exist so
-	// isKnownSchemaFieldValue and schemaFieldWarningText can answer for these two
-	// fields — without them, a typo'd status had no canonical set to fail against
-	// and produced no warning at all (the hole Codex's review of PR #130 found).
+	// normalizeSchemaField dispatches to. The rows exist so isKnownSchemaFieldValue
+	// and schemaFieldWarningText can answer for these fields; without them a typo'd
+	// status produces no warning.
 	//
-	// Neither has a default: the contract declines to define one for `status`
-	// ("skip the REQ with the warning text — never claim or archive an
-	// unrecognized status silently"), and an off-vocabulary testing_status renders
-	// as not-tested rather than as some substitute value. An empty defaultValue
-	// means "no documented default", and callers print what was found instead of
-	// fabricating one.
+	// Neither has a default: the contract skips a REQ with an unrecognized `status`
+	// and an off-vocabulary testing_status renders as not-tested. An empty
+	// defaultValue means "no documented default", and callers print what was found.
 	"status": {
 		canonicalValues: []string{
 			"pending", "claimed", "completed", "completed-with-issues", "failed",
@@ -1222,13 +1160,10 @@ var schemaReadContractFields = map[string]schemaFieldContract{
 
 // normalizeSchemaField applies fieldName's alias map to rawValue and returns the
 // canonical value. Like normalizeStatus, it does NOT substitute the default for
-// an unrecognized value — it returns the case-folded, trimmed input so the
-// caller can tell "recognized" from "not" and emit the contract's warning.
-// resolveSchemaField is the composition most callers want.
-//
-// An unknown fieldName returns the trimmed input unchanged: this is a reader of
-// a permissive frontmatter map, and refusing to handle a field nobody has
-// contracted yet is not this function's call to make.
+// an unrecognized value: it returns the case-folded, trimmed input so the caller
+// can tell "recognized" from "not" and emit the contract's warning.
+// resolveSchemaField is the composition most callers want. An unknown fieldName
+// returns the trimmed input unchanged.
 func normalizeSchemaField(fieldName string, rawValue string) string {
 	switch fieldName {
 	case "status":
@@ -1276,11 +1211,9 @@ func isKnownSchemaFieldValue(fieldName string, normalizedValue string) bool {
 //
 //	⚠ {field}: '{value}' not recognized — expected one of [{enum}]. Treating as '{default}'.
 //
-// An ABSENT field (empty rawValue) resolves to the default with
-// recognized=true. That distinction is load-bearing: every one of these
-// fields is optional, so treating absence as a violation would emit a warning
-// for nearly every REQ in a real queue and train readers to ignore the channel
-// the contract added it for.
+// An ABSENT field (empty rawValue) resolves to the default with recognized=true:
+// every one of these fields is optional, so warning on absence would flag nearly
+// every REQ and train readers to ignore the warnings.
 func resolveSchemaField(fieldName string, rawValue string) (string, bool) {
 	fieldContract, hasContract := schemaReadContractFields[fieldName]
 	if !hasContract {
@@ -1297,12 +1230,9 @@ func resolveSchemaField(fieldName string, rawValue string) (string, bool) {
 }
 
 // collectSchemaFieldWarnings emits one warning per ticket per contract field whose
-// value is present but outside the canonical enum — the never-silently-drop leg of
-// the contract, and the same shape collectTestingWarnings (testing.go) holds for
-// testing_status. The wording always comes from schemaFieldWarningText so the
-// contract's exact phrasing lives in one place; that is also why this is one
-// collector over all fields rather than one function per field, which is how the
-// second hand-typed copy of a warning gets introduced.
+// value is present but outside the canonical enum, as collectTestingWarnings
+// (testing.go) does for testing_status. The wording always comes from
+// schemaFieldWarningText, so the contract's exact phrasing lives in one place.
 //
 // Adding a field here means adding its unrecognized flag and Original* value at
 // the read site; the two halves are useless apart.
@@ -1409,20 +1339,16 @@ func resolveCompletionTime(ticket *RequestTicket, repoRoot string, gitLookup git
 // completion instant was resolved and reports whether its completion
 // bookkeeping is broken, with a reason naming the broken field(s):
 //
-//   - a completed_at value that exists but fails parseTimestamp — flagged even
-//     when a commit hash rescued the date, because the field is still wrong on
-//     disk;
+//   - a completed_at value that exists but fails parseTimestamp, even when a
+//     commit hash rescued the date, because the field is still wrong on disk;
 //   - a commit-hash field that was consulted (completed_at absent or
 //     unparseable) but that git could not resolve;
-//   - neither field present at all — a done-flip that forgot to stamp.
+//   - neither field present at all.
 //
-// A ticket whose completed_at parsed is anomalous only when the parsed span is
-// reversed — completed_at strictly earlier than a parseable claimed_at — since
-// stamps written in order cannot produce a negative duration (one stamp is
-// usually wrong in one of the two ways futureStampCauseClause names). The commit
-// hash is still not consulted on that path, so it is not re-validated here —
-// doing so would cost one git subprocess per archived ticket for no
-// board-behavior change.
+// A ticket whose completed_at parsed is anomalous only when completed_at is
+// strictly earlier than a parseable claimed_at. Its commit hash is not validated:
+// that would cost one git subprocess per archived ticket and change nothing on
+// the board.
 func detectCompletionAnomaly(ticket *RequestTicket) (bool, string) {
 	if !isTerminalResolvedStatus(ticket.Status) {
 		return false, ""
@@ -1559,12 +1485,10 @@ func detectFutureTimestamps(tickets []*RequestTicket, now time.Time) (map[string
 
 // detectFutureTimestampFields checks every timestamp the frontmatter can carry
 // against the board's `now` and returns a "<field> <raw value>" entry for each
-// one that parses to later than now + futureTimestampSkewAllowance. A future
-// stamp is bookkeeping damage worth surfacing wherever the ticket renders (see
-// futureStampCauseClause for how it happens): elapsed-time math — queue wait,
-// claim stopwatch — is silently wrong for as long as the stamp stands.
-// Unparseable and absent values are not this check's concern — other paths
-// (completion anomalies) own those.
+// one later than now + futureTimestampSkewAllowance (see futureStampCauseClause
+// for how it happens). Elapsed-time math, such as queue wait and the claim
+// stopwatch, is silently wrong while such a stamp stands. Unparseable and absent
+// values belong to the completion-anomaly check.
 func detectFutureTimestampFields(ticket *RequestTicket, now time.Time) []string {
 	skewHorizon := now.Add(futureTimestampSkewAllowance)
 	var futureFieldEntries []string
@@ -1654,22 +1578,19 @@ func parseTimestamp(text string) (time.Time, bool) {
 }
 
 // bucketColumns sorts every ticket into the active-work columns by normalized
-// status. Dependency readiness (annotated by annotateDependencyState, which must
-// have run first) additionally affects two display cases: pending splits into
+// status. annotateDependencyState must have run first: pending splits into
 // ready/waiting/earmarked (earmarked = no unmet dependency but a non-empty
-// assigned_to, which the run's default scan skips), while a bare blocked ticket
-// with an unmet dependency joins the waiting group until its upstream completes. The split is a view, not a status
-// change — each ticket keeps its on-disk status throughout.
-// Terminally resolved tickets (completed*/cancelled) only enter
-// RecentlyDone when their completion instant falls inside the window; older
-// resolutions are left for the calendar. A status outside the known vocabulary
-// is never silently dropped (Schema Read Contract, actions/work-reference.md):
-// the ticket lands in Needs-input/Blocked so it stays visible, plus a warning
-// naming the unrecognized status. Completion anomalies get the same
-// never-silent guarantee: a terminal ticket flagged CompletionAnomaly enters
-// the always-visible CompletionAnomalies column (window-independent — an
-// unresolved completion would otherwise vanish from the board entirely) plus a
-// warning carrying the reason and the concrete fix.
+// assigned_to), and a bare blocked ticket with an unmet dependency joins the
+// waiting group. The split is a view; each ticket keeps its on-disk status.
+//
+// Terminally resolved tickets (completed*/cancelled) enter RecentlyDone only when
+// their completion instant falls inside the window; the calendar holds the rest.
+//
+// Nothing is silently dropped. A status outside the known vocabulary lands in
+// Needs-input/Blocked plus a warning naming it (Schema Read Contract,
+// actions/work-reference.md). A terminal ticket flagged CompletionAnomaly enters
+// the always-visible CompletionAnomalies column, whatever the window, plus a
+// warning carrying the reason and the fix.
 func bucketColumns(tickets []*RequestTicket, now time.Time, recentWindow time.Duration) (BoardColumns, []string) {
 	var columns BoardColumns
 	var statusWarnings []string
@@ -1757,30 +1678,23 @@ func isWithinRecentWindow(completionTime time.Time, now time.Time, recentWindow 
 	return completionTime.After(now.Add(-recentWindow))
 }
 
-// annotateDependencyState walks every depends_on edge once and fills in the two
-// derived views the board renders from: each ticket's UnmetDependencies (the
-// forward edge — what still has to land) and each ticket's Dependents (the
-// reverse edge — what unblocks when this lands). It returns one warning per
-// dangling dependency.
+// annotateDependencyState walks every depends_on edge once and fills in each
+// ticket's UnmetDependencies (what still has to land) and Dependents (what
+// unblocks when this lands). It returns one warning per dangling dependency.
 //
-// A dependency is MET when its target is source-ready, which the Schema Read
+// A dependency is MET when its target is source-ready, as the Schema Read
 // Contract in actions/work-reference.md (§ Dependency-source-ready status set)
-// defines as terminal SUCCESS — the `completed` / `completed-with-issues` pair
-// — or a `claimed` target carrying a nonblank `commit:`. That second arm is a
-// request held for heavy lanes after review: its implementation has landed and
-// passed the fast gate, so the work loop's Step 1 selection scan will offer its
-// dependents. The board reads the same rule, or it reports Waiting for a card
-// the loop is about to run. It does NOT make the held request completed — the
-// dependency keeps its own claimed status and its own column.
-// Three consequences follow from that contract and are deliberate here:
+// defines it: terminal SUCCESS (`completed` / `completed-with-issues`), or a
+// `claimed` target carrying a nonblank `commit:`, which is a request held for
+// heavy lanes after review. The work loop's Step 1 scan offers dependents by the
+// same rule, so a narrower one here reports Waiting for a card about to run. The
+// held request itself keeps its claimed status and column.
 //
-//   - `claimed` WITHOUT a commit is unmet. The hold's authority is the recorded
-//     implementation commit, and a re-claim strips a prior attempt's `commit:`,
-//     so a withdrawn attempt stops satisfying its dependents again.
+//   - `claimed` WITHOUT a commit is unmet. A re-claim strips a prior attempt's
+//     `commit:`, so a withdrawn attempt stops satisfying its dependents.
 //
-//   - `cancelled` does NOT satisfy a dependency. The dependent presumably needed
-//     the cancelled REQ's output, so it stays waiting until the user re-points
-//     depends_on or abandons it too — it must never quietly read as ready.
+//   - `cancelled` does NOT satisfy a dependency: the dependent presumably needed
+//     that output, so it waits until the user re-points depends_on or abandons it.
 //
 //   - A dangling id counts as UNMET and is surfaced as a warning unless it
 //     has a retired record. A retired id meets the dependency without a ticket
@@ -1831,32 +1745,18 @@ func isWriteSetOverlapCandidateStatus(normalizedStatus string) bool {
 }
 
 // writeSetPatternsIntersect reports whether two write_set entries could name the
-// same file. Three cases count as an intersection: identical text, and either
-// entry matching the other as a glob (path.Match, so `src/auth/*.ts` catches
-// `src/auth/session.ts` in whichever order the pair is compared). path.Match is
-// used rather than filepath.Match because write_set entries are slash-separated
-// repo-relative paths: path.Match is OS-independent, whereas filepath.Match's
-// separator is `\` on Windows, where `*` would wrongly cross `/`.
+// same file: identical text, or either entry matching the other as a glob.
+// path.Match, not filepath.Match: write_set entries are slash-separated, and on
+// Windows filepath.Match's `*` would cross `/`.
 //
-// Glob dialect (path.Match): `*` matches within a single path segment and never
-// crosses `/`; `**` is NOT recursive (path.Match has no superglob, so
-// `src/**/x.ts` does not match `src/a/b/x.ts`); a malformed pattern returns
-// ErrBadPattern and is treated here as no-match for that direction — but the
-// literal-equality check above short-circuits before either path.Match call, so
-// two entries carrying the SAME malformed text still intersect.
+// Glob dialect (path.Match): `*` never crosses `/`, and `**` is NOT recursive, so
+// `src/**/x.ts` does not match `src/a/b/x.ts`. A malformed pattern is no-match,
+// except against its own identical text.
 //
-// Caveat, deliberately simple: TWO globs are compared as literals only. Deciding
-// whether `src/**/a*.ts` and `src/auth/*.ts` can name a common file needs pattern
-// intersection, which the stdlib has no primitive for — and the board's job here
-// is to make likely contention visible for a human, not to schedule anything.
-// This is display-only: a pair that shares files but renders no badge falls in
-// one of several miss-classes — ILLUSTRATIVE, not a closed list: glob-vs-glob, a
-// `**` pattern, a malformed pattern against anything but its own twin, and an
-// entry naming a directory (`actions/` never matches `actions/board.md`, because
-// path.Match is false both for `actions/` and for `actions` against it). Because
-// nothing schedules on write_set at any builder count — the merge, not this
-// field, is what proves two builders did not collide — a board false-negative
-// loosens nothing; it is only a missed heads-up for a reader.
+// TWO globs are compared as literals only; real pattern intersection has no stdlib
+// primitive. An entry naming a directory (`actions/`) also matches nothing inside
+// it. Such a miss is only a missed heads-up for a reader: nothing schedules on
+// write_set, and the merge is what proves two builders did not collide.
 func writeSetPatternsIntersect(leftPattern string, rightPattern string) bool {
 	if leftPattern == rightPattern {
 		return true
@@ -1888,15 +1788,10 @@ func writeSetsIntersect(leftWriteSet []string, rightWriteSet []string) bool {
 	return false
 }
 
-// annotateWriteSetOverlap fills in each pending/claimed ticket's WriteSetOverlaps
-// — the other pending/claimed REQ ids whose declared write_set could touch the
-// same files. It follows annotateDependencyState's shape (compute the cross-card
-// relationship once in Go, ship a derived id list, let the frontend render it) so
-// the pairwise logic is covered by `go test` instead of living untested in
-// board-cards.js and board-detail.js.
-//
-// This is a DISPLAY annotation. It shows declared file contention for a human
-// reading the board. It never affects column placement or blocks a REQ.
+// annotateWriteSetOverlap fills in each pending/claimed ticket's WriteSetOverlaps:
+// the other pending/claimed REQ ids whose declared write_set could touch the same
+// files. It is computed here, not in the client, so `go test` covers the pairwise
+// logic. DISPLAY ONLY: it never affects column placement or blocks a REQ.
 func annotateWriteSetOverlap(tickets []*RequestTicket) {
 	var candidateTickets []*RequestTicket
 	for _, ticket := range tickets {
@@ -1925,35 +1820,28 @@ func annotateWriteSetOverlap(tickets []*RequestTicket) {
 	}
 }
 
-// buildCalendar indexes EVERY parsed ticket onto the timeline — exactly one
-// entry each, so nothing in the queue is invisible in this view. Three
-// placements, and the third is a default rather than a list so a status added
-// upstream lands somewhere visible instead of vanishing:
+// buildCalendar indexes EVERY parsed ticket onto the timeline, exactly one entry
+// each. The last placement is a default rather than a list, so a status added
+// upstream lands somewhere visible:
 //
 //   - terminal-resolved (completed*, cancelled) → the day it resolved, via the
 //     already-resolved CompletionTime (frontmatter, else the commit's git date).
-//   - failed → the day it failed, read from completed_at HERE rather than from
-//     ticket.CompletionTime. The resolution step upstream deliberately skips
-//     `failed` so the drawer never shows a "Completed" row for work that did not
-//     complete, and the git half of that chain would not fire anyway: a commit
-//     hash is stamped on success. Before this, `failed` was terminal but not
-//     terminal-RESOLVED, so it appeared on no day at all.
-//   - claimed → the day it was CLAIMED, not a completion day it does not have.
-//     A claim sitting on an old day is exactly the staleness signal worth seeing.
+//   - failed → the day it failed, read from completed_at HERE. CompletionTime
+//     stays unresolved for `failed`, so the drawer never shows a "Completed" row
+//     for work that did not complete.
+//   - claimed → the day it was CLAIMED. A claim sitting on an old day is the
+//     staleness signal worth seeing.
 //   - anything else (pending, pending-answers, blocked*, unrecognized) → the
-//     leading "queued" band. These have no defensible day at all, which is a
-//     different fact from a day that failed to parse.
+//     leading "queued" band. These have no day at all.
 //
 // A ticket in any of the first three rows whose instant will not resolve falls
-// to the trailing "undated" bucket — kept, never silently dropped, and never
-// given a fabricated date. That bucket means "should have a day, has none",
-// which is why an unstamped claimed REQ lands there rather than among work that
-// has not started.
+// to the trailing "undated" bucket ("should have a day, has none"): never dropped,
+// never given a fabricated date.
 //
 // Entries come out in render order, because board-calendar.js groups days by
 // walking contiguous DayKeys: queued band, then dated days newest-first, then
-// undated. Within a day, claims lead terminal entries — open work reads before
-// finished work — and each group runs by time descending.
+// undated. Within a day, claims lead terminal entries, and each group runs by
+// time descending.
 func buildCalendar(tickets []*RequestTicket) []CalendarEntry {
 	var entries []CalendarEntry
 	for _, ticket := range tickets {
@@ -2130,17 +2018,12 @@ func coerceScalarToString(value any) string {
 }
 
 // coerceNestedScalarToFloat reads one numeric scalar out of a nested frontmatter
-// block — the `estimate:` map the strict parser returns whole. It is a lookup,
-// not a parser: parseFrontmatterFields already hands the block back as a
-// map[string]any whenever the record parses strictly.
+// block, the `estimate:` map the strict parser returns whole.
 //
-// It returns ok=false for every way the value can be unusable — a nil or absent
-// block, a scalar where a map belongs, a missing key, a non-numeric value, a
-// non-finite one, and a value at or below zero (the schema floors
-// p50_active_minutes at 5, so zero is not a forecast anyone wrote). The caller
-// ships that verdict as a presence flag beside the value, because a reader that
-// cannot tell "no estimate" from "zero minutes" states a confident zero for the
-// records whose bookkeeping was worst.
+// It returns ok=false for every unusable value: a nil or absent block, a scalar
+// where a map belongs, a missing key, and a non-numeric, non-finite, zero or
+// negative value (the schema floors p50_active_minutes at 5). The caller ships
+// that verdict as a presence flag, so "no estimate" never reads as "zero minutes".
 func coerceNestedScalarToFloat(value any, nestedKey string) (float64, bool) {
 	nestedBlock, isMap := value.(map[string]any)
 	if !isMap {
