@@ -1,7 +1,7 @@
 ---
 id: REQ-894
 title: '[impact-negligible] Remove the board copies of four CLI commands'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -32,6 +32,8 @@ re_review_at: 2026-12-26T18:51:36Z
 commit: 26c7514e8b6b7285a130836151eae69056e2f1f2
 heavy_verified_at: 2026-12-26T19:52:50Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:38Z
+release_at: 2026-12-26T19:53:38Z
 ---
 # Remove the board copies of four CLI commands
 ## What
@@ -200,3 +202,14 @@ Everything else met: the four commands answer "unknown subcommand" with exit 2, 
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:36:58Z to 2026-12-26T18:42:54Z: 5m 56s total, 5m 56s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 5m 55s | 1 |
+| handback-merge | 1s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 5m 55s, outcome success.

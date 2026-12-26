@@ -11,6 +11,14 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.369.0 — The Board Program Loses Four Duplicate Commands (2026-12-26)
+
+`next-req`, `next-version`, `now` and `frontmatter` are gone from the board program. No action or recipe used them.
+
+- For the time and for request fields, use `do-work-cli now` and `do-work-cli frontmatter get`.
+- `capture` gives out request numbers, and `do-work-cli release` writes versions.
+- Version 0.365.0 still has the four commands.
+
 ## 0.368.0 — The Interview Tool Is Gone (2026-12-26)
 
 The knowledge package no longer has the `interview` request, its template, its interviewer persona and the six `interview-*` commands and Just recipes. No project had ever started an interview.
