@@ -1,7 +1,7 @@
 ---
 id: REQ-924
 title: 'Addendum: repairs for the voice installer and clear speech errors'
-status: pending
+status: claimed
 created_at: 2026-12-26T21:31:09Z
 user_request: UR-261
 addendum_to: REQ-920
@@ -13,6 +13,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-922, REQ-923, REQ-925, REQ-926, REQ-927]
 batch: run-follow-ups-2026-12-26
+claimed_at: 2026-12-26T23:41:44Z
 ---
 # Addendum: Repairs for the Voice Installer and Clear Speech Errors
 
