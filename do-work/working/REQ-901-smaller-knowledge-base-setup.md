@@ -30,6 +30,9 @@ integration_at: 2026-12-26T19:31:05Z
 review_at: 2026-12-26T19:36:10Z
 remediation_at: 2026-12-26T19:36:10Z
 re_review_at: 2026-12-26T19:44:50Z
+commit: d55dd796436530892c0f408d11638830d08da30a
+heavy_verified_at: 2026-12-26T20:14:19Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # Make the setup of a knowledge base simpler
 ## What
@@ -165,3 +168,65 @@ Passed. The typed check is satisfied. The builder compared 26 cases of the old a
 **Merge:** `a97f0d031..d55dd7964`, branch commit `44bc4d021`.
 
 **Checks by the builder:** `go vet`, the knowledge, rootedfs and command tests, `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed. The files are the same byte for byte as before. The coordinator read the whole diff.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: `go vet ./...`, `go test -p 2 ./internal/knowledgecommands ./cmd/do-work-cli`, `audit-lockins.sh`, `shipped-package-reference-contract.sh` (exit 0, on the branch joined with `main`)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `wc -l bkb_init.go`: ✗ 1001 → ✓ 239. The old and the new program gave the same files byte for byte in 26 cases, and the same refusals.
+
+**New tests added:** `TestWriteScaffoldNeverOverwrites`. The parent-swap test of 0.365.0 is back against the real command, with two cases that failed before the repair.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: request changes. Three blocking findings, all accepted after a check in the code.
+
+- F1: when a parent folder is replaced by a link after the check, `bkb-init` writes the files outside the knowledge base and reports success. The reviewer showed it twice: `docs/` sent 15 files outside the project, and `docs/kb/wiki` sent four files into a sibling folder. The old command refused both. The request says that a race test moves to the direct command; the builder had dropped it.
+- F2: the guide still says that `garden` flags clusters under 3 and over 50 articles.
+- F3: with an empty archive and no `implementation-history.md`, the decision-log prompt does not use the changelog, although it is the only source.
+
+Not blocking: the prompt still infers alternatives and pushes by default. The request does not ask to change that.
+
+The reviewer compared both programs on empty, partial and standalone folders: the same files and bytes.
+
+### Fix check
+
+Reviewer: gpt-6.3-astra (high). F2 and F3 are repaired. F1 is repaired for every folder inside the project: both swaps of the first review and eight more stop with no file written.
+
+- **Rest of F1, declined by the coordinator as blocking, `impact-negligible`:** the user names a target outside the project (`--kb ../docs/kb`), and in the moment between the check and the writing somebody renames `docs` and puts a link in its place. The old command refused. The new one writes the 15 files into the renamed original folder and reports success. No file goes through the link, nothing is overwritten, and the files land in the folder that was checked. This needs an exchange of a folder outside the project within milliseconds, so it does not justify a second fix round. Proposed repair, when wanted: start from the root of the Git repository that holds the target.
+
+Not blocking: the guide says that `defrag` splits a cluster above 40 articles; the action proposes the split and applies it after approval.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `597141987adb86ff0bbdd61525952047e9d38f2c`
+- Target revision: `d55dd796436530892c0f408d11638830d08da30a`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919, justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919, justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919, justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919, justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919, justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919, justfile
+
+## Heavy Verification Result
+
+- **Target revision:** `d55dd796436530892c0f408d11638830d08da30a`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

@@ -29,6 +29,7 @@ integration_at: 2026-12-26T19:43:00Z
 review_at: 2026-12-26T19:44:32Z
 remediation_at: 2026-12-26T19:44:32Z
 re_review_at: 2026-12-26T19:46:24Z
+commit: 4aa2d679f7d5922b7fffc6fef06380789a0b5cff
 ---
 # Addendum: Preserve Finished Explanations and Flag Gaps in Spoken Summaries
 
@@ -97,3 +98,53 @@ Also repaired on the way: the action says which form it takes when the user name
 **Merge:** `bd1bd49b4..4aa2d679f`, branch commit `018faef15`.
 
 **Checks:** `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed on the branch. The coordinator read the diff.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: `shipped-package-reference-contract.sh`, `audit-lockins.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** speech scripts written by hand from the instructions, by the builder and again by the reviewer: ✗ the old text did not ask to name a missing walking route and pulled a finished answer toward a summary → ✓ the notice keeps the date, the closed gate and the way for walkers, the notice without the footnote says what is not known, and the last answer keeps its examples and reasons. No audio was made.
+
+**New tests added:** none, the change is text.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: claude-opus-5-6 (medium). Verdict: request changes. One blocking finding, accepted.
+
+- F1: the rule about a missing fact follows both paragraphs, the one about readings and the one about summaries. So an agent could add the sentence "the notice does not give the time" to a finished text of the user, which must stay intact. The same holds for the last check before recording.
+
+The reviewer wrote five scripts from the new text. Four cases lead to one clear result, among them the three cases of the request. The fifth, a finished text with a missing fact, had two possible results.
+
+Not blocking, and given to the builder with the repair:
+- `README.md` still says that every long document gets a summary.
+- The action does not say that a finished explanation is a reading when the user names no form.
+- "Read that answer in full" in Step 1 pulls against a wish for a short version.
+
+The rules of REQ-916 and REQ-917 are all kept.
+
+### Fix check
+
+Reviewer: claude-opus-5-6 (medium). Verdict: approve. The fifth case has one clear result now: the script holds only the text of the user, and the reply names the missing time. The other four cases give the same results as before.
+
+Not blocking: the guide uses a finished HTML report as its example and does not say there that a report gets a summary. The rule about gaps in a reading stands twice in Step 2.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `83c6d83a3e867e3079c0122d288da18b978cf57e`
+- Target revision: `4aa2d679f7d5922b7fffc6fef06380789a0b5cff`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921

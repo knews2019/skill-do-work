@@ -31,6 +31,9 @@ integration_at: 2026-12-26T19:28:10Z
 review_at: 2026-12-26T19:35:24Z
 remediation_at: 2026-12-26T19:35:24Z
 re_review_at: 2026-12-26T19:41:15Z
+commit: a4980351b5522e50d1ef8d220d98b2be0a759b08
+heavy_verified_at: 2026-12-26T20:14:25Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
 ---
 # Remove unused fields, checks and page code from the board
 ## What
@@ -182,3 +185,67 @@ Passed. The typed check is satisfied. The old names are found nowhere in the boa
 **Merge:** `73f27dec4..a4980351b`, branch commits `47f2bdbfc`, `5ebf38f41`, `9fae1d604`.
 
 **Checks by the builder:** `go vet` in both modules, the doctor tests, the board tests with JavaScript, `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed. The coordinator read the whole diff.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: board tests with the Node lane (49.8 s) and the browser lane in Chrome (247 s), `go test ./internal/doctor/`, `release-version-contract.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git grep -n -e buildDependencyGraph -e appendReleaseFindings -- skills/do-work-board`: ✗ found in three files → ✓ none.
+
+**New tests added:** `payload_fields_test.go`, which lists every field that the page data may hold, and `TestScanRepositoryReportsAnAbsentOrEmptyStatus`.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: request changes. Three blocking findings, all accepted after a check in the code.
+
+- F1: a request whose status holds only blanks is parked by the board, but neither `doctor` nor `queue-kanban verify` reports it. The old board check did.
+- F2: the warnings go into the page data with absolute paths, for example for two files with the same request number. The leak is older than this request, but the request asks that no private path gets into the page, and the new test did not see it.
+- F3: the work guide still sends the user to `do-work verify` for two captures with the same number. The forensics action and one product rule still say that the board check covers release checks.
+
+Not blocking:
+- An undatable commit still appears as written in the reason for a completion anomaly. An existing test pins that.
+- Two comments carry an old count of check categories. `TimeSource` in the calendar has no reader any more. Both went to the builder as optional.
+
+All other requirements are met: release check, 18 unread fields, graph, shared helpers, test-only guards, status colours, dead functions, timer. The reviewer ran 88 JavaScript tests, the doctor tests and both builds.
+
+### Fix check
+
+Reviewer: gpt-6.3-astra (high). F1, F2 and F3 are repaired, each repeated with a fixture. One new blocking finding, which the coordinator confirmed in the code.
+
+- **F4, left open, `impact-negligible`:** the repair of F2 sends every warning through the filter for absolute paths. That filter also takes a lone `/` for a path. The page now shows "Needs input <path outside this repository> Blocked" instead of "Needs input / Blocked" in the warning for a request with an unknown status. The command line shows the right text. Proposed repair, one line in `generate.go`: `remainingAbsolutePath` asks for at least one character after the slash, with a test that keeps `Needs input / Blocked`.
+
+The rule of this run is one fix round per request, so REQ-902 closes as `completed-with-issues`.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `84d7fb3a7a760f74a1e939b34f131e62bee91c02`
+- Target revision: `a4980351b5522e50d1ef8d220d98b2be0a759b08`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/check.py, do-work/.req-reservations/REQ-919
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/check.py, do-work/.req-reservations/REQ-919
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/check.py, do-work/.req-reservations/REQ-919
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/check.py, do-work/.req-reservations/REQ-919
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/check.py, do-work/.req-reservations/REQ-919
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: _dev/evals/cases/empty-folders-lose-no-command/check.py, do-work/.req-reservations/REQ-919
+
+## Heavy Verification Result
+
+- **Target revision:** `a4980351b5522e50d1ef8d220d98b2be0a759b08`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.

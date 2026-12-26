@@ -28,6 +28,7 @@ integration_at: 2026-12-26T19:47:51Z
 review_at: 2026-12-26T19:55:25Z
 remediation_at: 2026-12-26T19:55:25Z
 re_review_at: 2026-12-26T19:55:26Z
+commit: 36566d6c3e189009a13e82f6c4d475456e482787
 ---
 # Shorten comments in the board code that retell old bugs
 ## What
@@ -155,3 +156,42 @@ All listed blocks of 8 lines or more were read. 212 such blocks with 2,879 lines
 **Merge:** `3764540aa..36566d6c3`, branch commit `dc8aefc30`.
 
 **Checks:** the coordinator made this repair of three comments and compared the files without their comments: no code changed. The board package vets clean.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: `go build`, `go vet` and the board tests with JavaScript, the tests of the five installer packages, `audit-lockins.sh` (exit 0)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** the comment of `schemaFieldContract`: ✗ stood above an unrelated group → ✓ stands above its type. All 39 changed files, and the three of the repair, compared without comments, by the builder and by the coordinator with different tools: identical.
+
+**New tests added:** none, only comments changed.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (medium). Verdict: request changes. One blocking finding, accepted.
+
+- F1: the shortened comment above the forecast in `timeline.go` lost a rule. The forecast includes requests that are reserved for a person, although the work loop skips them. A developer could copy the filter of the work loop and make the forecast too short.
+
+Not blocking, repaired in the same commit: two comments said that the board never groups by effort. The Timeline takes its medians per effort.
+
+The reviewer ran the board tests with JavaScript and the real browser (172.9 s, green), `gofmt` and `go vet`.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `8a75f327294434d975f30c659b372d95ae030bd0`
+- Target revision: `36566d6c3e189009a13e82f6c4d475456e482787`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
