@@ -6,9 +6,9 @@ The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compil
 
 ### Find or initialize one store
 
-- **Rule:** Honor an explicit KB path. Otherwise prefer the valid wiki under `docs/kb/`, then supported legacy stores, then the documented parent search. Report duplicates or a legacy location. Initialize the scaffold only on request, preserving existing contents. Any requested commit is limited to newly owned scaffold files.
+- **Rule:** Honor an explicit KB path. Otherwise prefer the valid wiki under `docs/kb/`, then supported legacy stores, then the documented parent search. Report duplicates or a legacy location. Initialize the scaffold only on request, preserving existing contents and refusing links. Initialization does not commit.
 - **Reason:** An update must find a project's accumulated knowledge without replacing it or creating a second empty wiki.
-- **Proof:** `TestBKBScanDefaultLocationOrder`, `TestBKBInitWithoutTargetKeepsLegacyRootKnowledgeBase`, `TestBKBInitCreatesExactScaffoldAndNeverOverwrites` and `TestBKBInitCommitStagesOnlyExactScaffoldFiles`.
+- **Proof:** `TestBKBScanDefaultLocationOrder`, `TestBKBInitWithoutTargetKeepsLegacyRootKnowledgeBase`, `TestBKBInitCreatesExactScaffoldAndNeverOverwrites` and `TestBKBInitRefusesNestedScaffoldSymlink`.
 
 ### Compile and attribute sources
 

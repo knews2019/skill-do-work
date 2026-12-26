@@ -95,18 +95,15 @@ func TestRealRuntimeTextAndJSONProjectSameDreamFindings(t *testing.T) {
 	}
 }
 
-func TestParseOptionsAcceptsDocumentedPathsAndRejectsMixedMutationModes(t *testing.T) {
+func TestParseOptionsAcceptsDocumentedPaths(t *testing.T) {
 	for _, target := range []string{"../outside", filepath.Join(t.TempDir(), "absolute-kb")} {
 		options, err := parseBKBOptions([]string{"--kb", target}, true)
 		if err != nil || options.target != filepath.Clean(target) {
 			t.Fatalf("documented target %q: options=%+v err=%v", target, options, err)
 		}
 	}
-	if _, err := parseBKBOptions([]string{"--dry-run", "--commit"}, true); err == nil {
-		t.Fatal("mixed dry-run and commit was accepted")
-	}
-	if _, err := parseBKBOptions([]string{"--commit"}, false); err == nil {
-		t.Fatal("commit was accepted for a read-only command")
+	if _, err := parseBKBOptions([]string{"--dry-run"}, false); err == nil {
+		t.Fatal("dry-run was accepted for a read-only command")
 	}
 }
 

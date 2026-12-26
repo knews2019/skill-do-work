@@ -131,7 +131,6 @@ knowledge_files=(
   skills/do-work-knowledge/actions/help.md
   skills/do-work-knowledge/actions/baseline.md
   skills/do-work-knowledge/actions/bkb.md
-  skills/do-work-knowledge/actions/bkb-reference.md
   skills/do-work-knowledge/actions/dream.md
   skills/do-work-knowledge/actions/prompts.md
   skills/do-work-knowledge/prompts/README.md
