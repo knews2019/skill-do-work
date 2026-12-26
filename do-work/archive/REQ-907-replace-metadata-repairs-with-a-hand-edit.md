@@ -1,7 +1,7 @@
 ---
 id: REQ-907
 title: 'Replace `cleanup --metadata-repairs` with a short rule for repairs by hand'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -30,6 +30,8 @@ review_at: 2026-12-26T18:52:11Z
 commit: 4986646e43d133ad3a990714eef64d16a8e5a2cd
 heavy_verified_at: 2026-12-26T19:52:52Z
 heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T19:53:44Z
+release_at: 2026-12-26T19:53:44Z
 ---
 # Replace `cleanup --metadata-repairs` with a short rule for repairs by hand
 ## What
@@ -175,3 +177,14 @@ All requirements met. Plain cleanup plans and applies the same as before, and bo
 - `installer` — exit 0, not skipped, 65 s, disposition `executed`.
 
 One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T18:39:14Z to 2026-12-26T18:47:42Z: 8m 28s total, 8m 28s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 8m 18s | 1 |
+| handback-merge | 10s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 8m 18s, outcome success.
