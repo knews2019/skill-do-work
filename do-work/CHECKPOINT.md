@@ -22,3 +22,25 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-915: Addendum: Route narration through core and list both missing toolbox commands — claimed 2026-12-26T18:34:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-916: Addendum: Keep playback advice out of speech and say it once in the reply — claimed 2026-12-26T18:34:47Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-882: New unseen stories so the failure test can be trusted again — claimed 2026-12-26T18:37:19Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-888: The suite stops installing its own test files into every project — claimed 2026-12-26T18:38:16Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-898: [impact-negligible] Make the code that writes request records smaller — claimed 2026-12-26T18:39:11Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-907: Replace `cleanup --metadata-repairs` with a short rule for repairs by hand — claimed 2026-12-26T18:39:12Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-917: Addendum: Narrate verified commits and repository answers — claimed 2026-12-26T18:39:12Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-900: [impact-negligible] Check the suite manifest by comparing its four rows — claimed 2026-12-26T18:39:51Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-892: Remove the memory engine and close its trial — claimed 2026-12-26T18:43:13Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-906: Remove the portfolio and video tool — claimed 2026-12-26T18:43:14Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-880: Roadmap, verify-requests and abandon answer in plain words — claimed 2026-12-26T18:44:20Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-902: [impact-negligible] Remove unused fields, checks and page code from the board — claimed 2026-12-26T18:46:32Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-905: `cleanup` reports a foreign `do-work` folder instead of moving it — claimed 2026-12-26T18:46:33Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

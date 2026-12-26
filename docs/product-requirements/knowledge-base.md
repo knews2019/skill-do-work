@@ -1,6 +1,6 @@
 # Knowledge and memory
 
-The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compiled wiki, lightweight memory, interviews, reusable prompts and product baselines. Its commands work on local files. Automatic transcript capture is opt-in.
+The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compiled wiki, lightweight memory, reusable prompts and product baselines. Its commands work on local files. Automatic transcript capture is opt-in.
 
 ## Compiled knowledge
 
@@ -60,13 +60,7 @@ The [knowledge package](../../skills/do-work-knowledge/SKILL.md) owns the compil
 - **Reason:** A newly cloned project and a genuinely unused store can both have an empty local ledger.
 - **Proof:** `TestMemoryAuditUsesExactFourteenDayBoundary`, `TestMemoryAuditReportsRequiredProbesAndOldCitationDoesNotMakeActive` and `TestBKBAuditEngineCoversDiscoveryHistoryInboundLedgerAndReadOnlyParity`.
 
-## Interviews, prompts and requirements
-
-### Keep approved interviews resumable
-
-- **Rule:** Keep one tracked session per template and project. The template governs layer order, required fields and exports. Save draft checkpoints separately. Only confirmed entries enter session state. Resume interrupted layers, preserve immutable versions, confirm resets, and clear review approval when approved answers change. Export requires all layers approved and a completed review. Ingest only completed exports into an existing knowledge base.
-- **Reason:** Readers need to tell what the interviewee approved and which version produced an export.
-- **Proof:** `TestInterviewResetRequiresConfirmationWithoutWriting`, `TestInterviewResetArchivesCompleteStateAndSeedsVersionBacklink` and `TestInterviewExportRendersDeclaredTemplateAndStampsAfterPublication`.
+## Prompts and requirements
 
 ### Separate viewing a prompt from running it
 

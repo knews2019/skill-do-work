@@ -13,7 +13,6 @@ do-work-knowledge — retained knowledge and memory workflows
   do-work-knowledge memory bootstrap       Consent-gated history import
   do-work-knowledge memory audit           Compare memory and BKB value
   do-work-knowledge dream [path]            Consolidate and prune a memory/wiki tree
-  do-work-knowledge interview [template]   Structured operating-model elicitation
   do-work-knowledge prompts [subcommand]   Browse or run the shipped prompt library
   do-work-knowledge baseline areas         Draft the product-requirements area map
   do-work-knowledge baseline <area>        Write one feature area's product rules
@@ -22,4 +21,4 @@ do-work-knowledge — retained knowledge and memory workflows
 
 Fresh suite installs leave memory hooks disabled. `setup-memory` is the only enabling route.
 
-Deterministic BKB, Dream, interview, and memory phases are directly runnable as flat Just recipes. Run `just --list` for the live inventory; the natural-language workflows retain semantic judgment and consent.
+Deterministic BKB, Dream, and memory phases are directly runnable as flat Just recipes. Run `just --list` for the live inventory; the natural-language workflows retain semantic judgment and consent.

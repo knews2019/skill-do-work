@@ -1,0 +1,3 @@
+Reviewer: claude-opus-5-6, effort medium. VERDICT: APPROVE. BLOCKING: none.
+NOT BLOCKING: three lists of narration sources (`do-work-toolbox/actions/help.md:28`, `README.md:116`, `docs/ai-report-guide.md:38`) do not name Git commits, incomplete but not wrong; the example block has no Git example; `git status` can refresh the index file, so `git --no-optional-locks status` would be the strict form.
+All requirements met. The reviewer followed the action by hand for "the last commit", a hash and a question about changed files. HEAD, index and working tree were the same before and after. RISK: Low. ACCEPTANCE: Pass.

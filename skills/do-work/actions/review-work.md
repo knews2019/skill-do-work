@@ -368,7 +368,7 @@ user_request: [same UR as the reviewed REQ]
 addendum_to: [reviewed REQ id]
 review_generated: true
 impact: impact-critical
-effort_estimate: [the separately judged effort-mechanical or effort-substantive token; omit only when neither judging nor asking was possible]
+effort_estimate: [the separately judged effort-mechanical or effort-substantive token; omit only when judging was not possible]
 ---
 
 # Review Fix: [Brief Description]

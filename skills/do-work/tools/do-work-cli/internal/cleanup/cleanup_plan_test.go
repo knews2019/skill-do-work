@@ -248,6 +248,14 @@ func writeCleanupFile(t *testing.T, repositoryRoot, relativePath, contents strin
 	}
 }
 
+func assertCleanupBytes(t *testing.T, root, path, want string) {
+	t.Helper()
+	got, err := os.ReadFile(filepath.Join(root, path))
+	if err != nil || string(got) != want {
+		t.Fatalf("%s: bytes=%q error=%v; want %q", path, got, err, want)
+	}
+}
+
 func commitCleanupFixture(t *testing.T, repositoryRoot string) {
 	t.Helper()
 	runCleanupGit(t, repositoryRoot, "add", "-A")

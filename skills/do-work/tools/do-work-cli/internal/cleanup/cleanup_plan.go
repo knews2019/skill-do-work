@@ -25,13 +25,11 @@ const (
 )
 
 type CleanupOperation struct {
-	Kind             OperationKind
-	SourcePath       string
-	DestinationPath  string
-	Contents         []byte
-	LinkMoveTargets  map[string]string
-	ExpectedSHA256   string
-	MetadataEvidence string
+	Kind            OperationKind
+	SourcePath      string
+	DestinationPath string
+	Contents        []byte
+	LinkMoveTargets map[string]string
 }
 
 type OperationGroup struct {
@@ -53,19 +51,12 @@ type CleanupPlan struct {
 
 // BuildPlan derives Passes 0-4 from one repository snapshot. It never mutates.
 func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
-	return buildCleanupPlan(snapshot, nil)
-}
-
-func buildCleanupPlan(snapshot *repositorymodel.RepositorySnapshot, repairHolds map[string]string) CleanupPlan {
 	plan := CleanupPlan{Findings: []resultmodel.CommandFinding{}}
 	if snapshot == nil {
 		plan.Findings = append(plan.Findings, manualFinding("CLEANUP-SNAPSHOT-REQUIRED", nil, nil, "repository discovery did not produce a snapshot"))
 		return plan
 	}
 	snapshot, heldPaths := cleanupIdentitySnapshot(snapshot)
-	for path, reason := range repairHolds {
-		heldPaths[path] = reason
-	}
 	for _, parent := range snapshot.UserRequestFiles {
 		parentPath := repoRelative(snapshot.RepositoryRoot, parent.AbsolutePath)
 		if heldPaths[parentPath] == "" {

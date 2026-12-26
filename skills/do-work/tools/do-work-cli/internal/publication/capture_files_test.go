@@ -2,40 +2,116 @@ package publication
 
 import (
 	"context"
+	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
-func TestCaptureCollidesWithQueueKanbanReservationForSameNumber(t *testing.T) {
+func TestCaptureRefusesNumberWithExistingMarker(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "do-work/queue/REQ-481-existing.md", []byte("---\nid: REQ-481\nstatus: pending\n---\n"), 0o644)
-	boardModule := filepath.Clean("../../../../../do-work-board/tools/queue-kanban")
-	command := exec.Command("go", "run", ".", "next-req", "--repo-root", root)
-	command.Dir = boardModule
-	output, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("queue-kanban next-req: %v\n%s", err, output)
-	}
-	if number := strings.TrimSpace(string(output)); number != "482" {
-		t.Fatalf("next-req output = %q, want 482", number)
-	}
-
+	writeFixture(t, root, "do-work/.req-reservations/REQ-482", nil, 0o644)
 	writeFixture(t, root, "payload/ur.md", canonicalURFixture("UR-1", []string{"REQ-482"}), 0o644)
 	writeFixture(t, root, "payload/req.md", canonicalREQFixture("REQ-482", "UR-1"), 0o644)
-	plan := BuildCapturePlan(root, Manifest{Operation: OperationCaptureFiles, Capture: &CaptureManifest{
-		UserRequestID: "UR-1", UserRequest: PublishedFile{Path: "do-work/user-requests/UR-1/input.md", Payload: PayloadFile{SourcePath: "payload/ur.md"}},
-		Requests: []CaptureRequest{{ID: "REQ-482", UserRequestID: "UR-1", File: PublishedFile{Path: "do-work/queue/REQ-482-new.md", Payload: PayloadFile{SourcePath: "payload/req.md"}}, ReservationPath: "do-work/.req-reservations/REQ-482"}},
-	}})
+	plan := BuildCapturePlan(root, canonicalCaptureManifest("UR-1", "REQ-482"))
 	if plan.Refusal == nil || plan.Refusal.Code != "CAPTURE-COLLISION" {
-		t.Fatalf("capture did not collide with board reservation: %#v", plan.Refusal)
+		t.Fatalf("capture did not collide with the existing marker: %#v", plan.Refusal)
+	}
+}
+
+// Captures that all planned the same free number race on its marker. Exactly one
+// may win, and a loser's rollback must not remove the winner's files.
+func TestConcurrentCapturesOfOneNumberPublishExactlyOne(t *testing.T) {
+	root := t.TempDir()
+	runGitFixture(t, root, "init", "-q")
+	for _, directory := range []string{"do-work/.req-reservations", "do-work/queue", "do-work/user-requests"} {
+		writeFixture(t, root, directory+"/.gitkeep", nil, 0o644)
+	}
+	runGitFixture(t, root, "add", ".")
+	runGitFixture(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "seed")
+	const captureCount = 8
+	plans := make([]PublicationPlan, captureCount)
+	for index := range plans {
+		userRequestID := fmt.Sprintf("UR-%d", index+1)
+		payloadDirectory := "payload/" + userRequestID
+		writeFixture(t, root, payloadDirectory+"/ur.md", canonicalURFixture(userRequestID, []string{"REQ-482"}), 0o644)
+		writeFixture(t, root, payloadDirectory+"/req.md", canonicalREQFixture("REQ-482", userRequestID), 0o644)
+		manifest := canonicalCaptureManifest(userRequestID, "REQ-482")
+		manifest.Capture.UserRequest.Payload.SourcePath = payloadDirectory + "/ur.md"
+		manifest.Capture.Requests[0].File.Payload.SourcePath = payloadDirectory + "/req.md"
+		// Distinct file names leave the marker as the only path they share.
+		manifest.Capture.Requests[0].File.Path = "do-work/queue/REQ-482-for-" + strings.ToLower(userRequestID) + ".md"
+		if plans[index] = BuildCapturePlan(root, manifest); plans[index].Refusal != nil {
+			t.Fatalf("capture %s refused before the race: %#v", userRequestID, plans[index].Refusal)
+		}
+	}
+
+	results := make([]resultmodel.CommandResult, captureCount)
+	start := make(chan struct{})
+	var captures sync.WaitGroup
+	for index := range plans {
+		captures.Add(1)
+		go func() {
+			defer captures.Done()
+			<-start
+			results[index] = ApplyPlan(context.Background(), plans[index], false, false)
+		}()
+	}
+	close(start)
+	captures.Wait()
+
+	winnerCount := 0
+	for index, result := range results {
+		succeeded := result.Outcome == resultmodel.OutcomeSuccess
+		if succeeded {
+			winnerCount++
+		}
+		for _, targetPath := range plans[index].TargetPaths {
+			if targetPath == "do-work/.req-reservations/REQ-482" {
+				continue
+			}
+			_, statError := os.Lstat(filepath.Join(root, filepath.FromSlash(targetPath)))
+			if exists := statError == nil; exists != succeeded {
+				t.Errorf("capture %d succeeded = %t but %s exists = %t", index+1, succeeded, targetPath, exists)
+			}
+		}
+	}
+	if winnerCount != 1 {
+		t.Errorf("successful captures = %d, want 1: %#v", winnerCount, results)
+	}
+	marker, readError := os.ReadFile(filepath.Join(root, "do-work", ".req-reservations", "REQ-482"))
+	if readError != nil || string(marker) != "REQ-482\n" {
+		t.Errorf("winner's marker = %q, error = %v", marker, readError)
+	}
+}
+
+// A linked marker folder would send the marker write outside do-work.
+func TestCaptureRefusesSymlinkedReservationDirectory(t *testing.T) {
+	root := t.TempDir()
+	outsideDirectory := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "do-work"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideDirectory, filepath.Join(root, "do-work", ".req-reservations")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	writeFixture(t, root, "payload/ur.md", canonicalURFixture("UR-1", []string{"REQ-482"}), 0o644)
+	writeFixture(t, root, "payload/req.md", canonicalREQFixture("REQ-482", "UR-1"), 0o644)
+
+	plan := BuildCapturePlan(root, canonicalCaptureManifest("UR-1", "REQ-482"))
+	if plan.Refusal == nil || plan.Refusal.Code != "CAPTURE-INSPECTION-FAILED" {
+		t.Fatalf("symlinked marker folder was not refused: %#v", plan.Refusal)
+	}
+	ApplyPlan(context.Background(), plan, false, false)
+	if entries, err := os.ReadDir(outsideDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("capture wrote through the symlink: %v, error = %v", entries, err)
 	}
 }
 

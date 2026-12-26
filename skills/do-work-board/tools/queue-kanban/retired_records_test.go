@@ -1,7 +1,8 @@
 package main
 
 import (
-	"slices"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -87,15 +88,12 @@ func TestParseRetiredRecordsReadsIdsAndIgnoresEverythingElse(t *testing.T) {
 					t.Errorf("counted ignored UR number %d", number)
 				}
 			}
-			if highest, want := records.HighestRequestNumber(), slices.Max(retiredGrammarExpected.requestNumbers); highest != want {
-				t.Errorf("highest retired REQ number = %d, want %d", highest, want)
-			}
 		})
 	}
 
 	t.Run("empty", func(t *testing.T) {
 		records := parseRetiredRecords("")
-		if records.HighestRequestNumber() != 0 || len(records.userRequestNumbers) != 0 || records.HasRequest(0) || records.HasUserRequest(0) {
+		if len(records.requestNumbers) != 0 || len(records.userRequestNumbers) != 0 || records.HasRequest(0) || records.HasUserRequest(0) {
 			t.Errorf("empty input yielded retired records: %+v", records)
 		}
 	})
@@ -116,5 +114,65 @@ func TestRetiredRecordsHasIDMatchesWholeIDTokensOnly(t *testing.T) {
 		if got := records.HasID(fixture.id); got != fixture.want {
 			t.Errorf("HasID(%q) = %t, want %t", fixture.id, got, fixture.want)
 		}
+	}
+}
+
+// writeRetiredRecordsFixture returns a repo root with an empty do-work/archive/
+// and the path its retired records file would have.
+func writeRetiredRecordsFixture(t *testing.T) (string, string) {
+	t.Helper()
+	repoRoot := t.TempDir()
+	archivePath := filepath.Join(repoRoot, "do-work", "archive")
+	if err := os.MkdirAll(archivePath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return repoRoot, filepath.Join(archivePath, "retired.md")
+}
+
+func TestReadRetiredRecordsFindsRetiredIDs(t *testing.T) {
+	repoRoot, retiredPath := writeRetiredRecordsFixture(t)
+	if records, err := readRetiredRecords(repoRoot); err != nil || len(records.requestNumbers) != 0 {
+		t.Fatalf("missing retired.md: records = %+v, error = %v, want none", records, err)
+	}
+	if err := os.WriteFile(retiredPath, []byte("- REQ-050 — A title\n- UR-020 — A request title\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	records, err := readRetiredRecords(repoRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !records.HasRequest(50) || !records.HasUserRequest(20) {
+		t.Errorf("records = %+v, want REQ-050 and UR-020", records)
+	}
+}
+
+// An unreadable list must be an error: read as empty, it would hide retired ids.
+func TestReadRetiredRecordsRefusesUnreadableFile(t *testing.T) {
+	for name, makeUnreadable := range map[string]func(t *testing.T, retiredPath string){
+		"directory": func(t *testing.T, retiredPath string) {
+			if err := os.MkdirAll(retiredPath, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		},
+		// Following the link would read a list the archive does not own.
+		"symlink": func(t *testing.T, retiredPath string) {
+			targetPath := filepath.Join(filepath.Dir(retiredPath), "retired-target.md")
+			if err := os.WriteFile(targetPath, []byte("- REQ-050\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			// A relative target stays inside the root, so only the no-follow check refuses it.
+			if err := os.Symlink(filepath.Base(targetPath), retiredPath); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repoRoot, retiredPath := writeRetiredRecordsFixture(t)
+			makeUnreadable(t, retiredPath)
+			if _, err := readRetiredRecords(repoRoot); err == nil || !strings.Contains(err.Error(), retiredPath) {
+				t.Errorf("read error = %v, want an error naming %s", err, retiredPath)
+			}
+		})
 	}
 }

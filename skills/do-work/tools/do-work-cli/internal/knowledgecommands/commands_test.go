@@ -18,14 +18,13 @@ import (
 func TestHandlersRegisterKnowledgeCommands(t *testing.T) {
 	handlers := Handlers()
 	for _, name := range []string{CommandBaselineAreas, CommandBKBInit, CommandBKBStatus, CommandBKBLintStructure, CommandDreamScan,
-		CommandInterviewList, CommandInterviewStatus, CommandInterviewExport, CommandInterviewIngest, CommandInterviewReset, CommandInterviewVersions,
 		CommandMemoryRemember, CommandMemoryForget, CommandMemoryRecall, CommandMemoryStatus, CommandMemoryBootstrap, CommandMemoryAudit, CommandInstallMemoryHooks, CommandLexicalMemoryRecall} {
 		if handlers[name] == nil {
 			t.Fatalf("handler %q is not registered", name)
 		}
 	}
-	if len(handlers) != 19 {
-		t.Fatalf("registered %d handlers, want exactly 19", len(handlers))
+	if len(handlers) != 13 {
+		t.Fatalf("registered %d handlers, want exactly 13", len(handlers))
 	}
 }
 
@@ -97,31 +96,23 @@ func TestRealRuntimeTextAndJSONProjectSameDreamFindings(t *testing.T) {
 	}
 }
 
-func TestRealRuntimeTextAndJSONProjectSameInterviewAndMemoryFindings(t *testing.T) {
+func TestRealRuntimeTextAndJSONProjectSameMemoryFindings(t *testing.T) {
 	root := t.TempDir()
-	writeInterviewFixture(t, root, "knowledge/interviews/tiny.md", tinyInterviewTemplate)
-	writeInterviewFixture(t, root, "memory/working-memory.md", workingMemoryFixture)
-	for _, arguments := range [][]string{
-		{CommandInterviewList, "--knowledge-root", "knowledge"},
-		{CommandMemoryAudit, "--engine", "memory"},
-	} {
-		var jsonOutput bytes.Buffer
-		jsonArguments := append([]string{"--repo-root", root, "--format", "json"}, arguments...)
-		jsonStatus := commandruntime.NewRuntime(&jsonOutput, Handlers()).Run(jsonArguments)
-		var result resultmodel.CommandResult
-		if err := json.Unmarshal(jsonOutput.Bytes(), &result); err != nil {
-			t.Fatalf("%s JSON: %v\n%s", arguments[0], err, jsonOutput.String())
-		}
-		var textOutput bytes.Buffer
-		textArguments := append([]string{"--repo-root", root}, arguments...)
-		textStatus := commandruntime.NewRuntime(&textOutput, Handlers()).Run(textArguments)
-		if textStatus != jsonStatus {
-			t.Fatalf("%s text=%d JSON=%d", arguments[0], textStatus, jsonStatus)
-		}
-		for _, finding := range result.Findings {
-			if !strings.Contains(textOutput.String(), finding.Code) {
-				t.Fatalf("%s text omitted %s", arguments[0], finding.Code)
-			}
+	writeRepositoryFixture(t, root, "memory/working-memory.md", workingMemoryFixture)
+	var jsonOutput bytes.Buffer
+	jsonStatus := commandruntime.NewRuntime(&jsonOutput, Handlers()).Run([]string{"--repo-root", root, "--format", "json", CommandMemoryAudit, "--engine", "memory"})
+	var result resultmodel.CommandResult
+	if err := json.Unmarshal(jsonOutput.Bytes(), &result); err != nil {
+		t.Fatalf("JSON: %v\n%s", err, jsonOutput.String())
+	}
+	var textOutput bytes.Buffer
+	textStatus := commandruntime.NewRuntime(&textOutput, Handlers()).Run([]string{"--repo-root", root, CommandMemoryAudit, "--engine", "memory"})
+	if textStatus != jsonStatus {
+		t.Fatalf("text=%d JSON=%d", textStatus, jsonStatus)
+	}
+	for _, finding := range result.Findings {
+		if !strings.Contains(textOutput.String(), finding.Code) {
+			t.Fatalf("text omitted %s", finding.Code)
 		}
 	}
 }
@@ -157,4 +148,24 @@ func TestKnowledgeFindingsCarryTargetPreservingNextAndVerificationCommands(t *te
 	if len(exists.Findings) != 1 || !strings.Contains(strings.Join(exists.Findings[0].NextArgv, "\x00"), "--fill-gaps") || !strings.Contains(strings.Join(exists.Findings[0].VerificationArgv, "\x00"), "--dry-run") {
 		t.Fatalf("existing-KB remediation = %+v", exists.Findings)
 	}
+}
+
+func writeRepositoryFixture(t *testing.T, root, relative, content string) {
+	t.Helper()
+	path := filepath.Join(root, filepath.FromSlash(relative))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func resultHasFindingCode(result resultmodel.CommandResult, code string) bool {
+	for _, finding := range result.Findings {
+		if finding.Code == code {
+			return true
+		}
+	}
+	return false
 }

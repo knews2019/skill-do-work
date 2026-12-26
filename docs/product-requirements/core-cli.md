@@ -2,7 +2,7 @@
 
 The rules in force for what every `do-work-cli` command shares: how a command runs and reports its result, how REQ and UR files are read and edited, how files and Git commits are written safely, how REQ numbers are reserved, and the `doctor` diagnosis with its timestamp helpers. Area map row: `core-cli` in [areas.md](areas.md). Code and traps: [`prime-do-work-cli.md`](../../skills/do-work/tools/do-work-cli/prime-do-work-cli.md).
 
-The owner set the scope on 2026-12-05: the shared core only. The run loop commands (`advance`, `recover`, `finalize`, gates, heavy lanes, `next`, `capture-files` as a whole, `release`, `cleanup`, `qualify`, `preflight` and the rest) belong to the `work-pipeline` area. The memory, BKB, dream and interview commands belong to `knowledge-base`. The report and audit commands belong to `ai-reports` and `maintainability-audit`. The install and update commands belong to [suite-update](suite-update.md).
+The owner set the scope on 2026-12-05: the shared core only. The run loop commands (`advance`, `recover`, `finalize`, gates, heavy lanes, `next`, `capture-files` as a whole, `release`, `cleanup`, `qualify`, `preflight` and the rest) belong to the `work-pipeline` area. The memory, BKB and dream commands belong to `knowledge-base`. The report and audit commands belong to `ai-reports` and `maintainability-audit`. The install and update commands belong to [suite-update](suite-update.md).
 
 Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>/`, and the package is named before each test. A launcher shell case is named by the comment line that opens it in `_dev/tests/do-work-cli-launcher-behavior.sh`. Other shell cases are named by the label of their `fail_case` line in the named script under `_dev/tests/`. Checks for the section replacer are the text of a `FAIL:` line in `_dev/tests/contracts/replace-text-section.sh`.
 
@@ -199,7 +199,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ### `now` prints the current UTC instant
 - **Rule:** `now` prints the current UTC time, cut to whole seconds, as `YYYY-MM-DDTHH:MM:SSZ` followed by one newline, and nothing else, with exit code 0. `--format json now` carries the instant in the top-level `utc_instant` string. Any argument makes it a usage failure (`HELPER-USAGE`, exit code 2).
-- **Reason:** Every `*_at` stamp needs one exact, platform-independent source of the current instant, and it must match the stamps `frontmatter set --at now` writes. A JSON caller must not get a success with no answer. The board keeps its own `now` only for old callers: [frontmatter and now are compatibility spellings](kanban-board.md#frontmatter-and-now-are-compatibility-spellings).
+- **Reason:** Every `*_at` stamp needs one exact, platform-independent source of the current instant, and it must match the stamps `frontmatter set --at now` writes. A JSON caller must not get a success with no answer.
 - **Proof:** `corehelpers` `TestNowRendersSameUTCInstantInTextAndJSON` and `TestNowRejectsArguments`.
 
 ---
@@ -338,18 +338,18 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ## frontmatter get
 
-### Field reads follow the board's output contract
-- **Rule:** `do-work-cli frontmatter get FILE FIELD` follows the board rule [One field, value only on stdout](kanban-board.md#one-field-value-only-on-stdout): exit 0 with the value, exit 1 with empty stdout when the field is absent or an empty scalar, and exit 2 with empty stdout on a usage error, an unreadable file or a file with no frontmatter block. Core differences: a relative FILE is read from the repository root, not the current folder. In text format each warning or error is printed to stderr as a `finding <CODE> [<severity>]: <evidence>` line (an absent field is `FRONTMATTER-FIELD-MISSING`). In JSON format the command prints its typed result with outcome and findings, and the value is not in it.
-- **Reason:** A caller captures stdout as one clean value, and "this REQ does not set the field" must differ from "this is not a REQ". The core is the canonical owner of field reads.
+### One field, value only on stdout
+- **Rule:** `do-work-cli frontmatter get FILE FIELD` prints one field's value to stdout and every diagnostic to stderr: exit 0 with the value, exit 1 with empty stdout when the field is absent or an empty scalar, and exit 2 with empty stdout on a usage error, an unreadable file or a file with no frontmatter block. A relative FILE is read from the repository root, not the current folder. In text format each warning or error is printed to stderr as a `finding <CODE> [<severity>]: <evidence>` line (an absent field is `FRONTMATTER-FIELD-MISSING`). In JSON format the command prints its typed result with outcome and findings, and the value is not in it.
+- **Reason:** A caller captures stdout as one clean value, and "this REQ does not set the field" must differ from "this is not a REQ". The core is the only owner of field reads.
 - **Proof:** `corehelpers` `TestFrontmatterUsesSchemaNormalizationAndDecodedValues` (cases "empty scalar" and "absent"), `TestFrontmatterMembershipUsesExitStatusAndEmptyStdout` and `TestFrontmatterRejectsInvalidMembershipArguments`. The unreadable-file and no-block exits and the JSON shape have no test yet.
 
 ### What get prints for each value shape
-- **Rule:** A scalar prints decoded and trimmed, with one newline. A list prints one item per line, and an empty list prints nothing and exits 0, as in the board rule [Lists print one item per line, and broken YAML is still read](kanban-board.md#lists-print-one-item-per-line-and-broken-yaml-is-still-read). Unlike the board, the core has no strict YAML pass: it always uses the line reader above, so a bad line costs only itself and a repeated field gives its last copy. A field that holds only a nested map (such as `estimate:`) reads as absent and exits 1.
+- **Rule:** A scalar prints decoded and trimmed, with one newline. A list prints one item per line, and an empty list prints nothing and exits 0. The core has no strict YAML pass: it always uses the line reader above, so a bad line costs only itself and a repeated field gives its last copy. A field that holds only a nested map (such as `estimate:`) reads as absent and exits 1.
 - **Reason:** A caller must never receive Go's `[]` text as a value, and one bad line must not hide every other field.
 - **Proof:** `corehelpers` `TestFrontmatterUsesSchemaNormalizationAndDecodedValues` (cases "block list", "flow list", "empty list"). The nested-map case has no test yet.
 
-### --normalize and --in-set follow the board rules
-- **Rule:** `--normalize` and `--in-set terminal-success|terminal-resolved` behave as in the board rules [--normalize applies the Schema Read Contract](kanban-board.md#--normalize-applies-the-schema-read-contract) and [--in-set tests status membership by exit code](kanban-board.md#--in-set-tests-status-membership-by-exit-code). The core reads the contract table in this file, so it also normalizes `builder_decided`, `gate_deferred`, `repository_gate_repair` and the two `deferred_implementation_*` fields. An unknown value prints its `FRONTMATTER-SCHEMA-WARNING` finding to stderr. Without `--normalize`, an alias prints as stored (`done` stays `done`). An absent or empty field still exits 1 under `--normalize` and prints no default. `--in-set` on another field, a missing set name or an unknown set name exits 2.
+### --normalize and --in-set apply the Schema Read Contract
+- **Rule:** With `--normalize`, a field the Schema Read Contract governs is normalized, and the contract's default is printed when the value is unknown and a default exists. A field outside the contract prints exactly what a plain `get` prints, with no warning. `--in-set terminal-success|terminal-resolved` works only on `status`: it normalizes the value first, prints nothing to stdout, and exits 0 for a member and 1 otherwise. The contract table also covers `builder_decided`, `gate_deferred`, `repository_gate_repair` and the two `deferred_implementation_*` fields. An unknown value prints its `FRONTMATTER-SCHEMA-WARNING` finding to stderr. Without `--normalize`, an alias prints as stored (`done` stays `done`). An absent or empty field still exits 1 under `--normalize` and prints no default. `--in-set` on another field, a missing set name or an unknown set name exits 2.
 - **Reason:** One shared reader stops each caller from writing its own alias map, and the set check must use the same status sets as every other reader.
 - **Proof:** `corehelpers` `TestFrontmatterUsesSchemaNormalizationAndDecodedValues` (cases "canonical route", "lowercase route", "status alias", "plain alias", "schema fallback", "unknown without default"), `TestFrontmatterMembershipUsesExitStatusAndEmptyStdout` and `TestFrontmatterRejectsInvalidMembershipArguments`.
 
@@ -622,17 +622,27 @@ The install-level rules for the managed Just and `CLAUDE.md` sections live in [s
 
 ## REQ numbers and reservation markers
 
-The rule for choosing the next number, and the board's `next-req` reservation, live in [kanban-board](kanban-board.md#the-next-number-is-one-past-every-number-in-use) and [next-req](kanban-board.md#reservation-uses-one-exclusive-marker-per-number). The core program has no command that reserves a number ahead of time. The rules below are how the core program writes, reads and removes markers. A new number for capture comes only from the `capture-files` transaction (or `defer-gate` for a repair REQ). The board's `next-req` is not a capture source.
+The core program has no command that reserves a number ahead of time. The rules below say how `capture` chooses a number, and how the core program writes, reads and removes markers. A new number for capture comes only from the `capture-files` transaction (or `defer-gate` for a repair REQ).
+
+### The next number is one past every number in use
+- **Rule:** `capture` proposes one more than the highest REQ number found in `do-work/queue/`, `do-work/working/`, the whole `do-work/archive/` tree, `do-work/archive/retired.md` and the existing markers. Lower gaps stay empty, and an empty tree starts at 1. The scan writes nothing. The transaction then checks the number again and refuses one that is taken.
+- **Reason:** A number any record still claims must never be issued twice, and a gap is safer than handing out an abandoned number again.
+- **Proof:** the scan is a step in `skills/do-work/actions/capture.md` with no test. `publication` `TestCaptureRefusesNumberHeldByRequestWithoutMarker` and `TestCaptureRefusesRetiredRequestNumber` pin the refusal.
 
 ### Core writes one canonical marker inside the capture transaction
 - **Rule:** A new REQ's marker is written only by the `capture-files` or `defer-gate` transaction that writes the REQ, in the same transaction. Its path is `do-work/.req-reservations/REQ-NNN` with the stored REQ id's spelling (at least three digits). Its content is the REQ id and a newline, with mode `0644`. A manifest that names any other marker path is refused.
 - **Reason:** The marker and its REQ must appear together or not at all, and one spelling per number keeps the reaper and the readers simple.
 - **Proof:** `publication` `TestCaptureRefusesFixedSixReservationManifestPath`.
 
+### Exactly one of two racing captures gets the number
+- **Rule:** The marker is created with exclusive create. When several captures planned the same number, one succeeds. Every other capture fails and rolls back only its own files. A marker folder that is a symlink refuses the capture, and nothing is written through it.
+- **Reason:** Concurrent captures must not share a number, and no global lock is needed for that.
+- **Proof:** `publication` `TestConcurrentCapturesOfOneNumberPublishExactlyOne` and `TestCaptureRefusesSymlinkedReservationDirectory`.
+
 ### Any spelling of a number blocks a new capture or repair
-- **Rule:** Before it writes, the transaction looks for an existing marker of the same number. A name of `REQ-` plus only digits counts at any width, so `REQ-000482` and `REQ-482` are one number. A name with extra text, or with spaces around it, does not count. Any existing marker for the number refuses the capture or the new repair as a collision, the board's `next-req` marker included. A number that an existing REQ file holds (in any folder, by filename or frontmatter id) or that `do-work/archive/retired.md` lists is refused the same way, even after its marker is gone.
+- **Rule:** Before it writes, the transaction looks for an existing marker of the same number. A name of `REQ-` plus only digits counts at any width, so `REQ-000482` and `REQ-482` are one number. A name with extra text, or with spaces around it, does not count. Any existing marker for the number refuses the capture or the new repair as a collision. A number that an existing REQ file holds (in any folder, by filename or frontmatter id) or that `do-work/archive/retired.md` lists is refused the same way, even after its marker is gone.
 - **Reason:** Old six-digit markers still hold their numbers until they drain, and a filename must never be trimmed into a claim it does not make.
-- **Proof:** `publication` `TestCaptureLegacyReservationAliasBlocksCanonicalCreate`, `TestCaptureCollidesWithQueueKanbanReservationForSameNumber`, `TestCaptureIgnoresWhitespaceWrappedReservationLikeNames`, `TestCaptureRefusesNumberHeldByRequestWithoutMarker`, `TestCaptureRefusesRetiredRequestNumber`, `TestCaptureRefusesWhenRetiredListUnreadable`, `TestCaptureAllowsAddendumAndFoldForHeldNumber` and `TestDeferGateLegacyReservationAliasBlocksCreate`.
+- **Proof:** `publication` `TestCaptureLegacyReservationAliasBlocksCanonicalCreate`, `TestCaptureRefusesNumberWithExistingMarker`, `TestCaptureIgnoresWhitespaceWrappedReservationLikeNames`, `TestCaptureRefusesNumberHeldByRequestWithoutMarker`, `TestCaptureRefusesRetiredRequestNumber`, `TestCaptureRefusesWhenRetiredListUnreadable`, `TestCaptureAllowsAddendumAndFoldForHeldNumber` and `TestDeferGateLegacyReservationAliasBlocksCreate`.
 
 ### Markers are read only as regular files in a real folder
 - **Rule:** The core program reads a marker only when `do-work/.req-reservations` is a real folder and the marker is a regular file. A symlinked folder or marker, or a folder or marker swapped during the read, fails the read.
@@ -709,17 +719,15 @@ The rule for choosing the next number, and the board's `next-req` reservation, l
 
 ## Cleanup historical metadata
 
-### The agent supplies supported inferences; cleanup owns the repair
+### Missing historical metadata is repaired by hand
+- **Rule:** No command writes inferred metadata. An agent may derive missing details of an archived record from the request, related records and Git history. A day without a time is enough for a date. It shows the proposed repairs and the open cases, changes only what the evidence settles, keeps existing values and the original text, and names the evidence in the commit message. Malformed, unclosed and blanked records need inspection or restoration, not inference. Installation and hooks never perform archive inference.
+- **Reason:** Older records can contain sufficient history without modern frontmatter. Such a repair is rare, so a hand edit with the evidence in the commit is enough.
+- **Proof:** none yet. The shipped [cleanup procedure](../../skills/do-work/actions/cleanup.md#historical-metadata-repair) holds the rule.
 
-- **Rule:** `cleanup --metadata-repairs <file>` takes a transient JSON array of exact archive paths, original SHA256 digests, proposed historical scalar fields and evidence. The agent may infer missing identity, ownership, stopped status, creation/completion dates or commit provenance from contents, related records and Git. A supported completion day is sufficient; the code never guesses a Git timestamp. Existing values and every original body byte are preserved. Only genuinely missing frontmatter is initialized; malformed, unclosed and blanked records remain held for inspection/restoration. Preview and apply output retain the fields and evidence. Material unresolved ownership, completion or eligibility choices remain agent-held and are explained to the user.
-- **Reason:** Older records can contain sufficient history without modern frontmatter. Requiring exact timestamps strands them; replacing valid history with guesses destroys evidence.
-- **Proof:** `cleanup` `TestMetadataRepairLegacyCommandPreservesBodyAndPreviewsEvidence`, `TestMetadataRepairPreservesValidFieldsAndRejectsDamage` and `TestMetadataRepairArchivedInputPreservesVerbatimRequest`. The shipped [cleanup procedure](../../skills/do-work/actions/cleanup.md#historical-metadata-repair) supplies the judgment workflow and input example.
-
-### A repaired member moves with its guarded metadata
-
-- **Rule:** Cleanup consolidates explicitly parented misplaced archived members, including legacy storage, into their existing UR folder. Standalone records get no invented parent. Hold paths, ambiguous canonical REQ/UR identity, missing or active parents, collisions and dirty-path protections remain effective. Repair bytes are attached to the existing move group and link-repoint operation; original preimages are verified at apply. Refused moves leave the original record unchanged, and failed transactions roll back repairs and moves together. Installation and hooks never perform archive inference. Retirement requires preview, approval and Git recovery; needed linked evidence is preserved in existing repository documentation before removal.
-- **Reason:** Editing the record before moving it can leave an inferred ownership change behind when the destination refuses the move.
-- **Proof:** `cleanup` `TestBuildPlanConsolidatesExplicitLegacyMember`, `TestMetadataRepairOwnershipHoldsLeaveOriginalBytes` and `TestMetadataRepairMoveStaleDestinationAndRollback`.
+### A misplaced member moves only when its ownership is proven
+- **Rule:** Cleanup consolidates explicitly parented misplaced archived members, including legacy storage, into their existing UR folder. Standalone records get no invented parent. Hold paths, ambiguous canonical REQ/UR identity, missing or active parents, collisions and dirty paths leave the record unchanged, and a failed move rolls back with its link repointing. Retirement requires preview, approval and Git recovery; needed linked evidence is preserved in existing repository documentation before removal.
+- **Reason:** A wrong or partial move breaks the ownership history of a record.
+- **Proof:** `cleanup` `TestBuildPlanConsolidatesExplicitLegacyMember`, `TestCleanupOwnershipHoldsLeaveOriginalBytes` and `TestCleanupMoveDestinationAndRollbackKeepLinkedBytes`.
 
 ## Record health checks
 

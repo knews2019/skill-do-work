@@ -21,9 +21,6 @@ do-work-knowledge	dream	direct	consolidate memory
 do-work-knowledge	dream	direct	clean up wiki
 do-work-knowledge	dream	direct	lint and merge notes
 do-work-knowledge	dream	direct	memory cleanup
-do-work-knowledge	interview	direct	interview
-do-work-knowledge	interview	direct	elicit
-do-work-knowledge	interview	direct	operating model
 do-work-knowledge	prompts	direct	prompts
 do-work-knowledge	prompts	direct	prompt
 do-work-toolbox	validate-feedback	direct	validate-feedback

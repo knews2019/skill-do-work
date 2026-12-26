@@ -46,7 +46,7 @@ var CommandUsage = map[string]string{
   Shows the plan; only --commit removes old archived records. The default age is 30d.`,
 	"show": `usage: show <REQ-N|UR-N>
   Prints one record, also after retire removed it from the archive.`,
-	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]... [--metadata-repairs <file.json>]
+	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]...
   Without --dry-run it repairs the files; only --commit commits them.`,
 	"worktree": `usage: worktree new <REQ-N> [--from <branch>]
        worktree status
@@ -149,18 +149,12 @@ var CommandUsage = map[string]string{
 	"validate-manifest": `usage: validate-manifest --root <archive-root>`,
 	"fetch-archive":     `usage: fetch-archive --target <path> --url <tarball-url> [--repo-url <url>]`,
 
-	// Knowledge base, interviews and memory.
+	// Knowledge base and memory.
 	"baseline-areas":     `usage: baseline-areas`,
 	"bkb-init":           `usage: bkb-init [<dir> | --kb <dir> | --path <dir>] [--fill-gaps] [--dry-run | --commit]`,
 	"bkb-status":         `usage: bkb-status [<dir> | --kb <dir> | --path <dir>]`,
 	"bkb-lint-structure": `usage: bkb-lint-structure [<dir> | --kb <dir> | --path <dir>]`,
 	"dream-scan":         `usage: dream-scan [<dir> | --kb <dir> | --path <dir>]`,
-	"interview-list":     `usage: interview-list [--knowledge-root <dir>]`,
-	"interview-status":   `usage: interview-status <template-slug> [--knowledge-root <dir>]`,
-	"interview-versions": `usage: interview-versions <template-slug> [--knowledge-root <dir>]`,
-	"interview-export":   `usage: interview-export <template-slug> [--knowledge-root <dir>] [--dry-run | --commit]`,
-	"interview-ingest":   `usage: interview-ingest <template-slug> [--knowledge-root <dir>] [--kb <dir>] [--dry-run | --commit]`,
-	"interview-reset":    `usage: interview-reset <template-slug> --confirm [--knowledge-root <dir>] [--dry-run | --commit]`,
 	"memory-remember":    `usage: memory-remember <text> --section <active-threads|notes|pending-decisions> [--replace <id>] [--demote <id>]... [--memory-root <dir>] [--dry-run | --commit]`,
 	"memory-forget": `usage: memory-forget <query> [--confirm --match <id> [--match <id>]...] [--memory-root <dir>] [--dry-run | --commit]
   Without --confirm it only lists the matches.`,

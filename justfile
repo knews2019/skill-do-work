@@ -87,35 +87,6 @@ bkb-lint-structure *args:
 # Run Dream's seven read-only deterministic scans
 dream-scan path="memory":
     project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" dream-scan --path {{quote(path)}}
-# List installed interview templates
-[positional-arguments]
-interview-list *args:
-    project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" interview-list "$@"
-
-# Read interview progress without mutating the session
-[positional-arguments]
-interview-status template *args:
-    template="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" interview-status --template "$template" "$@"
-
-# Render approved interview exports
-[positional-arguments]
-interview-export template *args:
-    template="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" interview-export --template "$template" "$@"
-
-# Ingest interview exports into BKB
-[positional-arguments]
-interview-ingest template *args:
-    template="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" interview-ingest --template "$template" "$@"
-
-# Archive and reset an interview after explicit confirmation
-[positional-arguments]
-interview-reset template *args:
-    template="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" interview-reset --template "$template" "$@"
-
-# List immutable interview versions
-[positional-arguments]
-interview-versions template *args:
-    template="$1"; shift; project_root="{{justfile_directory()}}"; skill_root="$project_root/.claude/skills/do-work"; [ -f "$skill_root/SKILL.md" ] || skill_root="$project_root/skills/do-work"; bash "$skill_root/tools/do-work-cli.sh" --repo-root "$project_root" interview-versions --template "$template" "$@"
 
 # Curate an explicit fact into working memory
 [positional-arguments]
