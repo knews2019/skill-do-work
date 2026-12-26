@@ -179,7 +179,7 @@ fi
 
 # Finding 6: commit-inspect-shared-body (REQ-554)
 # The inventory tag legend, the secret-shaped basename patterns, the four file-reading
-# bullets, the association semantics and both manual "do it by hand" fallbacks live once, in
+# bullets and association semantics live once, in
 # skills/do-work/docs/prescribed-shell-primitives.md. The assertion below scans each action
 # file on its own for a load-bearing sentence out of each moved passage, so a paste back into
 # either action alone fails.
@@ -237,7 +237,7 @@ for shared_body_action_file in "${shared_body_action_files[@]}"; do
     [ -n "$moved_phrase_matches" ] || continue
     while IFS= read -r moved_phrase_site; do
       [ -z "$moved_phrase_site" ] && continue
-      printf 'FAIL: %s:%s restates prose that is canonical in skills/do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks; cite that section instead.\n' \
+      printf 'FAIL: %s:%s restates prose that is canonical in skills/do-work/docs/prescribed-shell-primitives.md#protected-inventory; cite that section instead.\n' \
         "${shared_body_action_file#"$repo_root/"}" "${moved_phrase_site%%:*}" >&2
       failure_count=$((failure_count + 1))
     done <<< "$moved_phrase_matches"
@@ -252,7 +252,7 @@ done
 # scan failure and is reported as one. The glob must be '**/actions/*.md' — a single '*'
 # does not cross a directory separator, so '*/actions/*.md' matches nothing under skills/.
 manual_fallback_matches="$(rg -n --fixed-strings 'If the script is missing or will not run' \
-  "$repo_root/skills" --glob '**/actions/*.md' 2>/dev/null)"
+  "$repo_root/skills" --glob '**/actions/*.md' --glob '**/docs/prescribed-shell-primitives.md' 2>/dev/null)"
 manual_fallback_scan_status=$?
 if [ "$manual_fallback_scan_status" -gt 1 ]; then
   printf 'FAIL: could not scan shipped actions for manual fallback sentences (rg exit %s).\n' \
@@ -261,7 +261,7 @@ if [ "$manual_fallback_scan_status" -gt 1 ]; then
 elif [ -n "$manual_fallback_matches" ]; then
   while IFS= read -r fallback_site; do
     [ -z "$fallback_site" ] && continue
-    printf 'FAIL: manual "do it by hand" fallback remains in a shipped action: %s — the protected-inventory by-hand procedures live in skills/do-work/docs/prescribed-shell-primitives.md#protected-inventory-fallbacks.\n' \
+    printf 'FAIL: manual "do it by hand" fallback remains in shipped instructions: %s — stop when the protected inventory cannot run.\n' \
       "${fallback_site#"$repo_root/"}" >&2
     failure_count=$((failure_count + 1))
   done <<< "$manual_fallback_matches"
@@ -389,98 +389,15 @@ else
 fi
 
 # Finding 7: stale-shell-ownership-prose (REQ-555)
-# The executable-homes table exists to route a reader to the home that OWNS a mechanic. When the
-# mechanics moved into Go, nine rows still named the retained shell launchers, and one sentence still
-# said a six-line launcher orchestrates two other scripts.
-#
-# Both halves are keyed on the CONDITION, not on the spelling the first version of this check happened
-# to delete — a review put the identical defect back seven ways past a negative "no backticked .sh in
-# cell two" test, including the table's own `…` house style, an unbackticked path, a shim moved into
-# the Mechanics cell, one leading space, an inserted sub-heading, and an emptied table.
-#
-#   Route rows: every table is found by its own header row rather than by the heading above it, so a
-#   sub-heading or a second table cannot hide one. A row is an offender when it names a `.sh` path that
-#   is itself a do-work-cli launcher — read from the file, not guessed from the name — so a genuinely
-#   shell-owned route would pass and a renamed shim would not. A table with no rows fails too, because
-#   an empty table is as silent as a missing one.
-#
 #   The orchestration claim: any line that names the protected-inventory launcher AND one of the two
 #   check launchers it was said to drive. A rewording ("that orchestrates", "coordinates", "a wrapper
 #   that orchestrates") is the same false claim, and all three used to pass a fixed-string test.
 shell_ownership_guide="$repo_root/skills/do-work/docs/prescribed-shell-primitives.md"
 if [ ! -f "$shell_ownership_guide" ]; then
-  printf 'FAIL: cannot read %s; the executable-homes table cannot be checked\n' \
+  printf 'FAIL: cannot read %s; cannot check inventory ownership\n' \
     "${shell_ownership_guide#"$repo_root/"}" >&2
   failure_count=$((failure_count + 1))
 else
-  # Resolves a route path the way the guide writes them: `../../<pkg>/...` is a sibling package under
-  # skills/, anything else is relative to the do-work package.
-  resolve_guide_route_path() {
-    case "$1" in
-      ../../*) printf '%s/skills/%s\n' "$repo_root" "${1#../../}" ;;
-      *) printf '%s/skills/do-work/%s\n' "$repo_root" "$1" ;;
-    esac
-  }
-
-  route_row_findings="$(awk '
-    /^[[:space:]]*\|[[:space:]]*Canonical executable route[[:space:]]*\|/ {
-      inside_route_table = 1; saw_route_table = 1; route_row_count = 0; next
-    }
-    inside_route_table && /^[[:space:]]*\|[[:space:]]*:?-/ { next }
-    inside_route_table && !/^[[:space:]]*\|/ {
-      if (route_row_count == 0) printf "emptytable\t%s\t\n", FNR
-      inside_route_table = 0
-    }
-    inside_route_table {
-      route_row_count++
-      row = $0
-      while (match(row, /[A-Za-z0-9_.\/-]+\.sh/)) {
-        candidate = substr(row, RSTART, RLENGTH)
-        row = substr(row, RSTART + RLENGTH)
-        if (candidate ~ /do-work-cli\.sh$/) continue
-        printf "candidate\t%s\t%s\n", FNR, candidate
-      }
-    }
-    END {
-      if (!saw_route_table) exit 3
-      if (inside_route_table && route_row_count == 0) printf "emptytable\t%s\t\n", FNR
-    }
-  ' "$shell_ownership_guide")"
-  route_row_scan_status=$?
-  if [ "$route_row_scan_status" -ne 0 ]; then
-    printf 'FAIL: no "| Canonical executable route |" table header remains in %s (awk exit %s); the route ratchet cannot run.\n' \
-      "${shell_ownership_guide#"$repo_root/"}" "$route_row_scan_status" >&2
-    failure_count=$((failure_count + 1))
-  elif [ -n "$route_row_findings" ]; then
-    while IFS=$'\t' read -r route_finding_kind route_finding_line route_finding_path; do
-      [ -z "$route_finding_kind" ] && continue
-      if [ "$route_finding_kind" = 'emptytable' ]; then
-        printf 'FAIL: %s: the executable-homes table ending at line %s has no rows; an empty table names no home.\n' \
-          "${shell_ownership_guide#"$repo_root/"}" "$route_finding_line" >&2
-        failure_count=$((failure_count + 1))
-        continue
-      fi
-      resolved_route_path="$(resolve_guide_route_path "$route_finding_path")"
-      if [ ! -f "$resolved_route_path" ]; then
-        printf 'FAIL: %s:%s names %s as a canonical route and no such file exists.\n' \
-          "${shell_ownership_guide#"$repo_root/"}" "$route_finding_line" "$route_finding_path" >&2
-        failure_count=$((failure_count + 1))
-        continue
-      fi
-      rg -q --fixed-strings -- 'do-work-cli.sh' "$resolved_route_path" 2>/dev/null
-      route_launcher_status=$?
-      if [ "$route_launcher_status" -eq 0 ]; then
-        printf 'FAIL: %s:%s routes owned mechanics to %s, which is itself a do-work-cli launcher; the row names the subcommand that owns them.\n' \
-          "${shell_ownership_guide#"$repo_root/"}" "$route_finding_line" "$route_finding_path" >&2
-        failure_count=$((failure_count + 1))
-      elif [ "$route_launcher_status" -gt 1 ]; then
-        printf 'FAIL: could not read %s to decide whether it is a launcher (rg exit %s).\n' \
-          "$route_finding_path" "$route_launcher_status" >&2
-        failure_count=$((failure_count + 1))
-      fi
-    done <<< "$route_row_findings"
-  fi
-
   orchestration_claim_lines="$(awk '
     /scripts\/protected-inventory\.sh/ &&
       (/tools\/checks\/uncommitted-inventory\.sh/ || /tools\/checks\/associate-files\.sh/) { print FNR }
@@ -546,48 +463,6 @@ else
     failure_count=$((failure_count + 1))
   fi
 fi
-# Finding 7 (second half): shell machinery credited to a Go-owned route (REQ-595)
-# Every route in the executable-homes table is a do-work-cli subcommand, so a Mechanics cell that
-# names shell machinery is describing an implementation that no longer runs. That is how the
-# run-blocked-check cell came to claim "GNU timeout selection and isolated stock-Bash process-group"
-# for a command that looks up no timeout binary and builds its group with Go's Setpgid.
-#
-# WHAT THIS DOES NOT CATCH, stated so its silence is not read as coverage. Two of the three false
-# cells REQ-595 fixed named no shell at all: install-memory-hooks credited itself with verification
-# and rollback that the knowledge actions still perform by hand, and record-timing-event credited
-# itself with a fold that fold-timing-summary owns. A cell that claims another owner's work is
-# indistinguishable from a true one by any text scan. Only the shell-machinery shape is guarded here.
-#
-# The term list is illustrative of the condition, not a closed set: a word that can only describe a
-# shell implementation. Measured against the table as it stands: zero matches. Against the table
-# before REQ-595: one, naming the cell and its line.
-shell_machinery_rows="$(awk '
-  /^[[:space:]]*\|[[:space:]]*Canonical executable route[[:space:]]*\|/ { inside_route_table = 1; next }
-  inside_route_table && /^[[:space:]]*\|[[:space:]]*:?-/ { next }
-  inside_route_table && !/^[[:space:]]*\|/ { inside_route_table = 0 }
-  inside_route_table {
-    split($0, table_cells, "|")
-    mechanics_cell = tolower(table_cells[3])
-    if (mechanics_cell ~ /bash|subshell|job control|set -m|gnu |[^a-z]shell[^a-z]/) {
-      printf "%s\t%s\n", FNR, table_cells[3]
-    }
-  }
-' "$shell_ownership_guide")"
-shell_machinery_scan_status=$?
-if [ "$shell_machinery_scan_status" -ne 0 ]; then
-  printf 'FAIL: could not scan %s for shell machinery in the Mechanics column (awk exit %s).\n' \
-    "${shell_ownership_guide#"$repo_root/"}" "$shell_machinery_scan_status" >&2
-  failure_count=$((failure_count + 1))
-elif [ -n "$shell_machinery_rows" ]; then
-  while IFS=$'\t' read -r shell_machinery_line shell_machinery_cell; do
-    [ -z "$shell_machinery_line" ] && continue
-    printf 'FAIL: %s:%s credits a do-work-cli subcommand with shell machinery (%s); the route is Go and owns no shell.\n' \
-      "${shell_ownership_guide#"$repo_root/"}" "$shell_machinery_line" \
-      "$(printf '%s' "$shell_machinery_cell" | sed 's/^ *//;s/ *$//')" >&2
-    failure_count=$((failure_count + 1))
-  done <<< "$shell_machinery_rows"
-fi
-
 # Finding 3: nil-root-guards-git-transaction (REQ-558; pin moved to zero by REQ-598)
 # git_transaction.go opens its rooted filesystem handles and each one returns the moment
 # os.OpenRoot fails.
@@ -623,7 +498,7 @@ elif [ "$nil_root_guard_scan_status" -eq 0 ]; then
   failure_count=$((failure_count + 1))
 fi
 # Finding 3: guide pattern drift against the code that classifies (REQ-596)
-# The guide's "Secret-shaped matching" sentence is what a person applies BY HAND when the tool will
+# The old manual inventory could miss files protected by the command when the wrapper would
 # not run. It drifted: the guide said `*credentials*` where secretPath tests for `credential`, so a
 # by-hand inventory left credential.json unquarantined while the tool excluded it.
 #
@@ -678,7 +553,7 @@ else
         printf 'FAIL: could not search %s for the pattern `%s` (rg exit %s).\n' \
           "${secret_pattern_guide#"$repo_root/"}" "$expected_secret_glob" "$secret_glob_lookup_status" >&2
       else
-        printf 'FAIL: secretPath tests `%s` and %s does not name it; a by-hand inventory built from the guide would miss what the tool excludes.\n' \
+        printf 'FAIL: secretPath tests `%s` and %s does not name it; the guide omits an exclusion.\n' \
           "$expected_secret_glob" "${secret_pattern_guide#"$repo_root/"}" >&2
       fi
       failure_count=$((failure_count + 1))

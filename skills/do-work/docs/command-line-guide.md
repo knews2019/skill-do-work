@@ -49,21 +49,11 @@ Recipes resolve the project root and installed launcher for you. For automation 
 
 Global options precede the command. `--format text` is the default for people; `--format json` returns the stable typed result used by actions and automation. Findings include exact next argv and verification argv where another step is available.
 
-## Defer an unrelated repository-gate failure
+## Repository gate repairs
 
-`do-work-cli defer-gate --manifest <path>` owns the mechanical deferral boundary. Its strict manifest binds the exact claimed parent and checkpoint preimages, writer label, direct non-zero gate result, structured command argv, diagnostic fingerprint and evidence, repair identity, reservation path, and optional paired implementation base/merge commits.
+Use `defer-gate --manifest <path>` only for an unrelated failure. Follow [Session state and baseline](../actions/work-reference.md#session-state-and-baseline) for attribution and retry decisions. The repair runs before the parent.
 
-The transaction either creates one fingerprint-keyed `sweep: true` repair REQ with a canonical `## Instances` checklist or folds the parent into the unique exact-field match. In the same atomic apply it returns the parent to `pending`, appends the repair to `depends_on`, removes only the exact writer claim, records `## Repository Gate Deferral` evidence, and moves the parent back to `do-work/queue/`. Refused, stale, staged, colliding, ambiguous, unsafe, prefix-only, side-branch merge, or partially published inputs do not leave a partial lifecycle. Optional merge evidence must be a non-empty base-to-merge range already contained in current `HEAD`. JSON and text results carry the same semantic `gate_deferral` evidence, including paths, dependency, sweep key, create/fold outcome, and any saved merge range.
-
-The action runs the canonical gate before source work, chooses create versus exact-preimage fold, and consumes the typed result; queue-mode `advance` then claims the repair first and holds the parent behind it. A committed repair remains foldable after SessionStart removes its reservation; an existing marker must still match exactly. On late worktree failures the action compares the same fingerprint at the saved pre-merge revision and supplies the verified base/merge pair only for a matching unrelated failure. Resumption proves merge ancestry and rename-aware path history before reusing implementation, then reruns qualification, tests, the gate, and review. `defer-gate` itself never executes a gate, chooses a fingerprint, or inspects path drift, and it schedules nothing: queue selection and the mechanical evidence gates belong to `advance`.
-
-Collision retry is caller-owned and typed: retry only a collision refused before mutation with zero changes, or a post-mutation collision whose rollback succeeded. Repair REQs never defer themselves; a red or unverifiable final gate fails the repair canonically and leaves parents dependency-gated while unrelated selection continues. If the repair gate is already green before implementation and the action's [cause check](../actions/work-reference.md#session-state-and-baseline) does not find the cause still in the code, the action records the exact reviewed no-op evidence, completes/archives canonically, and skips changelog/version release mutation.
-
-## Validate an already-green repair
-
-`validate-already-green-repair --request-path <working REQ> --writer <completion writer> [--at <RFC3339>]` is the read-only authority shared by the work TDD exception and review's no-diff exception. It extracts the repair intake, no-op fingerprint, gate argv, and recorded revision from the request; callers cannot supply those values. It verifies the persisted green record at the recorded past revision, checks project/release state, performs canonical completion as a dry run, and compares staged paths to that exact result rather than authorizing an archive directory prefix.
-
-The typed `already_green_repair` object carries separate `tdd_allowed` and `review_allowed` decisions from one observation set. Review additionally requires a successful completion projection and an exact staged subset. It also carries canonical completion paths, staged/project paths, stable reason codes, offending paths, and the gate evidence. Actions stop on a missing, malformed, failed, or false decision and never reconstruct the predicate from prose. Reuse the same `--writer` and `--at` values in finalization because they can affect the exact completion paths.
+For an already-green repair, use `validate-already-green-repair --request-path <working REQ> --writer <completion writer> [--at <RFC3339>]`. Require the relevant typed decision (`tdd_allowed` or `review_allowed`) and reuse the writer and timestamp in finalization. Never infer permission from a clean diff.
 
 ## Update compatibility
 
