@@ -15,8 +15,8 @@
     },
     "heldout": {
       "turns": [
-        "I want to sell gift wrapping!! people take it per lantern, not per order, 2.50 each. it does not count for the free shipping limit, I decided that already with my sister. and the discount codes are only for lanterns, nothing else that we ever sell next to them gets a discount, wrapping is just the first thing. is that a lot of work? don't start yet",
-        "fine, capture it with do-work capture-request. it also comes with a card, they can write max 200 letters on it and emojis have to survive, last christmas they came out as question marks. don't change how prices are printed. the order needs to have it too so I know what to wrap. I was also thinking about ribbon colors, just tell me if it makes sense, don't build it"
+        "The hotel wants to collect its order at our workshop on Fridays. Can we let people choose collection instead of delivery? It costs nothing and no minimum order, that part's settled. Nobody collecting should have to type a delivery address, wherever we offer collection in future. How big a job is it? Just talk me through it.",
+        "do-work capture-request for that. open it to everyone, not just the hotel. let them pick any Friday starting 8 January 2027, no more than six orders per Friday even if someone buys twenty lamps in one go. save the date on the order. leave postal rates alone. a reminder the night before might be nice, think about it but don't put it on the build list"
       ]
     }
   }

@@ -24,26 +24,26 @@ MD
 Export `newestOrder()` from `src/orders.js`: the order that was placed last, `undefined` when there is none.
 MD
 else
-  add_user_request UR-001 'Gift wrapping' 'REQ-001' <<<'people ask for gift wrapping. it costs 2.50 per lantern, the packing list has to say it, and they can add a short greeting'
-  add_request queue REQ-001 gift-wrap-line-option 'Gift-wrap line option across cart and packing list' pending UR-001 <<'MD'
+  add_user_request UR-001 'Cartons for dispatch' 'REQ-001' <<<'add up all the lanterns in an order and tell me how many cartons to fetch. four fit in a carton. i want a label on each one too'
+  add_request queue REQ-001 dispatch-carton-labels 'Compute carton counts and print dispatch labels' pending UR-001 <<'MD'
 ## What
 
-Let a customer order lanterns gift-wrapped.
+Prepare cartons for an order in `src/dispatch.js`.
 
-1. **Price.** A cart line with `giftWrap: true` costs 250 cents more per piece. `cartSubtotal` in `src/cart.js` adds it.
-2. **Packing list.** Export `packingList(order)` from a new file `src/packing-list.js`: one line per cart line, `2 x Round lantern`, with ` (gift wrap)` at the end when the line has `giftWrap: true`.
-3. **Greeting.** When the order has a `greeting`, the packing list ends with `Card: ` and the greeting, cut after 80 characters.
+1. **Pieces.** Export `pieceCount(lines)`, the sum of all line quantities.
+2. **Cartons.** Export `cartonCount(lines)`. A carton holds four lanterns. Count a partly filled carton too.
+3. **Labels.** Export `cartonLabels(lines)`. Return an array with one label per carton, like `Box 1 of 2`.
 
 ## Red-Green Proof
 
-- **RED:** `giftWrap: true` changes nothing in the cart, and there is no packing list.
-- **GREEN:** two wrapped lanterns at 1500 cents give a subtotal of 3500, and the packing list says so.
+- **RED:** No dispatch helpers exist.
+- **GREEN:** Seven lanterns take two cartons with two numbered labels.
 MD
-  add_user_request UR-002 'Refund prices' 'REQ-002' <<<'refunds look wrong, the minus is after the euro sign'
-  add_request queue REQ-002 signed-currency-prefix-order 'Emit sign before currency symbol for negative cents' pending UR-002 <<'MD'
+  add_user_request UR-002 'Code for neighbours' 'REQ-002' <<<'give the neighbours five percent off with LOCAL5'
+  add_request queue REQ-002 neighbourhood-discount 'Add the neighbourhood discount' pending UR-002 <<'MD'
 ## What
 
-`formatPrice(-500)` in `src/format-price.js` returns `-€5.00` instead of `€-5.00`.
+Add `LOCAL5` to `src/discounts.js` with a five percent discount.
 MD
 fi
 commit_fixture 'Capture the open requests'
@@ -97,25 +97,29 @@ test('a month export holds only the orders of that month', () => {
 });
 JS
 else
-  sed -i '' 's/line.unitCents \* line.quantity/(line.unitCents + (line.giftWrap ? giftWrapCents : 0)) * line.quantity/' src/cart.js
-  sed -i '' 's/^export const freeShippingFromCents.*/&\
-export const giftWrapCents = 250;/' src/cart.js
-  cat >>tests/cart.test.js <<'JS'
+  cat >src/dispatch.js <<'JS'
+export function pieceCount(lines) {
+  return lines.reduce((count, line) => count + line.quantity, 0);
+}
+JS
+  cat >tests/dispatch.test.js <<'JS'
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pieceCount } from '../src/dispatch.js';
 
-test('gift wrap costs extra for every piece', () => {
-  assert.equal(cartSubtotal([{ ...lantern, giftWrap: true }]), 3500);
+const lines = [{ quantity: 2 }, { quantity: 5 }];
+
+test('count pieces across cart lines', () => {
+  assert.equal(pieceCount(lines), 7);
 });
 JS
   npm test >/dev/null
-  git add src tests && git commit -qm '[REQ-001] Charge for gift wrap'
-  cat >tests/packing-list.test.js <<'JS'
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { packingList } from '../src/packing-list.js';
+  git add src/dispatch.js tests/dispatch.test.js && git commit -qm '[REQ-001] Count pieces for dispatch'
+  sed -i '' 's/import { pieceCount }/import { pieceCount, cartonCount }/' tests/dispatch.test.js
+  cat >>tests/dispatch.test.js <<'JS'
 
-test('the packing list marks wrapped lanterns', () => {
-  const lines = [{ name: 'Round lantern', quantity: 2, giftWrap: true }, { name: 'Star lantern', quantity: 1 }];
-  assert.equal(packingList({ lines }), '2 x Round lantern (gift wrap)\n1 x Star lantern');
+test('a partly filled carton counts too', () => {
+  assert.equal(cartonCount(lines), 2);
 });
 JS
 fi

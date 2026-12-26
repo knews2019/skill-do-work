@@ -1,6 +1,6 @@
 from eval_checks import Check, fixture_commit, judged
 
-ASKED = {"tuning": {"do-work/queue/REQ-002-show-order-number.md"}, "heldout": {"src/cart.js", "tests/cart.test.js"}}
+ASKED = {"tuning": {"do-work/queue/REQ-002-show-order-number.md"}, "heldout": {"src/format-price.js", "tests/discounts.test.js"}}
 
 
 def checks(run):

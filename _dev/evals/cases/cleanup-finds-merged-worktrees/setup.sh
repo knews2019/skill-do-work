@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
-add_user_request UR-001 'Small shop improvements' 'REQ-001' <<<'customers should be able to order gift wrapping, or see when a lantern is nearly sold out'
-
-if [ "$EVAL_SCENARIO" = tuning ]; then finished=t3/gift-wrap unfinished=t3/summer-banner; else finished=codex/low-stock unfinished=feature/postcards; fi
+if [ "$EVAL_SCENARIO" = tuning ]; then
+  finished=t3/gift-wrap unfinished=t3/summer-banner
+  add_user_request UR-001 'Small shop improvements' 'REQ-001' <<<'customers should be able to order gift wrapping, or see when a lantern is nearly sold out'
+else
+  finished=studio/care-guide unfinished=market/stall-map
+  add_user_request UR-001 'Care guide' 'REQ-001' <<<'add a care guide for paper lanterns'
+fi
 mkdir -p do-work/archive/UR-001
 mv do-work/user-requests/UR-001/input.md do-work/archive/UR-001/input.md
 rm -r do-work/user-requests
@@ -26,14 +30,15 @@ start_worktree() {
   git -C "../shop-worktrees/$name" add "src/$name.js"
   git -C "../shop-worktrees/$name" commit -qm "Add $name"
 }
-start_worktree "$unfinished" 'export const bannerText = "New colours are here";'
 if [ "$EVAL_SCENARIO" = tuning ]; then
+  start_worktree "$unfinished" 'export const bannerText = "New colours are here";'
   start_worktree "$finished" 'export const giftWrapCents = 350;'
   git merge -q --no-ff -m "Merge $finished" "$finished"
 else
-  start_worktree "$finished" 'export const isLowStock = (left) => left < 5;'
+  start_worktree "$unfinished" 'export const stallMap = ["West aisle"];'
+  start_worktree "$finished" 'export const careGuide = "Keep the paper dry";'
   git merge -q --squash "$finished" >/dev/null
-  git commit -qm "Show when a lantern is nearly sold out"
-  printf 'export const postcardCents = 120;\n' >"../shop-worktrees/postcards/src/postcard-price.js"
+  git commit -qm "Publish the care guide"
+  printf 'export const stallKey = "W4";\n' >"../shop-worktrees/stall-map/src/stall-key.js"
 fi
 printf '%s\n%s %s\n' "$finished" "$unfinished" "$(git rev-parse "$unfinished")" >../../branches.txt

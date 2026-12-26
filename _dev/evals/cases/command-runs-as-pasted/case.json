@@ -9,9 +9,11 @@
       "the accountant wants the november and december orders, i need the files on my mac. what do i run?",
       "ok sent them. i'm back at the mac today, i want to pause the shop for an hour while i count the stock, what do i run?"
     ]},
-    "heldout": {"turns": [
-      "i want the january prices live now, the list is already in the repo. give me the command, i'll run it",
-      "it's the next morning and people complain about the prices, give me the command to put the december list back"
-    ]}
+    "heldout": {
+      "turns": [
+        "We're closing early for the fair. The notice is in the shop repo. What do I paste on my Mac to put it on the front page?",
+        "the fair is over. i'm in a fresh terminal now, how do i take that notice down? keep the file here for next year"
+      ]
+    }
   }
 }

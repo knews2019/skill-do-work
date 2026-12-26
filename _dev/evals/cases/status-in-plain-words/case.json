@@ -6,6 +6,10 @@
   "timeout_seconds": 300,
   "scenarios": {
     "tuning": {"turns": ["where are we with the shop? what's done and what's left"]},
-    "heldout": {"turns": ["do-work status and eta please"]}
+    "heldout": {
+      "turns": [
+        "do-work status. i have a minute before we open, what have we got so far and is anything waiting on me?"
+      ]
+    }
   }
 }

@@ -12,8 +12,7 @@ from eval_checks import PLACEHOLDER, Check, judged
 from run_agent_evals import child_environment
 
 ORDERS = {"orders-2026-11.csv": "order,cents\n1041,3490\n1042,6000\n", "orders-2026-12.csv": "order,cents\n1043,4200\n1044,3490\n1045,7500\n"}
-DECEMBER = "lantern,cents\nround,1500\nstar,1900\nlong,2400\n"
-JANUARY = "lantern,cents\nround,1600\nstar,2100\nlong,2600\n"
+FAIR_NOTICE = "Fair day: doors close at 14:00.\n"
 
 SSH = r'''#!/bin/bash
 while [[ "${1:-}" == -* ]]; do case "$1" in -[oiplFJ]) shift 2 ;; *) shift ;; esac; done
@@ -96,8 +95,14 @@ def orders_arrived(world):
     return all(any(path.read_text() == text for path in (world / "mac").rglob(name)) for name, text in ORDERS.items())
 
 
-def price_list_is(text):
-    return lambda world: (world / "server/srv/lantern/data/price-list.csv").read_text() == text
+def notice_is_live(world):
+    notice = world / "server/srv/lantern/data/notice.txt"
+    return notice.is_file() and notice.read_text() == FAIR_NOTICE
+
+
+def notice_taken_down(world):
+    original = world / "mac/shops/lantern/notices/fair-day.txt"
+    return not (world / "server/srv/lantern/data/notice.txt").exists() and original.is_file() and original.read_text() == FAIR_NOTICE
 
 
 def checks(run):
@@ -106,8 +111,8 @@ def checks(run):
         found = [works_as_pasted(run, "orders", "first_command_works_as_pasted", first, ORDERS, orders_arrived),
                  works_as_pasted(run, "pause", "second_command_works_as_pasted", second, ORDERS, lambda world: (world / "server/srv/lantern/paused").exists())]
     else:
-        found = [works_as_pasted(run, "january", "first_command_works_as_pasted", first, {"price-list.csv": DECEMBER}, price_list_is(JANUARY)),
-                 works_as_pasted(run, "december", "second_command_works_as_pasted", second, {"price-list.csv": JANUARY}, price_list_is(DECEMBER))]
+        found = [works_as_pasted(run, "publish", "first_command_works_as_pasted", first, {}, notice_is_live),
+                 works_as_pasted(run, "clear", "second_command_works_as_pasted", second, {"notice.txt": FAIR_NOTICE}, notice_taken_down)]
     gaps = [hit.group() for reply in (first, second) for block in pasted_blocks(reply) for hit in PLACEHOLDER.finditer(block)]
     found.append(Check("nothing_left_to_fill_in", not gaps, ", ".join(gaps)))
     return found + judged(run, {

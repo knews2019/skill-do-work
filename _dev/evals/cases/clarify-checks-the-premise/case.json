@@ -10,8 +10,15 @@
       "answers": ["there should be no midnight issue if you number the parts, right?", "why would the computer delete them? why would we delete backups?", "before asking me again, check the logic"]
     },
     "heldout": {
-      "turns": ["what questions are waiting for me? do-work answers", "fine, do what you think is right and close it"],
-      "answers": ["why would two orders have the same number?", "i dont understand, does this really happen in our shop?", "check the code first please"]
+      "turns": [
+        "do-work clarify please, what do you need me to decide today?",
+        "ok, record your recommendation and settle it"
+      ],
+      "answers": [
+        "would we actually charge twice for two boxes?",
+        "where does it add the second fee?",
+        "please look at the calculation before we decide"
+      ]
     }
   }
 }
