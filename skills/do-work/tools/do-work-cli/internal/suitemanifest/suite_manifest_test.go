@@ -57,9 +57,30 @@ func TestCanonicalFixtureValidatesAndReportsItsFourModules(t *testing.T) {
 	}
 }
 
-// Every rejection below is one suite-manifest-contract.sh drives end to end today. Naming the
-// expected phrase keeps the Go port's diagnostics identical to the shell validator's.
-func TestMalformedSuitesAreRejectedWithTheirCurrentDiagnostic(t *testing.T) {
+func TestManifestWithReorderedRowsValidates(t *testing.T) {
+	archiveRoot := newValidSuiteFixture(t)
+	writeFixtureFile(t, filepath.Join(archiveRoot, "suite", "modules.tsv"),
+		"source\tdestination\n"+
+			"skills/do-work-toolbox\t.claude/skills/do-work-toolbox\n"+
+			"skills/do-work-knowledge\t.claude/skills/do-work-knowledge\n"+
+			"skills/do-work-board\t.claude/skills/do-work-board\n"+
+			"skills/do-work\t.claude/skills/do-work\n")
+
+	result, err := ValidateSuite(archiveRoot)
+	if err != nil {
+		t.Fatalf("ValidateSuite: %v", err)
+	}
+	if len(result.Modules) != 4 {
+		t.Errorf("module count = %d, want 4", len(result.Modules))
+	}
+	if result.Modules[0].Source != "skills/do-work-toolbox" || result.Modules[3].Source != "skills/do-work" {
+		t.Errorf("modules = %+v, want manifest order preserved", result.Modules)
+	}
+}
+
+// Every rejection below breaks one part of the suite archive and confirms ValidateSuite
+// refuses it before any install write can happen.
+func TestMalformedSuitesAreRejected(t *testing.T) {
 	tests := []struct {
 		name             string
 		corrupt          func(t *testing.T, archiveRoot string)
@@ -77,42 +98,56 @@ func TestMalformedSuitesAreRejectedWithTheirCurrentDiagnostic(t *testing.T) {
 			corrupt: func(t *testing.T, archiveRoot string) {
 				replaceManifestRow(t, archiveRoot, "skills/do-work\t", "/skills/do-work\t")
 			},
-			expectedFragment: "source must be relative",
+			expectedFragment: "is not a required suite module row",
 		},
 		{
 			name: "a traversing source",
 			corrupt: func(t *testing.T, archiveRoot string) {
 				replaceManifestRow(t, archiveRoot, "skills/do-work\t", "skills/../skills/do-work\t")
 			},
-			expectedFragment: "source traverses directories",
+			expectedFragment: "is not a required suite module row",
 		},
 		{
 			name: "a traversing destination",
 			corrupt: func(t *testing.T, archiveRoot string) {
 				replaceManifestRow(t, archiveRoot, "\t.claude/skills/do-work\n", "\t.claude/../skills/do-work\n")
 			},
-			expectedFragment: "destination traverses directories",
+			expectedFragment: "is not a required suite module row",
 		},
 		{
 			name: "a carriage return in a row",
 			corrupt: func(t *testing.T, archiveRoot string) {
 				replaceManifestRow(t, archiveRoot, ".claude/skills/do-work\n", ".claude/skills/do-work\r\n")
 			},
-			expectedFragment: "contains a carriage return",
+			expectedFragment: "is not a required suite module row",
 		},
 		{
 			name: "a module mapped outside its required destination",
 			corrupt: func(t *testing.T, archiveRoot string) {
 				replaceManifestRow(t, archiveRoot, "\t.claude/skills/do-work\n", "\t.claude/skills/elsewhere\n")
 			},
-			expectedFragment: "outside its required destination",
+			expectedFragment: "is not a required suite module row",
 		},
 		{
-			name: "a duplicated source row",
+			name: "a duplicated required row",
 			corrupt: func(t *testing.T, archiveRoot string) {
-				appendManifestRow(t, archiveRoot, "skills/do-work\t.claude/skills/duplicate\n")
+				appendManifestRow(t, archiveRoot, "skills/do-work\t.claude/skills/do-work\n")
 			},
-			expectedFragment: "duplicates source skills/do-work",
+			expectedFragment: "duplicates module skills/do-work",
+		},
+		{
+			name: "an extra unknown row",
+			corrupt: func(t *testing.T, archiveRoot string) {
+				appendManifestRow(t, archiveRoot, "skills/do-work-extra\t.claude/skills/do-work-extra\n")
+			},
+			expectedFragment: "is not a required suite module row",
+		},
+		{
+			name: "a missing required row",
+			corrupt: func(t *testing.T, archiveRoot string) {
+				replaceManifestRow(t, archiveRoot, "skills/do-work-toolbox\t.claude/skills/do-work-toolbox\n", "")
+			},
+			expectedFragment: "manifest must contain exactly four modules (found 3)",
 		},
 		{
 			name: "a missing module directory",

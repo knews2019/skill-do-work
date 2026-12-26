@@ -58,7 +58,7 @@ Go test names below live in `skills/do-work/tools/do-work-cli/internal/<package>
 ### The manifest is checked before any write
 - **Rule:** The suite manifest in the archive must pass validation and name exactly four modules before any project file is written.
 - **Reason:** A malformed or path-traversing manifest could send writes outside the skill folders.
-- **Proof:** `suitemanifest` `TestMalformedSuitesAreRejectedWithTheirCurrentDiagnostic` and `TestCanonicalFixtureValidatesAndReportsItsFourModules`.
+- **Proof:** `suitemanifest` `TestMalformedSuitesAreRejected`, `TestManifestWithReorderedRowsValidates`, and `TestCanonicalFixtureValidatesAndReportsItsFourModules`.
 
 ### The installed engine runs the update
 - **Rule:** The already-installed `do-work-cli` runs the whole transaction. No script or Go source from the downloaded archive is built or run before the reviewed write.
