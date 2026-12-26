@@ -22,14 +22,14 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-894 | A | claude-opus-5-6 (high) | worktree-agent-REQ-894-remove-board-copies-of-cli-commands | 2026-12-26T18:36:58Z | merged f49b5ba72..a06200b18 and ff8c98fb2..26c7514e8, fix round 1 done, waits for the gate |
 | REQ-915 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-915-core-narration-routing-and-help | 2026-12-26T18:36:58Z | merged c40c41451..ba7e682b2, reviewed: approve, waits for the gate |
 | REQ-916 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-916-narration-playback-reminder | 2026-12-26T18:36:58Z | merged 98b82c2dd..d933eafec, reviewed: approve, waits for the gate |
-| REQ-882 | A | gpt-6.3-astra (high) | worktree-agent-REQ-882-new-stories-for-the-failure-test | 2026-12-26T18:37:28Z | merged 5671275bd..6b26f3caa, review found 1 blocking, fix round 1 running |
+| REQ-882 | A | gpt-6.3-astra (high) | worktree-agent-REQ-882-new-stories-for-the-failure-test | 2026-12-26T18:37:28Z | merged 5671275bd..6b26f3caa and c1a00852d..a179d8f04, fix round 1 done, waits for the gate |
 | REQ-888 | A | gemini-4-neon (high) | worktree-agent-REQ-888-test-files-stay-out-of-installs | 2026-12-26T18:38:27Z | merged 4163dfc8b..9a1921b56 and 7647d290c..c406d8a75, fix round 1 done, waits for the gate |
 | REQ-898 | A | claude-opus-5-6 (high) | worktree-agent-REQ-898-simpler-publishing-of-records | 2026-12-26T18:39:14Z | merged 7a19a1544..2a8f798fa and 7d9874d01..18c394b58, fix check by gpt-6.3-astra (high) |
 | REQ-907 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-907-replace-metadata-repairs-with-a-hand-edit | 2026-12-26T18:39:14Z | merged a54e37df0..4986646e4, reviewed: approve, waits for the gate |
 | REQ-917 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-917-narrate-read-only-git-evidence | 2026-12-26T18:39:14Z | merged 864aa69bb..aeda7ea7f, reviewed: approve, waits for the gate |
 | REQ-900 | A | gemini-4-neon (high) | worktree-agent-REQ-900-compare-the-suite-manifest-directly | 2026-12-26T18:39:52Z | merged 9a1921b56..02f4ab32b, reviewed: approve, waits for the gate |
-| REQ-892 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-892-remove-the-memory-engine | 2026-12-26T18:43:26Z | building |
-| REQ-906 | A | gemini-4-neon (high) | worktree-agent-REQ-906-remove-the-portfolio-and-video-tool | 2026-12-26T18:43:26Z | merged 4ac6705a8..ad4c5f7d9, review by gpt-6.3-astra (high) |
+| REQ-892 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-892-remove-the-memory-engine | 2026-12-26T18:43:26Z | merged ba6adad84..e43cc451e, review by gpt-6.3-astra (high) |
+| REQ-906 | A | gemini-4-neon (high) | worktree-agent-REQ-906-remove-the-portfolio-and-video-tool | 2026-12-26T18:43:26Z | merged 4ac6705a8..ad4c5f7d9 and a179d8f04..ba6adad84, review by gpt-6.3-astra (high) |
 | REQ-880 | A | gpt-6.1-terra (high) | worktree-agent-REQ-880-roadmap-verify-abandon-answer-in-plain-words | 2026-12-26T18:44:22Z | merged 437c07a35..77b7ddbf3 and 2ef3604e2..cc608a204, fix round 1 done, one finding left open, waits for the gate |
 | REQ-902 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-902-remove-leftovers-from-the-board | 2026-12-26T18:46:41Z | building |
 | REQ-905 | A | gemini-4-neon (medium) | worktree-agent-REQ-905-cleanup-leaves-foreign-folders-alone | 2026-12-26T18:46:41Z | merged db8e64c0c..78c26e738, d36ece676..bb73fd75d and 7807bc0f3..7d9874d01, fix round 1 approved, waits for the gate |
