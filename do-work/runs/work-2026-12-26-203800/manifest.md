@@ -43,7 +43,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-895 | A | gpt-6.1-terra (medium), then claude-opus-5-6 (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | building |
 | REQ-903 | A | gpt-6.1-terra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | building |
 | REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | building |
-| REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | building |
+| REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | merged 83c6d83a3..3cce7244b, review running |
 | REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | building |
 
 ## Log
@@ -54,3 +54,4 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 - 19:22Z REQ-890, 893, 896 and 901 start in their own worktrees from the merged tree. They are merged only after the full gate of the first group.
 - 19:27Z the full gate runs on 84d7fb3a7 in .git/work-run-work-2026-12-26-203800/gate for every request merged before it. REQ-902 and the repair of REQ-881 came later and get the next run.
 - 19:31Z REQ-890, 893 and 901 are merged before the first group is closed, because five waiting requests need them. The heavy lanes run once on the tree that holds both groups.
+- gate run 1 on 84d7fb3a7: red only on time (report_second_opinion_test.go 30.70 s, limit 30 s, load 15-34); gate run 2 on cb33b7c16: green, 372 s
