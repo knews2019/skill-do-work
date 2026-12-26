@@ -75,10 +75,10 @@ var CommandUsage = map[string]string{
   --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.
   Manifest for do-work clarify:
   {"operation": "answer", "commit_message": "<text>", "answer": {
-    "request_path": "do-work/queue/REQ-NNN-name.md", "expected_status": "pending-answers", "mode": "clarify", "close_user_request": false,
+    "request_path": "do-work/queue/REQ-NNN-name.md", "expected_status": "pending-answers", "mode": "clarify",
     "answers": [{"expected_line": "- [ ] <the exact question line>", "outcome": "confirmed", "summary": "<one line>",
       "raw_answer": {"source_path": "<file with the reasoning>"}}]}}
-  outcome is answered, confirmed or discarded. raw_answer is optional. close_user_request is true only when this finishes the last open request of its UR.`,
+  outcome is answered, confirmed or discarded. raw_answer is optional. The result names the status and the place of the request, and says when its UR is closed.`,
 	"release": `usage: release --manifest <file.json> [--dry-run | --commit]
   --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.`,
 	"defer-gate": `usage: defer-gate --manifest <file.json> [--dry-run | --commit]

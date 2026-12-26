@@ -645,9 +645,9 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Proof:** `publication` `TestCaptureLegacyReservationAliasBlocksCanonicalCreate`, `TestCaptureRefusesNumberWithExistingMarker`, `TestCaptureIgnoresWhitespaceWrappedReservationLikeNames`, `TestCaptureRefusesNumberHeldByRequestWithoutMarker`, `TestCaptureRefusesRetiredRequestNumber`, `TestCaptureRefusesWhenRetiredListUnreadable`, `TestCaptureAllowsAddendumAndFoldForHeldNumber` and `TestDeferGateLegacyReservationAliasBlocksCreate`.
 
 ### Markers are read only as regular files in a real folder
-- **Rule:** The core program reads a marker only when `do-work/.req-reservations` is a real folder and the marker is a regular file. A symlinked folder or marker, or a folder or marker swapped during the read, fails the read.
+- **Rule:** The core program reads a marker only when `do-work/.req-reservations` is a real folder and the marker is a regular file. A symlinked folder or marker fails the read.
 - **Reason:** A planted link must not decide which number a REQ owns.
-- **Proof:** `publication` `TestDeferGateFoldRefusesSymlinkReservationMarker` and `TestDeferGateFoldRefusesReservationIdentitySwapBeforeOpen`.
+- **Proof:** `publication` `TestDeferGateFoldRefusesSymlinkReservationMarker`.
 
 ### The reaper removes a marker only with Git proof
 - **Rule:** `cleanup-req-reservations`, also run by the SessionStart hook, removes a marker when the committed `HEAD` tree holds a REQ file with that number anywhere under `do-work/queue/`, `do-work/working/` or `do-work/archive/`, or when the marker is at least 48 hours old. Every spelling of a committed number is removed. When Git cannot read `HEAD` (outside Git, an unborn repository, Git missing), every marker stays, even an old one, and the result carries the warning `RESERVATION-GIT-AUTHORITY-UNAVAILABLE`. An uncommitted REQ file is not proof.

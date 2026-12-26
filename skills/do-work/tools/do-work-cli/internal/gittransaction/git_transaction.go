@@ -94,32 +94,44 @@ type MutationRecorder struct {
 	allowedCreatedDirectories map[string]struct{}
 	createdDirectories        map[string]struct{}
 	repositoryRoot            string
-	publishedPrivate          map[string]publishedPrivateState
-	publishedTracked          map[string]publishedTrackedState
+	published                 map[string]publishedState
+	createdObjects            map[string]publishedState
 	publishedDirectories      map[string]os.FileInfo
-	createdObjects            map[string]createdObjectIdentity
-	dirtyTrackedPaths         map[string]struct{}
+	targetKinds               map[string]targetKind
 	stagingPaths              map[string]struct{}
 }
 
-// createdObjectIdentity binds a created path to the exact filesystem object this
-// invocation published there. Inode identity alone is not enough: removing a file
-// and recreating it under the same name commonly reuses the inode, so the content
-// digest is part of the binding.
-type createdObjectIdentity struct {
-	info   os.FileInfo
-	digest [sha256.Size]byte
-}
-
-type publishedPrivateState struct {
-	info   os.FileInfo
-	digest [sha256.Size]byte
-}
-
-type publishedTrackedState struct {
+// publishedState binds a path to the exact filesystem object this invocation left there, or to
+// its absence. Inode identity alone is not enough: removing a file and recreating it under the
+// same name commonly reuses the inode, so the content digest is part of the binding.
+//
+// The recorder keeps two maps. createdObjects holds what this run created and is bound at the
+// creation. published holds every other target. A private target enters published only through
+// RecordPublished, so a private file nobody reported is never adopted.
+type publishedState struct {
 	existed bool
 	info    os.FileInfo
 	digest  [sha256.Size]byte
+}
+
+func capturePublishedState(root *os.Root, path string) (publishedState, error) {
+	info, digest, err := rootedRegularSnapshot(root, path)
+	if isMissingPathError(err) {
+		return publishedState{}, nil
+	}
+	if err != nil {
+		return publishedState{}, fmt.Errorf("identity-record target: %w", err)
+	}
+	return publishedState{existed: true, info: info, digest: digest}, nil
+}
+
+func (published publishedState) stillOwned(root *os.Root, path string) bool {
+	if !published.existed {
+		_, err := root.Lstat(filepath.FromSlash(path))
+		return os.IsNotExist(err)
+	}
+	info, digest, err := rootedRegularSnapshot(root, path)
+	return err == nil && os.SameFile(published.info, info) && published.digest == digest
 }
 
 // privateTransactionTestHook is nil outside deterministic adversarial tests.
@@ -225,15 +237,12 @@ func (recorder *MutationRecorder) RecordTouched(path string) error {
 		return rootError
 	}
 	defer root.Close()
-	if _, dirtyTracked := recorder.dirtyTrackedPaths[normalized]; dirtyTracked {
-		info, digest, snapshotError := rootedRegularSnapshot(root, normalized)
-		if isMissingPathError(snapshotError) {
-			recorder.publishedTracked[normalized] = publishedTrackedState{}
-		} else if snapshotError != nil {
-			return snapshotError
-		} else {
-			recorder.publishedTracked[normalized] = publishedTrackedState{existed: true, info: info, digest: digest}
+	if recorder.targetKinds[normalized] == dirtyTarget {
+		state, captureError := capturePublishedState(root, normalized)
+		if captureError != nil {
+			return captureError
 		}
+		recorder.published[normalized] = state
 	}
 	// This transaction is told about each of its own later mutations, so re-capturing the
 	// recorded path here keeps ownership across our own republication (which renames, and
@@ -251,15 +260,15 @@ func (recorder *MutationRecorder) RecordTouched(path string) error {
 // invocation. An absent path records no binding, and rollback then preserves
 // whatever it finds there instead of removing it by pathname.
 func (recorder *MutationRecorder) captureCreatedObject(root *os.Root, path string) error {
-	info, digest, err := rootedCreatedTargetSnapshot(root, path)
-	if isMissingPathError(err) {
-		delete(recorder.createdObjects, path)
-		return nil
-	}
+	state, err := capturePublishedState(root, path)
 	if err != nil {
-		return fmt.Errorf("identity-record created object: %w", err)
+		return err
 	}
-	recorder.createdObjects[path] = createdObjectIdentity{info: info, digest: digest}
+	if state.existed {
+		recorder.createdObjects[path] = state
+	} else {
+		delete(recorder.createdObjects, path)
+	}
 	return nil
 }
 
@@ -277,38 +286,11 @@ func (recorder *MutationRecorder) revalidateCreatedObjects(root *os.Root, exclud
 		if path == excludedPath {
 			continue
 		}
-		if !createdObjectStillOwned(root, path, recorder.createdObjects[path]) {
+		if !recorder.createdObjects[path].stillOwned(root, path) {
 			return fmt.Errorf("created target %q changed after publication", path)
 		}
 	}
 	return nil
-}
-
-// createdObjectOwnership says what stands at a created path relative to the object this
-// invocation published there. Absence is its own answer: rollback wants the path gone, so
-// nothing standing there is nothing to preserve and nothing to remove.
-type createdObjectOwnership int
-
-const (
-	createdObjectAbsent createdObjectOwnership = iota
-	createdObjectOwned
-	createdObjectReplaced
-)
-
-func inspectCreatedObject(root *os.Root, path string, identity createdObjectIdentity) createdObjectOwnership {
-	info, digest, err := rootedCreatedTargetSnapshot(root, path)
-	switch {
-	case isMissingPathError(err):
-		return createdObjectAbsent
-	case err == nil && os.SameFile(identity.info, info) && identity.digest == digest:
-		return createdObjectOwned
-	default:
-		return createdObjectReplaced
-	}
-}
-
-func createdObjectStillOwned(root *os.Root, path string, identity createdObjectIdentity) bool {
-	return inspectCreatedObject(root, path, identity) == createdObjectOwned
 }
 
 // RecordCreationIntent makes an intended publication visible to rollback without
@@ -352,7 +334,7 @@ func (recorder *MutationRecorder) bindPublishedCreation(path string, createdInfo
 		return fmt.Errorf("created target %q has no regular-file identity", path)
 	}
 	normalized, _ := normalizeTargetPath(path)
-	recorder.createdObjects[normalized] = createdObjectIdentity{info: createdInfo, digest: sha256.Sum256(contents)}
+	recorder.createdObjects[normalized] = publishedState{existed: true, info: createdInfo, digest: sha256.Sum256(contents)}
 	return nil
 }
 
@@ -429,20 +411,92 @@ func (recorder *MutationRecorder) RecordPublished(path string) error {
 	if err != nil {
 		return err
 	}
-	recorder.publishedPrivate[normalized] = publishedPrivateState{info: info, digest: digest}
+	if recorder.targetKinds[normalized] == privateTarget {
+		recorder.published[normalized] = publishedState{existed: true, info: info, digest: digest}
+	}
 	return nil
 }
 
+// targetKind says which opt-in a target uses. Its text names the target in messages.
+type targetKind string
+
+const (
+	ordinaryTarget  targetKind = ""
+	untrackedTarget targetKind = "existing untracked target"
+	privateTarget   targetKind = "private target"
+	dirtyTarget     targetKind = "dirty tracked target"
+)
+
 type targetState struct {
-	path                     string
-	tracked                  bool
-	existed                  bool
-	existingUntrackedAllowed bool
-	privateUntracked         bool
-	existingDirtyAllowed     bool
-	originalBytes            []byte
-	originalDigest           [sha256.Size]byte
-	originalMode             os.FileMode
+	path           string
+	tracked        bool
+	existed        bool
+	kind           targetKind
+	originalBytes  []byte
+	originalDigest [sha256.Size]byte
+	originalMode   os.FileMode
+}
+
+// declaredTargetKinds maps every opted-in path to its kind. A path uses at most one opt-in.
+func declaredTargetKinds(options TransactionOptions, targetPaths []string) (map[string]targetKind, error) {
+	targetSet := stringSet(targetPaths)
+	kinds := map[string]targetKind{}
+	for _, optIn := range []struct {
+		kind  targetKind
+		paths []string
+	}{
+		{untrackedTarget, options.ExistingUntrackedTargetPaths},
+		{privateTarget, options.PrivateUntrackedTargetPaths},
+		{dirtyTarget, options.ExistingDirtyTargetPaths},
+	} {
+		paths, err := normalizeTargetPaths(optIn.paths)
+		if err != nil {
+			return nil, err
+		}
+		for _, path := range paths {
+			if _, targeted := targetSet[path]; !targeted {
+				return nil, fmt.Errorf("%s %q is not a declared target", optIn.kind, path)
+			}
+			if kinds[path] != ordinaryTarget {
+				return nil, fmt.Errorf("%s %q is already opted in as %s", optIn.kind, path, kinds[path])
+			}
+			kinds[path] = optIn.kind
+		}
+	}
+	return kinds, nil
+}
+
+// captureOriginal saves what rollback needs to restore an opted-in target without Git.
+func (state *targetState) captureOriginal(root *os.Root) error {
+	fileInfo, digest, originalBytes, err := rootedRegularPreimage(root, state.path)
+	if err != nil {
+		return err
+	}
+	state.originalBytes = originalBytes
+	state.originalMode = completeRegularFileMode(fileInfo.Mode())
+	state.originalDigest = digest
+	return nil
+}
+
+// stillOriginal reports whether an opted-in target stands as it did before the mutation. For an
+// existing untracked target only the bytes count, not the file mode.
+func (state targetState) stillOriginal(root *os.Root) (bool, error) {
+	if !state.existed {
+		_, err := root.Lstat(filepath.FromSlash(state.path))
+		if os.IsNotExist(err) {
+			return true, nil
+		}
+		return false, err
+	}
+	info, digest, err := rootedRegularSnapshot(root, state.path)
+	if isMissingPathError(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	sameMode := state.kind == untrackedTarget || completeRegularFileMode(info.Mode()) == state.originalMode
+	return digest == state.originalDigest && sameMode, nil
 }
 
 func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate func(*MutationRecorder) error) TransactionResult {
@@ -471,75 +525,26 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 	if err != nil {
 		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, err.Error(), targetPaths...)
 	}
-	allowedExistingUntracked, err := normalizeTargetPaths(options.ExistingUntrackedTargetPaths)
+	kinds, err := declaredTargetKinds(options, targetPaths)
 	if err != nil {
 		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, err.Error())
-	}
-	targetSet := stringSet(targetPaths)
-	allowedSet := stringSet(allowedExistingUntracked)
-	allowedDirtyTargets, err := normalizeTargetPaths(options.ExistingDirtyTargetPaths)
-	if err != nil {
-		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, err.Error())
-	}
-	dirtyAllowedSet := stringSet(allowedDirtyTargets)
-	privatePaths, err := normalizeTargetPaths(options.PrivateUntrackedTargetPaths)
-	if err != nil {
-		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, err.Error())
-	}
-	privateSet := stringSet(privatePaths)
-	for _, path := range allowedExistingUntracked {
-		if _, targeted := targetSet[path]; !targeted {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
-				fmt.Sprintf("existing untracked opt-in path %q is not a declared target", path), path)
-		}
-	}
-	for _, path := range privatePaths {
-		if _, targeted := targetSet[path]; !targeted {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
-				fmt.Sprintf("private untracked path %q is not a declared target", path), path)
-		}
-		if _, legacy := allowedSet[path]; legacy {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
-				fmt.Sprintf("private untracked path %q cannot use both untracked options", path), path)
-		}
-	}
-	for _, path := range allowedDirtyTargets {
-		if _, targeted := targetSet[path]; !targeted {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
-				fmt.Sprintf("existing dirty opt-in path %q is not a declared target", path), path)
-		}
-		if _, legacy := allowedSet[path]; legacy {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
-				fmt.Sprintf("existing dirty path %q cannot also be an untracked target", path), path)
-		}
-		if _, private := privateSet[path]; private {
-			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
-				fmt.Sprintf("existing dirty path %q cannot also be a private target", path), path)
-		}
 	}
 	root, rootErr := os.OpenRoot(repositoryRoot)
 	if rootErr != nil {
 		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, rootErr.Error())
 	}
 	defer root.Close()
-	var (
-		preflightDirtyLoaded bool
-		preflightDirty       map[string]bool
-	)
-	loadPreflightDirty := func() (map[string]bool, error) {
-		if !preflightDirtyLoaded {
-			var statusError error
-			preflightDirty, statusError = dirtyTargets(ctx, repositoryRoot, targetPaths)
-			if statusError != nil {
-				return nil, statusError
-			}
-			preflightDirtyLoaded = true
-		}
-		return preflightDirty, nil
+	dirtySet, err := dirtyTargets(ctx, repositoryRoot, targetPaths)
+	if err != nil {
+		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, err.Error(), targetPaths...)
 	}
+	var dirtyOptIns []string
 	for stateIndex := range states {
 		state := &states[stateIndex]
-		if _, allowed := dirtyAllowedSet[state.path]; allowed {
+		state.kind = kinds[state.path]
+		switch state.kind {
+		case dirtyTarget:
+			dirtyOptIns = append(dirtyOptIns, state.path)
 			if !state.tracked {
 				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
 					fmt.Sprintf("existing dirty opt-in path %q must be tracked", state.path), state.path)
@@ -552,80 +557,43 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 				}
 				return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyIndex, reason, state.path)
 			}
-			dirtySet, statusError := loadPreflightDirty()
-			if statusError != nil || !dirtySet[state.path] {
-				reason := fmt.Sprintf("existing dirty opt-in path %q is not dirty", state.path)
-				if statusError != nil {
-					reason = statusError.Error()
-				}
-				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, reason, state.path)
+			if !dirtySet[state.path] {
+				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
+					fmt.Sprintf("existing dirty opt-in path %q is not dirty", state.path), state.path)
 			}
-			if state.existed {
-				fileInfo, digest, originalBytes, snapshotError := rootedRegularPreimage(root, state.path)
-				if snapshotError != nil {
-					return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, snapshotError.Error(), state.path)
-				}
-				state.originalBytes = originalBytes
-				state.originalMode = completeRegularFileMode(fileInfo.Mode())
-				state.originalDigest = digest
-			}
-			state.existingDirtyAllowed = true
-			continue
-		}
-		if _, private := privateSet[state.path]; private {
+		case privateTarget:
 			if state.tracked {
 				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
 					fmt.Sprintf("private target %q is tracked by Git", state.path), state.path)
 			}
-			state.privateUntracked = true
-			if state.existed {
-				fileInfo, digest, originalBytes, snapshotError := rootedRegularPreimage(root, state.path)
-				if snapshotError != nil {
-					return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, snapshotError.Error(), state.path)
-				}
-				state.originalBytes = originalBytes
-				state.originalMode = completeRegularFileMode(fileInfo.Mode())
-				state.originalDigest = digest
-			}
-			continue
-		}
-		if _, allowed := allowedSet[state.path]; allowed {
+		case untrackedTarget:
 			if !state.existed || state.tracked {
 				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
 					fmt.Sprintf("existing untracked opt-in path %q must exist and be untracked", state.path), state.path)
 			}
-			absolutePath := filepath.Join(repositoryRoot, filepath.FromSlash(state.path))
-			fileInfo, statError := os.Lstat(absolutePath)
-			if statError != nil || !fileInfo.Mode().IsRegular() {
-				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions,
-					fmt.Sprintf("existing untracked opt-in path %q is not a regular file", state.path), state.path)
-			}
-			originalBytes, readError := os.ReadFile(absolutePath)
-			if readError != nil {
-				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, readError.Error(), state.path)
-			}
-			state.existingUntrackedAllowed = true
-			state.originalBytes = originalBytes
-			state.originalMode = completeRegularFileMode(fileInfo.Mode())
 		}
-	}
-	dirtySet, statusErr := loadPreflightDirty()
-	if statusErr != nil {
-		return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, statusErr.Error(), targetPaths...)
+		if state.kind != ordinaryTarget && state.existed {
+			if captureError := state.captureOriginal(root); captureError != nil {
+				return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, captureError.Error(), state.path)
+			}
+		}
 	}
 	for _, state := range states {
-		if dirtySet[state.path] && !state.existingUntrackedAllowed && !state.privateUntracked && !state.existingDirtyAllowed {
+		if state.kind != ordinaryTarget {
+			continue
+		}
+		if dirtySet[state.path] {
 			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyTarget, fmt.Sprintf("target path %q is already dirty", state.path), state.path)
 		}
-		if state.existed && !state.tracked && !state.existingUntrackedAllowed && !state.privateUntracked {
+		if state.existed && !state.tracked {
 			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyTarget, fmt.Sprintf("target path %q exists but cannot be restored from Git", state.path), state.path)
 		}
 	}
 	if options.Commit {
-		if len(allowedDirtyTargets) > 0 && !options.CommitExistingDirtyTargets {
-			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyTarget, "--commit cannot include pre-existing dirty target bytes", allowedDirtyTargets...)
+		if len(dirtyOptIns) > 0 && !options.CommitExistingDirtyTargets {
+			return failTransaction(result, resultmodel.OutcomeRefused, FailureDirtyTarget, "--commit cannot include pre-existing dirty target bytes", dirtyOptIns...)
 		}
-		if options.CommitExistingDirtyTargets && len(allowedDirtyTargets) == 0 {
+		if options.CommitExistingDirtyTargets && len(dirtyOptIns) == 0 {
 			return failTransaction(result, resultmodel.OutcomeFailure, FailureInvalidOptions, "dirty-target commit authority requires at least one exact dirty target")
 		}
 		// An opted-in untracked target can have a staged deletion. Rollback must preserve it.
@@ -658,7 +626,7 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 	if mutationErr := mutate(recorder); mutationErr != nil {
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureMutation, mutationErr)
 	}
-	if captureError := recorder.captureTrackedPublications(root); captureError != nil {
+	if captureError := recorder.captureRemainingPublications(root); captureError != nil {
 		return rollbackFailure(ctx, result, root, repositoryRoot, states, recorder, FailureMutation, captureError)
 	}
 	changedPaths, verifiedGitDirty, err := changedTargets(ctx, repositoryRoot, states)
@@ -718,20 +686,24 @@ func ExecuteTransaction(ctx context.Context, options TransactionOptions, mutate 
 	return result
 }
 
-func (recorder *MutationRecorder) captureTrackedPublications(root *os.Root) error {
+// captureRemainingPublications binds every touched target the mutation did not bind itself.
+// Private and created paths are read, so a special file still fails, but never adopted: what
+// stands there without a record may belong to another writer.
+func (recorder *MutationRecorder) captureRemainingPublications(root *os.Root) error {
 	for path := range recorder.touchedPaths {
-		if _, captured := recorder.publishedTracked[path]; captured {
+		if _, captured := recorder.published[path]; captured {
 			continue
 		}
-		info, digest, err := rootedRegularSnapshot(root, path)
-		if isMissingPathError(err) {
-			recorder.publishedTracked[path] = publishedTrackedState{}
-			continue
-		}
+		state, err := capturePublishedState(root, path)
 		if err != nil {
-			return fmt.Errorf("identity-record changed target %q: %w", path, err)
+			return err
 		}
-		recorder.publishedTracked[path] = publishedTrackedState{existed: true, info: info, digest: digest}
+		kind := recorder.targetKinds[path]
+		_, created := recorder.createdPaths[path]
+		if kind == privateTarget || created && kind == ordinaryTarget {
+			continue
+		}
+		recorder.published[path] = state
 	}
 	return nil
 }
@@ -739,21 +711,20 @@ func (recorder *MutationRecorder) captureTrackedPublications(root *os.Root) erro
 func verifyPublishedPrivateTargets(root *os.Root, states []targetState, recorder *MutationRecorder, changedPaths []string) error {
 	changed := stringSet(changedPaths)
 	for _, state := range states {
-		if !state.privateUntracked {
+		if state.kind != privateTarget {
 			continue
 		}
 		if _, isChanged := changed[state.path]; !isChanged {
 			continue
 		}
-		published, recorded := recorder.publishedPrivate[state.path]
+		published, recorded := recorder.published[state.path]
 		if !recorded {
 			return fmt.Errorf("changed private target %q was not identity-recorded", state.path)
 		}
 		if privateTransactionTestHook != nil {
 			privateTransactionTestHook("before-private-final-verify", state.path)
 		}
-		info, digest, err := rootedRegularSnapshot(root, state.path)
-		if err != nil || !os.SameFile(published.info, info) || published.digest != digest {
+		if !published.stillOwned(root, state.path) {
 			return fmt.Errorf("private target %q changed after publication", state.path)
 		}
 	}
@@ -769,10 +740,10 @@ func committableChangedPaths(repositoryRoot string, states []targetState, change
 	needsStatusCheck := make([]string, 0, len(changedPaths))
 	for _, path := range changedPaths {
 		state := stateByPath[path]
-		if state.privateUntracked {
+		if state.kind == privateTarget {
 			continue
 		}
-		if state.existingUntrackedAllowed {
+		if state.kind == untrackedTarget {
 			_, statError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(path)))
 			if os.IsNotExist(statError) {
 				// This path never existed in the index, so its disappearance has no Git
@@ -805,14 +776,14 @@ func committableChangedPaths(repositoryRoot string, states []targetState, change
 func newMutationRecorder(repositoryRoot string, states []targetState, createdDirectories []string) *MutationRecorder {
 	allowed := make(map[string]struct{}, len(states))
 	creatable := make(map[string]struct{}, len(states))
-	dirtyTracked := make(map[string]struct{})
+	kinds := make(map[string]targetKind)
 	for _, state := range states {
 		allowed[state.path] = struct{}{}
 		if !state.existed {
 			creatable[state.path] = struct{}{}
 		}
-		if state.existingDirtyAllowed {
-			dirtyTracked[state.path] = struct{}{}
+		if state.kind != ordinaryTarget {
+			kinds[state.path] = state.kind
 		}
 	}
 	return &MutationRecorder{
@@ -823,11 +794,10 @@ func newMutationRecorder(repositoryRoot string, states []targetState, createdDir
 		allowedCreatedDirectories: stringSet(createdDirectories),
 		createdDirectories:        map[string]struct{}{},
 		repositoryRoot:            repositoryRoot,
-		publishedPrivate:          map[string]publishedPrivateState{},
-		publishedTracked:          map[string]publishedTrackedState{},
+		published:                 map[string]publishedState{},
+		createdObjects:            map[string]publishedState{},
 		publishedDirectories:      map[string]os.FileInfo{},
-		createdObjects:            map[string]createdObjectIdentity{},
-		dirtyTrackedPaths:         dirtyTracked,
+		targetKinds:               kinds,
 	}
 }
 
@@ -1040,7 +1010,7 @@ func changedTargets(ctx context.Context, repositoryRoot string, states []targetS
 	defer root.Close()
 	ordinaryPaths := make([]string, 0, len(states))
 	for _, state := range states {
-		if !state.existingDirtyAllowed && !state.privateUntracked && !state.existingUntrackedAllowed {
+		if state.kind == ordinaryTarget {
 			ordinaryPaths = append(ordinaryPaths, state.path)
 		}
 	}
@@ -1049,62 +1019,17 @@ func changedTargets(ctx context.Context, repositoryRoot string, states []targetS
 		return nil, nil, statusErr
 	}
 	for _, state := range states {
-		if state.existingDirtyAllowed {
-			if !state.existed {
-				_, statError := root.Lstat(filepath.FromSlash(state.path))
-				if statError == nil {
-					changed = append(changed, state.path)
-					continue
-				}
-				if !os.IsNotExist(statError) {
-					return nil, nil, statError
-				}
-				continue
-			}
-			currentInfo, currentDigest, snapshotError := rootedRegularSnapshot(root, state.path)
-			if isMissingPathError(snapshotError) || snapshotError == nil && (currentDigest != state.originalDigest || completeRegularFileMode(currentInfo.Mode()) != state.originalMode) {
+		if state.kind == ordinaryTarget {
+			if ordinaryDirty[state.path] {
 				changed = append(changed, state.path)
-				continue
-			}
-			if snapshotError != nil {
-				return nil, nil, snapshotError
 			}
 			continue
 		}
-		if state.privateUntracked {
-			if state.existed {
-				currentInfo, currentDigest, snapshotError := rootedRegularSnapshot(root, state.path)
-				if isMissingPathError(snapshotError) || snapshotError == nil && (currentDigest != state.originalDigest || completeRegularFileMode(currentInfo.Mode()) != state.originalMode) {
-					changed = append(changed, state.path)
-					continue
-				}
-				if snapshotError != nil {
-					return nil, nil, snapshotError
-				}
-				continue
-			}
-			_, statError := root.Lstat(filepath.FromSlash(state.path))
-			if statError == nil {
-				changed = append(changed, state.path)
-				continue
-			}
-			if !os.IsNotExist(statError) {
-				return nil, nil, statError
-			}
-			continue
+		original, err := state.stillOriginal(root)
+		if err != nil {
+			return nil, nil, err
 		}
-		if state.existingUntrackedAllowed {
-			currentBytes, readError := os.ReadFile(filepath.Join(repositoryRoot, filepath.FromSlash(state.path)))
-			if os.IsNotExist(readError) || readError == nil && !bytes.Equal(currentBytes, state.originalBytes) {
-				changed = append(changed, state.path)
-				continue
-			}
-			if readError != nil {
-				return nil, nil, readError
-			}
-			continue
-		}
-		if ordinaryDirty[state.path] {
+		if !original {
 			changed = append(changed, state.path)
 		}
 	}
@@ -1140,20 +1065,21 @@ func rollbackFailure(ctx context.Context, result TransactionResult, root *os.Roo
 // hands it nothing else, so neither this function nor any helper it calls tests the handle.
 func rollbackWithRoot(ctx context.Context, root *os.Root, repositoryRoot string, states []targetState, recorder *MutationRecorder, rollback *resultmodel.RollbackResult) {
 	for _, state := range states {
-		if state.existingDirtyAllowed {
+		if state.kind == dirtyTarget {
 			if _, unstageError := runGit(ctx, repositoryRoot, "restore", "--staged", "--", state.path); unstageError != nil {
 				rollback.Errors = append(rollback.Errors, fmt.Sprintf("unstage dirty tracked target %s: %v", state.path, unstageError))
 				continue
 			}
-			published, recorded := recorder.publishedTracked[state.path]
+		}
+		if state.kind == dirtyTarget || state.kind == privateTarget {
+			published, recorded := recorder.published[state.path]
 			if !recorded {
-				if privateStateStillOriginal(root, state) {
-					continue
+				if original, err := state.stillOriginal(root); err != nil || !original {
+					rollback.Errors = append(rollback.Errors, fmt.Sprintf("%s was not identity-recorded: %s", state.kind, state.path))
 				}
-				rollback.Errors = append(rollback.Errors, "dirty tracked target was not identity-recorded: "+state.path)
 				continue
 			}
-			action, restoreError := rollbackDirtyTracked(root, state, published)
+			action, restoreError := quarantineAndRestore(root, state, published)
 			if restoreError != nil {
 				rollback.Errors = append(rollback.Errors, restoreError.Error())
 				continue
@@ -1161,24 +1087,7 @@ func rollbackWithRoot(ctx context.Context, root *os.Root, repositoryRoot string,
 			rollback.Actions = append(rollback.Actions, action)
 			continue
 		}
-		if state.privateUntracked {
-			published, recorded := recorder.publishedPrivate[state.path]
-			if !recorded {
-				if privateStateStillOriginal(root, state) {
-					continue
-				}
-				rollback.Errors = append(rollback.Errors, "private target was not identity-recorded: "+state.path)
-				continue
-			}
-			action, privateRollbackError := quarantineAndRollbackPrivate(root, state, published)
-			if privateRollbackError != nil {
-				rollback.Errors = append(rollback.Errors, privateRollbackError.Error())
-				continue
-			}
-			rollback.Actions = append(rollback.Actions, action)
-			continue
-		}
-		if state.existingUntrackedAllowed {
+		if state.kind == untrackedTarget {
 			restoreExistingUntracked(ctx, repositoryRoot, state, rollback)
 			continue
 		}
@@ -1193,8 +1102,8 @@ func rollbackWithRoot(ctx context.Context, root *os.Root, repositoryRoot string,
 		if !dirty {
 			continue
 		}
-		published, recorded := recorder.publishedTracked[state.path]
-		if recorded && !trackedPublicationStillOwned(root, state.path, published) {
+		published, recorded := recorder.published[state.path]
+		if recorded && !published.stillOwned(root, state.path) {
 			if _, unstageError := runGit(ctx, repositoryRoot, "restore", "--staged", "--", state.path); unstageError != nil {
 				rollback.Errors = append(rollback.Errors, unstageError.Error())
 			}
@@ -1204,7 +1113,8 @@ func rollbackWithRoot(ctx context.Context, root *os.Root, repositoryRoot string,
 		restoreTrackedFromHead(ctx, repositoryRoot, state.path, rollback)
 	}
 	for _, path := range deepestFirst(mapKeys(recorder.createdPaths)) {
-		if restoredByTargetLoop(states, path) {
+		// The loop above already restored every opted-in target.
+		if recorder.targetKinds[path] != ordinaryTarget {
 			continue
 		}
 		if _, staged := recorder.stagingPaths[path]; staged {
@@ -1212,27 +1122,17 @@ func rollbackWithRoot(ctx context.Context, root *os.Root, repositoryRoot string,
 				rollback.Errors = append(rollback.Errors, fmt.Sprintf("unstage created target %s: %v", path, err))
 			}
 		}
-		published, recorded := recorder.publishedTracked[path]
-		if recorded && !trackedPublicationStillOwned(root, path, published) {
-			rollback.Errors = append(rollback.Errors, "created target changed after tracked publication; preserved replacement: "+path)
+		// An absent path holds nothing this invocation could wrongly remove. An object standing
+		// there that is not provably ours is preserved and reported.
+		if _, statError := root.Lstat(filepath.FromSlash(path)); os.IsNotExist(statError) {
 			continue
 		}
-		identity, identityRecorded := recorder.createdObjects[path]
-		if !identityRecorded {
-			// An absent path holds nothing this invocation could wrongly remove; an object
-			// standing there is not provably ours, so it is preserved and reported.
-			if _, statError := root.Lstat(filepath.FromSlash(path)); os.IsNotExist(statError) {
-				continue
-			}
+		identity, recorded := recorder.createdObjects[path]
+		if !recorded {
 			rollback.Errors = append(rollback.Errors, "created target was not identity-recorded; preserved object: "+path)
 			continue
 		}
-		switch inspectCreatedObject(root, path, identity) {
-		case createdObjectAbsent:
-			// Already gone, which is the state this loop is trying to reach. The transaction
-			// removing its own creation is a completed removal, never a foreign replacement.
-			continue
-		case createdObjectReplaced:
+		if !identity.stillOwned(root, path) {
 			rollback.Errors = append(rollback.Errors, "created target changed after created-object capture; preserved replacement: "+path)
 			continue
 		}
@@ -1294,18 +1194,6 @@ func restoreTrackedFromHead(ctx context.Context, repositoryRoot, path string, ro
 	}
 }
 
-// restoredByTargetLoop says whether the per-target loop already owns a created path's
-// rollback: a private, dirty-tracked or existing-untracked target is restored there, not
-// removed as a creation.
-func restoredByTargetLoop(states []targetState, path string) bool {
-	for _, state := range states {
-		if state.path == path && (state.privateUntracked || state.existingDirtyAllowed || state.existingUntrackedAllowed) {
-			return true
-		}
-	}
-	return false
-}
-
 // deepestFirst orders paths so a child is handled before its parent directory.
 func deepestFirst(paths []string) []string {
 	sort.Slice(paths, func(first, second int) bool {
@@ -1314,130 +1202,100 @@ func deepestFirst(paths []string) []string {
 	return paths
 }
 
-func rollbackDirtyTracked(root *os.Root, state targetState, published publishedTrackedState) (string, error) {
+// quarantineAndRestore moves the published object aside, proves it is ours, and puts the
+// original bytes back. Another writer's replacement is preserved and reported.
+func quarantineAndRestore(root *os.Root, state targetState, published publishedState) (string, error) {
 	if !published.existed {
-		if _, statError := root.Lstat(filepath.FromSlash(state.path)); !os.IsNotExist(statError) {
-			return "", fmt.Errorf("dirty tracked target changed after publication; preserved replacement: %s", state.path)
+		if !published.stillOwned(root, state.path) {
+			return "", fmt.Errorf("%s changed after publication; preserved replacement: %s", state.kind, state.path)
 		}
 		if err := rootedCreateRegular(root, state.path, state.originalBytes, state.originalMode); err != nil {
-			return "", fmt.Errorf("restore dirty tracked target %s: %w", state.path, err)
+			return "", fmt.Errorf("restore %s %s: %w", state.kind, state.path, err)
 		}
-		return "restored dirty tracked target " + state.path, nil
+		return fmt.Sprintf("restored %s %s", state.kind, state.path), nil
 	}
-	privatePublished := publishedPrivateState{info: published.info, digest: published.digest}
-	return quarantineAndRollbackPrivate(root, state, privatePublished)
-}
-
-func trackedPublicationStillOwned(root *os.Root, path string, published publishedTrackedState) bool {
-	if !published.existed {
-		_, err := root.Lstat(filepath.FromSlash(path))
-		return os.IsNotExist(err)
-	}
-	info, digest, err := rootedRegularSnapshot(root, path)
-	return err == nil && os.SameFile(published.info, info) && published.digest == digest
-}
-
-func quarantineAndRollbackPrivate(root *os.Root, state targetState, published publishedPrivateState) (string, error) {
 	if privateTransactionTestHook != nil {
 		privateTransactionTestHook("before-private-rollback-quarantine", state.path)
 	}
 	random := make([]byte, 12)
 	if _, err := rand.Read(random); err != nil {
-		return "", fmt.Errorf("allocate private rollback quarantine: %w", err)
+		return "", fmt.Errorf("allocate rollback quarantine: %w", err)
 	}
 	directory := ".do-work-private-rollback-" + hex.EncodeToString(random)
 	if err := root.Mkdir(directory, 0o700); err != nil {
-		return "", fmt.Errorf("create private rollback quarantine: %w", err)
+		return "", fmt.Errorf("create rollback quarantine: %w", err)
 	}
 	quarantined := filepath.Join(directory, "object")
 	cleanupDirectory := func() { _ = root.Remove(directory) }
 	if err := rootedfs.Rename(root, filepath.FromSlash(state.path), quarantined); err != nil {
 		cleanupDirectory()
-		return "", fmt.Errorf("quarantine private target %s: %w", state.path, err)
+		return "", fmt.Errorf("quarantine %s %s: %w", state.kind, state.path, err)
 	}
-	currentInfo, currentDigest, snapshotError := rootedRegularSnapshot(root, quarantined)
-	if snapshotError != nil || !os.SameFile(published.info, currentInfo) || published.digest != currentDigest {
+	if !published.stillOwned(root, quarantined) {
 		if _, targetError := root.Lstat(filepath.FromSlash(state.path)); os.IsNotExist(targetError) {
 			if restoreError := rootedfs.Rename(root, quarantined, filepath.FromSlash(state.path)); restoreError != nil {
-				return "", fmt.Errorf("private target changed after publication; replacement retained at %s: %v", quarantined, restoreError)
+				return "", fmt.Errorf("%s changed after publication; replacement retained at %s: %v", state.kind, quarantined, restoreError)
 			}
 			cleanupDirectory()
-			return "", fmt.Errorf("private target changed after publication; preserved replacement: %s", state.path)
+			return "", fmt.Errorf("%s changed after publication; preserved replacement: %s", state.kind, state.path)
 		}
-		return "", fmt.Errorf("private target changed after publication; replacements preserved at %s and %s", state.path, quarantined)
+		return "", fmt.Errorf("%s changed after publication; replacements preserved at %s and %s", state.kind, state.path, quarantined)
 	}
 	if state.existed {
 		if err := rootedCreateRegular(root, state.path, state.originalBytes, state.originalMode); err != nil {
-			return "", fmt.Errorf("restore private target %s (published bytes retained at %s): %w", state.path, quarantined, err)
+			return "", fmt.Errorf("restore %s %s (published bytes retained at %s): %w", state.kind, state.path, quarantined, err)
 		}
 	}
 	if err := root.Remove(quarantined); err != nil {
-		return "", fmt.Errorf("remove quarantined private publication %s: %w", quarantined, err)
+		return "", fmt.Errorf("remove quarantined publication %s: %w", quarantined, err)
 	}
 	cleanupDirectory()
 	if state.existed {
-		return "restored private target " + state.path, nil
+		return fmt.Sprintf("restored %s %s", state.kind, state.path), nil
 	}
-	return "removed owned private target " + state.path, nil
-}
-
-func privateStateStillOriginal(root *os.Root, state targetState) bool {
-	if !state.existed {
-		_, err := root.Lstat(filepath.FromSlash(state.path))
-		return os.IsNotExist(err)
-	}
-	info, digest, err := rootedRegularSnapshot(root, state.path)
-	return err == nil && digest == state.originalDigest && completeRegularFileMode(info.Mode()) == state.originalMode
+	return fmt.Sprintf("removed owned %s %s", state.kind, state.path), nil
 }
 
 func rootedRegularSnapshot(root *os.Root, path string) (os.FileInfo, [sha256.Size]byte, error) {
-	info, digest, _, err := rootedOpenSnapshot(root, path, "private target", "")
-	return info, digest, err
-}
-
-// rootedCreatedTargetSnapshot is rootedRegularSnapshot for a path this invocation created.
-// It differs only in how its failures name the target: a created cleanup or publication
-// target is not a private target.
-func rootedCreatedTargetSnapshot(root *os.Root, path string) (os.FileInfo, [sha256.Size]byte, error) {
-	info, digest, _, err := rootedOpenSnapshot(root, path, "created target", "")
+	info, digest, _, err := rootedOpenSnapshot(root, path, "")
 	return info, digest, err
 }
 
 func rootedRegularPreimage(root *os.Root, path string) (os.FileInfo, [sha256.Size]byte, []byte, error) {
-	return rootedOpenSnapshot(root, path, "private target", "after-private-preimage-lstat")
+	return rootedOpenSnapshot(root, path, "after-private-preimage-lstat")
 }
 
 // rootedOpenSnapshot requires a handle whose open succeeded and does not re-check one.
 // Every os.OpenRoot in this file returns on failure, so no caller reaches here without one.
-func rootedOpenSnapshot(root *os.Root, path, targetDescription, hookStage string) (os.FileInfo, [sha256.Size]byte, []byte, error) {
+func rootedOpenSnapshot(root *os.Root, path, hookStage string) (os.FileInfo, [sha256.Size]byte, []byte, error) {
 	var empty [sha256.Size]byte
 	rootPath := filepath.FromSlash(path)
 	lstatInfo, err := root.Lstat(rootPath)
 	if err != nil {
-		return nil, empty, nil, fmt.Errorf("inspect %s %q: %w", targetDescription, path, err)
+		return nil, empty, nil, fmt.Errorf("inspect target %q: %w", path, err)
 	}
 	if !lstatInfo.Mode().IsRegular() {
-		return nil, empty, nil, fmt.Errorf("%s %q is not a regular file", targetDescription, path)
+		return nil, empty, nil, fmt.Errorf("target %q is not a regular file", path)
 	}
 	if hookStage != "" && privateTransactionTestHook != nil {
 		privateTransactionTestHook(hookStage, path)
 	}
 	file, err := root.Open(rootPath)
 	if err != nil {
-		return nil, empty, nil, fmt.Errorf("open %s %q: %w", targetDescription, path, err)
+		return nil, empty, nil, fmt.Errorf("open target %q: %w", path, err)
 	}
 	defer file.Close()
 	openedInfo, err := file.Stat()
 	if err != nil || !openedInfo.Mode().IsRegular() || !os.SameFile(lstatInfo, openedInfo) {
-		return nil, empty, nil, fmt.Errorf("%s %q changed while it was opened", targetDescription, path)
+		return nil, empty, nil, fmt.Errorf("target %q changed while it was opened", path)
 	}
 	data, err := io.ReadAll(file)
 	if err != nil {
-		return nil, empty, nil, fmt.Errorf("read %s %q: %w", targetDescription, path, err)
+		return nil, empty, nil, fmt.Errorf("read target %q: %w", path, err)
 	}
 	finalInfo, err := file.Stat()
 	if err != nil || !os.SameFile(openedInfo, finalInfo) || openedInfo.Size() != finalInfo.Size() || !openedInfo.ModTime().Equal(finalInfo.ModTime()) || int64(len(data)) != finalInfo.Size() {
-		return nil, empty, nil, fmt.Errorf("%s %q changed while it was read", targetDescription, path)
+		return nil, empty, nil, fmt.Errorf("target %q changed while it was read", path)
 	}
 	return finalInfo, sha256.Sum256(data), data, nil
 }

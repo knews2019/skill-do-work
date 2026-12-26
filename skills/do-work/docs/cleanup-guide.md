@@ -23,8 +23,8 @@ When every REQ for a UR is resolved (`completed`, `completed-with-issues`, or `c
 ### Pass 2: Consolidate loose REQ files
 Moves explicitly parented archived members into their existing UR folders, including misplaced members under `legacy/`. Parentless root records go to `archive/legacy/`; standalone work never gets an invented parent. Holds, ambiguous identities, active or missing parents, collisions and dirty paths remain in place with reasons.
 
-### Pass 3: Fix misplaced directories
-Detects `do-work/` directories accidentally created in subdirectories and relocates them. Catches UR folders nested under `archive/user-requests/` and moves them up.
+### Pass 3: Report foreign `do-work/` folders and fix misplaced archive UR folders
+Reports nested `do-work/` directories outside the project root without moving them, because they may belong to another project. Catches UR folders nested under `archive/user-requests/` and moves them up.
 
 ### Pass 4: Sweep consumed run scratch and list stale runs
 Deletes `do-work/runs/*/` directories whose root `manifest.md` says exactly `Status: consumed`. In-progress runs remain resumable, while `synthesized` and legacy `complete` runs are preserved because their assembled output may not have reached the user yet. Tracked deletions are staged by their exact run path.

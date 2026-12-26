@@ -128,7 +128,7 @@ func BuildDeferGatePlan(repositoryRoot string, manifest Manifest) PublicationPla
 		appendHistory(repairDocument, repairFoldHistory(gate, baseCommit, mergeCommit))
 		repairMutation = PlannedMutation{Kind: MutationReplace, Path: repairPath, ExpectedBytes: expectedRepairBytes, Contents: repairDocument.DocumentBytes(), AllowUntracked: !gitPathTracked(repositoryRoot, repairPath)}
 		if len(existingReservations) > 1 {
-			return refusedPlan(plan, "DEFER-GATE-RESERVATION-STALE", "multiple reservation spellings claim the repair id", []string{gate.RepairID}, reservationMarkerPaths(existingReservations)...)
+			return refusedPlan(plan, "DEFER-GATE-RESERVATION-STALE", "multiple reservation spellings claim the repair id", []string{gate.RepairID}, existingReservations...)
 		}
 		if len(existingReservations) == 1 {
 			existingReservation := existingReservations[0]
@@ -138,7 +138,7 @@ func BuildDeferGatePlan(repositoryRoot string, manifest Manifest) PublicationPla
 				if reservationError != nil {
 					reason = reservationError.Error()
 				}
-				return refusedPlan(plan, "DEFER-GATE-RESERVATION-STALE", reason, []string{gate.RepairID}, existingReservation.path)
+				return refusedPlan(plan, "DEFER-GATE-RESERVATION-STALE", reason, []string{gate.RepairID}, existingReservation)
 			}
 		}
 		if len(existingReservations) == 0 && !gitPathCleanAgainstHead(repositoryRoot, repairPath) {
@@ -163,7 +163,7 @@ func BuildDeferGatePlan(repositoryRoot string, manifest Manifest) PublicationPla
 			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair id is listed in the retired records", []string{gate.RepairID}, retiredRecordsPath)
 		}
 		if len(existingReservations) > 0 {
-			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair reservation already exists under a canonical or legacy spelling", []string{gate.RepairID}, reservationMarkerPaths(existingReservations)...)
+			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair reservation already exists under a canonical or legacy spelling", []string{gate.RepairID}, existingReservations...)
 		}
 		if _, statError := os.Lstat(filepath.Join(repositoryRoot, filepath.FromSlash(repairPath))); statError == nil {
 			return refusedPlan(plan, "DEFER-GATE-REPAIR-COLLISION", "repair or reservation destination already exists", []string{gate.RepairID}, repairPath)

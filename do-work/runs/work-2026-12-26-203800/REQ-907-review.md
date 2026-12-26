@@ -1,0 +1,3 @@
+Reviewer: gpt-6.3-astra, effort high. VERDICT: APPROVE. BLOCKING: none.
+NOT BLOCKING: `_dev/tests/archive-consumer-walkthrough.md:73` describes the old preview and digest checks as past observations and could say that they are replaced; the message at `internal/cleanup/retire_plan.go:260` could separate a repair by hand from an automatic move more clearly.
+All requirements met. Plain cleanup plans and applies the same as before, and both identity helpers are unchanged. The installed-project archive test passes (30.8 s), with byte preservation, holds, retirement and revert. RISK: Low. ACCEPTANCE: Pass.

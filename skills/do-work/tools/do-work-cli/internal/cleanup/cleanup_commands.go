@@ -67,6 +67,7 @@ func handleCleanup(executionContext commandruntime.ExecutionContext, arguments [
 			}
 		}
 	}
+	result.Findings = append(result.Findings, foreignDoWorkReports(plan.ForeignDoWorkDirs)...)
 	result.Findings = append(result.Findings, StaleRunReports(reportedRuns)...)
 	result.Findings = append(result.Findings, oldDeliverableReports(snapshot, now)...)
 	return result

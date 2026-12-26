@@ -4,12 +4,10 @@ package heavyverification
 
 // Every test in this file reads the maintainer repository's own _dev/ tree —
 // the heavy-lane manifest, its runtime fingerprint helper, and the maintainer
-// gate script — through a six-level walk up from this package. That tree is
-// export-ignored, so these assertions are only answerable in the maintainer
-// checkout. Vendoring copies of those files would defeat them: what they pin
-// is the REAL shipped lane manifest, not a fixture. The file is therefore
-// export-ignored in its own right (see .gitattributes), which keeps the
-// installed module's `go test ./...` runnable.
+// gate script — through a six-level walk up from this package. Vendoring copies
+// of those files would defeat them: what they pin is the REAL shipped lane
+// manifest, not a fixture. Like all test files under skills/, this file stays
+// in the suite repository and is export-ignored (see .gitattributes).
 
 import (
 	"encoding/json"
