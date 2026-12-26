@@ -13,3 +13,14 @@ Reviewer: gpt-6.3-astra (high). Verdict: request changes. Seven blocking finding
 Not blocking, given to the builder with the repair: the guide does not name other skill folders, a `kokoro-say` earlier on `PATH`, or the 2.0 GB that a first installation needs with its caches.
 
 Everything else is met: clean installation with checked downloads, automatic fallback with one complete recording, forced backends, one JSON object, both formats, and the Go callers. The reviewer installed it for real in an empty scratch home. The real installation was not touched.
+
+## Check of the repair
+
+Reviewer: gpt-6.3-astra (high), a new independent agent. Verdict: request changes. F1, F3, F5 and F6 are repaired, F2 and F4 mostly. Four new findings raised, three accepted. The run allows one repair round for each request, so they stay open and the request closes as completed with issues.
+
+- F8 (accepted, open): the clean-up takes every folder `~/.local/share/kokoro.install-*` for its own. A folder of the user with such a name, for example `kokoro.install-backup`, is deleted. Repair: accept only names with a process id and the six random characters.
+- F9 (declined): two installers can run together when one was started through a link with another file name. Nobody starts it like that. The process check needs the name, so that a reused process id does not block the user.
+- F10 (accepted, open): when `kokoro-say` leads to the script through a second link inside `node_modules`, that link breaks with the update. Repair: keep the link only when it names the script directly. The same place uses the fixed temporary name `.kokoro-say.new`.
+- F11 (accepted, open): when the encoder lies outside the installation and `FFMPEG` names it, the test of the old version does not see it. Without uv, the working MLX is then replaced by the CPU version. Repair: keep `FFMPEG` for the test of the old version.
+
+The coordinator looked at the real installation of the user, read only. None of the open findings applies there: no such folder, a direct link, the encoder is inside, and `FFMPEG` is not set.
