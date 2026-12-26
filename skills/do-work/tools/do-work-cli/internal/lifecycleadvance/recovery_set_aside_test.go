@@ -3,8 +3,13 @@ package lifecycleadvance
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/finalization"
@@ -131,4 +136,152 @@ func seedSetAsideRecoveryFixture(t *testing.T) string {
 		t.Fatalf("the fixture needs an unfinished journal on disk: %v", statError)
 	}
 	return repositoryRoot
+}
+
+func TestRecoverAfterKilledCommitAllowsNextClaim(t *testing.T) {
+	for _, scenario := range []string{"primary", "metadata", "hook rejects retry"} {
+		t.Run(scenario, func(t *testing.T) {
+			root := killFinalizationInHook(t, scenario == "metadata")
+			reject := scenario == "hook rejects retry"
+			if reject {
+				hook := filepath.Join(root, ".git", "hooks", "pre-commit")
+				if err := os.WriteFile(hook, []byte("#!/bin/sh\ngit diff --cached --quiet -- implementation.txt\n"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			recovered := runCheckpointPublicCommand(t, root, "recover")
+			if len(recovered.Finalizations) != 1 {
+				t.Fatalf("recovery stopped: %+v", recovered.Findings)
+			}
+			record := recovered.Finalizations[0]
+			if reject {
+				if !carriesSetAsideRecord(recovered.Finalizations, "REQ-730") || !slices.Contains(record.BlockedPaths, "implementation.txt") || recoveryClaimFor(t, recovered, "REQ-730").Recovered {
+					t.Fatalf("failed retry lost its finding or claim: %+v", recovered)
+				}
+			} else {
+				if record.Phase != string(finalization.PhaseCleanupComplete) || record.PrimaryCommit == "" || record.MetadataCommit == "" {
+					t.Fatalf("incomplete recovery: %+v", record)
+				}
+				if again := runCheckpointPublicCommand(t, root, "recover"); len(again.Finalizations) != 0 {
+					t.Fatalf("replayed a completed journal: %+v", again.Finalizations)
+				}
+				if got := string(runAdvanceGit(t, root, "log", "--format=%H", "--grep=REQ-730")); got != record.MetadataCommit+"\n"+record.PrimaryCommit+"\n" {
+					t.Fatalf("expected exactly one close and one metadata commit, got %q", got)
+				}
+			}
+			if staged := runAdvanceGit(t, root, "diff", "--cached", "--name-only"); len(staged) != 0 {
+				t.Fatalf("left staged: %s", staged)
+			}
+			next, status := runAdvanceQueueJSON(t, root)
+			if status != 0 || next.QueueAdvance == nil || len(next.QueueAdvance.Claimed) != 1 || next.QueueAdvance.Claimed[0].RequestID != "REQ-731" {
+				t.Fatalf("next claim: status %d %+v", status, next)
+			}
+		})
+	}
+}
+
+func TestRecoverAfterKilledCommitPreservesPrivateWork(t *testing.T) {
+	for _, scenario := range []string{"foreign", "restaged archive", "restaged metadata", "worktree only", "recreated source", "both copies", "empty index", "moved HEAD"} {
+		t.Run(scenario, func(t *testing.T) {
+			root := killFinalizationInHook(t, scenario == "restaged metadata")
+			path := "implementation.txt"
+			switch scenario {
+			case "foreign":
+				path = "private 'draft'.txt"
+				writeAdvanceFile(t, root, path, "private\n")
+				runAdvanceGit(t, root, "add", "--", path)
+			case "restaged archive", "restaged metadata":
+				path = "do-work/archive/REQ-730-finalize.md"
+				original := readAdvanceQueueFile(t, root, path)
+				writeAdvanceFile(t, root, path, original+"private\n")
+				runAdvanceGit(t, root, "add", "--", path)
+				writeAdvanceFile(t, root, path, original)
+			case "recreated source":
+				writeAdvanceFile(t, root, "do-work/working/REQ-730-finalize.md", "private draft\n")
+				writeAdvanceFile(t, root, path, "private\n")
+			case "moved HEAD":
+				runAdvanceGit(t, root, "commit", "--only", "--allow-empty", "-qm", "unrelated")
+			default:
+				if scenario == "empty index" {
+					runAdvanceGit(t, root, "restore", "--staged", "--", ".")
+				}
+				writeAdvanceFile(t, root, path, "private\n")
+				if scenario == "both copies" {
+					runAdvanceGit(t, root, "add", "--", path)
+				}
+			}
+			snapshot := func() string {
+				return string(runAdvanceGit(t, root, "rev-parse", "HEAD")) + string(runAdvanceGit(t, root, "ls-files", "-s")) +
+					readAdvanceQueueFile(t, root, path) + readAdvanceQueueFile(t, root, ".git/do-work-finalization/REQ-730.json")
+			}
+			before := snapshot()
+			recovered := handleRecover(commandruntime.ExecutionContext{RepositoryRoot: root}, nil)
+			if before != snapshot() {
+				t.Error("refusal changed HEAD, staged bytes, worktree or journal")
+			}
+			if recovered.Outcome != resultmodel.OutcomeRefused || recovered.Finalization == nil || len(recovered.Findings) != 1 ||
+				!slices.Contains(recovered.Finalization.BlockedPaths, path) || !slices.Contains(recovered.Findings[0].AffectedPaths, path) ||
+				commandVerb(recovered.Findings[0].NextArgv) != "uncommitted-inventory" {
+				t.Fatalf("missing shared refusal or blocked paths: %+v", recovered.Findings)
+			}
+			if scenario == "recreated source" && !slices.Equal(recovered.Finalization.BlockedPaths, []string{"do-work/working/REQ-730-finalize.md", path}) {
+				t.Fatalf("missed a private edit beside a staged deletion: %q", recovered.Finalization.BlockedPaths)
+			}
+			if scenario == "foreign" || scenario == "restaged archive" || scenario == "worktree only" {
+				if !slices.Equal(recovered.Finalization.BlockedPaths, []string{path}) {
+					t.Fatalf("named paths outside the conflicting edit: %q", recovered.Finalization.BlockedPaths)
+				}
+			}
+			if scenario == "foreign" {
+				evidence := strings.Join(recovered.Findings[0].Evidence, " ")
+				if !strings.Contains(evidence, `git --literal-pathspecs restore --staged -- 'private '\''draft'\''.txt'`) {
+					t.Fatalf("missing exact clearing command: %s", evidence)
+				}
+			}
+		})
+	}
+}
+
+// Kill the CLI, leaving Git alive to release its locks on hook rejection.
+func killFinalizationInHook(t *testing.T, metadata bool) string {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("requires POSIX process signals")
+	}
+	root, _, manifest, _ := seedAdvanceFinalization(t, "REQ-730", "completed", "primary_commit", true, false)
+	ready := writeAdvanceRequest(t, root, "queue", "REQ-731", "pending", "", "")
+	runAdvanceGit(t, root, "add", "--", ready)
+	runAdvanceGit(t, root, "commit", "-qm", "next ready request")
+	hook := filepath.Join(root, ".git", "hooks", "pre-commit")
+	script := "#!/bin/sh\n"
+	if metadata {
+		script += "git diff --cached --quiet -- implementation.txt || exit 0\n"
+	}
+	script += "kill -KILL \"$FINALIZE_PID\"\nexit 1\n"
+	if err := os.WriteFile(hook, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("sh", "-c", `export FINALIZE_PID=$$; exec "$@"`, "sh", advanceCLIBinary(t), "--repo-root", root, "finalize", "--manifest", manifest)
+	output, err := cmd.CombinedOutput()
+	if err == nil || cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != -1 {
+		t.Fatalf("finalize was not killed: %v\n%s", err, output)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if _, err := os.Stat(filepath.Join(root, ".git", "index.lock")); os.IsNotExist(err) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("git did not release its index lock")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	staged := string(runAdvanceGit(t, root, "diff", "--cached", "--name-only", "--no-renames"))
+	if !strings.Contains(staged, "do-work/archive/REQ-730-finalize.md") || strings.Contains(staged, "implementation.txt") == metadata {
+		t.Fatalf("wrong interruption point: %q", staged)
+	}
+	return root
 }

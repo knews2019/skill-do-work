@@ -416,6 +416,35 @@ func TestRecoverFinalizationStopsOnSharedDirtInsteadOfSettingOneRequestAside(t *
 	}
 }
 
+func TestRollbackLeavesAnArchiveRestagedDuringFinalization(t *testing.T) {
+	root, manifest := seedPlannedFinalization(t, ProvenancePrimaryCommit)
+	journal, _, err := prepareJournal(context.Background(), root, manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := afterFinalizationPhase
+	t.Cleanup(func() { afterFinalizationPhase = previous })
+	afterFinalizationPhase = func(phase Phase) error {
+		if phase != PhaseReleaseApplied {
+			return nil
+		}
+		archive := readFinalizationFile(t, root, journal.ArchivedPath)
+		writeFinalizationFile(t, root, journal.ArchivedPath, "private draft\n")
+		runFinalizationGit(t, root, "add", "--", journal.ArchivedPath)
+		writeFinalizationFile(t, root, journal.ArchivedPath, archive)
+		return nil
+	}
+
+	result := handleRecoverFinalization(commandruntime.ExecutionContext{RepositoryRoot: root}, nil)
+	if result.Outcome == resultmodel.OutcomeSuccess || len(result.Findings) != 1 || result.Findings[0].Code != "FINALIZATION-DIRTY-INDEX" ||
+		len(result.Findings[0].AffectedPaths) != 1 || result.Findings[0].AffectedPaths[0] != journal.ArchivedPath {
+		t.Fatalf("missed a late staged edit: %+v", result.Findings)
+	}
+	if got := runFinalizationGit(t, root, "show", ":"+journal.ArchivedPath); got != "private draft\n" {
+		t.Fatalf("rollback replaced a private index entry: %q", got)
+	}
+}
+
 // REQ-515: an incomplete rollback is residue on paths the next claim would
 // write through, so it stops the run even though the refusal names one REQ.
 // This is the one false branch of the ownership gate that was live before this

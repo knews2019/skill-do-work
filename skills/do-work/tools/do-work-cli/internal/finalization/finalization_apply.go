@@ -21,7 +21,6 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requeststate"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 // Older journals use HEAD as a nonempty hold when Git cannot identify the primary commit.
@@ -31,6 +30,20 @@ const unidentifiedPrimaryCommit = "HEAD"
 var afterFinalizationPhase = func(Phase) error { return nil }
 
 func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal, resumed bool) (result resultmodel.CommandResult) {
+	// A refused replay owns no writes. In particular, do not roll back an
+	// interrupted move over someone else's staged copy of the archive.
+	var recoveredSHA string
+	if resumed && journal.PrimaryCommit == "" {
+		if journal.Phase == PhaseReleaseApplied && journal.PreparedHead != "" {
+			recoveredSHA, _ = matchingHeadCommit(repositoryRoot, journal)
+		}
+		if recoveredSHA == "" {
+			if refusal := resumeCommitIndex(repositoryRoot, journal); refusal != nil {
+				return *refusal
+			}
+		}
+	}
+
 	defer func() {
 		if journal.PrimaryCommit != "" || result.Outcome == resultmodel.OutcomeSuccess || journal.Phase == PhasePrimaryCommitted || journal.Phase == PhaseMetadataCommitted || journal.Phase == PhaseVerified || journal.Phase == PhaseCleanupComplete {
 			return
@@ -137,7 +150,7 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 				return finalizationFailure(journal, resumed, "FINALIZATION-JOURNAL-WRITE", err.Error(), nil)
 			}
 		}
-		if recoveredSHA, ok := matchingHeadCommit(repositoryRoot, journal); ok {
+		if recoveredSHA != "" {
 			journal.PrimaryCommit = recoveredSHA
 		} else {
 			if blockedCode, blockedReason, blockedPaths, requestOwned := commitSafety(repositoryRoot, journal); blockedCode != "" {
@@ -179,6 +192,11 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 			if verified := requeststate.RecordCommitProvenance(ctx, repositoryRoot, journal.ArchivedPath, implementationHash, true, false); verified.Outcome == resultmodel.OutcomeSuccess {
 				journal.MetadataCommit = currentHead(repositoryRoot)
 			} else {
+				if resumed {
+					if refusal := resumeCommitIndex(repositoryRoot, journal); refusal != nil {
+						return *refusal
+					}
+				}
 				recorded := requeststate.RecordCommitProvenance(ctx, repositoryRoot, journal.ArchivedPath, implementationHash, false, false)
 				if recorded.Outcome != resultmodel.OutcomeSuccess {
 					return resultFromNestedFailure(journal, resumed, "FINALIZATION-PROVENANCE-RECORD", recorded)
@@ -258,14 +276,8 @@ func rollbackBeforePrimary(repositoryRoot string, journal *Journal) ([]string, [
 	if len(rollbackErrors) > 0 {
 		return actions, rollbackErrors
 	}
-	ownedPaths := sharedprimitives.UniqueSortedStrings(append(imagePaths(journal.LifecyclePostimages), imagePaths(journal.ReleasePostimages)...))
-	if len(ownedPaths) > 0 {
-		arguments := append([]string{"-C", repositoryRoot, "reset", "-q", "HEAD", "--"}, ownedPaths...)
-		if output, err := exec.Command("git", arguments...).CombinedOutput(); err != nil {
-			return actions, append(rollbackErrors, "index rollback: "+strings.TrimSpace(string(output)))
-		}
-		actions = append(actions, "cleared finalizer-owned index entries")
-	}
+	// CommitExactPaths owns its staging and rollback. Image paths alone
+	// cannot establish ownership of an index entry.
 	journal.Phase = PhasePrepared
 	journal.PreparedHead = ""
 	journal.PreparedDiffSHA256 = ""
@@ -489,8 +501,12 @@ func stampReleaseAt(repositoryRoot, archivedPath, releaseAt string) error {
 // An owned cause keeps REQ ownership so recovery can set that one REQ aside; an
 // unowned cause is shared state and stops the run.
 func commitSafety(repositoryRoot string, journal *Journal) (string, string, []string, bool) {
-	if err := exec.Command("git", "-C", repositoryRoot, "diff", "--cached", "--quiet", "--exit-code").Run(); err != nil {
-		return "FINALIZATION-DIRTY-INDEX", "finalization requires an empty existing index", nil, false
+	staged, err := stagedPaths(repositoryRoot)
+	if err != nil {
+		return "FINALIZATION-DISCOVERY-INDEX", err.Error(), []string{journal.JournalPath}, false
+	}
+	if len(staged) > 0 {
+		return "FINALIZATION-DIRTY-INDEX", stagedGuidance("finalization requires an empty existing index", staged), staged, false
 	}
 	rows, err := corehelpers.ReadProtectedInventory(repositoryRoot)
 	if err != nil {
@@ -531,12 +547,12 @@ func matchingHeadCommit(repositoryRoot string, journal *Journal) (string, bool) 
 		if verifyPreparedCommit(context.Background(), repositoryRoot, journal, candidate) != nil {
 			continue
 		}
-		changed, changedError := exec.Command("git", "-C", repositoryRoot, "diff-tree", "--no-commit-id", "--name-only", "-r", "-m", candidate).Output()
+		changed, changedError := exec.Command("git", "-C", repositoryRoot, "diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "--no-renames", "-z", candidate).Output()
 		if changedError != nil {
 			continue
 		}
 		exact := true
-		for _, path := range strings.Fields(string(changed)) {
+		for _, path := range splitGitPaths(changed) {
 			if !allowed[path] {
 				exact = false
 				break
