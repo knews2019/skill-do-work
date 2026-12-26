@@ -67,9 +67,15 @@ if (options[0] === 'venv') {
 const fakeSpeechLibrary = `import { appendFileSync } from 'node:fs';
 export class KokoroTTS {
   constructor(model, tokenizer) { this.model = model; this.tokenizer = tokenizer; }
+  get voices() { return { af_heart: {}, af_bella: {} }; }
   static async from_pretrained() { return new KokoroTTS({}, {}); }
   async generate(text, options) {
-    if (!options.voice.startsWith('af_')) throw Error('Voice not found');
+    if (!Object.hasOwn(this.voices, options.voice)) {
+      // kokoro-js also prints a table to stdout before it throws.
+      console.table(this.voices);
+      throw Error('Voice not found');
+    }
+    if (process.env.FAKE_RENDER === 'private') throw Error(text + ' /private/model TOKEN=secret');
     this.text = text;
     return this.generate_from_ids({ data: [0n, ...Array.from(text, () => 7n), 0n] }, options);
   }
@@ -273,6 +279,87 @@ function checkOwnFiles(machine) {
 }
 
 describe('shared Kokoro installer', { concurrency: 6 }, () => {
+  test('an update leaves unrelated folders and links alone even with installer-shaped names', async () => {
+    const machine = makeAcceleratedMachine('lookalikes');
+    const parent = dirname(machine.root);
+    const killed = await machine.install({ SIGNAL_AFTER_MOVE_TO: '/share/kokoro', SIGNAL_NAME: 'SIGKILL' });
+    assert.equal(killed.signal, 'SIGKILL');
+    const original = fs.readdirSync(parent).find((name) => name.startsWith('kokoro.install-'));
+    // A user backup can even contain the installer's own marker.
+    fs.cpSync(join(parent, original), join(parent, 'kokoro.install-123456-Copied'), { recursive: true });
+    for (const suffix of ['backup', '123456-Abc123']) {
+      writeFile(join(parent, 'kokoro.install-' + suffix, 'previous/notes'), 'keep');
+    }
+    const link = join(parent, 'kokoro.install-123456-Xyz789');
+    fs.symlinkSync('kokoro.install-backup', link);
+    installed(await machine.install());
+    assert.ok(!fs.existsSync(join(parent, original)));
+    assert.equal(fs.readlinkSync(link), 'kokoro.install-backup');
+    for (const suffix of ['backup', '123456-Abc123']) {
+      assert.equal(fs.readFileSync(join(parent, 'kokoro.install-' + suffix, 'previous/notes'), 'utf8'), 'keep');
+    }
+    assert.ok(fs.existsSync(join(parent, 'kokoro.install-123456-Copied/previous/my-folder/deep/notes.txt')));
+  });
+
+  test('an indirect command survives replacement of node_modules', async () => {
+    const machine = makeAcceleratedMachine('indirect');
+    const intermediate = join(machine.root, 'node_modules/speech');
+    fs.symlinkSync('../bin/narrate.mjs', intermediate);
+    fs.unlinkSync(machine.command);
+    fs.symlinkSync(intermediate, machine.command);
+    checkRecording(machine, await machine.say([]), 'mp3', 1.25, mlxLevel);
+    installed(await machine.install());
+    await checkInstallation(machine, mlxLevel);
+  });
+
+  test('publishing the command leaves a pre-existing .kokoro-say.new alone', async () => {
+    const machine = makeMachine('occupied');
+    const other = join(dirname(machine.command), '.kokoro-say.new');
+    writeFile(other, 'keep');
+    installed(await machine.install());
+    assert.equal(fs.readFileSync(other, 'utf8'), 'keep');
+    assert.deepEqual(fs.readdirSync(dirname(machine.command)).sort(), ['.kokoro-say.new', 'kokoro-say']);
+  });
+
+  test('a working MLX installation with external FFMPEG survives an update without uv', async () => {
+    const machine = makeAcceleratedMachine('external-encoder', { uv: false });
+    const env = { FFMPEG: join(machine.home, 'external encoder') };
+    fs.unlinkSync(join(machine.root, 'bin/ffmpeg'));
+    // The staged CPU check must still use its own encoder.
+    writeFile(env.FFMPEG, '#!/bin/sh\n[ "$KOKORO_BACKEND" = mlx ] || exit 1\n' + fakeEncoder, 0o755);
+    const before = readTree(machine.root);
+    const result = await machine.install(env);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /old version speaks with MLX.*uv was not found/);
+    assert.deepEqual(readTree(machine.root), before);
+    checkRecording(machine, await machine.say([], { ...env, KOKORO_BACKEND: 'mlx' }), 'mp3', 1.25, mlxLevel);
+  });
+
+  test('an invalid voice reports the cause without a voice table, source or stack', async () => {
+    const machine = makeAcceleratedMachine('invalid-voice');
+    for (const backend of ['cpu', 'auto', 'mlx']) {
+      const result = await machine.say(['--voice', 'no_such_voice'], { KOKORO_BACKEND: backend });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /^Voice not found\.\n$/);
+      assert.equal(result.stdout, '');
+    }
+  });
+
+  test('library and encoder failures never echo speech, paths or secrets', async () => {
+    const machine = makeAcceleratedMachine('private-diagnostics');
+    for (const [env, cause] of [
+      [{ FAKE_RENDER: 'private' }, /Kokoro/],
+      [{ FFMPEG: join(machine.home, 'secret') }, /FFmpeg/],
+    ]) {
+      const result = await machine.say([], env);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, cause);
+      assert.ok(result.stderr.length < 200);
+      assert.doesNotMatch(result.stderr, /secret|sentence is here|[/\\]/);
+    }
+  });
+
   test('a run after a killed installer keeps the files of the user', async () => {
     await Promise.all(['/previous', '/share/kokoro'].map(async (place, index) => {
       const machine = makeAcceleratedMachine('killed-' + index);

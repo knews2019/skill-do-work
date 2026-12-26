@@ -93,6 +93,48 @@ func TestNarrateNeverLinksFailedOrStaleAudio(t *testing.T) {
 	}
 }
 
+func TestNarrationReportsTheSpeechFailureWithoutPrivateDiagnostics(t *testing.T) {
+	root, bin := t.TempDir(), t.TempDir()
+	writeReportIndexFiles(t, root, map[string]string{"story/index.html": "Text"})
+	t.Setenv("PATH", bin)
+	fakeNarrationRenderer(t, bin)
+	const failingTool = `#!/bin/sh
+/bin/cat >&2
+printf '%100000s\n' 'library source' >&2
+printf '%s\n' "$DIAGNOSTIC" >&2
+exit 1
+`
+	if err := os.WriteFile(filepath.Join(bin, "kokoro-say"), []byte(failingTool), 0755); err != nil {
+		t.Fatal(err)
+	}
+	const speech = "The bridge opens Monday.\n"
+	for _, diagnostic := range []string{
+		"Voice not found.", "Split sentence 2 into shorter sentences.",
+		"Voice not found. /Users/alice/keys", "Error: TOKEN=abc123", "The bridge opens Monday.",
+	} {
+		t.Setenv("DIAGNOSTIC", diagnostic)
+		for _, result := range []resultmodel.CommandResult{
+			invokeNarration(t, root, CommandNarrate, speech),
+			invokeReportNarration(t, root, "ai-reports/story", speech),
+		} {
+			if len(result.Findings) != 1 || len(result.Changes) != 0 {
+				t.Fatalf("expected one failure and no audio: %+v", result)
+			}
+			evidence := strings.Join(result.Findings[0].Evidence, " ")
+			if diagnostic == "Voice not found." || strings.HasPrefix(diagnostic, "Split sentence") {
+				if !strings.Contains(evidence, diagnostic) {
+					t.Errorf("missing cause %q in %q", diagnostic, evidence)
+				}
+			}
+			for _, private := range []string{"bridge", "library source", "alice", "abc123"} {
+				if strings.Contains(fmt.Sprint(result), private) {
+					t.Errorf("exposed %q in result", private)
+				}
+			}
+		}
+	}
+}
+
 func TestNarrateNeverOverwritesAnExistingSpeechFile(t *testing.T) {
 	bin := t.TempDir()
 	t.Setenv("PATH", bin)
