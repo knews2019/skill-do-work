@@ -75,10 +75,10 @@ func TestVerifyPassesOnACleanTree(t *testing.T) {
 // Overlap remains a board hint; it must neither fail verify nor hide real defects.
 func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 	for _, testCase := range []struct {
-		name              string
-		leftWriteSet      string
-		rightWriteSet     string
-		unrecognizedState bool
+		name            string
+		leftWriteSet    string
+		rightWriteSet   string
+		unrelatedDefect bool
 	}{
 		{"literal overlap", "web/board.js", "web/board.js", false},
 		{"glob and literal overlap", "web/*.js", "web/board.js", false},
@@ -90,10 +90,10 @@ func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 				{"do-work/queue/REQ-902-second.md", "---\nid: REQ-902\ntitle: Second\nstatus: pending\nuser_request: UR-901\ndepends_on: []\nwrite_set: [" + testCase.rightWriteSet + "]\n---\n\nKeep this body too.\n"},
 				{"unrelated.txt", "Not queue state.\n"},
 			}
-			if testCase.unrecognizedState {
+			if testCase.unrelatedDefect {
 				fixtureFiles = append(fixtureFiles, verifyFixtureFile{
-					"do-work/queue/REQ-903-invalid.md",
-					"---\nid: REQ-903\ntitle: Invalid status\nstatus: pendng\nuser_request: UR-901\n---\n",
+					"do-work/queue/REQ-903-unlinked.md",
+					"---\nid: REQ-903\ntitle: No user request\nstatus: pending\n---\n",
 				})
 			}
 			repoRoot := writeVerifyFixture(t, fixtureFiles)
@@ -101,9 +101,9 @@ func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 			if verifyError != nil {
 				t.Fatalf("runVerifyProbes: %v", verifyError)
 			}
-			if testCase.unrecognizedState {
-				if len(report.Findings) != 1 || report.Findings[0].Category != verifyCategoryUnrecognizedRequestStatus || report.ExitCode() != 1 {
-					t.Errorf("overlap must leave the unrelated status finding intact, exit=%d:\n%s", report.ExitCode(), renderVerifyReport(report))
+			if testCase.unrelatedDefect {
+				if len(report.Findings) != 1 || report.Findings[0].Category != verifyCategoryStructurallyDamagedRequest || report.ExitCode() != 1 {
+					t.Errorf("overlap must leave the unrelated finding intact, exit=%d:\n%s", report.ExitCode(), renderVerifyReport(report))
 				}
 			} else if len(report.Findings) != 0 || report.ExitCode() != 0 {
 				t.Errorf("declared overlap must not fail a healthy queue, exit=%d:\n%s", report.ExitCode(), renderVerifyReport(report))
@@ -118,25 +118,6 @@ func TestVerifyAllowsWriteSetOverlapWithoutMutatingRequests(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestVerifyFlagsDuplicateRequestIds(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"do-work/queue/REQ-071-first-slug.md", "---\nid: REQ-071\nstatus: pending\ntitle: first\n---\n"},
-		{"do-work/queue/REQ-071-second-slug.md", "---\nid: REQ-071\nstatus: pending\ntitle: second\n---\n"},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	duplicateFindings := findingsMentioning(report, verifyCategoryDuplicateRequestId)
-	if len(duplicateFindings) == 0 {
-		t.Fatalf("two REQ-071 files under different slugs produced no duplicate finding:\n%s", renderVerifyReport(report))
-	}
-	if !strings.Contains(duplicateFindings[0].Detail, "REQ-071") {
-		t.Errorf("finding must name the duplicated id, got: %s", duplicateFindings[0].Detail)
 	}
 }
 
@@ -360,81 +341,6 @@ func TestVerifyFlagsStrandedFinishedRequests(t *testing.T) {
 	}
 	if !strandedFindings[0].Fixable {
 		t.Error("a stranded finished REQ is exactly what cleanup Pass 0 sweeps — it must be marked fixable")
-	}
-}
-
-func TestVerifyFlagsStrayRequestFiles(t *testing.T) {
-	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		{"do-work/user-requests/UR-095/input.md", "---\nid: UR-095\ntitle: open UR with misplaced REQs\nrequests: []\n---\n"},
-		{"do-work/user-requests/UR-095/REQ-090-pending-stray.md",
-			"---\nid: REQ-090\nstatus: pending\ntitle: pending stray\nuser_request: UR-095\n---\n"},
-		{"do-work/user-requests/UR-095/REQ-091-completed-stray.md",
-			"---\nid: REQ-091\nstatus: completed\ntitle: completed stray\nuser_request: UR-095\ncompleted_at: 2026-08-01T10:00:00Z\n---\n"},
-	})
-
-	report, verifyError := runVerifyProbes(repoRoot, time.Now())
-	if verifyError != nil {
-		t.Fatalf("runVerifyProbes: %v", verifyError)
-	}
-	strayFindings := findingsMentioning(report, "stray-req-file")
-	if len(strayFindings) != 2 {
-		t.Fatalf("got %d stray-REQ findings, want 2 (pending and completed):\n%s",
-			len(strayFindings), renderVerifyReport(report))
-	}
-	for _, expectedPath := range []string{
-		"do-work/user-requests/UR-095/REQ-090-pending-stray.md",
-		"do-work/user-requests/UR-095/REQ-091-completed-stray.md",
-	} {
-		matchingCount := 0
-		for _, finding := range strayFindings {
-			// The path is the finding's Subject, which is what the board groups on
-			// and prints as the row heading (REQ-588).
-			if finding.Subject == expectedPath {
-				matchingCount++
-			}
-			if finding.Fixable {
-				t.Errorf("stray relocation is a human decision and must not be cleanup-fixable: %+v", finding)
-			}
-		}
-		if matchingCount != 1 {
-			t.Errorf("path %s appeared in %d stray findings, want exactly 1", expectedPath, matchingCount)
-		}
-	}
-	if strandedFindings := findingsMentioning(report, verifyCategoryStrandedFinishedRequest); len(strandedFindings) != 0 {
-		t.Fatalf("a completed stray must remain outside normal request probes, got %d stranded findings:\n%s",
-			len(strandedFindings), renderVerifyReport(report))
-	}
-}
-
-func TestAppendStrayRequestFileFindingsUsesStructuredEvidence(t *testing.T) {
-	structuredPath := "user-requests/UR-096/REQ-095-structured-only.md"
-	board := &Board{
-		RepoRoot: filepath.Join(t.TempDir(), "missing-repo"),
-		StrayRequestFiles: []strayRequestFile{
-			{RelativePath: structuredPath},
-		},
-		Warnings: nil,
-	}
-	var report VerifyReport
-	if _, statError := os.Stat(board.RepoRoot); !os.IsNotExist(statError) {
-		t.Fatalf("fixture repo root must remain absent so a filesystem re-walk has no evidence; stat error = %v", statError)
-	}
-
-	appendStrayRequestFileFindings(&report, board)
-
-	if len(report.Findings) != 1 {
-		t.Fatalf("got %d findings from structured stray evidence, want exactly 1: %+v",
-			len(report.Findings), report.Findings)
-	}
-	finding := report.Findings[0]
-	if finding.Category != verifyCategoryStrayRequestFile {
-		t.Errorf("category = %q, want %q", finding.Category, verifyCategoryStrayRequestFile)
-	}
-	if finding.Subject != "do-work/"+structuredPath {
-		t.Errorf("subject %q does not name structured path %q", finding.Subject, structuredPath)
-	}
-	if finding.Fixable {
-		t.Errorf("structured stray finding must remain non-fixable: %+v", finding)
 	}
 }
 
@@ -1135,7 +1041,7 @@ func TestVerifyDoesNotAdvertiseAMergedWorktreeOfARequestTheBoardNeverSawAsFixabl
 		},
 		{
 			// The board already warns about this shape on its own
-			// (stray-req-file): a REQ parked outside queue/working/archive never
+			// (a stray file): a REQ parked outside queue/working/archive never
 			// reaches the request index, so its `status: claimed` is unreadable
 			// here no matter what it says.
 			name: "the REQ file is parked outside the scanned sections",
@@ -2093,7 +1999,7 @@ func structuralDamageFixture(t *testing.T) string {
 //
 // A subject-bearing finding names the id in Subject and no longer repeats it in
 // the detail (REQ-588); the detail is still searched for the probes that set no
-// subject, such as the duplicate-id warning forwarded from the parser.
+// subject.
 func findingsNaming(report VerifyReport, requestId string) []VerifyFinding {
 	var matched []VerifyFinding
 	for _, finding := range report.Findings {
@@ -2124,8 +2030,6 @@ func TestVerifyFlagsEachStructuralDamageShape(t *testing.T) {
 		remedyFragment string
 	}{
 		{"REQ-901", verifyCategoryStructurallyDamagedRequest, "no leading frontmatter fence", "opening `---`"},
-		{"REQ-902", verifyCategoryUnrecognizedRequestStatus, "empty or absent status:", "Schema Read Contract"},
-		{"REQ-903", verifyCategoryUnrecognizedRequestStatus, `unrecognized status: value "pnding"`, "Schema Read Contract"},
 		{"REQ-904", verifyCategoryStructurallyDamagedRequest, "caution: its id was recovered from the filename", "id: REQ-904"},
 		{"REQ-905", verifyCategoryStructurallyDamagedRequest, "carries no user_request:", "user_request: UR-NNN"},
 	} {
@@ -2329,13 +2233,11 @@ func TestStructuralDamageStillParsesAndStillReachesTheBoard(t *testing.T) {
 	}
 }
 
-// Both probes must forward the board's structured evidence rather than re-walking
-// the tree or matching warning prose — the rule appendCompletionAnomalyFindings
-// states for itself, pinned the way the stray-file probe pins it: an in-memory
-// board whose repo root does not exist on disk, so a filesystem re-walk would have
-// nothing to find, and an empty Warnings slice, so prose matching would have
-// nothing to match.
-func TestStructuralProbesUseStructuredEvidenceNotWarningProse(t *testing.T) {
+// The structural probe must read the board's structured evidence rather than
+// re-walking the tree or matching warning prose: an in-memory board whose repo
+// root does not exist on disk, so a re-walk would have nothing to find, and an
+// empty Warnings slice, so prose matching would have nothing to match.
+func TestStructuralProbeUsesStructuredEvidenceNotWarningProse(t *testing.T) {
 	absentRepoRoot := filepath.Join(t.TempDir(), "missing-repo")
 	if _, statError := os.Stat(absentRepoRoot); !os.IsNotExist(statError) {
 		t.Fatalf("fixture repo root must remain absent so a re-walk has no evidence; stat error = %v", statError)
@@ -2346,37 +2248,18 @@ func TestStructuralProbesUseStructuredEvidenceNotWarningProse(t *testing.T) {
 		FilePath:            filepath.Join(absentRepoRoot, "do-work", "queue", "REQ-911-fenceless.md"),
 		TreeSection:         "queue",
 	}
-	typoStatusTicket := &RequestTicket{
-		RequestId:           "REQ-912",
-		FrontmatterMarkdown: "---\nid: REQ-912\nstatus: pnding\nuser_request: UR-900\n---\n",
-		OriginalStatus:      "pnding",
-		Status:              "pnding",
-		StatusUnrecognized:  true,
-		UserRequestId:       "UR-900",
-		FilePath:            filepath.Join(absentRepoRoot, "do-work", "queue", "REQ-912-typo.md"),
-		TreeSection:         "queue",
-	}
 	board := &Board{
 		RepoRoot:    absentRepoRoot,
-		AllRequests: []*RequestTicket{fencelessTicket, typoStatusTicket},
+		AllRequests: []*RequestTicket{fencelessTicket},
 		Warnings:    nil,
 	}
 
 	var report VerifyReport
 	appendStructuralDamageFindings(&report, board)
-	appendUnrecognizedStatusFindings(&report, board)
 
 	if len(findingsNaming(report, "REQ-911")) != 1 {
 		t.Errorf("the fenceless ticket produced %d findings from structured evidence alone, want 1: %+v",
 			len(findingsNaming(report, "REQ-911")), report.Findings)
-	}
-	statusFindings := findingsNaming(report, "REQ-912")
-	if len(statusFindings) != 1 {
-		t.Fatalf("the unrecognized-status ticket produced %d findings from structured evidence alone, want 1: %+v",
-			len(statusFindings), report.Findings)
-	}
-	if statusFindings[0].Category != verifyCategoryUnrecognizedRequestStatus {
-		t.Errorf("category = %q, want %q", statusFindings[0].Category, verifyCategoryUnrecognizedRequestStatus)
 	}
 }
 
@@ -2452,8 +2335,6 @@ func TestVerifyNamesTheSubjectEachFindingIsAbout(t *testing.T) {
 // findings would satisfy the prefix rule by having nothing to check.
 func TestVerifyFindingDetailsDoNotRepeatTheirSubject(t *testing.T) {
 	repoRoot := writeVerifyFixture(t, []verifyFixtureFile{
-		// A REQ file outside queue/, working/ and archive/.
-		{"do-work/REQ-910-stray.md", "---\nid: REQ-910\ntitle: Stray\nstatus: pending\nuser_request: UR-900\n---\n"},
 		// Structural damage: no id, and no user_request pointer.
 		{"do-work/queue/REQ-911-no-id.md", "---\ntitle: No id\nstatus: pending\nuser_request: UR-900\n---\n"},
 		{"do-work/queue/REQ-912-no-user-request.md", "---\nid: REQ-912\ntitle: Unlinked\nstatus: pending\n---\n"},
@@ -2486,9 +2367,7 @@ func TestVerifyFindingDetailsDoNotRepeatTheirSubject(t *testing.T) {
 		seenCategories[finding.Category] = true
 	}
 	for _, wantCategory := range []string{
-		verifyCategoryStrayRequestFile,
 		verifyCategoryStructurallyDamagedRequest,
-		verifyCategoryUnrecognizedRequestStatus,
 		verifyCategoryStrandedFinishedRequest,
 		verifyCategoryAssignedElsewhereClaimedHere,
 		verifyCategoryClaimNeedsAttention,

@@ -17,9 +17,7 @@ import (
 // Verify probe categories. Each finding carries one so callers (and tests) can
 // name a probe instead of matching report prose.
 const (
-	verifyCategoryDuplicateRequestId           = "duplicate-req-id"
 	verifyCategoryStructurallyDamagedRequest   = "structurally-damaged-req"
-	verifyCategoryUnrecognizedRequestStatus    = "unrecognized-req-status"
 	verifyCategoryMergedWorktreeLeftover       = "merged-worktree-leftover"
 	verifyCategoryUnmergedWorktreeLeftover     = "unmerged-worktree-leftover"
 	verifyCategoryUndeterminedWorktreeLeftover = "worktree-merge-state-undetermined"
@@ -35,7 +33,6 @@ const (
 	verifyCategoryClaimNeedsAttention            = "claim-needs-attention"
 	verifyCategoryClaimsWithoutRecentFinish      = "claims-without-recent-finish"
 	verifyCategoryStrandedFinishedRequest        = "stranded-finished-req"
-	verifyCategoryStrayRequestFile               = "stray-req-file"
 	verifyCategoryAssignedElsewhereClaimedHere   = "assigned-elsewhere-claimed-here"
 	verifyCategoryArchivedUserRequestLiveMember  = "ur-archived-with-live-member"
 	verifyCategoryCompletionAnomaly              = "completion-anomaly"
@@ -92,11 +89,6 @@ const worktreeAgentNamePrefix = "worktree-agent-"
 // requestIdMentionPattern finds every REQ-NNN token in free text — used to read
 // the ids a CHECKPOINT.md names.
 var requestIdMentionPattern = regexp.MustCompile(`REQ-\d+`)
-
-// duplicateRequestIdWarningPrefix is how model.go's duplicate-id resolution
-// phrases its warning. Verify reads those warnings rather than re-deriving the
-// duplicate set — one definition, in the parser that already owns it.
-const duplicateRequestIdWarningPrefix = "duplicate REQ id "
 
 // VerifyFinding is one thing verify found wrong.
 //
@@ -189,9 +181,7 @@ func collectVerifyFindings(repoRoot string, board *Board, now time.Time) VerifyR
 func collectVerifyFindingsFromGitState(repoRoot string, board *Board, now time.Time, gitState worktreeAgentGitState) VerifyReport {
 	report := VerifyReport{RepoRoot: repoRoot}
 
-	appendDuplicateRequestIdFindings(&report, board)
 	appendStructuralDamageFindings(&report, board)
-	appendUnrecognizedStatusFindings(&report, board)
 	appendCompletionAnomalyFindings(&report, repoRoot, board)
 	appendTimestampOrderingFindings(&report, board)
 	appendCalibrationLogFindings(&report, repoRoot, board)
@@ -199,7 +189,6 @@ func collectVerifyFindingsFromGitState(repoRoot string, board *Board, now time.T
 	appendClaimFindings(&report, board, now)
 	appendFinishGapFinding(&report, board, now)
 	appendStrandedFinishedFindings(&report, board)
-	appendStrayRequestFileFindings(&report, board)
 	appendAssignedElsewhereFindings(&report, board)
 	appendArchivedUserRequestLiveMemberFindings(&report, board)
 	appendWorktreeFindings(&report, repoRoot, board, gitState)
@@ -307,37 +296,6 @@ func formatGibibytes(byteCount uint64) string {
 	return fmt.Sprintf("%.1f GiB", float64(byteCount)/(1<<30))
 }
 
-// appendStrayRequestFileFindings forwards the board walker's structured
-// evidence for REQ files outside queue/working/archive. Strays remain outside
-// AllRequests and every normal request probe; verify neither parses warning prose
-// nor performs a second filesystem walk.
-func appendStrayRequestFileFindings(report *VerifyReport, board *Board) {
-	for _, strayRequest := range board.StrayRequestFiles {
-		relativePath := filepath.ToSlash(strayRequest.RelativePath)
-		report.Findings = append(report.Findings, VerifyFinding{
-			Category: verifyCategoryStrayRequestFile,
-			Subject:  "do-work/" + relativePath,
-			Detail:   "is a REQ file outside queue/, working/, and archive/, and is invisible to normal request/card probes",
-			Remedy:   "inspect the REQ, then move it to do-work/archive/ if resolved or do-work/queue/ if it still needs work; verify is read-only and relocation is a human decision",
-		})
-	}
-}
-
-// appendDuplicateRequestIdFindings lifts the parser's own duplicate-id warnings
-// into findings. Two REQ files claiming one number is cheap to fix after the fact
-// (the title is in the filename), which is why detection here is enough.
-func appendDuplicateRequestIdFindings(report *VerifyReport, board *Board) {
-	for _, warningText := range board.Warnings {
-		if strings.HasPrefix(warningText, duplicateRequestIdWarningPrefix) {
-			report.Findings = append(report.Findings, VerifyFinding{
-				Category: verifyCategoryDuplicateRequestId,
-				Detail:   warningText,
-				Remedy:   "renumber one of the two files (its title is in the filename, so the pair is easy to tell apart)",
-			})
-		}
-	}
-}
-
 // appendStructuralDamageFindings reports a REQ file whose frontmatter no longer
 // holds the fields the whole pipeline reads off it. The parser recovers from
 // every shape below rather than erroring (splitFrontmatter and
@@ -347,7 +305,7 @@ func appendDuplicateRequestIdFindings(report *VerifyReport, board *Board) {
 // Detection here changes nothing about that leniency: a damaged REQ still parses
 // and still appears on the board, it just stops passing the mechanical check.
 //
-// Like appendCompletionAnomalyFindings and the stray-file probe, this forwards
+// Like appendCompletionAnomalyFindings, this forwards
 // what buildBoard already produced — the ticket's own parsed fields and its
 // retained frontmatter bytes. No warning prose is matched and the tree is not
 // walked a second time.
@@ -461,40 +419,11 @@ func requestFrontmatterFields(ticket *RequestTicket) map[string]any {
 	return frontmatterFields
 }
 
-// appendUnrecognizedStatusFindings lifts the parser's own unrecognized-status
-// verdict into a finding, the way appendDuplicateRequestIdFindings lifts the
-// duplicate-id one — but off RequestTicket.StatusUnrecognized, the structured form
-// of that verdict, rather than off the warning sentence bucketColumns writes beside
-// it. Status is the field the entire pipeline routes on: a REQ whose status did not
-// survive parsing is parked in Needs input / Blocked, where it is indistinguishable
-// from a REQ that is genuinely blocked, and nothing will ever claim it.
-//
-// A file with no frontmatter fence at all is left to
-// appendStructuralDamageFindings: its status is empty because the fence is gone,
-// and the fence finding already carries the repair.
-func appendUnrecognizedStatusFindings(report *VerifyReport, board *Board) {
-	for _, ticket := range board.AllRequests {
-		if !ticket.StatusUnrecognized || ticket.FrontmatterMarkdown == "" {
-			continue
-		}
-		detail := fmt.Sprintf("has an unrecognized status: value %q", ticket.OriginalStatus)
-		if strings.TrimSpace(ticket.OriginalStatus) == "" {
-			detail = "has an empty or absent status: field"
-		}
-		report.Findings = append(report.Findings, VerifyFinding{
-			Category: verifyCategoryUnrecognizedRequestStatus,
-			Subject:  ticket.RequestId,
-			Detail:   detail + " — it is parked under Needs input / Blocked, indistinguishable from a genuinely blocked REQ, and no run will claim it",
-			Remedy:   "edit `status:` to a Schema Read Contract value (actions/work-reference.md), or run do-work forensics to route it",
-		})
-	}
-}
-
 // appendCompletionAnomalyFindings lifts the board's completion-anomaly tickets
 // into findings, so a broken terminal record fails the mechanical check instead
 // of passing an `OK: no findings` while the summary shows a flagged strip
 // (REQ-214 — verify was blind to every anomaly class until then). It forwards
-// buildBoard's structured evidence, exactly like the stray-file probe: no
+// buildBoard's structured evidence: no
 // warning-prose parsing, no second walk. The per-ticket reason already names
 // the broken field(s) and the fix, so the remedy stays generic routing.
 //

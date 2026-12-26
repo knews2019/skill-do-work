@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -264,6 +265,28 @@ func TestManualFindingsKeepPathsAvoidDuplicateStatusAndAdvanceInspection(t *test
 	}
 	if invalidStatusCount != 1 {
 		t.Fatalf("invalid status findings = %d: %#v", invalidStatusCount, result.Findings)
+	}
+}
+
+// A REQ with no status is one no run will ever claim, and doctor said "success".
+func TestScanRepositoryReportsAnAbsentOrEmptyStatus(t *testing.T) {
+	repositoryRoot := t.TempDir()
+	writeDoctorFixture(t, repositoryRoot, "do-work/queue/REQ-122-absent.md", "---\nid: REQ-122\ntitle: absent\n---\n\nBody\n")
+	writeDoctorFixture(t, repositoryRoot, "do-work/queue/REQ-123-empty.md", doctorRequest("REQ-123", "", "", "Body"))
+	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := ScanRepository(context.Background(), snapshot, ScanOptions{Now: time.Date(2026, 8, 30, 1, 0, 0, 0, time.UTC)})
+	reported := []string{}
+	for _, finding := range result.Findings {
+		if finding.Code == "INVALID-STATUS" {
+			reported = append(reported, finding.AffectedPaths...)
+		}
+	}
+	slices.Sort(reported)
+	if !slices.Equal(reported, []string{"do-work/queue/REQ-122-absent.md", "do-work/queue/REQ-123-empty.md"}) {
+		t.Fatalf("blank status findings = %q: %#v", reported, result.Findings)
 	}
 }
 

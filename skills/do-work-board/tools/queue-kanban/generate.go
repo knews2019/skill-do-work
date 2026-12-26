@@ -106,8 +106,8 @@ type generatedBoardData struct {
 	Notes    []generatedNote          `json:"notes,omitempty"` // do-work/notes.md lines — rendered as a strip above the queue
 
 	// Verify findings carried into the page so a human looking at the board sees
-	// what `queue-kanban verify` sees (REQ-284). Three categories are suppressed
-	// before they get here — see attachVerifyReport. VerifySkipped is never
+	// what `queue-kanban verify` sees (REQ-284). Board-rendered categories are
+	// suppressed before they get here — see attachVerifyReport. VerifySkipped is never
 	// dropped: a skipped probe rendering as nothing reads as "checked and clean".
 	VerifyFindings []generatedVerifyFinding `json:"verifyFindings,omitempty"`
 	VerifySkipped  []string                 `json:"verifySkipped,omitempty"`
@@ -583,18 +583,13 @@ type generatedVerifyFinding struct {
 
 // boardRenderedVerifyCategories are the findings the board already shows by other
 // means, so forwarding them would print the same prose a second or third time:
-// duplicate ids and stray files arrive through board.Warnings, completion
-// anomalies additionally through their own column and a per-card badge. An
-// unrecognized status already reaches the warning banner, its parked Needs input
-// / Blocked column, and that card's invalid-status badge.
+// completion anomalies reach the page through board.Warnings, their own column
+// and a per-card badge.
 //
 // Suppression happens here, in the producer, so the client can render the list
 // blindly and no second copy of this judgment lives in JavaScript.
 var boardRenderedVerifyCategories = map[string]bool{
-	verifyCategoryCompletionAnomaly:         true,
-	verifyCategoryDuplicateRequestId:        true,
-	verifyCategoryStrayRequestFile:          true,
-	verifyCategoryUnrecognizedRequestStatus: true,
+	verifyCategoryCompletionAnomaly: true,
 }
 
 // attachVerifyFindingsAndRequestActivity is what generate and serve call: one

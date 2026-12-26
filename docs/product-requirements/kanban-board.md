@@ -448,7 +448,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestJavaScriptBehaviorActivityRowClickSelectsEveryRowOfTheSameRequest` (`javascript_behavior_c_test.go`).
 
 ### Verify findings have their own compact strip
-- **Rule:** Live and static boards show a compact verify strip independent of filters. Hide it on Activity or when both findings and skipped probes are empty. Suppress completion anomalies, duplicate IDs, stray REQ files and unrecognized statuses already shown elsewhere. Count findings and skipped probes separately. Default the outer disclosure to collapsed and remember its state locally. List each subject, grouping equal subjects, detail and remedy, and show “cleanup can fix” where applicable. Show each skipped reason as “not checked”.
+- **Rule:** Live and static boards show a compact verify strip independent of filters. Hide it on Activity or when both findings and skipped probes are empty. Suppress completion anomalies, which are already shown elsewhere. Count findings and skipped probes separately. Default the outer disclosure to collapsed and remember its state locally. List each subject, grouping equal subjects, detail and remedy, and show “cleanup can fix” where applicable. Show each skipped reason as “not checked”.
 - **Reason:** The page is a log of transitions, and the strip only pushes it down.
 - **Proof:** `TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip` (`javascript_behavior_c_test.go`). `TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows`, `TestJavaScriptBehaviorVerifyFindingsRenderAsTheSlimBand`, `TestJavaScriptBehaviorVerifyFindingsStripRemembersItsOpenState`, `TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip`.
 
@@ -990,11 +990,6 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** `TestVerifyReportRoutesFixableFindingsToCleanup` and `TestVerifyStillAdvertisesCleanFinishedMergedResidueAsFixable`.
 
 ## verify: queue records
-
-### Records the pipeline cannot route are findings
-- **Rule:** `verify` reports two REQ files with one id, a REQ whose `status` is empty or unknown, and a REQ file under `do-work/` but outside queue, working and archive.
-- **Reason:** Each of these is either invisible on the board or parked where no run will ever claim it.
-- **Proof:** `TestVerifyFlagsDuplicateRequestIds`, `TestVerifyFlagsEachStructuralDamageShape`, `TestStructuralProbesUseStructuredEvidenceNotWarningProse` and `TestVerifyFlagsStrayRequestFiles`.
 
 ### Damaged frontmatter is a finding
 - **Rule:** `verify` reports a REQ with no opening fence or no closing fence once, not once per emptied field. It also reports an empty `id:`, and a missing `user_request:` unless the REQ is a stakeholder, code-review, scoped review-generated, or `context_ref` REQ. The damaged REQ still parses and still shows on the board.

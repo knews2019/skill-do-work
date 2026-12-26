@@ -3064,7 +3064,7 @@ type spanRoundingCase struct {
 // group while an unrecognized status does NOT join them, and the fixed group
 // order the colours in board.css are written against.
 // REQ-284's second captured RED: the emitted payload must carry what verify sees,
-// minus the three categories the board already renders by other means. Forwarding
+// minus the categories the board already renders by other means. Forwarding
 // those would print the same prose a second or third time — anomalies reach the page
 // through their own column, a per-card badge, AND board.Warnings.
 func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadyShows(t *testing.T) {
@@ -3078,12 +3078,8 @@ func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadySho
 		{"do-work/archive/REQ-821-anomaly.md",
 			"---\nid: REQ-821\ntitle: fixture\nstatus: completed\n" +
 				"claimed_at: 2026-08-19T10:00:00Z\ncompleted_at: 2026-08-19T09:00:00Z\n---\n"},
-		// An unrecognized status reaches the verifier but already appears in the
-		// board's Needs input / Blocked strip, so its prose is suppressed.
-		{"do-work/queue/REQ-822-unrecognized-status.md",
-			"---\nid: REQ-822\ntitle: fixture\nstatus: pnding\nuser_request: UR-900\n---\n"},
 		// Structural damage has no separate board strip and must keep reaching the
-		// payload even as unrecognized status is suppressed.
+		// payload while completion anomalies are suppressed.
 		{"do-work/queue/REQ-823-missing-user-request.md",
 			"---\nid: REQ-823\ntitle: fixture\nstatus: pending\n---\n"},
 	})
@@ -3126,9 +3122,6 @@ func TestGeneratedBoardDataCarriesVerifyFindingsWithoutTheOnesTheBoardAlreadySho
 	report := collectVerifyFindings(repoRoot, board, moment)
 	if anomalies := findingsMentioning(report, verifyCategoryCompletionAnomaly); len(anomalies) == 0 {
 		t.Error("the fixture produced no completion anomaly, so the suppression assertion proves nothing")
-	}
-	if statuses := findingsMentioning(report, verifyCategoryUnrecognizedRequestStatus); len(statuses) == 0 {
-		t.Error("the fixture produced no unrecognized status, so its suppression assertion proves nothing")
 	}
 }
 
