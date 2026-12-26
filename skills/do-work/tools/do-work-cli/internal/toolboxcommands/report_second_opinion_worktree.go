@@ -9,8 +9,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 // secondOpinionWorktree owns its scratch directory before Git starts, including
@@ -59,10 +57,10 @@ func (worktree *secondOpinionWorktree) prepareBundle(ctx context.Context, bundle
 	}
 	// Replace, rather than overlay: tracked files deleted in the current bundle
 	// must not reappear from HEAD. Rooted operations cannot follow a checkout link.
-	if err := rootedfs.RemoveAll(root, relative); err != nil {
+	if err := root.RemoveAll(relative); err != nil {
 		return err
 	}
-	if err := rootedfs.MkdirAll(root, relative, 0755); err != nil {
+	if err := root.MkdirAll(relative, 0755); err != nil {
 		return err
 	}
 	names := make([]string, 0, len(before))
@@ -74,7 +72,7 @@ func (worktree *secondOpinionWorktree) prepareBundle(ctx context.Context, bundle
 		item := before[name]
 		destination := filepath.Join(relative, name)
 		if item.info.IsDir() {
-			err = rootedfs.MkdirAll(root, destination, 0700)
+			err = root.MkdirAll(destination, 0700)
 		} else {
 			err = rootedPublishFile(worktree.treePath, destination, item.data, item.mode, false)
 		}

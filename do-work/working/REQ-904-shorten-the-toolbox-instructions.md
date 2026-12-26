@@ -29,6 +29,7 @@ integration_at: 2026-12-26T19:46:15Z
 review_at: 2026-12-26T19:52:23Z
 remediation_at: 2026-12-26T19:52:24Z
 re_review_at: 2026-12-26T19:56:12Z
+commit: ef62ff341cbac3b575bc4668cbe56f7a225ce644
 ---
 # Shorten toolbox instructions that repeat themselves
 ## What
@@ -152,3 +153,43 @@ The coordinator read the changes in the action texts and joined the branch with 
 **Merge:** `72a98444c..ef62ff341`, branch commit `2c7273ae0`.
 
 **Checks:** builder: `go vet`, the `toolboxcommands` tests, `gofmt`, reference contract, audit lock-ins. The coordinator read the whole diff and had one wrongly changed sentence restored.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: `go vet ./...`, `go test -p 2 ./internal/toolboxcommands/ ./cmd/do-work-cli/`, `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `defensive-surface-audit.sh`, `prescribed-shell-canonicalization.sh` (exit 0, the shell checks again after the join with `main`)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `wc -l inspect.md ui-review.md`: ✗ 424 and 306 → ✓ 262 and 210.
+
+**New tests added:** none. `TestArchitecturePublishUsesFirstFreeNumericBundle` now also checks that the result names the published file; it failed before the repair. The test for two reports that claim the same folder stays.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: claude-opus-5-6 (high). Verdict: request changes. Two blocking findings, both accepted.
+
+- F1: `architecture-report-preflight --publish` with JSON output does not name the published file any more. `architecture-report.md` calls it that way and tells the agent to use the path everywhere afterwards. After a name collision the agent would commit the older report.
+- F2: `audit_churn.go` is not formatted by `gofmt`. The full gate checks that, so it would be red.
+
+Not blocking, given to the builder with the repair: pointers to texts that are gone (`ai-report-reference.md`, `ai-report.md`, `ui-review.md`, `ui-review-guide.md`), an image command with an undefined variable, finding numbers without a number column, and "our listening test" for a result that a speech recognition model gave.
+
+The reviewer found no safety rule without a home, ran the focused tests and the contract tests, compared the old and the new program, and checked that a race still leaves the folder occupied.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `4aa2d679f7d5922b7fffc6fef06380789a0b5cff`
+- Target revision: `ef62ff341cbac3b575bc4668cbe56f7a225ce644`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/calibration-log.tsv, justfile

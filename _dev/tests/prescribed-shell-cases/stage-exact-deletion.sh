@@ -11,7 +11,7 @@ printf 'keep\n' > "$deletion_repo/other.txt"
 fixture_repo_commit_all "$deletion_repo" base
 rm "$deletion_repo/secret name.key"
 printf 'changed\n' >> "$deletion_repo/other.txt"
-(cd "$deletion_repo" && "$core_scripts/stage-exact-deletion.sh" 'secret name.key') || fail_case 'stage-exact-deletion pathological-name case returned nonzero'
+(cd "$deletion_repo" && "$core_cli" stage-exact-deletion --path 'secret name.key') || fail_case 'stage-exact-deletion pathological-name case returned nonzero'
 [ "$(git -C "$deletion_repo" diff --cached --name-only)" = 'secret name.key' ] || fail_case 'stage-exact-deletion pathological-name case staged another path'
 
 # stage-exact-deletion: pathspec-looking filenames must remain literal and isolated.
@@ -22,7 +22,7 @@ printf 'magic\n' > "$magic_deletion_repo/$magic_deleted_path"
 printf 'other\n' > "$magic_deletion_repo/other.txt"
 fixture_repo_commit_all "$magic_deletion_repo" base
 rm "$magic_deletion_repo/$magic_deleted_path" "$magic_deletion_repo/other.txt"
-(cd "$magic_deletion_repo" && "$core_scripts/stage-exact-deletion.sh" "$magic_deleted_path")
+(cd "$magic_deletion_repo" && "$core_cli" stage-exact-deletion --path "$magic_deleted_path")
 magic_deletion_status=$?
 [ "$magic_deletion_status" -eq 0 ] || fail_case "stage-exact-deletion literal-pathspec case returned $magic_deletion_status instead of 0"
 magic_cached_deletions="$(git -C "$magic_deletion_repo" diff --cached --name-status --no-renames)"

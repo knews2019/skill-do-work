@@ -1,7 +1,38 @@
+# Builder brief for REQ-909
+
+Read the common rules first and follow them: `/Users/t2/2code/skill-do-work2/do-work/runs/work-2026-12-26-203800/common-brief.md`
+
+- Act as a pragmatic senior developer. Use judgement, not pedantry.
+- Build only what the REQ asks. No extra options, layers or refactors.
+- If a question comes up, use the REQ's recommended answer or a sensible default, record it and continue. Report BLOCKED only when no sensible default exists. Never ask and wait.
+
+- Branch name for `git branch -m`: `worktree-agent-REQ-909-call-the-cli-directly-instead-of-ten-launchers`
+- Hand-back file: `/Users/t2/2code/skill-do-work2/do-work/runs/work-2026-12-26-203800/REQ-909-handback.md`
+- Subject prefix of every commit: `[REQ-909] `
+- Extra crew files to read: `maintenance.md`, `backend.md`, `go-style.md`
+- Guidance, not override: `skills/do-work/specs/refactor.md`
+- Audit notes, read the matching section before each cut: `/Users/t2/2code/skill-do-work2/do-work/user-requests/UR-255/assets/REQ-909-audit-notes.md`
+- The full input of the user, for context only: `/Users/t2/2code/skill-do-work2/do-work/user-requests/UR-255/input.md`
+
+## Notes from the coordinator
+Your base already has REQ-890 to REQ-908 and REQ-910 merged, except REQ-899. REQ-908 deleted the launchers that nobody starts, REQ-892 deleted `setup-memory.md` and the memory hooks, REQ-903 and REQ-904 shortened the action files that you change now. So the caller list in the notes is old. `git grep` for each of the ten script names over the whole repository is the truth, also in `.github/`, `_dev/`, hooks, templates, `justfile` and Go strings.
+REQ-899 runs at the same time. It merges duplicate helpers in the CLI and changes how several commands read their options, also in `corehelpers`. Keep your change to the option parsing of `protected-inventory` and `qualify` small; the coordinator joins both branches.
+Order, one commit per step:
+1. A normal output option for `protected-inventory` and `qualify` that prints the rows that `commit.md` and `inspect.md` read today. Save the output of the old launchers first, for a scratch repository with `.env`, a private key, a file name with a space, a changed, a new, a deleted and a renamed file. Compare byte for byte afterwards.
+2. The callers. `worktree-isolation-reference.md` gets `qualify --request-path ... --diff-range <before>..<merge>`.
+3. Delete the ten scripts, `DO_WORK_COMPATIBILITY_SHIM`, the paragraph that explains the difference, and what only they needed in tests and requirement texts. An argument form that only a launcher translated (for example a positional path) must be written with the right option at the caller. Run each new command line once in a scratch repository exactly as the action file prints it. The working folder of the agent is the project, and the skill can sit in `.claude/skills/do-work`, `.agents/skills/do-work` or in this repository.
+The dangers are silent changes: a secret file that is no longer marked, a check on the wrong change, an exit code that an action reads (for example 2 = skipped).
+Installed projects: the update removes files that the new version no longer has. Check in the update test that the deleted scripts go away and that a file of the user in the same folder stays.
+Checks at the end, at the same time: `go vet ./...` and `go build ./...` in both modules, `go test -p 2` for each changed package plus `./cmd/do-work-cli`, `bash _dev/tests/shipped-package-reference-contract.sh`, `bash _dev/tests/audit-lockins.sh`, `bash _dev/tests/prescribed-shell-canonicalization.sh`, `bash _dev/tests/action-shell-blocks.sh`, `bash _dev/tests/defensive-surface-audit.sh`, `bash _dev/tests/staged-skills-contract.sh`. When one of these names does not exist, look for the matching file in `_dev/tests/`. The full gate and the scratch update are the coordinator's. End every background command with `< /dev/null`, or a test that reads the terminal gets paused for ever.
+
+---
+
+# The request (copy of the working file)
+
 ---
 id: REQ-909
 title: 'Call `do-work-cli` directly instead of the last ten launchers'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:17:31Z
 user_request: UR-255
 domain: backend
@@ -13,6 +44,17 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-908]
+claimed_at: 2026-12-26T20:04:30Z
+route: A
+estimate:
+  p50_active_minutes: 45
+  confidence: medium
+  calculated_at: 2026-12-26T20:04:31Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 7 acceptance criteria
+    - cross-route regression gates
 ---
 # Call `do-work-cli` directly instead of the last ten launchers
 ## What

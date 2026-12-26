@@ -124,7 +124,7 @@ func TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor(t *testing.T) {
 	if !strings.Contains(action, "tools/do-work-cli.sh --repo-root <project-root> doctor") {
 		t.Fatal("forensics action does not launch the canonical doctor")
 	}
-	for _, legacyMechanic := range []string{"repair-req-timestamps.sh", "audit-archive-timestamps.sh"} {
+	for _, legacyMechanic := range []string{"repair-req-timestamps", "audit-archive-timestamps"} {
 		if strings.Contains(action, legacyMechanic) {
 			t.Fatalf("forensics action still delegates legacy mechanic %q", legacyMechanic)
 		}
@@ -152,7 +152,6 @@ func TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor(t *testing.T) {
 	consumerPaths := []string{
 		filepath.Join("..", "..", "..", "..", "actions", "work-reference.md"),
 		filepath.Join("..", "..", "..", "..", "actions", "abandon.md"),
-		filepath.Join("..", "..", "..", "..", "scripts", "repair-req-timestamps.sh"),
 		filepath.Join("..", "..", "..", "..", "..", "do-work-board", "tools", "queue-kanban", "verify.go"),
 		filepath.Join("..", "..", "..", "..", "..", "do-work-board", "tools", "queue-kanban", "model.go"),
 		filepath.Join("..", "..", "..", "..", "..", "do-work-board", "tools", "queue-kanban", "lessons-do-kanban.md"),

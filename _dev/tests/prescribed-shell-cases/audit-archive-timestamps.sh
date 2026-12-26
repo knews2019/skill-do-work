@@ -14,7 +14,7 @@ printf -- '---\nid: REQ-901\nstatus: completed\ncreated_at: 2026-08-10T09:00:00Z
 git -C "$audit_fix_project" add -A
 GIT_AUTHOR_DATE='2026-08-12T10:00:00Z' GIT_COMMITTER_DATE='2026-08-12T10:05:00Z' \
   git -C "$audit_fix_project" commit -qm fixture
-audit_fix_output="$("$core_scripts/audit-archive-timestamps.sh" --fix "$audit_fix_project")" \
+audit_fix_output="$("$core_cli" --repo-root "$audit_fix_project" audit-archive-timestamps --fix)" \
   || fail_case 'audit-archive-timestamps fixing case returned nonzero'
 grep -q '^completed_at: 2026-08-12T10:00:00Z$' "$audit_fix_project/do-work/archive/UR-901/REQ-901-future.md" \
   || fail_case 'audit-archive-timestamps fixing case did not rewrite the stamp to the introducing commit author time'
@@ -34,7 +34,7 @@ git -C "$audit_report_project" add -A
 GIT_AUTHOR_DATE='2026-08-12T10:00:00Z' GIT_COMMITTER_DATE='2026-08-12T10:05:00Z' \
   git -C "$audit_report_project" commit -qm fixture
 cp "$audit_report_project/do-work/archive/REQ-902-future.md" "$fixture_root/audit-report-before.md"
-audit_report_output="$("$core_scripts/audit-archive-timestamps.sh" "$audit_report_project")" \
+audit_report_output="$("$core_cli" --repo-root "$audit_report_project" audit-archive-timestamps)" \
   && fail_case 'audit-archive-timestamps report-only case exited zero with a correction pending'
 grep -q 'would repair do-work/archive/REQ-902-future.md completed_at: 2093-05-05T05:05:05Z -> 2026-08-12T10:00:00Z' \
   <<<"$audit_report_output" \
@@ -57,7 +57,7 @@ GIT_AUTHOR_DATE='2026-08-04T09:00:00Z' GIT_COMMITTER_DATE='2026-08-04T09:00:00Z'
   git -C "$audit_clean_project" commit -qm fixture
 cp "$audit_clean_project/do-work/archive/REQ-903-clean.md" "$fixture_root/audit-clean-before.md"
 cp "$audit_clean_project/do-work/queue/REQ-904-queue.md" "$fixture_root/audit-queue-before.md"
-audit_clean_output="$("$core_scripts/audit-archive-timestamps.sh" --fix "$audit_clean_project")" \
+audit_clean_output="$("$core_cli" --repo-root "$audit_clean_project" audit-archive-timestamps --fix)" \
   || fail_case 'audit-archive-timestamps clean-archive case returned nonzero'
 grep -q 'archive audit clean' <<<"$audit_clean_output" \
   || fail_case 'audit-archive-timestamps clean-archive case did not report a clean audit'
@@ -77,7 +77,7 @@ printf -- '---\nid: REQ-905\nstatus: completed\ncreated_at: 2026-08-10T12:00:00Z
 git -C "$audit_order_project" add -A
 GIT_AUTHOR_DATE='2026-08-05T08:00:00Z' GIT_COMMITTER_DATE='2026-08-05T08:00:00Z' \
   git -C "$audit_order_project" commit -qm fixture
-audit_order_output="$("$core_scripts/audit-archive-timestamps.sh" --fix "$audit_order_project")" \
+audit_order_output="$("$core_cli" --repo-root "$audit_order_project" audit-archive-timestamps --fix)" \
   || fail_case 'audit-archive-timestamps ordering case returned nonzero'
 grep -q '^claimed_at: 2026-08-10T12:00:00Z$' "$audit_order_project/do-work/archive/REQ-905-order.md" \
   || fail_case 'audit-archive-timestamps ordering case did not clamp claimed_at up to created_at'
@@ -96,7 +96,7 @@ printf -- '---\nid: REQ-906\nstatus: completed\ncreated_at: 2093-07-07T07:07:07Z
   > "$audit_blameless_project/do-work/archive/REQ-906-untracked.md"
 TZ=UTC touch -m -t 202608101200.00 "$audit_blameless_project/do-work/archive/REQ-906-untracked.md"
 cp "$audit_blameless_project/do-work/archive/REQ-906-untracked.md" "$fixture_root/audit-blameless-before.md"
-audit_blameless_output="$("$core_scripts/audit-archive-timestamps.sh" --fix "$audit_blameless_project")" \
+audit_blameless_output="$("$core_cli" --repo-root "$audit_blameless_project" audit-archive-timestamps --fix)" \
   && fail_case 'audit-archive-timestamps blameless case exited zero on an unrepairable defect'
 grep -q 'FAILED to repair' <<<"$audit_blameless_output" \
   || fail_case 'audit-archive-timestamps blameless case did not report the unrepairable defect'
@@ -109,7 +109,7 @@ cmp -s "$fixture_root/audit-blameless-before.md" "$audit_blameless_project/do-wo
 # without --fix also exits nonzero, so a caller that gates on the exit code sees it even
 # though no repair is planned (REQ-811). The blameless fixture above is still untracked
 # and byte-identical, so it is reused as it stands.
-audit_blameless_report_output="$("$core_scripts/audit-archive-timestamps.sh" "$audit_blameless_project")" \
+audit_blameless_report_output="$("$core_cli" --repo-root "$audit_blameless_project" audit-archive-timestamps)" \
   && fail_case 'audit-archive-timestamps blameless report-only case exited zero on an unrepairable defect'
 grep -q 'FAILED to repair do-work/archive/REQ-906-untracked.md' <<<"$audit_blameless_report_output" \
   || fail_case 'audit-archive-timestamps blameless report-only case did not report the unrepairable defect'
@@ -134,7 +134,7 @@ printf -- '\xef\xbb\xbf---\nid: REQ-910\nstatus: completed\ncreated_at: 2093-04-
 git -C "$audit_shapes_project" add -A
 GIT_AUTHOR_DATE='2026-08-12T10:00:00Z' GIT_COMMITTER_DATE='2026-08-12T10:05:00Z' \
   git -C "$audit_shapes_project" commit -qm fixture
-audit_shapes_output="$("$core_scripts/audit-archive-timestamps.sh" --fix "$audit_shapes_project")" \
+audit_shapes_output="$("$core_cli" --repo-root "$audit_shapes_project" audit-archive-timestamps --fix)" \
   || fail_case 'audit-archive-timestamps widened-shapes case returned nonzero'
 for widened_fixture in REQ-907-space REQ-908-quoted-space REQ-910-bom; do
   grep -q '^created_at: 2026-08-12T10:00:00Z$' "$audit_shapes_project/do-work/archive/$widened_fixture.md" \
@@ -168,7 +168,7 @@ GIT_AUTHOR_DATE='2026-08-12T10:00:00Z' GIT_COMMITTER_DATE='2026-08-12T10:05:00Z'
   git -C "$audit_parity_project" commit -qm fixture
 cp "$audit_parity_project/do-work/archive/REQ-911-impossible.md" "$fixture_root/audit-impossible-before.md"
 cp "$audit_parity_project/do-work/archive/REQ-913-offset.md" "$fixture_root/audit-offset-before.md"
-audit_parity_output="$("$core_scripts/audit-archive-timestamps.sh" --fix "$audit_parity_project")" \
+audit_parity_output="$("$core_cli" --repo-root "$audit_parity_project" audit-archive-timestamps --fix)" \
   || fail_case 'audit-archive-timestamps refusal-parity case returned nonzero'
 cmp -s "$fixture_root/audit-impossible-before.md" "$audit_parity_project/do-work/archive/REQ-911-impossible.md" \
   || fail_case 'audit-archive-timestamps refusal-parity case erased a calendar-impossible stamp in the archive'
@@ -201,7 +201,7 @@ git -C "$audit_shape_project" add -A
 GIT_AUTHOR_DATE='2026-08-12T10:00:00Z' GIT_COMMITTER_DATE='2026-08-12T10:05:00Z' \
   git -C "$audit_shape_project" commit -qm fixture
 cp "$audit_shape_project/do-work/archive/REQ-914-unterminated.md" "$fixture_root/audit-unterminated-before.md"
-audit_shape_output="$("$core_scripts/audit-archive-timestamps.sh" --fix "$audit_shape_project")" \
+audit_shape_output="$("$core_cli" --repo-root "$audit_shape_project" audit-archive-timestamps --fix)" \
   || fail_case 'audit-archive-timestamps shape-parity case returned nonzero'
 cmp -s "$fixture_root/audit-unterminated-before.md" "$audit_shape_project/do-work/archive/REQ-914-unterminated.md" \
   || fail_case 'audit-archive-timestamps shape-parity case rewrote an archived file whose fence never closes'
@@ -224,7 +224,7 @@ printf -- '---\nid: REQ-916\nstatus: completed\ncreated_at: 9999-99-99T99:99:99Z
   > "$audit_voiced_project/do-work/archive/REQ-916-impossible.md"
 fixture_repo_commit_all "$audit_voiced_project" fixture
 cp "$audit_voiced_project/do-work/archive/REQ-916-impossible.md" "$fixture_root/audit-voiced-before.md"
-audit_voiced_output="$("$core_scripts/audit-archive-timestamps.sh" "$audit_voiced_project")" \
+audit_voiced_output="$("$core_cli" --repo-root "$audit_voiced_project" audit-archive-timestamps)" \
   || fail_case 'audit-archive-timestamps voiced-refusal case exited nonzero on a permanent refusal'
 grep -q 'REQ-916-impossible.md' <<<"$audit_voiced_output" \
   || fail_case 'audit-archive-timestamps voiced-refusal case did not name the file holding the refused value'
@@ -255,7 +255,7 @@ audit_walk_segment="$(printf 'untraversable-depth%0181d' 0)"
     mkdir "$audit_walk_segment" && cd "$audit_walk_segment" || exit 1
   done
 ) || fail_case 'audit-archive-timestamps failed-walk case could not build an untraversable archive subtree'
-audit_walk_output="$("$core_scripts/audit-archive-timestamps.sh" "$audit_walk_project" 2>&1)" \
+audit_walk_output="$("$core_cli" --repo-root "$audit_walk_project" audit-archive-timestamps 2>&1)" \
   && fail_case 'audit-archive-timestamps failed-walk case exited zero after the walk failed'
 grep -q 'audit clean' <<<"$audit_walk_output" \
   && fail_case 'audit-archive-timestamps failed-walk case reported clean for an archive it never scanned'
@@ -263,21 +263,5 @@ grep -q 'audit clean' <<<"$audit_walk_output" \
 # That is how its fake-`find` predecessor went inert the moment the walk stopped shelling out.
 grep -q 'walk failed' <<<"$audit_walk_output" \
   || fail_case 'audit-archive-timestamps failed-walk case did not name the walk as what failed'
-
-# audit-archive-timestamps: without its shared library the auditor inspects nothing, so
-# it must say so rather than counting files it never read. A lone copy of the script is
-# the real shape of this — a partial install, or a moved sibling (REQ-268 sweep).
-audit_lone_project="$fixture_root/audit-lone-project"
-fixture_repo_init "$audit_lone_project"
-mkdir -p "$audit_lone_project/do-work/archive"
-printf -- '---\nid: REQ-918\nstatus: completed\ncreated_at: 2093-01-01T00:00:00Z\n---\nbody\n' \
-  > "$audit_lone_project/do-work/archive/REQ-918-future.md"
-fixture_repo_commit_all "$audit_lone_project" fixture
-audit_lone_dir="$fixture_root/audit-lone-dir"
-fixture_repo_clone_script "$core_scripts/audit-archive-timestamps.sh" "$audit_lone_dir/audit-archive-timestamps.sh"
-audit_lone_output="$("$audit_lone_dir/audit-archive-timestamps.sh" "$audit_lone_project" 2>&1)" \
-  && fail_case 'audit-archive-timestamps missing-library case exited zero with its shared machinery absent'
-grep -q 'audit clean' <<<"$audit_lone_output" \
-  && fail_case 'audit-archive-timestamps missing-library case reported clean without its detection predicate'
 
 prescribed_shell_finish

@@ -96,12 +96,14 @@ var CommandUsage = map[string]string{
 	// Core helpers.
 	"preflight": `usage: preflight [--dry-run] [<test command argv...>]
   Records the test baseline. A failing test command runs a second time.`,
-	"qualify":               `usage: qualify --request-path <file> [--diff-range <pre>..<merge>]`,
+	"qualify": `usage: qualify --request-path <file> [--diff-range <pre>..<merge>] [--output-rows]
+  --output-rows prints one WARN, FAIL or OK line per message in text mode.`,
 	"scope-drift":           `usage: scope-drift --request-path <file>`,
 	"uncommitted-inventory": `usage: uncommitted-inventory`,
 	"associate-files": `usage: associate-files --paths-file <file>
   The file holds one path per line. Finds the request that owns each path.`,
-	"protected-inventory":   `usage: protected-inventory <start|associate> [--quarantine-name <name>] [--dry-run]`,
+	"protected-inventory": `usage: protected-inventory <start|associate> [--quarantine-name <name>] [--dry-run] [--output-rows]
+  --output-rows prints tab-separated tag and path (start) or owner and path (associate) in text mode.`,
 	"record-commit-hash":    `usage: record-commit-hash --request-path <file> --implementation-hash <7-40 lowercase hex> [--verify | --dry-run]`,
 	"atomic-download":       `usage: atomic-download --source-url <http(s) URL> --target-path <path> [--dry-run]`,
 	"add-local-git-exclude": `usage: add-local-git-exclude --probe-path <path> [--pattern <pattern>] [--dry-run]`,

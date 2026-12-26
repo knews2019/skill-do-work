@@ -165,6 +165,7 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 
 func handleQualify(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	requestPath, diffRange := "", ""
+	outputRows := false
 	for index := 0; index < len(arguments); index++ {
 		switch {
 		case arguments[index] == "--request-path" || strings.HasPrefix(arguments[index], "--request-path="):
@@ -173,6 +174,8 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 				return usageResult(CommandQualify, err.Error())
 			}
 			requestPath = value
+		case arguments[index] == "--output-rows":
+			outputRows = true
 		case arguments[index] == "--diff-range" || strings.HasPrefix(arguments[index], "--diff-range="):
 			value, err := optionValue(arguments, &index, "--diff-range")
 			if err != nil {
@@ -198,7 +201,7 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 		} else if !found {
 			evidence = "Implementation Summary section not found"
 		}
-		return qualificationCompatibilityResult(resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("QUALIFY-SUMMARY-MISSING", resultmodel.SeverityError, []string{requestPath}, evidence, resultmodel.FixabilityManual, "qualification has no claimed files", nil, nil)}})
+		return qualificationResult(outputRows, resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("QUALIFY-SUMMARY-MISSING", resultmodel.SeverityError, []string{requestPath}, evidence, resultmodel.FixabilityManual, "qualification has no claimed files", nil, nil)}})
 	}
 	changed := []string{}
 	if diffRange != "" {
@@ -226,7 +229,7 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 	changedSet := stringSet(changed)
 	entries, entryError := qualificationSummaryEntries(executionContext.RepositoryRoot, string(contents))
 	if entryError != nil {
-		return qualificationCompatibilityResult(resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("QUALIFY-SUMMARY-MALFORMED", resultmodel.SeverityError, []string{requestPath}, entryError.Error(), resultmodel.FixabilityManual, "qualification claims cannot be interpreted", nil, nil)}})
+		return qualificationResult(outputRows, resultmodel.CommandResult{Outcome: resultmodel.OutcomeFindings, Findings: []resultmodel.CommandFinding{helperFinding("QUALIFY-SUMMARY-MALFORMED", resultmodel.SeverityError, []string{requestPath}, entryError.Error(), resultmodel.FixabilityManual, "qualification claims cannot be interpreted", nil, nil)}})
 	}
 	findings := []resultmodel.CommandFinding{}
 	nonDoWork := 0
@@ -237,18 +240,20 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 		}
 		nonDoWork++
 		_, statError := os.Lstat(absoluteFromRoot(executionContext.RepositoryRoot, path))
+		diffNameStatus := []string{"git", "diff", "--name-status", "--", path}
+		statusShort := []string{"git", "status", "--short", "--", path}
 		if entry.verb == "deleted" {
 			if statError == nil {
-				findings = append(findings, helperFinding("QUALIFY-DELETED-PATH-PRESENT", resultmodel.SeverityError, []string{path}, "listed as deleted but still on disk", resultmodel.FixabilityManual, "the implementation claim is unsupported", nil, nil))
+				findings = append(findings, helperFinding("QUALIFY-DELETED-PATH-PRESENT", resultmodel.SeverityError, []string{path}, "listed as deleted but still on disk", resultmodel.FixabilityManual, "the implementation claim is unsupported", diffNameStatus, statusShort))
 			} else if !changedSet[path] {
-				findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed deletion is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", nil, nil))
+				findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed deletion is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", diffNameStatus, statusShort))
 			}
 			continue
 		}
 		if statError != nil && os.IsNotExist(statError) {
-			findings = append(findings, helperFinding("QUALIFY-CLAIMED-PATH-MISSING", resultmodel.SeverityError, []string{path}, fmt.Sprintf("listed (%s) but not on disk", entry.verb), resultmodel.FixabilityManual, "the implementation claim is unsupported", nil, nil))
+			findings = append(findings, helperFinding("QUALIFY-CLAIMED-PATH-MISSING", resultmodel.SeverityError, []string{path}, fmt.Sprintf("listed (%s) but not on disk", entry.verb), resultmodel.FixabilityManual, "the implementation claim is unsupported", diffNameStatus, statusShort))
 		} else if !changedSet[path] {
-			findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed path is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", nil, nil))
+			findings = append(findings, helperFinding("QUALIFY-PATH-NOT-IN-DIFF", resultmodel.SeverityWarning, []string{path}, "claimed path is not in the selected diff", resultmodel.FixabilityManual, "verify the path belongs to this REQ", diffNameStatus, statusShort))
 		}
 		if entry.verb == "new" && statError == nil && !qualificationHasStaticReference(executionContext.RepositoryRoot, path, changed) {
 			findings = append(findings, helperFinding("QUALIFY-NEW-FILE-UNWIRED", resultmodel.SeverityWarning, []string{path}, "new file has no static reference outside itself", resultmodel.FixabilityManual, "judge entry-point or dynamic-wiring exceptions", nil, nil))
@@ -332,18 +337,18 @@ func handleQualify(executionContext commandruntime.ExecutionContext, arguments [
 			break
 		}
 	}
-	return qualificationCompatibilityResult(resultmodel.CommandResult{Outcome: outcome, Findings: findings})
+	return qualificationResult(outputRows, resultmodel.CommandResult{Outcome: outcome, Findings: findings})
 }
 
-func qualificationCompatibilityResult(result resultmodel.CommandResult) resultmodel.CommandResult {
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		exact := qualificationCompatibilityText(result)
+func qualificationResult(outputRows bool, result resultmodel.CommandResult) resultmodel.CommandResult {
+	if outputRows {
+		exact := qualificationRows(result)
 		result.ExactTextOutput = &exact
 	}
 	return result
 }
 
-func qualificationCompatibilityText(result resultmodel.CommandResult) string {
+func qualificationRows(result resultmodel.CommandResult) string {
 	var output strings.Builder
 	for _, finding := range result.Findings {
 		level := "WARN"

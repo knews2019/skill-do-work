@@ -29,6 +29,7 @@ integration_at: 2026-12-26T19:39:49Z
 review_at: 2026-12-26T19:47:18Z
 remediation_at: 2026-12-26T19:47:18Z
 re_review_at: 2026-12-26T19:50:37Z
+commit: 42f7f6d07795ccb78b9ec8119458f523d3c243d0
 ---
 # Remove options and code that nothing uses from the CLI
 ## What
@@ -194,3 +195,44 @@ The coordinator read the text changes and the changes in the gate evidence, stat
 **Merge:** `de5fa7a55..42f7f6d07`, branch commit `d28451ebd`.
 
 **Checks:** the builder broke the asset bytes on purpose and the race test failed. The coordinator read the whole diff and compared the new rule with the code: `heavy_verified_revision` is not in the record any more, `assigned_to` and `commit` are trimmed. The change touches texts and tests only, so the coordinator did the fix check.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: `go build` and `go vet` in both modules, `go test -p 2` for all touched CLI packages, again after the join with `main`; `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `prescribed-shell-canonicalization.sh` (exit 0)
+- Update rehearsal by the builder in a scratch project: 0.365.0 installed, updated to this branch, `just do-work-cleanup` ran
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `git grep -n -e applyCommitMetadata -e handleArchiveCollision -e preferredScalar -e extractManagedSection -- "skills/**/*.go"`: ✗ all four found → ✓ none.
+
+**New tests added:** none. `TestConcurrentCapturesOfOneNumberPublishExactlyOne` now also proves that the published screenshot holds exactly the bytes of the winner; the builder broke the bytes on purpose and it failed. Tests of removed code went away with it, and the test for an old request with a retired field stays.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: request changes. Two blocking findings, both accepted.
+
+- F1: a product rule still promises a normalized value and evidence for every field of a request. The typed record holds only the fields that a program reads now. The test that the rule names no longer compares with the full list.
+- F2: the deleted screenshot test proved that after a race the file holds exactly the bytes of the winner. No test proves that for `capture-files`, although the request asks to move such a proof.
+
+Not blocking, given to the builder with the repair: the comment at the recipe names a command that does not exist in a normal shell.
+
+All eight cuts are right. The reviewer ran the tests of all 17 touched packages with the heavy part, completed a request in a scratch project, followed the guide to add a commit hash, and updated a scratch project from 0.365.0.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `07a7ddff4490356e8c9aa107e9e9bfb6b0d9e431`
+- Target revision: `42f7f6d07795ccb78b9ec8119458f523d3c243d0`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-920, do-work/.req-reservations/REQ-921, justfile

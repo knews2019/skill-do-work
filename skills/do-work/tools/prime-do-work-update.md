@@ -2,7 +2,7 @@
 
 `tools/do-work-cli.sh … update-suite` is the update implementation; the install transaction owns module/configuration reconciliation, and `actions/version.md` owns the agent's judgment and rendering contract. The product rules this code must keep (scope, version choice, confirmation, managed writes, verification and recovery) live in the [suite-update requirements](https://github.com/knews2019/skill-do-work/blob/main/docs/product-requirements/suite-update.md).
 
-**Updating requires Go 1.24.0 or newer, or a host the prebuilt binary covers**; the `do-work-cli.sh` launcher builds with the toolchain when one is usable and otherwise fetches the checksum-verified prebuilt binary for the installed version before it runs anything.
+**Updating requires Go 1.25.0 or newer, or a host the prebuilt binary covers**; the `do-work-cli.sh` launcher builds with the toolchain when one is usable and otherwise fetches the checksum-verified prebuilt binary for the installed version before it runs anything.
 
 ## Read first
 

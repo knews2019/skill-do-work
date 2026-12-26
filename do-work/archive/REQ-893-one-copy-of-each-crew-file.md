@@ -1,7 +1,7 @@
 ---
 id: REQ-893
 title: '[impact-rule-change] Keep one copy of each crew rule file'
-status: claimed
+status: completed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -29,6 +29,11 @@ integration_at: 2026-12-26T19:30:24Z
 review_at: 2026-12-26T19:36:10Z
 remediation_at: 2026-12-26T19:36:10Z
 re_review_at: 2026-12-26T19:39:14Z
+commit: a57fc4611160a30f582a2039d8ee2109bf41da16
+heavy_verified_at: 2026-12-26T20:14:15Z
+heavy_verified_revision: 655c2d3b361eac1ac2fec87e877d1424621efc36
+completed_at: 2026-12-26T20:14:34Z
+release_at: 2026-12-26T20:14:34Z
 ---
 # Keep one copy of each crew rule file
 ## What
@@ -186,3 +191,64 @@ Passed. The typed check is satisfied. Both folders with copies are gone, and eve
 **Checks:** a search for every crew file name in the three sibling packages finds no other mention without the path (two hits are test data and an example output name). `shipped-package-reference-contract.sh` and `audit-lockins.sh` passed.
 
 **Repair and check:** done by the coordinator, because it is one path in one line.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: `shipped-package-reference-contract.sh`, `audit-lockins.sh`, `go vet ./...` (exit 0, on the branch joined with `main`)
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `ls skills/do-work-toolbox/crew-members skills/do-work-knowledge/crew-members`: ✗ 22 files → ✓ no such folder. No citation is left without the path to the core package.
+
+**Existing tests updated:** the lists of required files, and the request test keeps a `caveman:` line to prove that an old request stays readable.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: gpt-6.3-astra (high). Verdict: request changes. One blocking finding, accepted.
+
+- F1: `quick-wins.md` still names `coding-guardrails.md` without a path, but the toolbox copy is gone. The reference check does not see such a mention. The request asks for every citation, so it was repaired.
+
+All other requirements are met. The reviewer compared all 22 deleted copies with the core files and found no rule that is lost. All loads of the prompt-injection guard resolve. An old request with `caveman: light` stays readable. The named list in code review keeps the security and supply-chain checks.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `a060ea617d95581124522c0c7bd4233cef235d5a`
+- Target revision: `a57fc4611160a30f582a2039d8ee2109bf41da16`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 1 changed paths, first: coverage is uncertain for: do-work/.req-reservations/REQ-919
+
+## Heavy Verification Result
+
+- **Target revision:** `a57fc4611160a30f582a2039d8ee2109bf41da16`
+- **Execution revision:** `655c2d3b361eac1ac2fec87e877d1424621efc36`
+- `queue-kanban-javascript` — exit 0, not skipped, 12 s, disposition `executed`.
+- `queue-kanban-browser` — exit 0, not skipped, 116 s, disposition `executed`.
+- `do-work-cli-integrations` — exit 0, not skipped, 315 s, disposition `executed`.
+- `staged-skills` — exit 0, not skipped, 49 s, disposition `executed`.
+- `updater` — exit 0, not skipped, 56 s, disposition `executed`.
+- `installer` — exit 0, not skipped, 65 s, disposition `executed`.
+
+One run covers all requests of this group, because all were merged before it. The lanes ran in two checkouts of the same revision at the same time.
+
+## Timing
+
+Observed 2026-12-26T19:22:14Z to 2026-12-26T19:30:27Z: 8m 13s total, 8m 13s attributed across 2 events, 0s unattributed.
+
+| Category | Elapsed | Events |
+| --- | --- | --- |
+| builder-work | 8m 10s | 1 |
+| handback-merge | 3s | 1 |
+
+Slowest stage: builder-work / builder worktree build, 8m 10s, outcome success.

@@ -25,6 +25,9 @@ estimate:
     - 6 acceptance criteria
     - cross-route regression gates
 dispatch_at: 2026-12-26T19:51:19Z
+builder_handback_at: 2026-12-26T20:04:23Z
+integration_at: 2026-12-26T20:04:24Z
+review_at: 2026-12-26T20:21:31Z
 ---
 # Raise the minimum Go version of the CLI from 1.24 to 1.25
 ## What
@@ -81,8 +84,74 @@ Firm. Two reviewers made the change in a copy: it built, and only the three name
 See `do-work/user-requests/UR-255/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: the answers of the user on 2026-12-25 to the findings that UR-254 held back, finding T6 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `README.md` (modified)
+- `_dev/tests/do-work-cli-launcher-behavior.sh` (modified)
+- `_dev/tests/session-start-hook-behavior.sh` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `skills/do-work/actions/version.md` (modified)
+- `skills/do-work/hooks/session-start.sh` (modified)
+- `skills/do-work/tools/do-work-cli.sh` (modified)
+- `skills/do-work/tools/do-work-cli/go.mod` (modified)
+- `skills/do-work/tools/do-work-cli/internal/archivefetch/archive_fetch.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/archivefetch/archive_fetch_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gittransaction/git_transaction.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/gittransaction/git_transaction_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/publication_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/publication/reservations.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/rootedfs/rooted_fs.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/rootedfs/rooted_fs_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/mutation.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/mutation_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/periodic_check.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_feedback.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_generate.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_generate_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_gallery_page.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_image.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_organize.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_second_opinion_worktree.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/toolboxcommands/report_second_opinion_worktree_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/lessons-do-work-cli.md` (modified)
+- `skills/do-work/tools/install-do-work-suite.sh` (modified)
+- `skills/do-work/tools/prime-do-work-update.md` (modified)
+
+**What was done:** The command line tool needs Go 1.25.0 or newer to build itself. The copied file functions are gone and Go's own functions are used.
+
+## Decisions
+
+D-01. Removed the retry for a missing temporary tool path. [Go 1.25.0 builtTool](https://github.com/golang/go/blob/go1.25.0/src/cmd/go/internal/tool/tool.go#L261-L282) selects the cached executable on the first `-n` call (Go issue 72824). The launcher now asks once.  
+Value: Computers with recent Go build locally. Older versions use the checked binary.  
+Risk: An offline Go 1.24 machine needs a cached copy for that release or a reachable mirror.
+
+D-02. REQ-908 removed the old archive test hook, so the HTTP fixture swaps the parent after staging begins. REQ-896 removed the screenshot copy command. Its test now exercises the current private file writer through the replacement callback. No retired command or production hook was restored.  
+Value: A parent rename no longer stops publication or redirects it to the new path.  
+Risk: A successful write can be found in the moved directory.
+
+D-03. [Go 1.25.0 nested roots](https://github.com/golang/go/blob/go1.25.0/src/os/root_unix.go#L58-L74) can retain a relative name. Reopening that name from the working directory broke gallery validation. The same ancestor checks now run on the supplied handle. No publication helpers were merged.
+
+D-04. Moved escaping rename, link collision, directory escape and linked sibling removal coverage to callers. Go owns the exact moment after enumeration and exposes no callback there. The checkout test verifies removal of the link and survival of its sibling. [Go’s removal implementation](https://github.com/golang/go/blob/go1.25.0/src/os/removeall_at.go#L84-L110) passes the listing descriptor into recursion. Dropped tests specific to the backport’s name resolution and basic standard library behavior.
+
+## Discovered Tasks
+
+- impact-negligible — The update prime still describes a timestamp-based launcher check. The launcher uses the Go build cache. This is separate from changing the minimum version. → report only
+
+## Qualification
+
+Passed. The typed check is satisfied. `go.mod` and the launcher both say 1.25.0, the package `internal/rootedfs` is gone, and no Go file names it.
+
+The three swap tests prove both parts now: the write lands in the folder that was opened first, and the outside folder stays untouched. The builder moved the other useful proofs of the removed package to tests of its callers. With a nested folder, newer Go gives a relative name, which broke the check of the report gallery. The builder found that with a test and repaired it.
+
+The retry for the temporary path of `go tool -n` is gone, because Go 1.25.0 prints the cached path at once.
+
+The coordinator read the whole diff and joined the branch with `main` in `prescribed-shell-primitives.md`, where REQ-903 had removed the paragraph with the version. After the join `go vet`, the tests of the five changed packages, the launcher test, `audit-lockins.sh` and `shipped-package-reference-contract.sh` passed.

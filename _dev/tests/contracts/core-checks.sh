@@ -743,7 +743,7 @@ for retired_heading in \
 done
 for retired_recipe in \
   'do-work-cli.sh preflight' \
-  'tools/checks/qualify.sh' \
+  'do-work-cli.sh qualify' \
   'check-green-gate --' \
   'record-green-gate --gate-exit-status'; do
   if grep -qF "$retired_recipe" "$work_action"; then

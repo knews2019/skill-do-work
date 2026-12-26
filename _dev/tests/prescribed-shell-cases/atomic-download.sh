@@ -10,7 +10,7 @@ printf '%s\n' '#!/usr/bin/env bash' 'output_path=""' 'while [ "$#" -gt 0 ]; do c
 chmod +x "$atomic_bin/curl"
 # The target must be absent here: an occupied target is refused before curl runs, and a
 # refusal would satisfy every assertion below without a failed transfer ever happening.
-PATH="$atomic_bin:$PATH" "$core_scripts/atomic-download.sh" https://example.invalid/fail "$fixture_root/atomic-target" >/dev/null 2>&1 && fail_case 'atomic-download partial-publication case accepted a failed transfer'
+PATH="$atomic_bin:$PATH" "$core_cli" atomic-download --source-url https://example.invalid/fail --target-path "$fixture_root/atomic-target" >/dev/null 2>&1 && fail_case 'atomic-download partial-publication case accepted a failed transfer'
 [ ! -e "$fixture_root/atomic-target" ] || fail_case 'atomic-download partial-publication case published a failed transfer'
 leaked_private_paths="$(find "$fixture_root" -name 'atomic-target.download.*' -print -quit)" \
   || fail_case 'atomic-download partial-publication case could not search the fixture tree for private scratch'
@@ -55,7 +55,7 @@ chmod +x "$atomic_retry_bin/curl"
 GH_TOKEN='' GITHUB_TOKEN='' PATH="$atomic_retry_bin:$PATH" \
   ATOMIC_ATTEMPT_LOG="$fixture_root/atomic-attempts" \
   ATOMIC_HEADER_LOG="$fixture_root/atomic-header" \
-  "$core_scripts/atomic-download.sh" https://example.invalid/rate-limited "$fixture_root/atomic-retry-target" >/dev/null 2>&1 \
+  "$core_cli" atomic-download --source-url https://example.invalid/rate-limited --target-path "$fixture_root/atomic-retry-target" >/dev/null 2>&1 \
   || fail_case 'atomic-download retry case did not survive a transient 429'
 [ "$(cat "$fixture_root/atomic-retry-target")" = complete-payload ] \
   || fail_case 'atomic-download retry case did not publish the successful attempt'
@@ -73,14 +73,14 @@ leaked_private_paths="$(find "$fixture_root" -name 'atomic-retry-target.download
 GH_TOKEN=primary-token GITHUB_TOKEN=fallback-token PATH="$atomic_retry_bin:$PATH" \
   ATOMIC_ATTEMPT_LOG="$fixture_root/atomic-credential-attempts" \
   ATOMIC_HEADER_LOG="$fixture_root/atomic-credential-header" \
-  "$core_scripts/atomic-download.sh" https://example.invalid/private "$fixture_root/atomic-credential-target" >/dev/null 2>&1 \
+  "$core_cli" atomic-download --source-url https://example.invalid/private --target-path "$fixture_root/atomic-credential-target" >/dev/null 2>&1 \
   || fail_case 'atomic-download credential case returned nonzero'
 [ -z "$(cat "$fixture_root/atomic-credential-header")" ] \
   || fail_case 'atomic-download credential case leaked GH_TOKEN to an unrelated host'
 GH_TOKEN='' GITHUB_TOKEN=fallback-token PATH="$atomic_retry_bin:$PATH" \
   ATOMIC_ATTEMPT_LOG="$fixture_root/atomic-fallback-attempts" \
   ATOMIC_HEADER_LOG="$fixture_root/atomic-fallback-header" \
-  "$core_scripts/atomic-download.sh" https://example.invalid/private "$fixture_root/atomic-fallback-target" >/dev/null 2>&1 \
+  "$core_cli" atomic-download --source-url https://example.invalid/private --target-path "$fixture_root/atomic-fallback-target" >/dev/null 2>&1 \
   || fail_case 'atomic-download fallback-credential case returned nonzero'
 [ -z "$(cat "$fixture_root/atomic-fallback-header")" ] \
   || fail_case 'atomic-download fallback-credential case leaked GITHUB_TOKEN to an unrelated host'
@@ -105,7 +105,7 @@ atomic_occupied_target="$fixture_root/atomic-occupied-target"
 mkdir -p "$atomic_occupied_target"
 printf 'occupant\n' > "$atomic_occupied_target/pre-existing.txt"
 PATH="$atomic_success_bin:$PATH" \
-  "$core_scripts/atomic-download.sh" https://example.invalid/payload "$atomic_occupied_target" >/dev/null 2>&1 \
+  "$core_cli" atomic-download --source-url https://example.invalid/payload --target-path "$atomic_occupied_target" >/dev/null 2>&1 \
   && fail_case 'atomic-download occupied-target case reported success for a publication that nested'
 [ -d "$atomic_occupied_target" ] \
   || fail_case 'atomic-download occupied-target case did not leave the occupying directory in place'
@@ -123,7 +123,7 @@ leaked_private_paths="$(find "$atomic_occupied_target" -name '*.download.*' -pri
 atomic_nonempty_target="$fixture_root/atomic-nonempty-target"
 printf 'kept' > "$atomic_nonempty_target"
 PATH="$atomic_success_bin:$PATH" \
-  "$core_scripts/atomic-download.sh" https://example.invalid/payload "$atomic_nonempty_target" >/dev/null 2>&1 \
+  "$core_cli" atomic-download --source-url https://example.invalid/payload --target-path "$atomic_nonempty_target" >/dev/null 2>&1 \
   && fail_case 'atomic-download non-empty-target case replaced an occupied regular file'
 [ "$(cat "$atomic_nonempty_target")" = kept ] \
   || fail_case 'atomic-download non-empty-target case disturbed the occupying bytes'
@@ -131,7 +131,7 @@ PATH="$atomic_success_bin:$PATH" \
 atomic_empty_target="$fixture_root/atomic-empty-target"
 : > "$atomic_empty_target"
 PATH="$atomic_success_bin:$PATH" \
-  "$core_scripts/atomic-download.sh" https://example.invalid/payload "$atomic_empty_target" >/dev/null 2>&1 \
+  "$core_cli" atomic-download --source-url https://example.invalid/payload --target-path "$atomic_empty_target" >/dev/null 2>&1 \
   || fail_case 'atomic-download zero-byte-target case refused to repair an interrupted download'
 [ "$(cat "$atomic_empty_target")" = complete-payload ] \
   || fail_case 'atomic-download zero-byte-target case did not publish over the empty target'

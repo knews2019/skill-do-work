@@ -62,9 +62,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## The result
 
 ### One result, two renderings
-- **Rule:** Every command returns one typed result. The text and the JSON output are both rendered from that same result, so they name the same outcome, finding codes, next steps and evidence.
+- **Rule:** Every command returns one typed result. The text and the JSON output are both rendered from that same result, so they name the same outcome, finding codes, next steps and evidence. Exception: `audit-metrics` prints Markdown tables in text mode only and refuses `--format json` with `AUDIT-METRICS-TEXT-ONLY`.
 - **Reason:** A reader of either form must reach the same decision. Two separate builders would drift apart.
-- **Proof:** `resultmodel` `TestRenderersUseOneNormalizedResult`, `TestSelectionTextAndJSONCarryTheSameTypedCommands` and `TestGateDeferralEvidenceHasTypedJSONAndTextParity`, `commandruntime` `TestExitCodeContractThroughRealGitTransactions`.
+- **Proof:** `resultmodel` `TestRenderersUseOneNormalizedResult`, `TestSelectionTextAndJSONCarryTheSameTypedCommands` and `TestGateDeferralEvidenceHasTypedJSONAndTextParity`, `commandruntime` `TestExitCodeContractThroughRealGitTransactions`, `toolboxcommands` `TestRemediationAuditCanonicalTextAndTypedOrder`.
 
 ### The JSON result has a fixed shape
 - **Rule:** The JSON result is one object, indented by two spaces and ended by a newline. It always carries `schema_version` (now `1`), `command`, `outcome`, `repository_root`, `findings`, `changes`, `skipped_work`, `selected`, `excluded`, `selection_summary`, `rollback` and `finalizations`. A list is always an array, never `null`, and this holds inside nested records too. A typed section that a command did not produce (for example `advance` or `gate_evidence`) is left out. `rollback.status` is the empty string when the command ran no Git transaction.
@@ -170,10 +170,10 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Reason:** Callers read the exact status and output. Relative paths and the default repository root must resolve against the caller's folder.
 - **Proof:** shell cases "Argv reaches the tool byte-for-byte, and the module directory is the one beside the launcher.", "The tool's exact exit status is the launcher's exit status, with nothing added to its output." and "The launcher writes nothing into the module tree" (its working-folder check only compares argv).
 
-### Go 1.24.0 or newer builds the program on demand
-- **Rule:** When `go` on PATH reports version 1.24.0 or newer, the launcher builds the program with `go tool` from the `tool` directive in `go.mod`, lets the Go build cache decide when to rebuild, and runs the cached executable. When Go 1.24 first prints a build path that does not exist yet, the launcher asks once more for the cached path.
+### Go 1.25.0 or newer builds the program on demand
+- **Rule:** When `go` on PATH reports version 1.25.0 or newer, the launcher builds the program with `go tool` from the `tool` directive in `go.mod`, lets the Go build cache decide when to rebuild, and runs the cached executable.
 - **Reason:** The toolchain knows exactly when sources changed. A timestamp check would rebuild too often or run stale code.
-- **Proof:** shell case "Go 1.24 prints a temporary build path from the first uncached `go tool -n`" and the `go.mod` tool directive check at the top of the script.
+- **Proof:** shell case "Go 1.25.0 builds the command on the first invocation." and the `go.mod` tool directive check at the top of the script.
 
 ### A failed build stops
 - **Rule:** When a usable Go toolchain cannot build the program, the launcher prints `do-work-cli: the Go toolchain could not build the command; nothing was run` to stderr, exits 2, and runs nothing. It does not fall back to a prebuilt binary.
@@ -181,7 +181,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** shell case "A toolchain that cannot build the command refuses actionably and runs nothing."
 
 ### Without usable Go, a checked prebuilt binary runs
-- **Rule:** When Go is missing, its version cannot be read, or it is older than 1.24.0, the launcher uses the prebuilt binary for the installed suite version (read from `actions/version.md` beside the launcher) and the host platform (Linux or macOS, amd64 or arm64). A cached copy under `$XDG_CACHE_HOME/do-work-cli/<version>/`, or `$HOME/.cache/do-work-cli/<version>/`, runs with no network and nothing on stderr. Otherwise the launcher downloads the binary and `SHA256SUMS` from `DO_WORK_CLI_RELEASE_BASE` (default: the GitHub releases of the suite) with bounded timeouts, checks the digest, moves the binary into the cache in one step, prints one line to stderr naming the reason and the cached path, and runs it.
+- **Rule:** When Go is missing, its version cannot be read, or it is older than 1.25.0, the launcher uses the prebuilt binary for the installed suite version (read from `actions/version.md` beside the launcher) and the host platform (Linux or macOS, amd64 or arm64). A cached copy under `$XDG_CACHE_HOME/do-work-cli/<version>/`, or `$HOME/.cache/do-work-cli/<version>/`, runs with no network and nothing on stderr. Otherwise the launcher downloads the binary and `SHA256SUMS` from `DO_WORK_CLI_RELEASE_BASE` (default: the GitHub releases of the suite) with bounded timeouts, checks the digest, moves the binary into the cache in one step, prints one line to stderr naming the reason and the cached path, and runs it.
 - **Reason:** A host without a recent Go must still run the commands, and only bytes that match the published digest may run.
 - **Proof:** shell cases "Prebuilt route: with a release staged for the installed version", "The cached copy serves later runs with no release reachable and nothing on stderr" and "A too-old toolchain takes the same prebuilt route."
 
@@ -440,19 +440,19 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 ## Staying inside a folder
 
 ### Rooted operations never leave their root folder
-- **Rule:** A rename, hard link, folder creation, read or recursive removal that the program runs inside a root folder refuses an absolute path and any path whose parts lead outside the root, for example through a symlink. A root that cannot prove which directory it holds is refused. On the Go 1.24 floor, rename and link check the path first and then call the operating system, so a symlink swapped in between those two steps can still redirect them. Using that gap needs write access inside the root.
+- **Rule:** A rename, hard link, folder creation, read or recursive removal that the program runs inside a root folder refuses an absolute path and any path whose parts lead outside the root, for example through a symlink. Renames and hard links use the open folder even if its old name now points elsewhere.
 - **Reason:** Containment must hold even when a folder in the path is a symlink planted by someone else.
-- **Proof:** `rootedfs` `TestRenameStaysInsideTheRoot`, `TestNestedRootsRefuseUnresolvableNames` and `TestMkdirAllCreatesThroughTheRoot`.
+- **Proof:** `gittransaction` `TestRollbackCannotQuarantineThroughAnEscapingLink`, `archivefetch` `TestDownloadAtomicParentSwapCannotOverwriteOutsideTarget` and `TestArchiveFetchParentSwapCannotRedirectRegularReplacement`, plus `toolboxcommands` `TestPrivateCopyParentSwapCannotRedirectPublicationOrCleanup`, `TestRootedMkdirRefusesEscapingPaths` and `TestGalleryReadUsesOpenedSkillDirectoryForLinkChecks`.
 
 ### A rooted link never overwrites
 - **Rule:** A hard link inside a root fails when the destination name already exists.
 - **Reason:** A link is how the program publishes a file without replacing anything that stands there.
-- **Proof:** `rootedfs` `TestLinkPublishesExclusively`.
+- **Proof:** `archivefetch` `TestDownloadAtomicRefusesTargetCreatedDuringTransfer`.
 
 ### Recursive removal stays in the folder it listed
-- **Rule:** Recursive removal removes symlinks and never follows them. It checks that the folder it opened is the folder it inspected, lists the children through that open folder, and removes them through it. A folder swapped for a symlink after the listing cannot send the removal into another folder.
+- **Rule:** Recursive removal removes symlinks and never follows them. It opens each folder without following links, lists the children through that open folder, and removes them through it. A folder swapped for a symlink after the listing cannot send the removal into another folder.
 - **Reason:** Repository containment alone still allows deleting unrelated files inside the repository.
-- **Proof:** `rootedfs` `TestRemoveAllKeepsEnumeratedDirectoryBound`.
+- **Proof:** `toolboxcommands` `TestSecondOpinionBundleRemovalLeavesLinkedSiblingIntact` checks the checkout. Go’s [recursive removal](https://github.com/golang/go/blob/go1.25.0/src/os/removeall_at.go#L84-L110) uses the same open folder to list and remove children.
 
 ## Git transactions
 
@@ -668,12 +668,12 @@ The core program has no command that reserves a number ahead of time. The rules 
 ### add-local-git-exclude writes only Git's private exclude file
 - **Rule:** `add-local-git-exclude --probe-path P [--pattern X]` appends one line to the exclude file that `git rev-parse --git-path info/exclude` names, so it works in linked worktrees. It never edits `.gitignore`. The default pattern is `**/P`. It writes nothing when Git already ignores the probe path or when the exact pattern line is already there. A path or pattern with a newline is refused. Outside Git it succeeds with a warning and writes nothing. `--dry-run` checks everything and writes nothing.
 - **Reason:** Transient local files must stay out of commits without changing the project's shared ignore rules.
-- **Proof:** `corehelpers` `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell case `add-local-git-exclude subdirectory case` in `prescribed-shell-cases/add-local-git-exclude.sh`.
+- **Proof:** `corehelpers` `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell case `add-local-git-exclude subdirectory case`.
 
 ### stage-exact-deletion stages one exact deletion
 - **Rule:** `stage-exact-deletion --path P` stages the deletion of one tracked path, read as a literal path and never as a pathspec pattern. When the index already holds exactly that deletion, it succeeds without changing the index. Before staging, it checks that the path is exactly one unstaged tracked deletion, and refuses with the index unchanged otherwise. It stages with `git rm --cached` on that one path, which removes only the index entry and never stages file content. After staging it checks that the index holds exactly one deletion of that path. `--dry-run` checks that the path is exactly one unstaged tracked deletion and leaves the index unchanged.
 - **Reason:** The commit action stages deletions of protected paths, so no other path and no file content may enter the index with them.
-- **Proof:** `corehelpers` `TestStageExactDeletionStagesOnlyNamedPath`, `TestStageExactDeletionRefusesModifiedFile`, `TestStageExactDeletionRefusesTrackedDirectory`, `TestStageExactDeletionRefusalLeavesIndexBytesUnchanged` and `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell cases `stage-exact-deletion pathological-name case` and `stage-exact-deletion literal-pathspec case` in `prescribed-shell-cases/stage-exact-deletion.sh`.
+- **Proof:** `corehelpers` `TestStageExactDeletionStagesOnlyNamedPath`, `TestStageExactDeletionRefusesModifiedFile`, `TestStageExactDeletionRefusesTrackedDirectory`, `TestStageExactDeletionRefusalLeavesIndexBytesUnchanged` and `TestMutatingGitHelpersDryRunLeavesIndexAndExcludeUnchanged`; shell cases `stage-exact-deletion pathological-name case` and `stage-exact-deletion literal-pathspec case`.
 
 ---
 
@@ -853,11 +853,6 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Reason:** Archived records change only by a deliberate user audit, and a partial walk must never look clean.
 - **Proof:** Shell cases `audit-archive-timestamps fixing case`, `audit-archive-timestamps report-only case`, `audit-archive-timestamps clean-archive case`, `audit-archive-timestamps blameless report-only case`, `audit-archive-timestamps voiced-refusal case` and `audit-archive-timestamps failed-walk case`. `corehelpers` `TestAuditArchiveTimestampsReportOnlyFailsOnUnrepairableStamp`. No hook: none yet.
 
-### The timestamp scripts forward to the CLI
-- **Rule:** `scripts/repair-req-timestamps.sh [root]` and `scripts/audit-archive-timestamps.sh [--fix] [root]` only forward to `do-work-cli` with `--format text`. When the CLI launcher is missing, they exit non-zero and never report clean.
-- **Reason:** One Go implementation means one set of guards, and a partial install must not claim it checked anything.
-- **Proof:** Shell case `audit-archive-timestamps missing-library case`.
-
 ## SessionStart hook
 
 The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), the [finalization check](#unfinished-finalizations-are-reported-never-resumed) and the [stamp repair](#repair-req-timestamps-fixes-queue-and-working-stamps-in-place).
@@ -870,7 +865,7 @@ The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), t
 ## Forensics action
 
 ### Forensics delegates every mechanical check to doctor
-- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp scripts or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
+- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp commands or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
 - **Reason:** Two mechanical authorities would drift apart, and lesson prose needs judgment that a program cannot give.
 - **Proof:** `doctor` `TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor` and `TestForensicsActionPlacesAndCountsBoardFindingsDeterministically`.
 

@@ -131,25 +131,6 @@ func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate s
 	if info, statErr := os.Stat(draftPath); statErr != nil || !info.Mode().IsRegular() {
 		return usageResult(CommandArchitecture, "draft is not a regular file: "+draft)
 	}
-	if os.Getenv("DO_WORK_COMPATIBILITY_SHIM") == "1" {
-		staged, stageError := os.CreateTemp("", "architecture-report-copy.*")
-		if stageError != nil {
-			return architectureFailure(stageError.Error())
-		}
-		stagedPath := staged.Name()
-		_ = staged.Close()
-		defer os.Remove(stagedPath)
-		// The draft bytes are already in hand; staging round-trips them through the temp file
-		// the shim expects. os.CreateTemp made stagedPath at 0600 and os.WriteFile truncates
-		// an existing file without re-applying the mode, which is what `cp` did here too.
-		if copyError := os.WriteFile(stagedPath, data, 0o600); copyError != nil {
-			return architectureFailure("draft copy failed: " + copyError.Error())
-		}
-		data, err = os.ReadFile(stagedPath)
-		if err != nil {
-			return architectureFailure(err.Error())
-		}
-	}
 	candidateAbs := candidate
 	if !filepath.IsAbs(candidateAbs) {
 		candidateAbs = filepath.Join(ctx.RepositoryRoot, candidate)

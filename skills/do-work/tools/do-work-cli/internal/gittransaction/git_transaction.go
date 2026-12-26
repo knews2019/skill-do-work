@@ -19,7 +19,6 @@ import (
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/ownedprocess"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/rootedfs"
 )
 
 type FailureKind string
@@ -1227,13 +1226,13 @@ func quarantineAndRestore(root *os.Root, state targetState, published publishedS
 	}
 	quarantined := filepath.Join(directory, "object")
 	cleanupDirectory := func() { _ = root.Remove(directory) }
-	if err := rootedfs.Rename(root, filepath.FromSlash(state.path), quarantined); err != nil {
+	if err := root.Rename(filepath.FromSlash(state.path), quarantined); err != nil {
 		cleanupDirectory()
 		return "", fmt.Errorf("quarantine %s %s: %w", state.kind, state.path, err)
 	}
 	if !published.stillOwned(root, quarantined) {
 		if _, targetError := root.Lstat(filepath.FromSlash(state.path)); os.IsNotExist(targetError) {
-			if restoreError := rootedfs.Rename(root, quarantined, filepath.FromSlash(state.path)); restoreError != nil {
+			if restoreError := root.Rename(quarantined, filepath.FromSlash(state.path)); restoreError != nil {
 				return "", fmt.Errorf("%s changed after publication; replacement retained at %s: %v", state.kind, quarantined, restoreError)
 			}
 			cleanupDirectory()
@@ -1304,7 +1303,7 @@ func rootedCreateRegular(root *os.Root, path string, contents []byte, mode os.Fi
 	rootPath := filepath.FromSlash(path)
 	parent := filepath.Dir(rootPath)
 	if parent != "." {
-		if err := rootedfs.MkdirAll(root, parent, 0o755); err != nil {
+		if err := root.MkdirAll(parent, 0o755); err != nil {
 			return err
 		}
 	}

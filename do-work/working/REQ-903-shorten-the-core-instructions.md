@@ -27,6 +27,8 @@ estimate:
 dispatch_at: 2026-12-26T19:31:46Z
 builder_handback_at: 2026-12-26T19:59:43Z
 integration_at: 2026-12-26T19:59:44Z
+review_at: 2026-12-26T20:03:55Z
+commit: 3fc92ecefc36dbdb3833fe8648475b8a78d30671
 ---
 # Shorten core instructions that repeat themselves
 ## What
@@ -216,3 +218,43 @@ Passed. The typed check is satisfied. All 13 rows are addressed, the row about `
 The Terra builder stopped after 2 of the 13 rows, and an Astra builder continued on the same branch. It checked the inherited cuts against the original text too.
 
 The coordinator read the whole change in the work loop, cleanup, worktree rules, crew files and product rules. The rules about consent, secrets, forced deletion, foreign claims and stale runs are still there, now in the step that they protect. The branch merged without a conflict.
+
+## Testing
+
+**Tests run:**
+- Repository gate `bash _dev/tests/maintainer-verify.sh` on `6d40e97ae`, which contains the last merge of this request: exit 0, 486 s. An earlier run on `8fdf301cf` stopped only on the time limit of two test files (43 s and 40 s of 30 s, busy machine).
+- Focused: `audit-lockins.sh`, `shipped-package-reference-contract.sh`, `prescribed-shell-canonicalization.sh`, `defensive-surface-audit.sh`, `contract-regressions.sh`, `action-shell-blocks.sh`, `go test -p 2 ./internal/doctor/` (exit 0)
+- Update rehearsal by the builder in a scratch project: 0.364.0 installed, updated to this branch, `just do-work-cleanup` and `just do-work-doctor` ran
+
+**Result:** ✓ All passing
+
+**Red-green validation:** `wc -l roadmap.md forensics.md sample-archived-req.md`: ✗ 166, 168 and 113 → ✓ 91, 103 and no such file.
+
+**Existing tests updated:** the places that looked for a removed table or heading. The checks for secrets and fallbacks stay.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+Reviewer: claude-opus-5-6 (high). Verdict: approve. No blocking finding.
+
+The reviewer compared every deleted closing row in 13 action files with the text that stays and found no lost rule that would make an agent act wrongly. The unique rules stand in the step that they protect. All 56 fields of the request schema are still there. It followed four flows with the new text only: cleanup with a blanked request and a stale run (also run in a scratch project), a conflict at the hand-back merge, a review without a usable acceptance test, and a roadmap with a dependency cycle.
+
+NOT BLOCKING: the defaults of six fields stand only in the Go source now; `AGENTS.md` and `prime-action-files.md` still say "earned sections"; `forensics.md` has a Step 1 and then checks 10 and 14; `roadmap.md` explains a dependency cycle only when the status already says so, as before; one clumsy sentence in `prompt-injection.md`; double blank lines in three files.
+
+RISK: Low. ACCEPTANCE: Pass.
+
+*Reviewed by review-work action*
+
+## Heavy Verification Plan
+
+- Base revision: `8fdf301cfc3ff8a09117d733ea933ef2bbf2afb5`
+- Target revision: `3fc92ecefc36dbdb3833fe8648475b8a78d30671`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 2 changed paths, first: _dev/tests/audit-lockins.sh matched subtree _dev/tests
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 2 changed paths, first: _dev/tests/audit-lockins.sh matched subtree _dev/tests
+- `do-work-cli-integrations`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane do-work-cli-integrations` — 2 changed paths, first: _dev/tests/audit-lockins.sh matched subtree _dev/tests
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 53 changed paths, first: _dev/tests/audit-lockins.sh matched subtree _dev/tests
+- `updater`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane updater` — 3 changed paths, first: _dev/tests/audit-lockins.sh matched subtree _dev/tests
+- `installer`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane installer` — 3 changed paths, first: README.md matched exact path README.md

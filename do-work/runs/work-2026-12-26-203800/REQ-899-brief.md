@@ -1,7 +1,44 @@
+# Builder brief for REQ-899
+
+Read the common rules first and follow them: `/Users/t2/2code/skill-do-work2/do-work/runs/work-2026-12-26-203800/common-brief.md`
+
+- Act as a pragmatic senior developer. Use judgement, not pedantry.
+- Build only what the REQ asks. No extra options, layers or refactors.
+- If a question comes up, use the REQ's recommended answer or a sensible default, record it and continue. Report BLOCKED only when no sensible default exists. Never ask and wait.
+
+- Branch name for `git branch -m`: `worktree-agent-REQ-899-one-copy-of-each-helper`
+- Hand-back file: `/Users/t2/2code/skill-do-work2/do-work/runs/work-2026-12-26-203800/REQ-899-handback.md`
+- Subject prefix of every commit: `[REQ-899] `
+- Extra crew files to read: `backend.md`, `go-style.md`
+- Guidance, not override: `skills/do-work/specs/refactor.md`
+- Audit notes, read the matching section before each cut: `/Users/t2/2code/skill-do-work2/do-work/user-requests/UR-254/assets/REQ-899-audit-notes.md`
+- The full input of the user, for context only: `/Users/t2/2code/skill-do-work2/do-work/user-requests/UR-254/input.md`
+
+## Notes from the coordinator
+Your base already has REQ-884, REQ-886, REQ-890, REQ-892, REQ-896, REQ-897, REQ-898, REQ-900, REQ-901 and REQ-905 to REQ-908 merged. Several duplicates from the notes are already gone, for example in `archivefetch`, `knowledgecommands`, `requeststate` and `resultmodel`. Search by name first. A row that is already done gets one line in the hand-back.
+REQ-910 is merged too: the package `rootedfs` is gone, and each call uses the method of `os.Root`.
+REQ-909 runs at the same time. It gives `protected-inventory` and `qualify` a new output option, changes their callers and deletes ten launcher scripts and `DO_WORK_COMPATIBILITY_SHIM`. When you change the option parsing of these two commands, keep the change small and in its own commit; the coordinator joins both branches. Do not touch the shim variable or the scripts.
+Work in this order and commit each row alone, so one row can be reverted without the others: `cli-toolbox-reports-9`, `cli-toolbox-rest-5`, `cli-transactions-install-7`, `cli-finalize-cleanup-7`, `cli-publication-state-10`, `cli-publication-state-12`, `cli-pipeline-10`.
+The aim is one definition per helper. Where two copies give different results today, first write a test for the behavior that must stay, then merge. The decisions are made:
+- Parent folders: the stricter version (refuses a link and a non-folder) wins, with a test for a linked parent folder.
+- Sections and answer notes: Windows line ends and a trailing blank line stay as they are today, with a test.
+- Options: an empty value is refused everywhere (`--diff-range=`, `--diff-range ""`, `--at-revision ""`), leftover positional arguments are refused, exit codes and finding codes stay. `install-suite` and `update-suite` may get an option twice (the `justfile` recipe puts `--skill-root` in front of the arguments of the user), and today the last value wins. Keep that for them.
+- Ids: `retire` accepts exactly what it accepts today. One strict parser for REQ and UR, UR ids in number order, the lenient prefix match separate.
+- The deferred removal of the payload folder in `finalization_prepare.go` is registered only after the early return for an existing journal. Otherwise an unfinished journal loses the files it needs.
+- `atomicfile` keeps its three platform files, because the product rule about Windows needs them. `publishCandidate` stays as it is.
+- `blocked_probe_unix.go` stays as it is.
+- Report files: the shared function that blanks spans takes the pattern as an argument. The banner check must still see marker comments.
+A helper with one caller is not a duplicate. Do not create a new package when an existing one (`sharedprimitives`, `requestmodel`, `schemanormalization`, `atomicfile`) fits.
+Checks at the end, at the same time: `go vet ./...` and `go build ./...` in both modules, `go test -p 2` for each changed package and its callers, `bash _dev/tests/audit-lockins.sh`, `bash _dev/tests/shipped-package-reference-contract.sh`, `bash _dev/tests/contract-regressions.sh`. The full gate, the slow tests and the scratch update are the coordinator's. End every background command with `< /dev/null`, or a test that reads the terminal gets paused for ever.
+
+---
+
+# The request (copy of the working file)
+
 ---
 id: REQ-899
 title: '[impact-negligible] Keep one copy of each small helper in the CLI'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -12,6 +49,17 @@ impact: impact-negligible
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T20:04:29Z
+route: A
+estimate:
+  p50_active_minutes: 45
+  confidence: medium
+  calculated_at: 2026-12-26T20:04:30Z
+  basis:
+    - Route A
+    - 30-file write set
+    - 7 acceptance criteria
+    - cross-route regression gates
 ---
 # Keep one copy of each small helper in the CLI
 ## What
