@@ -430,17 +430,6 @@ func runFixtureGitCommand(t *testing.T, repository string, args ...string) {
 	}
 }
 
-func TestTerminalSuccessAliases(t *testing.T) {
-	for _, status := range []string{"completed", "completed-with-issues", "complete", "done", "finished", "closed", " DONE "} {
-		if !terminalSuccessStatus(status) {
-			t.Errorf("status %q was not terminal success", status)
-		}
-	}
-	if terminalSuccessStatus("cancelled") {
-		t.Fatal("cancelled request was treated as successful ownership evidence")
-	}
-}
-
 func TestAssociationUnderWorkingDirectoryCheckoutSkipsBlockedArchivedRequest(t *testing.T) {
 	// A checkout beneath a directory named "working" must not turn every archived
 	// REQ into an in-flight one. In-flight-ness comes from the root being walked

@@ -14,6 +14,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
@@ -320,7 +321,7 @@ func AssociateProjectPaths(repositoryRoot string, candidates []string) (map[stri
 			}
 			record := document.TypedRecord()
 			status := record.RequestStatus
-			if !walkedRoot.active && !terminalSuccessStatus(status) {
+			if !walkedRoot.active && !schemanormalization.IsTerminalSuccess(status) {
 				return nil
 			}
 			paths, found, parseErr := allBacktickedPaths(repositoryRoot, string(contents), "Implementation Summary")
@@ -362,15 +363,6 @@ func AssociateProjectPaths(repositoryRoot string, candidates []string) (map[stri
 		output[candidate] = claims[candidate].id
 	}
 	return output, unparsedSummaries, nil
-}
-
-func terminalSuccessStatus(status string) bool {
-	switch strings.ToLower(strings.TrimSpace(status)) {
-	case "completed", "completed-with-issues", "complete", "done", "finished", "closed":
-		return true
-	default:
-		return false
-	}
 }
 
 func handleProtectedInventory(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {

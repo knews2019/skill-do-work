@@ -121,7 +121,7 @@ func BuildReleasePlan(repositoryRoot string, manifest Manifest) PublicationPlan 
 	if plan.Refusal != nil {
 		return plan
 	}
-	directories, topologyError := planCreatedDirectories(repositoryRoot, plan.TargetPaths)
+	directories, topologyError := sharedprimitives.MissingParentDirectories(repositoryRoot, plan.TargetPaths)
 	if topologyError != nil {
 		return refusedPlan(plan, "RELEASE-TOPOLOGY-UNSAFE", topologyError.Error(), nil)
 	}

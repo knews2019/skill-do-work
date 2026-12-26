@@ -17,6 +17,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/repositorymodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func ApplyPlan(ctx context.Context, plan StatePlan) resultmodel.CommandResult {
@@ -220,8 +221,6 @@ func PlannedPostimages(plan StatePlan) ([]PlannedFileImage, error) {
 	return result, nil
 }
 
-var provenanceHashPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
-
 // RecordCommitProvenance is the standalone guarded provenance authority shared by the
 // compatibility-shaped command and request-state lifecycle code. It rewrites only the
 // top-level commit scalar and refuses lossy or ambiguous documents.
@@ -234,7 +233,7 @@ func RecordCommitProvenance(ctx context.Context, repositoryRoot, requestPath, im
 			VerificationArgv:     []string{"do-work-cli", "record-commit-hash", "--verify", "--request-path", requestPath, "--implementation-hash", implementationHash},
 		}}}
 	}
-	if requestPath == "" || !provenanceHashPattern.MatchString(implementationHash) {
+	if requestPath == "" || !sharedprimitives.IsCommitHash(implementationHash) {
 		return failure("PROVENANCE-USAGE", "request path and a 7-40 character lowercase hex hash are required")
 	}
 	absolutePath := requestPath
@@ -931,11 +930,7 @@ func markdownSectionBytes(body []byte, section string) []byte {
 
 func appendSectionEntry(contents []byte, section, entry string) []byte {
 	text := strings.TrimRight(string(contents), "\n")
-	for _, visible := range requestmodel.VisibleSections([]byte(text)) {
-		// An indented heading ends the section above it but is the user's text.
-		if visible.Name != section || visible.HeadingIndent != 0 {
-			continue
-		}
+	if visible, found := requestmodel.FindSection([]byte(text), section); found {
 		if visible.End >= len(text) {
 			return []byte(text + "\n\n" + entry + "\n")
 		}
@@ -954,33 +949,7 @@ func cancellationReasonBlock(reason, summary string) string {
 	if !strings.Contains(reason, "\n") {
 		return "- **Why:** " + reason
 	}
-	return "- **Why:** " + summary + "\n" + containedOutsideText(reason)
-}
-
-func containedOutsideText(value string) string {
-	longestRun, currentRun := 0, 0
-	for _, character := range value {
-		if character == '`' {
-			currentRun++
-			if currentRun > longestRun {
-				longestRun = currentRun
-			}
-		} else {
-			currentRun = 0
-		}
-	}
-	fenceLength := longestRun + 1
-	if fenceLength < 3 {
-		fenceLength = 3
-	}
-	fence := strings.Repeat("`", fenceLength)
-	var contained strings.Builder
-	contained.WriteString("> " + fence + "\n")
-	for _, line := range strings.Split(value, "\n") {
-		contained.WriteString("> " + line + "\n")
-	}
-	contained.WriteString("> " + fence)
-	return contained.String()
+	return "- **Why:** " + summary + "\n" + sharedprimitives.QuoteOutsideLines(strings.Split(reason, "\n"), "\n")
 }
 
 func appliedChanges(changes []resultmodel.RecordedChange, commitSHA string) []resultmodel.RecordedChange {

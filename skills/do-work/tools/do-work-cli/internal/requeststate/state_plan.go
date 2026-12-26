@@ -18,6 +18,7 @@ import (
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/requestmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/schemanormalization"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func BuildPlan(snapshot *repositorymodel.RepositorySnapshot, graph *dependencygraph.DependencyGraph, options StateOptions) StatePlan {
@@ -189,7 +190,7 @@ func validateTransition(target *repositorymodel.RequestFile, graph *dependencygr
 		if options.TerminalStatus != "completed" && options.TerminalStatus != "completed-with-issues" {
 			return refuse("COMPLETE-STATUS", "terminal status must be completed or completed-with-issues", sourcePath)
 		}
-		if options.ImplementationHash != "" && !validCommitHash(options.ImplementationHash) {
+		if options.ImplementationHash != "" && !sharedprimitives.IsCommitHash(options.ImplementationHash) {
 			return refuse("COMMIT-HASH-INVALID", "implementation hash must be 7-40 lowercase hexadecimal characters", sourcePath)
 		}
 	case TransitionFail:
@@ -215,14 +216,14 @@ func validateTransition(target *repositorymodel.RequestFile, graph *dependencygr
 		if options.DependentDisposition != "leave" && options.DependentDisposition != "repoint" && options.DependentDisposition != "cascade" {
 			return refuse("CANCEL-DISPOSITION-INVALID", "dependent disposition must be leave, repoint, or cascade", sourcePath)
 		}
-		if reasonError := validateOutsideText(options.CancellationReason); reasonError != nil {
+		if reasonError := sharedprimitives.ValidateOutsideText(options.CancellationReason); reasonError != nil {
 			return refuse("CANCEL-REASON-UNSAFE", reasonError.Error(), sourcePath)
 		}
 		if strings.Contains(options.CancellationReason, "\n") {
 			if strings.TrimSpace(options.CancellationSummary) == "" || strings.ContainsAny(options.CancellationSummary, "\r\n") {
 				return refuse("CANCEL-REASON-SUMMARY-MISSING", "multiline cancellation reason requires one safe summary line", sourcePath)
 			}
-			if summaryError := validateOutsideText(options.CancellationSummary); summaryError != nil {
+			if summaryError := sharedprimitives.ValidateOutsideText(options.CancellationSummary); summaryError != nil {
 				return refuse("CANCEL-REASON-UNSAFE", summaryError.Error(), sourcePath)
 			}
 		}
@@ -243,15 +244,6 @@ func canonicalFailureType(value string) bool {
 	default:
 		return false
 	}
-}
-
-func validateOutsideText(value string) error {
-	for _, character := range []byte(value) {
-		if (character < 0x20 && character != '\n' && character != '\t') || character == 0x7f {
-			return fmt.Errorf("outside text contains unsupported control byte 0x%02x", character)
-		}
-	}
-	return nil
 }
 
 func projectedURClosed(snapshot *repositorymodel.RepositorySnapshot, target *repositorymodel.RequestFile, options StateOptions) bool {
@@ -463,7 +455,11 @@ func planTargets(plan *StatePlan) {
 	} else if len(plan.Options.AcceptedPreimageDigests) > 0 {
 		plan.ExistingDirtyTargetPaths = preimageProvenDirtyPaths(plan.RepositoryRoot, existingDirtyTrackedPaths(plan.RepositoryRoot, plan.TargetPaths), plan.Options.AcceptedPreimageDigests)
 	}
-	plan.CreatedDirectoryPaths = missingParentDirectories(plan.RepositoryRoot, plan.TargetPaths)
+	directories, topologyError := sharedprimitives.MissingParentDirectories(plan.RepositoryRoot, plan.TargetPaths)
+	if topologyError != nil && plan.Refusal == nil {
+		plan.Refusal = refuse("TARGET-INSPECTION-FAILED", topologyError.Error(), plan.TargetPaths...)
+	}
+	plan.CreatedDirectoryPaths = directories
 }
 
 // planLinkRewrites repoints links to every file this plan moves (D-05), through the shared
@@ -604,39 +600,6 @@ func existingUntrackedPaths(repositoryRoot string, paths []string) []string {
 		}
 	}
 	return untracked
-}
-
-func missingParentDirectories(repositoryRoot string, paths []string) []string {
-	directorySet := map[string]bool{}
-	for _, path := range paths {
-		for directory := filepath.Dir(filepath.FromSlash(path)); directory != "."; directory = filepath.Dir(directory) {
-			slashDirectory := filepath.ToSlash(directory)
-			if _, statError := os.Stat(filepath.Join(repositoryRoot, directory)); os.IsNotExist(statError) {
-				directorySet[slashDirectory] = true
-			}
-			if directory == filepath.Dir(directory) {
-				break
-			}
-		}
-	}
-	var directories []string
-	for directory := range directorySet {
-		directories = append(directories, directory)
-	}
-	sort.Slice(directories, func(i, j int) bool { return strings.Count(directories[i], "/") < strings.Count(directories[j], "/") })
-	return directories
-}
-
-func validCommitHash(value string) bool {
-	if len(value) < 7 || len(value) > 40 {
-		return false
-	}
-	for _, character := range value {
-		if !(character >= '0' && character <= '9') && !(character >= 'a' && character <= 'f') {
-			return false
-		}
-	}
-	return true
 }
 
 func mustReadFile(repositoryRoot, relativePath string) []byte {

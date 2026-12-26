@@ -15,6 +15,7 @@ import (
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func TestRemediationF1RootedParentsRefuseCreateAndMoveSwapsOutsideRepository(t *testing.T) {
@@ -310,7 +311,7 @@ func TestRemediationF9ApplyPlanDryRunAndCommitExposeSameExactTargets(t *testing.
 		{Kind: MutationCreate, Path: "do-work/.req-reservations/REQ-1", Contents: []byte("REQ-1\n"), Mode: 0o644},
 	}}
 	plan = finalizePlan(plan)
-	plan.CreatedDirectoryPaths, _ = planCreatedDirectories(repositoryRoot, plan.TargetPaths)
+	plan.CreatedDirectoryPaths, _ = sharedprimitives.MissingParentDirectories(repositoryRoot, plan.TargetPaths)
 	dryRun := ApplyPlan(t.Context(), plan, true, false)
 	if _, err := os.Lstat(filepath.Join(repositoryRoot, "do-work")); !os.IsNotExist(err) {
 		t.Fatalf("dry-run changed tree: %v", err)
@@ -363,7 +364,7 @@ func TestApplyCapturePlanRollsBackEveryCreatedFileAndDirectory(t *testing.T) {
 		{Kind: MutationCreate, Path: "do-work/queue/REQ-1-test.md", Contents: []byte("request"), Mode: 0o644},
 	}}
 	plan = finalizePlan(plan)
-	plan.CreatedDirectoryPaths, _ = planCreatedDirectories(repositoryRoot, plan.TargetPaths)
+	plan.CreatedDirectoryPaths, _ = sharedprimitives.MissingParentDirectories(repositoryRoot, plan.TargetPaths)
 	previous := beforePublicationMutation
 	beforePublicationMutation = func(index int, _ PlannedMutation) error {
 		if index == 2 {

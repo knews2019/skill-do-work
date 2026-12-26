@@ -109,3 +109,9 @@ func ParseSemanticVersion(value string) ([3]int, bool) {
 	}
 	return components, true
 }
+
+// IsCommitHash reports whether value is a full or abbreviated Git commit hash as records store
+// it: 7 to 40 lowercase hex digits.
+func IsCommitHash(value string) bool {
+	return len(value) >= 7 && len(value) <= 40 && strings.Trim(value, "0123456789abcdef") == ""
+}

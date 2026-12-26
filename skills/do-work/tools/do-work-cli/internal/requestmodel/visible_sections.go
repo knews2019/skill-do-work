@@ -117,13 +117,24 @@ func VisibleSections(body []byte) []VisibleSection {
 	return sections
 }
 
+// FindSection returns the first visible section with this name whose heading starts at column 0.
+// An indented heading ends the section above it but is the user's text.
+func FindSection(body []byte, sectionName string) (VisibleSection, bool) {
+	for _, section := range VisibleSections(body) {
+		if section.Name == sectionName && section.HeadingIndent == 0 {
+			return section, true
+		}
+	}
+	return VisibleSection{}, false
+}
+
 // leadingPunctuationRun returns the ASCII punctuation mark a line opens with and
 // how many times it repeats. The mark counts only inside CommonMark's block
 // indent (see blockIndentContent); deeper indentation is code, so it opens or
 // closes no fence.
 func leadingPunctuationRun(line string) (byte, int) {
 	content, isBlockStart := blockIndentContent(strings.TrimRight(line, " \t\r"))
-	if !isBlockStart || content == "" || !isMarkdownBlockPunctuation(content[0]) {
+	if !isBlockStart || content == "" || !IsMarkdownBlockPunctuation(content[0]) {
 		return 0, 0
 	}
 	runLength := 0
@@ -189,11 +200,11 @@ func backtickRunLength(text string, start int) int {
 	return end - start
 }
 
-// isMarkdownBlockPunctuation is CommonMark's own ASCII punctuation class, taken
+// IsMarkdownBlockPunctuation is CommonMark's own ASCII punctuation class, taken
 // wholesale rather than narrowed to the marks today's fence syntax happens to
 // use. The narrower set would be an enumeration to revisit whenever a dialect
 // adds a construct, which is exactly how a fence-blind classifier reopens.
-func isMarkdownBlockPunctuation(value byte) bool {
+func IsMarkdownBlockPunctuation(value byte) bool {
 	return value >= '!' && value <= '/' ||
 		value >= ':' && value <= '@' ||
 		value >= '[' && value <= '`' ||
@@ -209,7 +220,7 @@ func isMarkdownBlockPunctuation(value byte) bool {
 // found again. The exclusion is by construct, not by run length: no run of "#"
 // encloses anything, since seven or more open nothing at all.
 func isEnclosingFenceCharacter(value byte) bool {
-	if value == 0 || !isMarkdownBlockPunctuation(value) {
+	if value == 0 || !IsMarkdownBlockPunctuation(value) {
 		return false
 	}
 	return value != '-' && value != '_' && value != '*' && value != '=' && value != '#'

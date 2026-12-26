@@ -1,7 +1,6 @@
 package publication
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/markdownlinks"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func DecodeManifest(reader io.Reader, expectedOperation OperationName) (Manifest, error) {
@@ -96,49 +96,14 @@ func readPayload(repositoryRoot string, payload PayloadFile) ([]byte, os.FileMod
 	return contents, info.Mode(), nil
 }
 
-func validateOutsideBytes(contents []byte) error {
-	for _, value := range contents {
-		if value == 0x7f || value < 0x20 && value != '\n' && value != '\t' {
-			return fmt.Errorf("outside text contains unsupported control byte 0x%02x", value)
-		}
-	}
-	return nil
-}
-
+// containedOutsideBytes quotes a file's contents with the line ends of the record. The final line
+// end of the file adds no empty line.
 func containedOutsideBytes(contents []byte, lineEnding string) []byte {
-	longestRun, currentRun := 0, 0
-	for _, value := range contents {
-		if value == '`' {
-			currentRun++
-			if currentRun > longestRun {
-				longestRun = currentRun
-			}
-		} else {
-			currentRun = 0
-		}
+	lines := strings.Split(strings.ReplaceAll(string(contents), "\r\n", "\n"), "\n")
+	if lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
 	}
-	fenceLength := longestRun + 1
-	if fenceLength < 3 {
-		fenceLength = 3
-	}
-	fence := bytes.Repeat([]byte("`"), fenceLength)
-	normalized := bytes.ReplaceAll(contents, []byte("\r\n"), []byte("\n"))
-	lines := bytes.Split(normalized, []byte("\n"))
-	var result bytes.Buffer
-	result.WriteString("> ")
-	result.Write(fence)
-	result.WriteString(lineEnding)
-	for index, line := range lines {
-		if index == len(lines)-1 && len(line) == 0 {
-			break
-		}
-		result.WriteString("> ")
-		result.Write(line)
-		result.WriteString(lineEnding)
-	}
-	result.WriteString("> ")
-	result.Write(fence)
-	return result.Bytes()
+	return []byte(sharedprimitives.QuoteOutsideLines(lines, lineEnding))
 }
 
 func finalizePlan(plan PublicationPlan) PublicationPlan {

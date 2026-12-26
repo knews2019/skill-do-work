@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/atomicfile"
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/sharedprimitives"
 )
 
 func decodeManifest(repositoryRoot, manifestPath string) (Manifest, []byte, error) {
@@ -101,7 +102,7 @@ func validateProvenance(repositoryRoot string, manifest Manifest) error {
 			return fmt.Errorf("primary_commit provenance forbids earlier_merge_hashes")
 		}
 	case ProvenanceSuppliedCommit:
-		if !regexp.MustCompile(`^[0-9a-f]{7,40}$`).MatchString(manifest.ImplementationHash) {
+		if !sharedprimitives.IsCommitHash(manifest.ImplementationHash) {
 			return fmt.Errorf("supplied_commit provenance requires a 7-40 lowercase hex implementation_hash")
 		}
 		if err := validateSuppliedCommit(repositoryRoot, manifest.ImplementationHash); err != nil {
@@ -288,7 +289,7 @@ func validateEarlierMergeHashes(repositoryRoot, implementationHash string, earli
 	}
 	listed := map[string]bool{}
 	for _, hash := range earlierMergeHashes {
-		if !regexp.MustCompile(`^[0-9a-f]{7,40}$`).MatchString(hash) {
+		if !sharedprimitives.IsCommitHash(hash) {
 			return fmt.Errorf("earlier_merge_hashes entry %q is not a 7-40 lowercase hex commit hash", hash)
 		}
 		resolved, err := exec.Command("git", "-C", repositoryRoot, "rev-parse", "--verify", "--quiet", hash+"^{commit}").Output()
