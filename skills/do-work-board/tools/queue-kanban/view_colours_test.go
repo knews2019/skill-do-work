@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -264,10 +266,19 @@ window.addEventListener("error", function (event) { window.pageErrors.push(event
 	}
 	// Back restores the old value of a form field after the script has run, so the
 	// list named a set that the view did not have.
-	session.callDevToolsMethod(t, "Page.navigate", map[string]any{"url": "about:blank"}, true)
-	session.waitForPageCondition(t, "the empty page", `location.href === "about:blank"`)
-	session.evaluateInPage(t, `(history.back(), true)`)
-	session.waitForPageCondition(t, "the board after Back", `window.seenChoices && `+viewIsDrawn)
+	otherPage := filepath.Join(t.TempDir(), browserProbePageFileName)
+	if writeError := os.WriteFile(otherPage, []byte("<!doctype html><title>Another page</title>"), 0o644); writeError != nil {
+		t.Fatal(writeError)
+	}
+	var history struct {
+		CurrentIndex int
+		Entries      []struct{ Id int }
+	}
+	session.decodeResult(t, "browser history", session.callDevToolsMethod(t, "Page.getNavigationHistory", map[string]any{}, true), &history)
+	session.callDevToolsMethod(t, "Page.navigate", map[string]any{"url": "file://" + otherPage}, true)
+	session.waitForPageCondition(t, "the other page", `document.title === "Another page" && document.readyState === "complete"`)
+	session.callDevToolsMethod(t, "Page.navigateToHistoryEntry", map[string]any{"entryId": history.Entries[history.CurrentIndex].Id}, true)
+	session.waitForPageCondition(t, "the board after Back", `document.getElementById("view-board") && `+viewIsDrawn)
 	const shownColours = `document.getElementById("view-board").dataset.viewColours`
 	if named, shown := session.evaluateStringInPage(t, shownChoices), session.evaluateStringInPage(t, shownColours); named != shown {
 		t.Errorf("after Back the list names %q, but the view has %q", named, shown)

@@ -336,7 +336,7 @@
   }
 
   function appendTrackDependencies(card, request) {
-    var unmetIds = request.unmetDependencies || [];
+    var unmetIds = isWaitingStatus(request.status) ? request.unmetDependencies || [] : [];
     var metIds = (request.dependsOn || []).filter(function (dependencyId) { return unmetIds.indexOf(dependencyId) === -1; });
     [["waits for", unmetIds, " is-unmet"], ["depends on", metIds, ""]].forEach(function (dependencyPart) {
       if (dependencyPart[1].length === 0) {

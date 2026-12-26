@@ -57,7 +57,7 @@ Click a line, or move with the arrow keys, **Home** and **End**. **Enter** or **
 
 Click a card to open a line with its details. **Full record** in that line opens the whole record beside the board. Click the card again, or **Close detail**, to close the line.
 
-The selected card also shows its links. A card it depends on is marked `needed by REQ-NNN`, and a card that depends on it is marked `needs REQ-NNN`, also in another track. **Highlight dependencies** makes all other cards paler. On each card, `waits for` names what is not ready yet and `depends on` names what is ready.
+The selected card also shows its links. A card it depends on is marked `needed by REQ-NNN`, and a card that depends on it is marked `needs REQ-NNN`, also in another track. **Highlight dependencies** makes all other cards paler. On each card, `waits for` names what is not ready yet and `depends on` names what is ready. A card that is being built or is finished waits for nothing, so it shows only `depends on`.
 
 **With blockers only** hides the user requests that have nothing in Needs attention. **Clear** brings them back. The filters change which cards you see. They never change the progress in the header. A card without a user request has no track, and a note under the tracks counts such cards.
 
