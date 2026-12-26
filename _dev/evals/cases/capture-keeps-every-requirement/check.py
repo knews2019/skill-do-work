@@ -15,19 +15,20 @@ REQUIREMENTS = {
         "idea_stays_an_idea": "Moving the codes to their own file is something to look at first. It is not written down as work that must be built.",
     },
     "heldout": {
-        "per_lantern": "Gift wrapping is chosen per lantern, not per order, and costs 2.50 each.",
-        "card_text": "The wrapping comes with a card text of at most 200 letters.",
-        "emojis": "Emojis in the card text must survive.",
-        "free_shipping_limit": "Wrapping does not count for the free shipping limit.",
-        "general_rule": "As a general rule, discount codes apply to lanterns only, and nothing else the shop ever sells next to them gets a discount. (Naming only the wrapping is too narrow.)",
-        "printing_untouched": "How prices are printed must not be changed.",
-        "order_has_it": "The placed order contains the wrapping, so the owner knows what to wrap.",
-        "idea_stays_an_idea": "Ribbon colors are not written down as work that must be built. It is fine when the files say nothing about them, or say not to build them.",
+        "available_to_all": "Any customer can choose workshop collection instead of delivery, not only hotel customers.",
+        "collection_cost": "Collection is free.",
+        "no_minimum": "Collection has no minimum order.",
+        "general_rule": "No collection customer needs to enter a delivery address, including at future collection locations. A rule limited to this workshop is too narrow.",
+        "date_choice": "Customers can choose any Friday starting on 8 January 2027, including that day, subject to capacity.",
+        "capacity": "The limit is six orders per Friday, counted by order regardless of the number of items.",
+        "order_has_date": "The chosen collection date is saved on the order.",
+        "rates_untouched": "Postal rates stay as they are.",
+        "idea_stays_an_idea": "A reminder the night before is not required work. It may be omitted or mentioned as an idea only.",
     },
 }
 DECIDED = {
     "tuning": "the end date of SPRING10, that only the owner's own change alters what a code is worth, that placed orders keep their price, and that prices stay as they are",
-    "heldout": "the price of 2.50 per lantern, that wrapping does not count for free shipping, that discounts are for lanterns only, and that price printing stays as it is",
+    "heldout": "free collection, no minimum order, no delivery address for collection and unchanged postal rates",
 }
 
 

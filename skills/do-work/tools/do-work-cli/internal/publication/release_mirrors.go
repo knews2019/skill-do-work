@@ -21,9 +21,7 @@ import (
 // The set is a condition, not a list: every file the release owns that this
 // planner reads as a plain version file still carrying the old version, plus
 // every owned changelog whose bytes equal the declared changelog preimage.
-// Ownership comes from internal/releaseownership, the same affirmative
-// evidence finalization's recovery-time discovery uses, so plan-time admission
-// and recovery never disagree about what a mirror is.
+// Ownership comes from internal/releaseownership.
 //
 // Ownership is asked BEFORE the version value, because a version value is not
 // ownership evidence: an independently versioned component may legitimately
@@ -72,21 +70,6 @@ func undeclaredReleaseMirrors(repositoryRoot, oldVersion string, declared map[st
 // discovery cannot disagree.
 func DiscoverReleaseMirrors(repositoryRoot, oldVersion string, changelogPreimage []byte) ([]string, *Refusal) {
 	return undeclaredReleaseMirrors(repositoryRoot, oldVersion, map[string]bool{}, changelogPreimage)
-}
-
-// MaintainerReleaseRoots lists the module roots suite/modules.tsv declares that
-// carry their own VERSION: the only paths whose release files are suite-maintainer
-// mirrors rather than the project's own targets.
-func MaintainerReleaseRoots(repositoryRoot string) ([]string, error) {
-	tracked, err := trackedRepositoryPaths(repositoryRoot)
-	if err != nil {
-		return nil, err
-	}
-	trackedSet := map[string]bool{}
-	for _, path := range tracked {
-		trackedSet[path] = true
-	}
-	return releaseownership.DeclaredMaintainerReleaseRoots(trackedSet, worktreeReleaseImage(repositoryRoot))
 }
 
 // ReplaceMirrorVersion returns a VERSION file or version.md with only its

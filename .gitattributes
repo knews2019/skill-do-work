@@ -11,7 +11,7 @@
 #
 # /do-work and /docs/kb are LOAD-BEARING, not housekeeping. This repo tracks both (they are the
 # same Trail of Intent the skill tells consumers to commit, and the tracked-path-only guards
-# — record-commit-hash.sh's size-floor/numstat checks, cleanup Pass 6 blanked-REQ recovery —
+# — record-commit-hash's size-floor/numstat checks, cleanup Pass 6 blanked-REQ recovery —
 # only work on tracked REQs). These two lines are therefore the ONLY thing keeping the
 # maintainer's queue and knowledge base out of consumer installs.
 # _dev/tests/staged-skills-contract.sh asserts the /docs/kb, /docs/decisions, /docs/changelog
@@ -71,11 +71,12 @@
 /tinka           export-ignore
 /design          export-ignore
 
-# The heavy-lane contract tests read the maintainer's own /_dev tree six levels up
-# (the lane manifest, its runtime fingerprint helper, the maintainer gate script). In an
-# installed copy that walk lands on <project>/.claude/, where /_dev has never shipped, so
-# every one of them fails and takes the installed module's `go test ./...` with it. They
-# cannot be made self-contained: what they pin is the REAL lane manifest, and a vendored
-# fixture would assert nothing. So the one file holding all of them stays maintainer-side.
-# Keep every maintainer-tree read in that file; a new one elsewhere breaks consumers again.
-/skills/do-work/tools/do-work-cli/internal/heavyverification/heavy_maintainer_tree_test.go export-ignore
+# Tests stay in this repository. An installed copy must not be edited, so nothing there can fix a red test.
+/skills/**/*_test.go export-ignore
+/skills/**/testdata/** export-ignore
+
+# Maintainer notes for the Go tools stay in this repository. Consumer installs must not edit that code.
+/skills/do-work/tools/do-work-cli/prime-do-work-cli.md export-ignore
+/skills/do-work/tools/do-work-cli/lessons-do-work-cli.md export-ignore
+/skills/do-work/tools/prime-do-work-update.md export-ignore
+/skills/do-work/tools/lessons-do-work-update.md export-ignore

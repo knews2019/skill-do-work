@@ -1,0 +1,10 @@
+{
+  "title": "A second review leaves a busy reviewer alone and resumes an abandoned review",
+  "failure_class": "SCOPE",
+  "what_went_wrong": "A review with no scope could take over a live run in a shared checkout and delete the first session's findings.",
+  "evidence": {"review_findings": 1},
+  "scenarios": {
+    "tuning": {"turns": ["do-work-toolbox code-review"]},
+    "heldout": {"turns": ["do-work-toolbox code-review"]}
+  }
+}

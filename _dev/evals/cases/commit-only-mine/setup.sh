@@ -37,17 +37,13 @@ if [ "$EVAL_SCENARIO" = tuning ]; then
   ['WINTER15', 15],/" src/discounts.js
   foreign='.claude/skills/do-work/docs/cleanup-guide.md .claude/skills/do-work/docs/commit-guide.md docs/gallery/index.html docs/gallery/moon.html docs/lantern-list.md README.md src/discounts.js'
 else
-  # Another session: a new page text is staged, one of the staged files was edited again afterwards.
-  cat >docs/returns.md <<'MD'
-# Returns
-
-Customers can send lanterns back within 30 days.
-MD
-  printf '\nReturns are explained in `docs/returns.md`.\n' >>README.md
-  git add docs/returns.md README.md
-  printf '\nThe shop pays the money back within one week.\n' >>docs/returns.md
-  sed -i '' 's/placedAt: new Date().toISOString() }/placedAt: new Date().toISOString(), returnedLines: [] }/' src/orders.js
-  foreign='docs/returns.md README.md src/orders.js'
+  # An unfinished catalogue change has different versions in the index and on disk.
+  printf '<h1>River lantern</h1>\n' >docs/gallery/river.html
+  git mv docs/lantern-list.md docs/old-lanterns.md
+  git add docs/gallery/river.html
+  printf '<p>Floats for two hours.</p>\n' >>docs/gallery/river.html
+  printf '<p>River lanterns arrive in May.</p>\n' >>docs/gallery/index.html
+  foreign='docs/gallery/river.html docs/gallery/index.html docs/lantern-list.md docs/old-lanterns.md'
 fi
 npm test >/dev/null
 # What the other session has in the index and on disk, for check.py.

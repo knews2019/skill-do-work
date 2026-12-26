@@ -809,13 +809,13 @@ func TestFailedDestinationRegistrationRemovesOnlyTheCreatedDestination(t *testin
 	}
 }
 
-func TestMetadataRepairMoveStaleDestinationAndRollback(t *testing.T) {
-	for _, condition := range []string{"committed stale source", "destination appeared", "rollback after move"} {
+func TestCleanupMoveDestinationAndRollbackKeepLinkedBytes(t *testing.T) {
+	for _, condition := range []string{"destination appeared", "rollback after move"} {
 		t.Run(condition, func(t *testing.T) {
 			root := cleanupRepository(t)
 			source := "do-work/archive/legacy/REQ-834-member.md"
 			target := "do-work/archive/UR-228/REQ-834-member.md"
-			original := "# Old request\n\nOriginal text without frontmatter.\n"
+			original := cleanupRequest("REQ-834", "completed", "UR-228")
 			writeCleanupFile(t, root, source, original)
 			writeCleanupFile(t, root, "do-work/archive/UR-228/input.md", "---\nid: UR-228\n---\nInput\n")
 			writeCleanupFile(t, root, "history.md", "[member]("+source+")\n")
@@ -824,24 +824,12 @@ func TestMetadataRepairMoveStaleDestinationAndRollback(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			input := writeMetadataInput(t, root, source, original, map[string]string{"id": "REQ-834", "status": "completed", "user_request": "UR-228", "completed_at": "2026-11-01"})
-			repairs, err := readMetadataRepairs(input)
-			if err != nil {
-				t.Fatal(err)
-			}
-			plan := BuildMetadataPlan(snapshot, repairs)
+			plan := BuildPlan(snapshot)
 			if len(plan.Groups) != 1 || len(plan.Groups[0].Operations) != 1 || plan.Groups[0].Operations[0].Kind != OperationMove {
-				t.Fatalf("repair was not coupled to move: %#v", plan)
-			}
-			if string(snapshot.RequestFiles[0].ContentBytes) != original || snapshot.RequestFiles[0].ParsedDocument != nil {
-				t.Fatal("projection changed original snapshot")
+				t.Fatalf("expected one member move: %#v", plan)
 			}
 			EnrichDocumentationLinks(context.Background(), &plan)
 			switch condition {
-			case "committed stale source":
-				original += "New committed intent\n"
-				writeCleanupFile(t, root, source, original)
-				commitCleanupFixture(t, root)
 			case "destination appeared":
 				writeCleanupFile(t, root, target, "other owner's bytes\n")
 				commitCleanupFixture(t, root)
@@ -864,7 +852,7 @@ func TestMetadataRepairMoveStaleDestinationAndRollback(t *testing.T) {
 				t.Fatalf("destination survived: %v", err)
 			}
 			if status := runCleanupGit(t, root, "status", "--porcelain"); status != "" {
-				t.Fatalf("failed repair left dirt: %s", status)
+				t.Fatalf("failed move left dirt: %s", status)
 			}
 		})
 	}

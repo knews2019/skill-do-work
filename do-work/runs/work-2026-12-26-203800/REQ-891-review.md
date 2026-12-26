@@ -1,0 +1,3 @@
+Reviewer: gpt-6.3-astra, effort high. VERDICT: APPROVE. BLOCKING: none.
+NOT BLOCKING: the literal GREEN search still finds the old tool in `internal/repositorymodel/testdata/legacy-archive-input.txt:28`. That is archived text whose size a test pins, so it stays. `mapValue` was deleted and not moved, because only the removed tool called it.
+All requirements met. The ten moved helpers have identical bodies. Memory and knowledge-base tests are intact. An install over the previous version in a scratch project removed the action and the six recipes, and `just do-work-cleanup` worked. The six deleted commands answer `UNKNOWN-COMMAND`. RISK: Low. ACCEPTANCE: Pass.

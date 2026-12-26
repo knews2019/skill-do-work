@@ -66,7 +66,7 @@ Files in `working/` and `archive/` are **immutable**. If someone wants to add to
 
 **Exception (report link repair):** `do-work-toolbox ai-report organize` may rewrite a path in an archived REQ or UR that points at a report it moved into, or renamed within, a month folder under `ai-reports/` — a mechanical link correction, not a content change. The user runs it deliberately, and its changes are committed through the normal flow. These exceptions do not authorize rewriting historical intent.
 
-**Exception (historical metadata repair):** `actions/cleanup.md` → **Historical metadata repair** permits supported missing-field inference and misplaced-member repair while preserving valid data and original text. Capture still never edits archives; installation and hooks never perform this archive repair.
+**Exception (historical metadata repair):** `actions/cleanup.md` → **Historical metadata repair** permits filling supported missing fields by hand, and cleanup moves misplaced members, while valid data and original text are preserved. Capture still never edits archives; installation and hooks never perform this archive repair.
 
 **Session-start stamp repair (queue/working, never archive):** the registered Go SessionStart hook owner mechanically corrects detectably wrong `*_at` stamps in `do-work/queue/` and `do-work/working/` at session start — the same metadata-correction class, not a content change. `scripts/repair-req-timestamps.sh` is only a compatibility launcher for the canonical command.
 
@@ -75,7 +75,7 @@ Files in `working/` and `archive/` are **immutable**. If someone wants to add to
 - **REQ files:** `REQ-[number]-[slug].md` in `do-work/queue/`
 - **UR folders:** `do-work/user-requests/UR-[number]/` containing `input.md` and optional `assets/`
 - **Assets:** `do-work/user-requests/UR-NNN/assets/REQ-[num]-[descriptive-name].png`
-- **REQ reservations:** `do-work/.req-reservations/REQ-NNN` — durable markers use the stored REQ id's minimum-three-digit spelling and are written exclusively by Step 5's `capture-files` transaction beside their REQ payloads. Fixed-six legacy `do-work/.req-reservations/REQ-NNNNNN` and other all-digit widths remain read-only compatibility inputs for allocation and cleanup; a new manifest must declare the canonical stored-id path. Retention afterwards is owned by the registered Go SessionStart hook/core cleanup command: it removes a marker once its REQ file is committed, or after a two-day timeout. `scripts/cleanup-req-reservations.sh` is a compatibility launcher only.
+- **REQ reservations:** `do-work/.req-reservations/REQ-NNN` — durable markers use the stored REQ id's minimum-three-digit spelling and are written exclusively by Step 5's `capture-files` transaction beside their REQ payloads. Fixed-six legacy `do-work/.req-reservations/REQ-NNNNNN` and other all-digit widths remain read-only compatibility inputs for allocation and cleanup; a new manifest must declare the canonical stored-id path. The SessionStart hook runs `cleanup-req-reservations`. It removes a marker once its REQ file is committed or after a two-day timeout.
 
 For the next REQ number, add 1 to the highest number across `REQ-*.md` files in `do-work/queue/`, `do-work/working/` and `do-work/archive/` (including `do-work/archive/UR-*/`), markers in `do-work/.req-reservations/`, and lines in `do-work/archive/retired.md` that start with `- REQ-N`. For the next UR number, add 1 to the highest number across `do-work/user-requests/UR-*/`, `do-work/archive/UR-*/` and lines in the same file that start with `- UR-N`. Skip `retired.md` if absent and stop allocation if it cannot be read as a regular file without following a symlink. Start each sequence at 1 when it has no records or markers.
 
@@ -182,7 +182,6 @@ If the user provides one or more screenshots:
 1. Resolve each source image. A subagent-dispatched capture receives exact staged paths from the dispatcher under its exclusive `do-work/user-requests/.pending-assets/capture.XXXXXX/` directory; never reconstruct or guess that directory from an ordinal. An inline capture may instead use the platform's attachment mechanism or cache. Never delete an attachment/cache source outside `.pending-assets/`.
 2. Assign each image a distinct permanent path: `do-work/user-requests/UR-NNN/assets/REQ-[num]-screenshot-{n}-[slug].png`. The stable screenshot ordinal is required even when the description is unique.
 3. Keep the resolved source as an exact regular-file payload for Step 5's `assets` manifest entry. Do not publish it yet; `capture-files` verifies its bytes and mode and publishes it in the same transaction as the UR, REQs, folds, and reservation markers.
-   `<skill-root>/scripts/capture-screenshot.sh --staged` is the retired invocation prefix retained for compatibility discovery only; capture must not invoke it now that the transaction owns asset publication.
 4. Reference every planned permanent path in its REQ's Assets section.
 5. Write a thorough text description (what it shows, visible text, layout, problems visible) — this is the primary record for searchability.
 

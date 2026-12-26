@@ -49,14 +49,9 @@ core_files=(
   skills/do-work/specs/refactor.md
   skills/do-work/hooks/hooks.json
   skills/do-work/hooks/session-start.sh
-  skills/do-work/tools/checks/preflight.sh
+  skills/do-work/tools/do-work-cli.sh
   skills/do-work/tools/checks/qualify.sh
-  skills/do-work/tools/checks/record-commit-hash.sh
-  skills/do-work/tools/do-work-update.sh
-  skills/do-work/tools/do-work-cli-preamble.sh
   skills/do-work/tools/install-do-work-suite.sh
-  skills/do-work/tools/validate-suite-manifest.sh
-  skills/do-work/tools/replace-text-section.sh
 )
 
 # This is a positive test for a forbidden state, so a git that cannot answer prints nothing,
@@ -206,14 +201,6 @@ if ! grep -Eq 'actions/capture\.md.*Step 4' <<<"$screenshot_dispatch_block"; the
   fail 'core dispatch must name capture Step 4 as the owner of staged screenshot cleanup'
 fi
 
-capture_script="$repo_root/skills/do-work/scripts/capture-screenshot.sh"
-if [ ! -x "$capture_script" ]; then
-  fail 'shipped capture-screenshot helper must exist and be executable'
-fi
-if ! grep -Fq '<skill-root>/scripts/capture-screenshot.sh --staged' \
-  "$repo_root/skills/do-work/actions/capture.md"; then
-  fail 'capture Step 4 must resolve the shipped sibling screenshot helper'
-fi
 if ! bash "$repo_root/_dev/tests/prescribed-shell-scripts-behavior.sh"; then
   fail 'promoted prescribed-shell behavior probes failed from staged-skills contract'
 fi
@@ -237,7 +224,8 @@ do
   fi
 done
 
-if ! python3 - "$repo_root/skills/do-work/tools/checks/preflight.sh" <<'PY'
+if ! python3 - "$repo_root/skills/do-work/tools/do-work-cli.sh" <<'PY'
+import json
 import pathlib
 import subprocess
 import sys
@@ -261,7 +249,7 @@ with tempfile.TemporaryDirectory(prefix="preflight-path-contract.") as temporary
     (project_root / "do-work/ignored file.txt").write_text("ignored")
 
     preflight_result = subprocess.run(
-        ["bash", str(preflight_script)],
+        ["bash", str(preflight_script), "--format", "json", "preflight"],
         cwd=project_root,
         text=True,
         capture_output=True,
@@ -269,16 +257,11 @@ with tempfile.TemporaryDirectory(prefix="preflight-path-contract.") as temporary
     )
     if preflight_result.returncode != 0:
         raise SystemExit(f"preflight exited nonzero: {preflight_result.stderr}")
-    output_lines = preflight_result.stdout.splitlines()
-    for pathological_name in pathological_names:
-        rendered_path = f"  {pathological_name}"
-        if output_lines.count(rendered_path) != 1:
-            raise SystemExit(
-                f"preflight did not preserve {pathological_name!r} exactly once:\n"
-                + preflight_result.stdout
-            )
-    if any("ignored file.txt" in output_line for output_line in output_lines):
-        raise SystemExit("preflight reported a dirty path inside do-work/")
+    findings = json.loads(preflight_result.stdout)["findings"]
+    dirty_paths = [path for finding in findings if finding["code"] == "PREFLIGHT-DIRTY"
+                   for path in finding["affected_paths"]]
+    if sorted(dirty_paths) != sorted(pathological_names):
+        raise SystemExit(f"preflight did not preserve the exact dirty paths: {dirty_paths!r}")
 PY
 then
   fail 'preflight must preserve spaces, quotes, and glob characters in dirty filenames'

@@ -1,10 +1,8 @@
 // Package releaseownership answers one question for every release reader:
 // which tracked files does this repository's release actually own?
 //
-// Two readers ask it. The publication planner asks before refusing a manifest
-// that would leave a mirror behind on the old version, and finalization's
-// recovery discovery asks before associating release metadata with a journal.
-// They must never disagree about what a mirror is, so the rule lives here once.
+// The publication planner checks for undeclared mirrors. The finalizer
+// uses declared module sources to decide whether a change ships.
 //
 // Ownership is affirmative evidence: the repository root, a suite module
 // declared in suite/modules.tsv, or a workspace member a tracked project

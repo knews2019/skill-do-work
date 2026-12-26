@@ -120,36 +120,49 @@ func TestURClosureUsesVacuousMembershipExcludesHoldAndReportsMissingCaptureIDs(t
 func TestLegacyContextIsConsolidatedAndMisplacedItemsAreIndependent(t *testing.T) {
 	repositoryRoot := cleanupRepository(t)
 	writeCleanupFile(t, repositoryRoot, "do-work/archive/CONTEXT-001-old.md", "legacy context\n")
-	writeCleanupFile(t, repositoryRoot, "nested/do-work/queue/REQ-203-one.md", cleanupRequest("REQ-203", "pending", ""))
-	writeCleanupFile(t, repositoryRoot, "nested/do-work/queue/REQ-204-two.md", cleanupRequest("REQ-204", "pending", ""))
-	writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-203-one.md", cleanupRequest("REQ-203", "pending", ""))
+	writeCleanupFile(t, repositoryRoot, "do-work/user-requests/UR-001/input.md", "---\nid: UR-001\n---\nMain\n")
+	writeCleanupFile(t, repositoryRoot, "do-work/queue/REQ-001-open.md", cleanupRequest("REQ-001", "pending", "UR-001"))
+	writeCleanupFile(t, repositoryRoot, "tools/example/do-work/user-requests/UR-002/input.md", "---\nid: UR-002\n---\nForeign\n")
+	writeCleanupFile(t, repositoryRoot, "tools/example/do-work/queue/REQ-005-x.md", cleanupRequest("REQ-005", "pending", ""))
 	commitCleanupFixture(t, repositoryRoot)
 	snapshot, err := repositorymodel.DiscoverRepository(repositoryRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
 	plan := BuildPlan(snapshot)
-	if !planHasOperation(plan, OperationMove, "do-work/archive/CONTEXT-001-old.md", "do-work/archive/legacy/CONTEXT-001-old.md") {
-		t.Fatalf("legacy context move missing: %#v", plan.Groups)
+	if len(plan.Groups) != 0 {
+		t.Fatalf("foreign do-work folder or legacy context planned moves: groups=%#v", plan.Groups)
 	}
-	var itemGroups int
-	for _, group := range plan.Groups {
-		if strings.HasPrefix(group.Code, "RELOCATE-") {
-			itemGroups++
-		}
+	if len(plan.Findings) != 0 {
+		t.Fatalf("foreign do-work folder should be informational after outcome, got plan.Findings=%#v", plan.Findings)
 	}
-	if itemGroups != 2 {
-		t.Fatalf("misplaced items share a conflict domain: groups=%#v", plan.Groups)
+	if len(plan.ForeignDoWorkDirs) != 1 || plan.ForeignDoWorkDirs[0] != "tools/example/do-work" {
+		t.Fatalf("expected one foreign do-work dir tools/example/do-work, got %#v", plan.ForeignDoWorkDirs)
 	}
 	result := ApplyPlan(context.Background(), plan, ApplyOptions{})
-	if result.Outcome != resultmodel.OutcomeFindings {
-		t.Fatalf("conflict-aware result = %#v", result)
+	if result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("foreign do-work result = %#v, want outcome %q", result, resultmodel.OutcomeSuccess)
 	}
-	if _, err := os.Stat(filepath.Join(repositoryRoot, "do-work", "queue", "REQ-204-two.md")); err != nil {
-		t.Fatalf("nonconflicting misplaced item did not relocate: %v", err)
+	if len(result.Changes) != 0 {
+		t.Fatalf("foreign do-work apply recorded changes: %#v", result.Changes)
 	}
-	if _, err := os.Stat(filepath.Join(repositoryRoot, "nested", "do-work", "queue", "REQ-203-one.md")); err != nil {
-		t.Fatalf("conflicting item did not remain: %v", err)
+	for _, untouched := range []string{
+		"do-work/archive/CONTEXT-001-old.md",
+		"tools/example/do-work/user-requests/UR-002/input.md",
+		"tools/example/do-work/queue/REQ-005-x.md",
+	} {
+		if _, err := os.Stat(filepath.Join(repositoryRoot, filepath.FromSlash(untouched))); err != nil {
+			t.Fatalf("expected %s to stay in place: %v", untouched, err)
+		}
+	}
+	for _, absent := range []string{
+		"do-work/archive/legacy/CONTEXT-001-old.md",
+		"do-work/user-requests/UR-002/input.md",
+		"do-work/queue/REQ-005-x.md",
+	} {
+		if _, err := os.Stat(filepath.Join(repositoryRoot, filepath.FromSlash(absent))); !os.IsNotExist(err) {
+			t.Fatalf("expected %s not to be created: %v", absent, err)
+		}
 	}
 }
 
@@ -245,6 +258,14 @@ func writeCleanupFile(t *testing.T, repositoryRoot, relativePath, contents strin
 	}
 	if err := os.WriteFile(absolutePath, []byte(contents), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func assertCleanupBytes(t *testing.T, root, path, want string) {
+	t.Helper()
+	got, err := os.ReadFile(filepath.Join(root, path))
+	if err != nil || string(got) != want {
+		t.Fatalf("%s: bytes=%q error=%v; want %q", path, got, err, want)
 	}
 }
 

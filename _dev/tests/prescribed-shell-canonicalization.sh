@@ -10,13 +10,10 @@ for prescribed_script in \
   skills/do-work/scripts/show-commit-diff.sh \
   skills/do-work/scripts/add-local-git-exclude.sh \
   skills/do-work/scripts/atomic-download.sh \
-  skills/do-work/scripts/capture-screenshot.sh \
-  skills/do-work/scripts/run-blocked-check.sh \
   skills/do-work/scripts/protected-inventory.sh \
   skills/do-work/scripts/stage-exact-deletion.sh \
   skills/do-work-knowledge/scripts/lexical-memory-recall.sh \
-  skills/do-work-knowledge/scripts/install-memory-hooks.sh \
-  skills/do-work/tools/fetch-upstream-archive.sh
+  skills/do-work-knowledge/scripts/install-memory-hooks.sh
 do
   if [ ! -x "$repo_root/$prescribed_script" ]; then
     printf 'FAIL: prescribed shell script is missing or not executable: %s\n' "$prescribed_script" >&2
@@ -32,11 +29,6 @@ done
 # *quoted heredoc* is emitted for someone else to run, not executed by this script.
 # That is what makes the installer's BOOTSTRAP block legitimate — nothing is installed
 # when it runs, so it cannot call a helper that does not exist yet.
-#
-# fetch-upstream-archive.sh is deliberately NOT exempt. It is the primitive's tool-side
-# home, but it delegates to scripts/atomic-download.sh rather than calling curl itself,
-# so it needs no exemption today — and pre-granting one would authorize in advance the
-# exact duplication this check exists to prevent.
 while IFS= read -r tool_script_path; do
   direct_download_lines="$(awk '
     match($0, /<<-?\047[A-Za-z_][A-Za-z0-9_]*\047/) {

@@ -32,7 +32,7 @@ var afterFinalizationPhase = func(Phase) error { return nil }
 
 func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal, resumed bool) (result resultmodel.CommandResult) {
 	defer func() {
-		if journal.Discovered || journal.PrimaryCommit != "" || result.Outcome == resultmodel.OutcomeSuccess || journal.Phase == PhasePrimaryCommitted || journal.Phase == PhaseMetadataCommitted || journal.Phase == PhaseVerified || journal.Phase == PhaseCleanupComplete {
+		if journal.PrimaryCommit != "" || result.Outcome == resultmodel.OutcomeSuccess || journal.Phase == PhasePrimaryCommitted || journal.Phase == PhaseMetadataCommitted || journal.Phase == PhaseVerified || journal.Phase == PhaseCleanupComplete {
 			return
 		}
 		actions, rollbackErrors := rollbackBeforePrimary(repositoryRoot, journal)
@@ -500,45 +500,8 @@ func commitSafety(repositoryRoot string, journal *Journal) (string, string, []st
 	for _, path := range journal.EffectiveCommitPaths {
 		allowed[path] = true
 	}
-	if journal.Discovered {
-		if journalPaths, listError := listJournals(repositoryRoot); listError == nil {
-			for _, journalPath := range journalPaths {
-				other, readError := readJournal(repositoryRoot, journalPath)
-				if readError == nil && other.Discovered {
-					for _, path := range other.EffectiveCommitPaths {
-						allowed[path] = true
-					}
-				}
-			}
-		}
-	}
-	releasePaths := map[string]bool{}
-	for _, image := range journal.ReleasePostimages {
-		releasePaths[image.Path] = true
-	}
-	blocked := []string{}
 	if owned := corehelpers.ProtectedDeclaredPaths(rows, allowed); len(owned) > 0 {
 		return protectedDeclaredPathCode, protectedDeclaredPathReason, owned, true
-	}
-	for _, row := range rows {
-		// Dirt outside the group implicates this transaction only when the group
-		// was inferred from the tree. A journaled finalize declares its exact
-		// write set in the manifest, so an uncommitted path it never declared
-		// belongs to somebody else — another session's untracked draft, another
-		// session's edit to a shared log. Refusing on those stopped runs that had
-		// nothing else wrong with them, and pushed the pipeline into committing
-		// foreign work under its own name to reach a clean tree (REQ-560). Leave
-		// them: the commit still carries the exact allowlist and nothing more.
-		if !journal.Discovered {
-			continue
-		}
-		if !allowed[row.Path] && !deletedReservationMarker(repositoryRoot, row.Path) && (sharedFinalizationPath(row.Path) || releasePaths[row.Path]) {
-			blocked = append(blocked, row.Path)
-		}
-	}
-	blocked = sharedprimitives.UniqueSortedStrings(blocked)
-	if len(blocked) > 0 {
-		return "FINALIZATION-AMBIGUOUS-SHARED-STATE", "shared lifecycle, release, or protected paths remain outside the exact recovery group", blocked, false
 	}
 	return "", "", nil, false
 }
@@ -652,24 +615,18 @@ func verifyFinalState(repositoryRoot string, journal *Journal) error {
 }
 
 func finalizationSuccess(journal *Journal, resumed bool) resultmodel.CommandResult {
-	verification := recoveryArgv(journal)
+	verification := recoveryArgv()
 	record := finalizationRecord(journal, resumed, nil, nil)
 	findings := []resultmodel.CommandFinding{{
 		Code: "FINALIZATION-COMPLETE", Severity: resultmodel.SeverityInfo, AffectedIDs: []string{journal.Manifest.RequestID},
 		AffectedPaths: []string{journal.ArchivedPath}, Evidence: []string{"resumable finalization reached verified cleanup-complete state"},
 		Fixability: resultmodel.FixabilityAutomatic, VerificationArgv: verification,
 	}}
-	if len(journal.SoleReleaserAttributed) > 0 {
-		findings = append(findings, resultmodel.CommandFinding{Code: "FINALIZATION-SOLE-RELEASER-ATTRIBUTED", Severity: resultmodel.SeverityInfo,
-			AffectedIDs: []string{journal.Manifest.RequestID}, AffectedPaths: append([]string(nil), journal.SoleReleaserAttributed...),
-			Evidence: []string{"shared lifecycle paths were attributed by the invocation's sole-releaser assertion"}, Fixability: resultmodel.FixabilityAutomatic,
-			VerificationArgv: verification})
-	}
 	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, Findings: findings, Finalization: &record, Finalizations: []resultmodel.FinalizationResult{record}}
 }
 
 func finalizationFailure(journal *Journal, resumed bool, code, reason string, paths []string) resultmodel.CommandResult {
-	verification := recoveryArgv(journal)
+	verification := recoveryArgv()
 	record := finalizationRecord(journal, resumed, paths, []string{code})
 	outcome := resultmodel.OutcomeRefused
 	fixability := resultmodel.FixabilityRefused
@@ -693,8 +650,7 @@ func finalizationFailure(journal *Journal, resumed bool, code, reason string, pa
 }
 
 // sharedStateRefusal reports a refusal whose cause is state this journal never
-// declared: the repository's single index, or shared lifecycle and release
-// paths outside the exact recovery group. It carries no affected REQ because no
+// declared: the repository's shared index. It carries no affected REQ because no
 // REQ owns the cause, and that absence is the condition recovery reads to stop
 // the whole run instead of setting one REQ aside (REQ-515). Anything a REQ does
 // own keeps its ownership and is set aside per REQ. The resolving verb is the
@@ -712,7 +668,7 @@ func sharedStateRefusal(journal *Journal, resumed bool, code, reason string, pat
 }
 
 func finalizationRecord(journal *Journal, resumed bool, paths, reasonCodes []string) resultmodel.FinalizationResult {
-	verification := recoveryArgv(journal)
+	verification := recoveryArgv()
 	terminalStatus := journal.Manifest.TerminalStatus
 	if terminalStatus == "" && journal.Manifest.Transition == "fail" {
 		terminalStatus = "failed"
@@ -720,7 +676,7 @@ func finalizationRecord(journal *Journal, resumed bool, paths, reasonCodes []str
 	return resultmodel.FinalizationResult{
 		RequestID: journal.Manifest.RequestID, RequestPath: journal.Manifest.RequestPath, ArchivePath: journal.ArchivedPath,
 		JournalPath: journal.JournalPath, Phase: string(journal.Phase), TerminalStatus: terminalStatus,
-		Resumed: resumed, Discovered: journal.Discovered, CommitPaths: append([]string(nil), journal.EffectiveCommitPaths...),
+		Resumed: resumed, CommitPaths: append([]string(nil), journal.EffectiveCommitPaths...),
 		PrimaryCommit: journal.PrimaryCommit, MetadataCommit: journal.MetadataCommit,
 		CreatedPrimaryCommit: journal.CreatedPrimaryCommit, CreatedMetadataCommit: journal.CreatedMetadataCommit,
 		BlockedPaths: append([]string(nil), paths...), ReasonCodes: append([]string(nil), reasonCodes...),
@@ -729,12 +685,8 @@ func finalizationRecord(journal *Journal, resumed bool, paths, reasonCodes []str
 	}
 }
 
-func recoveryArgv(journal *Journal) []string {
-	arguments := []string{"do-work-cli", "--format", "json", "recover-finalization"}
-	if journal.Discovered {
-		arguments = append(arguments, "--discover")
-	}
-	return arguments
+func recoveryArgv() []string {
+	return []string{"do-work-cli", "--format", "json", CommandRecoverFinalization}
 }
 
 func resultFromNestedFailure(journal *Journal, resumed bool, code string, nested resultmodel.CommandResult) resultmodel.CommandResult {

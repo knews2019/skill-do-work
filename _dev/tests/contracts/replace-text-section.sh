@@ -6,9 +6,9 @@ fail_count=0
 # Managed Just sections are a byte-preserving ownership boundary, not a prose convention.
 # Exercise the real utility across replacement, append, creation, malformed
 # markers, filename variants, spaces, modes, idempotence, and Just parsing.
-replace_section_tool="$repo_root/skills/do-work/tools/replace-text-section.sh"
+replace_section_tool="$repo_root/skills/do-work/tools/do-work-cli.sh"
 if [ ! -x "$replace_section_tool" ]; then
-  printf 'FAIL: skills/do-work/tools/replace-text-section.sh is missing or not executable — managed recipe ownership has no implementation.\n' >&2
+  printf 'FAIL: skills/do-work/tools/do-work-cli.sh is missing or not executable — managed recipe ownership has no implementation.\n' >&2
   fail_count=$((fail_count + 1))
 else
   section_workdir="$(mktemp -d)"
@@ -24,7 +24,7 @@ else
   chmod 640 "$byte_target"
   expected_target="$section_workdir/expected-byte-target"
   printf 'prefix\000byte\n# >>> do-work:recipes >>>\nmanaged-probe:\n    echo managed\n# <<< do-work:recipes <<<\nsuffix\n' > "$expected_target"
-  if ! "$replace_section_tool" --target "$byte_target" --section-file "$section_file"; then
+  if ! "$replace_section_tool" replace-section --target "$byte_target" --section-file "$section_file"; then
     printf 'FAIL: replace-text-section could not replace one valid managed section.\n' >&2
     fail_count=$((fail_count + 1))
   elif ! cmp -s "$byte_target" "$expected_target"; then
@@ -37,7 +37,7 @@ else
     fail_count=$((fail_count + 1))
   fi
   cp "$byte_target" "$section_workdir/idempotent-snapshot"
-  if ! "$replace_section_tool" --target "$byte_target" --section-file "$section_file" \
+  if ! "$replace_section_tool" replace-section --target "$byte_target" --section-file "$section_file" \
      || ! cmp -s "$byte_target" "$section_workdir/idempotent-snapshot"; then
     printf 'FAIL: replace-text-section is not byte-idempotent on repeated execution.\n' >&2
     fail_count=$((fail_count + 1))
@@ -45,7 +45,7 @@ else
 
   absent_target="$section_workdir/absent project/.justfile"
   mkdir -p "$(dirname "$absent_target")"
-  if ! "$replace_section_tool" --target "$absent_target" --section-file "$section_file" --template-file "$template_file" \
+  if ! "$replace_section_tool" replace-section --target "$absent_target" --section-file "$section_file" --template-file "$template_file" \
      || ! cmp -s "$absent_target" "$template_file"; then
     printf 'FAIL: replace-text-section did not create an absent target from the complete supplied template.\n' >&2
     fail_count=$((fail_count + 1))
@@ -60,7 +60,7 @@ else
     variant_target="$section_workdir/variants/$justfile_variant"
     mkdir -p "$(dirname "$variant_target")"
     printf 'custom-%s:\n    echo untouched\n' "$justfile_variant" > "$variant_target"
-    if ! "$replace_section_tool" --target "$variant_target" --section-file "$section_file"; then
+    if ! "$replace_section_tool" replace-section --target "$variant_target" --section-file "$section_file"; then
       printf 'FAIL: replace-text-section could not append to marker-free %s.\n' "$justfile_variant" >&2
       fail_count=$((fail_count + 1))
     elif [ "$(grep -c '^# >>> do-work:recipes >>>$' "$variant_target")" -ne 1 ] \
@@ -85,7 +85,7 @@ else
     printf '%s:\n    echo collision\n' "$reserved_recipe_name" > "$collision_target"
     cp "$collision_target" "$collision_target.before"
     collision_output="$section_workdir/collision-$collision_index.out"
-    if "$replace_section_tool" --target "$collision_target" --section-file "$reserved_section_file" \
+    if "$replace_section_tool" replace-section --target "$collision_target" --section-file "$reserved_section_file" \
       --reject-recipe-collisions >"$collision_output" 2>&1; then
       printf 'FAIL: replace-text-section accepted external reserved recipe or alias %s.\n' "$reserved_recipe_name" >&2
       fail_count=$((fail_count + 1))
@@ -134,7 +134,7 @@ else
     fi
     cp "$multiline_header_target" "$multiline_header_target.before"
     multiline_header_output="$section_workdir/multiline-header-$multiline_header_index.out"
-    if "$replace_section_tool" --target "$multiline_header_target" --section-file "$reserved_section_file" \
+    if "$replace_section_tool" replace-section --target "$multiline_header_target" --section-file "$reserved_section_file" \
       --reject-recipe-collisions >"$multiline_header_output" 2>&1; then
       printf 'FAIL: replace-text-section accepted reserved recipe with a %s multiline default.\n' \
         "$multiline_header_kind" >&2
@@ -168,7 +168,7 @@ else
     && ! just --justfile "$raw_multiline_target" --list >/dev/null 2>&1; then
     printf 'FAIL: raw multiline-string collision fixture is not valid Just syntax.\n' >&2
     fail_count=$((fail_count + 1))
-  elif ! "$replace_section_tool" --target "$raw_multiline_target" --section-file "$reserved_section_file" \
+  elif ! "$replace_section_tool" replace-section --target "$raw_multiline_target" --section-file "$reserved_section_file" \
     --reject-recipe-collisions; then
     printf 'FAIL: replace-text-section treated reserved-looking raw multiline-string content as a collision.\n' >&2
     fail_count=$((fail_count + 1))
@@ -198,7 +198,7 @@ else
     && ! just --justfile "$cooked_multiline_target" --list >/dev/null 2>&1; then
     printf 'FAIL: cooked multiline-string collision fixture is not valid Just syntax.\n' >&2
     fail_count=$((fail_count + 1))
-  elif ! "$replace_section_tool" --target "$cooked_multiline_target" --section-file "$reserved_section_file" \
+  elif ! "$replace_section_tool" replace-section --target "$cooked_multiline_target" --section-file "$reserved_section_file" \
     --reject-recipe-collisions; then
     printf 'FAIL: replace-text-section treated reserved-looking cooked multiline-string content as a collision.\n' >&2
     fail_count=$((fail_count + 1))
@@ -234,7 +234,7 @@ else
     && ! just --justfile "$ordinary_and_command_multiline_target" --list >/dev/null 2>&1; then
     printf 'FAIL: ordinary-quote and triple-backtick collision fixture is not valid Just syntax.\n' >&2
     fail_count=$((fail_count + 1))
-  elif ! "$replace_section_tool" --target "$ordinary_and_command_multiline_target" --section-file "$reserved_section_file" \
+  elif ! "$replace_section_tool" replace-section --target "$ordinary_and_command_multiline_target" --section-file "$reserved_section_file" \
     --reject-recipe-collisions; then
     printf 'FAIL: replace-text-section treated reserved-looking ordinary-quote or triple-backtick content as a collision.\n' >&2
     fail_count=$((fail_count + 1))
@@ -267,7 +267,7 @@ else
     && ! just --justfile "$ordinary_backtick_multiline_target" --list >/dev/null 2>&1; then
     printf 'FAIL: ordinary multiline-backtick collision fixture is not valid Just syntax.\n' >&2
     fail_count=$((fail_count + 1))
-  elif ! "$replace_section_tool" --target "$ordinary_backtick_multiline_target" --section-file "$reserved_section_file" \
+  elif ! "$replace_section_tool" replace-section --target "$ordinary_backtick_multiline_target" --section-file "$reserved_section_file" \
     --reject-recipe-collisions; then
     printf 'FAIL: replace-text-section treated reserved-looking ordinary multiline-backtick content as a collision.\n' >&2
     fail_count=$((fail_count + 1))
@@ -310,7 +310,7 @@ else
     cp "$ordinary_backtick_collision_target" "$ordinary_backtick_collision_target.before"
     ordinary_backtick_collision_output="$section_workdir/ordinary-backtick-nearby-collisions.out"
     expected_ordinary_backtick_collision='finding SECTION-RESERVED-RECIPE-COLLISION [error]: target defines reserved Just recipe or alias outside managed section: kanban-summary, run-do-work-update, run-kanban, run-kanban-cli'
-    if "$replace_section_tool" --target "$ordinary_backtick_collision_target" --section-file "$reserved_section_file" \
+    if "$replace_section_tool" replace-section --target "$ordinary_backtick_collision_target" --section-file "$reserved_section_file" \
       --reject-recipe-collisions >"$ordinary_backtick_collision_output" 2>&1; then
       printf 'FAIL: replace-text-section ignored real reserved definitions around an ordinary multiline-backtick command.\n' >&2
       fail_count=$((fail_count + 1))
@@ -356,7 +356,7 @@ else
     cp "$ordinary_and_command_collision_target" "$ordinary_and_command_collision_target.before"
     ordinary_and_command_collision_output="$section_workdir/ordinary-and-command-nearby-collisions.out"
     expected_ordinary_and_command_collision='finding SECTION-RESERVED-RECIPE-COLLISION [error]: target defines reserved Just recipe or alias outside managed section: kanban-summary, run-do-work-update, run-kanban, run-kanban-cli'
-    if "$replace_section_tool" --target "$ordinary_and_command_collision_target" --section-file "$reserved_section_file" \
+    if "$replace_section_tool" replace-section --target "$ordinary_and_command_collision_target" --section-file "$reserved_section_file" \
       --reject-recipe-collisions >"$ordinary_and_command_collision_output" 2>&1; then
       printf 'FAIL: replace-text-section ignored real reserved definitions around ordinary-quote or triple-backtick literals.\n' >&2
       fail_count=$((fail_count + 1))
@@ -387,7 +387,7 @@ else
     cp "$inactive_literal_forms_target" "$inactive_literal_forms_target.before"
     inactive_literal_forms_output="$section_workdir/inactive-literal-forms-nearby-collision.out"
     expected_inactive_literal_forms_collision='finding SECTION-RESERVED-RECIPE-COLLISION [error]: target defines reserved Just recipe or alias outside managed section: kanban-static'
-    if "$replace_section_tool" --target "$inactive_literal_forms_target" --section-file "$reserved_section_file" \
+    if "$replace_section_tool" replace-section --target "$inactive_literal_forms_target" --section-file "$reserved_section_file" \
       --reject-recipe-collisions >"$inactive_literal_forms_output" 2>&1; then
       printf 'FAIL: replace-text-section let an inactive comment, recipe body, or one-line backtick hide a real collision.\n' >&2
       fail_count=$((fail_count + 1))
@@ -422,7 +422,7 @@ else
   cp "$multiline_collision_target" "$multiline_collision_target.before"
   multiline_collision_output="$section_workdir/multiline-nearby-collisions.out"
   expected_multiline_collision='finding SECTION-RESERVED-RECIPE-COLLISION [error]: target defines reserved Just recipe or alias outside managed section: kanban-summary, run-do-work-update'
-  if "$replace_section_tool" --target "$multiline_collision_target" --section-file "$reserved_section_file" \
+  if "$replace_section_tool" replace-section --target "$multiline_collision_target" --section-file "$reserved_section_file" \
     --reject-recipe-collisions >"$multiline_collision_output" 2>&1; then
     printf 'FAIL: replace-text-section ignored real reserved definitions around a multiline string.\n' >&2
     fail_count=$((fail_count + 1))
@@ -445,7 +445,7 @@ else
     printf 'alias custom-summary := kanban-summary\n\n'
     cat "$reserved_section_file"
   } > "$noncollision_target"
-  if ! "$replace_section_tool" --target "$noncollision_target" --section-file "$reserved_section_file" \
+  if ! "$replace_section_tool" replace-section --target "$noncollision_target" --section-file "$reserved_section_file" \
     --reject-recipe-collisions; then
     printf 'FAIL: replace-text-section treated comments, variables, attributes, dependencies, bodies, prefixes, aliases to reserved recipes, or managed definitions as collisions.\n' >&2
     fail_count=$((fail_count + 1))
@@ -455,7 +455,7 @@ else
   cat "$reserved_section_file" > "$external_collision_target"
   printf '\nrun-kanban:\n    echo external collision\n' >> "$external_collision_target"
   cp "$external_collision_target" "$external_collision_target.before"
-  if "$replace_section_tool" --target "$external_collision_target" --section-file "$reserved_section_file" \
+  if "$replace_section_tool" replace-section --target "$external_collision_target" --section-file "$reserved_section_file" \
     --reject-recipe-collisions >/dev/null 2>&1; then
     printf 'FAIL: replace-text-section ignored a reserved recipe outside an existing managed span.\n' >&2
     fail_count=$((fail_count + 1))
@@ -467,7 +467,7 @@ else
   retired_flag_target="$section_workdir/retired-flag.just"
   printf 'custom-only:\n    echo untouched\n' > "$retired_flag_target"
   cp "$retired_flag_target" "$retired_flag_target.before"
-  if "$replace_section_tool" --target "$retired_flag_target" --section-file "$section_file" --migrate-legacy-do-work >/dev/null 2>&1; then
+  if "$replace_section_tool" replace-section --target "$retired_flag_target" --section-file "$section_file" --migrate-legacy-do-work >/dev/null 2>&1; then
     printf 'FAIL: replace-text-section still accepts the retired legacy-migration flag.\n' >&2
     fail_count=$((fail_count + 1))
   elif ! cmp -s "$retired_flag_target" "$retired_flag_target.before"; then
@@ -485,7 +485,7 @@ else
     malformed_target="$section_workdir/malformed-$malformed_index.just"
     printf '%s\n' "$malformed_content" | tr '|' '\n' > "$malformed_target"
     cp "$malformed_target" "$malformed_target.before"
-    if "$replace_section_tool" --target "$malformed_target" --section-file "$section_file" >/dev/null 2>&1; then
+    if "$replace_section_tool" replace-section --target "$malformed_target" --section-file "$section_file" >/dev/null 2>&1; then
       printf 'FAIL: replace-text-section accepted malformed marker case %s.\n' "$malformed_index" >&2
       fail_count=$((fail_count + 1))
     elif ! cmp -s "$malformed_target" "$malformed_target.before"; then

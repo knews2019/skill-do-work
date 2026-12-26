@@ -1,8 +1,7 @@
 // Package managedsection replaces do-work's managed marker span inside a consumer-owned
 // text file without disturbing a single byte outside that span.
 //
-// It is a byte-exact port of the embedded Python that tools/replace-text-section.sh used to
-// carry. Three of its rules are easy to "fix" into a regression:
+// Three rules from the original Python implementation preserve byte-exact edits:
 //
 //   - Lines end on a bare CR as well as on LF and CRLF, because Python's bytes.splitlines
 //     does. A file written with old-Mac terminators has its span located correctly today.

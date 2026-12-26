@@ -39,14 +39,14 @@ var CommandUsage = map[string]string{
        finalize --auto-manifest <REQ-NNN> --transition fail --failure-type <intent|spec|code|environment> --failure-error-file <file> --message-file <file> --provenance <primary_commit|supplied_commit> --emit <path> [--implementation-hash <hash>] [--writer <label>] [--extra-path <path>]... [--earlier-merge-hash <hash>]...
   --auto-manifest only writes the manifest file; pass that file to advance --finalization-manifest.
   --provenance supplied_commit needs --implementation-hash.`,
-	"recover-finalization": `usage: recover-finalization [--discover [--assume-sole-releaser]]
+	"recover-finalization": `usage: recover-finalization
        recover-finalization --discard-journal <REQ-NNN>
-  Without options it resumes the interrupted finalizations at once.`,
+  Without options it resumes unfinished finalization journals.`,
 	"retire": `usage: retire [--older-than <N>d] [--dry-run | --commit [--expected-plan <value>]]
   Shows the plan; only --commit removes old archived records. The default age is 30d.`,
 	"show": `usage: show <REQ-N|UR-N>
   Prints one record, also after retire removed it from the archive.`,
-	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]... [--metadata-repairs <file.json>]
+	"cleanup": `usage: cleanup [--dry-run | --commit] [--sweep-stale-runs] [--discard-worktree <worktree-agent-name>]... [--restore-blanked <path>]...
   Without --dry-run it repairs the files; only --commit commits them.`,
 	"worktree": `usage: worktree new <REQ-N> [--from <branch>]
        worktree status
@@ -75,10 +75,10 @@ var CommandUsage = map[string]string{
   --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.
   Manifest for do-work clarify:
   {"operation": "answer", "commit_message": "<text>", "answer": {
-    "request_path": "do-work/queue/REQ-NNN-name.md", "expected_status": "pending-answers", "mode": "clarify", "close_user_request": false,
+    "request_path": "do-work/queue/REQ-NNN-name.md", "expected_status": "pending-answers", "mode": "clarify",
     "answers": [{"expected_line": "- [ ] <the exact question line>", "outcome": "confirmed", "summary": "<one line>",
       "raw_answer": {"source_path": "<file with the reasoning>"}}]}}
-  outcome is answered, confirmed or discarded. raw_answer is optional. close_user_request is true only when this finishes the last open request of its UR.`,
+  outcome is answered, confirmed or discarded. raw_answer is optional. The result names the status and the place of the request, and says when its UR is closed.`,
 	"release": `usage: release --manifest <file.json> [--dry-run | --commit]
   --commit needs commit_message in the manifest. Without --dry-run or --commit it changes the files and does not commit.`,
 	"defer-gate": `usage: defer-gate --manifest <file.json> [--dry-run | --commit]
@@ -147,7 +147,6 @@ var CommandUsage = map[string]string{
   Updates the install in the global --repo-root folder.`,
 	"replace-section":   `usage: replace-section --target <file> --section-file <file> [--template-file <file>] [--begin-marker <line> --end-marker <line>] [--reject-recipe-collisions]`,
 	"validate-manifest": `usage: validate-manifest --root <archive-root>`,
-	"fetch-archive":     `usage: fetch-archive --target <path> --url <tarball-url> [--repo-url <url>]`,
 
 	// Knowledge base and memory.
 	"baseline-areas":     `usage: baseline-areas`,

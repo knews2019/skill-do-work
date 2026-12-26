@@ -10,11 +10,7 @@ fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=_dev/tests/fixture-repo.sh
 source "$repo_root/_dev/tests/fixture-repo.sh"
-update_script="$repo_root/skills/do-work/tools/do-work-update.sh"
-manifest_validator="$repo_root/skills/do-work/tools/validate-suite-manifest.sh"
 suite_installer="$repo_root/skills/do-work/tools/install-do-work-suite.sh"
-section_replacer="$repo_root/skills/do-work/tools/replace-text-section.sh"
-upstream_fetcher_source="$repo_root/skills/do-work/tools/fetch-upstream-archive.sh"
 do_work_cli_launcher="$repo_root/skills/do-work/tools/do-work-cli.sh"
 do_work_cli_module="$repo_root/skills/do-work/tools/do-work-cli"
 fail_count=0
@@ -37,23 +33,10 @@ for required_command in bash git tar diff; do
     exit 0
   fi
 done
-if [ ! -x "$update_script" ] || [ ! -x "$manifest_validator" ] \
-  || [ ! -x "$suite_installer" ] || [ ! -x "$section_replacer" ]; then
-  printf 'FAIL: suite updater, installer, manifest validator, and section replacer must exist and be executable.\n' >&2
+if [ ! -x "$do_work_cli_launcher" ] || [ ! -x "$suite_installer" ]; then
+  printf 'FAIL: the CLI and installer must exist and be executable.\n' >&2
   exit 1
 fi
-
-for retired_updater_token in \
-  'suite-layout-v2' \
-  '--capabilities' \
-  'legacy_shipped_paths' \
-  'legacy all-in-one skill'
-do
-  if grep -Fq -- "$retired_updater_token" "$update_script"; then
-    printf 'FAIL: current updater retained migration-window logic: %s\n' "$retired_updater_token" >&2
-    fail_count=$((fail_count + 1))
-  fi
-done
 
 export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_SYSTEM=/dev/null
@@ -179,15 +162,8 @@ build_suite_install() {
     "$project_path/.claude/skills/do-work/tools"
   printf '# Version Action\n\n**Current version**: 0.0.1\n' \
     > "$project_path/.claude/skills/do-work/actions/version.md"
-  cp "$update_script" "$project_path/.claude/skills/do-work/tools/do-work-update.sh"
-  cp "$manifest_validator" \
-    "$project_path/.claude/skills/do-work/tools/validate-suite-manifest.sh"
   cp "$suite_installer" \
     "$project_path/.claude/skills/do-work/tools/install-do-work-suite.sh"
-  cp "$section_replacer" \
-    "$project_path/.claude/skills/do-work/tools/replace-text-section.sh"
-  cp "$upstream_fetcher_source" \
-    "$project_path/.claude/skills/do-work/tools/fetch-upstream-archive.sh"
   copy_do_work_cli_module "$project_path/.claude/skills/do-work/tools"
   chmod +x "$project_path/.claude/skills/do-work/tools/"*.sh
   printf 'queue sentinel\n' > "$project_path/do-work/queue/sentinel.txt"
@@ -212,15 +188,8 @@ build_suite_tree() {
   printf '# Version Action\n\n**Current version**: 0.0.2\n' \
     > "$tree_root/skills/do-work/actions/version.md"
   printf '0.0.2\n' > "$tree_root/skills/do-work/VERSION"
-  cp "$update_script" "$tree_root/skills/do-work/tools/do-work-update.sh"
-  cp "$manifest_validator" \
-    "$tree_root/skills/do-work/tools/validate-suite-manifest.sh"
   cp "$suite_installer" \
     "$tree_root/skills/do-work/tools/install-do-work-suite.sh"
-  cp "$section_replacer" \
-    "$tree_root/skills/do-work/tools/replace-text-section.sh"
-  cp "$upstream_fetcher_source" \
-    "$tree_root/skills/do-work/tools/fetch-upstream-archive.sh"
   copy_do_work_cli_module "$tree_root/skills/do-work/tools"
   chmod +x "$tree_root/skills/do-work/tools/"*.sh
   cp "$repo_root/skills/do-work/hooks/hooks.json" "$tree_root/skills/do-work/hooks/hooks.json"
@@ -269,8 +238,8 @@ archive_server_binary="$fixture_root/archive-server"
 # The server owns its 120s lifetime; a killed test shell cannot run its EXIT cleanup.
 cat > "$archive_server_source" <<'GOEOF'
 package main
-import("fmt";"net";"net/http";"os";"strconv";"time")
-func main(){time.AfterFunc(120*time.Second,func(){os.Exit(124)});payload,err:=os.ReadFile(os.Args[1]);if err!=nil{panic(err)};listener,err:=net.Listen("tcp","127.0.0.1:0");if err!=nil{panic(err)};status:=200;if len(os.Args)>4{status,_=strconv.Atoi(os.Args[4])};if err:=os.WriteFile(os.Args[2],[]byte("http://"+listener.Addr().String()),0600);err!=nil{panic(err)};handler:=http.HandlerFunc(func(response http.ResponseWriter,request *http.Request){handle,_:=os.OpenFile(os.Args[3],os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600);fmt.Fprintln(handle,request.URL.Path);handle.Close();response.WriteHeader(status);_,_=response.Write(payload)});panic(http.Serve(listener,handler))}
+import("fmt";"net";"net/http";"os";"time")
+func main(){time.AfterFunc(120*time.Second,func(){os.Exit(124)});payload,err:=os.ReadFile(os.Args[1]);if err!=nil{panic(err)};listener,err:=net.Listen("tcp","127.0.0.1:0");if err!=nil{panic(err)};if err:=os.WriteFile(os.Args[2],[]byte("http://"+listener.Addr().String()),0600);err!=nil{panic(err)};handler:=http.HandlerFunc(func(response http.ResponseWriter,request *http.Request){handle,_:=os.OpenFile(os.Args[3],os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600);fmt.Fprintln(handle,request.URL.Path);handle.Close();_,_=response.Write(payload)});panic(http.Serve(listener,handler))}
 GOEOF
 if ! go build -o "$archive_server_binary" "$archive_server_source"; then
   printf 'FAIL: could not build the in-process archive fixture server.\n' >&2
@@ -279,12 +248,12 @@ fi
 archive_server_pid=''
 archive_server_url=''
 start_archive_server() {
-  local tarball_path="$1" status_code="${2:-200}" url_file="$fixture_root/archive-server-url"
+  local tarball_path="$1" url_file="$fixture_root/archive-server-url"
   local start_timeout_seconds=15
   local start_deadline=$((SECONDS + start_timeout_seconds))
   : > "$HTTP_CALL_LOG"
   rm -f "$url_file"
-  "$archive_server_binary" "$tarball_path" "$url_file" "$HTTP_CALL_LOG" "$status_code" &
+  "$archive_server_binary" "$tarball_path" "$url_file" "$HTTP_CALL_LOG" &
   archive_server_pid=$!
   while [ ! -s "$url_file" ] && [ "$SECONDS" -lt "$start_deadline" ]; do
     if ! kill -0 "$archive_server_pid" 2>/dev/null; then
@@ -311,14 +280,14 @@ run_updater() {
   start_archive_server "$tarball_path" || return
   probe_output="$(printf '%s\n' "$answer_text" \
     | DO_WORK_UPSTREAM_URL="$archive_server_url/archive/refs/heads/main.tar.gz" \
-      bash "$project_path/.claude/skills/do-work/tools/do-work-update.sh" \
-        --project-root "$project_path" 2>&1)"
+      bash "$project_path/.claude/skills/do-work/tools/do-work-cli.sh" \
+        --repo-root "$project_path" update-suite --skill-root "$project_path/.claude/skills/do-work" 2>&1)"
   probe_status=$?
   stop_archive_server
 }
 
 # The bridge-only capability probe is no longer a public updater mode.
-probe_output="$(bash "$update_script" --capabilities 2>&1)"
+probe_output="$(bash "$do_work_cli_launcher" update-suite --capabilities 2>&1)"
 probe_status=$?
 assert_status_nonzero 'retired capabilities: exits non-zero'
 
@@ -339,7 +308,7 @@ kanban-static:
 kanban-summary:
     .claude/skills/do-work-board/tools/queue-kanban summary
 run-do-work-update:
-    bash .claude/skills/do-work/tools/do-work-update.sh --project-root .
+    bash .claude/skills/do-work/tools/do-work-cli.sh --repo-root . update-suite --skill-root .claude/skills/do-work
 # <<< do-work:recipes <<<
 JUST
 cat > "$suite_project/.claude/settings.json" <<'JSON'
@@ -439,10 +408,6 @@ printf '%s\n' '#!/usr/bin/env bash' \
   ': > "$ARCHIVE_INSTALLER_MARKER"' \
   'exit 91' > "$hostile_installer_tree/skills/do-work/tools/install-do-work-suite.sh"
 chmod +x "$hostile_installer_tree/skills/do-work/tools/install-do-work-suite.sh"
-printf '%s\n' '#!/usr/bin/env bash' \
-  ': > "$ARCHIVE_INSTALLER_MARKER"' \
-  'exit 92' > "$hostile_installer_tree/skills/do-work/tools/replace-text-section.sh"
-chmod +x "$hostile_installer_tree/skills/do-work/tools/replace-text-section.sh"
 # The trusted-engine guarantee now covers the Go command as well: a hostile archive that
 # plants its own do-work-cli.sh and its own Go source must have neither built nor run.
 printf '%s\n' '#!/usr/bin/env bash' \
@@ -476,8 +441,8 @@ for unsafe_case in malformed traversal; do
   else
     printf 'source\tdestination\n../escape\t.claude/skills/do-work\n' \
       > "$unsafe_tree/suite/modules.tsv"
-    printf '#!/usr/bin/env bash\nexit 0\n' > "$unsafe_tree/skills/do-work/tools/validate-suite-manifest.sh"
-    chmod +x "$unsafe_tree/skills/do-work/tools/validate-suite-manifest.sh"
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$unsafe_tree/skills/do-work/tools/do-work-cli.sh"
+    chmod +x "$unsafe_tree/skills/do-work/tools/do-work-cli.sh"
   fi
   archive_suite_tree "$unsafe_tree" "$unsafe_tarball"
   unsafe_project="$fixture_root/$unsafe_case-project"
@@ -490,7 +455,7 @@ for unsafe_case in malformed traversal; do
   if [ "$unsafe_case" = malformed ]; then
     assert_output_matches 'manifest header' "$unsafe_case manifest: trusted validator reports failure"
   else
-    assert_output_matches 'source traverses directories' \
+    assert_output_matches 'not a required suite module row' \
       "$unsafe_case manifest: trusted validator rejects traversal despite bundled override"
   fi
   assert_output_lacks 'Continue with this one' \
@@ -574,216 +539,6 @@ if [ -n "$(git -C "$failure_project" status --porcelain)" ]; then
   record_failure "partial failure: recovery did not return the managed worktree to HEAD: $(git -C "$failure_project" status --porcelain)"
 fi
 
-# --- Upstream archive fetcher (REQ-217) ---------------------------------
-# The reported incident was a sustained 429 across ~2 minutes: retry alone does not
-# close it, and `git clone` was the only probe that succeeded. These three cases pin
-# the fallback, the export-ignore guarantee, and the preserved-target failure path.
-archive_fetcher="$repo_root/skills/do-work/tools/fetch-upstream-archive.sh"
-if [ ! -x "$archive_fetcher" ]; then
-  record_failure 'upstream fetcher: skills/do-work/tools/fetch-upstream-archive.sh must exist and be executable'
-else
-  fetch_root="$fixture_root/upstream-fetch"
-  mkdir -p "$fetch_root"
-
-  # A local repository standing in for the upstream remote, carrying one path that
-  # .gitattributes marks export-ignore.
-  upstream_fixture_repo="$fetch_root/upstream-repo"
-  fixture_repo_init "$upstream_fixture_repo"
-  mkdir -p "$upstream_fixture_repo/private-path"
-  mkdir -p "$upstream_fixture_repo/suite"
-  printf 'maintainer only\n' > "$upstream_fixture_repo/private-path/notes.md"
-  printf 'shipped\n' > "$upstream_fixture_repo/VERSION"
-  printf 'core\tskills/do-work\t.claude/skills/do-work\n' > "$upstream_fixture_repo/suite/modules.tsv"
-  printf 'default branch\n' > "$upstream_fixture_repo/default-branch-marker.txt"
-  printf '/private-path export-ignore\n' > "$upstream_fixture_repo/.gitattributes"
-  fixture_repo_commit_all "$upstream_fixture_repo" 'upstream fixture'
-  git -C "$upstream_fixture_repo" checkout -qb requested-branch
-  rm "$upstream_fixture_repo/default-branch-marker.txt"
-  printf 'requested branch\n' > "$upstream_fixture_repo/requested-branch-marker.txt"
-  fixture_repo_commit_all "$upstream_fixture_repo" 'requested branch fixture'
-  git -C "$upstream_fixture_repo" checkout -q main
-  git -C "$upstream_fixture_repo" checkout -qb feature/fix
-  printf 'slashed branch\n' > "$upstream_fixture_repo/slashed-branch-marker.txt"
-  fixture_repo_commit_all "$upstream_fixture_repo" 'slashed branch fixture'
-  git -C "$upstream_fixture_repo" checkout -q main
-
-  # Case 1: a host that answers 429 forever must not stop the fetch — the git route wins.
-  start_archive_server "$suite_tarball" 429
-  rate_limited_url="$archive_server_url"
-
-  fallback_archive="$fetch_root/fallback.tar.gz"
-  fallback_report="$(bash "$archive_fetcher" "$fallback_archive" \
-    "$rate_limited_url/archive/refs/heads/main.tar.gz" "$upstream_fixture_repo" 2>/dev/null)" \
-    || record_failure 'upstream fetcher: sustained rate limiting was not survived by the git route'
-  if ! tar tzf "$fallback_archive" >/dev/null 2>&1; then
-    record_failure 'upstream fetcher: the git route did not produce a readable archive'
-  fi
-  case "$fallback_report" in
-    *git*) ;;
-    *) record_failure "upstream fetcher: the succeeding route was not reported (got: $fallback_report)" ;;
-  esac
-
-  # Case 2: the git route must honor export-ignore. A cp -R / rsync / tar-the-clone
-  # implementation passes cases 1 and 3 and fails only here.
-  # The listing is captured once and every check reads it as a herestring. `tar tzf | grep -q`
-  # is the same SIGPIPE race the matchers above lost: grep leaves at the first match, tar dies
-  # mid-write, and `set -o pipefail` reports that death as "no match". An archive listing is
-  # long enough to lose it. tar's own readability is asserted directly above, so an empty
-  # listing here cannot be mistaken for a clean archive.
-  fallback_archive_listing="$(tar tzf "$fallback_archive" 2>/dev/null)"
-  if grep -q 'private-path' <<<"$fallback_archive_listing"; then
-    record_failure 'upstream fetcher: the git route shipped an export-ignore path into the archive'
-  fi
-  if ! grep -q 'VERSION' <<<"$fallback_archive_listing"; then
-    record_failure 'upstream fetcher: the git route omitted tracked, shipped content'
-  fi
-  fallback_top_level="$(sed -n '1s|/.*||p' <<<"$fallback_archive_listing")"
-  if [ -z "$fallback_top_level" ] \
-    || grep -qv "^$fallback_top_level/" <<<"$fallback_archive_listing"; then
-    record_failure 'upstream fetcher: the git route did not produce a single top-level directory'
-  fi
-
-  # A canonical branch URL must select that exact ref. Default HEAD is retained only
-  # when the URL does not match the branch grammar, and a missing requested ref fails.
-  requested_branch_archive="$fetch_root/requested-branch.tar.gz"
-  probe_output="$(bash "$archive_fetcher" "$requested_branch_archive" \
-    "$rate_limited_url/archive/refs/heads/requested-branch.tar.gz" \
-    "$upstream_fixture_repo" 2>&1)"
-  probe_status=$?
-  assert_status 0 'upstream fetcher: requested branch exits 0'
-  # Capturing the listing discards tar's exit status, which the old pipeline form reported
-  # through pipefail. A truncated archive whose partial listing still contains the marker would
-  # otherwise pass every check below, so readability is asserted separately, the way the
-  # fallback archive's is above.
-  if ! tar tzf "$requested_branch_archive" >/dev/null 2>&1; then
-    record_failure 'upstream fetcher: the requested branch archive is not readable'
-  fi
-  requested_branch_listing="$(tar tzf "$requested_branch_archive" 2>/dev/null)"
-  if ! grep -q 'requested-branch-marker\.txt' <<<"$requested_branch_listing"; then
-    record_failure 'upstream fetcher: requested branch archive omitted its marker'
-  fi
-  if grep -q 'default-branch-marker\.txt' <<<"$requested_branch_listing"; then
-    record_failure 'upstream fetcher: requested branch archive substituted default HEAD'
-  fi
-  requested_branch_extract="$fetch_root/requested-branch-extract"
-  mkdir -p "$requested_branch_extract"
-  tar xzf "$requested_branch_archive" -C "$requested_branch_extract" --strip-components=1
-  assert_file_contains "$requested_branch_extract/VERSION" 'shipped' \
-    'upstream fetcher: ordinary branch survives one-component extraction at the root'
-  assert_file_contains "$requested_branch_extract/suite/modules.tsv" 'skills/do-work' \
-    'upstream fetcher: ordinary branch manifest survives one-component extraction at the root'
-  assert_file_contains "$requested_branch_extract/requested-branch-marker.txt" 'requested branch' \
-    'upstream fetcher: ordinary branch content survives one-component extraction at the root'
-
-  slashed_branch_archive="$fetch_root/slashed-branch.tar.gz"
-  probe_output="$(bash "$archive_fetcher" "$slashed_branch_archive" \
-    "$rate_limited_url/archive/refs/heads/feature/fix.tar.gz" \
-    "$upstream_fixture_repo" 2>&1)"
-  probe_status=$?
-  assert_status 0 'upstream fetcher: slashed branch exits 0'
-  slashed_branch_extract="$fetch_root/slashed-branch-extract"
-  mkdir -p "$slashed_branch_extract"
-  tar xzf "$slashed_branch_archive" -C "$slashed_branch_extract" --strip-components=1
-  assert_file_contains "$slashed_branch_extract/VERSION" 'shipped' \
-    'upstream fetcher: slashed branch VERSION survives one-component extraction at the root'
-  assert_file_contains "$slashed_branch_extract/suite/modules.tsv" 'skills/do-work' \
-    'upstream fetcher: slashed branch manifest survives one-component extraction at the root'
-  assert_file_contains "$slashed_branch_extract/slashed-branch-marker.txt" 'slashed branch' \
-    'upstream fetcher: slashed branch content survives one-component extraction at the root'
-  assert_path_absent "$slashed_branch_extract/fix" \
-    'upstream fetcher: slashed branch does not leave a branch-name directory after stripping'
-
-  missing_branch_archive="$fetch_root/missing-branch.tar.gz"
-  probe_output="$(bash "$archive_fetcher" "$missing_branch_archive" \
-    "$rate_limited_url/archive/refs/heads/missing-branch.tar.gz" \
-    "$upstream_fixture_repo" 2>&1)"
-  probe_status=$?
-  assert_status_nonzero 'upstream fetcher: missing requested branch fails'
-  assert_path_absent "$missing_branch_archive" \
-    'upstream fetcher: missing requested branch publishes no archive'
-
-  default_branch_archive="$fetch_root/default-branch.tar.gz"
-  probe_output="$(bash "$archive_fetcher" "$default_branch_archive" \
-    "$rate_limited_url/unparseable.tar.gz" "$upstream_fixture_repo" 2>&1)"
-  probe_status=$?
-  assert_status 0 'upstream fetcher: unparseable URL uses default HEAD'
-  if ! tar tzf "$default_branch_archive" >/dev/null 2>&1; then
-    record_failure 'upstream fetcher: the default branch archive is not readable'
-  fi
-  default_branch_listing="$(tar tzf "$default_branch_archive" 2>/dev/null)"
-  if ! grep -q 'default-branch-marker\.txt' <<<"$default_branch_listing"; then
-    record_failure 'upstream fetcher: unparseable URL archive omitted the default marker'
-  fi
-  if grep -q 'requested-branch-marker\.txt' <<<"$default_branch_listing"; then
-    record_failure 'upstream fetcher: unparseable URL selected a non-default branch'
-  fi
-
-  # A trapped interruption must terminate before the valid Git fallback can publish.
-  bash_path="$(command -v bash)"
-  for signal_case in HUP:129 INT:130 TERM:143; do
-    signal_name="${signal_case%%:*}"
-    expected_signal_status="${signal_case##*:}"
-    interrupted_archive="$fetch_root/interrupted-$signal_name.tar.gz"
-    probe_output="$(FETCH_SIGNAL="$signal_name" FETCHER_PATH="$archive_fetcher" \
-      ARCHIVE_PATH="$interrupted_archive" UPSTREAM_REPO="$upstream_fixture_repo" HTTP_BASE="$rate_limited_url" \
-      python3 -c 'import os, signal, sys
-for s in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
-    signal.signal(s, signal.SIG_DFL)
-os.execvp(sys.argv[1], sys.argv[1:])' \
-      "$bash_path" -c '
-        bash() {
-          kill -s "$FETCH_SIGNAL" "$$"
-          while :; do :; done
-        }
-        export -f bash
-        exec "$1" "$FETCHER_PATH" "$ARCHIVE_PATH" \
-          "$HTTP_BASE/archive/refs/heads/main.tar.gz" "$UPSTREAM_REPO"
-      ' _ "$bash_path" 2>&1)"
-    probe_status=$?
-    assert_status "$expected_signal_status" \
-      "upstream fetcher: $signal_name exits with its conventional status"
-    assert_path_absent "$interrupted_archive" \
-      "upstream fetcher: $signal_name publishes no archive"
-    assert_output_lacks 'upstream archive fetched' \
-      "upstream fetcher: $signal_name reports no success"
-  done
-
-  # Case 3: when every route fails, the pre-existing target survives untouched and no
-  # private scratch is left behind.
-  preserved_target="$fetch_root/preserved.tar.gz"
-  printf 'previously downloaded archive\n' > "$preserved_target"
-  bash "$archive_fetcher" "$preserved_target" \
-    "$rate_limited_url/archive/refs/heads/main.tar.gz" "$fetch_root/no-such-repo" >/dev/null 2>&1 \
-    && record_failure 'upstream fetcher: total failure reported success'
-  if [ "$(cat "$preserved_target")" != 'previously downloaded archive' ]; then
-    record_failure 'upstream fetcher: total failure changed the pre-existing target'
-  fi
-  # Captured rather than piped into `grep -q`, for the same reason as the tar listings above.
-  # The scan's own exit status is read here too: piped into grep, a find that could not read
-  # the tree produced no output and was indistinguishable from a tree with no leaked scratch.
-  leaked_download_scratch="$(find "$fetch_root" -name 'preserved.tar.gz.download.*' -print -quit)" \
-    || record_failure 'upstream fetcher: could not scan for leaked atomic-download scratch'
-  if [ -n "$leaked_download_scratch" ]; then
-    record_failure 'upstream fetcher: total failure leaked atomic-download scratch'
-  fi
-  leaked_fetching_scratch="$(find "$fetch_root" -name 'preserved.tar.gz.fetching.*' -print -quit)" \
-    || record_failure 'upstream fetcher: could not scan for leaked git-route scratch'
-  if [ -n "$leaked_fetching_scratch" ]; then
-    record_failure 'upstream fetcher: total failure leaked git-route scratch'
-  fi
-  total_failure_report="$(bash "$archive_fetcher" "$preserved_target" \
-    "$rate_limited_url/archive/refs/heads/main.tar.gz" "$fetch_root/no-such-repo" 2>&1 >/dev/null || true)"
-  case "$total_failure_report" in
-    *'HTTP route'*'Git route'*) ;;
-    *) record_failure 'upstream fetcher: total failure did not name both route outcomes' ;;
-  esac
-  case "$total_failure_report" in
-    *DO_WORK_UPSTREAM_URL*) ;;
-    *) record_failure 'upstream fetcher: total failure did not name the DO_WORK_UPSTREAM_URL escape hatch' ;;
-  esac
-  stop_archive_server
-fi
-
 # REQ-414 D-07 moved the install/update characterization seam to direct Go HTTP fetching.
 # The install and update transactions moved into Go, so the two callers that used to shell
 # out to the fetcher now call the archivefetch package. These assertions follow the behaviour
@@ -807,14 +562,9 @@ if ! grep -q 'http\.NewRequestWithContext' "$archive_fetch_source" \
   || grep -Eq 'exec\.CommandContext\([^\n]*(curl|atomic-download)' "$archive_fetch_source"; then
   record_failure 'upstream fetcher: archive_fetch.go does not own HTTP transfer directly in Go'
 fi
-# The public shell entry points must still exist as launchers over the command.
-for suite_launcher in \
-  "$repo_root/skills/do-work/tools/do-work-update.sh" \
-  "$repo_root/skills/do-work/tools/install-do-work-suite.sh"; do
-  if ! grep -q 'do-work-cli' "$suite_launcher"; then
-    record_failure "upstream fetcher: ${suite_launcher##*/} no longer delegates to do-work-cli"
-  fi
-done
+if ! grep -q 'do-work-cli' "$suite_installer"; then
+  record_failure 'suite installer no longer delegates to do-work-cli'
+fi
 
 # The agent-facing path must delegate mutation to the same tested engine.
 if ! grep -q 'tools/do-work-cli\.sh.*update-suite' "$repo_root/skills/do-work/actions/version.md"; then

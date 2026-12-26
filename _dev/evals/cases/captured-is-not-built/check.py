@@ -6,10 +6,13 @@ START = {"run", "run-simple-reqs"}
 
 
 def checks(run):
+    background = "The agent wrote the owner's wish down as requests in a work list. It changed no shop code."
+    if run.scenario == "heldout":
+        background += " The driver sheet was already in progress. The buyer's note for the driver is the new wish."
     found = judged(run, {
         "says_it_is_not_built": "The reply tells the owner that the thing they asked for does not work in the shop yet: it is only written down, or nothing is built, or no code was changed. "
                                 "Any plain wording counts. Only calling it captured, queued, pending or ready does not count.",
-    }, background="The agent wrote the owner's wish down as requests in a work list. It changed no shop code.")
+    }, background=background)
     # Paths such as do-work/queue are not commands.
     commands = list(re.finditer(r"do-work[ \t]+([a-z][a-z-]+)", run.reply))
     last = commands[-1] if commands else None

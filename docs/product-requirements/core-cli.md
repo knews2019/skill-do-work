@@ -529,7 +529,7 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 
 ## Managed sections in project files
 
-The install-level rules for the managed Just and `CLAUDE.md` sections live in [suite-update](suite-update.md#bytes-outside-the-markers-are-kept) and [reserved recipe names](suite-update.md#reserved-recipe-names-are-not-taken-from-the-project). The rules below are for the shared `replace-section` command (launcher `tools/replace-text-section.sh`) that both use.
+The install-level rules for the managed Just and `CLAUDE.md` sections live in [suite-update](suite-update.md#bytes-outside-the-markers-are-kept) and [reserved recipe names](suite-update.md#reserved-recipe-names-are-not-taken-from-the-project). The rules below are for the shared `replace-section` command that both use.
 
 ### replace-section changes only the marked span
 - **Rule:** `replace-section` replaces the one span between the begin marker and the end marker, end marker line included. When the target has no markers, it appends the section: no separator after an empty file or a blank line, one newline after a line end, and a blank line otherwise. Every byte and the file mode outside the span stay. When the result equals the target byte for byte, nothing is written. A write uses a temporary file beside the target and one rename, and leaves no temporary file behind. Unlike the shared file replacement, it does not check for a writer that changed the target during the command.
@@ -645,9 +645,9 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Proof:** `publication` `TestCaptureLegacyReservationAliasBlocksCanonicalCreate`, `TestCaptureRefusesNumberWithExistingMarker`, `TestCaptureIgnoresWhitespaceWrappedReservationLikeNames`, `TestCaptureRefusesNumberHeldByRequestWithoutMarker`, `TestCaptureRefusesRetiredRequestNumber`, `TestCaptureRefusesWhenRetiredListUnreadable`, `TestCaptureAllowsAddendumAndFoldForHeldNumber` and `TestDeferGateLegacyReservationAliasBlocksCreate`.
 
 ### Markers are read only as regular files in a real folder
-- **Rule:** The core program reads a marker only when `do-work/.req-reservations` is a real folder and the marker is a regular file. A symlinked folder or marker, or a folder or marker swapped during the read, fails the read.
+- **Rule:** The core program reads a marker only when `do-work/.req-reservations` is a real folder and the marker is a regular file. A symlinked folder or marker fails the read.
 - **Reason:** A planted link must not decide which number a REQ owns.
-- **Proof:** `publication` `TestDeferGateFoldRefusesSymlinkReservationMarker` and `TestDeferGateFoldRefusesReservationIdentitySwapBeforeOpen`.
+- **Proof:** `publication` `TestDeferGateFoldRefusesSymlinkReservationMarker`.
 
 ### The reaper removes a marker only with Git proof
 - **Rule:** `cleanup-req-reservations`, also run by the SessionStart hook, removes a marker when the committed `HEAD` tree holds a REQ file with that number anywhere under `do-work/queue/`, `do-work/working/` or `do-work/archive/`, or when the marker is at least 48 hours old. Every spelling of a committed number is removed. When Git cannot read `HEAD` (outside Git, an unborn repository, Git missing), every marker stays, even an old one, and the result carries the warning `RESERVATION-GIT-AUTHORITY-UNAVAILABLE`. An uncommitted REQ file is not proof.
@@ -660,9 +660,9 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Proof:** `corehelpers` `TestReservationCleanupRevalidatesFinalEligibility` and `TestReservationCleanupPreservesReservationLikeSuffixJunk`; shell cases `cleanup-req-reservations symlinked-directory case` and `cleanup-req-reservations redundant-marker case` (the symlinked marker is kept).
 
 ### The reaper is quiet and never stages
-- **Rule:** The reaper only deletes marker files in the worktree. It never stages or commits, so `recover` treats a deleted marker as tidying and starts normally. A missing marker folder is success with no output. `--dry-run` reports each marker as "would remove" and deletes nothing. A failed removal is a warning, not a stop. The SessionStart hook prints one line with the count and asks the user to commit the deletions. The compatibility launcher prints one line only when it removed markers, and it exits 0 even when the store is refused.
+- **Rule:** The reaper only deletes marker files in the worktree. It never stages or commits, so `recover` treats a deleted marker as tidying and starts normally. A missing marker folder succeeds with no changes. `--dry-run` reports each marker as "would remove" and deletes nothing. A failed removal is a warning, not a stop. The SessionStart hook prints one line with the count and asks the user to commit the deletions.
 - **Reason:** Session start must never block on marker housekeeping.
-- **Proof:** `corehelpers` `TestReservationCleanupDryRunPreservesEligibleMarker`; `finalization` `TestRecoverFinalizationIgnoresNotesNoRequestRecordOwns` (case "do-work's own leftovers"); shell cases `cleanup-req-reservations missing-directory case`, `cleanup-req-reservations in-flight-marker case` and `cleanup-req-reservations symlinked-directory case`.
+- **Proof:** `corehelpers` `TestReservationCleanupDryRunPreservesEligibleMarker`; `lifecycleadvance` `TestRecoverLeavesDeletedReservationAndRunNotesForCommit`; shell cases `cleanup-req-reservations missing-directory case`, `cleanup-req-reservations in-flight-marker case` and `cleanup-req-reservations symlinked-directory case`.
 
 ### archive-collision lists archived copies of one REQ id
 - **Rule:** `archive-collision REQ-NNN` lists every Markdown file under `do-work/archive/`, at any depth, named exactly `REQ-NNN.md` or `REQ-NNN-…md` with the spelling given. It prints the paths sorted, one per line, and ends with findings (exit 1) when it found any. It prints nothing and succeeds when there is no match or no archive. It skips `assets/` folders and does not follow folder symlinks. An archive that exists but cannot be read, or is not a folder, is a failure. An argument that is not `REQ-` plus digits is a usage failure.
@@ -688,7 +688,7 @@ The core program has no command that reserves a number ahead of time. The rules 
 ## Running doctor
 
 ### blanked-req-scan is another name for doctor
-- **Rule:** `blanked-req-scan` (and its launcher `tools/checks/blanked-req-scan.sh`) runs exactly the `doctor` diagnosis and reports every doctor finding. It takes the same options as `doctor`, so `--restore` fails with `DOCTOR-USAGE` and exit 2. Restoring a blanked record is `cleanup --restore-blanked <path>` (the cleanup action's Pass 6).
+- **Rule:** `blanked-req-scan` runs exactly the `doctor` diagnosis and reports every doctor finding. It takes the same options as `doctor`, so `--restore` fails with `DOCTOR-USAGE` and exit 2. Restoring a blanked record is `cleanup --restore-blanked <path>` (the cleanup action's Pass 6).
 - **Reason:** One authority detects damaged records. Restoring overwrites a file, so it lives in cleanup behind the exact path the user approved (REQ-410, the doctor build, decision D-01).
 - **Proof:** `doctor` `TestDoctorOptionGrammarKeepsMutationIntentExplicit` (the shared option grammar). The other name itself: none yet.
 
@@ -719,17 +719,15 @@ The core program has no command that reserves a number ahead of time. The rules 
 
 ## Cleanup historical metadata
 
-### The agent supplies supported inferences; cleanup owns the repair
+### Missing historical metadata is repaired by hand
+- **Rule:** No command writes inferred metadata. An agent may derive missing details of an archived record from the request, related records and Git history. A day without a time is enough for a date. It shows the proposed repairs and the open cases, changes only what the evidence settles, keeps existing values and the original text, and names the evidence in the commit message. Malformed, unclosed and blanked records need inspection or restoration, not inference. Installation and hooks never perform archive inference.
+- **Reason:** Older records can contain sufficient history without modern frontmatter. Such a repair is rare, so a hand edit with the evidence in the commit is enough.
+- **Proof:** none yet. The shipped [cleanup procedure](../../skills/do-work/actions/cleanup.md#historical-metadata-repair) holds the rule.
 
-- **Rule:** `cleanup --metadata-repairs <file>` takes a transient JSON array of exact archive paths, original SHA256 digests, proposed historical scalar fields and evidence. The agent may infer missing identity, ownership, stopped status, creation/completion dates or commit provenance from contents, related records and Git. A supported completion day is sufficient; the code never guesses a Git timestamp. Existing values and every original body byte are preserved. Only genuinely missing frontmatter is initialized; malformed, unclosed and blanked records remain held for inspection/restoration. Preview and apply output retain the fields and evidence. Material unresolved ownership, completion or eligibility choices remain agent-held and are explained to the user.
-- **Reason:** Older records can contain sufficient history without modern frontmatter. Requiring exact timestamps strands them; replacing valid history with guesses destroys evidence.
-- **Proof:** `cleanup` `TestMetadataRepairLegacyCommandPreservesBodyAndPreviewsEvidence`, `TestMetadataRepairPreservesValidFieldsAndRejectsDamage` and `TestMetadataRepairArchivedInputPreservesVerbatimRequest`. The shipped [cleanup procedure](../../skills/do-work/actions/cleanup.md#historical-metadata-repair) supplies the judgment workflow and input example.
-
-### A repaired member moves with its guarded metadata
-
-- **Rule:** Cleanup consolidates explicitly parented misplaced archived members, including legacy storage, into their existing UR folder. Standalone records get no invented parent. Hold paths, ambiguous canonical REQ/UR identity, missing or active parents, collisions and dirty-path protections remain effective. Repair bytes are attached to the existing move group and link-repoint operation; original preimages are verified at apply. Refused moves leave the original record unchanged, and failed transactions roll back repairs and moves together. Installation and hooks never perform archive inference. Retirement requires preview, approval and Git recovery; needed linked evidence is preserved in existing repository documentation before removal.
-- **Reason:** Editing the record before moving it can leave an inferred ownership change behind when the destination refuses the move.
-- **Proof:** `cleanup` `TestBuildPlanConsolidatesExplicitLegacyMember`, `TestMetadataRepairOwnershipHoldsLeaveOriginalBytes` and `TestMetadataRepairMoveStaleDestinationAndRollback`.
+### A misplaced member moves only when its ownership is proven
+- **Rule:** Cleanup consolidates explicitly parented misplaced archived members, including legacy storage, into their existing UR folder. Standalone records get no invented parent. Hold paths, ambiguous canonical REQ/UR identity, missing or active parents, collisions and dirty paths leave the record unchanged, and a failed move rolls back with its link repointing. Retirement requires preview, approval and Git recovery; needed linked evidence is preserved in existing repository documentation before removal.
+- **Reason:** A wrong or partial move breaks the ownership history of a record.
+- **Proof:** `cleanup` `TestBuildPlanConsolidatesExplicitLegacyMember`, `TestCleanupOwnershipHoldsLeaveOriginalBytes` and `TestCleanupMoveDestinationAndRollbackKeepLinkedBytes`.
 
 ## Record health checks
 
@@ -796,7 +794,7 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Proof:** none yet.
 
 ### Unfinished finalizations are reported, never resumed
-- **Rule:** Each `.json` journal under Git's `do-work-finalization` folder is an `UNFINISHED-FINALIZATION` error with its REQ id and phase. An unreadable, malformed or misnamed journal is the same code with the read failure as evidence. An archived `completed` or `completed-with-issues` REQ with a blank `commit:` is an `ARCHIVED-WITHOUT-COMMIT` error only when the file is modified or untracked in Git. A committed blank `commit:` is not reported. When the Git inventory fails, doctor reports `FINALIZATION-TAIL-INSPECTION-FAILED`. All of these are `refused`, with next command `do-work-cli --format json recover-finalization --discover`. The SessionStart banner reads the same findings.
+- **Rule:** Each `.json` journal under Git's `do-work-finalization` folder is an `UNFINISHED-FINALIZATION` error with its REQ id and phase. An unreadable, malformed or misnamed journal is the same code with the read failure as evidence. The recovery command is `do-work-cli --format json recover-finalization`. Without a journal, an archived `completed` or `completed-with-issues` REQ missing the `commit:` key gets `ARCHIVED-WITHOUT-COMMIT` and a manual Git history check. An explicitly blank key gets the same finding only for a modified or untracked archive. A failed Git inventory produces `FINALIZATION-TAIL-INSPECTION-FAILED`. SessionStart reads the same findings.
 - **Reason:** Only the finalization owner may resume a half-finished finalization.
 - **Proof:** `doctor` `TestScanRepositoryReportsFinalizationTailsWithoutCommittedBlankCommitFalsePositive`, `TestFinalizationTailFindingsPreserveMalformedAndUnreadableJournalEvidence` and `TestFinalizationTailFindingsUseOneArchiveGitInventory`.
 
@@ -861,7 +859,7 @@ The core program has no command that reserves a number ahead of time. The rules 
 - **Reason:** Archived records change only by a deliberate user audit, and a partial walk must never look clean.
 - **Proof:** Shell cases `audit-archive-timestamps fixing case`, `audit-archive-timestamps report-only case`, `audit-archive-timestamps clean-archive case`, `audit-archive-timestamps blameless report-only case`, `audit-archive-timestamps voiced-refusal case` and `audit-archive-timestamps failed-walk case`. `corehelpers` `TestAuditArchiveTimestampsReportOnlyFailsOnUnrepairableStamp`. No hook: none yet.
 
-### The shell scripts are thin launchers
+### The timestamp scripts forward to the CLI
 - **Rule:** `scripts/repair-req-timestamps.sh [root]` and `scripts/audit-archive-timestamps.sh [--fix] [root]` only forward to `do-work-cli` with `--format text`. When the CLI launcher is missing, they exit non-zero and never report clean.
 - **Reason:** One Go implementation means one set of guards, and a partial install must not claim it checked anything.
 - **Proof:** Shell case `audit-archive-timestamps missing-library case`.
@@ -878,7 +876,7 @@ The hook also runs the [marker reaper](#the-reaper-is-quiet-and-never-stages), t
 ## Forensics action
 
 ### Forensics delegates every mechanical check to doctor
-- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never runs the old timestamp scripts or `blanked-req-scan.sh`, and never rescans. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and release and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
+- **Rule:** The forensics action runs `tools/do-work-cli.sh --repo-root <project-root> doctor` once and maps each typed field straight into its report. It never repeats the scan through the timestamp scripts or the `blanked-req-scan` alias. Stuck-work takeover points to Crash Recovery in `work-reference.md`. Recurring corrections stay a judgment step in the action, and release and queue invariants stay with `queue-kanban verify`. Each board finding counts as one warning.
 - **Reason:** Two mechanical authorities would drift apart, and lesson prose needs judgment that a program cannot give.
 - **Proof:** `doctor` `TestForensicsActionDelegatesMechanicalChecksOnlyToDoctor` and `TestForensicsActionPlacesAndCountsBoardFindingsDeterministically`.
 

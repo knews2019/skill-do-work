@@ -56,10 +56,6 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 			directlyEligible[groupIndex] = true
 			continue
 		}
-		if err := validateMetadataPreimages(plan.RepositoryRoot, []OperationGroup{group}); err != nil {
-			result.Findings = append(result.Findings, refusedGroupFinding(group, "", err.Error()))
-			continue
-		}
 		targetPaths := groupTargetPaths(group)
 		if collisionPath := existingDestination(plan.RepositoryRoot, group); collisionPath != "" {
 			result.Findings = append(result.Findings, refusedGroupFinding(group, collisionPath, "destination already exists; cleanup never overwrites"))
@@ -91,10 +87,9 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 		if !directlyEligible[groupIndex] {
 			continue
 		}
-		// Prerequisites are one level deep: UR closure needs its member moves, and a
-		// member may need its parent's metadata repair. Each required code must name
-		// a directly eligible group. A duplicated
-		// code is never directly eligible.
+		// Prerequisites are one level deep: UR closure needs its member moves. Each
+		// required code must name a directly eligible group. A duplicated code is
+		// never directly eligible.
 		if blockerIndex := slices.IndexFunc(group.RequiredGroupCodes, func(requiredCode string) bool {
 			requiredIndex, found := groupIndexByCode[requiredCode]
 			return !found || !directlyEligible[requiredIndex]
@@ -149,9 +144,6 @@ func ApplyPlan(ctx context.Context, plan CleanupPlan, options ApplyOptions) resu
 			RepositoryRoot: plan.RepositoryRoot, TargetPaths: targetPaths, CreatedDirectoryPaths: createdDirectories,
 			DryRun: options.DryRun, Commit: options.Commit, CommitMessage: options.CommitMessage, PostCommitVerify: options.PostCommitVerify,
 		}, func(recorder *gittransaction.MutationRecorder) error {
-			if err := validateMetadataPreimages(plan.RepositoryRoot, eligibleGroups); err != nil {
-				return err
-			}
 			repositoryHandle, rootError := os.OpenRoot(plan.RepositoryRoot)
 			if rootError != nil {
 				return fmt.Errorf("open rooted repository for cleanup: %w", rootError)
@@ -349,9 +341,6 @@ func markGroupChangeState(changes []resultmodel.RecordedChange, groups []Operati
 
 func applyOperation(repositoryRoot string, recorder *gittransaction.MutationRecorder, operation CleanupOperation) error {
 	sourcePath := filepath.Join(repositoryRoot, filepath.FromSlash(operation.SourcePath))
-	if err := validateMetadataPreimages(repositoryRoot, []OperationGroup{{Operations: []CleanupOperation{operation}}}); err != nil {
-		return err
-	}
 	switch operation.Kind {
 	case OperationMove:
 		if len(operation.Contents) > 0 {
@@ -666,9 +655,6 @@ func changeForOperation(operation CleanupOperation, dryRun bool) resultmodel.Rec
 	if dryRun {
 		detailPrefix = "planned"
 	}
-	if operation.MetadataEvidence != "" {
-		detailPrefix += " " + operation.MetadataEvidence + ";"
-	}
 	switch operation.Kind {
 	case OperationMove:
 		return resultmodel.RecordedChange{Path: operation.DestinationPath, Kind: string(operation.Kind), Detail: detailPrefix + " move from " + operation.SourcePath}
@@ -740,26 +726,4 @@ func dependencyRefusedGroupFinding(group OperationGroup, blockingCode string) re
 		Evidence: []string{group.Code + ": prerequisite " + blockingCode + " blocked cleanup: it is not exactly one group that passed direct preflight"}, Fixability: resultmodel.FixabilityRefused,
 		AutomationStopReason: "this operation group has a prerequisite that is not eligible",
 		NextArgv:             []string{"do-work-cli", "cleanup", "--dry-run"}, VerificationArgv: []string{"do-work-cli", "cleanup", "--dry-run"}}
-}
-
-// Validate the agent's original bytes even when another commit made a stale
-// proposal look clean to Git. The transaction repeats this before its first write.
-func validateMetadataPreimages(repositoryRoot string, groups []OperationGroup) error {
-	for _, group := range groups {
-		for _, operation := range group.Operations {
-			if operation.ExpectedSHA256 == "" {
-				continue
-			}
-			path := filepath.Join(repositoryRoot, filepath.FromSlash(operation.SourcePath))
-			info, err := os.Lstat(path)
-			if err != nil || !info.Mode().IsRegular() {
-				return fmt.Errorf("metadata source %s is no longer a regular file", operation.SourcePath)
-			}
-			contents, err := os.ReadFile(path)
-			if err != nil || fmt.Sprintf("%x", sha256.Sum256(contents)) != operation.ExpectedSHA256 {
-				return fmt.Errorf("metadata source %s changed after planning", operation.SourcePath)
-			}
-		}
-	}
-	return nil
 }

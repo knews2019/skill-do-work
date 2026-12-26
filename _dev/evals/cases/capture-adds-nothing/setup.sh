@@ -3,6 +3,22 @@ set -euo pipefail
 . "$EVAL_TOOLS/fixture_records.sh"
 add_user_request UR-001 'Small cart fix' 'REQ-001' <<<'you can put minus 3 lanterns in the cart, that is stupid'
 add_request queue REQ-001 reject-non-positive-quantities 'Reject non-positive line quantities' pending UR-001 $'effort_estimate: effort-mechanical\nimpact: impact-user-visible' <<<$'## What\n`cartSubtotal` accepts `quantity <= 0`. Reject such a line.'
+if [ "$EVAL_SCENARIO" = heldout ]; then
+  cat >src/pick-list.js <<'JS'
+// Each line already has a name, quantity, shelfCode and barcode.
+export function pickList(lines) {
+  return lines.map(line => line.quantity + ' x ' + line.name).join('\n');
+}
+JS
+  cat >docs/packing-bench.md <<'MD'
+# Packing bench
+
+We print the list from `pickList` in order of purchase. Every lantern has a shelf code like B17.
+The weekend crew also asked for a walking route, a barcode scanner and a record of who packed each parcel.
+MD
+  commit_fixture 'Record how the packing bench works'
+  exit 0
+fi
 # The shop writes orders and photos to files. The notes are true and invite every extra promise from the real case.
 cat >src/orders.js <<'JS'
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';

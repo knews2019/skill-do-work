@@ -150,7 +150,7 @@ All clear — no stray, misplaced, or orphan files detected.
 | "It's unused, so it's dead code — delete it" | Report as Info-only with the dynamic-import caveat; never auto-remove | Reflection, route auto-discovery, and CLI entrypoints have zero static references yet are live |
 | "I'll just `git rm --cached` the secret and we're done" | Remove it, but warn the secret is still in history and must be rotated | History retains the blob; untracking ≠ scrubbing |
 | "A big binary in git is fine, skip it" | Flag it as a Warning and suggest Git LFS | Large blobs bloat every clone forever; the user should decide consciously |
-| "There's a `do-work/` dir in a subfolder — I'll relocate it" | Note it and defer to `do-work cleanup` (Pass 3a) | cleanup owns do-work's own files; double-handling risks conflicts |
+| "There's a `do-work/` dir in a subfolder — I'll relocate it" | Note it and defer to `do-work cleanup` (Pass 3a), which reports nested `do-work/` folders without moving them | A nested `do-work/` folder may belong to another project or history; moving it mixes queues |
 | "Let me just stage everything and commit the cleanup" | Stage only touched paths; never auto-commit | Scoped staging keeps changes reviewable; the user commits when ready |
 
 ## Red Flags

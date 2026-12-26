@@ -25,13 +25,11 @@ const (
 )
 
 type CleanupOperation struct {
-	Kind             OperationKind
-	SourcePath       string
-	DestinationPath  string
-	Contents         []byte
-	LinkMoveTargets  map[string]string
-	ExpectedSHA256   string
-	MetadataEvidence string
+	Kind            OperationKind
+	SourcePath      string
+	DestinationPath string
+	Contents        []byte
+	LinkMoveTargets map[string]string
 }
 
 type OperationGroup struct {
@@ -46,26 +44,20 @@ type OperationGroup struct {
 }
 
 type CleanupPlan struct {
-	RepositoryRoot string
-	Groups         []OperationGroup
-	Findings       []resultmodel.CommandFinding
+	RepositoryRoot    string
+	ForeignDoWorkDirs []string
+	Groups            []OperationGroup
+	Findings          []resultmodel.CommandFinding
 }
 
 // BuildPlan derives Passes 0-4 from one repository snapshot. It never mutates.
 func BuildPlan(snapshot *repositorymodel.RepositorySnapshot) CleanupPlan {
-	return buildCleanupPlan(snapshot, nil)
-}
-
-func buildCleanupPlan(snapshot *repositorymodel.RepositorySnapshot, repairHolds map[string]string) CleanupPlan {
 	plan := CleanupPlan{Findings: []resultmodel.CommandFinding{}}
 	if snapshot == nil {
 		plan.Findings = append(plan.Findings, manualFinding("CLEANUP-SNAPSHOT-REQUIRED", nil, nil, "repository discovery did not produce a snapshot"))
 		return plan
 	}
 	snapshot, heldPaths := cleanupIdentitySnapshot(snapshot)
-	for path, reason := range repairHolds {
-		heldPaths[path] = reason
-	}
 	for _, parent := range snapshot.UserRequestFiles {
 		parentPath := repoRelative(snapshot.RepositoryRoot, parent.AbsolutePath)
 		if heldPaths[parentPath] == "" {
@@ -242,8 +234,8 @@ func buildCleanupPlan(snapshot *repositorymodel.RepositorySnapshot, repairHolds 
 		}
 		plan.Groups = append(plan.Groups, OperationGroup{Code: "SWEEP-RUN-" + filepath.Base(manifest.RunDirectory), PassNumber: 4, Operations: operations})
 	}
-	planLegacyContexts(snapshot, &plan)
 	planMisplacedTrees(snapshot, &plan)
+	plan.ForeignDoWorkDirs = findForeignDoWorkDirectories(snapshot)
 	// A misplaced-tree pass must not move held records or move a member twice.
 	seenSources := map[string]bool{}
 	keptGroups := plan.Groups[:0]
@@ -276,20 +268,6 @@ func requestIDExists(snapshot *repositorymodel.RepositorySnapshot, requestID str
 		}
 	}
 	return false
-}
-
-func planLegacyContexts(snapshot *repositorymodel.RepositorySnapshot, plan *CleanupPlan) {
-	entries, err := os.ReadDir(filepath.Join(snapshot.DoWorkRoot, "archive"))
-	if err != nil {
-		return
-	}
-	for _, entry := range entries {
-		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasPrefix(strings.ToUpper(entry.Name()), "CONTEXT-") || !strings.HasSuffix(strings.ToLower(entry.Name()), ".md") {
-			continue
-		}
-		plan.Groups = append(plan.Groups, OperationGroup{Code: "LEGACY-" + entry.Name(), PassNumber: 2, Operations: []CleanupOperation{{Kind: OperationMove,
-			SourcePath: filepath.ToSlash(filepath.Join("do-work", "archive", entry.Name())), DestinationPath: filepath.ToSlash(filepath.Join("do-work", "archive", "legacy", entry.Name()))}}})
-	}
 }
 
 func ownedCheckpointRemoval(repositoryRoot, requestID string) (CleanupOperation, bool) {
@@ -384,8 +362,18 @@ func planMisplacedTrees(snapshot *repositorymodel.RepositorySnapshot, plan *Clea
 			}
 		}
 	}
+}
+
+func findForeignDoWorkDirectories(snapshot *repositorymodel.RepositorySnapshot) []string {
+	if snapshot == nil || snapshot.RepositoryRoot == "" {
+		return nil
+	}
+	var directories []string
 	_ = filepath.WalkDir(snapshot.RepositoryRoot, func(path string, entry os.DirEntry, entryError error) error {
 		if entryError != nil {
+			return nil
+		}
+		if path == snapshot.RepositoryRoot {
 			return nil
 		}
 		if entry.Type()&os.ModeSymlink != 0 {
@@ -400,10 +388,8 @@ func planMisplacedTrees(snapshot *repositorymodel.RepositorySnapshot, plan *Clea
 		if path == filepath.Join(snapshot.RepositoryRoot, ".git") || path == snapshot.DoWorkRoot {
 			return filepath.SkipDir
 		}
-		if path != snapshot.RepositoryRoot {
-			if _, err := os.Stat(filepath.Join(path, ".git")); err == nil {
-				return filepath.SkipDir
-			}
+		if _, err := os.Stat(filepath.Join(path, ".git")); err == nil {
+			return filepath.SkipDir
 		}
 		if entry.Name() != "do-work" {
 			return nil
@@ -411,25 +397,24 @@ func planMisplacedTrees(snapshot *repositorymodel.RepositorySnapshot, plan *Clea
 		if _, err := os.Stat(filepath.Join(path, "SKILL.md")); err == nil {
 			return filepath.SkipDir
 		}
-		operations, finding := planDirectoryMove(snapshot.RepositoryRoot, path, snapshot.DoWorkRoot)
-		if finding != nil {
-			plan.Findings = append(plan.Findings, *finding)
-		} else {
-			groupedOperations := map[string][]CleanupOperation{}
-			for _, operation := range operations {
-				parts := strings.Split(strings.TrimPrefix(operation.SourcePath, repoRelative(snapshot.RepositoryRoot, path)+"/"), "/")
-				itemKey := operation.SourcePath
-				if len(parts) >= 2 && (parts[0] == "user-requests" || parts[0] == "archive") {
-					itemKey = parts[0] + "/" + parts[1]
-				}
-				groupedOperations[itemKey] = append(groupedOperations[itemKey], operation)
-			}
-			for itemKey, itemOperations := range groupedOperations {
-				plan.Groups = append(plan.Groups, OperationGroup{Code: "RELOCATE-" + strings.ReplaceAll(itemKey, "/", "-"), PassNumber: 3, Operations: itemOperations})
-			}
-		}
+		directories = append(directories, repoRelative(snapshot.RepositoryRoot, path))
 		return filepath.SkipDir
 	})
+	sort.Strings(directories)
+	return directories
+}
+
+func foreignDoWorkReports(directories []string) []resultmodel.CommandFinding {
+	findings := make([]resultmodel.CommandFinding, 0, len(directories))
+	for _, directory := range directories {
+		findings = append(findings, manualFinding(
+			"CLEANUP-FOREIGN-DO-WORK-DIR",
+			nil,
+			[]string{directory},
+			"nested do-work folder found outside the project root; cleanup never moves it because it may belong to another project or history",
+		))
+	}
+	return findings
 }
 
 func sortPlan(plan *CleanupPlan) {

@@ -38,3 +38,15 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-892: Remove the memory engine and close its trial — claimed 2026-12-26T18:43:13Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-906: Remove the portfolio and video tool — claimed 2026-12-26T18:43:14Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-880: Roadmap, verify-requests and abandon answer in plain words — claimed 2026-12-26T18:44:20Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-902: [impact-negligible] Remove unused fields, checks and page code from the board — claimed 2026-12-26T18:46:32Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-905: `cleanup` reports a foreign `do-work` folder instead of moving it — claimed 2026-12-26T18:46:33Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-908: Remove the shell launchers that nobody starts and the `fetch-archive` command — claimed 2026-12-26T18:51:38Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-881: [impact-rule-change] A search still runs when a file pattern matches nothing — claimed 2026-12-26T19:01:33Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-883: Addendum: a review without a scope leaves another session's review alone — claimed 2026-12-26T19:01:34Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

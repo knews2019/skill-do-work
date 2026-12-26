@@ -3,13 +3,7 @@
 # shellcheck source=_dev/tests/prescribed-shell-harness.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/prescribed-shell-harness.sh"
 
-# run-blocked-check: force the stock-Bash fallback, then prove timeout owns the
-# isolated wrapper/descendant group without touching an unrelated group member.
-fallback_bin="$fixture_root/fallback-bin"
-mkdir -p "$fallback_bin"
-ln -s "$(command -v bash)" "$fallback_bin/bash"
-ln -s "$(command -v sh)" "$fallback_bin/sh"
-ln -s "$(command -v sleep)" "$fallback_bin/sleep"
+# run-blocked-check: stop the whole probe tree and leave unrelated processes alive.
 sleep 30 & unrelated_process_id=$!
 background_process_ids="$background_process_ids $unrelated_process_id"
 printf '%s\n' \
@@ -18,10 +12,9 @@ printf '%s\n' \
   '(trap "" TERM; sleep 30) &' \
   'printf "%s\n" "$!" > "$BLOCKED_DESCENDANT_PID_FILE"' \
   'wait' > "$fixture_root/blocked-probe.sh"
-PATH="$fallback_bin:$PATH" \
-  BLOCKED_WRAPPER_PID_FILE="$fixture_root/blocked-wrapper.pid" \
+BLOCKED_WRAPPER_PID_FILE="$fixture_root/blocked-wrapper.pid" \
   BLOCKED_DESCENDANT_PID_FILE="$fixture_root/blocked-descendant.pid" \
-  "$core_scripts/run-blocked-check.sh" "$fixture_root/blocked-probe.sh" 1 >/dev/null 2>&1
+  "$repo_root/skills/do-work/tools/do-work-cli.sh" run-blocked-check --probe-file "$fixture_root/blocked-probe.sh" --timeout-seconds 1 >/dev/null 2>&1
 blocked_status=$?
 [ "$blocked_status" -eq 124 ] || fail_case "run-blocked-check portable-timeout case returned $blocked_status instead of 124"
 blocked_wrapper_pid="$(cat "$fixture_root/blocked-wrapper.pid")"
@@ -42,9 +35,9 @@ kill -0 "$unrelated_process_id" 2>/dev/null || fail_case 'run-blocked-check proc
 : > "$fixture_root/test-runner-survived-timeout"
 [ -e "$fixture_root/test-runner-survived-timeout" ] || fail_case 'run-blocked-check process-tree cleanup killed the test runner group'
 
-# run-blocked-check: the fallback must preserve an ordinary probe status.
+# run-blocked-check: preserve an ordinary probe status.
 printf 'exit 23\n' > "$fixture_root/blocked-status-probe.sh"
-PATH="$fallback_bin:$PATH" "$core_scripts/run-blocked-check.sh" "$fixture_root/blocked-status-probe.sh" 2 >/dev/null 2>&1
+"$repo_root/skills/do-work/tools/do-work-cli.sh" run-blocked-check --probe-file "$fixture_root/blocked-status-probe.sh" --timeout-seconds 2 >/dev/null 2>&1
 blocked_ordinary_status=$?
 [ "$blocked_ordinary_status" -eq 23 ] || fail_case "run-blocked-check ordinary-status case returned $blocked_ordinary_status instead of 23"
 
