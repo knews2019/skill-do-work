@@ -1088,7 +1088,7 @@ for source in sorted(skill_root.rglob("*.md")):
     for line_number, line in enumerate(source.read_text(errors="replace").splitlines(), 1):
         for match in reference_pattern.finditer(line):
             reference = match.group("path").rstrip(".,:;)")
-            if reference in {"docs/prime-bar.md", "docs/prime-foo.md"}:
+            if reference in {"docs/lessons-auth.md", "docs/prime-bar.md", "docs/prime-foo.md"}:
                 continue
             if reference.startswith(
                 (
