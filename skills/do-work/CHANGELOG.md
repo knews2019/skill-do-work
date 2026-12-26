@@ -10,6 +10,13 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.362.0 — Triage Lens Puts What Needs You First (2026-12-26)
+
+The board sorted work by status, so the cards that wait for an answer stood beside everything else. The new Triage button on the Board page sorts the same cards by who has to act.
+
+- What needs you stands on the left, running and queued work in the middle, finished work on the right. A card in progress shows how far it is, and a card that needs you shows its first open question or its reason, with a command to copy.
+- Clear, filters, search, the drawer and links to one card work as in the other lenses. Columns stays the first view, and no existing view was replaced.
+
 ## 0.361.0 — One Rules File for Every Agent Tool (2026-12-26)
 
 Projects that keep their rules in `CLAUDE.md` left Codex and other tools with a pointer, or with a second copy that drifted. `do-work-toolbox agent-instructions` now puts all the text in `AGENTS.md` and leaves `CLAUDE.md` as the single line `@AGENTS.md`.

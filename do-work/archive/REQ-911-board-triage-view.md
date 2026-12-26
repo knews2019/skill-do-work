@@ -1,7 +1,7 @@
 ---
 id: REQ-911
 title: 'Board: add a Triage view that puts what waits on the user first'
-status: claimed
+status: completed
 created_at: 2026-12-26T10:37:22Z
 user_request: UR-256
 domain: frontend
@@ -34,6 +34,10 @@ builder_handback_at: 2026-12-26T11:03:05Z
 integration_at: 2026-12-26T11:03:16Z
 review_at: 2026-12-26T11:13:15Z
 commit: 48acac894b9a0e7d425e17f7f3574acab9a1259b
+heavy_verified_at: 2026-12-26T13:40:04Z
+heavy_verified_revision: b6fc1e4cddb17b0b22c7ee5be7b9b5928c932c6c
+completed_at: 2026-12-26T13:40:23Z
+release_at: 2026-12-26T13:40:23Z
 ---
 # Board: add a Triage view that puts what waits on the user first
 ## What
@@ -282,3 +286,13 @@ The Board page has a new lens, Triage (`#board/triage`): what waits on the user 
 - `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 18 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
 - `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 18 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
 - `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 19 changed paths, first: skills/do-work-board/docs/board-guide.md matched subtree skills
+
+## Heavy Verification Result
+
+- **Target revision:** `48acac894b9a0e7d425e17f7f3574acab9a1259b`
+- **Execution revision:** `b6fc1e4cddb17b0b22c7ee5be7b9b5928c932c6c`
+- `queue-kanban-javascript` — exit 0, not skipped, 9 s, disposition `executed` (reason `fingerprint_uncertain`).
+- `queue-kanban-browser` — exit 0, not skipped, 62 s, 48 tests in Chrome, disposition `executed` (reason `fingerprint_uncertain`).
+- `staged-skills` — exit 0, not skipped, 45 s, disposition `executed` (reason `fingerprint_uncertain`).
+
+One run covers REQ-911 to REQ-914, because all four were merged before it.
