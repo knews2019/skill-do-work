@@ -48,6 +48,8 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | merged 5b5e3ef08, review running (gpt-6.3-astra high) |
 | REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | merged 0fb7b6a5b, review running (claude-opus-5-6 high) |
 | REQ-921 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-921-verify-kokoro-narration-and-measure-mlx-savings | 2026-12-26T20:01:50Z | building |
+| REQ-899 | A | claude-opus-5-6 (high) | 2026-12-26T20:04:30Z | building |
+| REQ-909 | A | gpt-6.3-astra (high) | 2026-12-26T20:04:31Z | building |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
