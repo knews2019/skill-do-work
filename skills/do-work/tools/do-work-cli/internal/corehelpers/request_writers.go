@@ -122,7 +122,7 @@ func handleRequest(executionContext commandruntime.ExecutionContext, arguments [
 	if len(arguments) < 2 || arguments[0] != "append-section" || !requestIDPattern.MatchString(arguments[1]) {
 		return usageResult(CommandRequest, "req needs append-section and a REQ-N")
 	}
-	options, err := sharedprimitives.ParseOptions(arguments[2:], sharedprimitives.OptionNames{Once: []string{"--section", "--from"}})
+	options, err := sharedprimitives.ParseOptions(arguments[2:], sharedprimitives.OptionNames{Repeatable: []string{"--section", "--from"}})
 	if err != nil {
 		return usageResult(CommandRequest, err.Error())
 	}

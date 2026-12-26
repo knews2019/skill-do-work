@@ -29,7 +29,7 @@ type handoffCommitRecord struct {
 }
 
 func handleHandoffSurvey(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--integration-branch"}})
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Repeatable: []string{"--integration-branch"}})
 	if err != nil {
 		return usageResult(CommandHandoffSurvey, err.Error())
 	}

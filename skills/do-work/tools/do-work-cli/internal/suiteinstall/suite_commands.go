@@ -50,7 +50,7 @@ func Handlers(narration io.Writer, confirmationInput io.Reader) map[string]comma
 
 func handleInstallSuite(context commandruntime.ExecutionContext, arguments []string, narration io.Writer, confirmationInput io.Reader) resultmodel.CommandResult {
 	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
-		Repeatable: []string{"--archive", "--upstream-url"}, // the last value wins
+		Repeatable: []string{"--archive", "--upstream-url"},
 	})
 	if err != nil {
 		return usageResult(CommandInstallSuite, context.RepositoryRoot, err.Error())
@@ -203,8 +203,8 @@ func refreshInstalledReportGallery(repositoryRoot string, narration io.Writer, v
 // the global --repo-root only labels the result.
 func handleReplaceSection(context commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
 	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{
-		Once:  []string{"--target", "--section-file", "--template-file", "--begin-marker", "--end-marker"},
-		Flags: []string{"--reject-recipe-collisions"},
+		Repeatable: []string{"--target", "--section-file", "--template-file", "--begin-marker", "--end-marker"},
+		Flags:      []string{"--reject-recipe-collisions"},
 	})
 	if err != nil {
 		return usageResult(CommandReplaceSection, context.RepositoryRoot, err.Error())
@@ -267,7 +267,7 @@ func handleReplaceSection(context commandruntime.ExecutionContext, arguments []s
 }
 
 func handleValidateManifest(context commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--root"}})
+	parsed, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Repeatable: []string{"--root"}})
 	if err != nil {
 		return usageResult(CommandValidateManifest, context.RepositoryRoot, err.Error())
 	}

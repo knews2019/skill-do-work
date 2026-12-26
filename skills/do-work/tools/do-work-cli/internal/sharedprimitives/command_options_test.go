@@ -10,7 +10,7 @@ var testOptionNames = OptionNames{
 }
 
 func TestParseOptionsReadsBothFormsAndKeepsTheTrailingArguments(t *testing.T) {
-	parsed, err := ParseOptions([]string{"--gate-arg", "--", "--diff-range=a..b", "--gate-arg=x=y", "--dry-run", "--", "--gate-arg", ""}, testOptionNames)
+	parsed, err := ParseOptions([]string{"--gate-arg", "--", "--diff-range=a..b", "--gate-arg=x=y", "--dry-run", "--dry-run", "--", "--gate-arg", ""}, testOptionNames)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func TestParseOptionsReadsBothFormsAndKeepsTheTrailingArguments(t *testing.T) {
 func TestParseOptionsRefusesBlankRepeatedUnknownAndLeftoverArguments(t *testing.T) {
 	for _, arguments := range [][]string{
 		{"--diff-range"}, {"--diff-range="}, {"--diff-range", ""}, {"--gate-arg", " "},
-		{"--diff-range", "a", "--diff-range", "b"}, {"--dry-run", "--dry-run"}, {"--dry-run=yes"},
+		{"--diff-range", "a", "--diff-range", "b"}, {"--dry-run=yes"},
 		{"--unknown", "x"}, {"leftover"}, {""},
 	} {
 		if parsed, err := ParseOptions(arguments, testOptionNames); err == nil {

@@ -165,7 +165,7 @@ func handleScopeDrift(executionContext commandruntime.ExecutionContext, argument
 }
 
 func handleQualify(executionContext commandruntime.ExecutionContext, arguments []string) resultmodel.CommandResult {
-	options, optionError := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{"--request-path", "--diff-range"}, Flags: []string{"--output-rows"}})
+	options, optionError := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Repeatable: []string{"--request-path", "--diff-range"}, Flags: []string{"--output-rows"}})
 	if optionError != nil {
 		return usageResult(CommandQualify, optionError.Error())
 	}
@@ -579,7 +579,7 @@ func renameOriginFromStatus(output []byte, path string) string {
 }
 
 func requiredPathOption(arguments []string, optionName, commandName string) (string, *resultmodel.CommandResult) {
-	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Once: []string{optionName}})
+	options, err := sharedprimitives.ParseOptions(arguments, sharedprimitives.OptionNames{Repeatable: []string{optionName}})
 	if err != nil {
 		result := usageResult(commandName, err.Error())
 		return "", &result
