@@ -46,9 +46,10 @@ type OperationGroup struct {
 }
 
 type CleanupPlan struct {
-	RepositoryRoot string
-	Groups         []OperationGroup
-	Findings       []resultmodel.CommandFinding
+	RepositoryRoot    string
+	ForeignDoWorkDirs []string
+	Groups            []OperationGroup
+	Findings          []resultmodel.CommandFinding
 }
 
 // BuildPlan derives Passes 0-4 from one repository snapshot. It never mutates.
@@ -243,6 +244,7 @@ func buildCleanupPlan(snapshot *repositorymodel.RepositorySnapshot, repairHolds 
 		plan.Groups = append(plan.Groups, OperationGroup{Code: "SWEEP-RUN-" + filepath.Base(manifest.RunDirectory), PassNumber: 4, Operations: operations})
 	}
 	planMisplacedTrees(snapshot, &plan)
+	plan.ForeignDoWorkDirs = findForeignDoWorkDirectories(snapshot)
 	// A misplaced-tree pass must not move held records or move a member twice.
 	seenSources := map[string]bool{}
 	keptGroups := plan.Groups[:0]
@@ -369,8 +371,18 @@ func planMisplacedTrees(snapshot *repositorymodel.RepositorySnapshot, plan *Clea
 			}
 		}
 	}
+}
+
+func findForeignDoWorkDirectories(snapshot *repositorymodel.RepositorySnapshot) []string {
+	if snapshot == nil || snapshot.RepositoryRoot == "" {
+		return nil
+	}
+	var directories []string
 	_ = filepath.WalkDir(snapshot.RepositoryRoot, func(path string, entry os.DirEntry, entryError error) error {
 		if entryError != nil {
+			return nil
+		}
+		if path == snapshot.RepositoryRoot {
 			return nil
 		}
 		if entry.Type()&os.ModeSymlink != 0 {
@@ -385,10 +397,8 @@ func planMisplacedTrees(snapshot *repositorymodel.RepositorySnapshot, plan *Clea
 		if path == filepath.Join(snapshot.RepositoryRoot, ".git") || path == snapshot.DoWorkRoot {
 			return filepath.SkipDir
 		}
-		if path != snapshot.RepositoryRoot {
-			if _, err := os.Stat(filepath.Join(path, ".git")); err == nil {
-				return filepath.SkipDir
-			}
+		if _, err := os.Stat(filepath.Join(path, ".git")); err == nil {
+			return filepath.SkipDir
 		}
 		if entry.Name() != "do-work" {
 			return nil
@@ -396,15 +406,24 @@ func planMisplacedTrees(snapshot *repositorymodel.RepositorySnapshot, plan *Clea
 		if _, err := os.Stat(filepath.Join(path, "SKILL.md")); err == nil {
 			return filepath.SkipDir
 		}
-		relativePath := repoRelative(snapshot.RepositoryRoot, path)
-		plan.Findings = append(plan.Findings, manualFinding(
-			"CLEANUP-FOREIGN-DO-WORK-DIR",
-			nil,
-			[]string{relativePath},
-			"nested do-work folder found outside the project root; cleanup never moves it because it may belong to another project or history",
-		))
+		directories = append(directories, repoRelative(snapshot.RepositoryRoot, path))
 		return filepath.SkipDir
 	})
+	sort.Strings(directories)
+	return directories
+}
+
+func foreignDoWorkReports(directories []string) []resultmodel.CommandFinding {
+	findings := make([]resultmodel.CommandFinding, 0, len(directories))
+	for _, directory := range directories {
+		findings = append(findings, manualFinding(
+			"CLEANUP-FOREIGN-DO-WORK-DIR",
+			nil,
+			[]string{directory},
+			"nested do-work folder found outside the project root; cleanup never moves it because it may belong to another project or history",
+		))
+	}
+	return findings
 }
 
 func sortPlan(plan *CleanupPlan) {
