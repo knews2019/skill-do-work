@@ -1,7 +1,7 @@
 ---
 id: REQ-901
 title: 'Make the setup of a knowledge base simpler'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: backend
@@ -13,6 +13,7 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 depends_on: [REQ-892]
+claimed_at: 2026-12-26T19:22:06Z
 ---
 # Make the setup of a knowledge base simpler
 ## What

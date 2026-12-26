@@ -56,3 +56,5 @@ queue_state: [30 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collis
 - REQ-893: [impact-rule-change] Keep one copy of each crew rule file — claimed 2026-12-26T19:22:05Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-896: [impact-negligible] Remove options and code that nothing uses from the CLI — claimed 2026-12-26T19:22:05Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
+
+- REQ-901: Make the setup of a knowledge base simpler — claimed 2026-12-26T19:22:06Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
