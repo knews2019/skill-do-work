@@ -96,6 +96,8 @@ Combine auto-detected facts with the user's answer. Apply these rules:
 
 #### Step 5: Write
 
+Ask before replacing an existing prime.
+
 Create both files in the same operation so the prime's lesson pointer resolves immediately.
 
 Write `{path}/prime-{short-name}.md` using this template:
@@ -252,6 +254,8 @@ If CLAUDE.md has no prime registry section, skip this step.
 
 ### Step 6: Content freshness spot-check
 
+If an audit reports no issues, spot-check stale primes before trusting that result. For paths the user does not care about, add an exclusion instead of forcing a new prime.
+
 For each prime, do a quick sanity check:
 - If it references a dev server command, does that script still exist?
 - If it references specific config files, do they still exist?
@@ -356,26 +360,3 @@ Report findings as a structured checklist:
 ```
 
 Be concise. Only flag actual issues. "Everything looks fine" for a prime is not worth reporting individually.
-
-## Red Flags
-
-- A newly created prime file's routing index is longer than 30 lines, or the whole file is over ~60 lines or about 6,000 bytes — it's drifting into documentation; tighten it, move accumulated content to the satellite, or split the utility.
-- A prime's `## Lessons` section holds more than the one-line satellite pointer — the work pipeline is appending to the wrong file (`../../do-work/actions/work.md` Step 8 substep 7 writes satellites), or a shrink pass was skipped.
-- `audit` reports Stakes counts but no shrink counts — Step 6.6 was skipped, and the audit only grew the files.
-- `audit` reports no issues across the whole repo, but several primes haven't been touched in months — they're likely stale; spot-check before trusting the clean result.
-- `create <path>` was run on a path that already has a prime — avoid silent overwrite; ask before replacing.
-- A prime file lists line numbers or reproduces code — violates the "pointers over copies" principle; rewrite.
-- The **Traps** section contains truisms or facts derivable from the code — the Step 3 litmus test wasn't applied; a trap must be a repo-specific fact an AI would read wrong.
-- Audit flags missing primes for paths the user doesn't care about (experimental, deprecated) — add an exclusion rather than forcing creation.
-- Audit reports lesson routing as healthy without comparing every source satellite to `do-work/lessons-index.md` in both directions — a missing row and a dead row are different failures, and either one breaks claim-time routing.
-
-## Verification Checklist
-
-- [ ] Prime files' routing index is 15–30 lines and the whole file is under ~60 lines and about 6,000 bytes (create mode); no section is exempt, and `## Stakes`, if present, is scoped to load-bearing elements.
-- [ ] `audit` ran Step 6.6 and reported `Shrink: N primes, M lines relocated` — every prime over budget had its overflow moved to `lessons-<name>.md`, with each lesson landing in exactly one place (satellite or a `## Traps` line, never both).
-- [ ] `audit` actually wrote `## Stakes` where missing/stale (added or rewrote it, not just flagged it) and reported the `added/refreshed/current` counts — it did not describe itself as read-only across the board.
-- [ ] No line numbers, no reproduced code, no volatile metrics in the generated prime.
-- [ ] `audit` output names each issue by file path and type (stale ref / broken link / missing prime).
-- [ ] `audit` recomputed lesson index paths, estimates, family sets, coverage, and twice-seen Trap promotion; each finding uses its named `LESSONS-*` type.
-- [ ] "Everything looks fine" primes are omitted from the audit report (only issues are listed).
-- [ ] Generated primes follow the PRIME Files Philosophy from `../../do-work/crew-members/general.md`.

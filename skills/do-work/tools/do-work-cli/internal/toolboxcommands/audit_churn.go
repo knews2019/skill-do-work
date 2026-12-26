@@ -13,7 +13,6 @@ type auditChurnReport struct {
 	commits     int
 	window      string
 	touches     map[string]int
-	unavailable []string
 }
 type auditChurnRow struct {
 	path    string

@@ -151,7 +151,7 @@ var CommandUsage = map[string]string{
 	// Toolbox.
 	"do-work-note": `usage: do-work-note [--dry-run | --commit] <text>`,
 	"architecture-report-preflight": `usage: architecture-report-preflight --scan <reports-directory>
-       architecture-report-preflight [--dry-run | --commit] --publish <draft> <candidate>`,
+       architecture-report-preflight --publish <draft> <candidate>`,
 	"ai-report-index": `usage: ai-report-index [--find <topic...> | --check <bundle>]
   Without options it rebuilds the index page.`,
 	"ai-report-gallery": `usage: ai-report-gallery [--list | --resolve <name> | --serve [--no-open] | --capture-previews [<report entry>]]

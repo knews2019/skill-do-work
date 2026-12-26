@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/commandruntime"
-	"github.com/knews2019/skill-do-work/do-work-cli/internal/gittransaction"
 	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
@@ -25,18 +24,11 @@ var architectureName = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}_\d{4})_architectu
 var architectureWatermark = regexp.MustCompile(`(?m)^\s*<meta name="architecture-report-verified-at" content="([0-9a-f]{7,40})">\s*$`)
 
 func handleArchitecture(ctx commandruntime.ExecutionContext, args []string) resultmodel.CommandResult {
-	rest, dryRun, commit, err := parseMutationFlags(args)
-	if err != nil {
-		return usageResult(CommandArchitecture, err.Error())
+	if len(args) == 2 && args[0] == "--scan" {
+		return architectureScan(ctx, args[1])
 	}
-	if len(rest) == 2 && rest[0] == "--scan" {
-		if dryRun || commit {
-			return usageResult(CommandArchitecture, "--scan is read-only")
-		}
-		return architectureScan(ctx, rest[1])
-	}
-	if len(rest) == 3 && rest[0] == "--publish" {
-		return architecturePublish(ctx, rest[1], rest[2], dryRun, commit)
+	if len(args) == 3 && args[0] == "--publish" {
+		return architecturePublish(ctx, args[1], args[2])
 	}
 	return usageResult(CommandArchitecture, "--scan with one folder or --publish with a draft and a candidate is required")
 }
@@ -127,7 +119,7 @@ func architectureFailure(evidence string) resultmodel.CommandResult {
 	}}
 }
 
-func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate string, dryRun, commit bool) resultmodel.CommandResult {
+func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate string) resultmodel.CommandResult {
 	draftPath := draft
 	if !filepath.IsAbs(draftPath) {
 		draftPath = filepath.Join(ctx.RepositoryRoot, draftPath)
@@ -168,35 +160,6 @@ func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate s
 	}
 	relative := baseRelative
 	sequence := 1
-	for {
-		root, openErr := os.OpenRoot(ctx.RepositoryRoot)
-		if openErr != nil {
-			return architectureFailure(openErr.Error())
-		}
-		_, statErr := root.Lstat(filepath.FromSlash(relative))
-		root.Close()
-		if os.IsNotExist(statErr) {
-			break
-		}
-		sequence++
-		relative = fmt.Sprintf("%s-%d", baseRelative, sequence)
-	}
-	indexRel := filepath.ToSlash(filepath.Join(relative, "index.html"))
-	preflight := runTransaction(CommandArchitecture, ctx.RepositoryRoot, []string{indexRel}, nil, true, false, "[do-work] Publish architecture report", nil)
-	if preflight.Outcome != resultmodel.OutcomeSuccess || dryRun {
-		if dryRun && preflight.Outcome == resultmodel.OutcomeSuccess {
-			output := "would publish " + indexRel + "\n"
-			preflight.ExactTextOutput = &output
-		}
-		return preflight
-	}
-	if commit {
-		if err := checkArchitecturePartialCommit(ctx.RepositoryRoot); err != nil {
-			result := architectureFailure(err.Error())
-			result.Outcome = resultmodel.OutcomeRefused
-			return result
-		}
-	}
 	if parentErr := rootedMkdirAll(ctx.RepositoryRoot, filepath.ToSlash(filepath.Dir(relative)), 0o755); parentErr != nil {
 		return architectureFailure(parentErr.Error())
 	}
@@ -213,47 +176,12 @@ func architecturePublish(ctx commandruntime.ExecutionContext, draft, candidate s
 		}
 		sequence++
 		relative = fmt.Sprintf("%s-%d", baseRelative, sequence)
-		indexRel = filepath.ToSlash(filepath.Join(relative, "index.html"))
 	}
 	architectureAfterClaim(filepath.Join(ctx.RepositoryRoot, filepath.FromSlash(relative)))
-	result := runTransaction(CommandArchitecture, ctx.RepositoryRoot, []string{indexRel}, nil, false, commit, "[do-work] Publish architecture report", func(recorder *gittransaction.MutationRecorder) error {
-		if err := rootedPublishInOwnedDirectory(ctx.RepositoryRoot, relative, ownedBundle, "index.html", data, 0o644); err != nil {
-			return err
-		}
-		return recorder.RecordCreated(indexRel)
-	})
-	if result.Outcome == resultmodel.OutcomeSuccess {
-		output := indexRel + "\n"
-		if dryRun {
-			output = "would publish " + indexRel + "\n"
-		}
-		result.ExactTextOutput = &output
+	indexRel := filepath.ToSlash(filepath.Join(relative, "index.html"))
+	if err := rootedPublishInOwnedDirectory(ctx.RepositoryRoot, relative, ownedBundle, "index.html", data, 0o644); err != nil {
+		return architectureFailure(err.Error())
 	}
-	return result
-}
-
-// Git permits unrelated staged work in a partial commit, but an unfinished merge or
-// cherry-pick prevents it. Check before the first directory claim in this worktree.
-func checkArchitecturePartialCommit(root string) error {
-	unmerged, err := exec.Command("git", "-C", root, "ls-files", "--unmerged").Output()
-	if err != nil {
-		return fmt.Errorf("inspect unmerged paths: %w", err)
-	}
-	if len(unmerged) > 0 {
-		return errors.New("resolve the unmerged index entries before publishing a report commit")
-	}
-	gitDir, err := exec.Command("git", "-C", root, "rev-parse", "--absolute-git-dir").Output()
-	if err != nil {
-		return fmt.Errorf("locate worktree Git directory: %w", err)
-	}
-	for _, marker := range []string{"MERGE_HEAD", "CHERRY_PICK_HEAD"} {
-		_, err := os.Lstat(filepath.Join(strings.TrimSuffix(string(gitDir), "\n"), marker))
-		if err == nil {
-			return fmt.Errorf("finish the Git operation recorded by %s before publishing a report commit", marker)
-		}
-		if !os.IsNotExist(err) {
-			return fmt.Errorf("inspect %s: %w", marker, err)
-		}
-	}
-	return nil
+	output := indexRel + "\n"
+	return resultmodel.CommandResult{Outcome: resultmodel.OutcomeSuccess, ExactTextOutput: &output}
 }

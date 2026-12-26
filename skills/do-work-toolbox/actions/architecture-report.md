@@ -27,6 +27,8 @@ The report is repo-wide and describes the current architecture. It is not a revi
 - The user wants one completed UR or REQ presented to a stakeholder — use `actions/ai-report.md`.
 - The user wants code health measured or problems found — use `actions/maintainability-audit.md` or `actions/quick-wins.md`.
 
+This action has no UR or REQ input or archive evidence to resolve, so it is separate from `ai-report`.
+
 ## Input
 
 `$ARGUMENTS` is ignored. This action always describes the whole repository at the current commit; there is no UR, REQ, or path-scoped form. If the user supplies a scope, say the report is repo-wide and continue so successive reports describe the same system.
@@ -132,20 +134,3 @@ One new bundle directory at `ai-reports/<yyyy-mm-dd>_<hhmm>_architecture-report/
 - Never narrow the report's scope on request. Repo-wide is the input contract.
 - Never reuse a prior claim without re-checking it against the captured commit.
 - Never watermark a commit whose tree the claims were not checked against, and never let the report assert its own presence: at the watermarked commit the report does not exist yet.
-
-## Common Rationalizations
-
-| If you're thinking... | STOP. Instead... | Because... |
-| --- | --- | --- |
-| "The prior report is out of date, so I'll update it in place" | Publish a new dated bundle and leave the prior one untouched | Editing history destroys the baseline for the next authored comparison |
-| "This belongs with the completed-work reports — I'll add an architecture mode to `ai-report`" | Keep it here; `ai-report` takes a UR or REQ and presents completed work, or with `--kind` writes a decision brief about open work | This action has no UR/REQ input and no archive evidence to resolve; folding it in would give `ai-report` another, incompatible input contract |
-| "I'll write the report now and commit it with the code" | Commit the code first, then run this action against that commit | The watermark would name a commit whose tree the claims were never checked against |
-| "The prior watermark hash won't resolve, so nothing changed" | Re-verify every claim and disclose the missing scope | An unresolvable scope is a missing answer, not an empty one |
-
-## Verification Checklist
-
-- [ ] The watermark names the committed tree used for every claim, and `HEAD` did not move during verification.
-- [ ] Prior selection used HTML only; the opening change account was authored from that report and re-verification, or states no prior HTML baseline.
-- [ ] Diagrams are rendered, section navigation works, and the report renders without remote assets; any unavailable visual check is disclosed.
-- [ ] Every claim carries `VERIFIED` with a GitHub file-and-line link or `INFERRED` with its basis; counts match the body.
-- [ ] The final path came from the helper, its HTML and relative links were checked there, and no other file under `ai-reports/` changed.

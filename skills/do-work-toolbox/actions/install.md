@@ -1,6 +1,6 @@
 # Install Action
 
-> **Part of the do-work-toolbox skill.** Installs four optional companion capabilities into the current project: `ui-design`, `bowser`, `last30days`, and `ideation-adhd`. Board recipes belong to `do-work-board` and suite self-update belongs to core `do-work`.
+> **Part of the do-work-toolbox skill.** Installs three optional companion capabilities into the current project: `ui-design`, `bowser`, and `last30days`. Board recipes belong to `do-work-board` and suite self-update belongs to core `do-work`.
 
 Each target is idempotent and follows detect → install → verify → report. The action dispatches on the first argument and never chains targets.
 
@@ -12,7 +12,6 @@ Each target is idempotent and follows detect → install → verify → report. 
 - A `domain: ui-design` REQ is about to be built and the builder would benefit from skill-level design knowledge (`install ui-design`).
 - The user asked for headed-browser workflows, screenshots, or visual verification (`install bowser`).
 - The user asked for social research, trend scanning, or "what's the discourse on X" capabilities (`install last30days`).
-- The user wants structured divergent ideation — deliberately unconventional candidate ideas for a named problem, beyond what `scan-ideas` surfaces from the repo (`install ideation-adhd`).
 
 **Do NOT use when:**
 - The project explicitly uses a different design system or browser-automation tool and adding the do-work default would conflict.
@@ -26,7 +25,6 @@ Each target is idempotent and follows detect → install → verify → report. 
 - `ui-design` — Install Anthropic's `frontend-design` skill for production-grade UI design capabilities.
 - `bowser` — Install Playwright CLI (global) plus the Bowser skill (project-scoped) for browser automation, screenshots, and visual UI verification.
 - `last30days` — Vendor the engagement-ranked social-research engine (project-scoped, git-ignored, keyless).
-- `ideation-adhd` — Install the upstream `adhd` skill (project-scoped) for parallel divergent ideation: isolated branches under distinct cognitive frames, scored, clustered, and deepened. (`adhd` is an accepted alias for this target.)
 
 If `$ARGUMENTS` is empty or doesn't match a known target, print the help block (target list + one-line blurb each) and stop.
 
@@ -39,7 +37,6 @@ Every target follows the same four-step shape (detect → install → verify →
 | `ui-design` | `test -s "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md"` | `mkdir -p "$PROJECT_ROOT/.claude/skills/frontend-design" && <skill-root>/../do-work/scripts/atomic-download.sh https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md"` | `test -s "$PROJECT_ROOT/.claude/skills/frontend-design/SKILL.md" && echo "Installed successfully" || echo "Installation failed"` | Anthropic's `frontend-design` Claude skill — production-grade UI design capabilities (typography, color, spacing, layout, component design, responsive/mobile-first, accessibility). |
 | `bowser` | `playwright-cli --help >/dev/null 2>&1 && test -s "$PROJECT_ROOT/.claude/skills/playwright-bowser/SKILL.md"` | (multi-step — see `bowser` workflow below) | (multi-step — see `bowser` workflow below) | Playwright CLI + Bowser skill — headed/headless browser sessions with Chromium, screenshots at any viewport, DOM snapshots, parallel named sessions, persistent profiles. |
 | `last30days` | (multi-step — see `last30days` workflow below; gates on the full guarantee set) | (multi-step — see `last30days` workflow below) | (multi-step — see `last30days` workflow below; gates on the full guarantee set) | Engagement-ranked social-research engine — Reddit/HN/Polymarket/GitHub/YouTube keyless out of the box; X/TikTok/Instagram unlock only via user-global API keys. |
-| `ideation-adhd` | `test -s "$PROJECT_ROOT/.claude/skills/adhd/SKILL.md"` | `mkdir -p "$PROJECT_ROOT/.claude/skills/adhd" && <skill-root>/../do-work/scripts/atomic-download.sh https://raw.githubusercontent.com/UditAkhourii/adhd/main/skills/adhd/SKILL.md "$PROJECT_ROOT/.claude/skills/adhd/SKILL.md"` | `test -s "$PROJECT_ROOT/.claude/skills/adhd/SKILL.md" && echo "Installed successfully" || echo "Installation failed"` | The `adhd` skill (MIT) — parallel divergent ideation: spawns isolated branches under distinct cognitive frames (regulator, biology, speedrunner, 10-year-old, $0 budget, …), scores on novelty/viability/fit, clusters, prunes traps, deepens the top survivors. Explicitly invoked (`/adhd`), never fires on its own. |
 
 In every command above, resolve `PROJECT_ROOT` first:
 
@@ -58,7 +55,7 @@ Every skill-file download follows the canonical [Atomic download publication](..
 
 ### Step 2: Run the target's workflow
 
-The `ui-design` and `ideation-adhd` workflows use the manifest commands directly. `bowser` and `last30days` use the multi-phase workflows below.
+The `ui-design` workflow uses the manifest commands directly. `bowser` and `last30days` use the multi-phase workflows below.
 
 ---
 
@@ -90,45 +87,6 @@ Gives Claude production-grade UI design capabilities:
 Works alongside do-work's `domain: ui-design` rules — the skill provides
 implementation expertise while the domain rules provide workflow structure.
 Requests tagged `domain: ui-design` benefit from both automatically.
-```
-
----
-
-## Workflow: `ideation-adhd`
-
-A single self-contained `SKILL.md` — same shape as `ui-design`. The target is named `ideation-adhd` (the name says what it does), but the install **folder** stays `adhd` to match the upstream skill's own frontmatter `name:` field, so it auto-discovers as the `/adhd` slash command; do not rename the folder to match the target.
-
-#### Phase 1: Check if already installed
-
-Resolve `PROJECT_ROOT`, then run the manifest's `detect_cmd`. If the file exists and is non-empty, report "already installed" and stop. (`test -s`, not `ls` — a zero-byte file from an interrupted download must read as absent so a re-run can repair it.)
-
-#### Phase 2: Install the skill
-
-Run the manifest's `install_cmd`. If `curl` is unavailable or the download fails (offline, upstream restructured), report the error and direct the user to https://github.com/UditAkhourii/adhd for manual install — the file lives at `skills/adhd/SKILL.md` in that repo. Upstream also documents a global `npm install -g adhd-agent` CLI — do not run it; this skill's norms reject global installs, and the project-scoped `SKILL.md` copy is the only supported path.
-
-#### Phase 3: Verify
-
-Run the manifest's `verify_cmd`.
-
-#### Phase 4: Report back
-
-```
-Installed: ideation-adhd — the adhd skill (parallel divergent ideation)
-
-Gives the agent a structured divergence engine:
-- Spawns isolated branches under distinct cognitive frames
-  (regulator, biology, speedrunner, 10-year-old, $0 budget, ...)
-- Scores on novelty/viability/fit, clusters by angle, prunes traps,
-  and deepens the top 3 survivors
-- Explicitly invoked via /adhd or "ADHD mode" — it never fires on its own
-
-Complements do-work's ideation actions rather than replacing them:
-`scan-ideas` finds grounded opportunities in THIS repo; adhd generates
-deliberately unconventional candidates for a problem you name. Feed the
-winners to `do-work capture-request:` to queue them.
-
-Note: the skill leans on parallel subagents for its divergence phase — on
-an agent without them, the frames run sequentially instead.
 ```
 
 ---
@@ -183,7 +141,7 @@ Create `$PROJECT_ROOT/.claude/skills/playwright-bowser`, then invoke:
 <skill-root>/../do-work/scripts/atomic-download.sh https://raw.githubusercontent.com/disler/bowser/main/.claude/skills/playwright-bowser/SKILL.md "$PROJECT_ROOT/.claude/skills/playwright-bowser/SKILL.md"
 ```
 
-The helper preserves a failed download status and never publishes a partial final file. The `ui-design` and `ideation-adhd` manifest rows follow the same atomic-download contract.
+The helper preserves a failed download status and never publishes a partial final file. The `ui-design` manifest row follows the same atomic-download contract.
 
 If the URL 404s (the repo may have restructured), report the error and direct the user to https://github.com/disler/bowser for manual install — the file lives somewhere under `.claude/skills/` in that repo.
 
@@ -294,11 +252,10 @@ Print this menu and stop:
 do-work-toolbox install ui-design      Frontend-design skill for production-grade UI
 do-work-toolbox install bowser         Playwright CLI + Bowser browser skill
 do-work-toolbox install last30days     Project-scoped social-research engine
-do-work-toolbox install ideation-adhd  Parallel cognitive-frame ideation skill
 ```
 ## Output Format
 
-- **`ui-design`**, **`ideation-adhd`**: a short status line — "already installed", "installed successfully", or an error describing what failed and how to finish manually.
+- **`ui-design`**: a short status line — "already installed", "installed successfully", or an error describing what failed and how to finish manually.
 - **`bowser`**: a two-line status — one for `playwright-cli`, one for the Bowser skill. Each is either "OK" (installed and verified), "already installed" (detected in Phase 1), or an error with the exact command the user can re-run.
 - **`last30days`**: a per-guarantee status (skill file, ignore rule, Python 3.12+) — "already installed" only when every guarantee holds; otherwise "installed successfully" with the destination path, or the FAILED line(s) and the exact command the user can re-run.
 - **Unknown / missing target**: the help block above.
@@ -346,7 +303,7 @@ do-work-toolbox install ideation-adhd  Parallel cognitive-frame ideation skill
 
 - [ ] Step 1 correctly dispatched on `$ARGUMENTS` (known target → workflow; unknown/empty → help block).
 - [ ] Phase 1 detected an existing install and stopped, OR Phase 2+ ran the fetch/install commands.
-- [ ] After the verify phase, `<project-root>/.claude/skills/<skill-name>/SKILL.md` exists and is non-empty (skill-file targets: `ui-design`, `bowser`, `last30days`, `ideation-adhd`).
+- [ ] After the verify phase, `<project-root>/.claude/skills/<skill-name>/SKILL.md` exists and is non-empty (skill-file targets: `ui-design`, `bowser`, `last30days`).
 - [ ] (bowser only) `playwright-cli --help` runs without error and Chromium is installed.
 - [ ] (last30days only) `<project-root>/.claude/skills/last30days/scripts/last30days.py` is non-empty, a Python 3.12+ interpreter is on PATH, `git check-ignore` covers `.claude/skills/last30days/`, and no project file gained an API key.
 - [ ] The report names the destination path so the user can verify location.
