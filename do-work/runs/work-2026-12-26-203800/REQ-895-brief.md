@@ -23,6 +23,15 @@ What to keep in each block: what the code does now, the one failure it prevents,
 Other builders work in the CLI at the same time (REQ-896, REQ-901, REQ-893). In the CLI change only comment lines.
 Checks at the end: `go vet ./...` in both modules, the board tests once with `QUEUE_KANBAN_JAVASCRIPT_PROBES=on`, `bash _dev/tests/audit-lockins.sh`. End every background command with `< /dev/null`, or a test that reads the terminal gets paused for ever.
 
+## Take-over: another builder began this and stopped early
+The branch `worktree-agent-REQ-895-shorten-long-comments-in-the-board-code` exists and holds good first work: 12 files, about 150 lines, `main` merged in. Do not use `git branch -m`. In your own worktree run `git switch worktree-agent-REQ-895-shorten-long-comments-in-the-board-code`, then `git merge main`, and go on from there. If a file conflicts, keep main's code and shorten main's comment.
+What is left is about 200 comment blocks of 8 lines or more, together about 2,700 lines. This script lists them with file, start line and length; run it from your worktree root, again after each file:
+`python3 /private/tmp/claude-501/-Users-t2-2code-skill-do-work2/30948014-fee9-4df4-b9f6-25343972c1c7/scratchpad/long_comments.py 8`
+The biggest files: `board-timeline.js` (46 blocks), `verify.go` (24), `model.go` (22), `board.css` (15), `board-cards.js` (8), `timeline.go` (7). In the installer packages only `archive_fetch.go`, `managed_section.go` and `install_transaction.go` still have such blocks.
+Go file by file: read each block with the code under it, shorten it, commit the file. A block where every line binds stays as it is. "Done" means that each listed block was read. A comment must not name a function, field or file that no longer exists.
+The earlier builder's token comparison script is in `/var/folders/2w/kw8sv6rd1z15yjykl787ryph0000gn/T/tmp.ONjg6HmfQV`. Use it or write your own; at the end compare every changed file of the branch, also `.css` and `.html`, with `main`.
+In the hand-back: lines before and after, and the blocks you kept on purpose with a short reason each. Overwrite the old hand-back file.
+
 ---
 
 # The request (copy of the working file)

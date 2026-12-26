@@ -40,7 +40,7 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-893 | A | claude-opus-5-6 (high) | worktree-agent-REQ-893-one-copy-of-each-crew-file | 2026-12-26T19:22:14Z | merged a060ea617..597141987, review by gpt-6.3-astra (high) |
 | REQ-896 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-896-remove-dead-options-and-code-from-the-cli | 2026-12-26T19:22:14Z | building |
 | REQ-901 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-901-smaller-knowledge-base-setup | 2026-12-26T19:22:14Z | merged 597141987..380ae2bd5, review by gpt-6.3-astra (high) |
-| REQ-895 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | building |
+| REQ-895 | A | gpt-6.1-terra (medium), then claude-opus-5-6 (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | building |
 | REQ-903 | A | gpt-6.1-terra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | building |
 | REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | building |
 
