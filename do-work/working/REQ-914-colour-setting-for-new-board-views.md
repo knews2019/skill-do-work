@@ -34,6 +34,8 @@ builder_handback_at: 2026-12-26T13:14:26Z
 integration_at: 2026-12-26T13:14:27Z
 review_at: 2026-12-26T13:28:05Z
 remediation_at: 2026-12-26T13:29:30Z
+re_review_at: 2026-12-26T13:37:30Z
+commit: ad99dbd290508196e6f4675d843166e1a0928b07
 ---
 # Board: add a colour setting for the three new views
 ## What
@@ -209,3 +211,87 @@ All out of scope and not changed:
 - [impact-user-visible] In the drawer, a status beside a long dependency title breaks inside the word ("claime / d"). Already seen in REQ-913. → report only
 - [impact-user-visible] The "invalid" mark in Columns and in the drawer uses the same red on the same tint that was under 4.5:1 in the new views. Concluded from the shared style, not measured there. → report only
 - [impact-negligible] On a computer that always shows scrollbars, the page scrollbar keeps the computer's theme beside a fixed set. → report only
+
+## Qualification
+
+- **Files:** 14 files changed in `d1222a72b..ad99dbd29` by the build and one more by the repair, all inside the declared scope. Three declared files stayed untouched because the setting needs no hook there: `web/board.js`, `web/board-controls.js` and `web/board-detail.js`.
+- **Substance:** the orchestrator read the whole diff. A set is one block of values for the `--view-*` names, and no layout rule exists twice. The choice is stored in the browser only.
+- **Requirements:** each acceptance line has a test or a looked-at picture. The orchestrator looked at all four sets on Triage and UR tracks, on a light and on a dark computer.
+
+## Remediation
+
+**First attempt** (`d0aaa2568`): the colour setting met every criterion. Two points failed: UR tracks still said "waits for" on claimed, finished and cancelled cards (F1), and after the browser's Back the Colours list could name another set than the one shown (F2).
+
+**Repair** (`ad99dbd29`, commits `ccd9469d4` failing tests, `62b24db81`, made by the orchestrator): "waits for" shows only on cards that wait, and the lists no longer take an old value from the browser.
+
+**Fix check:** F1 and F2 are fixed. Nothing that blocks remains.
+
+## Testing
+
+**Tests run:**
+- Repository gate on the merged tree after the repair: `bash _dev/tests/maintainer-verify.sh` (exit 0, 157 s). It also passed on the first merge (140 s).
+- Focused: `go -C skills/do-work-board/tools/queue-kanban test ./...` (exit 0)
+- On the builder branch before the repair: Node lane (88 tests) and browser lane with Chrome (48 tests), both exit 0
+
+**Result:** ✓ All passing
+
+**Red-green validation:** (failing tests are commits `b2594c9a2` and `ccd9469d4`, before the code)
+- `TestBrowserBehaviorViewColoursChangeOnlyTheNewViewsAndStay`: ✗ no control on the page → ✓ after. This is the captured RED/GREEN case: the choice changes the new views at once, stays after a reload, and Columns looks the same.
+- The same test: ✗ "after Back the list names "warm-paper", but the view has "board"" → ✓ after the repair
+- `TestBrowserBehaviorOnlyWaitingCardsSayWhyTheyWait`: ✗ a cancelled card held by "Blocked by: the key" → ✓ after, and ✗ "↳ waits for REQ-700" on a finished card → ✓ after the repair
+- `TestJavaScriptBehaviorStoredViewColoursFallBackToTheDefault`: ✗ before → ✓ after
+
+**New tests added:** `view_colours_test.go`
+
+**Existing tests updated:** `generate_test.go` for the new script, and the contrast tests of the three views, which now run once for each colour set.
+
+**Heavy verification plan:** see `## Heavy Verification Plan`.
+
+*Verified by work action*
+
+## Review
+
+**Overall: 95%** | second review after the repair
+
+| Dimension | Score |
+|-----------|-------|
+| Requirements | 97% |
+| Code Quality | 95% |
+| Test Adequacy | 91% |
+| Scope | 97% |
+| Risk | Low |
+| Acceptance | Pass |
+
+**First review:** Request changes for F1 and F2. Both are fixed, see `## Remediation`. The fix check approves.
+
+**Important findings:** None
+
+**Minor findings:**
+- F3 `web/board.css:1830`: a fixed set moves the view down by 18 px when a strip stands above it. `impact-negligible` → report only
+- N1 `view_colours_test.go:283`: the test for Back reads only the list in Triage, not all three. `impact-negligible` → report only
+- N2 `web/board-ur-tracks.js:340`: a dependency that a record names twice shows twice. `impact-negligible` → report only
+
+**Acceptance:** Pass. Lowest measured text contrast 4.67:1, over all sets, views and card states. The older views and pages are equal to the base with every set stored. The choice survives a reload on the static page and on the live server, and the board works when the browser refuses to store it.
+**Restatement sweep:** the rule for hold reasons was redefined. Rules, guide and the three views agree.
+**Suggested testing:** Safari and Firefox, a screen reader, a colour-blind reader.
+**Follow-ups created:** None (report only)
+
+*Reviewed by review-work action*
+
+## Lessons Learned
+
+**What worked:** The three views had their colours in one block from the start, so a set is only one more block of values. One picture with all sets on a light and on a dark computer made the choice of the default easy.
+**What didn't:** The rule "which cards wait" was repaired three times in three requests, each time in one view only. It holds now because one function, `isWaitingStatus`, answers it for all views.
+**Worth knowing:** A browser puts the old value back into a form field after Back, after the script has run. A list that mirrors a stored setting needs `autocomplete="off"`. A fixed colour set must paint its own ground, because the page behind it follows the computer.
+
+## Orientation
+
+The three new lenses have a Colours list with four sets, and the browser remembers the choice. It lives in the queue-kanban tool. [MAP CHANGED] `web/board-view-colours.js` is a new script of the board, and the colour sets are the `--view-*` blocks in `web/board.css`. `prime-do-kanban.md` describes both.
+
+## Heavy Verification Plan
+
+- Base revision: `d1222a72be9a091d94dcfbc88e5b9880e7600cd5`
+- Target revision: `ad99dbd290508196e6f4675d843166e1a0928b07`
+- `queue-kanban-javascript`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-javascript` — 13 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
+- `queue-kanban-browser`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane queue-kanban-browser` — 13 changed paths, first: skills/do-work-board/tools/queue-kanban/generate.go matched subtree skills/do-work-board/tools/queue-kanban
+- `staged-skills`: `env GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash _dev/tests/maintainer-verify.sh --heavy-lane staged-skills` — 14 changed paths, first: skills/do-work-board/docs/board-guide.md matched subtree skills
