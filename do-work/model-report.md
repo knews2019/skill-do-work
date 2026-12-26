@@ -33,3 +33,12 @@ One row for each request that a run closed. The coordinator writes it when the r
 | REQ-893 | Opus | high | Astra | high | yes | 1 / 1 | 1 | 8 + 3 | the coordinator made the one-line repair |
 | REQ-901 | Sonnet | high | Astra | high | yes | 3 / 4 | 1 | 9 + 9 | the fix check raised one more, declined |
 | REQ-902 | Sonnet | high | Astra | high | yes | 3 / 4 | 1 | 40 + 6 | one finding of the fix check stays open |
+| REQ-895 | Terra, then Opus | medium | Astra | medium | yes | 1 / 1 | 1 | 19 + 1 | Terra stopped early, Opus finished it; the coordinator made the repair |
+| REQ-896 | Sonnet | high | Astra | high | yes | 2 / 2 | 1 | 18 + 3 |  |
+| REQ-897 | Gemini Neon | high | Astra | high | yes | 3 / 3 | 1 | 20 + 5 |  |
+| REQ-903 | Terra, then Astra | high | Opus | high | yes | 0 / 0 | 0 | 28 | Terra stopped early, Astra finished it |
+| REQ-904 | Terra | high | Opus | high | yes | 2 / 2 | 1 | 14 + 4 | the repair changed one wrong sentence by mistake and put it back |
+| REQ-909 | Astra | high | Opus | high | yes | 0 / 0 | 0 | 13 |  |
+| REQ-910 | Astra | high | Opus | high | yes | 0 / 0 | 0 | 13 |  |
+| REQ-919 | Terra | medium | Opus | medium | yes | 1 / 1 | 1 | 2 + 2 |  |
+| REQ-920 | Opus | high | Astra | high | yes | 9 / 11 | 1 | 15 + 12 | three findings of the fix check stay open |

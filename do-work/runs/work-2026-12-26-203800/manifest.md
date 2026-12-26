@@ -38,18 +38,18 @@ Trees: T3 makes each builder's worktree, and the builder renames its branch to t
 | REQ-883 | A | gpt-6.3-astra (high) | worktree-agent-REQ-883-review-leaves-another-sessions-review-alone | 2026-12-26T19:01:36Z | merged bdcb20c1b..e4a6e65bd and 0d1a3bd24..ab0a91610, fix round 1 approved, waits for the gate |
 | REQ-890 | A | gpt-6-luna (medium) | worktree-agent-REQ-890-remove-the-unused-prompt-library | 2026-12-26T19:22:14Z | merged 5fe842162..a060ea617, a78fdae7e..cb33b7c16, reviewed, 1 fix round, waits for gate |
 | REQ-893 | A | claude-opus-5-6 (high) | worktree-agent-REQ-893-one-copy-of-each-crew-file | 2026-12-26T19:22:14Z | closed, released 0.375.0 |
-| REQ-896 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-896-remove-dead-options-and-code-from-the-cli | 2026-12-26T19:22:14Z | full test run green, waits for slow tests or release |
+| REQ-896 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-896-remove-dead-options-and-code-from-the-cli | 2026-12-26T19:22:14Z | closed, released 0.378.0 |
 | REQ-901 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-901-smaller-knowledge-base-setup | 2026-12-26T19:22:14Z | closed, released 0.376.0 |
-| REQ-895 | A | gpt-6.1-terra (medium), then claude-opus-5-6 (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | full test run green, waits for slow tests or release |
-| REQ-903 | A | gpt-6.1-terra (high), then gpt-6.3-astra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | full test run green, waits for slow tests or release |
-| REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | full test run green, waits for slow tests or release |
-| REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | full test run green, waits for slow tests or release |
-| REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | full test run green, waits for the slow tests |
-| REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | full test run green, waits for the slow tests |
-| REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | full test run green, waits for the slow tests |
+| REQ-895 | A | gpt-6.1-terra (medium), then claude-opus-5-6 (medium) | worktree-agent-REQ-895-shorten-long-comments-in-the-board-code | 2026-12-26T19:28:27Z | closed, released 0.377.1 |
+| REQ-903 | A | gpt-6.1-terra (high), then gpt-6.3-astra (high) | worktree-agent-REQ-903-shorten-the-core-instructions | 2026-12-26T19:31:46Z | closed, released 0.379.0 |
+| REQ-904 | A | gpt-6.1-terra (high) | worktree-agent-REQ-904-shorten-the-toolbox-instructions | 2026-12-26T19:31:46Z | closed, released 0.380.0 |
+| REQ-919 | A | gpt-6.1-terra (medium) | worktree-agent-REQ-919-preserve-readings-and-explain-summary-gaps | 2026-12-26T19:40:32Z | closed, released 0.381.0 |
+| REQ-897 | A | gemini-4-neon (high) | worktree-agent-REQ-897-one-place-for-result-defaults | 2026-12-26T19:40:32Z | closed, released 0.382.0 |
+| REQ-920 | A | claude-opus-5-6 (high) | worktree-agent-REQ-920-install-and-upgrade-shared-kokoro-with-mlx | 2026-12-26T19:46:56Z | closed with three open findings, released 0.385.0 |
+| REQ-910 | A | gpt-6.3-astra (high) | worktree-agent-REQ-910-raise-the-minimum-go-version-to-1-25 | 2026-12-26T19:51:19Z | closed, released 0.383.0 |
 | REQ-921 | A | claude-sonnet-5-6 (high) | worktree-agent-REQ-921-verify-kokoro-narration-and-measure-mlx-savings | 2026-12-26T20:01:50Z | fix round 1 running (commands and proof for the other checks) |
 | REQ-899 | A | claude-opus-5-6 (high) | worktree-agent-REQ-899-one-copy-of-each-helper | 2026-12-26T20:04:30Z | repaired and merged, waits for the last full test run |
-| REQ-909 | A | gpt-6.3-astra (high) | worktree-agent-REQ-909-call-the-cli-directly-instead-of-ten-launchers | 2026-12-26T20:04:31Z | full test run green, waits for the slow tests |
+| REQ-909 | A | gpt-6.3-astra (high) | worktree-agent-REQ-909-call-the-cli-directly-instead-of-ten-launchers | 2026-12-26T20:04:31Z | closed, released 0.384.0 |
 
 ## Log
 - 18:34Z recover found nothing to repair. Group 1 claimed one pass at a time; REQ-882 and REQ-888 added while slots were free.
