@@ -80,6 +80,8 @@ Costs and open edges, stated rather than implied. **The unspecified cases are ge
 
 Two ratchets were tightened rather than loosened while doing this. The retired wording `one queue owner per checkout` now fails the suite if it reappears anywhere in `actions/`, `docs/`, or `SKILL.md` — the same protection its own predecessor got. And `queue-kanban verify` gained two probes for drift this model makes reachable: `assigned-elsewhere-claimed-here` and `ur-archived-with-live-member`, neither marked mechanically fixable, because both resolutions are human calls.
 
+Follow-up (2026-12-26): `queue-kanban verify` no longer has the `duplicate-req-id` probe this record names. It repeated `do-work-cli doctor`, whose `REQUEST-ID-COLLISION` finding is now the one duplicate-id detector. The decision is unchanged.
+
 ## References
 
 - [actions/work-reference.md](../../../actions/work-reference.md) — Execution Model — Claim Anywhere, One Releaser; Worktree Dispatch Mode (builder-tree widening, Auto-wave, claim-conflict resolution); Crash Recovery; In-Progress Record; the `assigned_to` schema line

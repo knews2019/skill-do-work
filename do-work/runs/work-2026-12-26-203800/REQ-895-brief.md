@@ -1,7 +1,36 @@
+# Builder brief for REQ-895
+
+Read the common rules first and follow them: `/Users/t2/2code/skill-do-work2/do-work/runs/work-2026-12-26-203800/common-brief.md`
+
+- Act as a pragmatic senior developer. Use judgement, not pedantry.
+- Build only what the REQ asks. No extra options, layers or refactors.
+- If a question comes up, use the REQ's recommended answer or a sensible default, record it and continue. Report BLOCKED only when no sensible default exists. Never ask and wait.
+
+- Branch name for `git branch -m`: `worktree-agent-REQ-895-shorten-long-comments-in-the-board-code`
+- Hand-back file: `/Users/t2/2code/skill-do-work2/do-work/runs/work-2026-12-26-203800/REQ-895-handback.md`
+- Subject prefix of every commit: `[REQ-895] `
+- Extra crew files to read: `go-style.md`
+- Guidance, not override: `skills/do-work/specs/refactor.md`
+- Audit notes, read the matching section before each cut: `/Users/t2/2code/skill-do-work2/do-work/user-requests/UR-254/assets/REQ-895-audit-notes.md`
+- The full input of the user, for context only: `/Users/t2/2code/skill-do-work2/do-work/user-requests/UR-254/input.md`
+
+## Notes from the coordinator
+Your base has REQ-902 merged, so many board files are shorter than the notes say, and some of the named blocks are gone. Read the current text.
+The proof that only comments changed is part of the request. Write a small throwaway script in a scratch folder (not in the repository) that removes comments from the Go files with `go/scanner` or `go/printer`, and from `web/*.js` and `web/*.css` with a real tokenizer, and compares before and after. Text inside strings, templates and regular expressions is not a comment. Put the command and its result in the hand-back.
+"The installer packages" are `internal/suiteinstall`, `internal/settingshooks`, `internal/managedsection`, `internal/archivefetch` and `internal/suitemanifest` in the CLI. Only remarks about the old shell, Python and jq versions go there.
+A comment that a test reads as text (search the tests for the words) must stay readable for that test.
+What to keep in each block: what the code does now, the one failure it prevents, and a rule that still binds. What goes: the story of the old bug, who decided it, the version number, one-off measurements. A rejected way that somebody would try again stays, in one line (the two reviewers in the notes insist on this).
+Other builders work in the CLI at the same time (REQ-896, REQ-901, REQ-893). In the CLI change only comment lines.
+Checks at the end: `go vet ./...` in both modules, the board tests once with `QUEUE_KANBAN_JAVASCRIPT_PROBES=on`, `bash _dev/tests/audit-lockins.sh`. End every background command with `< /dev/null`, or a test that reads the terminal gets paused for ever.
+
+---
+
+# The request (copy of the working file)
+
 ---
 id: REQ-895
 title: '[impact-negligible] Shorten comments in the board code that retell old bugs'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:13:17Z
 user_request: UR-254
 domain: general
@@ -12,6 +41,16 @@ impact: impact-negligible
 effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
+claimed_at: 2026-12-26T19:28:26Z
+route: A
+estimate:
+  p50_active_minutes: 50
+  confidence: medium
+  calculated_at: 2026-12-26T19:28:27Z
+  basis:
+    - Route A
+    - 40-file write set
+    - 3 acceptance criteria
 ---
 # Shorten comments in the board code that retell old bugs
 ## What

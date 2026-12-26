@@ -16,6 +16,17 @@ related: [REQ-916, REQ-917]
 batch: standalone-narration-follow-ups
 write_set: [skills/do-work/SKILL.md, skills/do-work/actions/help.md]
 claimed_at: 2026-12-26T18:34:47Z
+route: A
+estimate:
+  p50_active_minutes: 5
+  confidence: high
+  calculated_at: 2026-12-26T18:36:02Z
+  basis:
+    - trivial short-circuit
+dispatch_at: 2026-12-26T18:36:58Z
+builder_handback_at: 2026-12-26T18:39:49Z
+integration_at: 2026-12-26T18:39:50Z
+review_at: 2026-12-26T18:40:51Z
 ---
 # Addendum: Route narration through core and list both missing toolbox commands
 ## What
@@ -52,7 +63,23 @@ No queued candidate in any UR shares this root cause.
 - `_dev/primes/lessons-action-files.md` (10,000 tokens) covers routing. Partial coverage prevents selecting individual entries.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 *Source: F1, pasted text, validate-feedback verdict Accept, severity unspecified. do-work capture-request: Capture all three accepted findings F1–F3 from the preceding validate-feedback report.*
+
+## Implementation Summary
+
+**Files changed:**
+- `skills/do-work/SKILL.md` (modified)
+- `skills/do-work/actions/help.md` (modified)
+
+**What was done:** The core router sends `narrate`, `narrate --list-voices` and `spoken summary` with their arguments to the toolbox action, before the rule that captures unknown text. The core help lists `narrate` and `agent-instructions`.
+
+## Decisions
+
+- D-01: Reused the toolbox router's trigger wording and the existing core dispatch rule for argument forwarding.
+
+## Qualification
+
+Passed. The typed check is satisfied on `c40c41451..ba7e682b2`. Two text files changed, both named by the request: one new row in the core command table above the capture row, and two names in the help list.

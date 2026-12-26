@@ -134,8 +134,7 @@ knowledge_files=(
   skills/do-work-knowledge/actions/bkb.md
   skills/do-work-knowledge/actions/bkb-reference.md
   skills/do-work-knowledge/actions/dream.md
-  skills/do-work-knowledge/actions/prompts.md
-  skills/do-work-knowledge/prompts/README.md
+  skills/do-work-knowledge/prompts/architecture-decisions-log_create-or-expand.md
 )
 
 toolbox_actions=(
@@ -353,7 +352,6 @@ sibling_route_contracts=(
   'do-work-knowledge|baseline'
   'do-work-knowledge|bkb'
   'do-work-knowledge|dream'
-  'do-work-knowledge|prompts'
 )
 for toolbox_action in "${toolbox_actions[@]}"; do
   sibling_route_contracts+=("do-work-toolbox|$toolbox_action")
@@ -435,7 +433,6 @@ expected_direct_counts = {
     ("do-work-board", "board"): 6,
     ("do-work-knowledge", "bkb"): 4,
     ("do-work-knowledge", "dream"): 5,
-    ("do-work-knowledge", "prompts"): 2,
     ("do-work-toolbox", "validate-feedback"): 8,
     ("do-work-toolbox", "code-review"): 5,
     ("do-work-toolbox", "ui-review"): 6,

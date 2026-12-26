@@ -114,7 +114,11 @@ func writeBoardSummary(outputWriter io.Writer, board *Board) {
 		fmt.Fprintf(outputWriter, "    ! %s — %s\n", anomalousTicket.RequestId, anomalousTicket.CompletionAnomalyReason)
 	}
 	fmt.Fprintf(outputWriter, "  calendar entries    : %d (one per REQ — queued, claimed, and resolved)\n", len(board.Calendar))
-	fmt.Fprintf(outputWriter, "  dependency edges    : %d\n", len(board.DependencyGraph.Edges))
+	dependencyEdgeCount := 0
+	for _, ticket := range board.AllRequests {
+		dependencyEdgeCount += len(ticket.DependsOn)
+	}
+	fmt.Fprintf(outputWriter, "  dependency edges    : %d\n", dependencyEdgeCount)
 	if len(board.Warnings) > 0 {
 		fmt.Fprintf(outputWriter, "  warnings            : %d\n", len(board.Warnings))
 		for _, warningText := range board.Warnings {

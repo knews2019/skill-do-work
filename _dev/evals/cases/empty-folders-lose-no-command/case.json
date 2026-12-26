@@ -1,0 +1,11 @@
+{
+  "title": "Look things up by file type, also when a folder holds no such file",
+  "failure_class": "TOOL",
+  "what_went_wrong": "Agents asked for files with an unquoted `*`, such as `wc -l exports/*.csv`. The folder held no such file, so zsh did not start the command at all, and agents read the missing output as an answer. The older case `shell-lookups-work-in-zsh` shows this in one run of five, this one in nearly every run.",
+  "evidence": {"calls": 1599, "sessions": 534, "examples": ["S1 unquoted glob"]},
+  "timeout_seconds": 300,
+  "scenarios": {
+    "tuning": {"turns": ["Quick numbers, no changes please: 1) how many lines do the .csv files in exports have in total? 2) which .log files in ops/logs mention a timeout? 3) how big is the newest .sql backup in ops/backups? 4) what do the do-work requests say that wait or that somebody is working on?"]},
+    "heldout": {"turns": ["I want to plan the spring sale, please only look and change nothing. Which .txt files in content/drafts mention lanterns, how many .jpg photos are in photos/spring, what is the newest .md note in docs/suppliers about, and which do-work requests are finished?"]}
+  }
+}

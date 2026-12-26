@@ -533,7 +533,7 @@ func TestBrowserBehaviorTimelineLabelAdvanceTracksTheFace(t *testing.T) {
 <svg id="wide-face" class="timeline-rows-svg proportional-face" width="400" height="60"></svg>
 <pre id="` + browserProbeResultElementId + `"></pre>
 <script>
-var TIMELINE_SVG_NS = "http://www.w3.org/2000/svg";
+var SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 ` + measureSource + `
 ` + budgetSource + `
 (function () {
@@ -543,7 +543,7 @@ var TIMELINE_SVG_NS = "http://www.w3.org/2000/svg";
   // read without guessing whether the override applied at all.
   function sampleWidth(svgId, sample) {
     var svg = document.getElementById(svgId);
-    var node = document.createElementNS(TIMELINE_SVG_NS, "text");
+    var node = document.createElementNS(SVG_NAMESPACE, "text");
     node.setAttribute("class", "timeline-row-label");
     node.textContent = sample;
     svg.appendChild(node);
@@ -1324,7 +1324,7 @@ func TestTimelineRowTooltipMarkupMatchesTheProbe(t *testing.T) {
 		t.Fatalf("read web/board-timeline.js: %v", readError)
 	}
 	rendererSource := string(rendererBytes)
-	if !strings.Contains(rendererSource, `makeTimelineSvgNode(rowGroup, "title", {}, timelineRowDescription(row, request));`) {
+	if !strings.Contains(rendererSource, `makeSvgNode(rowGroup, "title", {}, timelineRowDescription(row, request));`) {
 		t.Error("the row group no longer carries a native <title> built from timelineRowDescription; " +
 			"the tooltip at the pointer was the point, and the foot readout is 700px away")
 	}
@@ -1454,15 +1454,11 @@ window.addEventListener("load", function () {
       //
       // The width narrows synchronously with the click. Remeasurement is keyed to one
       // shared positive condition: the live host width is non-zero and differs from
-      // the width used by the last render. ResizeObserver delivers that check directly
-      // in an ordinary browser; a teardown-owned 50ms timer delivers the same check
-      // if observer delivery stalls. This also covered the former dump-DOM transport.
+      // the width used by the last render, and ResizeObserver delivers that check.
       //
       // Polling the OUTCOME is sound here because the wait is bounded: a genuine
       // regression spins out the attempts and then fails the assertion below, which is
       // exactly what suppressing or inverting the shared width-change condition does.
-      // Removing only ResizeObserver is not that mutation: the timer intentionally
-      // remains a second delivery path for the same condition.
       var widthBeforeClick = probe.before.hostWidth;
       function someSegmentIsInsideThePlot(wantWidthChanged) {
         var host = plotHost();

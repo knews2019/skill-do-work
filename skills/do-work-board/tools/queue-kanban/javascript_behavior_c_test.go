@@ -587,7 +587,7 @@ func TestJavaScriptBehaviorDurationsSlowestDayAnnotationClearsItsNeighbours(t *t
 	javascriptProbe := fmt.Sprintf("var DURATIONS_MEDIAN_ANNOTATION_BASELINE_Y = %v;\n",
 		durationsRendererConstant(t, "DURATIONS_MEDIAN_ANNOTATION_BASELINE_Y")) +
 		"var drawnNodes = [];\n" +
-		"function makeDurationsSvgNode(svg, name, attributes, textContent) { drawnNodes.push({ name: name, attributes: attributes, text: textContent }); }\n" +
+		"function makeSvgNode(svg, name, attributes, textContent) { drawnNodes.push({ name: name, attributes: attributes, text: textContent }); }\n" +
 		annotationSource + `
 var probeCases = ` + string(probeCases) + `;
 probeCases.forEach(function (probeCase) {
@@ -710,7 +710,7 @@ process.stdout.write(JSON.stringify(drawnNodes.map(function (node) {
 }
 
 func TestJavaScriptBehaviorDurationsDayBucketsStayInsideThePlot(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-durations.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-durations.js")
 	if readError != nil {
 		t.Fatalf("read web/board-durations.js: %v", readError)
 	}
@@ -840,7 +840,7 @@ func TestJavaScriptBehaviorDurationsDayBucketsStayInsideThePlot(t *testing.T) {
 }
 
 func TestJavaScriptBehaviorDurationsColourChannelsNameAndRecolourPanelA(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-durations.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-durations.js")
 	if readError != nil {
 		t.Fatalf("read web/board-durations.js: %v", readError)
 	}
@@ -1386,7 +1386,7 @@ process.stdout.write(JSON.stringify({
 
 func TestJavaScriptBehaviorTimelineGridlinesShareTheAxisTicks(t *testing.T) {
 	indexHtml := generateLiveSite(t)
-	javascriptProbe := timelineProbePreamble(t, "TIMELINE_AXIS_TICK_COUNT", "TIMELINE_DAY_MS", "TIMELINE_AXIS_TICK_LIMIT") +
+	javascriptProbe := timelineProbePreamble(t, "TIMELINE_AXIS_TICK_COUNT", "DAY_IN_MS", "TIMELINE_AXIS_TICK_LIMIT") +
 		rendererDeclarationLine(t, "web/board-timeline.js", "TIMELINE_WEEK_ALIGNMENT_MS") + "\n" +
 		rendererBracketDeclaration(t, "web/board-timeline.js", "TIMELINE_AXIS_TICK_STEPS") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineTickStepSpanMs(") + "\n" +
@@ -1683,7 +1683,7 @@ func TestJavaScriptBehaviorTimelineTrailingWindowsSurviveADrainedQueue(t *testin
 		t.Fatalf("marshal the shipped chip values: %v", marshalError)
 	}
 
-	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "TIMELINE_DAY_MS") +
+	javascriptProbe := timelineProbePreamble(t, "TIMELINE_MIN_SPAN_MS", "DAY_IN_MS") +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineZoomedWindow(") + "\n" +
 		sliceBalancedBlockAfter(t, indexHtml, "function timelineTrailingWindow(") + "\n" +
 		"var chipValues = " + string(chipValuesJson) + ";" + `
@@ -1691,7 +1691,7 @@ func TestJavaScriptBehaviorTimelineTrailingWindowsSurviveADrainedQueue(t *testin
 // which is exactly what happens as a queue drains: timelineRange stops following
 // now the moment the last row closes, and nothing moves the range end after that.
 var boundStartMs = Date.UTC(2026, 3, 7);
-var boundEndMs = boundStartMs + 95 * TIMELINE_DAY_MS;
+var boundEndMs = boundStartMs + 95 * DAY_IN_MS;
 
 var collapsedToFloor = [];
 var sharedWindows = [];
@@ -1712,7 +1712,7 @@ function noteAtMost(list, entry) { if (list.length < 8) { list.push(entry); } }
 // zero is the instant the queue drains; positive is a board nobody has touched
 // since. The whole span is swept because any of it is a board somebody has.
 for (var idleDays = -20; idleDays <= 120; idleDays++) {
-  var nowMs = boundEndMs + idleDays * TIMELINE_DAY_MS;
+  var nowMs = boundEndMs + idleDays * DAY_IN_MS;
   var anchorMs = Math.min(Math.max(nowMs, boundStartMs), boundEndMs);
   var windowsThisSample = [];
   sampleCount++;
@@ -1722,7 +1722,7 @@ for (var idleDays = -20; idleDays <= 120; idleDays++) {
     var chipSpanMs = chipWindow.windowEndMs - chipWindow.windowStartMs;
     var askedDayCount = Number(chipValue);
     var asksForATrailingSpan = isFinite(askedDayCount) && askedDayCount > 0;
-    var askedStartMs = anchorMs - askedDayCount * TIMELINE_DAY_MS;
+    var askedStartMs = anchorMs - askedDayCount * DAY_IN_MS;
     var wantStartMs = asksForATrailingSpan ? Math.max(askedStartMs, boundStartMs) : boundStartMs;
     var wantEndMs = asksForATrailingSpan ? anchorMs : boundEndMs;
     var wantClipped = asksForATrailingSpan && askedStartMs < boundStartMs;
@@ -2017,7 +2017,7 @@ process.stdout.write(JSON.stringify(calendarDayBreakdown(entries)));`
 }
 
 func TestJavaScriptBehaviorTimelineFallbackBoundsSpanTheWholeMatchedSet(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-timeline.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-timeline.js")
 	if readError != nil {
 		t.Fatalf("read web/board-timeline.js: %v", readError)
 	}
@@ -2170,7 +2170,7 @@ process.stdout.write(JSON.stringify({
 }
 
 func TestJavaScriptBehaviorTimelineForecastLabelsAFilteredView(t *testing.T) {
-	rendererFragment, readError := embeddedWebAssets.ReadFile("web/board-timeline.js")
+	rendererFragment, readError := readRendererWithSharedHelpers(t, "web/board-timeline.js")
 	if readError != nil {
 		t.Fatalf("read web/board-timeline.js: %v", readError)
 	}
@@ -2194,7 +2194,7 @@ func TestJavaScriptBehaviorTimelineForecastLabelsAFilteredView(t *testing.T) {
 	    "confident": true,
 	    "chainStart": "2026-08-18T12:00:00Z",
 	    "queueEnd": "2026-08-18T14:30:00Z",
-	    "windowSamples": 60, "windowSize": 60, "minimumSamples": 5,
+	    "windowSamples": 60, "minimumSamples": 5,
 	    "normalSamples": 55, "normalMinutes": 40,
 	    "trivialSamples": 5, "trivialMinutes": 10,
 	    "rows": [{"id":"REQ-903","startTime":"2026-08-18T12:00:00Z","endTime":"2026-08-18T12:40:00Z"}],
@@ -2421,7 +2421,7 @@ func TestJavaScriptBehaviorActivitySummaryCountsTransitionsAndRequests(t *testin
 		// helpers; the counts this test is about are unchanged.
 		sliceBalancedBlockAfter(t, indexHtml, "function createElement("),
 		sliceBalancedBlockAfter(t, indexHtml, "function activityRowsWithin("),
-		sliceBalancedBlockAfter(t, indexHtml, "function activityWindowPhrase("),
+		sliceBalancedBlockAfter(t, indexHtml, "function recentWindowPhrase("),
 		sliceBalancedBlockAfter(t, indexHtml, "function selectedActivityRequestId("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyActivitySelectionHighlight("),
 		sliceBalancedBlockAfter(t, indexHtml, "function renderActivity("),
@@ -2578,6 +2578,7 @@ func TestJavaScriptBehaviorActivityViewHidesTheVerifyFindingsStrip(t *testing.T)
 		sliceBalancedBlockAfter(t, indexHtml, "function makeSkippedProbeRow("),
 		sliceBalancedBlockAfter(t, indexHtml, "function createFindingChevronIcon("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyView("),
+		sliceBalancedBlockAfter(t, indexHtml, "function renderStaleView("),
 	}
 	javascriptProbe := `
 function makeStubNode() {
@@ -2777,7 +2778,7 @@ func TestJavaScriptBehaviorActivityRowClickSelectsEveryRowOfTheSameRequest(t *te
 	functionBlocks := []string{
 		sliceBalancedBlockAfter(t, indexHtml, "function createElement("),
 		sliceBalancedBlockAfter(t, indexHtml, "function activityRowsWithin("),
-		sliceBalancedBlockAfter(t, indexHtml, "function activityWindowPhrase("),
+		sliceBalancedBlockAfter(t, indexHtml, "function recentWindowPhrase("),
 		sliceBalancedBlockAfter(t, indexHtml, "function selectedActivityRequestId("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyActivitySelectionHighlight("),
 		sliceBalancedBlockAfter(t, indexHtml, "function syncActivitySelectionToDrawer("),
@@ -3679,7 +3680,7 @@ func TestJavaScriptBehaviorActivityWindowChipsRenderInsideTheActivityView(t *tes
 		sliceBalancedBlockAfter(t, indexHtml, "function createElement("),
 		sliceBalancedBlockAfter(t, indexHtml, "function setActiveButton("),
 		sliceBalancedBlockAfter(t, indexHtml, "function activityRowsWithin("),
-		sliceBalancedBlockAfter(t, indexHtml, "function activityWindowPhrase("),
+		sliceBalancedBlockAfter(t, indexHtml, "function recentWindowPhrase("),
 		sliceBalancedBlockAfter(t, indexHtml, "function selectedActivityRequestId("),
 		sliceBalancedBlockAfter(t, indexHtml, "function applyActivitySelectionHighlight("),
 		sliceBalancedBlockAfter(t, indexHtml, "function renderActivity("),
@@ -3764,11 +3765,7 @@ process.stdout.write(JSON.stringify(results));`
 		t.Fatalf("decode activity window chip probe: %v\n%s", unmarshalError, probeOutput)
 	}
 
-	// REQ-586's captured proof asks for "in the last 48 hours" here. The shipped
-	// phrase writer spells any whole-day window in days, so the 48h chip has
-	// always read "in the last 2 days" — that phrasing is not this REQ's to
-	// change, and asserting the words it does not use would pin nothing.
-	if !strings.Contains(results.SummaryAfter48h, "in the last 2 days") {
+	if !strings.Contains(results.SummaryAfter48h, "in the last 48 hours") {
 		t.Errorf("after the 48h chip the summary reads %q, want it to name that window", results.SummaryAfter48h)
 	}
 	if !strings.HasPrefix(results.SummaryAfter48h, "2 transitions") {

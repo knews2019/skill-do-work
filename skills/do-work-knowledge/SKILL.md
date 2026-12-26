@@ -1,12 +1,12 @@
 ---
 name: do-work-knowledge
-description: Knowledge-base, consolidation, product-requirements baseline, and reusable-prompt workflows for the modular do-work suite
-argument-hint: "bkb [subcommand] | dream [path] | prompts [subcommand] | baseline [areas|<area>] | help"
+description: Knowledge-base, consolidation, architecture decision log, and product-requirements baseline workflows for the modular do-work suite
+argument-hint: "bkb [subcommand] | dream [path] | adr [flags] | baseline [areas|<area>] | help"
 ---
 
 # Do-Work Knowledge Skill
 
-This package owns retained knowledge: BKB synthesis, explicit consolidation, the product-requirements baseline, and the trusted shipped prompt library. It is installed beside core `do-work`.
+This package owns retained knowledge: BKB synthesis, explicit consolidation, the architecture decision log prompt, and the product-requirements baseline. It is installed beside core `do-work`.
 
 ## Routing
 
@@ -15,7 +15,7 @@ This package owns retained knowledge: BKB synthesis, explicit consolidation, the
 | empty, `help` | `./actions/help.md` |
 | `bkb`, `build knowledge base`, `knowledge base`, `kb` | `./actions/bkb.md` |
 | `dream`, `consolidate memory`, `clean up wiki`, `memory cleanup` | `./actions/dream.md` |
-| `prompts`, `prompt` | `./actions/prompts.md` |
+| `adr`, `adr-log`, `decisions` | `./prompts/architecture-decisions-log_create-or-expand.md` |
 | `baseline`, `product requirements`, `product rules` | `./actions/baseline.md` |
 
 Pass the complete remainder through. An unknown command prints help and stops.

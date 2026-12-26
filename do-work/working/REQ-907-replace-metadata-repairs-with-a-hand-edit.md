@@ -13,6 +13,20 @@ effort_estimate: effort-substantive
 suggested_spec: refactor
 batch: slop-audit-2026-12-25
 claimed_at: 2026-12-26T18:39:12Z
+route: A
+estimate:
+  p50_active_minutes: 25
+  confidence: medium
+  calculated_at: 2026-12-26T18:39:13Z
+  basis:
+    - Route A
+    - 12-file write set
+    - 5 acceptance criteria
+    - cross-route regression gates
+dispatch_at: 2026-12-26T18:39:14Z
+builder_handback_at: 2026-12-26T18:47:32Z
+integration_at: 2026-12-26T18:47:33Z
+review_at: 2026-12-26T18:52:11Z
 ---
 # Replace `cleanup --metadata-repairs` with a short rule for repairs by hand
 ## What
@@ -69,8 +83,45 @@ Firm on the removal. The rule for repairs by hand should be a few sentences. Fil
 See `do-work/user-requests/UR-255/input.md` for the complete input.
 
 ## AI Execution State (P-A-U Loop)
-- [ ] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
-- [ ] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
-- [ ] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
+- [x] **[PLAN]:** (Agent: Read listed `prime_files` and agent rules. Write brief technical approach here. Do not write code yet.)
+- [x] **[APPLY]:** (Agent: Code written exactly as planned. Scope strictly limited to planned files.)
+- [x] **[UNIFY]:** (Agent: Run `git diff --stat` and review every changed file. Run native project linters. Verify no debug artifacts in diff. List each file you verified and what you checked.)
 
 *Source: the answers of the user on 2026-12-25 to the findings that UR-254 held back, finding T11 in `2026-12-25_do-work-upstream-suggestion-shrink-small-leftovers.md`*
+
+## Implementation Summary
+
+**Files changed:**
+- `_dev/tests/archive-consumer-behavior.py` (modified)
+- `docs/product-requirements/core-cli.md` (modified)
+- `skills/do-work-toolbox/actions/tidy-repo.md` (modified)
+- `skills/do-work/actions/capture.md` (modified)
+- `skills/do-work/actions/cleanup.md` (modified)
+- `skills/do-work/actions/work-reference.md` (modified)
+- `skills/do-work/docs/cleanup-guide.md` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_apply_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_commands.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_commands_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_identity.go` (new)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_metadata.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_metadata_test.go` (deleted)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/cleanup/cleanup_plan_test.go` (modified)
+- `skills/do-work/tools/do-work-cli/internal/commandruntime/command_usage.go` (modified)
+
+**What was done:** Removed the --metadata-repairs option of cleanup with its JSON format, its code and its tests. A short rule in cleanup.md now says how an agent fills in missing details of an old record by hand. The tests for moves, holds and rollback now run through plain cleanup.
+
+## Decisions
+
+- D-01: Kept the heading `### Historical metadata repair`. Seven files point to it.
+- D-02: Renamed `cleanup_metadata.go` to `cleanup_identity.go`. Only the identity helpers are left in it.
+- D-03: Did not drop the only tests for kept behaviour. The ownership hold cases (held, duplicate alias, mismatch, missing or active parent, collision, dirty source, dirty link) now run through plain cleanup as `TestCleanupOwnershipHoldsLeaveOriginalBytes`. The rollback and "destination appeared" cases are now `TestCleanupMoveDestinationAndRollbackKeepLinkedBytes`. Removed cases only test the deleted input.
+- D-04: The rule also says to keep `archive/hold/` alone and to invent no parent. The deleted code enforced both.
+  - Value: the two guards that matter most stay written down.
+  - Risk: the other automatic checks (digest, status words, date shape) are gone. The user accepted this.
+- D-05: Left the message in `retire_plan.go` ("use cleanup to repair metadata or placement") unchanged. The cleanup action still covers both.
+
+## Qualification
+
+Passed. The typed check is satisfied. The option, its JSON format and its code are gone. The two helpers that plain cleanup needs moved without a change to `cleanup_identity.go`. The hold, move and rollback tests now use plain cleanup, so no kept behaviour lost its test.
