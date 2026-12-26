@@ -184,27 +184,22 @@ func RunInstall(ctx context.Context, options InstallOptions) InstallResult {
 }
 
 // interruptedInstallExitStatus is what an install killed by HUP, INT or TERM exits with. All
-// three map to 130 here because that is what the shell installer did, and unifying them with
-// the fetcher's 129/130/143 would change a status the update suite asserts elsewhere. This
-// is a signal status, not an outcome: resultmodel.ExitCode stays the only outcome-to-number
-// authority.
+// three map to 130, which the install tests assert. This is a signal status, not an outcome:
+// resultmodel.ExitCode stays the only outcome-to-number authority.
 const interruptedInstallExitStatus = 130
 
 // armSignalRecovery makes an interruption take the same recovery path a failed write does. A
 // signal arriving mid-write must not leave a half-installed suite behind.
 //
 // The handler neither recovers nor exits. It records the interruption and cancels the work
-// context — which kills the in-flight cp, tar, just or git and turns it into an ordinary
-// write failure — and the main goroutine then performs recovery and owns the exit status.
-// Recovering from the handler instead would race the writes it is trying to undo, and
-// exiting from the handler raced the ordinary return path for os.Exit: whichever goroutine
-// got there first decided the status, so an interrupted install reported success under CPU
-// contention (REQ-525).
+// context, which kills the in-flight cp, tar, just or git and turns it into an ordinary
+// write failure. The main goroutine then performs recovery and owns the exit status.
+// Recovering from the handler would race the writes it is trying to undo, and exiting from it
+// would race the ordinary return path, so an interrupted install could report success.
 //
 // The record is stored BEFORE cancelWork, and cancellation is the only thing that releases a
 // main goroutine blocked on the confirmation read or an in-flight subprocess. Every path
-// that can observe the cancellation therefore observes the record too, which is what makes
-// the interrupted status deterministic rather than scheduling-dependent.
+// that can observe the cancellation therefore observes the record too.
 func (transaction *installTransaction) armSignalRecovery(cancelWork context.CancelFunc) func() {
 	signalChannel := make(chan os.Signal, 1)
 	signal.Notify(signalChannel, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
@@ -225,25 +220,17 @@ func (transaction *installTransaction) armSignalRecovery(cancelWork context.Canc
 
 // exitIfInterrupted is the transaction's single exit owner for an interruption. It is
 // deferred immediately before cleanup and therefore runs immediately after it, so recovery
-// has already restored every managed path and the Git index. That ordering is structural — a
-// defer sequence on one goroutine — rather than a channel handshake two goroutines have to
-// win in the right order.
+// has already restored every managed path and the Git index.
 //
-// It takes the status only for an install the interruption actually changed. The status has
-// to be taken rather than returned in that case, because an interrupted install is otherwise
-// indistinguishable from the outcome it interrupted: a cancelled confirmation reads as a
-// typed "N" and reports success, and a cancelled mid-write install reports its rollback.
-// Both would then exit on their own outcome's number.
+// It takes the status only for an install the interruption actually changed. An interrupted
+// install otherwise looks like the outcome it interrupted: a cancelled confirmation reads as
+// a typed "N" and reports success, and a cancelled mid-write install reports its rollback.
 //
-// A verified install is distinguishable, so it keeps its ordinary exit and its rendered
-// result. installVerified is the one state in which the whole transaction concluded and
-// nothing was undone: every managed byte is written and proven, cleanup skips recovery, and
-// the only work left is scratch removal. A signal arriving there arrived after the work
-// concluded — the same reason a signal arriving after this record is read exits on the
-// ordinary status — so taking 130 would report an empty stdout and a failure status for a
-// complete install the caller can see on disk. The other two states in which cleanup skips
-// recovery still take 130: nothing was written (the interrupted confirmation this exit owner
-// exists for), or recovery already ran and undid the work.
+// A verified install keeps its ordinary exit and its rendered result. installVerified means
+// every managed byte is written and proven, cleanup skips recovery, and only scratch removal
+// is left, so 130 would report a failure for a complete install. The other two states in
+// which cleanup skips recovery still take 130: nothing was written, or recovery already ran
+// and undid the work.
 func (transaction *installTransaction) exitIfInterrupted() {
 	if !transaction.interruptWasObserved.Load() {
 		return

@@ -39,8 +39,8 @@ type ValidationResult struct {
 	Modules      []ModuleMapping
 }
 
-// SummaryLine reproduces the shell validator's success line verbatim, because the updater
-// and the behavioural suites both read it.
+// SummaryLine returns the validator's success line. Keep its wording: the updater and the
+// behavioural suites both read it.
 func (result ValidationResult) SummaryLine() string {
 	return fmt.Sprintf("suite manifest valid: v%s (%d modules)", result.SuiteVersion, len(result.Modules))
 }

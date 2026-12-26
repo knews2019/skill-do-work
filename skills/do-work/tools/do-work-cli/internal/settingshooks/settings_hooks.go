@@ -71,8 +71,7 @@ func ComposeSettings(settingsData, fragmentData []byte) ([]byte, error) {
 }
 
 // hooksObjectOf returns the settings' hooks object, creating an empty one when the consumer
-// has no hooks at all. A new key lands at the end, which is where both incumbent reconcilers
-// put it.
+// has no hooks at all. A new key lands at the end.
 func hooksObjectOf(settings *orderedObject) (*orderedObject, error) {
 	existing, present := settings.value("hooks")
 	if !present || existing == nil {
@@ -202,8 +201,8 @@ func containsJSONValue(entries []any, candidate any) bool {
 	return false
 }
 
-// jsonValuesEqual compares by JSON value, not by key order: both incumbent reconcilers treat
-// two objects carrying the same pairs as the same entry.
+// jsonValuesEqual compares by JSON value, not by key order: two objects carrying the same
+// pairs are the same entry.
 func jsonValuesEqual(first, second any) bool {
 	switch firstTyped := first.(type) {
 	case *orderedObject:
