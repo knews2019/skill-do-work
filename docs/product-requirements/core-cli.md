@@ -467,9 +467,9 @@ A **Known gap** line marks a rule the code does not meet yet, with the REQ that 
 - **Proof:** none yet.
 
 ### Every guard runs before the first write
-- **Rule:** Before writing, the transaction checks the root, targets and dirt rules. Commit mode also requires a non-blank message and checks for staged changes at its declared paths. A dry run performs the target checks without writing. Combining dry-run and commit modes is refused. A command that claims directories before its transaction checks its commit preconditions before creating those directories.
+- **Rule:** Before writing, the transaction checks the root, targets and dirt rules. Commit mode also requires a non-blank message and checks for staged changes at its declared paths. A dry run performs the target checks without writing. Combining dry-run and commit modes is refused.
 - **Reason:** A guard that runs after the first write can refuse the transaction and still leave files behind.
-- **Proof:** `gittransaction` `TestDryRunDoesNotMutateAndCannotCommit`, `TestCommitPreservesStagedDeletionAtUntrackedOptIn` and `TestPublicTargetPreflightReportsOnlyTheDirtyExactGroup`. See also `toolboxcommands` `TestArchitectureMergeLeavesNoReportDirectories`.
+- **Proof:** `gittransaction` `TestDryRunDoesNotMutateAndCannotCommit`, `TestCommitPreservesStagedDeletionAtUntrackedOptIn` and `TestPublicTargetPreflightReportsOnlyTheDirtyExactGroup`.
 
 ### A target with uncommitted work is refused, other dirt is allowed
 - **Rule:** A target that has uncommitted changes, or that exists untracked, is refused as `dirty_target` and nothing runs. Uncommitted changes in other paths do not stop the transaction and are never touched. A Git warning printed on stderr does not count as dirt.
