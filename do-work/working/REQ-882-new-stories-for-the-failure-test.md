@@ -1,7 +1,7 @@
 ---
 id: REQ-882
 title: 'New unseen stories so the failure test can be trusted again'
-status: pending
+status: claimed
 created_at: 2026-12-25T18:09:38Z
 user_request: UR-252
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: [REQ-880, REQ-881]
 batch: open-tool-problems
+claimed_at: 2026-12-26T18:37:19Z
 ---
 # New Unseen Stories So the Failure Test Can Be Trusted Again
 ## What
