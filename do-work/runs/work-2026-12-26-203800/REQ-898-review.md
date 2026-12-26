@@ -8,3 +8,9 @@ Reviewer: gpt-6.3-astra (high). Verdict: request changes. Four blocking findings
 - F4 (accepted): a stakeholder note that contains a heading name puts the no-change line into the wrong section.
 
 Not blocking, and older than this change: when a tracked file is deleted, another program creates it again and the commit hook then fails, the rollback in `git_transaction.go` removes that new file. No caller does this today.
+
+## Fix check
+
+Reviewer: gpt-6.3-astra (high). Verdict: approve. F2, F3 and F4 are repaired. 120 trial placements of a line in a section passed.
+
+Not blocking, and older than this change: when a section is missing and the document ends inside a code block that was never closed, the new section lands inside that block.
