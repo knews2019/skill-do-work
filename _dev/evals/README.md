@@ -40,7 +40,7 @@ On 25 December 2026, share of runs that pass every check, three runs per case an
 - Gemini Carbon: 50% before, 94% after, only the nine cases where Gemini was weak, two runs per case.
 - CLI cases: 0 of 6 before, 6 of 6 after.
 
-Still open: Gemini loses a command in `shell-lookups-work-in-zsh` when a `*` matches no file, in 2 of 3 tuning runs. Its answer to the owner was still right.
+Lost commands: when a `*` matches no file, zsh does not start the command. The installed instructions tell agents to quote it since the release after 0.365.0. In 20 tuning runs each, Gemini lost a command in 3 runs before and 0 after in `shell-lookups-work-in-zsh`, and in 18 before and 1 after in `empty-folders-lose-no-command`. Still open: when `AGENTS.md` only points to `CLAUDE.md`, Gemini sends its first command before it has read any rule.
 
 The old 98% heldout scores include stories whose replies or excerpts were read while writing the rules. Treat those scores as tuning evidence.
 
