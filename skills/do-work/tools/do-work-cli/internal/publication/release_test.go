@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/knews2019/skill-do-work/do-work-cli/internal/resultmodel"
 )
 
 func TestBuildReleasePlanAcceptsParameterizedNonHouseChangelog(t *testing.T) {
@@ -162,5 +164,105 @@ func TestRemediationF10ReleaseReferenceHasNoActiveHandEditDirective(t *testing.T
 	}
 	if strings.Contains(string(contents), "constraints on the hand edit") {
 		t.Fatal("active lockfile hand-edit directive remains")
+	}
+}
+
+// commitVersionReleaseFixture commits a 1.2.3 version file and returns the
+// manifest that releases 1.2.4. With versionLinkTarget set, VERSION is a
+// symlink to that file.
+func commitVersionReleaseFixture(t *testing.T, root, versionLinkTarget string) Manifest {
+	t.Helper()
+	versionFile := "VERSION"
+	if versionLinkTarget != "" {
+		versionFile = versionLinkTarget
+		if err := os.Symlink(versionLinkTarget, filepath.Join(root, "VERSION")); err != nil {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+	}
+	writeFixture(t, root, versionFile, []byte("1.2.3\n"), 0o600)
+	writeFixture(t, root, "payload/version-old", []byte("1.2.3\n"), 0o644)
+	writeFixture(t, root, "payload/version-new", []byte("1.2.4\n"), 0o644)
+	writeFixture(t, root, "payload/log-new", []byte("History\nrelease-1.2.4 Fresh title\n"), 0o644)
+	runGitFixture(t, root, "add", "-A")
+	runGitFixture(t, root, "commit", "-qm", "seed")
+	return Manifest{Operation: OperationRelease, Release: &ReleaseManifest{
+		ProjectOwnedTargets: []string{"VERSION", "CHANGELOG.txt"},
+		Targets:             []ReleaseTarget{{Path: "VERSION", ExpectedPayload: PayloadFile{SourcePath: "payload/version-old"}, NewPayload: PayloadFile{SourcePath: "payload/version-new"}, OldVersion: "1.2.3", NewVersion: "1.2.4"}},
+		Changelogs:          []ChangelogTarget{{Path: "CHANGELOG.txt", Create: true, NewPayload: PayloadFile{SourcePath: "payload/log-new"}, InsertionAnchor: "History\n", EntryKey: "release-1.2.4", EntryTitle: "Fresh title"}},
+	}}
+}
+
+func repositoryRootEntries(t *testing.T, root string) string {
+	t.Helper()
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, len(entries))
+	for index, entry := range entries {
+		names[index] = entry.Name()
+	}
+	return strings.Join(names, " ")
+}
+
+// A release must swap in a finished version file, not truncate it in place: a
+// crash mid-write would otherwise leave a broken version behind.
+func TestReleaseReplacesVersionFileWhole(t *testing.T) {
+	root := initializedGitRepository(t)
+	manifest := commitVersionReleaseFixture(t, root, "")
+	versionPath := filepath.Join(root, "VERSION")
+	originalInfo, err := os.Stat(versionPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	plan := BuildReleasePlan(root, manifest)
+	if plan.Refusal != nil {
+		t.Fatalf("release refused: %#v", plan.Refusal)
+	}
+	if result := ApplyPlan(t.Context(), plan, false, false); result.Outcome != resultmodel.OutcomeSuccess {
+		t.Fatalf("release failed: %#v", result)
+	}
+
+	contents, err := os.ReadFile(versionPath)
+	if err != nil || string(contents) != "1.2.4\n" {
+		t.Errorf("VERSION = %q, error = %v, want 1.2.4", contents, err)
+	}
+	replacedInfo, err := os.Stat(versionPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.SameFile(originalInfo, replacedInfo) {
+		t.Error("VERSION was rewritten in place, want an atomic replacement")
+	}
+	if replacedInfo.Mode() != originalInfo.Mode() {
+		t.Errorf("VERSION mode = %v, want %v", replacedInfo.Mode(), originalInfo.Mode())
+	}
+	if entries := repositoryRootEntries(t, root); entries != ".git CHANGELOG.txt VERSION payload seed" {
+		t.Errorf("repository entries = %s, want no temporary file", entries)
+	}
+}
+
+// Following a linked version file would rewrite a file the release never named,
+// or replace the link itself.
+func TestReleaseRefusesSymlinkedVersionFile(t *testing.T) {
+	root := initializedGitRepository(t)
+	// A relative target inside the repository: a rooted open alone would follow it.
+	manifest := commitVersionReleaseFixture(t, root, "actual-version")
+
+	plan := BuildReleasePlan(root, manifest)
+	if result := ApplyPlan(t.Context(), plan, false, false); result.Outcome == resultmodel.OutcomeSuccess {
+		t.Errorf("release succeeded through a symlinked VERSION: %#v", result)
+	}
+
+	if linkTarget, err := os.Readlink(filepath.Join(root, "VERSION")); err != nil || linkTarget != "actual-version" {
+		t.Errorf("VERSION link = %q, error = %v, want it unchanged", linkTarget, err)
+	}
+	contents, err := os.ReadFile(filepath.Join(root, "actual-version"))
+	if err != nil || string(contents) != "1.2.3\n" {
+		t.Errorf("linked file = %q, error = %v, want 1.2.3", contents, err)
+	}
+	if entries := repositoryRootEntries(t, root); entries != ".git VERSION actual-version payload seed" {
+		t.Errorf("repository entries = %s, want nothing new", entries)
 	}
 }
