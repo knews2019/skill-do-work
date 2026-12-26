@@ -1,7 +1,7 @@
 ---
 id: REQ-914
 title: 'Board: add a colour setting for the three new views'
-status: pending
+status: claimed
 created_at: 2026-12-26T10:37:22Z
 user_request: UR-256
 domain: frontend
@@ -14,6 +14,7 @@ suggested_spec: ui-component
 related: [REQ-911, REQ-912, REQ-913]
 batch: kanban-concept-views
 depends_on: [REQ-911, REQ-912, REQ-913]
+claimed_at: 2026-12-26T13:00:06Z
 ---
 # Board: add a colour setting for the three new views
 ## What
