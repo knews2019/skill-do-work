@@ -548,8 +548,20 @@ func TestEveryShippedManagedDefinitionRejectsAnExteriorCollision(t *testing.T) {
 		definitionNames = append(definitionNames, definitionName)
 	}
 	sort.Strings(definitionNames)
-	if len(definitionNames) != 31 {
-		t.Fatalf("shipped managed definitions = %d, want 31: %v", len(definitionNames), definitionNames)
+	if _, exists := definitionSet["run-tinka-board"]; !exists {
+		t.Fatal("shipped managed definitions omit run-tinka-board")
+	}
+	// Check the parser against Just without pinning the number of recipes.
+	if just, err := exec.LookPath("just"); err == nil {
+		summary, err := exec.Command(just, "--justfile", shippedTemplatePath, "--summary").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, recipe := range strings.Fields(string(summary)) {
+			if _, exists := definitionSet[recipe]; !exists {
+				t.Fatalf("collision checks omit shipped recipe %q", recipe)
+			}
+		}
 	}
 	for _, definitionName := range definitionNames {
 		t.Run(definitionName, func(t *testing.T) {

@@ -57,12 +57,13 @@ if [ -n "$callerless_shims" ]; then
   done <<< "$callerless_shims"
 fi
 
-# Shipped shell delegating check (REQ-551 companion). A shipped .sh calls one of the suite's Go
-# tools: do-work-cli, or the board's own queue-kanban binary (REQ-717: the run-kanban and
-# kanban-static recipe scripts build and run ./queue-kanban).
+# Shipped shell delegates to the CLI that owns the operation (REQ-551).
+# Tinka owns project startup and verification of its local address.
 non_delegating="$(
   find "$repo_root/skills" -name '*.sh' | while read -r f; do
-    rg -q -e do-work-cli -e '\./queue-kanban ' "$f" || echo "NON-DELEGATING: $f"
+    rg -q -e do-work-cli -e '\./queue-kanban ' \
+      -e '^[[:space:]]*[[:alnum:]_]+="\$\(node tinka/app/cli\.mjs start --config tinka/local/config\.json\)"$' \
+      "$f" || echo "NON-DELEGATING: $f"
   done
 )"
 if [ -n "$non_delegating" ]; then
