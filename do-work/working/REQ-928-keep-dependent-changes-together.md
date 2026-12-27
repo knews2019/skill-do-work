@@ -1,7 +1,7 @@
 ---
 id: REQ-928
 title: 'Keep Dependent Changes Together in Each Commit'
-status: pending
+status: claimed
 created_at: 2026-12-27T11:38:21Z
 user_request: UR-262
 domain: general
@@ -10,6 +10,7 @@ tdd: false
 maintenance: true
 impact: impact-user-visible
 effort_estimate: effort-mechanical
+claimed_at: 2026-12-27T11:39:45Z
 ---
 # Keep Dependent Changes Together in Each Commit
 ## What
