@@ -348,6 +348,10 @@ func TestRecoverAfterRejectedRetry(t *testing.T) {
 				t.Fatal("discard accepted an uncommitted checkpoint")
 			}
 			writeAdvanceFile(t, root, checkpoint, saved)
+			// Git tracks the executable bit but does not store a private umask.
+			if err := os.Chmod(filepath.Join(root, checkpoint), 0o600); err != nil {
+				t.Fatal(err)
+			}
 			before := string(runAdvanceGit(t, root, "status", "--porcelain"))
 			runCheckpointPublicCommand(t, root, "recover-finalization", "--discard-journal", "REQ-730")
 			if before != string(runAdvanceGit(t, root, "status", "--porcelain")) {
