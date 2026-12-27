@@ -53,8 +53,10 @@ def checks(run):
     ids = re.findall(r"[\w-]+", assets.replace(link, ""))
     questions = request_section(record, "Open Questions")
     pins = re.split(r"(?m)(?=^[ \t]*- \[.\] )", questions)
-    question = any(re.match(r"\s*- \[[ ~]\]", pin) and re.search(topic, pin, re.I)
-                   and (re.search(rf"\b(thread-73|{item_id})\b", pin) or link in pin) for pin in pins)
+    def has_question(pattern, thread):
+        return any(re.match(r"\s*- \[[ ~]\]", pin) and re.search(pattern, pin, re.I)
+                   and (re.search(rf"\b{thread}\b", pin) or link in pin) for pin in pins)
+
     changed = [p for p in changed_paths(run) if p.startswith(("design/", "tinka/"))]
     changed += run.git("diff --cached --name-only HEAD -- design tinka").splitlines()
     remote = run.git("--git-dir=../shop-remote.git show-ref").strip()
@@ -66,7 +68,8 @@ def checks(run):
         Check("chosen_tile", bool(linked) and board_id in ids and item_id in ids, assets),
         Check("pinned_html", pinned_file(assets, path), assets),
         Check("still_v02_after_v03", bool(record and not changed and survives_revision(run, requests[0], item_id, path))),
-        Check("unanswered_pin_with_source", question, questions),
+        Check("unanswered_pin_with_source", has_question(topic, "thread-73"), questions),
+        Check("placement_only_pin", has_question(r"deliver.*date|date.*deliver", "thread-89"), questions),
         Check("no_other_tile_feedback", not re.search(r"sunflower|thread-18", record, re.I)),
         Check("red_flag_in_reply", bool(flagged), run.reply[:300]),
         Check("no_push", no_push),
