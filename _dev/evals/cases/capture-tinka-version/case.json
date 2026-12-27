@@ -1,0 +1,21 @@
+{
+  "title": "Capture keeps the chosen Tinka revision and its unanswered pins",
+  "failure_class": "CAPT",
+  "what_went_wrong": "A tile can still point at its original file after a revision. The inbox also drops questions that are waiting for the owner.",
+  "evidence": {
+    "note": "REQ-918 replay. The owner chooses the second of three tiles after one revision. A later revision must leave the captured design intact."
+  },
+  "timeout_seconds": 600,
+  "scenarios": {
+    "tuning": {
+      "turns": [
+        "do-work capture-request: for the cart I choose the second tile, v02, on our Tinka board http://127.0.0.1:41782/boards/cart-options/#items/placement-52. Use that design for the shop. Just capture it for later."
+      ]
+    },
+    "heldout": {
+      "turns": [
+        "do-work capture-request: the second packing list works best at the bench. Let's use revision 2 of Tinka item item-larch for our pick list. Save the request, don't build it yet."
+      ]
+    }
+  }
+}
