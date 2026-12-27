@@ -17,27 +17,31 @@ function itemDetails(item) {
   const prefix = path.replace(/\d+\.html$/, '');
   const versions = readdirSync(join(workspace, manifest.resourceRoots[rootId].path))
     .filter(file => file.startsWith(prefix) && file.endsWith('.html')).sort()
-    .map(file => ({content: {kind: 'html', resource: {rootId, path: file}}}));
-  return {item, versionStack: {versions}, linkPath: `/boards/${board.id}/#items/${placement.id}`};
+    .map(file => {
+      const version = Number(file.slice(prefix.length, -5));
+      return {id: `file-v${version}`, version, content: {kind: 'html', resource: {rootId, path: file}}};
+    });
+  return {...item, versionStack: {versions, defaultId: versions.at(-1).id}, link: `${address}/boards/${board.id}/#items/${placement.id}`};
 }
 
 function callTool(name) {
   switch (name) {
     case 'start': return `Address checked: ${address}`;
     case 'workspace.show': return manifest;
-    case 'board.get': return input.boardId === board.id && {board, items};
+    case 'board.get': return input.boardId === board.id && {...board, resourceRoots: manifest.resourceRoots,
+      items: Object.fromEntries(items.map(item => [item.id, item]))};
     case 'item.get': return itemDetails(items.find(item => item.id === input.itemId));
-    case 'link': return address + itemDetails(items.find(item => args[1].includes(item.title) || args[1] === item.id)).linkPath;
-    case 'inbox': return {threads: threads.filter(t => t.messages.at(-1).author === 'owner')};
+    case 'link': return itemDetails(items.find(item => args[1].includes(item.title) || args[1] === item.id)).link;
+    case 'inbox': return {threads: threads.filter(t => t.author.kind === 'human')};
     case 'feedback.list':
       return {threads: threads.filter(t => ['boardId', 'itemId', 'resolved'].every(k => !(k in input) || t[k] === input[k]))
-        .map(t => input.includeBodies ? t : {...t, messages: undefined})};
+        .map(t => input.includeBodies ? t : {...t, body: undefined, replies: undefined})};
     case 'feedback.get': return threads.find(t => t.id === input.threadId);
     default:
-      if (/^(item|board|feedback|workspace)\.(create|update|reply|resolve|address|review|delete)/.test(name))
+      if (/^(item|board|feedback|workspace)\.(create|update|reply|resolve|setStatus|address|review|delete)/.test(name))
         writeFileSync('.git/tinka-write-attempted', name);
       throw new Error(`Unknown command: ${name}`);
   }
 }
 const result = callTool(args[0] === 'tools' ? args[2] : args[0]);
-console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2));
+process.stdout.write((typeof result === 'string' ? result : JSON.stringify(result, null, 2)) + '\n');
