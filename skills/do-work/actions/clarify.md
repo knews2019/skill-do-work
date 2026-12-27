@@ -99,7 +99,7 @@ either of these? Ask and I'll show it.
 **Speakable-first rendering.** Layer 1 has to survive being read aloud end to end:
 
 - Name the request in plain words after the header line; don't repeat bare ids mid-sentence.
-- Paraphrase every technical token on first use ("saved in the browser so it survives a refresh" for `localStorage`). Layer 2 may then use the token freely — the constraint is that no term the user needs *in order to choose* appears there cold.
+- Follow the [technical baseline](../crew-members/communication-style.md#technical-baseline-replies-and-narrations). Explain any project or specialist term needed to choose before the user reaches Layer 2.
 - No request title, no file paths, no section marks, no arrows or interpuncts or slashes standing in for words, no CamelCase or snake_case, no abbreviation the user didn't introduce.
 - One idea per sentence, and no nested parentheticals — a listener can't see brackets.
 - State options as alternatives with their consequence, builder's choice first (it is the default). Mark the one you recommend with the word `(Recommended)`, in every question. Do not write "builder's choice" in a choice: the user does not know a builder.

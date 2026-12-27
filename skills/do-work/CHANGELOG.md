@@ -4,6 +4,7 @@ What's new, what's better, what's different. Recent release entries are here, mo
 
 For the complete release history, read this file and the archives below from newest to oldest. Archives are tracked in git and excluded from the distribution tarball; these GitHub links also work from an installed copy.
 
+- [0.370.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.0.md)
 - [0.369.2](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.2.md)
 - [0.366.1 through 0.369.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.1.md)
 - [0.347.0 through 0.366.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-26-up-to-v0.366.0.md)
@@ -13,6 +14,13 @@ For the complete release history, read this file and the archives below from new
 - [0.65.0 through 0.109.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-07-07-up-to-v0.109.0.md)
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
+
+## 0.387.1 — Replies and Narration Skip Developer Basics (2026-12-27)
+
+You can listen to a summary without hearing what a commit or a JSON file is.
+
+- Replies and spoken summaries explain do-work rules, project concepts and specialist terms the first time they come up.
+- Report narration follows the same rules, including second opinions. Readings still keep your wording.
 
 ## 0.387.0 — Build From the Prototype You Chose (2026-12-27)
 
@@ -250,10 +258,3 @@ Run `tools/do-work-cli.sh --repo-root <project-root>` with the command on the ri
 
 - `doctor` names a finished request without a commit hash and shows the Git command to look for it. If an old record has no hash to find, commit an empty `commit:` line in it to stop the message.
 - `recover-finalization` no longer has `--discover` and `--assume-sole-releaser`. Version 0.365.0 still has them.
-
-## 0.370.0 — Old Records Are Repaired by Hand (2026-12-26)
-
-`cleanup --metadata-repairs` is gone, together with its JSON file. When an old record lacks details, ask the agent. It shows the changes first, edits the record and names the evidence in the commit message.
-
-- Plain `cleanup` works as before.
-- Version 0.365.0 still has the option.
