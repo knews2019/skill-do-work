@@ -1,7 +1,7 @@
 ---
 id: REQ-918
 title: 'Capture the chosen Tinka prototype and its exact version'
-status: pending
+status: claimed
 created_at: 2026-12-26T18:56:16Z
 user_request: UR-258
 domain: general
@@ -12,6 +12,7 @@ impact: impact-user-visible
 effort_estimate: effort-substantive
 related: []
 batch: tinka-prototype-capture
+claimed_at: 2026-12-27T00:17:21Z
 ---
 # Capture the Chosen Tinka Prototype and Its Exact Version
 
