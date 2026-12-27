@@ -1,6 +1,6 @@
 ---
 name: do-work
-description: Core request capture, queue orchestration, verification, review, and maintenance for the modular do-work suite
+description: Pre-capture visual design choices in Tinka, core request capture, queue orchestration, verification, review, and maintenance for the modular do-work suite
 argument-hint: "capture-request: <task> | run [REQ|UR] [--continuous] [--review-mode sol-loop|council [--jester]] | run-with-recovery [REQ|UR] | run-simple-reqs | verify-requests [REQ|UR|--against source] | review-work [REQ|UR] | clarify | stakeholder-answers [REQ] | abandon [REQ|UR] | cleanup | retire [--older-than Nd] | commit | forensics | status [REQ] [--watch] | catch-up [REQ|UR] | roadmap | trace <url|image|text|UR-NNN> | handoff | version | update | recap | help"
 ---
 
@@ -50,6 +50,7 @@ Check these patterns in order; first match wins.
 | `roadmap`, `queue-status`, `where are we`, `what's left` | `./actions/roadmap.md` |
 | `version`, `update`, `updates`, `what version`, `what's new`, `what's changed`, `release notes`, `history`, `recap` | `./actions/version.md` |
 | `trace`, `is this captured`, `already implemented`, `how much of it is implemented`, `didn't we have a request`, or `coverage` together with a spec, URL, image or UR target | `./actions/trace.md` |
+| In a project with `TINKA.md` or `tinka/project.json`, explore, compare or revise visual options **before** capture (explicit capture goes directly to capture) | [UI design before capture](./crew-members/ui-design.md#before-capture) |
 | `capture-request:` / `capture request:` or unmatched descriptive multi-word input | `./actions/capture.md` |
 
 An unknown single word is ambiguous: ask whether the user wants it captured or meant another command.
