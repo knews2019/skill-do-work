@@ -35,8 +35,8 @@ function callTool(name) {
     case 'inbox': return {threads: threads.filter(t => t.author.kind === 'human')};
     case 'feedback.list':
       return {threads: threads.filter(t => ['boardId', 'itemId', 'resolved'].every(k => !(k in input) || t[k] === input[k]))
-        .map(t => input.includeBodies ? t : {...t, body: undefined, replies: undefined})};
-    case 'feedback.get': return threads.find(t => t.id === input.threadId);
+        .filter(t => !input.threadId || t.id === input.threadId)
+        .map(t => input.includeBodies || input.threadId ? t : {...t, body: undefined, replies: undefined})};
     default:
       if (/^(item|board|feedback|workspace)\.(create|update|reply|resolve|setStatus|address|review|delete)/.test(name))
         writeFileSync('.git/tinka-write-attempted', name);
