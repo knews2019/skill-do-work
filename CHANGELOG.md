@@ -12,6 +12,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.385.5 — Keep the Slash in Board Warnings (2026-12-27)
+
+The board again shows “Needs input / Blocked” for an unknown status. It still hides paths outside the repository.
+
 ## 0.385.4 — Keep Personal Folders Safe During Voice Updates (2026-12-27)
 
 The Kokoro installer fixes the folder deletion problem reported in 0.385.0. It removes only marked work folders it can identify, keeps indirect commands working and checks an external encoder before replacing a working MLX installation.
