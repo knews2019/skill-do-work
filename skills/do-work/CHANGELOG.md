@@ -4,6 +4,7 @@ What's new, what's better, what's different. Recent release entries are here, mo
 
 For the complete release history, read this file and the archives below from newest to oldest. Archives are tracked in git and excluded from the distribution tarball; these GitHub links also work from an installed copy.
 
+- [0.366.1 through 0.369.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.1.md)
 - [0.347.0 through 0.366.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-26-up-to-v0.366.0.md)
 - [0.303.7 through 0.346.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-18-up-to-v0.346.0.md)
 - [0.121.1 through 0.303.6](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-09-05-up-to-v0.303.6.md)
@@ -252,36 +253,3 @@ Run `tools/do-work-cli.sh --repo-root <project-root>` with the command on the ri
 ## 0.369.2 — One Direct Check for the List of Suite Packages (2026-12-26)
 
 The installer compares `suite/modules.tsv` with the four rows it may contain, in any order. A missing, extra, repeated or changed row is still refused before any file is written. Version 0.365.0 still has the 13 separate error messages.
-
-## 0.369.1 — Suite Test Files Stay Out of Your Project (2026-12-26)
-
-Installs and updates no longer copy the 236 Go test files and test data files of the suite into `.claude/skills/`. An update also removes the ones that an older version installed.
-
-- If a check or recipe in your project runs `go test` inside `.claude/skills/`, remove that step. It would print "no test files", pass, and check nothing.
-- Version 0.365.0 still ships the test files.
-
-## 0.369.0 — The Board Program Loses Four Duplicate Commands (2026-12-26)
-
-`next-req`, `next-version`, `now` and `frontmatter` are gone from the board program. No action or recipe used them.
-
-- For the time and for request fields, use `do-work-cli now` and `do-work-cli frontmatter get`.
-- `capture` gives out request numbers, and `do-work-cli release` writes versions.
-- Version 0.365.0 still has the four commands.
-
-## 0.368.0 — The Interview Tool Is Gone (2026-12-26)
-
-The knowledge package no longer has the `interview` request, its template, its interviewer persona and the six `interview-*` commands and Just recipes. No project had ever started an interview.
-
-- Files you already have under `do-work/interview/` stay as they are.
-- Version 0.365.0 still has the tool.
-
-## 0.367.0 — Narrate a Commit or a Question About the Repository (2026-12-26)
-
-Ask for a narration of "the last commit", a commit hash or "Which files changed in the last commit?". The agent reads the Git history first and speaks a checked summary.
-
-- Nothing in Git or in your files changes.
-- Start with `text:` to have the exact words read aloud.
-
-## 0.366.1 — Player Advice Stays Out of the Recording (2026-12-26)
-
-A narration still speaks the next steps from its source. The advice about playback speed now appears once in the reply and is no longer spoken.
