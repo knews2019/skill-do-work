@@ -4,6 +4,7 @@ What's new, what's better, what's different. Recent release entries are here, mo
 
 For the complete release history, read this file and the archives below from newest to oldest. Archives are tracked in git and excluded from the distribution tarball; these GitHub links also work from an installed copy.
 
+- [0.369.2](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.2.md)
 - [0.366.1 through 0.369.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.1.md)
 - [0.347.0 through 0.366.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-26-up-to-v0.366.0.md)
 - [0.303.7 through 0.346.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-18-up-to-v0.346.0.md)
@@ -256,7 +257,3 @@ Run `tools/do-work-cli.sh --repo-root <project-root>` with the command on the ri
 
 - Plain `cleanup` works as before.
 - Version 0.365.0 still has the option.
-
-## 0.369.2 — One Direct Check for the List of Suite Packages (2026-12-26)
-
-The installer compares `suite/modules.tsv` with the four rows it may contain, in any order. A missing, extra, repeated or changed row is still refused before any file is written. Version 0.365.0 still has the 13 separate error messages.
