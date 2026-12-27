@@ -11,6 +11,5 @@ queue_state: [1 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 
 
-- REQ-926: [impact-negligible] Review fix: the plain-words check accepts a number that is already described — claimed 2026-12-26T23:44:13Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
 
 - REQ-927: A failed lane no longer lets run-heavy-verification report success — claimed 2026-12-26T23:44:22Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2
