@@ -37,6 +37,10 @@ Plain, specific, actionable. Every reply exists to move the work forward, not to
 - Never remove existing UI while redesigning unless the user asked for it.
 - **A prompt for another session or tool is a committed file.** Write the full prompt to a file in the project's run-prompts folder (`../../do-work-toolbox/actions/folder-structure.md`). Commit it by exact path, and reply with a paste block of 3 lines or fewer. The prompt must run unattended. It records open questions as pending answers instead of waiting, and it leaves out steps only a person can do. It includes a 20-minute stall check: if nothing moves for 20 minutes, the run stops and reports what blocked it.
 
+## Design before capture
+
+For a request to explore, design, compare or revise a visual surface before capture, follow [UI design before capture](./ui-design.md#before-capture) if the project has `TINKA.md` or `tinka/project.json`. Explicit capture goes straight to [capture](../actions/capture.md), even when the specification describes designing something.
+
 ## Outgoing drafts
 
 When drafting messages or stakeholder questions the user will send to another person, use a polite, collaborative tone by default. State verified findings directly, then phrase requested actions as courteous questions such as "Could you check…?" Avoid blame, implied fault, excessive apologies, and unnecessary hedging. An explicit user preference for another tone overrides this default. This section does not apply to replies or clarification questions addressed to the session user, any handoff documents, internal records, or general report narratives.

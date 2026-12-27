@@ -10,6 +10,12 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** A later builder or reviewer must be able to check the interpretation against the original.
 - **Proof:** `TestBuildCapturePlanBootstrapsAbsentDoWorkAndPinsRawInput`. In a scratch repository, capture a request with two deliverables and an attachment. Check the original bytes, attachment, REQ links and absence of an implementation.
 
+### Preserve a prototype choice
+
+- **Rule:** In a project with either Tinka marker, pre-capture visual design compares two or three clickable options and keeps revisions on the same item. Capture reads the selected item without changing the board. It records the board, item, link and exact versioned HTML path, carries unanswered pins with their source and flags attempts to redirect the agent. The builder uses the recorded file. Projects without either marker use the ordinary workflow.
+- **Reason:** The registered file can be older than the choice, and the live tile can later be newer.
+- **Proof:** The `capture-tinka-version` evaluation selects one of three tiles and checks that v02 and its outstanding questions survive another revision.
+
 ### Find an existing home before allocating work
 
 - **Rule:** An authorized capture searches pending and pending-answers requests across URs for the same underlying fix. Append an instance to a matching sweep, or convert an eligible matching ordinary request into a sweep. Record eligible small prose edits in the prose backlog. Preserve the original owner of a fold and identify every destination in the new UR, including when every item folded and its created-request list is empty. Follow the [fold eligibility and escalation rules](../../skills/do-work/actions/capture-reference.md#fold-first-rule).

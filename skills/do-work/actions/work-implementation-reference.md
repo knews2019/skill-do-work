@@ -4,6 +4,8 @@
 
 ### Step 6: Implementation
 
+When the REQ's Assets pin a Tinka prototype, give the builder that exact project-relative HTML file as the visual specification. The item link can show a newer version. If the file is missing, flag the gap instead of substituting the current tile.
+
 **Agent rules loading:** Before dispatch, apply the Schema Read Contract in `actions/work-reference.md`. Skip missing crew files without blocking.
 
 1. **Always load** `crew-members/general.md`, `crew-members/coding-guardrails.md` and `crew-members/communication-style.md`. Use Outgoing drafts when writing for others.
