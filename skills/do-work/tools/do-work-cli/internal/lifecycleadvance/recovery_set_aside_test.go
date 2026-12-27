@@ -340,6 +340,19 @@ func TestRecoverAfterRejectedRetry(t *testing.T) {
 			if !carriesSetAsideRecord(again.Finalizations, "REQ-730") || !strings.Contains(string(runAdvanceGit(t, root, "show", "HEAD:"+archive)), "status: completed") || len(runAdvanceGit(t, root, "diff", "--cached", "--name-only")) != 0 {
 				t.Fatalf("second close did not finish: %+v", again.Findings)
 			}
+			// REQ-731 has now committed a different checkpoint and calibration log.
+			saved := readAdvanceQueueFile(t, root, checkpoint)
+			writeAdvanceFile(t, root, checkpoint, saved+"private edit\n")
+			refused := finalization.Handlers()[finalization.CommandRecoverFinalization](commandruntime.ExecutionContext{RepositoryRoot: root}, []string{"--discard-journal", "REQ-730"})
+			if refused.Outcome != resultmodel.OutcomeRefused {
+				t.Fatal("discard accepted an uncommitted checkpoint")
+			}
+			writeAdvanceFile(t, root, checkpoint, saved)
+			before := string(runAdvanceGit(t, root, "status", "--porcelain"))
+			runCheckpointPublicCommand(t, root, "recover-finalization", "--discard-journal", "REQ-730")
+			if before != string(runAdvanceGit(t, root, "status", "--porcelain")) {
+				t.Fatal("discard changed the newer request or the working files")
+			}
 		})
 	}
 }

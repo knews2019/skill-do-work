@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 
@@ -119,8 +120,7 @@ func handleRecoverFinalization(executionContext commandruntime.ExecutionContext,
 
 // discardPreparedJournal is the documented exit from a journal that refuses on
 // every replay. It removes exactly one journal, and only while that journal is
-// provably pre-mutation: phase prepared, with every recorded lifecycle preimage
-// still on disk byte-for-byte as journalled. A journal past that point is the
+// provably pre-mutation or rolled back. A journal past that point is the
 // only record of a durable mutation, so it is kept and the discard refuses.
 // After a discard, finalize rebuilds the journal from a fresh manifest, which
 // is why moving a Git-private journal by hand is no longer the only way out.
@@ -150,7 +150,7 @@ func discardPreparedJournal(repositoryRoot, requestID string) resultmodel.Comman
 		if imageError != nil {
 			return discardRefusal(repositoryRoot, journal, imageError.Error(), []string{image.Path})
 		}
-		if !equalImage(current, image) {
+		if !equalImage(current, image) && !committedAfterRollback(repositoryRoot, journal, current) {
 			return discardRefusal(repositoryRoot, journal, image.Path+" no longer matches its journal preimage, so lifecycle mutation may already have started", []string{image.Path})
 		}
 	}
@@ -165,11 +165,26 @@ func discardPreparedJournal(repositoryRoot, requestID string) resultmodel.Comman
 		Findings: []resultmodel.CommandFinding{{
 			Code: "FINALIZATION-JOURNAL-DISCARDED", Severity: resultmodel.SeverityWarning,
 			AffectedIDs: []string{requestID}, AffectedPaths: []string{journalPath},
-			Evidence:         []string{"the prepared journal was removed with every lifecycle preimage intact; finalize may run again from a fresh manifest"},
+			Evidence:         []string{"the prepared journal was removed without changing any working files; finalize may run again from a fresh manifest"},
 			Fixability:       resultmodel.FixabilityManual,
 			VerificationArgv: []string{"do-work-cli", "--format", "json", CommandRecoverFinalization},
 		}},
 		Finalization: &record, Finalizations: []resultmodel.FinalizationResult{record}}
+}
+
+// A later claim or close replaces shared queue files. Accept only the
+// committed copies after an exact rollback, never an edited request.
+func committedAfterRollback(root string, journal *Journal, current FileImage) bool {
+	if journal.PreparedHead == "" || !current.Exists || (current.Path != "do-work/CHECKPOINT.md" && current.Path != "do-work/calibration-log.tsv") {
+		return false
+	}
+	session := newDiscoverySession(root)
+	if session.headCommit == "" || session.headCommit == journal.PreparedHead ||
+		exec.Command("git", "-C", root, "merge-base", "--is-ancestor", journal.PreparedHead, session.headCommit).Run() != nil {
+		return false
+	}
+	committed, err := session.headFileImage(current.Path)
+	return err == nil && equalImage(current, committed)
 }
 
 func discardRefusal(repositoryRoot string, journal *Journal, reason string, paths []string) resultmodel.CommandResult {

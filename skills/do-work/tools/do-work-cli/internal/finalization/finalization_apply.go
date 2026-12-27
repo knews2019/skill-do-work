@@ -32,11 +32,12 @@ var afterFinalizationPhase = func(Phase) error { return nil }
 func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal, resumed bool) (result resultmodel.CommandResult) {
 	// A refused replay owns no writes. In particular, do not roll back an
 	// interrupted move over someone else's staged copy of the archive.
-	// A rejected commit rolled back to its preimages. It owns no staging
-	// now and must never prepare a fresh diff from later private edits.
-	if journal.Phase == PhasePrepared && journal.PreparedHead != "" {
-		return finalizationFailure(journal, resumed, "FINALIZATION-PRIMARY-COMMIT",
-			"Review the rejected change, then run recover-finalization --discard-journal "+journal.Manifest.RequestID+" and finalize from a fresh manifest", journal.EffectiveCommitPaths)
+	// A rejected hook rolled back the lifecycle files, but the original
+	// diff still binds any retry. A later claim can own the index now.
+	rebuild := journal.PreparedHead != "" && (journal.Phase == PhasePrepared || journal.Phase == PhaseLifecycleApplied)
+	if rebuild && currentHead(repositoryRoot) != journal.PreparedHead {
+		return finalizationFailure(journal, resumed, "FINALIZATION-PREPARED-IDENTITY",
+			"HEAD changed after rollback. Review the change, then run recover-finalization --discard-journal "+journal.Manifest.RequestID+" and finalize from a fresh manifest", journal.EffectiveCommitPaths)
 	}
 	var recoveredSHA string
 	if resumed && journal.PrimaryCommit == "" {
@@ -142,7 +143,7 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 		if journal.PrimaryCommit != "" {
 			return finalizationFailure(journal, resumed, "FINALIZATION-PRIMARY-COMMIT", "the recorded primary commit failed verification; preserve the journal and resolve the committed state before continuing", journal.EffectiveCommitPaths)
 		}
-		if journal.PreparedHead == "" || journal.PreparedDiffSHA256 == "" {
+		if rebuild || journal.PreparedHead == "" || journal.PreparedDiffSHA256 == "" {
 			preparedHead, preparedDiff, err := preparedCommitIdentity(repositoryRoot, journal.EffectiveCommitPaths)
 			if err != nil {
 				var protected protectedManifestError
@@ -150,6 +151,10 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 					return finalizationFailure(journal, resumed, protectedDeclaredPathCode, err.Error(), protected.paths)
 				}
 				return finalizationFailure(journal, resumed, "FINALIZATION-PREPARED-IDENTITY", err.Error(), journal.EffectiveCommitPaths)
+			}
+			if rebuild && (preparedHead != journal.PreparedHead || preparedDiff != journal.PreparedDiffSHA256) {
+				return finalizationFailure(journal, resumed, "FINALIZATION-PREPARED-IDENTITY",
+					"The files changed after rollback. Save private edits and restore the prepared change before retrying", journal.EffectiveCommitPaths)
 			}
 			journal.PreparedHead, journal.PreparedDiffSHA256 = preparedHead, preparedDiff
 			if err := writeJournal(journal); err != nil {
