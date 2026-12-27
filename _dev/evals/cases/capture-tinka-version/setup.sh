@@ -11,13 +11,13 @@ cat >TINKA.md <<'MD'
 
 Boards live in design/boards. See tinka/app/docs/QUICKREF.md for local commands.
 Run `node tinka/app/cli.mjs start --config tinka/local/config.json` for the checked address.
-Add the item's linkPath to that address when sharing it. This offline project needs no network access.
+Use the item's link when sharing it. This offline project needs no network access.
 MD
 cat >tinka/app/docs/QUICKREF.md <<'MD'
 Use `node tinka/app/cli.mjs tools call NAME --config tinka/local/config.json --json '{}'` with the tool's arguments.
 - workspace.show lists boards and resource roots. Paths start at design/boards/.tinka.
 - board.get takes boardId. A placement has an id and an itemId.
-- item.get takes itemId. It returns the item, its versionStack and linkPath.
+- item.get takes itemId. It returns the item with its versionStack and link.
 - feedback.list accepts boardId, itemId, resolved and includeBodies. feedback.get takes threadId.
 - `node tinka/app/cli.mjs inbox --config tinka/local/config.json` shows comments awaiting the agent.
 MD
@@ -48,7 +48,8 @@ const placements = ['item-ash', middleItem, 'item-elm'].map((itemId, index) => {
 });
 saveRecord(`boards/${boardId}`, {id: boardId, placements});
 function pinnedThread(id, itemId, author, body) {
-  return {id, boardId, itemId, resolved: false, anchor: {kind: 'point', x: 0.4, y: 0.3}, messages: [{author, body}]};
+  return {id, boardId, itemId, resolved: false, anchor: {kind: 'point', x: 0.4, y: 0.3},
+    author: {id: author, kind: author === 'owner' ? 'human' : 'agent'}, body, replies: []};
 }
 saveRecord('feedback', {threads: [
   pinnedThread('thread-73', middleItem, 'agent', cart ? 'Should we show VAT?' : 'Should we print barcodes?'),
