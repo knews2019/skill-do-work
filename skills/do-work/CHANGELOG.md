@@ -4,6 +4,7 @@ What's new, what's better, what's different. Recent release entries are here, mo
 
 For the complete release history, read this file and the archives below from newest to oldest. Archives are tracked in git and excluded from the distribution tarball; these GitHub links also work from an installed copy.
 
+- [0.370.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.1.md)
 - [0.370.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.0.md)
 - [0.369.2](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.2.md)
 - [0.366.1 through 0.369.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.1.md)
@@ -255,10 +256,3 @@ Run `tools/do-work-cli.sh --repo-root <project-root>` with the command on the ri
 
 - Loose `CONTEXT-*.md` files in the archive also stay where they are.
 - Four maintainer notes about the Go tools are no longer installed. They stay in the suite repository, and version 0.365.0 still ships them.
-
-## 0.370.1 — Recovery Leaves Your Own Edits Alone (2026-12-26)
-
-`recover` could put a private edit into a commit of an old request when the summary of that request named the same file. It now finishes only work that left its own record of an interrupted close.
-
-- `doctor` names a finished request without a commit hash and shows the Git command to look for it. If an old record has no hash to find, commit an empty `commit:` line in it to stop the message.
-- `recover-finalization` no longer has `--discover` and `--assume-sole-releaser`. Version 0.365.0 still has them.
