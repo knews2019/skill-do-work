@@ -12,6 +12,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.385.2 — Resume an Interrupted Commit Safely (2026-12-27)
+
+If a hook interrupts a commit, recovery checks the staged files and the working copies against the saved change before retrying. A second rejection sets that request aside so the queue can continue. If private edits block recovery, the message lists the paths to check.
+
 ## 0.385.1 — One Copy of Each Small Helper (2026-12-26)
 
 Several small helpers existed two or more times in the command line program, and some copies gave different results. Each now exists once.
