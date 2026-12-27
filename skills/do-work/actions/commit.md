@@ -1,6 +1,6 @@
 # Commit Action
 
-> **Part of the do-work skill.** Invoked when routing determines the user wants to commit accumulated uncommitted files. Analyzes changes, associates them with existing REQs for traceability, groups the rest semantically, and commits everything in small atomic batches. User-facing walkthrough: [`docs/commit-guide.md`](../docs/commit-guide.md).
+> **Part of the do-work skill.** Invoked when routing determines the user wants to commit accumulated uncommitted files. Analyzes changes, associates them with existing REQs for traceability, and commits independent changes separately. User-facing walkthrough: [`docs/commit-guide.md`](../docs/commit-guide.md).
 
 Unlike the commit steps embedded in other actions (capture Step 7, work.md's Commit Phase, review-work standalone, cleanup), this action handles files that accumulated outside the normal pipeline — manual edits, ad-hoc fixes, or work done between do-work runs.
 
@@ -33,7 +33,7 @@ commit action
   │
   ├── Associate with REQs ── match files to archived REQ Implementation Summaries
   │
-  ├── Group Unassociated ── semantic clustering (1-5 files per group)
+  ├── Group Unassociated ── keep dependent changes together
   │
   ├── Commit ── REQ-linked groups first, then unassociated groups
   │
@@ -94,24 +94,13 @@ A path from Step 1 that appears in no row is unassociated and moves to Step 4. A
 
 ### Step 4: Group Unassociated Files
 
-Cluster the remaining files into semantic groups of 1-5 files each:
-
-1. **Use the safe evidence from Step 2** for each unassociated file — diffs/contents for M/A, path metadata for D/XD
-2. **Identify logical changes** — files that work together toward a single purpose:
-   - A component and its test file
-   - Multiple files in the same module touching the same feature
-   - Config file changes that go together
-   - Documentation updates related to the same topic
-3. **Use directory proximity as a secondary signal** — files in the same directory are more likely related, but don't group unrelated changes just because they're neighbors
-4. **Assign a short descriptive label** to each group (e.g., "API client error handling", "Test coverage for auth module", "Config and dependency updates")
-
-**When uncertain, prefer smaller groups.** Two commits of 2 files each is better than one commit of 4 loosely-related files.
-
-**Single-file groups are fine.** A standalone change that doesn't relate to anything else gets its own commit.
+Use the safe evidence from Step 2 to group files by purpose. Keep commits small where practical. Split changes only when each can work on its own. Keep every file needed for one working change together, regardless of file count. Give each group a short descriptive label.
 
 ### Step 5: Commit
 
-Commit each group in order — REQ-associated groups first, then unassociated groups.
+Before staging anything, defer every group that needs an excluded file, including REQ-linked groups. Report each deferred group and why it must wait, using only the path and permitted status for the excluded file. Keep deferred changes out of other commits even if already staged. Continue with independent safe groups.
+
+Commit ready REQ-associated groups first, then ready unassociated groups.
 
 For each XD path, re-run the protected association immediately before staging and proceed only while the exact row is still XD and the path has never been X. Then invoke the exact-deletion guard, which checks cached name/status without reading content:
 
@@ -185,7 +174,7 @@ Excluded (potential secrets):
 
 Report committed or still-pending XD paths separately as **secret-shaped deletions (contents not inspected)** and repeat that a deletion does not clean Git history or rotate credentials.
 
-If nothing was committed (all files were excluded):
+If every file matched an exclusion pattern:
 
 ```
 No files committed. All uncommitted files matched exclusion patterns.
@@ -203,7 +192,6 @@ Excluded:
 | `recover` refuses | Judge each blocked path (Step 1). Keep foreign work out of the commit and rerun `recover` after resolving the refusal. |
 | Pre-commit hook failure | Fix the underlying issue, re-stage, and retry as a **new** commit (see `## Rules` — never `--no-verify`). |
 | File matches multiple REQs | Associate with the most recently completed REQ (`completed_at` timestamp) |
-| Ambiguous semantic grouping | Prefer smaller groups (1-2 files) over larger uncertain groups |
 | Binary files in untracked | Skip reading contents, group by directory proximity and filename |
 | Very large number of files (50+) | Process normally but warn the user: "Large changeset — {N} files across {M} commits. Review the commit log." |
 | All paths are X | Report the exclusions clearly, commit nothing |
