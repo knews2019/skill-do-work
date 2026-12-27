@@ -17,6 +17,10 @@ kanban-static:
 kanban-summary:
     cd skills/do-work-board/tools/queue-kanban && go build -o queue-kanban . && ./queue-kanban summary --repo-root "{{justfile_directory()}}"
 
+# Open this project's Tinka board in your default browser (Node.js 22+)
+run-tinka-board:
+    @bash skills/do-work-board/tools/run-tinka-board.sh
+
 # Count individual REQs eligible for retirement without deleting anything (requires jq)
 do-work-retire-count:
     @bash skills/do-work/tools/do-work-retire-count.sh {{quote(justfile_directory())}}

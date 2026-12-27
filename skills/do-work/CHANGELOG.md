@@ -4,6 +4,7 @@ What's new, what's better, what's different. Recent release entries are here, mo
 
 For the complete release history, read this file and the archives below from newest to oldest. Archives are tracked in git and excluded from the distribution tarball; these GitHub links also work from an installed copy.
 
+- [0.370.2](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.2.md)
 - [0.370.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.1.md)
 - [0.370.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.0.md)
 - [0.369.2](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.369.2.md)
@@ -15,6 +16,10 @@ For the complete release history, read this file and the archives below from new
 - [0.65.0 through 0.109.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-07-07-up-to-v0.109.0.md)
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
+
+## 0.388.0 — Start Tinka from the Command Line (2026-12-27)
+
+Run `just run-tinka-board` to open this project’s Tinka board in your default browser. The shortcut starts the server if needed and prints its local URL. On a fresh clone, the shortcut runs the project’s Tinka setup script if the app is missing.
 
 ## 0.387.2 — Keep Dependent Files in One Commit (2026-12-27)
 
@@ -249,10 +254,3 @@ Run `tools/do-work-cli.sh --repo-root <project-root>` with the command on the ri
 - `tools/select-simple-reqs.sh`: `next --simple`
 - `tools/validate-suite-manifest.sh`: `validate-manifest --root <archive-root>`
 - `tools/do-work-cli-preamble.sh`: nothing, call `tools/do-work-cli.sh --format text`
-
-## 0.370.2 — Cleanup Leaves Foreign do-work Folders Alone (2026-12-26)
-
-`cleanup` no longer moves a folder named `do-work` from another place in the project into your queue. It names the folder in one warning and changes nothing in it.
-
-- Loose `CONTEXT-*.md` files in the archive also stay where they are.
-- Four maintainer notes about the Go tools are no longer installed. They stay in the suite repository, and version 0.365.0 still ships them.

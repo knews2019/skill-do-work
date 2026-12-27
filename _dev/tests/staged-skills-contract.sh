@@ -876,14 +876,14 @@ fi
 
 if [ -f "$repo_root/skills/do-work-board/justfile.template" ]; then
   board_template="${STAGED_SKILLS_BOARD_TEMPLATE:-$repo_root/skills/do-work-board/justfile.template}"
-  # Four board recipes reach the board tools: run-kanban-cli and kanban-summary call queue-kanban,
-  # run-kanban and kanban-static call the shipped scripts that hold their logic.
-  board_recipe_count="$(grep -cF '.claude/skills/do-work-board/tools/' "$board_template" || true)"
+  # Count only the Kanban shortcuts. Other launchers share the board package.
+  board_recipe_count="$(grep -Ec '\.claude/skills/do-work-board/tools/(queue-kanban|run-kanban\.sh|kanban-static\.sh)' "$board_template" || true)"
   if [ "$board_recipe_count" -ne 4 ]; then
     fail "board Just template must use the do-work-board tools path in exactly four board recipes (found $board_recipe_count)"
   fi
   require_file skills/do-work-board/tools/run-kanban.sh
   require_file skills/do-work-board/tools/kanban-static.sh
+  require_file skills/do-work-board/tools/run-tinka-board.sh
   if ! python3 - "$board_template" <<'PY'
 import pathlib
 import re

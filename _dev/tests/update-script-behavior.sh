@@ -197,6 +197,8 @@ build_suite_tree() {
     "$tree_root/skills/do-work/agent-instructions.template.md"
   cp "$repo_root/skills/do-work-board/justfile.template" \
     "$tree_root/skills/do-work-board/justfile.template"
+  mkdir -p "$tree_root/skills/do-work-board/tools"
+  cp "$repo_root/skills/do-work-board/tools/run-tinka-board.sh" "$tree_root/skills/do-work-board/tools/"
   printf 'created during update\n' > "$tree_root/skills/do-work/new-core.txt"
   local sample_path="$tree_root/skills/do-work-toolbox/docs/report-gallery/update-sample"
   mkdir -p "$sample_path"
@@ -330,7 +332,8 @@ just_parity_baseline="$fixture_root/just-parity-baseline"
 cp -R "$suite_project" "$just_parity_baseline"
 {
   printf 'custom-before:\n    echo keep\n\n'
-  cat "$repo_root/skills/do-work-board/justfile.template"
+  # Start from an installation that predates the Tinka shortcut.
+  sed '/^run-tinka-board:/,/^$/d' "$repo_root/skills/do-work-board/justfile.template"
 } > "$just_parity_baseline/Justfile"
 commit_project "$just_parity_baseline" 'installed Just entry points'
 
@@ -388,6 +391,34 @@ for update_recipe in do-work-update run-do-work-update; do
     record_failure "entry-point parity: $update_recipe did not produce identical managed configuration"
   fi
 done
+# A fresh clone has the project's setup script but no app. Only the first launch needs setup.
+tinka_project="$fixture_root/run-do-work-update-project"
+mkdir -p "$tinka_project/tinka" "$tinka_project/bin"
+touch "$tinka_project/tinka/setup.mjs"
+cat > "$tinka_project/bin/node" <<'NODE'
+#!/bin/sh
+echo "$@" >> launch.log
+if [ "$1" = tinka/setup.mjs ]; then
+  mkdir -p tinka/app && touch tinka/app/cli.mjs
+else
+  echo 'Previous address http://127.0.0.1:1234/ is busy.'
+  echo 'Tinka / Fixture started on http://127.0.0.1:5678/ (PID 42). Checked: it answers for this project.'
+fi
+NODE
+printf '%s\n' '#!/bin/sh' 'echo "browser $1" >> launch.log' > "$tinka_project/bin/open"
+chmod +x "$tinka_project/bin/node" "$tinka_project/bin/open"
+cp "$tinka_project/bin/open" "$tinka_project/bin/xdg-open"
+probe_output="$(cd "$tinka_project" && export PATH="$tinka_project/bin:$PATH" && just run-tinka-board && just run-tinka-board)"
+probe_status=$?
+assert_status 0 'run-do-work-update installs a working Tinka shortcut'
+if [ "$(cat "$tinka_project/launch.log")" != 'tinka/setup.mjs
+tinka/app/cli.mjs start --config tinka/local/config.json
+browser http://127.0.0.1:5678/
+tinka/app/cli.mjs start --config tinka/local/config.json
+browser http://127.0.0.1:5678/' ]; then
+  record_failure 'Tinka should run setup once and open the checked address on each launch'
+fi
+
 for parity_project in "$suite_project" "$fixture_root/do-work-update-project" "$fixture_root/run-do-work-update-project"; do
   if [ ! -x "$parity_project/.claude/skills/do-work/tools/do-work-cli.sh" ] \
     || ! grep -q '^tool .*/cmd/do-work-cli$' "$parity_project/.claude/skills/do-work/tools/do-work-cli/go.mod"; then

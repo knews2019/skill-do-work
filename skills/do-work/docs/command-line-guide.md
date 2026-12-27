@@ -25,7 +25,9 @@ The managed section currently publishes these command families:
 - Core lifecycle and maintenance: `do-work-cleanup`, `do-work-retire-count`, `do-work-doctor`, `do-work-next`, `do-work-claim`, `do-work-complete`, `do-work-fail`, `do-work-cancel`, `do-work-unblock`, `do-work-answer`, `do-work-capture-files`, `do-work-defer-gate`, `do-work-release`, and `do-work-update`.
 - Knowledge: `bkb-init`, `bkb-status`, `bkb-lint-structure`, `bkb-usage-audit`, and `dream-scan`.
 - Toolbox: `do-work-note`, `architecture-report-preflight`, `generate-report-image`, `generate-report-image-batch`, `install-last30days`, and `audit-metrics`. The `ai-report-*` toolbox CLI verbs have no recipe; actions call them through `do-work-cli.sh`.
-- Board and compatibility: `run-kanban`, `run-kanban-cli`, `kanban-static`, `kanban-summary`, and the update compatibility alias `run-do-work-update`.
+- Board and compatibility: `run-kanban`, `run-kanban-cli`, `kanban-static`, `kanban-summary`, `run-tinka-board`, and the update compatibility alias `run-do-work-update`.
+
+Run `just run-tinka-board` to open this project's Tinka board in your default browser. The shortcut starts or reuses the project server and prints its local URL. It requires Node.js 22 or newer. If the app is missing after a clone, the shortcut runs the project's `tinka/setup.mjs` first. The suite update installs the shortcut without adding Tinka to projects.
 
 `do-work-complete` writes a commit hash into the request only when you pass `--implementation-hash <hash>`. To add the hash later, run `record-commit-hash` on the archived file, then commit that file:
 
