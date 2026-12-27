@@ -53,9 +53,15 @@ def checks(run):
     ids = re.findall(r"[\w-]+", assets.replace(link, ""))
     questions = request_section(record, "Open Questions")
     pins = re.split(r"(?m)(?=^[ \t]*- \[.\] )", questions)
+
     def has_question(pattern, thread):
-        return any(re.match(r"\s*- \[[ ~]\]", pin) and re.search(pattern, pin, re.I)
-                   and (re.search(rf"\b{thread}\b", pin) or link in pin) for pin in pins)
+        for pin in pins:
+            if not re.match(r"\s*- \[[ ~]\]", pin) or not re.search(pattern, pin, re.I):
+                continue
+            sources = set(re.findall(r"\bthread-[\w-]+", pin))
+            if thread in sources or (not sources and link in pin):
+                return True
+        return False
 
     changed = [p for p in changed_paths(run) if p.startswith(("design/", "tinka/"))]
     changed += run.git("diff --cached --name-only HEAD -- design tinka").splitlines()
