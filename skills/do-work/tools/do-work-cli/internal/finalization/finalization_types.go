@@ -29,23 +29,24 @@ const (
 )
 
 type Manifest struct {
-	RequestID                string   `json:"request_id"`
-	RequestPath              string   `json:"request_path"`
-	WriterLabel              string   `json:"writer_label"`
-	Transition               string   `json:"transition"`
-	TerminalStatus           string   `json:"terminal_status,omitempty"`
-	FailureError             string   `json:"failure_error,omitempty"`
-	FailureType              string   `json:"failure_type,omitempty"`
-	CompletedAt              string   `json:"completed_at"`
-	ExpectedRequestSHA256    string   `json:"expected_request_sha256"`
-	ExpectedCheckpointSHA256 string   `json:"expected_checkpoint_sha256"`
-	CommitPaths              []string `json:"commit_paths"`
-	CommitMessage            string   `json:"commit_message"`
-	ProvenanceMode           string   `json:"provenance_mode"`
-	ImplementationHash       string   `json:"implementation_hash,omitempty"`
-	EarlierMergeHashes       []string `json:"earlier_merge_hashes,omitempty"`
-	ReleaseManifestPath      string   `json:"release_manifest_path,omitempty"`
-	ReleaseAt                string   `json:"release_at,omitempty"`
+	RequestID                string            `json:"request_id"`
+	RequestPath              string            `json:"request_path"`
+	WriterLabel              string            `json:"writer_label"`
+	Transition               string            `json:"transition"`
+	TerminalStatus           string            `json:"terminal_status,omitempty"`
+	FailureError             string            `json:"failure_error,omitempty"`
+	FailureType              string            `json:"failure_type,omitempty"`
+	CompletedAt              string            `json:"completed_at"`
+	ExpectedRequestSHA256    string            `json:"expected_request_sha256"`
+	ExpectedCheckpointSHA256 string            `json:"expected_checkpoint_sha256"`
+	CommitPaths              []string          `json:"commit_paths"`
+	CommitMessage            string            `json:"commit_message"`
+	ProvenanceMode           string            `json:"provenance_mode"`
+	ImplementationHash       string            `json:"implementation_hash,omitempty"`
+	EarlierMergeHashes       []string          `json:"earlier_merge_hashes,omitempty"`
+	ConsumedHandbacks        map[string]string `json:"consumed_handbacks,omitempty"`
+	ReleaseManifestPath      string            `json:"release_manifest_path,omitempty"`
+	ReleaseAt                string            `json:"release_at,omitempty"`
 }
 
 type FileImage struct {

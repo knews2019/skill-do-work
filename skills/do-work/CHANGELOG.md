@@ -4,6 +4,7 @@ What's new, what's better, what's different. Recent release entries are here, mo
 
 For the complete release history, read this file and the archives below from newest to oldest. Archives are tracked in git and excluded from the distribution tarball; these GitHub links also work from an installed copy.
 
+- [0.371.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.371.0.md)
 - [0.370.2](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.2.md)
 - [0.370.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.1.md)
 - [0.370.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-12-27-up-to-v0.370.0.md)
@@ -16,6 +17,10 @@ For the complete release history, read this file and the archives below from new
 - [0.65.0 through 0.109.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-07-07-up-to-v0.109.0.md)
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
+
+## 0.388.1 — Clean Up Builder Hand-Backs When Requests Close (2026-12-27)
+
+After a request closes successfully, `do-work run` removes the untracked builder hand-backs it has already used. Files that changed during finalization stay in place, and interrupted runs keep their recovery evidence.
 
 ## 0.388.0 — Start Tinka from the Command Line (2026-12-27)
 
@@ -231,26 +236,3 @@ Before, `do-work-toolbox code-review` without a scope could take over a review t
 - The `answer` and `release` manifests no longer repeat what the command can work out: the stakeholder evidence, archive paths, closure flags and lists of owned files. Old manifests with these fields still work for one release. The result of `answer` says which status and place the request got, and says when old stakeholder evidence was ignored.
 - A heading that a text only mentions no longer attracts new answer notes or history lines.
 - Gone: the defence against somebody swapping a Markdown file during a write, and the second check of a calibration row that was just built. The calibration log is still written. Version 0.365.0 still has all removed parts.
-
-## 0.371.0 — Sixteen Shell Launchers Make Room for the Commands Behind Them (2026-12-26)
-
-Sixteen scripts only started `do-work-cli` under an older name. They are gone, together with the unused command `fetch-archive`. `do-work update` and both `just` update recipes work as before. Version 0.365.0 still has all of them.
-
-Run `tools/do-work-cli.sh --repo-root <project-root>` with the command on the right:
-
-- `scripts/capture-screenshot.sh`: `capture-screenshot --staged --source <file> --destination <path>`, or `--keep-source`
-- `scripts/cleanup-req-reservations.sh`: `cleanup-req-reservations`
-- `scripts/run-blocked-check.sh`: `run-blocked-check --probe-file <file>`
-- `tools/checks/archive-collision.sh`: `archive-collision REQ-NNN`
-- `tools/checks/associate-files.sh`: `associate-files --paths-file <file>`
-- `tools/checks/blanked-req-scan.sh`: `doctor`
-- `tools/checks/preflight.sh`: `preflight`
-- `tools/checks/record-commit-hash.sh`: `record-commit-hash --request-path <file> --implementation-hash <hash>`
-- `tools/checks/scope-drift.sh`: `scope-drift --request-path <file>`. A request without a Scope section is now a usage error.
-- `tools/checks/uncommitted-inventory.sh`: `uncommitted-inventory`
-- `tools/do-work-update.sh`: `update-suite`
-- `tools/fetch-upstream-archive.sh`: `install-suite` or `update-suite`, which fetch the archive themselves
-- `tools/replace-text-section.sh`: `replace-section --target <file> --section-file <file>`
-- `tools/select-simple-reqs.sh`: `next --simple`
-- `tools/validate-suite-manifest.sh`: `validate-manifest --root <archive-root>`
-- `tools/do-work-cli-preamble.sh`: nothing, call `tools/do-work-cli.sh --format text`

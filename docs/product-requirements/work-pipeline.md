@@ -144,6 +144,12 @@ This area follows a request from the user's words through capture, selection, im
 - **Reason:** A retry after a landed commit must neither publish it twice nor reverse somebody else's edits.
 - **Proof:** `TestAdvanceFinalizationRequiresOneBoundManifestWithoutMutation`, `TestFinalizeSupportsSuppliedWorktreeProvenanceWithoutMetadataCommit`, `TestFinalizeIgnoresForeignTreeDirtOutsideTheManifest`, `TestReviewPrimaryCommitFailurePreservesCommittedRisk`, `TestFinalizationRefusesProtectedPreimages`, `TestFinalizationPreservesExcludedSecretBesideArchiveAddition`, `TestReviewPreparedIdentityIncludesAdditionsAndDeletionsWithoutChangingIndex`, `TestReviewRecoveryRecognizesTrackedAndNewFilesBeforePrimaryPhasePersisted`, `TestRecoverAfterKilledCommitAllowsNextClaim` and `TestRecoverAfterKilledCommitPreservesPrivateWork`.
 
+### Remove consumed hand-backs after a successful close
+
+- **Rule:** The orchestrator carries decisions, discoveries and evidence from every attempt into the REQ. It names each consumed hand-back by exact path when preparing completion. Only after verified finalization, including recovery, remove the named untracked files that still match their recorded digests. Keep the rest and report any skipped removal without retrying the commit.
+- **Reason:** Scratch files accumulate after a run, but a repair can hold the only copy of a finding. An interrupted close still needs its recovery evidence.
+- **Proof:** `TestFinalizeRemovesOnlyConsumedHandbacksAfterVerifiedCleanup` and `TestHandbackRetainsUnarchivedDiscoveriesAndForeignFiles`.
+
 ### Classify request records by their path and filename
 
 - **Rule:** Treat a case-sensitive `REQ-<digits>-<nonempty-slug>.md` path under `do-work/queue/`, `do-work/working/`, `do-work/archive/` or `do-work/user-requests/` as an ordinary record even when the title mentions credentials or secrets. Apply protection independently to a rename or copy origin. Untracked hidden files under `do-work/` are dropped as editor or operating-system metadata unless they are secret-shaped. An editor's hidden copy of a record, such as `.REQ-123-rotate-the-api-credential.md.swp`, is dropped even though its name mentions a credential. A hidden secret-shaped file such as `.env` is still excluded, and excluded rows still make unresolved additions ambiguous.

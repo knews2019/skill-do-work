@@ -25,7 +25,7 @@ import (
 // The release part comes from one of two inputs: a hand-built --release-manifest,
 // or --changelog-entry, from which the command builds the release itself.
 // Writer and extra paths are mechanical overrides; --emit is required. Extra
-// paths and earlier merge hashes repeat, one value per flag.
+// paths, consumed hand-backs and earlier merge hashes repeat, one value per flag.
 type autoManifestOptions struct {
 	RequestID          string
 	Transition         string
@@ -40,6 +40,7 @@ type autoManifestOptions struct {
 	Writer             string
 	EmitPath           string
 	ExtraPaths         []string
+	ConsumedHandbacks  []string
 	EarlierMergeHashes []string
 }
 
@@ -57,12 +58,16 @@ func parseAutoManifestArguments(arguments []string) (autoManifestOptions, error)
 		if flag == "--manifest" {
 			return autoManifestOptions{}, fmt.Errorf("--auto-manifest and --manifest are mutually exclusive")
 		}
-		if !known && flag != "--extra-path" && flag != "--earlier-merge-hash" {
+		if !known && flag != "--extra-path" && flag != "--earlier-merge-hash" && flag != "--consumed-handback" {
 			return autoManifestOptions{}, fmt.Errorf("unknown finalize option %q", flag)
 		}
 		index++
 		if index >= len(arguments) {
 			return autoManifestOptions{}, fmt.Errorf("%s requires one value", flag)
+		}
+		if flag == "--consumed-handback" {
+			options.ConsumedHandbacks = append(options.ConsumedHandbacks, arguments[index])
+			continue
 		}
 		if flag == "--extra-path" {
 			options.ExtraPaths = append(options.ExtraPaths, arguments[index])
@@ -204,6 +209,16 @@ func handleAutoManifest(executionContext commandruntime.ExecutionContext, argume
 	}
 	if options.ReleaseManifest != "" {
 		manifest.ReleaseAt = completedAt
+	}
+	if len(options.ConsumedHandbacks) > 0 {
+		manifest.ConsumedHandbacks = make(map[string]string)
+		for _, path := range options.ConsumedHandbacks {
+			body, err := readHandback(repositoryRoot, requestID, path)
+			if err != nil {
+				return autoManifestRefusal(repositoryRoot, requestID, "FINALIZATION-AUTO-INPUT", "--consumed-handback: "+err.Error(), path)
+			}
+			manifest.ConsumedHandbacks[path] = digestBytes(body)
+		}
 	}
 
 	if err := validateProvenance(repositoryRoot, manifest); err != nil {

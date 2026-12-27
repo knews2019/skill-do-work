@@ -155,6 +155,11 @@ func prepareManifestJournal(repositoryRoot string, manifest Manifest, manifestBy
 	if err != nil {
 		return nil, false, nil, err
 	}
+	for path := range manifest.ConsumedHandbacks {
+		if _, included := slices.BinarySearch(effectiveCommitPaths, path); included {
+			return nil, false, nil, fmt.Errorf("consumed hand-back cannot be a commit target: %s", path)
+		}
+	}
 	readPaths := append([]string{manifest.RequestPath, "do-work/CHECKPOINT.md"}, effectiveCommitPaths...)
 	rows, err := checkedManifestInventory(repositoryRoot, manifest.RequestID, readPaths)
 	if err != nil {

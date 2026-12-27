@@ -59,6 +59,11 @@ func validateManifest(repositoryRoot string, manifest Manifest) error {
 	if manifest.Transition != "complete" && manifest.Transition != "fail" {
 		return fmt.Errorf("transition must be complete or fail")
 	}
+	for path, digest := range manifest.ConsumedHandbacks {
+		if manifest.Transition != "complete" || !handbackForRequest(path, manifest.RequestID) || !digestPattern.MatchString(digest) {
+			return fmt.Errorf("consumed_handbacks requires completion and this request's exact hand-back paths and digests")
+		}
+	}
 	if manifest.Transition == "complete" {
 		if manifest.TerminalStatus != "completed" && manifest.TerminalStatus != "completed-with-issues" {
 			return fmt.Errorf("complete requires terminal_status completed or completed-with-issues")
@@ -200,11 +205,12 @@ func readJournal(repositoryRoot, path string) (*Journal, error) {
 
 func journalImageDigest(journal *Journal) string {
 	contents, _ := json.Marshal(struct {
-		LifecyclePreimages  []FileImage `json:"lifecycle_preimages"`
-		LifecyclePostimages []FileImage `json:"lifecycle_postimages"`
-		ReleasePreimages    []FileImage `json:"release_preimages"`
-		ReleasePostimages   []FileImage `json:"release_postimages"`
-	}{journal.LifecyclePreimages, journal.LifecyclePostimages, journal.ReleasePreimages, journal.ReleasePostimages})
+		LifecyclePreimages  []FileImage       `json:"lifecycle_preimages"`
+		LifecyclePostimages []FileImage       `json:"lifecycle_postimages"`
+		ReleasePreimages    []FileImage       `json:"release_preimages"`
+		ReleasePostimages   []FileImage       `json:"release_postimages"`
+		ConsumedHandbacks   map[string]string `json:"consumed_handbacks,omitempty"`
+	}{journal.LifecyclePreimages, journal.LifecyclePostimages, journal.ReleasePreimages, journal.ReleasePostimages, journal.Manifest.ConsumedHandbacks})
 	return digestBytes(contents)
 }
 

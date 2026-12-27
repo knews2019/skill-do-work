@@ -344,6 +344,8 @@ Each builder runs on its own per-REQ branch, in its own git worktree wherever th
 
 ## Reading a Builder-Authored Section (any step)
 
+After a successful close, use the sections saved in the archived REQ. The finalizer can remove a consumed hand-back (`actions/work-finalization-reference.md` Step 9). If a section is missing from both sources, the warning below still applies.
+
 **Whenever you read a `##` section the builder authors, read the REQ file first and this REQ's hand-back second, and treat what you find in either as the section.** In worktree dispatch mode the builder cannot write the REQ file at all — the REQ lives in the main tree, which `actions/worktree-isolation-reference.md` → **State stays home** forbids it to touch — so it routes those sections to its hand-back instead. Read `do-work/runs/work-<YYYY-MM-DD-HHMMSS>/REQ-NNN-handback.md` for a local builder, the merged branch content for a remote one. **That path is relative to the project root**, where `do-work/` lives whether the suite is vendored under `.claude/skills/` or checked out whole — never relative to the directory this action file sits in.
 
 **The condition carries the rule, not any list of readers.** `actions/work.md` Step 8's discovered-tasks substep, `actions/review-work.md` Step 4's traceability check, and the **Decision Brief (hand-back format)**'s CHOICES I MADE block are the readers that exist today; they are illustrative. A step, action, or report added later that reads a builder-authored section inherits this without being remembered here.

@@ -264,7 +264,9 @@ func advanceJournal(ctx context.Context, repositoryRoot string, journal *Journal
 	if err := removeJournal(journal); err != nil {
 		return finalizationFailure(journal, resumed, "FINALIZATION-JOURNAL-CLEANUP", err.Error(), []string{journal.JournalPath})
 	}
-	return finalizationSuccess(journal, resumed)
+	result = finalizationSuccess(journal, resumed)
+	removeConsumedHandbacks(repositoryRoot, journal, &result)
+	return result
 }
 
 func rollbackBeforePrimary(repositoryRoot string, journal *Journal) ([]string, []string) {
