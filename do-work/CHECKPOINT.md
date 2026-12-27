@@ -12,4 +12,3 @@ queue_state: [1 pending, 0 pending-answers, 0 blocked, 0 blocked-archive-collisi
 
 
 
-- REQ-927: A failed lane no longer lets run-heavy-verification report success — claimed 2026-12-26T23:44:22Z — writer: t2s-Virtual-Machine.local:/Users/t2/2code/skill-do-work2

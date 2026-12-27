@@ -12,6 +12,10 @@ For the complete release history, read this file and the archives below from new
 - [0.50.0 through 0.64.1](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-13-up-to-v0.64.1.md)
 - [0.1.0 through 0.49.0](https://github.com/knews2019/skill-do-work/blob/main/docs/changelog/CHANGELOG-2026-04-07-up-to-v0.49.0.md)
 
+## 0.386.0 — Slow Tests Return Success Only When Every Group Passes (2026-12-27)
+
+`run-heavy-verification` now exits 1 with `findings` when a group fails, skips or gets interrupted. Scripts should read the results on both exit 0 and exit 1. After a failure or skip, later groups still run.
+
 ## 0.385.5 — Keep the Slash in Board Warnings (2026-12-27)
 
 The board again shows “Needs input / Blocked” for an unknown status. It still hides paths outside the repository.
