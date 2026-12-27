@@ -184,7 +184,16 @@ func committedAfterRollback(root string, journal *Journal, current FileImage) bo
 		return false
 	}
 	committed, err := session.headFileImage(current.Path)
-	return err == nil && equalImage(current, committed)
+	if err != nil || !committed.Exists || !slices.Equal(current.Bytes, committed.Bytes) {
+		return false
+	}
+	// Git records only the owner executable bit on a regular file.
+	mode := "100644"
+	if current.Mode&0o100 != 0 {
+		mode = "100755"
+	}
+	entry, err := exec.Command("git", "-C", root, "ls-tree", session.headCommit, "--", current.Path).Output()
+	return err == nil && strings.HasPrefix(string(entry), mode+" blob ")
 }
 
 func discardRefusal(repositoryRoot string, journal *Journal, reason string, paths []string) resultmodel.CommandResult {
